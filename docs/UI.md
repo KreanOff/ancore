@@ -76,6 +76,8 @@ Dla ciebie, profilu i ustawień. `SpaceHeader` układa w nim awatar Przestrzeni.
 Górny wiersz zawiera tytuł i działania. **Ikona lub zdjęcie przy tytule
 występuje wyłącznie w otwartej Przestrzeni**; katalog Przestrzeni, pozostałe
 katalogi, Pulpity oraz edytory mają sam tytuł.
+Menu „⋯” otwartej Przestrzeni jest ostatnim działaniem w nagłówku. Zawiera
+osobistą gwiazdkę i odnośnik do ustawień Przestrzeni.
 Gwiazdkę ulubionych zapisanego filtra umieszczaj w działaniach po prawej.
 Ikony przycisków powrotu, działań i zakładek pozostają. Drugi wiersz,
 jeśli występuje, zawiera dotychczasowe widoki strony. Nie dodawaj fikcyjnych
@@ -92,7 +94,7 @@ Oba wiersze tworzą jedną białą powierzchnię `app-page-header-group`,
 z linią wyłącznie pod całym nagłówkiem. Tytuł używa tokenów 17px/700,
 interlinii 1.45, wiersz ma minimum 45px i padding 0.5rem / 15px.
 Awatar otwartej Przestrzeni ma 32px; pozostałe tytuły nie rezerwują pola ikony.
-`PageTabs` zachowuje 13.5px/400, ikony 18px i czerwone podkreślenie
+`PageTabs` zachowuje 13.5px/400, ikony 18px i błękitne podkreślenie
 aktywnego widoku, zgodnie z otwartą Przestrzenią. Na wąskich ekranach akcje
 mogą przejść do kolejnego wiersza, a zakładki przewijają się poziomo wewnątrz
 nagłówka. Wspólny CSS jest w `components/page-header.css`.
@@ -148,7 +150,7 @@ referencyjnym przy tej samej szerokości, również po ponownym wejściu.
 Strony błędów używają uproszczonej powłoki z logo Ancore, kodem HTTP, krótkim
 komunikatem po polsku i odnośnikiem „Wróć do strony głównej”. Styl
 [`http-error.css`](../static/css/components/http-error.css) współdzielą Django
-i Nginx. Korzysta z tokenów aplikacji, Atlassian Sans i wspólnego przycisku
+i Nginx. Korzysta z tokenów aplikacji, krojów Funnel i wspólnego przycisku
 głównego. Powłoka działa bez JavaScriptu. Szablon Django jest renderowany
 bez kontekstu sesji i Workspace, dzięki czemu również awaria bazy może
 zakończyć się czytelną stroną. [Obsługa błędów HTTP](ARCHITECTURE.md#błędy-http).
@@ -157,8 +159,7 @@ zakończyć się czytelną stroną. [Obsługa błędów HTTP](ARCHITECTURE.md#b�
 
 Fokus klawiatury kontrolek jest widoczny także w przewijanych listach,
 formularzach oraz na logowaniu. Pola wpisywania tekstu, liczb i dat oraz
-wyszukiwarki w listach wyboru zachowują zwykłe obramowanie bez czerwonego
-obrysu aktywnego pola. Tak samo zachowują się przyciski w oknach potwierdzenia,
+wyszukiwarki w listach wyboru zachowują zwykłe obramowanie bez obrysu w kolorze akcentu aktywnego pola. Tak samo zachowują się przyciski w oknach potwierdzenia,
 w tym zamknięcie krzyżykiem; wyjątkiem jest systemowy tryb wymuszonych kolorów.
 Wspólne `Dropdown` otwiera panel formularza strzałką
 w dół na pierwszej widocznej kontrolce. Strzałki, Home i End nie przejmują
@@ -261,9 +262,8 @@ zaawansowanego zapytania również zachowuje naturalną wysokość treści.
 rodzic; nie tworzy odrębnego stylu przycisków.
 
 Na granicy paska i treści odstęp zapewnia sam pasek. Kontenery Przestrzeni
-i Kalendarza oraz panel tworzenia Dokumentów
-nie dodają tam drugiego górnego paddingu. Dotyczy to także Podsumowania
-Przestrzeni, gdzie `.work-summary` opakowuje `.work-summary-dashboard`
+i Kalendarza nie dodają tam drugiego górnego paddingu. Dotyczy to także
+Podsumowania Przestrzeni, gdzie `.work-summary` opakowuje `.work-summary-dashboard`
 w React i pierwszym renderze Django. Mierz rzeczywistą przerwę od dolnej
 krawędzi nagłówka do kontrolek i od kontrolek do treści, nie tylko padding
 samego paska. Lista zadań, Oś czasu i Raporty
@@ -332,14 +332,14 @@ osie czasu, kalendarze, tablice i karty zachowują własną strukturę.
 ```
 
 Nagłówek jest biały, ma wielkie litery i ikonę 14px przed nazwą kolumny.
-Nagłówek i standardowy wiersz mają 35px, tekst Atlassian Sans 13px/400
+Nagłówek i standardowy wiersz mają 35px, tekst Funnel Sans 13px/400
 z interlinią 1.45, separatory 1px `#e1e4e7`. Padding poziomy nagłówka
 wynosi 0.5rem, danych 0.75rem; kontrolki są wyśrodkowane bez paddingu.
 Kolumny zaznaczania oraz zachowanych skrótów edycji, informacji, notatek
 i przełączania Workspace mają szerokość 40px. Nagłówki skrótów są wizualnie
 puste, z nazwą dostępną dla czytnika ekranu.
 Nie dodawaj zaznaczania ani działań, których dany moduł nie obsługuje.
-Najechanie i zaznaczenie stosują 8% czerwonego akcentu oraz pasek 3px
+Najechanie i zaznaczenie stosują 8% akcentu Refract oraz pasek 3px
 z lewej. Istniejące skróty wierszy zachowują swoje wspólne klasy przycisków.
 
 Siatki oznaczaj przez `app-table-header` i `app-table-row`; komórki zachowują
@@ -363,31 +363,21 @@ w `layout/main.css` uwzględnia korzeń Reacta z `display: contents`, zachowują
 wysokość topbaru i położenie sidebaru. Dropdowny korzystają ze wspólnego
 adaptera; `.react-sidebar-row-menu` nie dodaje własnego pola w układzie.
 
-Powłoka aplikacji używa biało-czerwono-czarnej tapety
-`wallpaper-red-black-white.png` przez osobny token
-`--app-shell-wallpaper-image`. Obraz pokrywa viewport przez `cover`,
-z wyrównaniem do lewej i środka. Jasna górna część tapety zapewnia czytelne
-tło kontrolek górnego paska. Ogólny token `--app-wallpaper-image`
-pozostaje domyślnie `none`. Ekrany logowania, rejestracji, tworzenia i wyboru Workspace lokalnie ustawiają go na
-`var(--app-shell-wallpaper-image)`.
-Zachowane wspólne tokeny
+Powłoka aplikacji ma jednolite jasne tło `--app-shell-bg` (`#faf9f5`).
+Warstwa `body::before` wypełnia nim odstępy i odsłonięte narożniki paneli.
+Wspólne tokeny
 `--glass-surface-bg: var(--card-bg)` i `--glass-surface-filter: none`
-zapewniają białe powierzchnie paneli bez rozmycia. Tło strony używa osobnego
-`--app-shell-bg`: 12% neutralnej szarości `--system-interaction` zmieszanej
-z bielą `--card-bg`, jako kolor zastępczy podczas ładowania obrazu.
-Warstwa `body::before` wyświetla tapetę w odstępach i odsłoniętych
-narożnikach paneli, a przezroczysty górny pasek pokazuje to samo tło. Karty,
-główna treść, boczne panele, modale oraz panele logowania i rejestracji zachowują
-białe powierzchnie.
+zapewniają białe powierzchnie paneli bez rozmycia.
 
-Pod górnym paskiem znajdują się trzy osobne powierzchnie: lewe menu,
-główna treść i prawy panel boczny. Mają wspólną górną i dolną krawędź,
-obrys `--border-color` oraz promień `--app-shell-radius` (15px). Odstęp
-między panelami oraz od bocznych i dolnej krawędzi okna wynosi
-`--app-shell-gap` (4px na każdej szerokości ekranu). Panele zaczynają się
-bezpośrednio pod górnym paskiem: od jego kontrolek oddziela je wyłącznie
-dolny padding paska 2px, taki sam jak u góry. Geometrię współdzielą React,
-pierwszy render Django i zasłona ładowania nawigacji przez
+Górny pasek i lewe menu tworzą jedną powierzchnię bez obramowania,
+w kształcie litery L i w kolorze tła aplikacji `--app-shell-bg`. Mają
+wyrównaną lewą krawędź, również po zwinięciu menu lub otwarciu szuflady
+na telefonie. Główna treść i prawy panel zaczynają się
+`--app-shell-gap` (4px) pod górnym paskiem. Ich ramki
+używają `--border-color`, a narożniki `--app-shell-radius` (15px).
+Ten sam odstęp oddziela sąsiednie powierzchnie i zachowuje margines od
+bocznych i dolnej krawędzi okna. Geometrię współdzielą React, pierwszy
+render Django i zasłona ładowania nawigacji przez
 [`layout/panels.css`](../static/css/layout/panels.css). Wysokość treści
 uwzględnia odstępy, zachowując wewnętrzne przewijanie stron.
 
@@ -478,7 +468,7 @@ rozmiar 12px i wskazuje w prawo przy otwartym panelu, a po zwinięciu obraca
 się w lewo. Zakładka i linia mają wspólny środek, ograniczony przy krawędzi
 ekranu tak, aby cały przycisk mieścił się również w mobilnej szufladzie.
 Hover delikatnie przyciemnia kontrolkę bez jej przesuwania. Fokus klawiatury
-ma czerwony obrys wewnątrz zakładki; tryb wymuszonych kolorów zachowuje
+ma obrys w kolorze akcentu wewnątrz zakładki; tryb wymuszonych kolorów zachowuje
 systemowy obrys. Ograniczenie ruchu wyłącza przejścia kolorów.
 Jest niezależny od uchwytu zmiany szerokości i ma nad nim pierwszeństwo
 w swoim obszarze. Desktop zapamiętuje wybór w `ancoreRightSidebarCollapsed`; bootstrap
@@ -495,7 +485,7 @@ paska, aby kontrolki i pole wyszukiwania mieściły się bez nakładania.
 
 Podświetlenia menu nakładają się na jednolite tło: neutralne najechanie korzysta
 z 6% krycia `--system-interaction`, a naciśnięcie z 10%. Aktywna pozycja
-ma czerwone tło o kryciu 10%, wzmacniane do 16% przy najechaniu, fokusie
+ma błękitne tło o kryciu 10%, wzmacniane do 16% przy najechaniu, fokusie
 lub otwartym menu wiersza. W aktywnym wierszu tło rodzica jest przezroczyste,
 więc kolory nie nakładają się. Tekst i zwykłe ikony aktywnej pozycji używają
 ciemniejszego wariantu akcentu (`--sidebar-space-selection-ink`: 60% akcentu
@@ -547,52 +537,47 @@ wyglądu oraz zgodność; aktualne interakcje przeniesionych ekranów należą d
 
 ## Konta w React
 
-Logowanie, rejestracja i krok nazwy Workspace renderują
-`src/accounts/AuthPage.tsx`
-w powłoce `accounts/auth_base.html`. Wszystkie trzy ekrany dodają wariant
-`body.auth-page--wallpaper`, który
-wyświetla tę samą biało-czerwono-czarną tapetę co aplikacja, przez lokalny
-alias `--app-wallpaper-image: var(--app-shell-wallpaper-image)`. Tło
-`.auth-shell` używa `left center / cover`. Ekran wyboru Workspace włącza ten sam
-wariant tapety w swoim szablonie, zarówno dla Reacta, jak i pierwszego renderu
-Django. Dołączanie do Workspace zachowuje jednolite białe tło `--bg-main`. Jasny panel formularza
-ma szerokość 520px, wysokość dopasowaną do treści i jest wyśrodkowany pionowo
-po prawej stronie. Korzysta z `--card-bg`, `--border-color` i `--shadow-lg`.
-Panel jest w pełni kryjący i nie rozmywa tła. Pola mają pełne białe wypełnienie `--card-bg`
-i wyraźniejsze szare obramowanie (80% `--system-interaction` z `--card-bg`).
-Hover i fokus zachowują `--system-interaction`, a fokus dodatkowy obrys 1px.
-Wariant zachowuje szare teksty `--text-primary`
-i neutralne interakcje `--system-interaction`. Przycisk ma lokalny wariant
-`--primary-button-bg: var(--system-accent)` z białym tekstem; hover delikatnie
-przyciemnia czerwień. Aktywna zakładka ma czerwone podkreślenie.
-Powłoka ma `color-scheme: light`. Znak Ancore używa oryginalnej grafiki
-`logo.png`, dopasowanej przez `contain` do pola 24×24px, bez maskowania
-i przycinania. Odstęp od napisu wynosi 8px, a napis ma 18px i odstęp liter
-0.04em. Wspólna powłoka i favicon również korzystają z tego pliku; logo
-w nawigacji zachowuje proporcje bez dodatkowego powiększania.
-Logo Ancore pozostaje w lewym górnym rogu.
-Wariant `auth-tabs` przełącza zwykłymi linkami „Rejestrację” i „Logowanie”.
-Napisy zakładek mają rozmiar 18px, z zachowaniem odstępu 24px między nimi.
-Aktywny adres ma `aria-current="page"` i czerwone podkreślenie. Nad zakładkami
-jest widoczny nagłówek „Witaj ponownie” lub „Utwórz konto”. Pola mają widoczne
-etykiety i wysokość 48px. Email ma placeholder `email@firma.pl`; pozostałe pola
-nie powtarzają etykiet wewnątrz. Białe tło pól obejmuje także
-przycisk podglądu hasła; reguły `:autofill`/`:-webkit-autofill` ujednolicają
-kolor autouzupełnienia przeglądarki i tekstu. Imię i nazwisko
-są w jednym wierszu, opcjonalne drugie imię poniżej; hasła są ułożone pionowo.
-Formularze kont nie wyświetlają dopisku o bibliotece ikon. Panel zachowuje
-lokalny Atlassian Sans i ikony UIcons, podgląd hasła,
-stany błędu/zapisu oraz fokus klawiatury. Do 760px zajmuje szerokość
-ekranu pod logo; do 380px również imię i nazwisko układają się pionowo.
-Na niskim ekranie formularz i błędy przewijają się razem z panelem.
+Logowanie, rejestracja, wybór i tworzenie Workspace współdzielą wariant
+Hallmark Refract (water/pool). Pierwszy render korzysta z
+[auth_refract.html](../backend/accounts/templates/accounts/auth_refract.html),
+a widoki React z [AuthLayout](../frontend/app/src/accounts/AuthLayout.tsx).
+Styl [auth-refract.css](../static/css/components/auth-refract.css) ładuje
+lokalne kroje Funnel Display i Funnel Sans, jasne tło oraz błękitny akcent.
+Na szerokim ekranie krótki opis Ancore stoi po lewej, a formularz lub lista
+Workspace po prawej, w półprzezroczystym panelu z jasną krawędzią i cieniem.
+Nad nimi jest zaokrąglony pasek z logo Ancore. Znak logo ma 32 × 32 px.
+Przy logowaniu i rejestracji pasek zawiera także zakładki bez obramowania
+w kolejności „Logowanie”, „Rejestracja”.
+Kolor tła wyróżnia najechaną i aktywną zakładkę. Aktywny link zachowuje
+`aria-current="page"`.
+Po wyłączeniu rejestracji zakładka „Rejestracja” znika z logowania,
+a ekran zaproszenia pokazuje jedynie odnośnik do logowania. Bezpośredni
+adres rejestracji pokazuje komunikat oraz przycisk „Zaloguj się”
+w tej samej powłoce Refract.
+Do 800 px formularz zajmuje jedną kolumnę, a skrócona kompozycja mieści
+nawigację i wszystkie kontrolki w szerokości ekranu.
+
+Oryginalny shader Refract renderuje światło i odbicia na powierzchni wody.
+Gdy strona jest niewidoczna, animacja nie renderuje kolejnych klatek.
+Przy ograniczonym ruchu, bez WebGL lub JavaScriptu tło pokazuje statyczny
+kadr tego samego efektu. Ekran dołączania przez zaproszenie korzysta z
+`auth_base.html` z jednolitym tłem.
+
+Pola mają etykiety, wysokość 48 px i jasne wypełnienie. Przy najechaniu
+i ustawieniu fokusu obramowanie zachowuje swój kolor. Widoczny fokus lekko
+zmienia tło pola. W logowaniu i rejestracji dodatkowy obrys wskazuje aktywne
+pole, a etykiety są bez podkreślenia. W formularzu tworzenia Workspace
+widoczny fokus podkreśla etykietę. Błędne pole ma czerwone obramowanie.
+Email ma przykład `email@firma.pl`. Autouzupełnianie zachowuje czytelne tło
+tekstu i przycisku podglądu hasła. Imię i nazwisko stoją obok siebie powyżej
+380 px, hasła są w osobnych wierszach, a długi formularz przewija się w pionie.
 Pierwszy render Django zachowuje ten sam układ i formularze POST.
 `auth.js` obsługuje przycisk podglądu hasła w formularzach Django, a React
 obsługuje go we własnych formularzach.
 Błędy formularza są ogłaszane i otrzymują fokus; pola zachowują wpisany szkic.
 
-Po utworzeniu konta ekran „Utwórz Workspace” używa tej samej tapety i białej karty
-co logowanie. Nagłówek nie ma dodatkowego opisu. Jedno wymagane pole nazwy
-ma limit 140 znaków. Przycisk z ikoną iskier „Wylosuj nazwę Workspace”
+Po utworzeniu konta ekran „Utwórz Workspace” otwiera formularz z jednym
+wymaganym polem nazwy o limicie 140 znaków. Przycisk z ikoną iskier „Wylosuj nazwę Workspace”
 wstawia do pola jedną ze 100 zabawnych polskich nazw. Każde losowanie zmienia
 aktualną nazwę, a propozycję można edytować przed zapisaniem.
 Generator korzysta ze wspólnego `workspace-name-generator.js` w React
@@ -609,12 +594,10 @@ oraz dwa zwarte wiersze: „Chcesz utworzyć kolejny Workspace? Utwórz Workspac
 i „Nie widzisz swojego Workspace? Wyloguj się i zmień konto”. Druga akcja
 jest przyciskiem formularza POST wylogowania z CSRF; dopiero po wylogowaniu
 otwiera ekran logowania. Sesja przeglądarki obsługuje jedno konto.
-Wariant `auth-footer--workspace` ma tekst 13px, interlinię 1.4, bez dodatkowych
-odstępów między wierszami. Opisy są przygaszone; linki mają kolor głównego tekstu
-i podkreślenie dopiero przy najechaniu. Zachowują wspólny fokus klawiatury.
-Wiersze nie mają obramowań i pokazują wspólny awatar Workspace (własne zdjęcie,
-wybraną ilustrację albo stabilny motyw automatyczny) w rozmiarze katalogu Workspace.
-Nazwa i strzałka zachowują neutralny hover/fokus; dłuższa lista ma własne przewijanie.
+Podkreślone działania znajdują się pod linią oddzielającą listę.
+Wiersze są rozdzielone cienką linią i pokazują wspólny awatar Workspace
+(własne zdjęcie, wybraną ilustrację albo stabilny motyw automatyczny).
+Dłuższa lista ma własne przewijanie, a wiersze mają widoczny fokus klawiatury.
 Pusta lista wyświetla „Brak dostępnych Workspace.”. Wybór wysyła standardowy
 POST z CSRF do przełącznika Workspace i otwiera jego „Dla ciebie”. Ten sam
 układ i działanie zachowuje pierwszy render Django bez JavaScriptu.
@@ -854,7 +837,7 @@ Kategorie nadal określają kolory pasków; kliknięcie tytułu otwiera szczegó
 zadania. Wiersze zachowują uprawnienia i bieżące sortowanie osi.
 Tygodnie pokazują dni i przygaszone weekendy;
 miesiące i kwartały rzeczywiste granice okresów. Linia i znacznik bieżącego
-dnia używają czerwonego akcentu. Pasy sprintów mają obrys, a paski zadań
+dnia używają akcentu Refract. Pasy sprintów mają obrys, a paski zadań
 wypełnienie `--tasks-status-background`, takie jak nagłówki grup Listy zadań,
 z delikatnym obrysem kategorii; pojedyncza data ma przerywany obrys.
 Wiersze mają 40px wysokości. Najechanie, fokus i wybrany wiersz korzystają
@@ -941,8 +924,8 @@ kolumnach gadżetów i pustym katalogu gadżetów. Tworzenie, przeglądanie
 i filtrowanie pozostają dostępne w nagłówkach, nawigacji i toolbarach;
 przyciski ponowienia po błędzie zachowują swoje działanie. Małe sekcje
 podsumowań, kolumny tablic, listy powiadomień i pickerów oraz stany wczytywania
-zachowują kompaktowy układ. Puste Dokumenty przewijają również kafelki tworzenia,
-aby opis pozostał dostępny na niskim ekranie.
+zachowują kompaktowy układ. Pusty stan Dokumentów przewija się w obszarze
+wyników, a skróty tworzenia mają osobny obszar przewijania w prawym panelu.
 
 ## Filtry zadań
 
@@ -1069,7 +1052,7 @@ istniejące proporcje mieszania. Nagłówki sprintów nadal określają stan spr
 Proces pracy ma podzakładki „Stany” i „Mapa” w drugim wierszu wspólnego
 nagłówka Przestrzeni, przed paskiem działań. Korzystają z `notifications-tabs work-tabs work-tabs--views`,
 jak widoki Przestrzeni: ikony `list-checks` i `workflow`, tekst 13,5px,
-czerwone podkreślenie aktywnej pozycji i przewijanie poziome na telefonie.
+błękitne podkreślenie aktywnej pozycji i przewijanie poziome na telefonie.
 W React przyciski mają role `tablist`/`tab`/`tabpanel`, `aria-selected`
 oraz obsługę strzałek, Home i End; pierwszy render Django używa linków
 z `aria-current="page"`. Domyślnie wybrane są „Stany”.
@@ -1100,7 +1083,7 @@ zachowuje ten sam układ i natywny wybór ikony rozwijany przez „Zmień”.
 
 „Mapa” pokazuje swobodny układ węzłów i kierunkowych połączeń. Lokalny wariant
 `work-flow-*` w `spaces.css` zachowuje wspólny pasek ustawień, przyciski,
-ikony statusów i tokeny powierzchni. Wybrany etap ma czerwony obrys oraz
+ikony statusów i tokeny powierzchni. Wybrany etap ma błękitny obrys oraz
 wyróżnione wejścia i wyjścia; pozostałe strzałki są przygaszone. Przy karcie
 jest przycisk „+” do połączenia. Mapa zajmuje całą szerokość edytora.
 Mapa nie ma panelu bocznego listy ani szczegółów, liczników, przycisku „Etapy”,
@@ -1128,7 +1111,7 @@ ani historii cofania.
 
 Minimapa w prawym dolnym rogu jest lokalną nakładką na niepustej mapie.
 Pokazuje uproszczone karty i połączenia oraz ramkę widocznego obszaru.
-Używa istniejących tokenów powierzchni, obramowania i czerwonego akcentu;
+Używa istniejących tokenów powierzchni, obramowania i akcentu Refract;
 na telefonie ma kompaktowy rozmiar. Kliknięcie lub przeciągnięcie przesuwa
 kamerę, a Escape, anulowanie wskaźnika i utrata fokusu okna cofają gest.
 Przy fokusie na podglądzie strzałki przesuwają widok, a Enter, Spacja i Home
@@ -1174,15 +1157,14 @@ a wspólny selektor nie dodaje zewnętrznych marginesów filtra.
 Po udanym zapisie i błędzie odczytu przycisk „Odśwież widok” ponawia odczyt.
 Bez JavaScriptu blokadę i jej usunięcie obsługują formularze w menu.
 
-Ustawienia Przestrzeni są osobną stroną `space-settings-page`. Główne lewe menu
-zastępuje menu Workspace sześcioma sekcjami: „Ustawienia”, „Udostępnienia”,
+Ustawienia Przestrzeni używają układu `space-settings-page`. Lewe menu
+ustawień wybranej przestrzeni pokazuje sekcje „Ustawienia”, „Udostępnienia”,
 „Typy zgłoszeń”, „Kategorie”, „Grupy” oraz „Proces pracy”, według uprawnień. Proces pracy używa
 wspólnego edytora konfiguracji; pola dodatkowe pozostają ukryte w ustawieniach.
-Menu zaczyna się od „Wróć”, a kolejne wiersze wskazują sekcje.
-Wykorzystuje istniejące wiersze `nav-link`, ikony oraz aktywny stan menu. Sekcja procesu
+„Wróć” prowadzi do listy przestrzeni w centrum Ustawień. Link powrotu i sekcje
+korzystają z `sidebar-primary-link--standalone`, ikon i aktywnego stanu menu. Sekcja procesu
 ma dodatkowy pasek „Stany”/„Mapa”; pozostałe sekcje nie powielają menu
-w treści. Centrum Ustawień w kategorii Workspace pokazuje
-listę dostępnych przestrzeni z wejściem na tę stronę.
+w treści.
 
 Główny formularz rozszerza się wraz z panelem, bez stałego limitu szerokości.
 Padding poziomy wynosi `max(var(--app-modal-padding-x), 10%)`. Na szerokim
@@ -1604,7 +1586,7 @@ wiersza, z istniejącymi cieniami, lekkim przechyleniem i powiększeniem.
 Kopia zachowuje dekoracyjne atrybuty ikon, ale nie zawiera ID ani aktywnych
 hooków aplikacji; ma `inert` i `aria-hidden`. Przezroczysty obraz natywnego drag
 usuwa drugi podgląd przeglądarki. Źródło zachowuje rozmiar i jest przygaszone.
-Cel ma czerwony obrys i delikatne tło. `work-item-drop-slot` tworzy miejsce
+Cel ma błękitny obrys i delikatne tło. `work-item-drop-slot` tworzy miejsce
 w wysokości zadania; sąsiednie karty płynnie przesuwają się, gdy zmienia się
 miejsce wstawienia. Pusta i zwinięta sekcja przyjmują zadanie na końcu.
 Przy krawędziach gest przewija kolumnę lub backlog pionowo i tablicę poziomo.
@@ -1668,8 +1650,8 @@ strony ustawień konkretnej przestrzeni. Uprawnienia: [SPACES.md](SPACES.md).
 Katalog Workspace korzysta z menu Ustawień z aktywną kategorią „Workspace”; dawne osobne katalogi
 zarządzania Przestrzeniami, Pulpitami i Filtrami są wycofane.
 
-Centrum „Ustawienia” (`/settings/`) jest osobną stroną z własnym wariantem
-głównego paska bocznego (`core/includes/settings_sidebar.html`). Zastępuje
+Centrum „Ustawienia” (`/workplaces/<slug>/settings/`) jest osobną stroną z własnym
+wariantem głównego paska bocznego (`core/includes/settings_sidebar.html`). Zastępuje
 menu Workspace kategoriami Ogólne, Konto i dostęp, Workspace i Przestrzenie.
 Ustawienia konta prowadzą do profilu i wylogowania; nie zawierają
 „Kont w sesji” ani „Dodaj konto”.
@@ -1680,11 +1662,11 @@ propozycję z tej samej puli co ekran „Utwórz Workspace”. Losowanie aktuali
 edytowalną nazwę i jej licznik. Przycisk zapisu zatwierdza formularz.
 W menu pozostają wszystkie kategorie z aktywną pozycją Workspace.
 Widok Ogólne zachowuje skrót „Zarządzaj Workspace”, dla personelu także „Panel
-administracyjny”, oraz krótki skrót do kategorii „Przestrzenie”.
+administracyjny”, oraz skróty do kategorii „Przestrzenie” i „Pulpity”.
 Kategoria „Przestrzenie”, oznaczona ikoną warstw, otwiera
-`/settings/?section=spaces` z katalogiem widocznych przestrzeni aktywnego
-Workspace. Układ odpowiada katalogowi Workspace: wspólny `PageHeader`,
-wyszukiwarka w `DirectoryToolbar` oraz kompaktowa tabela `app-data-table`.
+`?section=spaces` pod adresem ustawień tego Workspace. Katalog widocznych
+przestrzeni używa `PageHeader`, wyszukiwarki w `DirectoryToolbar` oraz
+kompaktowej tabeli `app-data-table`, tak jak katalog Workspace.
 Kolumny obejmują zaznaczenie, nazwę z awatarem, klucz, opis, rodzaj, szablon
 i liczbę zadań. Awatary korzystają ze wspólnego `Avatar`. Checkbox nagłówka
 zaznacza wczytane wiersze; zaznaczenie nie wykonuje operacji zbiorczych.
@@ -1724,8 +1706,8 @@ z fragmentem (`#account` i skrót `#security`) oraz `?section=spaces`,
 historię Wstecz/Dalej i ponowne wejście po częściowej nawigacji. Wybór kategorii
 zamyka menu na telefonie; stan zwinięcia i szerokość są wspólne z resztą aplikacji.
 Wyjście ze strony usuwa jej listenery; `settings.js` zachowuje obsługę
-starszego renderowania HTML. Dawny adres `/settings/#workspace` przechodzi
-do katalogu Workspace przez zastąpienie bieżącego wpisu historii.
+starszego renderowania HTML. Fragment `#workspace` w adresie ustawień otwiera
+katalog Workspace przez zastąpienie bieżącego wpisu historii.
 Sekcja Preferencje i jej opcje są usunięte z Ustawień; zwijanie menu i panel
 powiadomień pozostają dostępne przez kontrolki wspólnej powłoki aplikacji.
 Profil nie odsyła już do usuniętych opcji. Dla zgodności
@@ -1775,7 +1757,7 @@ Osoby zarządzające przestrzenią klikają jej awatar lub „Zmień awatar”
 w ustawieniach. Okno korzysta z `app-modal-panel--compact`, standardowej
 stopki i `AncoreTaskModals`. Zawiera 30 kolorowych ilustracji, wybór automatyczny
 oraz upload z podglądem i przeciąganiem. Natywna grupa radio zapewnia wybór
-klawiaturą; zaznaczenie ma czerwoną ramkę. Na telefonie siatka dopasowuje
+klawiaturą; zaznaczenie ma ramkę w kolorze akcentu. Na telefonie siatka dopasowuje
 liczbę kolumn. Zapis, błędy, szkic, Escape i fokus obsługuje `spaces.js`.
 Ilustracje mają pełnokolorowe tła i wypełnione kształty. Korzystają z dwóch
 lokalnych atlasów PNG w `static/img/space-avatars/` i klas `space-avatar-art--*`.
@@ -1795,7 +1777,7 @@ przestrzeni (`work-tabs--views`) zachowują ikony odpowiadające widokom. Wszyst
 wspólne podkreślenie aktywnej zakładki i przewijanie poziome na wąskim ekranie.
 Najechanie na nieaktywną zakładkę pokazuje szare
 podkreślenie (`--system-interaction`), tak jak w katalogu Zadań; po odsunięciu
-kursora podkreślenie znika. Aktywna zakładka zachowuje czerwone podkreślenie
+kursora podkreślenie znika. Aktywna zakładka zachowuje błękitne podkreślenie
 także pod kursorem.
 
 Nagłówek „Przestrzenie” zwija i rozwija podmenu przez wspólny
@@ -1805,7 +1787,7 @@ i częściowej nawigacji. Przycisk ma `aria-controls` i `aria-expanded`
 oraz obsługuje Enter/Spację. Przed nazwą jest ikona warstw (`layers`), która
 przy najechaniu lub fokusie klawiatury zmienia się w strzałkę zwijania (`chevron-down`),
 obróconą w prawo dla zwiniętej sekcji. Fokus klawiatury zaznacza całą powłokę
-nagłówka czerwoną ramką. W trybie zwiniętego całego paska ikona nadal otwiera
+nagłówka ramką w kolorze akcentu. W trybie zwiniętego całego paska ikona nadal otwiera
 panel skrótów. Ikona warstw oznacza również Przestrzenie
 w Favorites (także dla starszych zapisanych skrótów), nagłówku kolumny katalogu
 oraz jego pustym stanie. Wspólny wariant `sidebar-group-header` umieszcza
@@ -1837,13 +1819,13 @@ podpisy i awatary stoją w tej samej kolumnie, 6px od jej krawędzi. Awatar ma
 20px, a odstęp do nazwy wynosi 6px. Nazwy przestrzeni i pozycji codziennej
 nawigacji mają wagę 600 również na wewnętrznych `span`, pomimo globalnej
 reguły wagi 400. Pozycje codziennej nawigacji również mają wysokość 32px;
-zwinięty pasek zachowuje dotychczasowe wymiary. Tło głównego paska bocznego
-jest takie samo jak górnego paska aplikacji: wspólna jednolita biała
-powierzchnia, także w codziennym menu Workspace, po zwinięciu i na telefonie.
-Wybrana pozycja (`a.nav-link.active`) ma jasne czerwone
-tło, czerwony tekst/ikonę i krótki znacznik przy lewej krawędzi. Ta sama reguła
+zwinięty pasek zachowuje dotychczasowe wymiary. Główny pasek boczny i górny
+pasek korzystają z koloru `--app-shell-bg`, także w codziennym menu Workspace,
+po zwinięciu i na telefonie.
+Wybrana pozycja (`a.nav-link.active`) ma jasne błękitne
+tło, tekst i ikonę w kolorze akcentu i krótki znacznik przy lewej krawędzi. Ta sama reguła
 obejmuje Dashboard, pozostałe moduły, Favorites oraz kategorie
-Ustawień i menu zarządzania. Wybrana pozycja zachowuje czerwony stan pod
+Ustawień i menu zarządzania. Wybrana pozycja zachowuje wyróżnienie pod
 kursorem; szary hover i fokus nieaktywnej pozycji nie oznaczają wyboru.
 Otwarcie menu lub rozwinięcie sekcji także nie wybiera punktu nawigacji.
 Dotychczasowa klasa `active` pochodzi z serwera i jest synchronizowana przy
@@ -1852,19 +1834,18 @@ Lokalne zmienne
 `--sidebar-space-selection`, `--sidebar-space-selection-bg`, `--sidebar-space-focus`
 i `--sidebar-space-marker` są współdzielone przez cały główny pasek boczny
 i jego panel skrótów. Kolor zaznaczenia, ramki fokusu i znacznika wynosi
-`#df2b2b`; tekst i zwykłe ikony mają ciemniejszy wariant `--sidebar-space-selection-ink`,
+`--system-accent`. Tekst i zwykłe ikony mają ciemniejszy wariant `--sidebar-space-selection-ink`,
 a półprzezroczyste tło używa akcentu z kryciem 10%
-(16% przy interakcji). Wariant menu korzysta ze wspólnej czerwieni Ancore.
-Menu boczne współdzieli główny token akcentu aplikacji `--system-accent`.
+(16% przy interakcji). Wariant menu korzysta ze wspólnego akcentu Refract.
 Przy zwiniętym pasku nagłówek grupy z aktywnym podpunktem
-także ma czerwony stan. Długie nazwy zachowują wielokropek
+także używa koloru akcentu. Długie nazwy zachowują wielokropek
 oraz pełną nazwę w `title`. Pozostałe podmenu zachowują dotychczasowe drzewka.
 
 Wariant `sidebar-space-row` dodaje „…” widoczne przy najechaniu/fokusie
 i otwartym menu; na urządzeniach dotykowych i telefonie przycisk jest stały.
 Szare tło wiersza pojawia się przy najechaniu, fokusie klawiatury lub otwartym
 menu; sam fokus po kliknięciu myszą go nie utrzymuje. Aktywna przestrzeń
-zachowuje własne czerwone zaznaczenie niezależnie od fokusu.
+zachowuje własne błękitne zaznaczenie niezależnie od fokusu.
 `sidebar-space-menu` rozszerza wspólne `tasks-section-menu` i `row-actions.js`:
 osobista gwiazdka, dodawanie osób według praw zarządzania prywatną przestrzenią,
 ustawienia oraz neutralna stopka z rodzajem i sposobem zarządzania.
@@ -1932,7 +1913,7 @@ Wspólny `work-issue-row` w `spaces.css` podświetla cały wiersz przy najechani
 lub fokusie klawiatury wewnątrz: 8% `--system-accent` na białym tle, pasek 3px
 po lewej i przejście 0,12s, tak samo jak w „Dla ciebie”. Link nazwy nie ma
 podkreślenia przy najechaniu. Wzorzec obejmuje też backlog i sprinty;
-zaznaczenie checkboxa utrzymuje to samo czerwone tło i pasek również po
+zaznaczenie checkboxa utrzymuje to samo błękitne tło i pasek również po
 odsunięciu kursora i utracie fokusu, tak jak zaznaczenie w katalogu Projektów.
 Include `spaces/issue_type.html` dodaje wspólne oznaczenie `tasks-issue-type`:
 ikonę z lokalnego `AncoreIcons` i nazwę typu zgłoszenia na pastelowym tle
@@ -2026,7 +2007,7 @@ pozostawia pusty pasek z `0%`. Liczby zadań są również obok nazw,
 w etykiecie dostępności i podpowiedzi.
 Na telefonie rozkład przechodzi pod nazwę typu. Panel zawiera
 podkreślony odnośnik do wszystkich zadań. Pozostałe natywne
-`progress` w postępie epików zachowują czerwony akcent.
+`progress` w postępie epików korzystają z akcentu Refract.
 „Obciążenie zespołu” korzysta z tego samego wariantu
 `work-summary-bars--distribution`: kolumny „Osoba przypisana” i „Rozkład prac”,
 szare paski 24px i procenty wewnątrz. Nazwy zachowują awatary; nieprzypisane
@@ -2056,20 +2037,23 @@ Warunki można łączyć, a linki wykresów zachowują pozostałe filtry. Podsum
 nie pokazuje menu sortowania zadań. Pierwszy render Django wykorzystuje
 wariant `filters_only` wspólnego formularza `spaces/item_toolbar.html`.
 
-„Edytuj pulpit” pokazuje uchwyty, a „Dodaj gadżet” otwiera katalog
-w istniejącym `Modal` z wyszukiwaniem i stanem już dodanych pozycji.
+W trybie podglądu po lewej jest „Filtruj”, a po prawej „Edytuj pulpit”.
+„Edytuj pulpit” pokazuje uchwyty i przełącza pasek. Po lewej pojawia się
+„Dodaj widżet”, który otwiera katalog w istniejącym `Modal` z wyszukiwaniem
+i stanem już dodanych pozycji. Po prawej są „Anuluj” i „Zapisz”. Pasek w tym
+trybie ukrywa kontrolki filtrowania, a kafelki nadal pokazują przefiltrowane dane.
 Kafelki przesuwa się za nagłówek i skaluje prawym dolnym uchwytem; strzałki
 na uchwytach zapewniają obsługę klawiaturą. Escape anuluje bieżący gest.
 Na wąskim ekranie kafelki układają się pionowo, a strzałki góra/dół na
 zachowanym uchwycie zmieniają ich kolejność. Przeciąganie i uchwyt rozmiaru
 są tam wyłączone. Menu kafelka, jego panel pozycji/rozmiaru i wejście
 „Usuń gadżet” zostały usunięte bez zastępowania innymi kontrolkami.
-„Zapisz układ” utrwala szkic, a „Anuluj” przywraca poprzedni; wspólny guard
+„Zapisz” utrwala szkic, a „Anuluj” przywraca poprzedni układ. Obie akcje
+przywracają pasek podglądu z aktywnymi filtrami. Wspólny mechanizm
 chroni niezapisane zmiany podczas nawigacji. Konflikt rewizji zachowuje szkic
 i udostępnia wczytanie aktualnego układu po potwierdzeniu odrzucenia zmian.
 Backend nadal obsługuje zapis pustego układu.
-Po lewej pozostaje filtrowanie, a po prawej „Edytuj pulpit”; pasek nie pokazuje
-osobnego tytułu z ikoną ani przycisku „Odśwież”. Edycja jest osobistą preferencją dostępną
+Edycja jest osobistą preferencją dostępną
 dla członka z widocznością Przestrzeni; gość zachowuje tryb tylko do odczytu.
 Pierwszy render Django odtwarza zapisany układ i odnośniki. Dodane ponownie
 wykresy rejestrują się w obserwatorze animacji, także po zmianie preferencji ruchu.
@@ -2291,7 +2275,7 @@ Pasek używa wspólnych `notifications-tabs work-tabs`, tak jak widoki Przestrze
 tekstu 13,5px/400, ikon 18px, odstępu ikona–tekst 8px, wysokości i podkreślenia.
 Ikony zakładek to `sparkles`, `user-round-check`, `star`, `clock` i `eye`.
 Licznik przypisanych zachowuje szare tło; nieaktywne zakładki pokazują szare
-podkreślenie przy najechaniu, a aktywna — czerwone. Wewnętrzny odstęp paska
+podkreślenie przy najechaniu, a aktywna — błękitne. Wewnętrzny odstęp paska
 wynosi 15px również na telefonie, zgodnie z Przestrzeniami.
 Lista zaczyna się bezpośrednio pod zakładkami, bez paska filtrów/wyszukiwarki
 i paska opisu aktywnej zakładki. Brak wyników dla parametrów w adresie ma osobny
@@ -2409,9 +2393,9 @@ Katalogi „Projekty”, „Grupy” i „Zadania” mają zakładki „Prywatne
 „Udostępnione”, „Publiczne” i „Ulubione” w nagłówku, po prawej stronie tytułu.
 Wariant `tasks-topbar--with-tabs` umieszcza je w `tasks-titlebar-left` z odstępem
 1.5rem od tytułu. `notifications-tabs tasks-directory-tabs` korzysta ze wspólnego
-czerwonego podkreślenia i tekstu 15px/400, bez osobnej dolnej ramki całego paska.
+błękitnego podkreślenia i tekstu 15px/400, bez osobnej dolnej ramki całego paska.
 Najechanie na nieaktywną zakładkę pokazuje identyczne podkreślenie w szarym
-kolorze `--system-interaction`; aktywna zakładka zachowuje czerwony pasek.
+kolorze `--system-interaction`; aktywna zakładka zachowuje błękitny pasek.
 Na wąskim ekranie zakładki przechodzą do kolejnego wiersza wewnątrz nagłówka;
 tytuł pozostawia miejsce na mobilny przycisk menu. Poniżej pozostaje pasek filtrów,
 wyszukiwania i paginacji. Zakładki są linkami z `aria-current="page"`,
@@ -2423,7 +2407,7 @@ Nieznana lub pominięta wartość wybiera „Prywatne”; adres
 Menu wiersza zawiera „Dodaj do ulubionych” / „Usuń z ulubionych”. Zapis przez POST
 jest wspólny ze stale widoczną gwiazdką po prawej stronie wiersza zadania.
 Wariant `tasks-issue-row--with-favorite` dodaje kolumnę 30px, a przycisk
-`tasks-icon-button tasks-row-favorite` korzysta z czerwonego akcentu dla
+`tasks-icon-button tasks-row-favorite` korzysta z akcentu Refract dla
 `aria-pressed="true"`. Jego kliknięcie i użycie klawiatury nie otwierają szczegółów.
 Gwiazdkę pokazuje wyłącznie katalog „Zadania”. Zapis ulubionych
 blokuje przycisk do zakończenia żądania, pokazuje potwierdzenie albo błąd bez
@@ -2433,8 +2417,8 @@ brak elementów kategorii, brak ulubionych i brak wyników wyszukiwania.
 
 Źródło: [core/base.html](../backend/core/templates/core/base.html).
 
-- Stały pasek u góry całej aplikacji (`app-topbar`) jest przezroczysty,
-  pokazuje tapetę strony `--app-shell-wallpaper-image` i ma wysokość
+- Stały pasek u góry całej aplikacji (`app-topbar`) współdzieli z lewym
+  menu kolor tła aplikacji `--app-shell-bg` i ma wysokość
   `--app-topbar-height`
   (40px przed skalowaniem UI; 80px w dwóch wierszach do 600px).
   Po lewej zawiera przełącznik Workspace
@@ -2456,7 +2440,7 @@ brak elementów kategorii, brak ulubionych i brak wyników wyszukiwania.
   bezpośredni awatar przycisku Workspace, z pierwszeństwem przed bazowym
   rozmiarem `space-avatar` (24px); nie obejmuje opcji rozwijanego menu.
   Pasek zostawia po 2px nad i pod kontrolkami (`--app-topbar-padding-y`),
-  bez dodatkowej przerwy przed panelami treści. Na telefonie dwa wiersze
+  z odstępem `--app-shell-gap` przed panelami treści. Na telefonie dwa wiersze
   kontrolek rozdziela 4px. Rozmiary kontrolek są lokalne dla paska.
   Odsunięcie treści i menu oraz wysokość panelu wyszukiwania uwzględniają wysokość paska.
   Wysokość pola wyszukiwania obejmuje ramkę; wewnętrzny input wypełnia jej wnętrze.
@@ -2621,10 +2605,10 @@ Nową stronę modułu oprzyj na aktywnych blokach `title`, `extra_head`,
 definiują bloki `secondary_menu`/`page_header`, których aktualny base nie
 wywołuje. Sprawdź rzeczywiste dziedziczenie, zanim skopiujesz cały szablon.
 
-Ekrany logowania/rejestracji mają oddzielny
-[auth_base.html](../backend/accounts/templates/accounts/auth_base.html), z tapetą aplikacji
-i białym prawym panelem formularza. Zachowują wspólny Atlassian Sans; szczegóły
-wariantu opisuje rozdział [Konta w React](#konta-w-react).
+Ekrany logowania, rejestracji i wyboru lub tworzenia Workspace korzystają z
+[auth_base.html](../backend/accounts/templates/accounts/auth_base.html) przez
+wspólny szablon Refract. Układ i typografię opisuje rozdział
+[Konta w React](#konta-w-react).
 
 ## 3. Skąd bierze się końcowy styl
 
@@ -2635,7 +2619,7 @@ wariantu opisuje rozdział [Konta w React](#konta-w-react).
 [modal-system.css](../static/css/components/modal-system.css).
 
 ```text
-base/fonts.css (lokalny Atlassian Sans)
+base/fonts.css (lokalne kroje Funnel Sans i Funnel Display)
   → base/variables.css
   → base/reset.css
   → layout/*.css
@@ -2673,17 +2657,16 @@ zmiennej zamiast powielania wartości liczbowej.
 
 | Obszar | Token / obecna wartość |
 | --- | --- |
-| Font aplikacji | `--font-family-ui`: `Atlassian Sans`, fallback systemowy |
+| Typografia Refract | `--font-family-ui`: Funnel Sans do tekstu i kontrolek, `--font-family-display`: Funnel Display do nagłówków |
 | Mały/podstawowy/większy tekst | `--font-size-sm: 13px`, `--font-size-base: 14px`, `--font-size-lg: 15px` |
 | Zwykły tekst | `--text-primary: #40444C` |
 | Tekst na akcencie | `--text-inverse: #FFFFFF` |
-| Główny akcent | `--system-accent: #df2b2b`, `--system-accent-rgb: 223, 43, 43` |
+| Główny akcent | `--system-accent: oklch(50% 0.12 234)`, `--system-accent-rgb: 0, 108, 156` |
 | Interakcje | `--system-interaction: #6f7580`, miękkie tło z alfa 0.1 |
 | Szare podświetlenie menu bocznego | `--sidebar-interaction-bg` (6% krycia `--system-interaction`), naciśnięcie: `--sidebar-interaction-pressed-bg` (10%) |
 | Wybrana pozycja menu bocznego | `--sidebar-space-selection: var(--system-accent)`, tekst/ikony: `--sidebar-space-selection-ink` (60% akcentu z czernią), tło `--sidebar-space-selection-bg` (10% krycia akcentu), `--sidebar-space-selection-hover-bg` (16%); znacznik i ramka fokusu zachowują bazowy akcent |
 | Główna powierzchnia | `--bg-main: #ffffff`, `--card-bg: #ffffff` |
-| Tło zastępcze strony za panelami | `--app-shell-bg`: 12% `--system-interaction` zmieszane z `--card-bg` |
-| Tapeta strony za panelami | `--app-shell-wallpaper-image`: `wallpaper-red-black-white.png`, `left center / cover` |
+| Tło powłoki za panelami | `--app-shell-bg: #faf9f5` |
 | Nawigacja pomocnicza | `--secondary-menu-bg: #FBFBFC` |
 | Tło panelu | `--panel-bg: #f7f6f4` |
 | Delikatna ramka | `--border-color: #e0ddd9` |
@@ -2700,15 +2683,13 @@ zmiennej zamiast powielania wartości liczbowej.
 | Prawy panel boczny | `--app-right-sidebar-default-width`: 272px (zadanie 370px); `--app-right-sidebar-user-width` zapisany wybór 240–520px; `--app-right-sidebar-width` bieżący rozmiar; do 1100px szuflada |
 | Skala UI | `--app-ui-scale: 0.98`, stosowana przez `zoom` w resecie |
 
-Główny akcent `#df2b2b` jest ciemniejszym wariantem czerwieni nowego logo
-`#ff3131`. Zapewnia kontrast białego tekstu 4,65:1 na pełnym akcencie.
-Logo `static/img/logo.png` zachowuje oryginalne kolory i proporcje; używają go
-powłoka, ekrany kont i favicon. Edytor tablicy w iframe ładuje te same tokeny
-z `base/variables.css`, a paleta kontrolek Excalidraw jest ich adapterem.
-Wspólne kontrolki, aktywne zakładki, zaznaczenia, postęp i jasne tła
-przycisków korzystają z `--system-accent` oraz jego wariantu RGB.
-Interakcje neutralne zachowują szarości; kolory danych i ilustracji
-pozostają niezależne od akcentu aplikacji.
+Główny akcent pochodzi z palety Hallmark Refract (water/pool).
+`--system-accent-hover` przyciemnia błękit, a `--system-accent-soft` daje jasne
+tło zaznaczeń. Znak Ancore w `static/img/logo.png` używa malinowej czerwieni
+`#CC5362`.
+Edytor tablicy w iframe ładuje `base/variables.css`, a paleta kontrolek
+Excalidraw korzysta z tych samych tokenów. Kolory statusów zadań, tagów,
+awatarów oraz komunikatów o błędach mają osobne znaczenie i tokeny.
 
 Neutralne obramowania i separatory są przyciemnione o kolejne 3% względem
 palety po wcześniejszej korekcie 2% (kanały sRGB × 0,97, zaokrąglone do liczb
@@ -2721,7 +2702,7 @@ Ważne wyjątki:
 - `--text-muted`, `--text-main`, `--text-strong` są aliasami tej samej podstawowej
   barwy. Nazwa „muted” nie upoważnia do wprowadzania nowego jasnoszarego tekstu.
 - `--accent-red`, `--accent-blue`, `--accent-peach` są historycznymi aliasami;
-  wskazują wspólny czerwony akcent Ancore.
+  wskazują wspólny błękitny akcent Refract.
 - Globalne reguły w `style.css` wymuszają wagę tekstu 400 w szerokim zakresie,
   także dla wielu nagłówków i `strong`. Nie dodawaj lokalnych boldów jako
   domyślnego sposobu wyróżniania nowego ekranu.
@@ -2831,56 +2812,55 @@ korzystają z tego samego wzorca opisanego na początku tego dokumentu.
 ### Krótkie powiadomienia
 
 Komunikaty Django Messages i `showNotification(message, type, options)` używają
-jednego komponentu z [notifications.css](../static/css/components/notifications.css)
-i [notifications.js](../static/js/notifications.js), także na ekranach logowania.
-Nie dodawaj wariantów wyglądu zależnych od modułu ani klas `tasks-page`/`tasks-ui`.
-Powiadomienia pojawiają się w prawym górnym rogu, 20px od góry i 24px od prawej
-krawędzi, z uwzględnieniem bezpiecznych obszarów urządzenia.
-Wspólny stos ma szerokość 280–420px; do 767px wypełnia szerokość z marginesami
-1rem. Długi tekst, również bez spacji, zawija się wewnątrz komunikatu.
+wspólnych stylów [notifications.css](../static/css/components/notifications.css).
+Komunikaty pojawiają się w prawym dolnym rogu, 20px od dołu i 24px od prawej
+krawędzi, z uwzględnieniem bezpiecznych obszarów urządzenia. Najnowszy
+komunikat jest na dole stosu.
+Wspólny stos ma szerokość 280–420px na komputerze. Do 767px odsuwa się
+o co najmniej 1rem od krawędzi i zajmuje dostępną szerokość do 420px.
+Długi tekst, również bez spacji, zawija się obok przycisku zamknięcia.
 
 Wszystkie typy mają białą powierzchnię `--card-bg`, ramkę `--border-color`,
-zaokrąglenie `--radius`, cień `--shadow-md` i tekst 13px/400 z `--text-primary`.
-Typ rozróżnia wyłącznie lewa ramka 3px: czerwień `--system-accent` dla sukcesu
+zaokrąglenie `--radius`, cień `--shadow-md` i tekst 14px/400 z `--text-primary`.
+Typ rozróżnia wyłącznie lewa ramka 3px: błękit `--system-accent` dla sukcesu
 i informacji, dotychczasowy czerwony `#c94f45` dla błędu, bursztynowy `#c18a34`
 dla ostrzeżenia, szary `--system-interaction` dla komunikatu bez typu.
-Animacje wejścia/wyjścia respektują `prefers-reduced-motion`.
-Zachowane są automatyczne wygaszanie, role `status`/`alert` i inicjalizacja
-po `ancore:content-loaded`. Centrum powiadomień pozostaje osobnym komponentem.
+Komunikat domyślnie znika po 5 s. Odliczanie zatrzymuje się po najechaniu
+wskaźnikiem lub ustawieniu fokusu na przycisku „Zamknij powiadomienie”.
+Przycisk korzysta z tej samej ikony co wspólne okna. Tekst otrzymuje
+rolę `status`, a treść błędu rolę `alert`. Animacje wejścia i wyjścia
+respektują `prefers-reduced-motion`.
 
-### Przyciski akcji w paskach narzędzi
+### Przyciski zapisu, anulowania i tworzenia
 
-Przyciski używają wariantu `tasks-tag-topbar-button--row-highlight`:
-tła `color-mix(in srgb, var(--system-accent) 17%, #ffffff)` oraz tekstu i ikony
-w kolorze `--text-primary`. Tło jest o 9 punktów procentowych intensywniejsze
-niż podświetlenie wiersza tabeli; przycisk nie ma paska po lewej ani cienia.
-Po najechaniu na aktywny przycisk udział czerwieni rośnie do 24%, z przejściem
-koloru wspólnego komponentu; fokus klawiatury używa tego samego tła, bez obrysu.
-Rozmiar, zaokrąglenie i obsługa modala pochodzą ze wspólnego
-przycisku. Wariant jest stosowany do akcji „Dodaj projekt”, „Dodaj grupę”
-i „Dodaj zadanie” w Zadaniach, „Dodaj przestrzeń” i „Dodaj tablicę” w Kanbanie
-oraz „Dodaj kontakt”, „Dodaj firmę” i „Dodaj gościa” w Kontaktach.
-Ten sam wariant mają „Dodaj tag” w Zadaniach i Kanbanie, „Nowe wydarzenie”
-w pasku Kalendarza, „Nowy dysk” w pasku Dysku oraz „Otwórz zadania”
-w pasku Dashboardu.
-Obejmuje przyciski katalogów oraz ich odpowiedniki wewnątrz projektu/grupy.
+Akcje „Zapisz”, „Anuluj” i tworzenie mają kapsułowy kształt Refract z tokenu
+`--refract-radius-pill`. W `components/buttons.css` wspólne klasy przycisków
+formularzy dostają ten kształt bezpośrednio. Wariant `app-action-pill` stosuje
+go do przycisków tych akcji, które współdzielą klasę z innymi kontrolkami.
+Wzorzec obowiązuje w nagłówkach, paskach narzędzi, formularzach, oknach,
+menu i panelach bocznych. Obejmuje też samodzielne ikony tworzenia, w tym
+przyciski dodawania w Kalendarzu. React, pierwszy render Django i przyciski
+generowane przez JavaScript używają tych samych reguł.
 
-Te same kolory obowiązują we wszystkich głównych przyciskach tworzenia,
-zapisu i potwierdzania: w modalach, formularzach, edycji zdjęć, Workspace
-i uwierzytelnianiu. Wspólne tokeny `--primary-button-bg` (17% akcentu)
-i `--primary-button-hover-bg` (24%) są używane także przez „Dodaj projekt”.
-Reguła w `style.css` ustala ciemny tekst i ikony, usuwa cień, oznacza
-fokus zmianą tła i osłabia przyciski nieaktywne przez opacity 0.55.
-Przyciski usuwania w `showConfirmModal` korzystają z tej samej reguły:
-jasna czerwień przechodzi po najechaniu w mocniejszy odcień, z ciemnym tekstem.
-Historyczne style potwierdzeń w `tasks.css` określają ich geometrię,
-bez osobnego szarego tła, białego tekstu ani cienia w stanie hover/focus.
-„Zastosuj” w filtrach tekstowych projektów, Dysku i Dokumentów korzysta
-ze wspólnej klasy `btn-primary` w `project_text_filter_detail.html`.
-Akcje filtrów zachowują własną geometrię, a kolory i stany interakcji pochodzą
-ze wspólnego stylu przycisków. „Wyczyść” pozostaje akcją drugorzędną.
-Wspólna reguła nie zmienia geometrii przycisków, akcji drugorzędnych ani kolorów stanów
-`saved`/`error` przycisku zapisu zadania.
+„Zapisz”, „Utwórz” i ich warianty, np. „Dodaj tag”, „Nowe wydarzenie”
+i „Nowy dysk”, korzystają z głównego stylu w `components/buttons.css`.
+Tło bierze `--primary-action-bg` (`#006d9c` w sRGB), a tekst i ikony
+używają `--text-inverse`. Najechanie i fokus wybierają ciemniejszy
+`--system-accent-hover`. W paskach narzędzi, panelach bocznych i innych
+kontrolkach współdzielących neutralną klasę wariant `app-action-primary`
+włącza tę samą kolorystykę.
+Skróty tworzenia w grupach Backlogu i kolumnach Tablicy, „Utwórz sprint”
+w nagłówku Backlogu oraz akcje tworzenia w lewym menu Pulpitów, Przestrzeni
+i Filtrów korzystają z neutralnego stylu swojego widoku.
+Kafelki w panelu „Tworzenie dokumentów” korzystają z neutralnego stylu
+`documents-card`, z jasnym tłem i zaokrągleniem `--radius`.
+
+Te same kolory obowiązują dla głównych przycisków tworzenia i zapisu
+w formularzach, modalach i Workspace oraz dla akcji „Zastosuj” w filtrach.
+Jasne warianty `--primary-button-bg` i `--primary-button-hover-bg` są tłem
+m.in. liczników, podglądów i elementów zaznaczenia. Potwierdzenia usuwania
+w `showConfirmModal` używają czerwonego tła z `--error-color`. Zapis zadania
+zachowuje własne kolory stanów `saved` i `error`.
 
 Przyciski drugorzędne `.btn-secondary`, `.btn-cancel` i `.tasks-btn-cancel`
 korzystają w `buttons.css` z szarego tła `--system-interaction-soft` po najechaniu
@@ -2892,16 +2872,17 @@ bez lokalnego nadpisania tła i obramowania w `tasks.css`.
 
 Interakcja myszą nie dodaje zewnętrznego obrysu ani poświaty. Klawiatura
 korzysta natomiast ze wspólnego wskaźnika `:focus-visible` w `style.css`:
-wewnętrzny obrys 2px w kolorze `--system-accent`, uwzględniający skalę UI.
+wewnętrzny obrys 2px, uwzględniający skalę UI. Obrys ma kolor akcentu
+na jasnych kontrolkach i kolor `--text-inverse` na pełnym błękitnym tle.
 Ujemny offset utrzymuje go wewnątrz kontrolki, również przy przewijanych
 tabelach i zakładkach. Checkboxy i radio mają obrys odsunięty o 2px na zewnątrz,
-aby był widoczny także na czerwonym zaznaczeniu i stanie pośrednim.
+aby był widoczny także na błękitnym zaznaczeniu i stanie pośrednim.
 W trybie wymuszonych kolorów używa systemowego
 `Highlight`. Dotyczy to także uwierzytelniania, formularzy i okien.
 Pola tekstowe, liczbowe, daty i `textarea`, w tym wyszukiwarki list wyboru,
 nie otrzymują tego obrysu w zwykłym trybie kolorów. Zachowują dotychczasowe
 obramowania, kolory błędów i fokus. Przyciski potwierdzenia, anulowania
-i zamknięcia w `.confirm-modal` również nie otrzymują czerwonego obrysu;
+i zamknięcia w `.confirm-modal` również nie otrzymują obrysu w kolorze akcentu;
 zachowują dotychczasowe tła interakcji i obsługę klawiatury.
 Potwierdzenia zbudowane przez wspólny `Modal` stosują w tym celu klasę
 `app-confirmation-modal`, m.in. zmiany dostępu i usuwanie konfiguracji Przestrzeni.
@@ -2917,9 +2898,8 @@ Indeks nosi tytuł „Dyski”, tworzenie — „Nowy dysk”, edycja — „Ust
 Każdy dysk zawiera własne foldery i pliki. Zdjęcia referencyjne ilustrują tę
 organizację i układy lista/kafelki; wygląd zachowuje tokeny oraz komponenty Ancore.
 
-Przełącznik `documents-display-switch` używa dwóch linków `tasks-icon-button`
-z etykietami „Lista” i „Kafelki” i `aria-current` dla aktywnego układu.
-Serwer renderuje jeden układ, bez ukrytej kopii tabeli. Kafelki tworzą semantyczną
+Adresy Dysku i Dokumentów obsługują `display=list|grid`. Serwer renderuje
+jeden układ. Kafelki tworzą semantyczną
 listę w `documents-grid`, z ikoną, nazwą do dwóch linii i pełnym tekstem w linku,
 metadanymi oraz wspólnymi akcjami z tabeli. Układy dotyczą zawartości dysków
 i Dokumentów. Wspólny komponent
@@ -3015,12 +2995,9 @@ oraz `data-document-open-sidebar` w adapterze JS.
 Jeżeli Workspace nie ma dysków, pozostaje istniejący stan „Utwórz pierwszy dysk”.
 Stare parametry indeksu, np. `display=grid` i `q`, nie przywracają centralnej listy.
 
-Po wybraniu dysku środek pokazuje foldery i pliki z dotychczasowym paskiem
-narzędzi, listą/kafelkami, filtrami i „Pokaż więcej”. Przycisk
-`documents-view-selector` za sortowaniem pokazuje otwarty dysk lub nazwę
-zbiorczego widoku. Menu zawiera Dyski, Wszystkie pliki, Ostatnio zmienione,
-Oznaczone gwiazdką i Kosz; liczniki obejmują cały Workspace.
-Zachowuje wspólne kontrolki, natywny popover, obsługę klawiatury i powrót fokusu.
+Pasek zawartości dysku, folderu i zbiorczych widoków plików zawiera filtry,
+sortowanie i wyszukiwarkę. Nazwa dysku lub folderu jest w ścieżce nawigacyjnej
+nad paskiem. Wyniki korzystają z „Pokaż więcej”.
 Lista folderów i plików pokazuje „Nazwa”, „Zmodyfikowano” i „Rozmiar”,
 bez kolumny tagów i menu w nazwie. Minimalna szerokość tabeli wynosi 690px;
 węższy obszar zachowuje kolumny przez przewijanie poziome.
@@ -3032,10 +3009,8 @@ W module Dysk listę dysków renderuje wspólny prawy panel aplikacji.
 Jest dostępna na stronie wszystkich dysków, w listach/kafelkach plików,
 wewnątrz dysku i folderu oraz w widokach ostatnich plików, gwiazdek i kosza.
 Zastępuje tam kalendarz i „Plan na dziś”; nie tworzy drugiego panelu w treści.
-Moduł Dokumenty zachowuje dotychczasowy panel z kalendarzem.
 Panel ma białe tło `--bg-main`, nagłówek „Dyski”, dodawanie dysku (zgodnie
 z uprawnieniami) oraz autoryzowaną listę Workspace. Nie zawiera skrótu „Wszystkie dyski”.
-Przełączanie widoków plików pozostaje na pasku narzędzi za sortowaniem.
 Aktywny dysk jest wyróżniony także w podfolderze. Lista doładowuje się po 20
 przez „Pokaż więcej”, niezależnie od tabeli i jej zaznaczeń; wejście do
 późniejszego dysku odsłania część listy obejmującą jego aktywny wiersz.
@@ -3065,7 +3040,7 @@ Przeciąganie w Dysku i Dokumentach inicjalizuje `initDocumentDragDrop` w
 wspólny `AbortController`. Kafelki i wiersze aktywnych plików/folderów Dysku
 mają `data-document-drag`, a miejsca docelowe `data-document-drop` (`folder:<pk>`
 lub `library:<pk>`). W Dokumentach pozostaje wyłącznie upload do katalogu
-(`root`), bez przeciągania wierszy i kafelków między lokalizacjami. Prawidłowy cel podświetla się istniejącym czerwonym akcentem
+(`root`), bez przeciągania wierszy i kafelków między lokalizacjami. Prawidłowy cel podświetla się kolorem akcentu
 z przerywanym obrysem; komunikat `role=status` podaje nazwę miejsca docelowego.
 Podczas przenoszenia elementu przy kursorze podąża nieprzezroczysta karta
 `documents-drag-preview` (320px): własna ikona pliku/folderu, nazwa do trzech
@@ -3133,19 +3108,12 @@ z istniejącą ochroną przed duplikacją. Nie zależy od usuniętych kontrolek.
 
 Osobna pozycja „Dokumenty” używa ikony `file-text`. Katalog w
 `documents/office/index.html` zachowuje paski `tasks-topbar`/`tasks-filterbar`,
-tabelę projektów i kafelki Dysku. Na pasku narzędzi, po prawej stronie sortowania,
-przycisk `documents-view-selector` pokazuje ikonę i nazwę bieżącego widoku
-oraz strzałkę. W domyślnym katalogu ma napis „Wszystkie dokumenty”; menu
-zawiera Wszystkie dokumenty, Ostatnio zmienione, Oznaczone gwiazdką, Szablony i Kosz.
-Przycisk używa `tasks-filter-button` i `tasks-project-query-trigger`,
-a wrapper ma `order: 3`, po sortowaniu z `order: 2`. Korzysta
-z tego samego `documents-views-menu` oraz `data-document-actions` co Dysk,
-z licznikami, `aria-current`, obsługą klawiatury i pozycjonowaniem popovera.
-Kliknięcie myszą nie przenosi fokusu na pierwszą pozycję. Otwarcie
-klawiaturą zachowuje fokus wewnątrz menu; aktywny widok oznacza `aria-current`.
-Upload używa
-tego samego `documents/form.html` oraz obsługi fokusu, Escape i błędów w
-`documents.js`. Wariant uploadu `office_upload` wyświetla wyłącznie formaty dokumentów.
+tabelę projektów i kafelki Dysku. Pasek narzędzi Dokumentów i Dysku zawiera
+filtry, sortowanie i wyszukiwarkę. Adresy obu modułów obsługują parametry
+`view` i `display`.
+Upload używa tego samego `documents/form.html` oraz obsługi fokusu, Escape
+i błędów w `documents.js`. Wariant uploadu `office_upload` wyświetla wyłącznie
+formaty dokumentów.
 
 Upload w Dokumentach i Dysku pokazuje pod polem wyboru listę nazw oraz rozmiarów
 wybranych plików, opartą na wspólnych klasach `file-list`, `file-item` i `file-details`.
@@ -3156,7 +3124,7 @@ i przy inicjalizacji po `ancore:content-loaded`, bez powielania listenerów.
 
 Lista Dokumentów używa komponentu `tasks-directory-sheet tasks-project-sheet`
 z katalogu „Projekty”, z wariantem `office-document-sheet` w `office.css`.
-Wiersze mają 35px wysokości; nagłówki z ikonami, tekst, separatory, czerwone
+Wiersze mają 35px wysokości; nagłówki z ikonami, tekst, separatory, błękitne
 podświetlenie oraz pasek przy lewej krawędzi po najechaniu pochodzą ze wspólnego CSS.
 Pierwsza kolumna 40px zawiera stale widoczne checkboxy w wariancie
 `tasks-project-sheet--selectable`, tak jak lista Dysków. Wspólna obsługa
@@ -3226,32 +3194,25 @@ CSS aplikacji i używa turkusowego akcentu. Tablica nie pokazuje hamburgera
 ani jego menu: pusty `MainMenu` oraz lokalny selektor
 `#board-root .excalidraw .main-menu-trigger` usuwają tę kontrolkę bez zmian
 w kodzie vendora. Zapis automatyczny i Ctrl/⌘+S pozostają aktywne.
-Katalog ma dwa wspólne paski:
-tytuł oraz narzędzia z wyszukiwaniem; „Pokaż więcej” jest pod wynikami.
-Tworzenie dokumentów oraz upload są dostępne jako kafelki bez nagłówka;
-górny pasek nie zawiera przycisków tych akcji. Pod paskiem narzędzi, nad listą
-plików, sekcja `office-quick-create` pokazuje siedem skrótów:
-dokument, arkusz kalkulacyjny, prezentację, PDF, formularz PDF, tablicę
-i „Prześlij dokumenty”. Nie ma kafelka „Z szablonu”; usunięte menu dokumentu
-nie udostępnia już tworzenia kopii szablonu.
-Ostatnia akcja otwiera istniejący modal uploadu w bieżącym Workspace.
-Wariant `office-create-card`
-korzysta z powierzchni `documents-card`, istniejących kolorowych ikon plików
-oraz małego plusa z tłem głównego przycisku; upload korzysta z ikony `cloud-upload` i małej ikony `upload` zamiast plusa.
-Siatka dobiera liczbę kolumn do dostępnego miejsca (minimum 184px na kafelek)
-i rozciąga kolumny równomiernie na całą szerokość, bez pustego pasa po prawej;
-na telefonie ma dwie kolumny z mniejszą ikoną obok nazwy i bez dekoracyjnego
-plusa, aby pozostawić miejsce na listę; nie występuje w koszu. Skróty działają także
-w pustym katalogu, wynikach wyszukiwania i widoku kafelków.
-Sekcja ma dostępną nazwę „Tworzenie dokumentów” przez `aria-label`,
-bez widocznego nagłówka ani przycisku zwijania. Kafelki pozostają widoczne
-po przeładowaniu i `ancore:content-loaded`; wcześniejsze preferencje
-zwinięcia w `localStorage` nie są odczytywane. Sekcja ma równe odstępy nad i pod
-kafelkami: 8px na komputerze i telefonie. Przerwy między kafelkami w obu
-kierunkach wynoszą 16px na komputerze oraz 12px na telefonie. Marginesy boczne korzystają
-z `--documents-index-padding-x`, a lista nie ma dodatkowego marginesu.
-Kliknięcie kafelka typu pliku otwiera wspólny modal z wybranym typem i zachowuje bieżący Workspace. Fokus od razu trafia do nazwy, błędy mają pierwszeństwo;
-Escape i powrót fokusu obsługuje istniejący `documents.js`.
+Główna część katalogu pokazuje tytuł, pasek narzędzi i wyniki z „Pokaż więcej”.
+W prawym panelu „Tworzenie dokumentów” zastępuje mini kalendarz i „Plan na dziś”.
+Sekcja `office-quick-create` pokazuje sześć typów plików (dokument, arkusz
+kalkulacyjny, prezentację, PDF, formularz PDF i tablicę) oraz „Prześlij dokumenty”.
+Kompaktowe kafelki `office-create-card` układają się w przewijaną kolumnę.
+Korzystają z powierzchni `documents-card`, istniejących ikon plików oraz małych
+ikon dodawania lub przesyłania przy nazwie. Uchwyt przy krawędzi otwiera ten sam
+panel po zwinięciu i w mobilnej szufladzie. Skróty działają także w pustym
+katalogu, wynikach wyszukiwania i widoku kafelków.
+Pod skrótami sekcja „Ostatnio używane” pokazuje do 10 plików używanych przez
+bieżące konto w aktywnym Workspace, od najnowszego użycia. Wiersz z nazwą i ikoną
+pliku otwiera jego podgląd lub edytor tak samo jak w katalogu. Przy braku historii
+sekcja pokazuje stan pusty. Gość widzi tylko tę sekcję, a w koszu katalog zajmuje
+również miejsce prawego panelu.
+Bez JavaScriptu przy szerokości do 1100px ten sam panel pojawia się nad katalogiem,
+a odnośniki prowadzą bezpośrednio do formularzy i plików.
+Kliknięcie kafelka otwiera wspólny modal z wybranym typem lub formularz przesyłania
+w bieżącym Workspace. Przy tworzeniu fokus trafia do nazwy, a po błędzie do
+pierwszego nieprawidłowego pola. Zamknięcie okna przywraca fokus skrótowi.
 Typ nadal można zmienić w formularzu, a zapis otwiera edytor w osobnej karcie.
 `office-suite.js` inicjalizuje ekran także po `ancore:content-loaded`;
 `data-app-full-navigation` wymusza bezpieczne opuszczanie aktywnych edytorów.
@@ -3312,7 +3273,7 @@ znajdują się w nagłówku głównej treści zadania. Panel właściwości zajm
 prawy pasek wspólnej powłoki, obok nagłówka i treści. Pasek `notifications-tabs work-tabs` ma boczny odstęp
 `--app-page-padding-x` i tekst 13,5px, tak jak w Przestrzeni. Wspólne style
 obejmują linki widoków i przyciski zakładek; aktywny przycisk zachowuje
-`aria-selected` i czerwone podkreślenie. Treść lewej kolumny bieżącego zadania
+`aria-selected` i błękitne podkreślenie. Treść lewej kolumny bieżącego zadania
 Przestrzeni ma od krawędzi strony odstęp `--app-page-padding-x` (15px), przez lokalny
 `--tasks-issue-content-padding-x`, i całą pozostałą szerokość bez limitu 980px.
 Treść zachowuje po 15px z obu stron na wszystkich szerokościach. Wyjątkiem
@@ -3388,7 +3349,7 @@ oraz podzadań, pod zwykłymi i scoped adresami. Kanban zachowuje własną Aktyw
 
 `tasks-work-log` wykorzystuje wariant `tasks-work-log-sheet` wspólnej tabeli
 katalogu projektów: wiersze 35px,
-nagłówki z ikonami, separatory oraz czerwone podświetlenie z paskiem po lewej.
+nagłówki z ikonami, separatory oraz błękitne podświetlenie z paskiem po lewej.
 Cały dziennik korzysta z `tasks-issue-content`: tabela, podsumowanie, pusty stan
 i pasek „Pokaż więcej” mają tę samą pełną szerokość i boczne odstępy 50px
 co temat i opis, również na telefonie. Podsumowanie i pasek nie dodają
@@ -3450,8 +3411,8 @@ Nagłówek ma 72px i tytuł 20px/400, stopka minimum 68px i akcje po prawej.
 Stopka łączy się z treścią bez poziomej linii ani osobnego obramowania.
 Dotyczy to dużych i małych okien, potwierdzeń, profilu i edytorów zdjęć;
 przyciski są wyrównane do prawej, z zachowaną kolejnością i działaniem.
-Oba paski pozostają poza przewijaną treścią. Przycisk zamknięcia, czerwone
-akcje, kontrolki, obsługa fokusu, Escape, list wyboru i zapisu korzystają
+Oba paski pozostają poza przewijaną treścią. Przycisk zamknięcia, akcje,
+kontrolki, obsługa fokusu, Escape, list wyboru i zapisu korzystają
 z dotychczasowych mechanizmów. Panel pojawia się i znika z krótkim pionowym
 przesunięciem równym `--app-panel-viewport-gap` w 320ms, z łagodnym wyhamowaniem
 i zmianą przyciemnienia tła. CSS używa
@@ -3705,17 +3666,16 @@ obraz sygnalizuje ładowanie i błąd. Natywny czytnik PDF obsługuje własną k
 
 ## 7. Ikony i typografia
 
-Wspólna powłoka, formularze, logowanie i wybór Workspace używają **Atlassian Sans**,
-tego samego kroju co obecny interfejs Jiry. Token `--font-family-ui` w
-`base/variables.css` jest jedynym źródłem rodziny fontu interfejsu.
-`base/fonts.css` ładuje lokalne pliki WOFF2: latin i latin-ext (polskie znaki),
-zwykły krój i kursywę, ze zmienną wagą 100–900 oraz `font-display: swap`.
-Oba bazowe szablony wstępnie pobierają zwykły krój. Font nie wymaga CDN.
-Źródło, wersja, sumy kontrolne i licencja SIL OFL 1.1 znajdują się w
-[static/vendor/atlassian-sans](../static/vendor/atlassian-sans/README.md).
-Rozmiary, wagi i odstępy istniejących komponentów pozostają bez zmian.
-Ekrany uwierzytelniania również korzystają wyłącznie z lokalnego kroju UI.
-Osobne edytory w iframe (Excalidraw/ONLYOFFICE) zarządzają własną typografią.
+Typografia Hallmark Refract łączy **Funnel Sans** w powłoce, tabelach,
+formularzach i kontrolkach z **Funnel Display** w nagłówkach. Tokeny
+`--font-family-ui` i `--font-family-display` są w `base/variables.css`.
+`base/fonts.css` ładuje lokalne pliki WOFF2 Latin i Latin Extended z polskimi
+znakami, wagi 300–800 oraz kursywę Funnel Sans. Bazowe szablony Django
+wstępnie pobierają podstawowe pliki Funnel Sans. [Licencja SIL OFL 1.1](../static/vendor/funnel/OFL.txt)
+
+Strony błędów Django i Nginx korzystają z tych samych zasobów. Kontrolki
+tablicy Excalidraw używają Funnel Sans. Tekst tworzony na płótnie i w edytorach
+ONLYOFFICE zachowuje ustawienia danego dokumentu.
 
 Biblioteka ikon to **Flaticon UIcons Regular Rounded 3.3.1**, z pełną gwiazdką
 `star-filled` z wariantu Solid Rounded tej samej wersji, ładowana lokalnie
@@ -3932,7 +3892,7 @@ przełącznikiem. Wariant nie zmienia formularza tworzenia ani innych ekranów.
 Tabela członków używa `tasks-directory-board tasks-directory-sheet
 tasks-project-sheet workplace-team-sheet` oraz pięciu kolumn: zaznaczenie
 40px, nazwa z awatarem, e-mail, rola i data dołączenia.
-Zachowuje wiersze 35px, tekst 13px/400, cienką siatkę, jasnoczerwone
+Zachowuje wiersze 35px, tekst 13px/400, cienką siatkę, jasnobłękitne
 podświetlenie oraz awatary 30×30px. Checkbox nagłówka obejmuje własną tabelę
 i pokazuje stan częściowy; zaznaczenie nie wykonuje operacji. Nazwa i e-mail
 mają ellipsis i pełną treść w `title`. Na telefonie tabela przewija się poziomo
@@ -4141,14 +4101,19 @@ dekoracyjna (`alt=""`), ma przezroczyste tło i skaluje się do szerokości
 kontenera na telefonie. Przyciski zachowują `tasks-filter-button` bez
 podkreślenia tekstu. Wiersze niepustej tabeli używają dotychczasowych ikon.
 
-Jedyny gadżet „Postęp pracy” rozszerza `dashboard-panel` i współdzieli
+Gadżet „Postęp pracy” rozszerza `dashboard-panel` i współdzieli
 `dashboard/includes/work_progress.html` z pulpitem domyślnym. Pokazuje procent,
 „Zamknięte: X z Y”, wspólny `progress`, opis zakresu i pięć liczników
 z istniejącymi kolorowymi `status-indicator`. Pusty zakres nadal pokazuje wszystkie
 statusy z zerami, bez ilustracji zastępującej dane. Ikona wykresu jest po prawej
-stronie nagłówka. Przegląd pokazuje nazwę pulpitu, odświeżenie i menu działań
-zgodne z rolą; „Edytuj pulpit” jest w nagłówku, bezpośrednio przed „Odśwież”,
-z tym samym stylem przycisku.
+stronie nagłówka. „Najbliższe terminy” i „Zaległe zadania” używają kompaktowych
+list z tytułem, kluczem zadania, nazwą Przestrzeni i datą. Cały wiersz otwiera
+zadanie. Puste listy pokazują krótki komunikat. „Priorytety zadań” używają
+tego samego układu liczników co „Postęp pracy” i ikon priorytetów zadań.
+Menu z wielokropkiem w nagłówku przeglądu zaczyna się od „Odśwież” dostępnego
+dla wszystkich oglądających. Następne pozycje to „Edytuj pulpit” i „Ustawienia”,
+zgodnie z uprawnieniami. „Usuń pulpit” znajduje się na końcu, pod separatorem.
+Po anulowaniu lub zapisaniu układu fokus wraca do wielokropka.
 Opis pulpitu pozostaje w ustawieniach i katalogu; przegląd oraz edytor nie
 wyświetlają go pod nagłówkiem.
 Menu z wielokropkiem nie zawiera „Kopiuj pulpit”. Nawigacja i gwiazdki
@@ -4158,8 +4123,10 @@ Aktywny edytor React współdzieli `DashboardCanvas` i klasy `work-summary-*`
 z Podsumowaniem Przestrzeni. Siatka ma 12 kolumn, wiersz 48px i odstępy 12px.
 W edycji pokazuje kropkowane tło, nagłówek z uchwytem oraz uchwyt rozmiaru
 w prawym dolnym rogu. Uchwyty obsługują także strzałki klawiatury.
-Górny pasek zawiera „Dodaj gadżet”, „Anuluj” i „Zapisz układ”. Siatka zaczyna
-się bezpośrednio pod nim. Nie ma wyboru gotowych układów ani automatycznego
+Górny pasek zawiera „Dodaj gadżet”, „Anuluj” i „Zapisz układ”. Przyciski
+anulowania i zapisu mają wysokość 36px i kapsułowy kształt Refract.
+Siatka zaczyna się bezpośrednio pod górnym paskiem. Nie ma wyboru gotowych
+układów ani automatycznego
 zapisu geometrii. Na wąskim ekranie kafelki układają się pionowo, a zachowany
 uchwyt pozwala zmieniać kolejność strzałkami góra/dół.
 
@@ -4191,7 +4158,7 @@ i wraz z opisem jest wyśrodkowana w treści. Jest dekoracyjna (`alt=""`,
 `draggable="false"`); stan opisuje polski tekst.
 Typografia pustego pulpitu nawiązuje do wskazanego wzorca Jiry: nagłówek
 28px/700 (24px na telefonie), opis 16px z interlinią 1,6 i odstępem 16px
-od nagłówka. Używa wspólnego Atlassian Sans i koloru `--text-primary`.
+od nagłówka. Używa wspólnego Funnel Sans i koloru `--text-primary`.
 Lokalna waga nagłówka nadpisuje globalne 400 wyłącznie w tym pustym stanie.
 Przegląd pustego pulpitu zachowuje wyśrodkowaną ilustrację.
 W trybie tylko do odczytu ilustracja pozostaje, a opis dotyczy twórcy pulpitu.
@@ -4199,9 +4166,8 @@ W trybie tylko do odczytu ilustracja pozostaje, a opis dotyczy twórcy pulpitu.
 Tworzenie i gadżety używają standardowego `app-modal-panel--compact` i
 `AncoreTaskModals`: fokus, Escape, inert tła, błędy zapisu, zachowanie szkicu
 oraz potwierdzenie zamknięcia niezapisanych zmian. „Osoby z dostępem” jest
-widoczne dla „Wybrane osoby”. Formularz gadżetu udostępnia wyłącznie
-„Postęp pracy”, tytuł, przestrzeń i przypisanie; nie ma pól statusu,
-grupowania ani limitu wyników. Podgląd rodzaju korzysta
+widoczne dla „Wybrane osoby”. Formularz gadżetu udostępnia wybór rodzaju,
+tytuł, Przestrzeń i przypisanie. Podgląd rodzaju korzysta
 z tego samego katalogu i miniatur co panel dodawania.
 Porównywanie szkicu pomija token CSRF, który może się zmienić po błędzie walidacji.
 Bezpośredni URL gadżetu otwiera to samo okno nad edytorem, pozostałe nad
@@ -4246,22 +4212,24 @@ Osobny ekran „Zarządzaj pulpitami”, jego menu boczne oraz wejście w Ustawi
 Ancore są usunięte. Stare zwykłe/scoped adresy `dashboards/manage/` otwierają
 zwykły katalog „Pulpity”, z zachowaniem wyszukiwania, widoczności i numeru strony.
 Katalog ma jeden wariant listy i klucz szerokości `pulpits-directory`.
-Menu konkretnego pulpitu zawiera „Gadżety i układ” oraz „Ustawienia”.
+Menu pulpitu w nawigacji bocznej zawiera „Gadżety i układ” oraz „Ustawienia”.
 Nie ma osobnej pozycji „Dostępy”; udostępnieniami zarządza się w zakładce
 „Udostępnienia” strony ustawień.
 
-Ustawienia konkretnego pulpitu renderuje `src/pulpits/SettingsPage.tsx`
-na osobnej stronie zgodnej z ustawieniami Przestrzeni. Wspólne klasy
+„Pulpity” w centrum Ustawień otwierają tabelę zarządzanych pulpitów.
+Tabela korzysta z układu katalogu Pulpitów, filtra widoczności, wyszukiwarki
+i „Pokaż więcej”. Nazwa prowadzi do ustawień wybranego pulpitu.
+Formularz renderuje `src/pulpits/SettingsPage.tsx`. Wspólne klasy
 `space-settings-page` i `space-settings-panel` zapewniają nagłówek, przewijaną
-treść i stopkę formularza. Lewe menu zawiera powrót oraz sekcje „Ustawienia”
-i „Udostępnienia”. Menu otwiera się rozwinięte,
+treść i stopkę formularza. Lewe menu zaczyna się od „Wróć” i pokazuje sekcje
+„Ustawienia” i „Udostępnienia” na tym samym poziomie. Menu otwiera się rozwinięte,
 zachowując zapisaną preferencję zwinięcia zwykłego menu Workspace.
 Ukryty formularz pozostaje zamontowany i zachowuje szkic przy zmianie sekcji,
 także przez Wstecz/Dalej. Wyjście chroni dotychczasowe potwierdzenie niezapisanych zmian.
 Menu przeglądu i nawigacji przechodzą na tę stronę. Bezpośrednie
 zwykłe/scoped URL oraz wariant zarządzania używają tej samej powłoki.
 Zapis nie zamyka strony; aktualizuje nazwę w nagłówku i dane menu.
-Link powrotu i „Anuluj”/„Zamknij” respektują kontekst wejścia.
+„Wróć” otwiera tabelę w centrum Ustawień z zachowanymi filtrami.
 Szablony Django również pokazują pełną stronę i zachowują formularze POST.
 
 „Ustawienia” zawierają nazwę, opis, ikonę, zakres danych, automatyczne
@@ -4375,7 +4343,7 @@ formularza modalnego; menu kafelka nie udostępnia już tego wejścia.
 Katalog aktywnego Reacta i Podsumowania korzysta ze wspólnego
 `shared/WidgetCatalog.tsx` oraz `Modal`. Każdy wiersz pokazuje miniaturę
 rzeczywistego komponentu gadżetu, nazwę, opis i osobny przycisk „Dodaj”.
-Pulpity oferują „Postęp pracy” z jawnie oznaczonymi danymi przykładowymi;
+Pulpity pokazują każdy rodzaj gadżetu z jawnie oznaczonymi danymi przykładowymi;
 Podsumowanie pokazuje swoje dostępne gadżety z danymi bieżącej Przestrzeni
 i stanem „Dodano”. Podglądy są nieinteraktywne (`inert`, `aria-hidden`)
 i skalują się przez `ResizeObserver`; kontrolki miniatur nie przejmują fokusu.

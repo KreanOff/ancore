@@ -18,19 +18,27 @@ oraz [Mechanizmy](MECHANISMS.md).
 | Katalog | Python poza migracjami | Migracje bez init | Szablony HTML | Metody test_* |
 | --- | ---: | ---: | ---: | ---: |
 | [backend/ancore](../backend/ancore) | 6 | 0 | 0 | 0 |
-| [backend/core](../backend/core) | 46 | 0 | 32 | 307 |
-| [backend/accounts](../backend/accounts) | 30 | 4 | 10 | 115 |
-| [backend/workplaces](../backend/workplaces) | 33 | 6 | 17 | 170 |
+| [backend/core](../backend/core) | 46 | 0 | 32 | 319 |
+| [backend/accounts](../backend/accounts) | 31 | 5 | 12 | 118 |
+| [backend/workplaces](../backend/workplaces) | 33 | 6 | 17 | 171 |
 | [backend/tasks](../backend/tasks) | 8 | 1 | 24 | 12 |
-| [backend/dashboard](../backend/dashboard) | 55 | 8 | 44 | 324 |
+| [backend/dashboard](../backend/dashboard) | 56 | 9 | 44 | 332 |
 | [backend/planner](../backend/planner) | 12 | 2 | 1 | 43 |
-| [backend/documents](../backend/documents) | 41 | 3 | 30 | 215 |
+| [backend/documents](../backend/documents) | 42 | 3 | 30 | 218 |
 | [backend/resources](../backend/resources) | 3 | 9 | 0 | 0 |
-| [backend/spaces](../backend/spaces) | 68 | 7 | 44 | 488 |
+| [backend/spaces](../backend/spaces) | 68 | 7 | 45 | 489 |
 
 ## 2. Modele i relacje
 
 ## Modele: accounts
+
+### `RegistrationSettings`
+
+Źródło: [backend/accounts/models.py](../backend/accounts/models.py).
+
+Pola zadeklarowane tutaj: `id` (PositiveSmallIntegerField), `enabled` (BooleanField).
+
+Metody/properties: `__str__`, `is_enabled`.
 
 ### `User`
 
@@ -664,6 +672,7 @@ Wypisane są deklaracje klas, także bazowe klasy i widgety.
 | `'^workplaces/[-a-zA-Z0-9_]+/for-you/$'` | `views.for_you` | 'workplace_for_you' |
 | `'global-search/'` | `views.global_search` | 'global_search' |
 | `'settings/'` | `views.settings` | 'settings' |
+| `'^workplaces/(?![0-9]+/)[-a-zA-Z0-9_]+/settings/$'` | `views.settings` | 'workplace_settings' |
 | `'notifications/'` | `views.notifications` | 'notifications' |
 | `'notifications/action/'` | `views.notification_action` | 'notification_action' |
 | `''` | `views.home` | 'home' |
@@ -815,7 +824,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 ### accounts
 
 - [backend/accounts/__init__.py](../backend/accounts/__init__.py)
-- [backend/accounts/admin.py](../backend/accounts/admin.py) — `CustomUserAdmin`
+- [backend/accounts/admin.py](../backend/accounts/admin.py) — `RegistrationSettingsAdmin`, `CustomUserAdmin`
 - [backend/accounts/api.py](../backend/accounts/api.py) — `accounts_api`
 - [backend/accounts/apps.py](../backend/accounts/apps.py) — `AccountsConfig`
 - [backend/accounts/avatar.py](../backend/accounts/avatar.py) — `avatar_color_seed`, `avatar_color_style`, `avatar_color_style_from_seed`, `avatar_color_class`, `account_avatar`
@@ -828,7 +837,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/accounts/management/commands/__init__.py](../backend/accounts/management/commands/__init__.py)
 - [backend/accounts/management/commands/ensure_admin.py](../backend/accounts/management/commands/ensure_admin.py) — `Command`
 - [backend/accounts/middleware.py](../backend/accounts/middleware.py) — `SingleAccountSessionMiddleware`, `UserPresenceMiddleware`
-- [backend/accounts/models.py](../backend/accounts/models.py) — `User`, `normalize_public_username`, `default_public_username`, `unique_public_username`
+- [backend/accounts/models.py](../backend/accounts/models.py) — `RegistrationSettings`, `User`, `normalize_public_username`, `default_public_username`, `unique_public_username`
 - [backend/accounts/presence.py](../backend/accounts/presence.py) — `idle_seconds`, `heartbeat_seconds`, `write_throttle_seconds`, `mark_user_seen`, `mark_user_inactive`, `sync_stale_presence_statuses`
 - [backend/accounts/templatetags/__init__.py](../backend/accounts/templatetags/__init__.py)
 - [backend/accounts/templatetags/account_avatar.py](../backend/accounts/templatetags/account_avatar.py) — `user_avatar`
@@ -849,7 +858,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/workplaces/models.py](../backend/workplaces/models.py) — `generate_workplace_code`, `Workplace`, `WorkplaceMembership`, `invitation_expiry`, `WorkplaceInviteLink`, `WorkplaceInviteLinkUse`, `SidebarFavorite`, `create_workplace_for_user`
 - [backend/workplaces/navigation.py](../backend/workplaces/navigation.py) — `sidebar_favorite_catalog`, `sidebar_favorite_is_active`, `sidebar_favorites_for_request`
 - [backend/workplaces/policy.py](../backend/workplaces/policy.py) — `module_enabled`, `read_only`, `module_for_request`, `module_for_path`, `check_access`, `restrict_page`
-- [backend/workplaces/services.py](../backend/workplaces/services.py) — `workplace_management_url`, `workplaces_for_user`, `workplace_role`, `can_manage_team`, `workspace_owner`, `workplace_people`, `default_workplace_for_user`, `ensure_default_workplace`, `set_active_workplace`, `enable_workspace_url_scope`, `workspace_url_scope_enabled`, `scoped_workplace_app_path`, `legacy_app_path_to_scoped`, `get_active_workplace`
+- [backend/workplaces/services.py](../backend/workplaces/services.py) — `workplace_management_url`, `workplaces_for_user`, `workplace_role`, `can_manage_team`, `workspace_owner`, `workplace_people`, `default_workplace_for_user`, `ensure_default_workplace`, `set_active_workplace`, `enable_workspace_url_scope`, `workspace_url_scope_enabled`, `scoped_workplace_app_path`, `workplace_settings_url`, `scoped_workplace_segments`, `legacy_app_path_to_scoped`, `get_active_workplace`
 - [backend/workplaces/team_views.py](../backend/workplaces/team_views.py) — `TeamRoleSelect`, `AddMemberForm`, `member_candidates`, `team`, `team_context`, `member_update`
 - [backend/workplaces/templatetags/__init__.py](../backend/workplaces/templatetags/__init__.py)
 - [backend/workplaces/templatetags/sidebar_favorites.py](../backend/workplaces/templatetags/sidebar_favorites.py) — `sidebar_favorite_toggle`
@@ -892,8 +901,8 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/dashboard/pulpit_navigation.py](../backend/dashboard/pulpit_navigation.py) — `sidebar_dashboards`
 - [backend/dashboard/pulpit_sharing.py](../backend/dashboard/pulpit_sharing.py) — `ShareForm`, `payload`, `team_url`, `apply_access_draft`, `team`, `candidates`
 - [backend/dashboard/pulpit_urls.py](../backend/dashboard/pulpit_urls.py)
-- [backend/dashboard/pulpit_views.py](../backend/dashboard/pulpit_views.py) — `get_dashboard`, `index_context`, `index`, `search`, `management_url`, `manage`, `detail`, `default`, `editor_navigation_context`, `editor_context`, `gadgets`, `form_response`, `saved_response`, `edit`, `access`, `delete`, `favorite`, `gadget_edit`, `gadget_delete`, `gadget_quick_add`, `arrange`, `arrange_grid`
-- [backend/dashboard/pulpits.py](../backend/dashboard/pulpits.py) — `app_url`, `visible_dashboards`, `dashboard_role`, `can_edit_dashboard`, `can_manage_dashboard`, `default_dashboard`, `dashboard_url`, `decorate_dashboard`, `decorate_gadget`, `dashboard_data_scope`, `gadget_data`, `detail_context`
+- [backend/dashboard/pulpit_views.py](../backend/dashboard/pulpit_views.py) — `get_dashboard`, `index_context`, `index`, `search`, `management_url`, `manage`, `detail`, `default`, `editor_navigation_context`, `editor_context`, `gadgets`, `form_response`, `saved_response`, `settings_page`, `edit`, `access`, `delete`, `favorite`, `gadget_edit`, `gadget_delete`, `gadget_quick_add`, `arrange`, `arrange_grid`
+- [backend/dashboard/pulpits.py](../backend/dashboard/pulpits.py) — `app_url`, `visible_dashboards`, `dashboard_role`, `can_edit_dashboard`, `can_manage_dashboard`, `default_dashboard`, `dashboard_url`, `dashboard_directory_filters`, `dashboard_settings_url`, `decorate_dashboard`, `decorate_gadget`, `dashboard_data_scope`, `gadget_data`, `deadline_items`, `detail_context`
 - [backend/dashboard/recent.py](../backend/dashboard/recent.py) — `remember_view`, `recent_views`
 - [backend/dashboard/reminders.py](../backend/dashboard/reminders.py) — `space_reminders_for_user`
 - [backend/dashboard/signals.py](../backend/dashboard/signals.py) — `removed_workspace_member`, `disabled_workspace_member`
@@ -918,7 +927,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/documents/apps.py](../backend/documents/apps.py) — `DocumentsConfig`
 - [backend/documents/board.py](../backend/documents/board.py) — `clean_scene`
 - [backend/documents/editor_forms.py](../backend/documents/editor_forms.py) — `validate_document`, `DocumentFilesField`, `OfficeUploadForm`, `OfficeCreateForm`, `OfficeRenameForm`, `OfficeTemplateForm`, `OfficeDocumentForm`
-- [backend/documents/editor_views.py](../backend/documents/editor_views.py) — `index`, `upload`, `edit`, `preview`, `import_text`, `download`, `content`, `action`
+- [backend/documents/editor_views.py](../backend/documents/editor_views.py) — `index`, `recent`, `upload`, `edit`, `preview`, `import_text`, `download`, `content`, `action`
 - [backend/documents/file_cleanup.py](../backend/documents/file_cleanup.py) — `delete_replaced_file`
 - [backend/documents/folder_exports.py](../backend/documents/folder_exports.py) — `folder_archive`
 - [backend/documents/folder_stats.py](../backend/documents/folder_stats.py) — `set_folder_summaries`
@@ -964,7 +973,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/spaces/navigation.py](../backend/spaces/navigation.py) — `sidebar_spaces`
 - [backend/spaces/reports.py](../backend/spaces/reports.py) — `report_scope`, `period_window`, `minutes_label`, `percent`, `report_url`, `space_reports`, `safe_csv_cell`, `report_csv`
 - [backend/spaces/schedule.py](../backend/spaces/schedule.py) — `ScheduleDateTimeField`, `local_date`, `validate_range`, `move_to_date`
-- [backend/spaces/services.py](../backend/spaces/services.py) — `app_url`, `space_url`, `visible_spaces`, `manageable_spaces`, `can_manage_spaces`, `visible_items`, `decorate_directory_spaces`, `manage_space`, `manage_configuration`, `task_url`, `task_subtasks_url`, `create_work_item`, `record`, `transition_allowed`, `set_status`, `update_sprint`
+- [backend/spaces/services.py](../backend/spaces/services.py) — `app_url`, `space_url`, `space_settings_filters`, `space_settings_url`, `visible_spaces`, `manageable_spaces`, `can_manage_spaces`, `visible_items`, `decorate_directory_spaces`, `manage_space`, `manage_configuration`, `task_url`, `task_subtasks_url`, `create_work_item`, `record`, `transition_allowed`, `set_status`, `update_sprint`
 - [backend/spaces/signals.py](../backend/spaces/signals.py) — `task_metadata`, `removed_workspace_member`, `disabled_workspace_member`, `removed_space_member`, `removed_task_member`, `deleted_space_avatar`, `scoped_related_tags`, `deleted_task_file`, `scoped_space_task_tags`
 - [backend/spaces/space_team.py](../backend/spaces/space_team.py) — `ShareForm`, `team_context`, `access_revision`, `payload`, `apply_access_draft`, `team`, `candidates`
 - [backend/spaces/summary.py](../backend/spaces/summary.py) — `status_arc_path`, `summary_scope`, `filter_summary_items`, `materialized_summary_items`, `space_summary`
@@ -976,7 +985,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/spaces/testing.py](../backend/spaces/testing.py) — `make_space`, `make_task`
 - [backend/spaces/timeline.py](../backend/spaces/timeline.py) — `local_end`, `posted_date`, `posted_source`, `serialized_precision`, `posted_datetime`, `datetime_label`, `error_response`, `update_dates`
 - [backend/spaces/urls.py](../backend/spaces/urls.py)
-- [backend/spaces/views.py](../backend/spaces/views.py) — `space_object`, `base_context`, `settings_context`, `decorate_items`, `issue_type_filters`, `index_context`, `directory_url`, `index`, `manage`, `search`, `filtered_space_items`, `items_for_view`, `backlog_url`, `board_url`, `planning_totals`, `detail_context`, `detail`, `retired_all_items`, `dialog_response`, `edit`, `delete`, `avatar_edit`, `avatar_photo`, `favorite`, `item_edit`, `backlog_plan`, `item_action`, `sprint_create`, `sprint_plan`, `sprint_action`, `members`, `remove_member`, `configuration`
+- [backend/spaces/views.py](../backend/spaces/views.py) — `space_object`, `base_context`, `settings_context`, `decorate_items`, `issue_type_filters`, `index_context`, `directory_url`, `index`, `manage`, `search`, `filtered_space_items`, `items_for_view`, `backlog_url`, `board_url`, `planning_totals`, `detail_context`, `detail`, `settings_page`, `retired_all_items`, `dialog_response`, `edit`, `delete`, `avatar_edit`, `avatar_photo`, `favorite`, `item_edit`, `backlog_plan`, `item_action`, `sprint_create`, `sprint_plan`, `sprint_action`, `members`, `remove_member`, `configuration`
 - [backend/spaces/widgets.py](../backend/spaces/widgets.py) — `IssueTypeSelect`, `TaskVisibilitySelect`, `SpaceSelect`, `SpaceSelectMultiple`
 - [backend/spaces/workflow.py](../backend/spaces/workflow.py) — `initial_status`, `assert_snapshot`, `validate_placement`, `update_flow_times`, `flow_snapshot`, `board_wip`, `block_responsible_people`, `set_block`
 
@@ -1020,6 +1029,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 ### accounts
 
 - [backend/accounts/templates/accounts/auth_base.html](../backend/accounts/templates/accounts/auth_base.html)
+- [backend/accounts/templates/accounts/auth_refract.html](../backend/accounts/templates/accounts/auth_refract.html)
 - [backend/accounts/templates/accounts/includes/presence_status_icon.html](../backend/accounts/templates/accounts/includes/presence_status_icon.html)
 - [backend/accounts/templates/accounts/includes/user_avatar.html](../backend/accounts/templates/accounts/includes/user_avatar.html)
 - [backend/accounts/templates/accounts/includes/user_avatar_icon.html](../backend/accounts/templates/accounts/includes/user_avatar_icon.html)
@@ -1027,6 +1037,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/accounts/templates/accounts/profile.html](../backend/accounts/templates/accounts/profile.html)
 - [backend/accounts/templates/accounts/register.html](../backend/accounts/templates/accounts/register.html)
 - [backend/accounts/templates/accounts/register_workspace.html](../backend/accounts/templates/accounts/register_workspace.html)
+- [backend/accounts/templates/accounts/registration_closed.html](../backend/accounts/templates/accounts/registration_closed.html)
 - [backend/accounts/templates/accounts/select_workspace.html](../backend/accounts/templates/accounts/select_workspace.html)
 - [backend/accounts/templates/accounts/widgets/user_select.html](../backend/accounts/templates/accounts/widgets/user_select.html)
 
@@ -1177,6 +1188,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/spaces/templates/spaces/directory_row_actions.html](../backend/spaces/templates/spaces/directory_row_actions.html)
 - [backend/spaces/templates/spaces/form.html](../backend/spaces/templates/spaces/form.html)
 - [backend/spaces/templates/spaces/form_page.html](../backend/spaces/templates/spaces/form_page.html)
+- [backend/spaces/templates/spaces/header_actions.html](../backend/spaces/templates/spaces/header_actions.html)
 - [backend/spaces/templates/spaces/index.html](../backend/spaces/templates/spaces/index.html)
 - [backend/spaces/templates/spaces/issue_type.html](../backend/spaces/templates/spaces/issue_type.html)
 - [backend/spaces/templates/spaces/item_list.html](../backend/spaces/templates/spaces/item_list.html)
@@ -1219,6 +1231,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [static/css/components/alerts.css](../static/css/components/alerts.css)
 - [static/css/components/app-toolbar.css](../static/css/components/app-toolbar.css)
 - [static/css/components/attachments.css](../static/css/components/attachments.css)
+- [static/css/components/auth-refract.css](../static/css/components/auth-refract.css)
 - [static/css/components/auth.css](../static/css/components/auth.css)
 - [static/css/components/buttons.css](../static/css/components/buttons.css)
 - [static/css/components/cards.css](../static/css/components/cards.css)
@@ -1265,6 +1278,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 ### js
 
 - [static/js/attachment-icons.js](../static/js/attachment-icons.js)
+- [static/js/auth-water.js](../static/js/auth-water.js)
 - [static/js/auth.js](../static/js/auth.js)
 - [static/js/calendar.js](../static/js/calendar.js)
 - [static/js/collaboration.js](../static/js/collaboration.js)
@@ -1306,6 +1320,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 ### img
 
 - [static/img/auth/README.md](../static/img/auth/README.md)
+- [static/img/auth/refract-water.webp](../static/img/auth/refract-water.webp)
 - [static/img/auth/wallpaper-fluent-bloom-light-4k.webp](../static/img/auth/wallpaper-fluent-bloom-light-4k.webp)
 - [static/img/auth/wallpaper-red-black-white.png](../static/img/auth/wallpaper-red-black-white.png)
 - [static/img/auth/wallpaper-violet-dunes-4k.webp](../static/img/auth/wallpaper-violet-dunes-4k.webp)
@@ -1346,6 +1361,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [frontend/app/pnpm-lock.yaml](../frontend/app/pnpm-lock.yaml)
 - [frontend/app/pnpm-workspace.yaml](../frontend/app/pnpm-workspace.yaml)
 - [frontend/app/src/PageApp.tsx](../frontend/app/src/PageApp.tsx)
+- [frontend/app/src/accounts/AuthLayout.tsx](../frontend/app/src/accounts/AuthLayout.tsx)
 - [frontend/app/src/accounts/AuthPage.tsx](../frontend/app/src/accounts/AuthPage.tsx)
 - [frontend/app/src/accounts/BannerCropper.tsx](../frontend/app/src/accounts/BannerCropper.tsx)
 - [frontend/app/src/accounts/BannerEditor.tsx](../frontend/app/src/accounts/BannerEditor.tsx)
@@ -1366,6 +1382,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [frontend/app/src/documents/DocumentDialog.tsx](../frontend/app/src/documents/DocumentDialog.tsx)
 - [frontend/app/src/documents/Filters.tsx](../frontend/app/src/documents/Filters.tsx)
 - [frontend/app/src/documents/Icons.tsx](../frontend/app/src/documents/Icons.tsx)
+- [frontend/app/src/documents/OfficeSidebar.tsx](../frontend/app/src/documents/OfficeSidebar.tsx)
 - [frontend/app/src/documents/Rows.tsx](../frontend/app/src/documents/Rows.tsx)
 - [frontend/app/src/documents/Sidebar.tsx](../frontend/app/src/documents/Sidebar.tsx)
 - [frontend/app/src/documents/SuitePage.tsx](../frontend/app/src/documents/SuitePage.tsx)
@@ -1595,7 +1612,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/core/test_document_frontend.py](../backend/core/test_document_frontend.py).
 
-- `ReactDocumentTests`: 21 metod testowych.
+- `ReactDocumentTests`: 26 metod testowych.
 
 ### backend/core/test_emoji.py
 
@@ -1653,7 +1670,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/core/test_navigation_frontend.py](../backend/core/test_navigation_frontend.py).
 
-- `ReactNavigationTests`: 17 metod testowych.
+- `ReactNavigationTests`: 22 metod testowych.
 
 ### backend/core/test_production.py
 
@@ -1697,7 +1714,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/core/test_space_settings_frontend.py](../backend/core/test_space_settings_frontend.py).
 
-- `SpaceSettingsFrontendTests`: 28 metod testowych.
+- `SpaceSettingsFrontendTests`: 30 metod testowych.
 
 ### backend/core/test_status_updates.py
 
@@ -1769,6 +1786,12 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 - `RegistrationRaceTests`: 1 metod testowych.
 
+### backend/accounts/test_registration_settings.py
+
+Źródło: [backend/accounts/test_registration_settings.py](../backend/accounts/test_registration_settings.py).
+
+- `RegistrationSettingsTests`: 3 metod testowych.
+
 ### backend/accounts/test_registration_workspace.py
 
 Źródło: [backend/accounts/test_registration_workspace.py](../backend/accounts/test_registration_workspace.py).
@@ -1831,7 +1854,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/workplaces/test_management.py](../backend/workplaces/test_management.py).
 
-- `WorkspaceManagementTests`: 18 metod testowych.
+- `WorkspaceManagementTests`: 19 metod testowych.
 
 ### backend/workplaces/test_manual_members.py
 
@@ -1936,7 +1959,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/dashboard/test_pulpit_catalog.py](../backend/dashboard/test_pulpit_catalog.py).
 
-- `GadgetCatalogTests`: 5 metod testowych.
+- `GadgetCatalogTests`: 6 metod testowych.
 
 ### backend/dashboard/test_pulpit_editor.py
 
@@ -1992,7 +2015,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 Źródło: [backend/dashboard/test_pulpit_settings.py](../backend/dashboard/test_pulpit_settings.py).
 
 - `SidebarParser`: 0 metod testowych.
-- `PulpitSettingsPageTests`: 7 metod testowych.
+- `PulpitSettingsPageTests`: 9 metod testowych.
 
 ### backend/dashboard/test_pulpit_sharing.py
 
@@ -2009,6 +2032,12 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 - `PulpitUrlTests`: 6 metod testowych.
 - `PulpitSlugConcurrencyTests`: 1 metod testowych.
+
+### backend/dashboard/test_pulpit_widgets.py
+
+Źródło: [backend/dashboard/test_pulpit_widgets.py](../backend/dashboard/test_pulpit_widgets.py).
+
+- `PulpitWidgetDataTests`: 5 metod testowych.
 
 ### backend/dashboard/test_pulpits.py
 
@@ -2149,6 +2178,12 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 - `DocumentQueryTests`: 10 metod testowych.
 
+### backend/documents/test_recent.py
+
+Źródło: [backend/documents/test_recent.py](../backend/documents/test_recent.py).
+
+- `RecentOfficeDocumentsTests`: 3 metod testowych.
+
 ### backend/documents/test_rename.py
 
 Źródło: [backend/documents/test_rename.py](../backend/documents/test_rename.py).
@@ -2275,7 +2310,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/spaces/test_navigation.py](../backend/spaces/test_navigation.py).
 
-- `SpaceNavigationTests`: 6 metod testowych.
+- `SpaceNavigationTests`: 7 metod testowych.
 
 ### backend/spaces/test_reports.py
 
@@ -2399,6 +2434,7 @@ Obecność na tej liście nie oznacza śledzenia w Git lub zastosowania w bazie.
 - [backend/accounts/migrations/0002_user_default_workplace.py](../backend/accounts/migrations/0002_user_default_workplace.py)
 - [backend/accounts/migrations/0003_user_profile_banner.py](../backend/accounts/migrations/0003_user_profile_banner.py)
 - [backend/accounts/migrations/0004_user_profile_banner_crop.py](../backend/accounts/migrations/0004_user_profile_banner_crop.py)
+- [backend/accounts/migrations/0005_registration_settings.py](../backend/accounts/migrations/0005_registration_settings.py)
 
 ### workplaces
 
@@ -2423,6 +2459,7 @@ Obecność na tej liście nie oznacza śledzenia w Git lub zastosowania w bazie.
 - [backend/dashboard/migrations/0006_saved_filter_membership_roles.py](../backend/dashboard/migrations/0006_saved_filter_membership_roles.py)
 - [backend/dashboard/migrations/0007_remove_workspace_invitations.py](../backend/dashboard/migrations/0007_remove_workspace_invitations.py)
 - [backend/dashboard/migrations/0008_dashboard_gadget_grid.py](../backend/dashboard/migrations/0008_dashboard_gadget_grid.py)
+- [backend/dashboard/migrations/0009_dashboard_gadget_kinds.py](../backend/dashboard/migrations/0009_dashboard_gadget_kinds.py)
 
 ### planner
 

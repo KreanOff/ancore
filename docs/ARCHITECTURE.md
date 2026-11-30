@@ -251,12 +251,11 @@ oraz `DocumentVersion`. Ich ekrany pozostają wyłączone; [opis modułu](MODULE
   ma te same ustawienia i dostępy, ale nie można usunąć jego rekordu.
   Osobny ekran „Zarządzaj pulpitami” został usunięty. Dawne
   `/dashboards/manage/` i scoped odpowiednik przekierowują do katalogu „Pulpity”,
-  zachowując wyszukiwanie, widoczność i numer strony. Menu oraz Ustawienia
-  nie pokazują wejścia do dawnego ekranu. Ustawienia i dostępy konkretnego pulpitu
-  otwierają osobną stronę z menu „Ustawienia” i „Udostępnienia”, zgodną
-  z ustawieniami Przestrzeni. Tryb powłoki `pulpit-settings` zastępuje główne
-  menu Workspace; zapis pozostaje na stronie, a zamknięcie wraca do pulpitu
-  lub katalogu zgodnie z kontekstem wejścia.
+  zachowując wyszukiwanie, widoczność i numer strony. Kategoria „Pulpity”
+  centrum Ustawień pokazuje pulpity zarządzane przez użytkownika. Adres
+  `settings/?section=pulpits&pulpit=<slug>` otwiera formularz w powłoce
+  `pulpit-settings` z pozycjami „Wróć”, „Ustawienia” i „Udostępnienia”.
+  Zapis pozostaje na stronie, a „Wróć” prowadzi do katalogu ustawień pulpitów.
   `Dashboard.slug` jest nazwą w formie URL, przydzielaną w obrębie Workspace
   przy tworzeniu (istniejącym rekordom przez `dashboard.0012_dashboard_slugs`).
   Duplikaty dostają końcówkę `-2`, `-3`; późniejsza zmiana nazwy nie zmienia adresu.
@@ -276,7 +275,7 @@ oraz `DocumentVersion`. Ich ekrany pozostają wyłączone; [opis modułu](MODULE
   `DashboardMembership` przechowuje role w dotychczasowej tabeli udostępnień;
   ustawienia i dostępy wymagają właściciela lub administratora, a obserwator ma odczyt. Bezpośrednie formularze
   gadżetów otwierają modal nad edytorem, a zapis wraca do edytora.
-  Katalog w modalu dodaje „Postęp pracy” do lokalnego szkicu. Wspólny
+  Katalog w modalu dodaje wybrany rodzaj gadżetu do lokalnego szkicu. Wspólny
   `DashboardCanvas` obsługuje siatkę 12 kolumn jak w Podsumowaniu Przestrzeni.
   `arrange` przyjmuje `{revision, widgets: [{id,x,y,w,h,kind?}]}` i zapisuje
   geometrię, nowe oraz usunięte gadżety w jednej transakcji. `Anuluj` odrzuca
@@ -322,19 +321,22 @@ oraz `DocumentVersion`. Ich ekrany pozostają wyłączone; [opis modułu](MODULE
   nazwy zachowuje adres. Stare `/spaces/<pk>/` przekierowuje po kontroli dostępu.
 - System „Wartości pól projektu” jest usunięty. Dawny `/settings/project-fields/`
   zwraca 404; projekty zachowują swoje pola i dotychczasowe wartości.
-- `/settings/` jest centrum ustawień konta i Workspace oraz zarządzania sesją.
+- `/workplaces/<slug>/settings/` jest centrum ustawień konta i Workspace oraz
+  zarządzania sesją. Dawny `/settings/` przekierowuje do aktywnego Workspace
+  z zachowaniem parametrów adresu.
   Główny pasek boczny pokazuje jego kategorie zamiast menu Workspace,
   także przy częściowej nawigacji. Kategoria „Workspace” prowadzi do katalogu
-  `/workplaces/`, a kategoria „Przestrzenie” do `/settings/?section=spaces`:
-  katalogu widocznych przestrzeni aktywnego Workspace z tabelą i wyszukiwarką
-  wzorowanymi na Workspace. Wyszukiwanie poprzedza serwerowe okno po 20;
-  wiersze otwierają istniejące ustawienia przestrzeni. Widok „Ogólne” zawiera
-  skrót do tego katalogu.
-  `/space/<slug>/?view=settings` oraz bezpośrednie `edit/`, `avatar/`, `members/`
-  i `configuration/`, również scoped, renderują osobną stronę ustawień
-  przestrzeni. Tryb powłoki `space-settings` zastępuje główne menu sekcjami
-  „Ustawienia”, „Udostępnienia”, „Typy zgłoszeń”, „Kategorie”, „Grupy” i „Proces pracy” według uprawnień, bez
-  dodatkowych nagłówków i powrotu w menu. Proces pracy (`statuses`) konfiguruje
+  `/workplaces/`, a kategoria „Przestrzenie” do ustawień bieżącego Workspace
+  z `?section=spaces`. Katalog widocznych przestrzeni korzysta z tabeli
+  i wyszukiwarki wzorowanych na katalogu Workspace. Wyszukiwanie poprzedza
+  serwerowe okno po 20. Wiersze otwierają istniejące ustawienia przestrzeni.
+  Widok „Ogólne” zawiera skrót do tego katalogu.
+  `settings/?section=spaces&space=<slug>` otwiera ustawienia przestrzeni
+  w powłoce `space-settings`. „Wróć” prowadzi do katalogu ustawień przestrzeni.
+  Po nim menu pokazuje „Ustawienia”, „Udostępnienia”, „Typy zgłoszeń”, „Kategorie”,
+  „Grupy” i „Proces pracy” według uprawnień. Dotychczasowe adresy
+  `?view=settings`, `edit/`, `avatar/`, `members/`
+  i `configuration/` otwierają tę samą powłokę. Proces pracy (`statuses`) konfiguruje
   kolumny, przejścia, etapy przepływu, limity WIP i zasady. „Pola dodatkowe”
   pozostają ukryte; ich stare adresy otwierają typy zgłoszeń.
   Zapis typów zachowuje pełną konfigurację statusów, przejść i pól oraz wspólną

@@ -361,12 +361,12 @@ Nagłówek używa wspólnego `SpaceHeader` z tytułem
 „Stany”/„Mapa” w tej samej powłoce co zwykła nawigacja Przestrzeni,
 z jedną dolną ramką. Przyciski podzakładek należą do `SettingsPage`,
 a `ConfigurationForm` otrzymuje wyłącznie wybrany `workflowView`.
-Powłoka otrzymuje tryb `space-settings` i `space_settings` z autoryzowanymi
-linkami; `shell/Sidebar.tsx` zastępuje menu Workspace sześcioma sekcjami:
+Powłoka otrzymuje tryb `space-settings` i `space_settings`.
+`shell/Sidebar.tsx` pokazuje „Wróć” i autoryzowane linki do sekcji:
 `main` („Ustawienia”), `members` („Udostępnienia”), `types` („Typy zgłoszeń”)
 i `statuses` („Proces pracy”), a także `categories` („Kategorie”) i `groups`
-(„Grupy”). Menu nie dodaje nagłówków ani linku powrotu;
-słowniki i proces zależą od uprawnień konfiguracji. Sekcja `fields` pozostaje ukryta.
+(„Grupy”). „Wróć” prowadzi do katalogu ustawień przestrzeni. Słowniki i proces
+zależą od uprawnień konfiguracji. Sekcja `fields` pozostaje ukryta.
 Kategorie i grupy używają `ConfigurationTable`, `TypeFields` oraz tego samego
 zapisu całej konfiguracji z rewizją co typy zgłoszeń. Zatwierdzenie okna zapisuje
 wiersz; błąd zachowuje szkic, a usuwanie wymaga potwierdzenia we wspólnym modalu.
@@ -381,14 +381,16 @@ na desktopie początkowo pokazuje nazwy sekcji i nie nadpisuje preferencji
 `ancoreSidebarCollapsed` zwykłego menu. Wyjście przywraca tę preferencję,
 a ponowne wejście znów rozwija sekcje. Pierwszy render również pomija
 zapisane zwinięcie w trybie `space-settings`.
-Wejścia są normalizowane do `?view=settings#<sekcja>`. Fragment wybiera sekcję
+React normalizuje wejścia do `settings/?section=spaces&space=<slug>#<sekcja>`.
+Fragment wybiera sekcję
 i zachowuje historię Wstecz/Dalej; starsze `#configuration`
 i `#fields` mapują na `types`, a `#statuses` na Proces pracy.
 Zdarzenie `ancore:space-settings-tab` synchronizuje aktywny
-wiersz menu. Pierwszy render menu zapewnia
-`core/includes/space_settings_sidebar.html`. Kategoria „Przestrzenie” w centrum
-Ustawień otwiera `/settings/?section=spaces`. Kontrakt `settings` przekazuje
-`category=spaces` oraz `spaces` z widocznymi przestrzeniami aktywnego Workspace.
+wiersz menu. Pierwszy render używa `core/includes/space_settings_sidebar.html` i
+parametru `tab` w adresach sekcji. Kategoria „Przestrzenie” w centrum
+Ustawień otwiera `/workplaces/<slug>/settings/?section=spaces`.
+Kontrakt `settings` przekazuje `category=spaces` oraz `spaces` z widocznymi
+przestrzeniami aktywnego Workspace.
 Katalog używa wspólnego `PageHeader`, `DirectoryToolbar`, `Avatar`,
 `app-data-table` i `LoadMore`, zgodnie z katalogiem Workspace. Wiersze zawierają
 identyfikator, nazwę i awatar, klucz, opis, rodzaj, szablon, liczbę widocznych
@@ -406,8 +408,8 @@ wyszukuje po nazwie, kluczu i opisie przed zastosowaniem okna wyników po 20.
 anulowanie wraca do katalogu ustawień, a zapis otwiera ustawienia nowej
 przestrzeni. Wiersz przekazuje `can_manage`, `edit_url` do bieżących ustawień
 i autoryzowany `delete_url`. Usunięcie potwierdza aktualną nazwę przez
-kompaktowy formularz i po zapisie wraca do `/settings/?section=spaces`,
-resetując wyszukiwanie i zaznaczenie.
+kompaktowy formularz i po zapisie wraca do kategorii `?section=spaces` tego
+Workspace, resetując wyszukiwanie i zaznaczenie.
 `form_payload` przekazuje opcjonalny `confirmation_message` formularza.
 Wspólny `FormSchema` i `FormDialog` renderują go jako zwykły tekst w akapicie
 nad polami; szablon formularza Django zachowuje ten sam układ. `SpaceDeleteForm`
@@ -420,12 +422,13 @@ opisuje serwerowe okno wyników. Wyłączenie modułu
 Przestrzeni ukrywa skrót i pozycję menu oraz pozostawia pusty wynik pod
 bezpośrednim adresem. Kategoria „Workspace” prowadzi bezpośrednio do istniejącego
 `workspace-directory` pod `/workplaces/`, zachowując wspólne menu Ustawień.
-Kontrakt powłoki `settings_category=workspace` albo `spaces` ustawia aktywną
+Kontrakt powłoki `settings_category` (`workspace`, `spaces` lub `pulpits`) ustawia aktywną
 pozycję odpowiedniego katalogu także po odświeżeniu. Pozostałe kategorie
-zachowują obsługę fragmentów konta. Dawne `/settings/#workspace` przechodzi do katalogu bez
-dodawania pośredniego wpisu historii. W trybach Ustawień powłoka przekazuje
-`settings_back` z etykietą i adresem powrotu. `shell/Sidebar` oraz szablony
-lewego menu renderują link nad sekcjami ustawień.
+zachowują obsługę fragmentów konta. Fragment `#workspace` w adresie ustawień
+prowadzi do katalogu Workspace bez dodawania pośredniego wpisu historii.
+W trybach Ustawień powłoka przekazuje `settings_back` z etykietą i adresem
+powrotu. `shell/Sidebar` oraz szablony lewego menu renderują link nad sekcjami
+ustawień.
 Kliknięcie przechodzi przez wspólną nawigację i ochronę niezapisanego formularza.
 
 Wybrany Workspace otwiera pełną stronę ustawień przez dotychczasowe parametry
@@ -1139,7 +1142,9 @@ Globalne menu Filtrów, jego picker i wyszukiwanie definicji renderuje
 `src/shell`; wyniki API zachowują ten sam zakres widoczności.
 
 Pulpity używają `backend/dashboard/pulpit_frontend.py` i `src/pulpits/`. Odczyt gadżetu
-udostępnia liczniki i statusy bieżących `SpaceTask`, bez fragmentu HTML.
+zwraca dane odpowiednie dla rodzaju karty. `progress` zwraca liczniki i statusy,
+`priorities` zwraca `priorities: [{key, label, count}]`, a `upcoming` i `overdue`
+zwracają `items: [{key, title, space, due, url}]` z datą `due` w formacie `YYYY-MM-DD`.
 Niedostępne źródło zwraca wyłącznie metadane gadżetu i `unavailable`, bez nazwy
 prywatnej Przestrzeni ani jej liczników. Udostępnienie pulpitu nie rozszerza ACL
 danych. Edycja gadżetów wymaga roli właściciela, administratora lub członka
@@ -1154,14 +1159,17 @@ adresy otwierają ten sam edytor. `shared/DashboardCanvas.tsx` zapewnia siatkę
 12 kolumn, uchwyty, rozmiary, menu i mobilną kolejność jak w Podsumowaniu.
 `src/pulpits/SettingsPage.tsx` zawiera tabelę dostępów i formularz ustawień
 na osobnej stronie, z układem `space-settings-page` współdzielonym z Przestrzeniami.
-Powłoka `pulpit-settings` otrzymuje `pulpit_settings` z autoryzowanymi linkami
-„Ustawienia” i „Udostępnienia”. Menu zastępuje nawigację Workspace i otwiera się
-rozwinięte bez zmiany zapisanej preferencji zwykłego menu. Pierwszy render
-zapewnia `core/includes/pulpit_settings_sidebar.html`.
+Powłoka `pulpit-settings` otrzymuje `pulpit_settings` z linkami „Ustawienia”
+i „Udostępnienia”. Pierwszy render zapewnia `core/includes/pulpit_settings_sidebar.html`.
+„Wróć” prowadzi do katalogu ustawień pulpitów.
+Katalog `settings/?section=pulpits` używa widoku `pulpit-directory` z linkami
+do ustawień zarządzanych pulpitów, filtrem, wyszukiwarką i `LoadMore`.
 Wejścia z katalogu, podglądu i menu bocznego korzystają ze zwykłej nawigacji JSON.
 Bezpośrednie `edit/` i `access/`, także scoped, zarządzania oraz numeryczne,
-otwierają tę samą stronę. `settings_tabs` zachowuje adresy i filtry; strona pomija
-gadżety i normalizuje lokalne sekcje do `edit/#settings` oraz `edit/#access`.
+otwierają tę samą stronę. `settings_tabs` zachowuje adresy i filtry, a lokalne
+sekcje używają `#settings` i `#access` pod adresem
+`settings/?section=pulpits&pulpit=<slug>`. Linki pierwszego renderu używają
+`tab=access` dla udostępnień.
 Zmiana fragmentu i zdarzenie `ancore:pulpit-settings-tab` synchronizują boczne
 menu z historią Wstecz/Dalej, bez odmontowania szkicu. `useDirtyGuard` chroni
 niezapisane zmiany przy wyjściu. Zapis pozostaje na stronie i odświeża nagłówek,
@@ -1222,7 +1230,7 @@ nad edytorem; zapis wraca do siatki z aktualną rewizją.
 
 `data.grid` zawiera `{widgets: [{id,x,y,w,h}], revision, save_url, columns}`
 i granice siatki. Edytor wysyła do `arrange` JSON `{revision, widgets}`;
-nowy gadżet ma tymczasowy identyfikator `new-*` oraz `kind: "progress"`.
+nowy gadżet ma tymczasowy identyfikator `new-*` i `kind` wybrany w katalogu.
 Brak istniejącego ID oznacza usunięcie, a odpowiedź `{saved, revision, page}`
 zawiera aktualne dane i trwałe ID. Dodanie, usunięcie oraz geometria są jednym
 zapisem; „Anuluj” odrzuca cały szkic. Błąd zachowuje szkic, a „Wczytaj aktualny
@@ -1238,8 +1246,9 @@ wyłączają interakcje. Wspólna pułapka fokusu w `tasks.js` pomija elementy
 wewnątrz `inert`. Ten sam rodzaj w Pulpitach można dodać wielokrotnie, do limitu 24.
 
 `dashboard.0008_dashboard_gadget_grid` dodaje `x/y/w/h` do `DashboardGadget`
-i przenosi dotychczasowe kolumny na siatkę, zachowując konfiguracje. Odczyt
-starszych rekordów bez geometrii ustala pozycje bez zapisu. Serwer sprawdza
+i przenosi dotychczasowe kolumny na siatkę, zachowując konfiguracje.
+`dashboard.0009_dashboard_gadget_kinds` rozszerza wybór rodzajów gadżetów.
+Odczyt starszych rekordów bez geometrii ustala pozycje bez zapisu. Serwer sprawdza
 identyfikatory, kolizje, granice 12×200, rozmiary 4–12×5–16, limit i rewizję
 pod blokadą pulpitu. Role i widoczność źródeł pozostają sprawdzane osobno.
 Pierwszy render korzysta z tych samych prostokątów. Starsze API
@@ -1297,12 +1306,13 @@ Indeks zachowuje `libraries: true`, ale ma puste `rows` i główne okno wyników
 React i Django pokazują wspólny stan wyboru oraz przycisk otwarcia panelu;
 przy braku dysków korzystają ze stanu tworzenia pierwszego dysku.
 Decyduje licznik `sidebar_window`, niezależnie od historycznych parametrów URL.
-Kontrolki układu, filtrów i wyszukiwania dotyczą wyłącznie zawartości dysków
-oraz widoków plików. Link dysku otwiera dotychczasową zawartość `library=...`.
+Kontrolki filtrowania, sortowania i wyszukiwania dotyczą wyłącznie zawartości
+dysków oraz widoków plików. Link w panelu otwiera zawartość `library=...`.
+Adresy plików obsługują wybór układu i widoku przez parametry `display` i `view`.
 Powłoka odpowiada za szerokość, zwijanie, szufladę mobilną i fokus; moduł
 nie tworzy osobnej szuflady ani przełącznika w toolbarze. `planner.sidebar_url`
 wyłącza domyślny kalendarz dla katalogów Dysku i ich formularzy osadzanych
-w tle. Office/Dokumenty zachowują dotychczasowy panel.
+w tle.
 `documents._sidebar` zwraca autoryzowane `sidebar_libraries` oraz niezależne
 okno `sidebar_window`; API przekazuje `sidebar` i `sidebar_window`.
 Parametry `sidebar_library_limit`/`sidebar_library_page` korzystają z
@@ -1316,6 +1326,26 @@ adapter HTML obejmuje tylko cele globalnego panelu aktywnego modułu Dysk.
 Podglądy renderują tekst jako tekst, ograniczone dane arkusza/archiwum oraz
 kontrolowany obraz/PDF. Poprawiono zgodność rodzaju podglądu ZIP (`archive`)
 także w szablonie HTML.
+
+Katalog Dokumentów wraz z osadzonymi formularzami zastępuje domyślny kalendarz
+panelem tworzenia i przesyłania oraz listą ostatnio używanych plików. React
+umieszcza skróty w `shared/RightSidebarContent`, a pierwszy render Django w bloku
+`right_sidebar` szablonu `documents/office/index.html`. Kafelki tworzenia
+i przesyłania są dostępne poza koszem dla osób z uprawnieniami do zapisu.
+Zwijanie, szerokość i szufladę
+na mniejszych ekranach obsługuje wspólna powłoka. Skróty korzystają z istniejących
+formularzy i adresów aktywnego Workspace.
+
+„Ostatnio używane” korzysta z `dashboard.recent` i osobnego klucza sesji dla
+Dokumentów. Lista wypełnia się po pierwszych otwarciach i pobraniach w sesji.
+Serwer zapisuje uprawnione otwarcia dokumentów i udane pobrania,
+a przy odczycie rozwiązuje identyfikatory w zakresie bieżącego konta i Workspace.
+Do panelu trafia do 10 aktywnych dokumentów według ostatniego użycia, również
+na koncie gościa. Pierwszy render zawiera listę. React odświeża ją przez
+`/office/recent/` lub adres scoped po otwarciu podglądu i powrocie do karty
+katalogu, zachowując filtry i zaznaczenie głównej listy. Odpowiedzi katalogu
+i historii używają `Cache-Control: no-store`, aby odczytywać aktualne dane
+także po powrocie z edytora.
 
 Tworzenie i kopia szablonu zwracają `{redirect, editor_url}`. React rezerwuje
 nową kartę w gestach użytkownika; blokada popupu pokazuje link do już utworzonego
@@ -1391,10 +1421,13 @@ gdy sesja nie wskazuje dostępnego Workspace. Nie pomija wyboru po logowaniu.
 listę adresów: logowanie, rejestracja i jej krok nazwy Workspace, wybór Workspace, profil,
 zmiana banera, zmiana statusu i wylogowanie. Wycofane adresy dodawania, przełączania
 i usuwania kont z sesji zwracają 404 zarówno bezpośrednio, jak i przez to API.
-Logowanie, rejestracja i publiczny ekran zaproszenia działają bez uwierzytelnienia;
-tworzenie Workspace wymaga sesji; ogólny `/api/v1/page/` nadal wymaga sesji
-i nie udostępnia tras Accounts. Operacje zapisu wymagają CSRF. Walidacja
-zwraca JSON 400, a brak sesji 401.
+Logowanie, włączona rejestracja i publiczny ekran zaproszenia działają bez
+uwierzytelnienia. Tworzenie Workspace i ogólny `/api/v1/page/` wymagają sesji.
+Trasy Accounts są dostępne w osobnym API.
+Operacje zapisu wymagają CSRF. Walidacja zwraca JSON 400, a brak sesji 401.
+Po wyłączeniu rejestracji w panelu Django widok rejestracji zwraca HTTP 403
+z komunikatem w HTML lub JSON. Logowanie i ekran zaproszenia dla niezalogowanej
+osoby pomijają odnośnik rejestracji w szablonie i w `urls.register` payloadu React.
 Odpowiedzi mają `Cache-Control: no-store`; hasła nigdy nie są serializowane do klienta.
 
 `backend/accounts/frontend.py` dostarcza jawny schemat formularza i dane aktualnego
@@ -1437,10 +1470,10 @@ strony przywracają kontrolki, a błąd API katalogu pozwala ponowić operację.
 Kontrakt strony zawiera `read_only`; gość nie otrzymuje uprawnień/URL edycji.
 Ustawienia Workspace zawierają moduły oraz formularz i listę linków zaproszeń.
 
-Ekrany `src/accounts/` współdzielą z `auth_base.html` tapetę i prawą kartę
-formularza (520px, wysokość według treści) z widocznym nagłówkiem, etykietami
-i zakładkami logowania/rejestracji. Przycisk ma lokalny, fioletowy wariant
-(szczegóły w [standardzie UI](UI.md#konta-w-react)).
+Logowanie, rejestracja oraz wybór i tworzenie Workspace korzystają ze
+wspólnej powłoki Refract w `src/accounts/AuthLayout.tsx` i `auth_refract.html`.
+Tło WebGL jest osadzone poza korzeniem React, dzięki czemu pozostaje
+stabilne przy montowaniu formularza. Szczegóły zawiera [standard UI](UI.md#konta-w-react).
 Profil pozostaje w `core/base.html`. `ProfilePage.tsx` i pierwszy render Django
 zachowują wyśrodkowaną treść o szerokości ograniczonej przez `--page-max-width`
 oraz wspólne przewijanie całego podsumowania. Sekcja otwierająca łączy baner
@@ -1546,8 +1579,12 @@ notatki; dane starej notatki bez właściciela nie są przypisywane kontu.
 Podmiana treści nie usuwa szkicu. Wyniki wyszukiwania i powiadomienia nie są
 zapisywane w localStorage. `global-search.js`, `notifications-panel.js`
 i `sticky-note.js` nie są ładowane przy aktywnym korzeniu Reacta; ich szablony
-i kontrakty pozostają fallbackiem zgodności. Krótkie komunikaty renderuje `Toasts.tsx`; zachowuje API `showNotification`,
-`hideNotification`, deduplikację, czas wyświetlania i bezpieczny tekst.
+i kontrakty pozostają fallbackiem zgodności. Krótkie komunikaty renderuje
+`Toasts.tsx`, a na ekranach logowania i w powłoce bez Reacta obsługuje je
+`notifications.js`. Obie ścieżki używają API `showNotification`,
+`hideNotification` i `closeNotification`, obsługują deduplikację i własny
+czas wyświetlania. Komunikaty przyjmują zwykły tekst i używają wspólnego
+[położenia i wyglądu](UI.md#krótkie-powiadomienia).
 Heartbeat obecności pozostaje oddzielną usługą.
 
 ## Powłoka i nawigacja JSON

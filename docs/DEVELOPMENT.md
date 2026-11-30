@@ -4733,7 +4733,8 @@ blokami bez opuszczania ekranu, Enter/strzałki/Escape i fokus, błąd/ponowieni
 ustawienia i formularz osób, długie nazwy, puste bloki, częściowa nawigacja,
 historia, przeładowanie, panel zwiniętego sidebaru, wyszukiwarka oraz telefon.
 
-Centrum `/settings/` sprawdzaj razem z `dashboard.tests.DashboardViewTests`.
+Centrum `/workplaces/<slug>/settings/` sprawdzaj razem z `dashboard.tests.DashboardViewTests`.
+Sprawdź też przekierowanie `/settings/` i zgodność kontekstu przy wejściu z dwóch Workspace.
 Browser QA: wejście z codziennego katalogu i zarządzania przestrzeniami,
 zastąpienie głównego paska kategoriami ustawień, wybór każdej kategorii,
 bezpośredni fragment URL i historia Wstecz/Dalej, powrót do Workspace,

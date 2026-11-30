@@ -39,8 +39,8 @@ status obecności oraz jedno zalogowane konto w sesji przeglądarki.
 Logowanie, rejestracja i profil są renderowane przez React
 (`frontend/app/src/accounts/`) z jawnymi danymi `backend/accounts/frontend.py`.
 Osobne API Accounts deleguje do tych samych formularzy i operacji Django;
-publiczne pozostają wyłącznie logowanie i rejestracja. Po zapisie profilu lub
-ponownym logowaniu pełna nawigacja aktualizuje również awatar i kontekst
+anonimowo dostępne są logowanie, włączona rejestracja i ekran zaproszenia.
+Po zapisie profilu lub ponownym logowaniu pełna nawigacja aktualizuje awatar i kontekst
 wspólnej powłoki. [Kontrakt migracji](FRONTEND.md#api-i-interfejs-kont).
 
 `User` rozszerza `AbstractUser`. E-mail jest unikalny bez względu na wielkość
@@ -88,6 +88,14 @@ Rejestracja tworzy i uwierzytelnia konto, a następnie otwiera
 `/accounts/register/workspace/` z wymaganą nazwą. Dopiero potwierdzenie tworzy
 Workspace i otwiera „Dla ciebie”. Rejestracja z linku zaproszenia wraca do
 potwierdzenia dołączenia, bez tworzenia osobistego Workspace.
+
+W panelu Django pod `/admin/` opcja **Accounts → Rejestracja kont →
+Rejestracja kont** udostępnia pole **Zezwalaj na rejestrację nowych kont**.
+Pole jest domyślnie zaznaczone. Ustawienie jest wspólne dla całej instalacji
+i dotyczy również zakładania kont z linków zaproszeń. Zmianę może zapisać
+superużytkownik lub użytkownik panelu Django z uprawnieniem do zmiany ustawień
+rejestracji. Istniejące konta nadal mogą się logować, dołączać z zaproszenia
+i tworzyć Workspace.
 
 **Scenariusz:** rejestracja → nazwany Workspace lub przyjęcie zaproszenia →
 „Dla ciebie” → profil i ustawienia. Statusy obecności opisują Mechanizmy.
@@ -280,11 +288,10 @@ wyłącznie oznaczenia zalogowanego konta w dostępnym Workspace.
   aktywnego dysku i „Pokaż więcej” po 20 wyników; kliknięcie otwiera zawartość.
   Zwijaniem i mobilną szufladą steruje przycisk w górnym pasku aplikacji.
   Kalendarz z planem dnia pozostaje w pozostałych modułach.
-- Przełącznik „Lista / Kafelki” w widokach plików.
-  Kafelki pokazują typ, rozmiar, datę i lokalizację pliku oraz te same
-  akcje co lista. Układ jest zapamiętywany w sesji dla konta i Workspace. Zmiana układu zachowuje wyszukiwanie, filtry i wczytany zakres.
-  „Nowy folder” jest bezpośrednią akcją w pasku dysku.
-- Widoki całego Workspace: wszystkie, ostatnio zmienione, oznaczone i kosz.
+- Adresy plików obsługują `display=list|grid`. Układ jest zapamiętywany w sesji
+  dla konta i Workspace. Kafelki pokazują typ, rozmiar, datę i lokalizację pliku
+  oraz te same akcje co lista. „Nowy folder” jest bezpośrednią akcją w nagłówku dysku.
+- Zbiorcze widoki plików Workspace są dostępne przez `view=all|recent|starred|trash`.
 - Listy folderów i plików pokazują „Nazwa”, „Zmodyfikowano” i „Rozmiar”.
   Lista folderów i plików nie powtarza pod nazwą etykiety „Folder” ani rozszerzenia
   pliku; dodatkowa linia pokazuje jedynie lokalizację, gdy jest dostępna.
@@ -297,9 +304,6 @@ wyłącznie oznaczenia zalogowanego konta w dostępnym Workspace.
 - Indeks „Dyski” pokazuje wskazówkę „Wybierz dysk” i przycisk otwarcia
   prawego panelu, a pusty Workspace — „Utwórz pierwszy dysk”. Nie powtarza
   centralnej tabeli/kafelków ani kontrolek filtrowania dysków.
-- Zawartość dysku i zbiorcze widoki plików mają za sortowaniem przycisk
-  z nazwą widoku lub otwartego dysku. Menu zachowuje skróty i liczniki
-  plików całego Workspace. Lista pokazuje nazwy bez opisów.
 - Wyszukiwanie, sortowanie, filtry i doładowywanie plików po 20 pozycji.
   Listy pokazują wszystkie kolumny; brak przycisku „Zarządzaj tabelą”.
   Filtry plików obejmują nazwę, nazwę oryginalną, opis, dysk (widok Workspace),
@@ -384,18 +388,22 @@ formatów i limitów Dokumentów. Przenoszenie między folderami dotyczy tylko D
 
 - Sześć rodzajów nowych plików: dokument DOCX, arkusz XLSX, prezentacja PPTX,
   PDF, formularz PDF i tablica Board. Katalog zachowuje listę/kafelki, sortowanie,
-  wyszukiwanie, gwiazdki, kosz i globalne szukanie. Nad listą, poza koszem,
-  jest sześć kafelków tworzenia, które otwierają okno „Nowy dokument”
-  z wybranym typem i fokusem na nazwie. Siódmy kafelek „Prześlij dokumenty”
-  otwiera formularz uploadu. Górny pasek zawiera tytuł „Dokumenty”. Na pasku
-  narzędzi za sortowaniem przycisk z nazwą bieżącego widoku otwiera skróty
-  do wszystkich dokumentów, ostatnich zmian, gwiazdek, szablonów i kosza,
-  z zachowanymi licznikami.
-  Kafelki pozostają widoczne bez nagłówka i przycisku zwijania;
-  wcześniej zapisany stan zwinięcia nie jest odczytywany.
+  wyszukiwanie, gwiazdki, kosz i globalne szukanie. Prawy panel „Tworzenie
+  dokumentów” zastępuje mini kalendarz. Sześć kafelków otwiera okno „Nowy
+  dokument” z wybranym typem i fokusem na nazwie. Siódmy kafelek „Prześlij
+  dokumenty” otwiera formularz przesyłania. Skróty są dostępne poza koszem
+  dla osób z uprawnieniami do zapisu. Górny pasek pokazuje tytuł „Dokumenty”.
+  Pasek narzędzi Dokumentów zawiera filtry, sortowanie i wyszukiwarkę.
+  Dotychczasowe adresy z parametrami `view` i `display` nadal działają.
   Plik powstaje w bieżącym Workspace; typ można jeszcze zmienić w formularzu.
   Wspólny przycisk „Pokaż więcej” rozszerza listę o 20 pozycji i zachowuje
   wcześniej widoczne dokumenty oraz zaznaczenie.
+- Pod kafelkami sekcja „Ostatnio używane” pokazuje do 10 różnych plików
+  bieżącego Workspace w kolejności ostatniego użycia przez zalogowane konto.
+  Historia sesji uwzględnia otwarcie podglądu, dokumentu tekstowego lub pełnego
+  edytora oraz udane pobranie. Wiersz prowadzi do pliku. Gość ma własną listę,
+  a pliki w koszu są z niej pomijane. Wyszukiwanie, filtry i sortowanie katalogu
+  działają niezależnie od tej listy.
 - Filtry i sortowanie korzystają z tych samych paneli co Dysk. Filtry obejmują
   nazwę dokumentu, oryginalną nazwę pliku, typ pliku (także Dokument Ancore
   i tablicę Board), rozmiar, gwiazdkę oraz datę zmiany, a w koszu datę usunięcia.
@@ -521,9 +529,9 @@ Szczegółowe możliwości, zasady zapisu i uruchomienie opisuje
   Stare `/dashboards/manage/` i scoped adresy kierują do zwykłego katalogu
   z zachowaniem wyszukiwania, widoczności i numeru strony. Katalog obejmuje
   wszystkie dostępne pulpity; właściciel lub administrator otwiera „Ustawienia”
-  z zachowanego menu z wielokropkiem w przeglądzie lub nawigacji. Ustawienia
-  są osobną stroną z sekcjami „Ustawienia” i „Udostępnienia”. Menu nie zawiera
-  osobnej pozycji „Dostępy”.
+  z menu z wielokropkiem w przeglądzie lub nawigacji oraz z katalogu
+  „Pulpity” w Ustawieniach Ancore. Wybrany pulpit otwiera tam sekcje
+  „Ustawienia” i „Udostępnienia”.
   „Udostępnienia” pokazuje wspólną tabelę osób jak w Przestrzeniach, z przyciskiem
   „Udostępnij”, wyszukiwaniem osób Workspace i potwierdzanym odebraniem dostępu.
   Role to Administrator, Członek i Obserwator. Administrator zarządza ustawieniami
@@ -547,14 +555,15 @@ Szczegółowe możliwości, zasady zapisu i uruchomienie opisuje
   Edytor współdzieli z Podsumowaniem siatkę 12 kolumn, przeciąganie,
   zmianę szerokości/wysokości i uchwyty klawiatury. Menu pozycji/rozmiaru
   oraz wejścia do konfiguracji i usuwania gadżetu zostały usunięte bez zastępstwa.
-  Przegląd pozostaje widokiem do oglądania; „Edytuj pulpit” włącza szkic
+  Z menu z wielokropkiem w nagłówku „Edytuj pulpit” włącza szkic
   na tej samej stronie, a „Dodaj gadżet” otwiera katalog w modalu.
   „Zapisz układ” zatwierdza razem pozycje, rozmiary i dodane karty;
   „Anuluj” odrzuca zmiany. Pusty układ pozostaje zapisany po ponownym wejściu.
   Błąd lub konflikt rewizji zachowuje szkic i umożliwia wczytanie aktualnej
   wersji po potwierdzeniu. Dostęp do edycji mają właściciel, administrator
   i członek Pulpitu; każda operacja ponownie weryfikuje rolę.
-  Katalog oferuje „Postęp pracy” i wyszukiwanie. Nowa karta trafia w pierwsze
+  Katalog oferuje wyszukiwanie oraz „Postęp pracy”, „Najbliższe terminy”,
+  „Zaległe zadania” i „Priorytety zadań”. Nowa karta trafia w pierwsze
   wolne miejsce i otrzymuje dane po zapisie. Backend zachowuje formularze
   konfiguracji źródła, tytułu i filtrów, mimo usunięcia wejścia z menu gadżetu.
   Na telefonie kafelki są ułożone pionowo; istniejący uchwyt obsługuje kolejność
@@ -562,16 +571,19 @@ Szczegółowe możliwości, zasady zapisu i uruchomienie opisuje
   Migracja `dashboard.0008_dashboard_gadget_grid` przenosi istniejące kolumny
   bez usuwania gadżetów ani ich konfiguracji.
   Filtry obejmują przestrzeń i wykonawcę (wszyscy, oglądający, bez wykonawcy).
-  Gadżet pokazuje procent zamkniętych zadań, licznik „Zamknięte: X z Y”,
-  pasek postępu i pięć kategorii statusu. Liczy wszystkie dostępne zadania główne
-  bez podzadań, tak jak karta Dashboardu; tylko `closed` oznacza zakończenie.
-  Brak zadań daje 0% i pięć zer. Na pulpicie można dodać do 24 kart tego samego rodzaju,
-  np. dla różnych przestrzeni. Starsze rodzaje zastępuje migracja `dashboard.0010`:
-  jedna karta „Postęp pracy” na niepusty stary pulpit, bez dawnych filtrów i tytułów.
-  Puste pulpity pozostają puste. Automatyczne odświeżanie może być wyłączone
+  „Postęp pracy” pokazuje odsetek zamkniętych zadań, pasek postępu i liczniki statusów.
+  „Najbliższe terminy” pokazują do pięciu zadań od dzisiaj do szóstego kolejnego dnia
+  według lokalnej daty. „Zaległe zadania” pokazują do pięciu zadań z terminem przed
+  dzisiaj, zaczynając od najstarszego. Obie listy prowadzą bezpośrednio do zadań.
+  „Priorytety zadań” pokazują liczby od pilnego do braku priorytetu. Wszystkie karty
+  uwzględniają dostępne zadania główne. Nowe karty pomijają zadania o statusie `closed`
+  i są niedostępne po wyłączeniu modułu Przestrzenie i zadania w Workspace.
+  Na pulpicie można zapisać do 24 kart i wielokrotnie użyć tego samego rodzaju.
+  Automatyczne odświeżanie może być wyłączone
   lub działać co 1, 5 albo 15 minut w widocznym podglądzie. Edycja, otwarte
   okno, ukryta karta i trwające żądanie wstrzymują odczyty. Nie ma zewnętrznych gadżetów;
-  „Odśwież” w przeglądzie pulpitu pobiera aktualne dane. Szczegóły implementacji:
+  „Odśwież” w menu z wielokropkiem pobiera aktualne dane także dla obserwatora.
+  Szczegóły implementacji:
   [pulpits.py](../backend/dashboard/pulpits.py), [widoki](../backend/dashboard/pulpit_views.py)
   i [routing](../backend/dashboard/pulpit_urls.py). Inspiracja funkcjonalna:
   [pulpity Jira](https://support.atlassian.com/jira-software-cloud/docs/create-and-edit-dashboards/).
@@ -584,7 +596,8 @@ Szczegółowe możliwości, zasady zapisu i uruchomienie opisuje
   zakresu; gadżet pokazuje niedostępne źródło. Ikona z biblioteki 3145 emoji
   Fluent Emoji 3D rozpoznaje pulpit w katalogu i menu; nagłówek strony ma sam tytuł.
   Picker ma kategorie, polskie/angielskie wyszukiwanie i ostatnie wybory.
-- **Ustawienia:** centrum linków do profilu i Workspace oraz wylogowania.
+- **Ustawienia:** profil, Workspace, przestrzenie, pulpity i wylogowanie.
+  Wybór przestrzeni lub pulpitu otwiera jego ustawienia z menu dostępnych sekcji.
   Sekcja Preferencje jest usunięta; zwijanie menu i powiadomienia są dostępne
   przez kontrolki wspólnej powłoki aplikacji.
 - **Globalne szukanie:** panel przeszukuje dane modułów i miejsca nawigacji.

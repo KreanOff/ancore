@@ -114,8 +114,9 @@ Redesign wykonuj wyłącznie wtedy, gdy użytkownik wyraźnie go zleci.
 - Kolory, fonty, wysokości i odstępy bierz z istniejących tokenów/wzorca.
   Nie dodawaj nowej palety, biblioteki ikon ani osobnego systemu kontrolek
   w ramach zwykłego dodawania funkcji.
-- Obecny interfejs używa lokalnego Atlassian Sans (`--font-family-ui`),
-  niewielkich rozmiarów tekstu, czerwonego akcentu Ancore (`#df2b2b`)
+- Obecny interfejs używa lokalnych krojów Funnel Sans (`--font-family-ui`)
+  i Funnel Display (`--font-family-display`),
+  niewielkich rozmiarów tekstu, błękitnego akcentu Refract (`oklch(50% 0.12 234)`)
   i szarych interakcji.
   `style.css` wymusza w wielu miejscach wagę 400.
   Nazwy historyczne takie jak `--accent-red` nie określają faktycznego koloru.

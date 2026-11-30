@@ -200,23 +200,25 @@ przejść, WIP ani uprawnień. Własny kolor jest opcjonalnym `color` w JSON
 konfiguracji; pusta wartość przywraca dotychczasową paletę typu/stanu.
 
 
-„Ustawienia przestrzeni” jest osobną stroną w powłoce aplikacji. Kategoria
-„Przestrzenie” pod `/settings/?section=spaces` pokazuje tabelę wzorowaną na
-Workspace: zaznaczenie, nazwę z awatarem, klucz, opis, rodzaj, szablon i liczbę
-widocznych zadań. Serwer ogranicza przestrzenie przez `visible_spaces`,
-wyszukuje po nazwie, kluczu i opisie przed doładowaniem kolejnych 20 wyników.
+Kategoria „Przestrzenie” w centrum Ustawień pod
+`/workplaces/<slug>/settings/?section=spaces` pokazuje tabelę
+wzorowaną na katalogu Workspace. Kolumny obejmują zaznaczenie, nazwę z awatarem,
+klucz, opis, rodzaj, szablon i liczbę widocznych zadań. Serwer ogranicza
+przestrzenie przez `visible_spaces`, wyszukuje po nazwie, kluczu i opisie
+przed doładowaniem kolejnych 20 wyników.
 Katalog korzysta z aktywnego Workspace i uwzględnia włączenie modułu Przestrzeni;
 widok Ogólne centrum Ustawień zawiera tylko skrót do katalogu.
 „Edytuj” otwiera ustawienia jednej zaznaczonej przestrzeni, „Usuń” potwierdzenie
 jej usunięcia, a „Utwórz przestrzeń” istniejący kreator. Edycja i usuwanie
 wymagają prawa zarządzania wybraną przestrzenią, tworzenie zachowuje dostęp
 aktywnego właściciela, administratora i członka Workspace. Gość ma tylko odczyt.
-Kliknięcie nazwy lub wiersza nadal prowadzi do ustawień z kontrolą dostępu.
+Kliknięcie nazwy lub wiersza otwiera ustawienia wybranej przestrzeni pod
+`/workplaces/<slug>/settings/?section=spaces&space=<space-slug>` z kontrolą dostępu.
 Kreator otwarty z tej kategorii używa `return_to=settings`: anulowanie wraca
 do katalogu, a zapis otwiera ustawienia utworzonej przestrzeni. Usunięcie
 wymaga przepisania aktualnej nazwy i ponownego sprawdzenia dostępu przy zapisie;
 usuwa przestrzeń wraz z jej zadaniami i ich zawartością. Po zatwierdzeniu
-wraca do `/settings/?section=spaces` bez filtra i zaznaczenia.
+wraca do kategorii `?section=spaces` tego Workspace bez filtra i zaznaczenia.
 Adres `/space/<slug>/delete/` i jego scoped odpowiednik obsługują GET
 formularza oraz POST usunięcia. Operacja ponownie sprawdza włączony moduł,
 bieżącą rolę Workspace, widoczność i `manage_space` po zablokowaniu Workspace
@@ -227,19 +229,20 @@ historię, załączniki, sprinty, tagi, udostępnienia i gadżety oparte na tej
 przestrzeni; usuwane są także jej powiązania z pulpitami.
 Pozostałe przestrzenie, pulpity i konfiguracje pozostają.
 Istniejące sygnały sprzątają awatar i pliki zadań po zatwierdzeniu transakcji.
-Wejścia z zakładki
-Przestrzeni oraz zachowanego menu bocznego również prowadzą na tę stronę.
+Z otwartej Przestrzeni prowadzi na tę stronę menu „⋯” w nagłówku. Ustawienia
+są też dostępne w menu bocznym.
 Nagłówek pokazuje tytuł „Ustawienia przestrzeni · nazwa”, a lewe menu
 link „Wróć”. Typografia i odstępy odpowiadają nagłówkowi
 otwartej Przestrzeni.
 Zakładki procesu „Stany” i „Mapa” zajmują drugi wiersz tego samego nagłówka,
 bez separatora między wierszami, z jedną dolną ramką nad treścią.
 
-Główne lewe menu zastępuje menu Workspace sześcioma sekcjami: „Ustawienia”,
-„Udostępnienia”, „Typy zgłoszeń”, „Kategorie”, „Grupy” i „Proces pracy”. Proces pracy udostępnia
+Lewe menu wybranej przestrzeni zaczyna się od „Wróć” do katalogu ustawień.
+Poniżej pokazuje dostępne sekcje na jednym poziomie. Są to „Ustawienia”,
+„Udostępnienia”, „Typy zgłoszeń”, „Kategorie”,
+„Grupy” i „Proces pracy”. Proces pracy udostępnia
 listę stanów i mapę przejść wraz z limitami WIP oraz zasadami kolumn. Pola dodatkowe
 pozostają ukryte w ustawieniach, ale działają w zadaniach i konfiguracji.
-Dostępne sekcje znajdują się pod linkiem powrotu.
 Sekcje obejmują główny formularz, tabelę członków i listę typów zgłoszeń.
 Tabele członków, typów i stanów procesu używają arkusza jak Tagi:
 sortowania, filtrów, wyszukiwania oraz zapamiętywanej kolejności, widoczności
@@ -272,14 +275,16 @@ Udostępnienie i zmiana roli używają standardowych kompaktowych okien
 i odświeżają listę członków bez
 utraty szkiców. Wiersze pokazują odbieranie dostępu tylko osobom, wobec których
 bieżący użytkownik ma takie uprawnienie. Picker awatara i kadrowanie również
-pozostają osobnymi oknami nad stroną. Strzałka w nagłówku wraca do przestrzeni.
-„Anuluj” głównych ustawień zachowuje adres powrotu formularza, np. katalog z filtrami;
-jeśli brak takiego kontekstu lub prowadzi on do ustawień, wraca do przestrzeni.
+pozostają osobnymi oknami nad stroną. „Wróć” oraz „Anuluj” głównych ustawień
+otwartych z katalogu wracają do kategorii „Przestrzenie”, zachowując wyszukiwanie
+i liczbę wczytanych wyników. Formularz awatara otwarty z nagłówka przestrzeni
+zachowuje powrót do przestrzeni.
 
 Bezpośrednie adresy `?view=settings`, `edit/`, `avatar/`, `members/` i
 `configuration/`, również scoped, renderują tę samą stronę w odpowiedniej
-sekcji. React normalizuje adres do `?view=settings` z fragmentem `#main`,
-`#members`, `#types` albo `#statuses`; starsze `#configuration` i `#fields`
+sekcji. React normalizuje adres do `?section=spaces&space=<space-slug>`
+z fragmentem `#main`, `#members`, `#types`, `#categories`, `#groups` albo
+`#statuses`. Starsze `#configuration` i `#fields`
 otwierają „Typy zgłoszeń”, a `#statuses` — „Proces pracy”. Zmiany sekcji zachowują formularz głównych
 ustawień, wybraną podzakładkę procesu i historię Wstecz/Dalej. Przełączanie
 „Stany”/„Mapa” nie dodaje wpisów do historii adresów.
@@ -292,8 +297,7 @@ formularze tworzenia zachowują swój kreator.
 
 Pierwszy render Django również zawiera formularz strony lub tabelę członków
 przez `settings_form.html` i `settings_members.html`. Linki `fallback_url`
-kierują do głównych ustawień, `?view=settings&section=members#members` albo
-`configuration/?section=types`, ponieważ sam fragment adresu
+przekazują wybraną sekcję w parametrze `tab`, ponieważ sam fragment adresu
 nie trafia do serwera.
 Bezpośrednie `edit/`, `avatar/` i `members/` renderują formularz na stronie.
 `configuration/` pokazuje tabelę typów zgłoszeń; parametry `edit` i `remove`
@@ -365,6 +369,11 @@ niemodalnego popovera. Akcja gwiazdki używa dotychczasowej relacji
 bieżący ekran przez `AncoreApp`, pozostawiając jego adres. Bez JavaScriptu
 formularz wraca do bezpiecznego adresu `next` z tego samego hosta. Błąd zapisu
 pokazuje powiadomienie i pozwala ponowić akcję.
+
+Menu „⋯” w nagłówku widoków Przestrzeni, w tym Tagów, udostępnia tę samą
+gwiazdkę i odnośnik do ustawień także osobom z dostępem do odczytu.
+Nagłówek i menu boczne pokazują stan tej samej osobistej gwiazdki. React
+aktualizuje oba miejsca po zapisie, zachowując bieżący widok.
 
 Osobny ekran „Zarządzaj przestrzeniami” jest usunięty wraz z wejściami
 w menu i Ustawieniach Ancore. Zwykłe oraz scoped `/spaces/manage/` przekierowują

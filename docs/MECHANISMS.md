@@ -193,8 +193,8 @@ sprawdź oczekiwany kontekst i zachowanie aktywnego middleware.
 
 `scoped_workplace_app_path()` buduje adresy modułów. Zestaw obsługiwanych
 segmentów obejmuje `calendar`, `documents`, `office`, `for-you`, `spaces`,
-`space`, `filters`, `dashboards` i `api`. Dawne adresy Kontaktów, Zasobów i Zespołów
-zwracają 404.
+`space`, `filters`, `dashboards`, `settings` i `api`. Dawne adresy Kontaktów,
+Zasobów i Zespołów zwracają 404.
 Wariant scoped ma namespace `workplace_planner`, `workplace_documents`,
 `workplace_office`, `workplace_spaces`, `workplace_filters` albo `workplace_pulpits`.
 „Dla ciebie” ma nazwy tras `for_you` i
@@ -203,6 +203,13 @@ Wariant scoped ma namespace `workplace_planner`, `workplace_documents`,
 Po włączeniu zakresu URL middleware przekierowuje bazowe GET/HEAD do
 odpowiedniego Workspace i zachowuje query string. POST nie jest w ten sam
 sposób przekierowywany, więc bazowy endpoint POST nadal korzysta z sesji.
+Centrum Ustawień ma adres `/workplaces/<slug>/settings/`. Dawny `/settings/`
+przekierowuje do aktywnego Workspace także przed włączeniem zakresu URL.
+Parametry `section=spaces&space=<slug>` i `section=pulpits&pulpit=<slug>`
+wybierają ustawienia konkretnego obiektu. Odczyt korzysta z uprawnień modułu,
+a formularze wysyłają POST pod dotychczasowe adresy Przestrzeni i Pulpitów.
+Adres `/workplaces/<pk>/settings/` z numerycznym kluczem obsługuje zapis
+formularza zarządzania Workspace bez przełączania aktywnego kontekstu.
 Stare scoped adresy z `legacy_slug` nadal sprawdzają dostęp bieżącego użytkownika:
 GET/HEAD przekierowuje na losowy identyfikator z zachowaniem modułu, dalszej
 ścieżki i query string, a POST obsługuje ten sam Workspace bez utraty treści.
@@ -290,12 +297,11 @@ Puste lokalizacje trafiają na koniec sortowania; `pk` rozstrzyga remisy.
 Historyczne linki `sort=name`, `updated`, `oldest`, `size` pozostają obsługiwane.
 
 Parametr Dysku `display=list|grid` wybiera tabelę albo kafelki z tych samych
-wierszy i zakresu paginacji. Preferencja w sesji ma zakres konta, Workspace i rodzaju
-katalogu (dyski/pliki); nieznany parametr korzysta z zapisanej wartości lub
-domyślnej listy. Linki przełącznika zachowują parametry GET, a wyszukiwanie i akcje
-gwiazdki/kosza/przywracania przekazują wybrany układ. Zmiana układu działa również
-bez JavaScriptu. Kafelki korzystają z tych samych formularzy i kontrolowanego
-pobierania co tabela.
+wierszy i zakresu paginacji, także bez JavaScriptu. Preferencja układu plików
+w sesji ma zakres konta i Workspace. Nieznany parametr korzysta z zapisanej
+wartości lub domyślnej listy. Wyszukiwanie i akcje gwiazdki, kosza i przywracania
+przekazują wybrany układ. Kafelki korzystają z tych samych formularzy
+i kontrolowanego pobierania co tabela.
 
 **Zasada:** zachowuj filtrowanie i paginację na serwerze. Pobranie wszystkich
 rekordów do JS i ukrywanie części wierszy zmienia koszt oraz zachowanie list.
