@@ -53,7 +53,10 @@ export default function DirectoryPage(props: PageProps) {
         <PageHeader
           heading={<h1 className="tasks-topbar-title">{initial.title}</h1>}
           actions={
-            <a className="tasks-filter-button" href={data.search_url}>
+            <a
+              className="tasks-filter-button app-action-pill app-action-primary"
+              href={data.search_url}
+            >
               <Icon name="plus" />
               Nowe wyszukiwanie
             </a>

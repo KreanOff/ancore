@@ -47,6 +47,7 @@
 
 .tasks-topbar.app-page-header :is(.tasks-topbar-title, .work-space-title) {
     margin: 0;
+    font-family: var(--font-family-display);
     font-size: var(--page-title-font-size);
     /* The shared typography reset uses important weights too. */
     font-weight: var(--page-title-font-weight) !important;

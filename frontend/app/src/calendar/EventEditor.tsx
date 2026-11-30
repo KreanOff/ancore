@@ -291,7 +291,7 @@ export function EventEditor({
         <footer className="tasks-modal__footer calendar-dialog-footer">
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-secondary app-action-pill"
             disabled={pending}
             onClick={() =>
               form.current?.closest('.tasks-modal') &&

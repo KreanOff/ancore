@@ -1,6 +1,6 @@
 {% extends 'dashboard/filters/base.html' %}
 {% block work_heading %}<h1 class="tasks-topbar-title">Filtry</h1>{% endblock %}
-{% block work_actions %}<a class="tasks-filter-button" href="{{ search_url }}"><i data-icon="plus" aria-hidden="true"></i>Nowe wyszukiwanie</a>{% endblock %}
+{% block work_actions %}<a class="tasks-filter-button app-action-pill app-action-primary" href="{{ search_url }}"><i data-icon="plus" aria-hidden="true"></i>Nowe wyszukiwanie</a>{% endblock %}
 {% block work_navigation %}
 <nav class="notifications-tabs work-tabs app-page-tabs" aria-label="Katalog filtrów">
     <a href="{{ filters_url }}?tab=favorites"{% if tab == 'favorites' %} class="is-active" aria-current="page"{% endif %}><i data-icon="star" aria-hidden="true"></i>Ulubione</a>

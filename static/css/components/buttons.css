@@ -21,6 +21,30 @@
     cursor: not-allowed;
 }
 
+/* Keep the Refract action shape through toolbar and dialog geometry overrides. */
+:is(
+    .app-action-pill,
+    .btn-cancel,
+    .tasks-btn-cancel,
+    .tasks-new-button,
+    .tasks-modal__submit,
+    .tasks-issue-save,
+    .tasks-directory-column-save,
+    .tasks-directory-column-cancel,
+    .tasks-project-note__primary,
+    .tasks-project-note__secondary,
+    .contacts-photo-editor-primary,
+    .profile-edit-cancel,
+    .pulpit-layout-action,
+    .work-backlog-create,
+    .work-backlog-sprint-create,
+    .work-board-create,
+    .calendar-day-add,
+    .calendar-allday-add
+) {
+    border-radius: var(--refract-radius-pill) !important;
+}
+
 :is(.tasks-project-menu-button, .tasks-icon-button).tasks-favorite-toggle[aria-pressed="true"] > svg {
     color: #e2b203;
 }
@@ -32,6 +56,7 @@
 
 /* Primary actions use the same palette across toolbars, forms and dialogs. */
 body :is(
+    .app-action-primary,
     .btn-primary,
     .auth-submit,
     .auth-switch-link,
@@ -49,22 +74,30 @@ body :is(
     .workplaces-primary-button,
     .workplace-settings__save,
     .profile-action-primary,
+    .calendar-day-add:not(:disabled),
+    .calendar-allday-add:not(:disabled),
     .confirm-modal--destructive .btn-danger
 ) {
-    --primary-button-current-bg: var(--primary-button-bg);
-    --app-text-color: var(--text-primary);
+    --primary-button-current-bg: var(--primary-action-bg, var(--system-accent));
+    --app-text-color: var(--primary-action-ink, var(--text-inverse));
     background: var(--primary-button-current-bg);
     border-color: var(--primary-button-current-bg);
     color: var(--app-text-color) !important;
     box-shadow: none;
 
     :where(span, i, svg) {
-        --app-text-color: var(--text-primary);
+        --app-text-color: var(--primary-action-ink, var(--text-inverse));
         color: var(--app-text-color) !important;
     }
 
     &:is(:hover, :focus-visible):not(:disabled):not([aria-disabled="true"]) {
-        --primary-button-current-bg: var(--primary-button-hover-bg);
+        --primary-button-current-bg: var(--primary-action-hover-bg, var(--system-accent-hover));
+    }
+
+    @media not (forced-colors: active) {
+        &:focus-visible:not(.auth-submit, .auth-switch-link, .confirm-modal--destructive .btn-danger) {
+            outline-color: var(--text-inverse) !important;
+        }
     }
 
     &:disabled,
@@ -73,13 +106,29 @@ body :is(
     }
 }
 
+/* These actions can also use neutral toolbar, sidebar or calendar styles. */
+:is(
+    .app-action-primary,
+    .calendar-day-add:not(:disabled),
+    .calendar-allday-add:not(:disabled)
+) {
+    background-color: var(--primary-button-current-bg) !important;
+    border-color: var(--primary-button-current-bg) !important;
+}
+
+body .confirm-modal--destructive .btn-danger {
+    --primary-action-bg: color-mix(in srgb, var(--error-color) 17%, var(--card-bg));
+    --primary-action-hover-bg: color-mix(in srgb, var(--error-color) 24%, var(--card-bg));
+    --primary-action-ink: var(--text-primary);
+}
+
 .btn-danger {
-    background-color: var(--accent-red);
-    color: #ffffff;
+    background-color: var(--error-color);
+    color: var(--text-inverse);
 }
 
 .btn-danger:hover:not(:disabled) {
-    background-color: var(--accent-red-hover);
+    background-color: var(--error-color-hover);
     box-shadow: var(--shadow-md);
 }
 

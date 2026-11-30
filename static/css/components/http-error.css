@@ -1,5 +1,5 @@
-@import '../base/variables.css';
-@import '../base/fonts.css';
+@import '../base/variables.css?v=20261130-refract-type';
+@import '../base/fonts.css?v=20261130-refract-type';
 @import './buttons.css';
 
 .http-error {
@@ -46,6 +46,7 @@
 
 .http-error__main h1 {
     margin: 0;
+    font-family: var(--font-family-display);
     font-size: var(--page-title-font-size);
     font-weight: var(--page-title-font-weight);
     line-height: 1.45;

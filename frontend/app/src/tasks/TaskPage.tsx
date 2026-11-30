@@ -326,7 +326,7 @@ export default function TaskPage(props: PageProps) {
         ) : auto.error ? (
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-secondary app-action-pill app-action-primary"
             disabled={auto.pending}
             onClick={() => void auto.save()}
           >
@@ -361,7 +361,7 @@ export default function TaskPage(props: PageProps) {
               {tab === 'work-log' && data.can_edit ? (
                 <button
                   type="button"
-                  className="tasks-filter-button tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight"
+                  className="tasks-filter-button tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill"
                   disabled={busy}
                   onClick={() => openLog()}
                 >
@@ -576,7 +576,7 @@ export default function TaskPage(props: PageProps) {
                           </button>
                           <button
                             type="button"
-                            className="tasks-filter-button tasks-issue-tool"
+                            className="tasks-filter-button tasks-issue-tool app-action-pill app-action-primary"
                             aria-label="Dodaj podzadanie"
                             disabled={busy}
                             onClick={() =>

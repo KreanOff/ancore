@@ -225,7 +225,7 @@ export default function SchemaDialog({
         <footer className="tasks-modal__footer">
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-secondary app-action-pill"
             disabled={pending}
             onClick={() => {
               const modal = form.current?.closest<HTMLElement>('.tasks-modal');

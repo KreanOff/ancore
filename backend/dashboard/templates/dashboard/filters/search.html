@@ -3,8 +3,8 @@
 {% block work_heading %}<h1 class="tasks-topbar-title work-space-title">{% if saved_filter %}{{ saved_filter.name }}{% else %}Wyszukaj zadania{% endif %}</h1>{% if changed %}<span class="work-caption">Zmienione warunki</span>{% endif %}{% endblock %}
 {% block work_actions %}
     {% if saved_filter %}{% include 'dashboard/filters/favorite.html' with item=saved_filter %}{% endif %}
-    {% if changed and saved_filter.query_editable and can_save %}<form action="{{ saved_filter.url }}save/" method="post" data-filter-action>{% csrf_token %}<input type="hidden" name="jql" value="{{ jql }}"><input type="hidden" name="revision" value="{{ saved_filter.revision }}"><button class="tasks-filter-button" type="submit">Zapisz</button></form>{% endif %}
-    {% if can_save %}<a class="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight" href="{{ save_as_url }}" data-filter-open><i data-icon="filter" aria-hidden="true"></i>{% if saved_filter %}Zapisz jako{% else %}Zapisz filtr{% endif %}</a>{% endif %}
+    {% if changed and saved_filter.query_editable and can_save %}<form action="{{ saved_filter.url }}save/" method="post" data-filter-action>{% csrf_token %}<input type="hidden" name="jql" value="{{ jql }}"><input type="hidden" name="revision" value="{{ saved_filter.revision }}"><button class="tasks-filter-button app-action-pill app-action-primary" type="submit">Zapisz</button></form>{% endif %}
+    {% if can_save %}<a class="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary" href="{{ save_as_url }}" data-filter-open><i data-icon="filter" aria-hidden="true"></i>{% if saved_filter %}Zapisz jako{% else %}Zapisz filtr{% endif %}</a>{% endif %}
     {% if saved_filter.editable %}<a class="tasks-filter-button" href="{{ saved_filter.edit_url }}" data-filter-open><i data-icon="settings" aria-hidden="true"></i>Edytuj filtr</a>{% endif %}
 {% endblock %}
 {% block work_navigation %}

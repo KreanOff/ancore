@@ -187,7 +187,7 @@ export default function DirectoryPage(props: PageProps) {
               <>
                 <button
                   type="button"
-                  className="tasks-tag-topbar-button tasks-tag-topbar-button--project-add workplaces-create-button"
+                  className="tasks-tag-topbar-button tasks-tag-topbar-button--project-add workplaces-create-button app-action-pill"
                   aria-haspopup="dialog"
                   aria-expanded={create}
                   disabled={busy}

@@ -103,7 +103,7 @@ export default function WidgetCatalog({
                 <p>{item.description}</p>
                 <button
                   type="button"
-                  className="tasks-filter-button"
+                  className={`tasks-filter-button app-action-pill${item.added ? '' : ' app-action-primary'}`}
                   disabled={disabled || item.added || !!limitMessage}
                   aria-label={`${item.added ? 'Dodano' : 'Dodaj'}: ${item.label}`}
                   onClick={() => {

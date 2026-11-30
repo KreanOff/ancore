@@ -5,6 +5,7 @@ body.auth-page {
     --auth-muted: var(--system-interaction);
     --auth-border: var(--border-color);
     --auth-input-border: color-mix(in srgb, var(--system-interaction) 80%, var(--card-bg));
+    --auth-input-error-border: #b83d52;
     --auth-input-bg: var(--card-bg);
     --auth-radius: 10px;
     --auth-control-height: 48px;
@@ -19,7 +20,7 @@ body.auth-page {
 }
 
 body.auth-page--wallpaper {
-    --app-wallpaper-image: var(--app-shell-wallpaper-image);
+    --app-wallpaper-image: url('../../img/auth/wallpaper-red-black-white.png');
 }
 
 body.auth-page .auth-shell {
@@ -264,7 +265,7 @@ body.auth-page .auth-password-toggle[aria-pressed='true'] .auth-eye--hide {
 body.auth-page .auth-field--invalid .auth-input,
 body.auth-page .auth-field--invalid .form-input,
 body.auth-page .auth-field--invalid .auth-input-control {
-    border-color: #b83d52;
+    border-color: var(--auth-input-error-border);
 }
 
 body.auth-page .auth-alert {

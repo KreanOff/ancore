@@ -289,6 +289,7 @@ export default function TagsPage(props: PageProps) {
     <div className="tasks-page tasks-list-page work-page" data-react-screen="space-tags">
       <section className="tasks-workspace" aria-busy={busy}>
         <SpaceHeader
+          space={data.space}
           navigation={data.navigation}
           currentView="tags"
           heading={
@@ -300,7 +301,7 @@ export default function TagsPage(props: PageProps) {
           actions={
             data.can_edit ? (
               <button
-                className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight"
+                className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill"
                 disabled={busy}
                 onClick={() => edit()}
               >

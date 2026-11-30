@@ -73,7 +73,7 @@ export default function SearchPage(props: PageProps) {
               ) : null}
               {data.changed && saved?.query_editable && data.can_save ? (
                 <button
-                  className="tasks-filter-button"
+                  className="tasks-filter-button app-action-pill app-action-primary"
                   disabled={actions.busy}
                   onClick={() =>
                     void actions.act(saved.url + 'save/', {
@@ -87,7 +87,7 @@ export default function SearchPage(props: PageProps) {
               ) : null}
               {data.can_save ? (
                 <button
-                  className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight"
+                  className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill"
                   disabled={actions.busy}
                   onClick={() => void actions.open(data.save_as_url)}
                 >

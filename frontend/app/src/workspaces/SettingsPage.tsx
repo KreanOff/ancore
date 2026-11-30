@@ -170,7 +170,7 @@ export default function SettingsPage({
                   {team.can_manage ? (
                     <button
                       type="submit"
-                      className="tasks-filter-button"
+                      className="tasks-filter-button app-action-pill app-action-primary"
                       disabled={pending || !dirty}
                     >
                       <Icon name="check" />
@@ -179,7 +179,7 @@ export default function SettingsPage({
                   ) : null}
                   <button
                     type="button"
-                    className="tasks-filter-button"
+                    className="tasks-filter-button app-action-pill"
                     disabled={pending}
                     onClick={onClose}
                   >
@@ -221,7 +221,7 @@ export default function SettingsPage({
               team.can_manage ? (
                 <button
                   type="button"
-                  className="tasks-filter-button"
+                  className="tasks-filter-button app-action-pill app-action-primary"
                   disabled={pending}
                   ref={addButton}
                   onClick={() => setChild('add')}
@@ -294,7 +294,9 @@ export default function SettingsPage({
                 ))}
                 {team.link_form ? (
                   <details>
-                    <summary>Utwórz link do dołączenia</summary>
+                    <summary className="app-action-pill app-action-primary">
+                      Utwórz link do dołączenia
+                    </summary>
                     <form
                       className="workplace-invite-link-form"
                       onSubmit={(event) => {
@@ -313,7 +315,11 @@ export default function SettingsPage({
                           <FieldControl key={field.name} field={field} />
                         ))}
                       </fieldset>
-                      <button className="btn btn-primary" type="submit" disabled={pending}>
+                      <button
+                        className="btn btn-primary app-action-pill"
+                        type="submit"
+                        disabled={pending}
+                      >
                         Utwórz link
                       </button>
                     </form>
@@ -466,7 +472,7 @@ function TeamAction({
         <footer className="tasks-modal__footer">
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-secondary app-action-pill"
             disabled={pending}
             onClick={(e) =>
               window.AncoreTaskModals?.close(e.currentTarget.closest('.tasks-modal') as HTMLElement)

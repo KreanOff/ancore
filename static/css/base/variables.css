@@ -12,16 +12,18 @@
     --text-primary: #40444C;
     --text-secondary: var(--text-primary);
     --text-inverse: #FFFFFF;
-    /* A darker shade of the logo red keeps white control labels readable. */
-    --system-accent: #df2b2b;
-    --system-accent-rgb: 223, 43, 43;
+    /* Hallmark Refract, water/pool. The RGB channels support translucent accents. */
+    --system-accent: oklch(50% 0.12 234);
+    --system-accent-rgb: 0, 108, 156;
+    --system-accent-hover: oklch(44% 0.12 236);
+    --system-accent-soft: oklch(94% 0.025 220);
+    --primary-action-bg: #006d9c;
+    /* Pale accents used by counters, selections and the embedded board. */
     --primary-button-bg: color-mix(in srgb, var(--system-accent) 17%, #ffffff);
     --primary-button-hover-bg: color-mix(in srgb, var(--system-accent) 24%, #ffffff);
     --system-interaction: #6f7580;
     --system-interaction-rgb: 111, 117, 128;
     --system-interaction-soft: rgba(var(--system-interaction-rgb), 0.1);
-    --system-accent-hover: var(--system-interaction);
-    --system-accent-soft: var(--system-interaction-soft);
     --sidebar-text: var(--text-primary);
     --sidebar-active: var(--system-interaction);
     --sidebar-interaction-bg: rgba(var(--system-interaction-rgb), 0.06);
@@ -42,8 +44,7 @@
     --text-muted: var(--text-primary);
     --border-color: #e0ddd9;
     --card-bg: #ffffff;
-    --app-shell-bg: color-mix(in srgb, var(--system-interaction) 12%, var(--card-bg));
-    --app-shell-wallpaper-image: url('../../img/auth/wallpaper-red-black-white.png');
+    --app-shell-bg: #faf9f5;
     --app-wallpaper-image: none;
     --glass-surface-bg: var(--card-bg);
     --glass-surface-filter: none;
@@ -53,6 +54,7 @@
     --nav-selected-bg: var(--system-accent-soft);
     --radius-max: 8px;
     --radius: var(--radius-max);
+    --refract-radius-pill: 999px;
     --toolbar-height: 52px;
     --sidebar-width: 272px;
     --sidebar-collapsed-width: 64px;
@@ -128,7 +130,8 @@
     --dropdown-menu-shadow: 0 16px 36px rgba(63, 59, 56, 0.12);
     --modal-scrim-bg: rgba(20, 23, 29, 0.24);
     --modal-scrim-filter: blur(1px);
-    --font-family-ui: 'Atlassian Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --font-family-ui: 'Funnel Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --font-family-display: 'Funnel Display', var(--font-family-ui);
     --font-size-sm: 13px;
     --font-size-base: 14px;
     --font-size-lg: 15px;
@@ -141,7 +144,8 @@
     --primary-color: var(--accent-red);
     --primary-color-dark: var(--accent-red-hover);
     --primary-color-light: rgba(var(--system-interaction-rgb), 0.12);
-    --error-color: var(--accent-red);
+    --error-color: #df2b2b;
+    --error-color-hover: color-mix(in srgb, var(--error-color) 85%, #000000);
     --error-color-light: #fff6f1;
     --background-secondary: #faf9f7;
     --background-hover: var(--surface-hover);

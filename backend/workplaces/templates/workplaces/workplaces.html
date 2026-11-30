@@ -25,7 +25,7 @@
                     </span>
                 </div>
                 <div class="tasks-titlebar-actions">
-                    <button type="button" class="tasks-tag-topbar-button tasks-tag-topbar-button--project-add workplaces-create-button" aria-haspopup="dialog" aria-expanded="{{ workplace_create_modal_open|yesno:'true,false' }}" aria-controls="workplace-create-modal" data-workplace-create-open><i data-icon="plus" aria-hidden="true"></i><span>Dodaj Workspace</span></button>
+                    <button type="button" class="tasks-tag-topbar-button tasks-tag-topbar-button--project-add workplaces-create-button app-action-pill app-action-primary" aria-haspopup="dialog" aria-expanded="{{ workplace_create_modal_open|yesno:'true,false' }}" aria-controls="workplace-create-modal" data-workplace-create-open><i data-icon="plus" aria-hidden="true"></i><span>Dodaj Workspace</span></button>
                 </div>
             </header>
             {% include 'workplaces/includes/management_toolbar.html' %}
@@ -182,7 +182,7 @@
                 </div>
 
                 <footer class="tasks-modal__footer tasks-project-create-modal__footer tasks-issue-modal__footer workplace-create-modal__footer">
-                    <button type="button" class="btn btn-secondary" data-close-workplace-create-modal>Anuluj</button>
+                    <button type="button" class="btn btn-secondary app-action-pill" data-close-workplace-create-modal>Anuluj</button>
                     <button type="submit" class="tasks-modal__submit workplace-create-modal__submit" id="workplace-create-submit" data-default-label="Utwórz miejsce pracy">Utwórz miejsce pracy</button>
                 </footer>
             </form>

@@ -99,7 +99,7 @@ class TaskFilterTests(TestCase):
             self.assertEqual(self.client.post(prefix + 'manage/').status_code, 405)
             self.assertEqual(self.client.get(prefix + f'manage/{foreign.pk}/edit/', follow=True).status_code, 404)
             self.assertEqual(self.client.get(prefix + f'manage/{shared.pk}/edit/', follow=True).status_code, 403)
-        settings = self.client.get('/settings/')
+        settings = self.client.get(scoped_workplace_app_path(self.workplace, 'settings'))
         for app in ['spaces', 'dashboards', 'filters']:
             self.assertNotContains(settings, f'href="{scoped_workplace_app_path(self.workplace, app, "manage/")}"')
         self.assertNotContains(settings, 'Zarządzaj filtrami')

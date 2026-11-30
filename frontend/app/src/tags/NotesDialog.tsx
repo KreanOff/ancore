@@ -106,6 +106,7 @@ export default function NotesDialog({
         message: 'Anulować edycję notatki?',
         confirmText: 'Anuluj edycję',
         cancelText: 'Wróć do edycji',
+        confirmClass: 'btn-danger app-action-pill',
         onConfirm: () => {
           if (!life.current.signal.aborted) setEditing(null);
         },

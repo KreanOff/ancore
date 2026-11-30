@@ -75,7 +75,7 @@
 .file-item-remove {
     background: none;
     border: none;
-    color: var(--accent-red);
+    color: var(--error-color);
     cursor: pointer;
     padding: 0.5rem;
     border-radius: var(--radius);

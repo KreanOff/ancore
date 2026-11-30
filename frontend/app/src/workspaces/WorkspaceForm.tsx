@@ -357,7 +357,7 @@ export default function CreateDialog({
         <footer className="tasks-modal__footer tasks-project-create-modal__footer tasks-issue-modal__footer workplace-create-modal__footer">
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-secondary app-action-pill"
             disabled={pending}
             onClick={(e) =>
               window.AncoreTaskModals?.close(e.currentTarget.closest('.tasks-modal') as HTMLElement)

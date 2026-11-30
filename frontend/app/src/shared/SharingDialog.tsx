@@ -179,7 +179,7 @@ export default function SharingDialog<T>({
         <footer className="tasks-modal__footer">
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-secondary app-action-pill"
             disabled={pending}
             onClick={(event) => {
               const modal = event.currentTarget.closest<HTMLElement>('.tasks-modal');

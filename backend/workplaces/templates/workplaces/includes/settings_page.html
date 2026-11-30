@@ -15,8 +15,8 @@
                         <input type="hidden" name="tab" value="main">
                         <div class="tasks-filterbar tasks-filterbar--directory app-toolbar workplace-edit-modal__team-toolbar">
                             <div class="app-toolbar__actions">
-                                {% if can_manage_team %}<button type="submit" class="tasks-filter-button" data-workplace-main-action><i data-icon="circle-check" aria-hidden="true"></i><span>Zapisz</span></button>{% endif %}
-                                <a href="{% url 'workplaces:workplaces' %}" class="tasks-filter-button">Anuluj</a>
+                                {% if can_manage_team %}<button type="submit" class="tasks-filter-button app-action-pill app-action-primary" data-workplace-main-action><i data-icon="circle-check" aria-hidden="true"></i><span>Zapisz</span></button>{% endif %}
+                                <a href="{% url 'workplaces:workplaces' %}" class="tasks-filter-button app-action-pill">Anuluj</a>
                             </div>
                         </div>
                         <div class="tasks-modal__body space-settings-main workspace-settings-main">
@@ -51,7 +51,7 @@
                         <div class="tasks-filterbar-left app-toolbar__controls">
                         <span class="workplaces-management__count">{{ workplace.name }} · Członkowie: {{ members|length }}</span>
                         </div>
-                        {% if can_manage_team %}<div class="app-toolbar__actions"><button type="button" class="tasks-filter-button" data-team-modal-open="team-add-modal" aria-haspopup="dialog" aria-controls="team-add-modal" aria-expanded="false"><i data-icon="plus" aria-hidden="true"></i><span>Dodaj osobę</span></button></div>{% endif %}
+                        {% if can_manage_team %}<div class="app-toolbar__actions"><button type="button" class="tasks-filter-button app-action-pill app-action-primary" data-team-modal-open="team-add-modal" aria-haspopup="dialog" aria-controls="team-add-modal" aria-expanded="false"><i data-icon="plus" aria-hidden="true"></i><span>Dodaj osobę</span></button></div>{% endif %}
                     </div>
                     {% include 'workplaces/includes/team_panel.html' %}
                     {% if can_manage_team %}<noscript>
@@ -59,7 +59,7 @@
                             {% csrf_token %}
                             <div class="tasks-form-field"><label for="native-team-user">ID konta Ancore</label><input id="native-team-user" name="user_id" class="form-input" placeholder="@jan.nowak" maxlength="150" required><small>Wpisz ID istniejącego konta. Osoba od razu uzyska dostęp do Workspace.</small></div>
                             <div class="tasks-form-field"><label for="native-team-role">Rola</label><select id="native-team-role" name="role" class="form-select">{% for value, label in add_form.role.field.choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
-                            <button type="submit" class="btn btn-primary">Dodaj do Workspace</button>
+                            <button type="submit" class="btn btn-primary app-action-pill app-action-primary">Dodaj do Workspace</button>
                         </form>
                     </noscript>{% endif %}
                 </section>

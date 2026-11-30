@@ -20,7 +20,7 @@
             {% endfor %}
             </div>
         </div>
-        <footer class="tasks-modal__footer"><button type="button" class="btn btn-secondary" data-close-modal>Anuluj</button><button type="submit" class="tasks-modal__submit">Udostępnij</button></footer>
+        <footer class="tasks-modal__footer"><button type="button" class="btn btn-secondary app-action-pill" data-close-modal>Anuluj</button><button type="submit" class="tasks-modal__submit">Udostępnij</button></footer>
     </form></div>
 </div>
 {% endif %}
@@ -30,7 +30,7 @@
         {% csrf_token %}<input type="hidden" name="action" value="role"><input type="hidden" name="member_id">
         <header class="tasks-modal__header"><h2 id="{{ team_kind }}-team-role-title">Zmień rolę</h2><button type="button" class="tasks-modal__close" data-close-modal aria-label="Zamknij"></button></header>
         <div class="tasks-modal__body"><div class="tasks-modal__errors" role="alert" data-project-team-errors hidden></div><p class="workplace-team__hint" data-team-role-person></p><div class="tasks-form-field"><label for="{{ team_kind }}-team-member-role">Rola</label><select id="{{ team_kind }}-team-member-role" name="role" class="form-select"><option value="member" data-ancore-option-icon="user-round">Członek</option><option value="admin" data-ancore-option-icon="shield-check">Administrator</option><option value="observer" data-ancore-option-icon="eye">Obserwator</option></select></div></div>
-        <footer class="tasks-modal__footer"><button type="button" class="btn btn-secondary" data-close-modal>Anuluj</button><button type="submit" class="tasks-modal__submit">Zapisz rolę</button></footer>
+        <footer class="tasks-modal__footer"><button type="button" class="btn btn-secondary app-action-pill" data-close-modal>Anuluj</button><button type="submit" class="tasks-modal__submit">Zapisz rolę</button></footer>
     </form></div>
 </div>
 {% endif %}

@@ -377,7 +377,7 @@ export default function AccessEditor<T extends AccessTeam>({
         <div className="member-access-save-actions app-toolbar__selection">
           <button
             type="button"
-            className="tasks-filter-button"
+            className="tasks-filter-button app-action-pill app-action-primary"
             disabled={busy || !dirty || conflict || (settingsDirty && visibilityChanged)}
             onClick={() => void save()}
           >
@@ -386,7 +386,7 @@ export default function AccessEditor<T extends AccessTeam>({
           </button>
           <button
             type="button"
-            className="tasks-filter-button"
+            className="tasks-filter-button app-action-pill"
             disabled={busy || (!dirty && !selected.size && !error)}
             onClick={() => void cancel()}
           >
@@ -475,7 +475,7 @@ export default function AccessEditor<T extends AccessTeam>({
           <footer className="tasks-modal__footer">
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn btn-secondary app-action-pill"
               disabled={pending}
               onClick={() => void closeAction()}
             >

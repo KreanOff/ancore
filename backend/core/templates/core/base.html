@@ -23,8 +23,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>{% block title %}ancore{% endblock %}</title>
     <link rel="icon" type="image/png" sizes="500x500" href="{% static 'img/logo.png' %}">
-    <link rel="preload" href="{% static 'vendor/atlassian-sans/AtlassianSans-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="{% static 'vendor/atlassian-sans/AtlassianSans-latin-ext.woff2' %}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{% static 'vendor/funnel/FunnelSans-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{% static 'vendor/funnel/FunnelSans-latin-ext.woff2' %}" as="font" type="font/woff2" crossorigin>
     {% include 'core/includes/bootstrap.html' %}
     <script>
         (function () {
@@ -252,7 +252,7 @@
                         <i class="nav-icon sidebar-spaces-icon" data-icon="layout-dashboard" aria-hidden="true"></i><i class="nav-icon sidebar-spaces-chevron" data-icon="chevron-down" aria-hidden="true"></i><span id="sidebar-pulpits-title" class="nav-label">Pulpity</span>
                     </button>
                     <div class="sidebar-header-actions sidebar-group-actions">
-                        <a href="{{ sidebar_pulpits_url }}create/" class="sidebar-header-action" aria-label="Utwórz pulpit" title="Utwórz pulpit" data-sidebar-group-action data-pulpit-open aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i><span class="u-sr-only">Utwórz pulpit</span></a>
+                        <a href="{{ sidebar_pulpits_url }}create/" class="sidebar-header-action app-action-pill" aria-label="Utwórz pulpit" title="Utwórz pulpit" data-sidebar-group-action data-pulpit-open aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i><span class="u-sr-only">Utwórz pulpit</span></a>
 
                     </div>
                 </div>
@@ -268,7 +268,7 @@
                         <span id="sidebar-spaces-title" class="nav-label">Przestrzenie</span>
                     </button>
                     <div class="sidebar-header-actions sidebar-group-actions">
-                        <a href="{{ sidebar_spaces_url }}create/" class="sidebar-header-action" aria-label="Utwórz przestrzeń" title="Utwórz przestrzeń" data-sidebar-group-action data-work-open aria-haspopup="dialog">
+                        <a href="{{ sidebar_spaces_url }}create/" class="sidebar-header-action app-action-pill" aria-label="Utwórz przestrzeń" title="Utwórz przestrzeń" data-sidebar-group-action data-work-open aria-haspopup="dialog">
                             <i data-icon="plus" aria-hidden="true"></i><span class="u-sr-only">Utwórz przestrzeń</span>
                         </a>
 

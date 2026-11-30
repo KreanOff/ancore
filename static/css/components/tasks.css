@@ -844,24 +844,6 @@
     height: 20px;
 }
 
-/* A stronger tint of the project directory's row highlight. */
-.tasks-tag-topbar-button.tasks-tag-topbar-button--row-highlight,
-.tasks-tag-topbar-button.tasks-tag-topbar-button--row-highlight:hover,
-.tasks-tag-topbar-button.tasks-tag-topbar-button--row-highlight:focus-visible {
-    background: var(--primary-button-bg);
-    color: var(--text-primary);
-    box-shadow: none;
-}
-
-.tasks-tag-topbar-button.tasks-tag-topbar-button--row-highlight:hover:not(:disabled) {
-    background: var(--primary-button-hover-bg);
-}
-
-.tasks-tag-topbar-button.tasks-tag-topbar-button--row-highlight:focus-visible {
-    outline: 2px solid var(--system-interaction);
-    outline-offset: 2px;
-}
-
 .tasks-tag-topbar-button--secondary {
     border: 1px solid #d4d7dc;
     background: #ffffff;

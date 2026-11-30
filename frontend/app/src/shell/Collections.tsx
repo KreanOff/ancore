@@ -90,7 +90,7 @@ export function CollectionContents({
         <>
           <a
             href={group.create_url}
-            className="sidebar-collapsed-flyout__link"
+            className="sidebar-collapsed-flyout__link app-action-pill"
             onClick={(event) => {
               if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
                 event.preventDefault();
@@ -241,7 +241,7 @@ export function CollectionGroup({
         </button>
         <div className="sidebar-header-actions sidebar-group-actions" hidden={!group.create_url}>
           <a
-            className="sidebar-header-action"
+            className="sidebar-header-action app-action-pill"
             href={group.create_url}
             aria-label={
               group.key === 'spaces'

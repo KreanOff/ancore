@@ -44,6 +44,7 @@
 .tasks-modal [data-project-access-panel] [hidden] { display: none; }
 .workplace-team__hint { margin: 0 0 var(--app-modal-field-gap); font-size: var(--font-size-sm); line-height: 1.5; }
 .workplace-invite-links, .workplace-invite-link-form { display: grid; gap: var(--app-modal-field-gap); margin-top: var(--app-modal-padding-y); }
+.workplace-invite-links summary.app-action-primary { width: fit-content; max-width: 100%; padding: .5rem .8rem; cursor: pointer; }
 .workplace-invite-link { display: flex; gap: var(--app-modal-field-gap); align-items: center; flex-wrap: wrap; }
 .workplace-invite-link > span { width: 100%; font-size: var(--font-size-sm); }
 .workplace-invite-link > input { flex: 1 1 240px; min-width: 0; }

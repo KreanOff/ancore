@@ -1,7 +1,7 @@
-/* Shared shell geometry: one topbar above three independent surfaces. */
+/* The topbar joins the left navigation above the content and right panel. */
 body:has([data-app-topbar]) {
     --app-right-sidebar-width: var(--app-right-sidebar-user-width, var(--app-right-sidebar-default-width));
-    --app-shell-top: var(--app-topbar-height);
+    --app-shell-top: calc(var(--app-topbar-height) + var(--app-shell-gap));
     --app-shell-left: calc(var(--app-sidebar-total-width) + 2 * var(--app-shell-gap));
     --app-shell-right: calc(var(--app-right-sidebar-width) + 2 * var(--app-shell-gap));
     --app-shell-height: calc(var(--app-viewport-height) - var(--app-shell-top) - var(--app-shell-gap));
@@ -53,20 +53,27 @@ body:has([data-app-topbar]) > .main-content {
 body:has([data-app-topbar]) .sidebar,
 body:has([data-app-topbar]) .app-right-sidebar {
     position: fixed;
-    top: var(--app-shell-top);
     bottom: var(--app-shell-gap);
-    border: 1px solid var(--border-color);
     border-radius: var(--app-shell-radius);
-    background: var(--card-bg);
+}
+
+body:has([data-app-topbar]) :is(.app-topbar, .sidebar) {
+    background: var(--app-shell-bg);
 }
 
 body:has([data-app-topbar]) .sidebar {
+    top: var(--app-topbar-height);
     left: var(--app-shell-gap);
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
 }
 
 body:has([data-app-topbar]) .app-right-sidebar {
+    top: var(--app-shell-top);
     right: var(--app-shell-gap);
     width: var(--app-right-sidebar-width);
+    border: 1px solid var(--border-color);
+    background: var(--card-bg);
     overflow: auto;
     z-index: 201;
 }
@@ -88,6 +95,7 @@ body:has([data-app-topbar]) > .app-content-loading {
 }
 
 body:has([data-app-topbar]) .app-topbar {
+    inset-inline: var(--app-shell-gap);
     grid-template-columns: minmax(0, 1fr) minmax(0, min(672px, 46%)) minmax(0, 1fr);
 }
 
@@ -108,6 +116,7 @@ body:has([data-app-topbar]) .app-topbar {
 }
 
 .sidebar-resizer {
+    top: var(--app-topbar-height);
     left: calc(var(--sidebar-width) + 1.5 * var(--app-shell-gap) - 4.5px);
 }
 
@@ -230,6 +239,7 @@ body.right-sidebar-resizing .right-sidebar-resizer::after {
 
 .left-sidebar-edge-toggle {
     --edge-arrow-turn: 180deg;
+    top: calc(var(--app-topbar-height) + 12px);
     left: calc(var(--app-sidebar-total-width) + 1.5 * var(--app-shell-gap) - 12px);
 }
 
@@ -707,7 +717,6 @@ body.right-sidebar-resizing .sidebar {
     body:has([data-app-topbar]):has(#app-sidebar [data-settings-back]) {
         display: grid;
         grid-template: var(--app-topbar-height) auto minmax(0, 1fr) / minmax(0, 1fr);
-        gap: var(--app-shell-gap);
     }
 
     body:has([data-app-topbar]) #app-sidebar:has([data-settings-back]) {
@@ -720,7 +729,7 @@ body.right-sidebar-resizing .sidebar {
 
     body:has([data-app-topbar]):has(#app-sidebar [data-settings-back]) > .main-content {
         grid-area: 3 / 1;
-        margin: 0 var(--app-shell-gap) var(--app-shell-gap);
+        margin: var(--app-shell-gap);
         width: auto;
         height: auto;
     }

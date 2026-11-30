@@ -690,13 +690,17 @@ export function EmbeddedForm({
       {actionsPosition === 'toolbar' ? (
         <div className="tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--embedded workplace-edit-modal__team-toolbar member-access-toolbar work-flow-toolbar">
           <div className="member-access-save-actions app-toolbar__actions">
-            <button type="submit" className="tasks-filter-button" disabled={pending || !dirty}>
+            <button
+              type="submit"
+              className="tasks-filter-button app-action-pill app-action-primary"
+              disabled={pending || !dirty}
+            >
               <Icon name="check" />
               {pending ? 'Zapisywanie…' : schema.submit_label}
             </button>
             <button
               type="button"
-              className="tasks-filter-button"
+              className="tasks-filter-button app-action-pill"
               disabled={pending}
               onClick={close}
             >
@@ -1011,7 +1015,12 @@ export function EmbeddedForm({
       </div>
       {actionsPosition === 'footer' ? (
         <footer className="tasks-modal__footer">
-          <button type="button" className="btn btn-secondary" disabled={pending} onClick={close}>
+          <button
+            type="button"
+            className="btn btn-secondary app-action-pill"
+            disabled={pending}
+            onClick={close}
+          >
             Anuluj
           </button>
           {!schema.templates || template ? (

@@ -359,7 +359,7 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
           actions={
             <button
               type="button"
-              className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight"
+              className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill"
               aria-haspopup="dialog"
               disabled={initial.read_only}
               onClick={() => newEvent()}
