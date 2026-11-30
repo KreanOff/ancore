@@ -1,34 +1,72 @@
 /* Shared transient messages for every Ancore module and authentication page. */
 .notifications-container {
+    --notification-gutter: 24px;
+    --notification-left: max(var(--notification-gutter), env(safe-area-inset-left));
+    --notification-right: max(var(--notification-gutter), env(safe-area-inset-right));
+    --notification-width: calc(var(--app-viewport-width, 100vw) - var(--notification-left) - var(--notification-right));
     position: fixed;
-    top: max(20px, env(safe-area-inset-top));
-    right: max(24px, env(safe-area-inset-right));
+    right: var(--notification-right);
+    bottom: max(20px, env(safe-area-inset-bottom));
     z-index: 1000;
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
     width: max-content;
-    min-width: 280px;
-    max-width: min(420px, calc(var(--app-viewport-width, 100vw) - 48px));
+    min-width: min(280px, var(--notification-width));
+    max-width: min(420px, var(--notification-width));
     pointer-events: none;
 }
 
 .notification {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
     min-width: 0;
     width: 100%;
-    padding: 0.85rem 1rem;
+    padding: 0.5rem 0.75rem;
     border: 1px solid var(--border-color);
     border-left: 3px solid var(--system-interaction);
     border-radius: var(--radius);
     background: var(--card-bg);
     box-shadow: var(--shadow-md);
     color: var(--text-primary);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-base);
     font-weight: 400;
     line-height: 1.4;
     overflow-wrap: anywhere;
     pointer-events: auto;
     animation: notification-enter 0.15s ease-out;
+}
+
+.notification__message {
+    flex: 1;
+    min-width: 0;
+    padding-block: 0.35rem;
+}
+
+.notification__close {
+    display: grid;
+    place-items: center;
+    flex: 0 0 var(--control-height);
+    height: var(--control-height);
+    padding: 0;
+    border: 0;
+    border-radius: var(--dropdown-control-radius);
+    background: transparent;
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.notification__close::before {
+    content: "";
+    width: var(--app-navigation-icon-size);
+    height: var(--app-navigation-icon-size);
+    background: currentColor;
+    mask: var(--app-modal-close-icon) center / contain no-repeat;
+}
+
+.notification__close:is(:hover, :focus-visible) {
+    background: var(--system-interaction-soft);
 }
 
 .notification.success,
@@ -47,7 +85,7 @@
 @keyframes notification-enter {
     from {
         opacity: 0;
-        transform: translateY(-20px);
+        transform: translateY(8px);
     }
     to {
         opacity: 1;
@@ -61,27 +99,37 @@
     }
     to {
         opacity: 0;
+        transform: translateY(4px);
     }
 }
 
 .notification.hiding {
     animation: notification-exit 0.15s ease-out forwards;
+    pointer-events: none;
 }
 
-/* Responsive */
 @media (max-width: 767px) {
     .notifications-container {
-        left: max(1rem, env(safe-area-inset-left));
-        right: max(1rem, env(safe-area-inset-right));
-        width: auto;
-        min-width: 0;
-        max-width: none;
+        --notification-gutter: 1rem;
+        bottom: max(1rem, env(safe-area-inset-bottom));
+        width: min(420px, var(--notification-width));
+    }
+}
+
+@media (forced-colors: active) {
+    .notification__close::before {
+        forced-color-adjust: none;
+        background: ButtonText;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .notification,
+    .notification {
+        animation: none;
+    }
+
     .notification.hiding {
         animation: none;
+        visibility: hidden;
     }
 }

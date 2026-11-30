@@ -374,7 +374,7 @@
         <div class="notifications-container">
             {% for message in messages %}
             <div class="notification {{ message.tags }}">
-                {{ message }}
+                <span class="notification__message" role="{% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR %}alert{% else %}status{% endif %}">{{ message }}</span>
             </div>
             {% endfor %}
         </div>
@@ -432,7 +432,7 @@
     <script src="{% static 'js/workplace-avatars.js' %}?v=20261016-avatar-islands"></script>
     <script src="{% static 'js/workspace-name-generator.js' %}?v=20261123-name-pool-100"></script>
     <script src="{% static 'js/custom-select.js' %}?v=20261103-plain-classification"></script>
-    {% if not global_panels %}<script src="{% static 'js/notifications.js' %}?v=20260616-task-autosave"></script>{% endif %}
+    {% if not global_panels %}<script src="{% static 'js/notifications.js' %}?v=20261130-interactive-toasts"></script>{% endif %}
     <script src="{% static 'js/file-upload.js' %}?v=20260616-task-autosave"></script>
     {% if not global_panels %}<script src="{% static 'js/sticky-note.js' %}?v=20260922-account-scope"></script>{% endif %}
 </body>

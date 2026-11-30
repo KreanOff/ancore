@@ -48,17 +48,21 @@
     </div>
     {% if frontend_bootstrap %}</div>{% endif %}
 
-    {% if messages %}
-    <div class="notifications-container">
-        {% for message in messages %}
-        <div class="notification {{ message.tags }}">{{ message }}</div>
-        {% endfor %}
+    <div id="app-notifications">
+        {% if messages %}
+        <div class="notifications-container">
+            {% for message in messages %}
+            <div class="notification {{ message.tags }}">
+                <span class="notification__message" role="{% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR %}alert{% else %}status{% endif %}">{{ message }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
     </div>
-    {% endif %}
 
     <script src="{% static 'vendor/flaticon/uicons.js' %}?v=20261119-resource-category-icons"></script>
     <script src="{% static 'js/flaticon-icons.js' %}?v=20260918-flaticon-v1"></script>
-    <script src="{% static 'js/notifications.js' %}"></script>
+    <script src="{% static 'js/notifications.js' %}?v=20261130-interactive-toasts"></script>
     <script src="{% static 'js/workspace-name-generator.js' %}?v=20261123-name-pool-100"></script>
     <script src="{% static 'js/auth.js' %}?v=20261123-workspace-name-validation"></script>
 </body>
