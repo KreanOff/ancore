@@ -4,9 +4,11 @@
         <label class="tasks-search-field"><i data-icon="search" aria-hidden="true"></i><input type="search" placeholder="Szukaj gadżetów" aria-label="Szukaj gadżetów" data-pulpit-catalog-search></label>
         <div class="pulpit-catalog-categories" role="group" aria-label="Kategorie gadżetów">
             <button type="button" class="tasks-filter-button" data-pulpit-category="all" aria-pressed="true">Wszystkie <span>{{ gadget_catalog|length }}</span></button>
-            <button type="button" class="tasks-filter-button" data-pulpit-category="charts" aria-pressed="false">Statystyki <span>{{ gadget_catalog|length }}</span></button>
+            {% regroup gadget_catalog|dictsort:'category' by category as categories %}
+            {% for category in categories %}
+            <button type="button" class="tasks-filter-button" data-pulpit-category="{{ category.grouper }}" aria-pressed="false">{{ category.list.0.category_label }} <span>{{ category.list|length }}</span></button>
+            {% endfor %}
         </div>
-        <p class="pulpit-catalog-hint">Dodaj gadżet, a potem dopasuj jego filtry w menu „Konfiguruj”.</p>
         <div class="tasks-modal__errors" role="alert" data-pulpit-catalog-error hidden></div>
         <p class="pulpit-catalog-limit" data-pulpit-catalog-limit hidden>Osiągnięto limit {{ max_gadgets }} gadżetów. Usuń jeden, aby dodać kolejny.</p>
         <span class="u-sr-only" role="status" aria-live="polite" data-pulpit-catalog-status></span>
@@ -14,7 +16,7 @@
     <div class="pulpit-catalog-list">
         {% for entry in gadget_catalog %}
         <article class="pulpit-catalog-item" data-pulpit-catalog-item data-category="{{ entry.category }}">
-            <div class="pulpit-catalog-item-art">{% include 'dashboard/pulpits/catalog_preview.html' with entry=entry only %}<button type="button" class="btn btn-primary btn-sm" data-pulpit-quick-add="{{ entry.kind }}" aria-label="Dodaj: {{ entry.name }}">Dodaj</button></div>
+            <div class="pulpit-catalog-item-art">{% include 'dashboard/pulpits/catalog_preview.html' with entry=entry only %}<button type="button" class="btn btn-primary btn-sm app-action-pill app-action-primary" data-pulpit-quick-add="{{ entry.kind }}" aria-label="Dodaj: {{ entry.name }}">Dodaj</button></div>
             <div class="pulpit-catalog-item-copy"><h3>{{ entry.name }}</h3><span class="pulpit-catalog-author">Ancore</span><p>{{ entry.description }}</p><span class="pulpit-catalog-tag">{{ entry.category_label }}</span></div>
         </article>
         {% endfor %}

@@ -5,7 +5,35 @@
     <div class="work-summary-widget-body"><section class="work-panel pulpit-summary-panel">
     <div class="work-panel-heading"><h2>{{ data.gadget.label }}</h2><i data-icon="{{ data.gadget.icon }}" aria-hidden="true"></i></div>
     {% if data.unavailable %}
-    <div class="pulpit-gadget-body"><div class="pulpit-gadget-empty-state"><i data-icon="lock" class="pulpit-gadget-empty-icon" aria-hidden="true"></i><p class="pulpit-gadget-empty">Nie masz dostępu do źródłowej przestrzeni tego gadżetu.</p></div></div>
+    <div class="pulpit-gadget-body"><div class="pulpit-gadget-empty-state"><i data-icon="lock" class="pulpit-gadget-empty-icon" aria-hidden="true"></i><p class="pulpit-gadget-empty">Nie masz dostępu do źródła danych tego gadżetu.</p></div></div>
+    {% elif data.gadget.kind == 'upcoming' or data.gadget.kind == 'overdue' %}
+    <div class="pulpit-gadget-body">
+        <p class="dashboard-overview-caption">{{ data.caption }}</p>
+        {% if data.items %}
+        <ul class="pulpit-gadget-tasks">
+            {% for item in data.items %}
+            <li><a href="{{ item.url }}">
+                <span class="pulpit-gadget-task-copy">
+                    <span class="pulpit-gadget-task-title" title="{{ item.title }}">{{ item.title }}</span>
+                    <span class="pulpit-gadget-task-meta">{{ item.key }} · {{ item.space }}</span>
+                </span>
+                <time datetime="{{ item.due|date:'Y-m-d' }}">{{ item.due|date:'d.m.Y' }}</time>
+            </a></li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="pulpit-gadget-empty">{% if data.gadget.kind == 'upcoming' %}Brak zadań z terminem w ciągu najbliższych 7 dni.{% else %}Brak zaległych zadań.{% endif %}</p>
+        {% endif %}
+    </div>
+    {% elif data.gadget.kind == 'priorities' %}
+    <div class="pulpit-gadget-body">
+        <p class="dashboard-overview-caption">{{ data.caption }}</p>
+        <dl class="dashboard-overview-statuses">
+            {% for priority in data.priorities %}
+            <div><dt><span class="tasks-row-priority priority-{{ priority.key }}" aria-hidden="true">{% include 'core/includes/priority_icon.html' with priority=priority.key only %}</span> {{ priority.label }}</dt><dd>{{ priority.count }}</dd></div>
+            {% endfor %}
+        </dl>
+    </div>
     {% else %}
     {% include 'dashboard/includes/work_progress.html' with percent=data.percent closed=data.closed_count total=data.count statuses=data.statuses caption=data.caption only %}
     {% endif %}

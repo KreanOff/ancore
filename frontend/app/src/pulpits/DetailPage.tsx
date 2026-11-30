@@ -1,5 +1,5 @@
 import { PageHeader } from '../shared/PageHeader';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { FormDialog } from '../forms/FormDialog';
 import { DashboardCanvas } from '../shared/DashboardCanvas';
 import { EmptyState } from '../shared/EmptyState';
@@ -23,6 +23,7 @@ export function DashboardView(props: PageProps) {
   const { initial, csrfToken } = props;
   const [data, setData] = useState(initial.data as DetailData);
   const [draft, setDraft] = useState(data.grid.widgets);
+  const [draftGadgets, setDraftGadgets] = useState<Partial<Record<string, Gadget>>>({});
   const [editing, setEditing] = useState(data.editing);
   const [catalog, setCatalog] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -32,7 +33,7 @@ export function DashboardView(props: PageProps) {
   const life = useRef(new AbortController());
   const pending = useRef(false);
   const nextDraftId = useRef(0);
-  const editButton = useRef<HTMLButtonElement>(null);
+  const actionsId = useId();
   const addButton = useRef<HTMLButtonElement>(null);
   const dashboard = data.dashboard;
   const dirty = !layoutsEqual(data.grid.widgets, draft);
@@ -63,15 +64,24 @@ export function DashboardView(props: PageProps) {
   function accept(next: DetailData) {
     setData(next);
     setDraft(next.grid.widgets);
+    setDraftGadgets({});
   }
   function finishEditing() {
     setEditing(false);
     setCatalog(false);
     setPageLocation(dashboard.url);
-    requestAnimationFrame(() => editButton.current?.focus());
+    requestAnimationFrame(() => document.getElementById(actionsId)?.focus());
+  }
+  function beginEditing() {
+    setEditing(true);
+    setError('');
+    setPageLocation(data.editor_url);
+    setNotice('Włączono edycję pulpitu.');
+    requestAnimationFrame(() => addButton.current?.focus());
   }
   function cancel() {
     setDraft(data.grid.widgets);
+    setDraftGadgets({});
     setError('');
     setNotice('Anulowano zmiany układu.');
     finishEditing();
@@ -116,9 +126,10 @@ export function DashboardView(props: PageProps) {
         life.current.signal,
         {
           revision: data.grid.revision,
-          widgets: draft.map((widget) =>
-            widget.id.startsWith('new-') ? { ...widget, kind: 'progress' } : widget,
-          ),
+          widgets: draft.map((widget) => {
+            const gadget = draftGadgets[widget.id];
+            return gadget ? { ...widget, kind: gadget.kind } : widget;
+          }),
         },
       );
       if (!life.current.signal.aborted) {
@@ -133,13 +144,28 @@ export function DashboardView(props: PageProps) {
       if (!life.current.signal.aborted) setBusy(false);
     }
   }
-  function add() {
+  function add(kind: string) {
     if (locked || !editing || draft.length >= data.max_gadgets) return;
-    const next = addWidget(draft, { id: `new-${++nextDraftId.current}`, w: 6, h: 8 });
+    const entry = data.gadget_catalog.find((item) => item.kind === kind);
+    if (!entry) return;
+    const id = `new-${++nextDraftId.current}`;
+    const next = addWidget(draft, { id, w: 6, h: 8 });
     if (next === draft) {
       setNotice('Brak miejsca na kolejny gadżet.');
       return;
     }
+    setDraftGadgets((current) => ({
+      ...current,
+      [id]: {
+        id: 0,
+        kind: entry.kind,
+        label: entry.name,
+        icon: entry.icon,
+        edit_url: '',
+        delete_url: '',
+        unavailable: false,
+      },
+    }));
     setDraft(next);
     setNotice('Dodano gadżet. Zapisz układ, aby zachować zmiany.');
   }
@@ -154,14 +180,10 @@ export function DashboardView(props: PageProps) {
     }
   }
   const gadgets = new Map(data.columns.flat().map((gadget) => [String(gadget.id), gadget]));
-  const progress = data.gadget_catalog.find((entry) => entry.kind === 'progress');
-  const widgetCatalog = draft.map((widget) => ({
-    id: widget.id,
-    label: gadgets.get(widget.id)?.label || progress?.name || 'Postęp pracy',
-    icon: gadgets.get(widget.id)?.icon || progress?.icon || 'chart-no-axes-combined',
-    min_w: 4,
-    min_h: 5,
-  }));
+  const widgetCatalog = draft.map((widget) => {
+    const gadget = gadgets.get(widget.id) ?? draftGadgets[widget.id];
+    return { id: widget.id, label: gadget?.label ?? '', icon: gadget?.icon, min_w: 4, min_h: 5 };
+  });
   const reload = () => {
     if (dirty)
       window.showConfirmModal({
@@ -193,7 +215,7 @@ export function DashboardView(props: PageProps) {
               <button
                 ref={addButton}
                 type="button"
-                className="tasks-tag-topbar-button tasks-tag-topbar-button--secondary"
+                className="tasks-tag-topbar-button tasks-tag-topbar-button--secondary app-action-pill app-action-primary"
                 disabled={locked}
                 onClick={() => setCatalog(true)}
               >
@@ -202,7 +224,7 @@ export function DashboardView(props: PageProps) {
               </button>
               <button
                 type="button"
-                className="tasks-tag-topbar-button tasks-tag-topbar-button--secondary"
+                className="tasks-tag-topbar-button tasks-tag-topbar-button--secondary pulpit-layout-action"
                 disabled={locked}
                 onClick={cancel}
               >
@@ -210,7 +232,7 @@ export function DashboardView(props: PageProps) {
               </button>
               <button
                 type="button"
-                className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight"
+                className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight pulpit-layout-action"
                 disabled={locked}
                 onClick={() => void save()}
               >
@@ -219,47 +241,20 @@ export function DashboardView(props: PageProps) {
               </button>
             </>
           ) : (
-            <>
-              {dashboard.editable ? (
-                <button
-                  ref={editButton}
-                  type="button"
-                  className="tasks-tag-topbar-button tasks-tag-topbar-button--secondary"
-                  disabled={locked}
-                  onClick={() => {
-                    setEditing(true);
-                    setError('');
-                    setPageLocation(data.editor_url);
-                    setNotice('Włączono edycję pulpitu.');
-                  }}
-                >
-                  <Icon name="pencil" />
-                  <span>Edytuj pulpit</span>
-                </button>
-              ) : null}
-              <button
-                type="button"
-                className="tasks-tag-topbar-button tasks-tag-topbar-button--secondary"
-                disabled={locked}
-                onClick={() => void refresh()}
-              >
-                <Icon name="refresh-cw" />
-                <span>Odśwież</span>
-              </button>
-              {dashboard.editable ? (
-                <DashboardActions
-                  item={dashboard}
-                  busy={locked}
-                  remove={() =>
-                    confirmDelete(
-                      'Usuń pulpit',
-                      dashboard.name,
-                      () => void actions.act(dashboard.delete_url, {}),
-                    )
-                  }
-                />
-              ) : null}
-            </>
+            <DashboardActions
+              item={dashboard}
+              busy={locked}
+              triggerId={actionsId}
+              edit={beginEditing}
+              refresh={() => void refresh()}
+              remove={() =>
+                confirmDelete(
+                  'Usuń pulpit',
+                  dashboard.name,
+                  () => void actions.act(dashboard.delete_url, {}),
+                )
+              }
+            />
           )
         }
       />
@@ -290,25 +285,9 @@ export function DashboardView(props: PageProps) {
               onChange={setDraft}
               onNotice={setNotice}
               ariaLabel="Gadżety pulpitu"
-              renderWidget={(id: string) => {
-                const gadget = gadgets.get(id);
-                return (
-                  <GadgetCard
-                    data={
-                      gadget ||
-                      ({
-                        id: 0,
-                        kind: 'progress',
-                        label: progress?.name || 'Postęp pracy',
-                        icon: progress?.icon || 'chart-no-axes-combined',
-                        unavailable: false,
-                        edit_url: '',
-                        delete_url: '',
-                      } as Gadget)
-                    }
-                    preview={!gadget}
-                  />
-                );
+              renderWidget={(id) => {
+                const gadget = gadgets.get(id) ?? draftGadgets[id];
+                return gadget ? <GadgetCard data={gadget} preview={!gadget.id} /> : null;
               }}
             />
           ) : (

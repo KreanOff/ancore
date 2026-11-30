@@ -55,6 +55,8 @@ def settings_page(request, context):
     ]
     if context['settings_spaces_enabled']:
         rows.append({'category': 'spaces', 'url': context['settings_spaces_url'], 'icon': 'layers', 'title': 'Ustawienia przestrzeni', 'description': 'Wybierz przestrzeń i otwórz jej ustawienia.'})
+    if context['settings_pulpits_enabled']:
+        rows.append({'category': 'pulpits', 'url': context['settings_pulpits_url'], 'icon': 'layout-dashboard', 'title': 'Ustawienia pulpitów', 'description': 'Wybierz pulpit i otwórz jego ustawienia.'})
     if request.user.is_staff:
         rows.append({'category': 'workspace', 'url': reverse('admin:index'), 'icon': 'shield-check', 'title': 'Panel administracyjny', 'description': 'Zarządzaj systemem i dostępem użytkowników.'})
     return {'type': 'settings', 'title': context['settings_title'], 'data': {

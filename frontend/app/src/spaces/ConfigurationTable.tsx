@@ -195,7 +195,7 @@ export default function ConfigurationTable({
           </button>
           <button
             type="button"
-            className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight"
+            className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary"
             disabled={pending || !canAdd}
             onClick={onAdd}
             aria-haspopup="dialog"
@@ -231,7 +231,7 @@ export default function ConfigurationTable({
             <div className="member-access-save-actions">
               <button
                 type="button"
-                className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight"
+                className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary"
                 disabled={pending || !actions.dirty || actions.saveDisabled}
                 onClick={actions.onSave}
               >
@@ -240,7 +240,7 @@ export default function ConfigurationTable({
               </button>
               <button
                 type="button"
-                className="tasks-filter-button"
+                className="tasks-filter-button app-action-pill"
                 disabled={pending || (actions.cancelDisabled ?? (!actions.dirty && !selectedCount))}
                 onClick={() => {
                   if (pending) return;

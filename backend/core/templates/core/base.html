@@ -213,7 +213,7 @@
                 <span id="notifications-unread-status" class="u-sr-only" data-notifications-unread-status>Nieprzeczytane powiadomienia.</span>
             </button>
             {% if global_panels %}</span>{% endif %}
-            <a href="{% url 'settings' %}" class="nav-link tasks-icon-button app-topbar__action {% if request.resolver_match.view_name == 'settings' or request.resolver_match.app_name == 'workplaces' or pulpits_management_mode %}active{% endif %}" aria-label="Ustawienia Ancore" title="Ustawienia Ancore">
+            <a href="{{ settings_center_url }}" class="nav-link tasks-icon-button app-topbar__action {% if sidebar_mode == 'settings' or sidebar_mode == 'space-settings' or sidebar_mode == 'pulpit-settings' or request.resolver_match.app_name == 'workplaces' or pulpits_management_mode %}active{% endif %}" aria-label="Ustawienia Ancore" title="Ustawienia Ancore">
                 <i data-icon="settings" aria-hidden="true"></i>
             </a>
             <a href="{% url 'profile' %}" class="nav-link app-topbar__profile {% if request.resolver_match.view_name == 'profile' %}active{% endif %}" aria-label="Profil użytkownika: {{ request.user.get_full_name|default:request.user.username }}" title="Profil użytkownika">
@@ -411,7 +411,7 @@
     {% endif %}
     <script src="{% static 'vendor/flaticon/uicons.js' %}?v=20261119-resource-category-icons"></script>
     <script src="{% static 'js/flaticon-icons.js' %}?v=20260918-flaticon-v1"></script>
-    {% if not global_panels %}<script src="{% static 'js/layout.js' %}?v=20261122-retired-modules"></script>
+    {% if not global_panels %}<script src="{% static 'js/layout.js' %}?v=20261130-scoped-settings"></script>
     <script src="{% static 'js/space-navigation.js' %}?v=20261007-directory-controls"></script>
     <script src="{% static 'js/filter-navigation.js' %}?v=20261013-filter-management"></script>
     <script src="{% static 'js/pulpit-navigation.js' %}?v=20261007-pulpit-navigation"></script>

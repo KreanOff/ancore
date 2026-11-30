@@ -114,7 +114,7 @@ export default function DirectoryPage(props: PageProps) {
           actions={
             <button
               type="button"
-              className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight"
+              className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill"
               disabled={busy || !data.create_url}
               aria-haspopup="dialog"
               onClick={() => void openForm(data.create_url)}

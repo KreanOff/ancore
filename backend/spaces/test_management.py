@@ -50,7 +50,7 @@ class SpaceManagementTests(TestCase):
         self.assertNotContains(daily, self.url())
         self.assertNotContains(daily, 'Obcy projekt')
         self.assertTrue(sidebar_favorite_is_active('spaces', daily.wsgi_request))
-        settings = self.client.get('/settings/')
+        settings = self.client.get(scoped_workplace_app_path(self.workspace, 'settings'))
         self.assertNotContains(settings, 'Zarządzaj przestrzeniami')
         self.assertNotContains(settings, self.url())
 
@@ -88,7 +88,7 @@ class SpaceManagementTests(TestCase):
             self.assertRedirects(self.client.get(self.url()), self.url(''))
             for suffix in ['manage/create/', f'manage/{self.private.pk}/edit/']:
                 self.assertEqual(self.client.get(self.url(suffix)).status_code, 403)
-            settings = self.client.get('/settings/')
+            settings = self.client.get(scoped_workplace_app_path(self.workspace, 'settings'))
             self.assertNotContains(settings, 'Ustawienia, konfiguracje i dostęp do przestrzeni')
 
     def test_project_admin_and_public_leader_manage_only_their_spaces(self):

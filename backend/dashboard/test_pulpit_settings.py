@@ -1,10 +1,11 @@
-"""Standalone dashboard settings retain their scoped access and native fallback."""
+"""Workspace dashboard settings retain their scoped access and native fallback."""
 from html.parser import HTMLParser
+from urllib.parse import urlencode
 
 from django.test import TestCase
 
 from workplaces.models import WorkplaceMembership
-from workplaces.services import scoped_workplace_app_path
+from workplaces.services import scoped_workplace_app_path, workplace_settings_url
 from .test_pulpit_sharing import PulpitSharingFixture
 
 
@@ -23,6 +24,14 @@ class SidebarParser(HTMLParser):
 
 
 class PulpitSettingsPageTests(PulpitSharingFixture, TestCase):
+    def settings_url(self, section=None, dashboard=None, **filters):
+        params = {'section': 'pulpits'}
+        if section:
+            params['pulpit'] = (dashboard or self.dashboard).slug
+        if section == 'access':
+            params['tab'] = section
+        return workplace_settings_url(self.workspace, urlencode(params | filters))
+
     def navigation(self, target, scoped=True):
         endpoint = self.api(scoped).replace('/page/', '/navigation/')
         return self.client.get(endpoint, {'url': target}, follow=True)
@@ -33,8 +42,7 @@ class PulpitSettingsPageTests(PulpitSharingFixture, TestCase):
                 with self.subTest(scoped=scoped, suffix=suffix):
                     response = self.client.get(self.url(suffix, scoped))
                     self.assertEqual(response.status_code, 200)
-                    self.assertContains(response, 'data-sidebar-navigation="pulpit-settings"')
-                    self.assertContains(response, 'data-sidebar-navigation="pulpit-editor" hidden')
+                    self.assertContains(response, 'data-sidebar-navigation="pulpit-settings">')
                     sidebar_html = SidebarParser()
                     sidebar_html.feed(response.content.decode())
                     self.assertEqual(sidebar_html.visible_navigation, ['pulpit-settings'])
@@ -43,11 +51,13 @@ class PulpitSettingsPageTests(PulpitSharingFixture, TestCase):
                     self.assertContains(response, f'data-pulpit-settings-tab="{section}"')
                     menu = response.content.decode().split('data-sidebar-navigation="pulpit-settings"', 1)[1].split('</nav>', 1)[0]
                     self.assertIn(
-                        f'<a href="{response.context["return_url"]}" class="nav-link sidebar-primary-link sidebar-primary-link--standalone" data-settings-back',
+                        f'<a href="{self.settings_url()}" class="nav-link sidebar-primary-link sidebar-primary-link--standalone" data-settings-back',
                         menu,
                     )
                     self.assertLess(menu.index('data-settings-back'), menu.index('data-pulpit-settings-tab'))
                     self.assertIn('data-settings-back aria-label="Wróć"', menu)
+                    self.assertEqual(menu.count('sidebar-primary-link--standalone'), 3)
+                    self.assertNotIn('data-settings-category', menu)
                     self.assertNotContains(response, 'aria-labelledby="pulpit-modal-title"')
                     self.assertNotContains(response, 'data-pulpit-modal>')
                     sidebar = response.context['pulpit_settings_sidebar']
@@ -69,14 +79,40 @@ class PulpitSettingsPageTests(PulpitSharingFixture, TestCase):
                     self.assertEqual(response.status_code, 200)
                     result = response.json()
                     self.assertEqual(result['shell']['mode'], 'pulpit-settings')
+                    self.assertEqual(result['shell']['settings_category'], 'pulpits')
                     sidebar = result['shell']['pulpit_settings']
                     self.assertEqual(sidebar['tab'], section)
-                    expected_prefix = scoped_workplace_app_path(self.workspace, 'dashboards', f'manage/{self.dashboard.slug}/')
                     self.assertEqual([row['url'] for row in sidebar['links']],
-                                     [expected_prefix + part + '?q=Plan&page=2' for part in ('edit/', 'access/')])
+                                     [self.settings_url(tab, q='Plan', page=2) for tab in ('settings', 'access')])
                     return_url = scoped_workplace_app_path(self.workspace, 'dashboards') + '?q=Plan&page=2'
                     self.assertEqual(result['page']['data']['return_url'], return_url)
-                    self.assertEqual(result['shell']['settings_back'], {'url': return_url, 'label': 'Wróć'})
+                    self.assertEqual(result['shell']['settings_back'], {'url': self.settings_url(q='Plan', page=2), 'label': 'Wróć'})
+
+    def test_workspace_settings_opens_and_saves_both_sections_as_dashboard_owner(self):
+        filters = {'q': 'Pulpit', 'visibility': 'selected'}
+        for section, data in [('settings', {'name': 'Pulpit po zmianie'}),
+                              ('access', {'visibility': 'selected', 'shared_with': [self.reader.pk]})]:
+            with self.subTest(section=section):
+                target = self.settings_url(section, **filters)
+                native = self.client.get(target)
+                self.assertContains(native, 'data-sidebar-navigation="pulpit-settings">')
+                self.assertEqual(native.context['return_url'], self.settings_url(**filters))
+                result = self.navigation(target).json()
+                self.assertEqual(result['page']['type'], 'pulpit-edit')
+                self.assertEqual(result['page']['data']['section'], section)
+                self.assertEqual(result['shell']['pulpit_settings']['tab'], section)
+                self.assertEqual(result['shell']['settings_back']['url'], self.settings_url(**filters))
+                action = result['page']['data']['action']
+                self.assertEqual(action, native.context['action'])
+                if section == 'settings':
+                    endpoint = self.api() + '?' + urlencode({'url': action})
+                    invalid = self.client.post(endpoint, {'name': ''})
+                    self.assertEqual(invalid.status_code, 400)
+                    self.assertEqual(invalid.json()['data']['return_url'], self.settings_url(**filters))
+                self.assertEqual(self.client.post(action, data).url, target)
+        self.dashboard.refresh_from_db()
+        self.assertEqual(self.dashboard.name, 'Pulpit po zmianie')
+        self.assertEqual(list(self.dashboard.shared_with.all()), [self.reader])
 
     def test_invalid_page_save_retains_values_and_native_form_can_be_resubmitted(self):
         for scoped in (False, True):
@@ -88,7 +124,7 @@ class PulpitSettingsPageTests(PulpitSharingFixture, TestCase):
             self.assertTrue(fields['name']['errors'])
             self.assertEqual(fields['description']['value'], 'Zachowany szkic')
             native = self.client.post(self.url('edit/', scoped), {'name': '', 'description': 'Zachowany szkic'})
-            self.assertContains(native, 'data-sidebar-navigation="pulpit-settings"', status_code=400)
+            self.assertContains(native, 'data-sidebar-navigation="pulpit-settings">', status_code=400)
             self.assertContains(native, 'Zachowany szkic', status_code=400)
             saved = self.client.post(self.url('edit/', scoped), {'name': 'Plan pracy', 'description': 'Zachowany szkic'})
             self.assertEqual(saved.status_code, 302)
@@ -127,6 +163,8 @@ class PulpitSettingsPageTests(PulpitSharingFixture, TestCase):
         self.assertEqual(self.navigation(self.url('edit/')).status_code, 200)
         membership.role = 'observer'
         membership.save(update_fields=['role'])
+        for tab in ('settings', 'access'):
+            self.assertEqual(self.navigation(self.settings_url(tab)).status_code, 403)
         for scoped in (False, True):
             for suffix in ('edit/', 'access/'):
                 self.assertEqual(self.navigation(self.url(suffix, scoped), scoped).status_code, 403)
@@ -137,13 +175,24 @@ class PulpitSettingsPageTests(PulpitSharingFixture, TestCase):
 
     def test_settings_navigation_does_not_cross_workspace_or_disabled_module(self):
         self.assertEqual(self.navigation(self.url('edit/', dashboard=self.foreign)).status_code, 404)
+        self.assertEqual(self.navigation(self.settings_url('settings', dashboard=self.foreign)).status_code, 404)
+        self.assertEqual(self.navigation(self.settings_url() + '&pulpit=').status_code, 404)
         self.workspace.disabled_modules = ['dashboards']
         self.workspace.save(update_fields=['disabled_modules'])
         for suffix in ('edit/', 'access/'):
             self.assertEqual(self.navigation(self.url(suffix)).status_code, 404)
+        for tab in ('settings', 'access'):
+            self.assertEqual(self.navigation(self.settings_url(tab)).status_code, 404)
         self.workspace.disabled_modules = []
         self.workspace.save(update_fields=['disabled_modules'])
         membership = WorkplaceMembership.objects.get(workplace=self.workspace, user=self.creator)
         membership.is_active = False
         membership.save(update_fields=['is_active'])
         self.assertEqual(self.navigation(self.url('edit/')).status_code, 403)
+
+    def test_workspace_guest_cannot_open_settings_or_submit_through_legacy_actions(self):
+        WorkplaceMembership.objects.filter(workplace=self.workspace, user=self.creator).update(role='guest')
+        for tab, suffix in [('settings', 'edit/'), ('access', 'access/')]:
+            self.assertEqual(self.navigation(self.settings_url(tab)).status_code, 403)
+            action = self.url(suffix) + '?return_to=settings'
+            self.assertEqual(self.client.post(action, {'name': 'Niedozwolone'}).status_code, 403)

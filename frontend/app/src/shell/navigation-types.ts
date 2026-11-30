@@ -52,7 +52,7 @@ export interface ShellData {
   settings_url: string;
   settings_active: boolean;
   settings_back?: { url: string; label: string } | null;
-  settings_category?: 'all' | 'workspace' | 'spaces';
+  settings_category?: 'all' | 'workspace' | 'spaces' | 'pulpits';
   space_settings?: {
     name: string;
     tab: string;

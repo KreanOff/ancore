@@ -52,6 +52,9 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
       setPicker(undefined);
       setModal(undefined);
     };
+    const toggleSpaceFavorite = (event: WindowEventMap['ancore:space-favorite-toggle']) => {
+      void star(event.detail, true);
+    };
     const settingsSaved = (event: Event) => {
       const { name, canConfigure } = (
         event as CustomEvent<{ name: string; canConfigure?: boolean }>
@@ -80,6 +83,7 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
     };
     window.addEventListener('ancore:space-settings-saved', settingsSaved);
     window.addEventListener('ancore:pulpit-settings-saved', settingsSaved);
+    window.addEventListener('ancore:space-favorite-toggle', toggleSpaceFavorite);
     document.addEventListener('ancore:before-navigate', wait);
     document.addEventListener('ancore:content-unloading', close);
     return () => {
@@ -90,6 +94,7 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
       document.removeEventListener('ancore:content-unloading', close);
       window.removeEventListener('ancore:space-settings-saved', settingsSaved);
       window.removeEventListener('ancore:pulpit-settings-saved', settingsSaved);
+      window.removeEventListener('ancore:space-favorite-toggle', toggleSpaceFavorite);
     };
   }, []);
   useEffect(() => {
@@ -215,18 +220,32 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
       favorites: result.favorites,
     }));
   }
-  async function star(row: CollectionRow) {
+  async function star(row: Pick<CollectionRow, 'id' | 'favorite_url'>, fromHeader = false) {
     if (pending.current) return;
     setStarBusy(true);
     const groupKey = dataRef.current.collections.find((group) =>
       [...group.starred, ...group.recent].some((item) => item.favorite_url === row.favorite_url),
     )?.key;
     const promise = (async () => {
-      await pageRequest(config.api_url, row.favorite_url, token, life.current.signal, {
-        next: location.pathname + location.search,
-        return_to: location.pathname + location.search,
-      });
+      const result = await pageRequest<{ favorite?: boolean }>(
+        config.api_url,
+        row.favorite_url,
+        token,
+        life.current.signal,
+        {
+          next: location.pathname + location.search,
+          return_to: location.pathname + location.search,
+        },
+      );
+      if (typeof result.favorite === 'boolean' && (fromHeader || groupKey === 'spaces')) {
+        window.dispatchEvent(
+          new CustomEvent('ancore:space-favorite-changed', {
+            detail: { id: row.id, favorite: result.favorite },
+          }),
+        );
+      }
       await refresh();
+      if (fromHeader) return;
       requestAnimationFrame(() => {
         const group = document.querySelector<HTMLElement>(`[data-sidebar-group="${groupKey}"]`);
         const target =

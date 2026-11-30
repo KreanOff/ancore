@@ -137,6 +137,7 @@ export interface Summary {
   }[];
 }
 export interface DetailData {
+  settings_parent_url?: string;
   reports: import('./ReportsView').ReportsData | null;
   team: import('../shared/AccessEditor').AccessTeam;
   team_url: string;

@@ -16,7 +16,7 @@
                     <h1 class="tasks-topbar-title work-space-title" data-space-task-title-current>{{ task.title }}</h1>
                 </div>
                 <div class="tasks-titlebar-actions">
-                    {% if can_edit_task %}<button type="button" class="tasks-filter-button tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight" data-open-work-log data-task-log-action aria-haspopup="dialog" aria-controls="task-work-log-modal"{% if task_tab != 'work-log' %} hidden{% endif %}><i data-icon="plus" aria-hidden="true"></i><span>Dodaj czas</span></button>{% endif %}
+                    {% if can_edit_task %}<button type="button" class="tasks-filter-button tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary" data-open-work-log data-task-log-action aria-haspopup="dialog" aria-controls="task-work-log-modal"{% if task_tab != 'work-log' %} hidden{% endif %}><i data-icon="plus" aria-hidden="true"></i><span>Dodaj czas</span></button>{% endif %}
                 </div>
             </div>
             <nav class="notifications-tabs work-tabs app-page-tabs work-tabs--views" role="tablist" aria-label="Widok zadania">
@@ -26,7 +26,7 @@
         {% if can_edit_task %}<span class="u-sr-only" role="status" aria-live="polite" data-space-task-save-status></span>{% endif %}
         <div class="tasks-error-banner" role="alert" data-space-task-save-error{% if not error %} hidden{% endif %}>
             <span data-space-task-save-message>{{ error }}{{ form.non_field_errors }}</span>
-            {% if can_edit_task %}<button type="submit" form="space-task-form" class="btn btn-secondary" data-space-task-retry{% if not error %} hidden{% endif %}>Spróbuj ponownie</button>{% endif %}
+            {% if can_edit_task %}<button type="submit" form="space-task-form" class="btn btn-secondary app-action-pill app-action-primary" data-space-task-retry{% if not error %} hidden{% endif %}>Spróbuj ponownie</button>{% endif %}
         </div>
         {% if planning_has_errors %}<div class="tasks-modal__errors" role="alert">{% for field in form %}{% if field.errors and field.name != 'title' and field.name != 'description' and field.name != 'priority' and field.name != 'tags' and field.name != 'work_type' and field.name != 'task_type' and field.name != 'task_group' and field.name != 'reminder_at' and field.name != 'visibility' and field.name != 'assignee' and field.name != 'due_at' and field.name != 'start_at' %}<div class="tasks-form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}</div>{% endif %}
         <form id="space-task-form" method="post" enctype="multipart/form-data"{% if can_edit_task %} data-space-task-autosave{% endif %}>
@@ -63,7 +63,7 @@
                                 <button type="button" class="tasks-filter-button tasks-issue-tool" title="Sortuj podzadania" aria-label="Sortuj podzadania" data-space-subtasks-sort><i data-icon="arrow-down-wide-narrow" aria-hidden="true"></i></button>
                             </div>
                             <div class="tasks-subtasks-actions app-toolbar__actions">
-                                {% if can_edit_task %}<button type="button" class="tasks-filter-button tasks-issue-tool" title="Usuń zaznaczone" aria-label="Usuń zaznaczone podzadania" data-space-subtasks-delete>{% include 'core/includes/trash_icon.html' %}</button><button type="button" class="tasks-filter-button tasks-issue-tool" title="Dodaj podzadanie" aria-label="Dodaj podzadanie" data-space-subtask-open aria-haspopup="dialog" aria-controls="space-subtask-modal"><i data-icon="plus" aria-hidden="true"></i></button>{% endif %}
+                                {% if can_edit_task %}<button type="button" class="tasks-filter-button tasks-issue-tool" title="Usuń zaznaczone" aria-label="Usuń zaznaczone podzadania" data-space-subtasks-delete>{% include 'core/includes/trash_icon.html' %}</button><button type="button" class="tasks-filter-button tasks-issue-tool app-action-pill app-action-primary" title="Dodaj podzadanie" aria-label="Dodaj podzadanie" data-space-subtask-open aria-haspopup="dialog" aria-controls="space-subtask-modal"><i data-icon="plus" aria-hidden="true"></i></button>{% endif %}
                             </div>
                         </div>
                         {% if subtask_count %}<div class="tasks-table-wrap tasks-board tasks-subtasks-board">

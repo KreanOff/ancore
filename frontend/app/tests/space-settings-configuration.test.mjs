@@ -168,6 +168,7 @@ function fixture() {
   return {
     name: 'Konfiguracja',
     space_url: '/workplaces/w_test/space/test/',
+    settings_url: '/workplaces/w_test/settings/?section=spaces&space=test',
     revision: 'revision-1',
     shared: true,
     spaces_count: 2,
@@ -1503,7 +1504,8 @@ function settingsHarness(configurationData = fixture(), initialTab = 'main') {
     api_url: '/workplaces/w_test/api/v1/page/',
     data: configurationData,
   };
-  const spaceUrl = fixture().space_url;
+  const { space_url: spaceUrl, settings_url: settingsUrl } = fixture();
+  const settingsLocation = new URL(settingsUrl, 'https://ancore.test');
   class SettingsForm {
     constructor(visibility) {
       this.values = draft([
@@ -1520,6 +1522,7 @@ function settingsHarness(configurationData = fixture(), initialTab = 'main') {
       api: configuration.api_url,
       csrfToken: 'token',
       spaceUrl,
+      settingsUrl,
       initialTab,
       initialForm: { form: schema([]), return_url: spaceUrl },
       initialConfiguration: configuration,
@@ -1546,10 +1549,10 @@ function settingsHarness(configurationData = fixture(), initialTab = 'main') {
         }
       },
       location: {
-        href: 'https://ancore.test' + spaceUrl + '?view=settings#' + initialTab,
-        origin: 'https://ancore.test',
-        pathname: spaceUrl,
-        search: '?view=settings',
+        href: settingsLocation.href + '#' + initialTab,
+        origin: settingsLocation.origin,
+        pathname: settingsLocation.pathname,
+        search: settingsLocation.search,
         hash: '#' + initialTab,
       },
       window: {
@@ -1679,7 +1682,7 @@ test('settings retains the selected workflow view when a saved revision remounts
       new URL(request.url, 'https://ancore.test').searchParams.get('url'),
     ]),
     [
-      ['GET', fixture().space_url + '?view=settings'],
+      ['GET', fixture().settings_url],
       ['GET', fixture().space_url + 'configuration/'],
     ],
   );
@@ -1760,7 +1763,7 @@ test('a saved main form refresh removes revoked editors, updates sidebar rights 
   assert.equal(app.http.requests[0].method, 'GET');
   assert.equal(
     new URL(app.http.requests[0].url, 'https://ancore.test').searchParams.get('url'),
-    fixture().space_url + '?view=settings',
+    fixture().settings_url,
   );
   assert.equal(
     nodes(tree).some((node) => node.props?.data?.form && node.props?.onSaved),

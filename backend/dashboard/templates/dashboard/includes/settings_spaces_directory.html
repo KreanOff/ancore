@@ -2,10 +2,10 @@
     <header class="tasks-topbar tasks-topbar--directory tasks-topbar--project-directory app-page-header">
         <div class="tasks-titlebar-left"><h1 class="tasks-topbar-title" id="settings-spaces-title">Przestrzenie</h1></div>
         <div class="tasks-titlebar-actions">
-            {% if settings_create_url %}<a href="{{ settings_create_url }}" class="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight" data-settings-spaces-create aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i><span>Utwórz przestrzeń</span></a>{% else %}<button type="button" class="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight" disabled data-settings-spaces-create><i data-icon="plus" aria-hidden="true"></i><span>Utwórz przestrzeń</span></button>{% endif %}
+            {% if settings_create_url %}<a href="{{ settings_create_url }}" class="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary" data-settings-spaces-create aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i><span>Utwórz przestrzeń</span></a>{% else %}<button type="button" class="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary" disabled data-settings-spaces-create><i data-icon="plus" aria-hidden="true"></i><span>Utwórz przestrzeń</span></button>{% endif %}
         </div>
     </header>
-    <form method="get" action="{% url 'settings' %}" class="tasks-filterbar tasks-filterbar--directory tasks-filterbar--project-directory app-toolbar settings-spaces-toolbar">
+    <form method="get" action="{{ settings_center_url }}" class="tasks-filterbar tasks-filterbar--directory tasks-filterbar--project-directory app-toolbar settings-spaces-toolbar">
         <input type="hidden" name="section" value="spaces">
         <div class="tasks-filterbar-right app-toolbar__search">
             <label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" name="q" value="{{ settings_query }}" placeholder="Szukaj przestrzeni" aria-label="Szukaj przestrzeni" autocomplete="off" data-settings-spaces-search></label>

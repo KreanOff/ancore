@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
-from workplaces.services import ACTIVE_WORKPLACE_SESSION_KEY, scoped_workplace_app_path
+from workplaces.services import ACTIVE_WORKPLACE_SESSION_KEY, scoped_workplace_app_path, workplace_settings_url
 from .models import Dashboard, DashboardGadget
 
 
@@ -45,14 +45,19 @@ class PulpitEditorTests(TestCase):
                     with self.subTest(path=path):
                         response = self.client.get(path, follow=True)
                         self.assertEqual(response.status_code, 200)
-                        self.assertTrue(response.context['pulpit_editor_mode'])
-                        self.assertContains(response, 'data-sidebar-mode="pulpit-editor"')
-                        self.assertContains(response, 'data-sidebar-navigation="settings" hidden')
-                        self.assertNotContains(response, 'data-sidebar-navigation="pulpit-editor" hidden')
                         sections = response.context['pulpit_editor_navigation']
                         self.assertEqual([entry['label'] for entry in sections], ['Gadżety i układ', 'Ustawienia', 'Udostępnienia'])
                         self.assertEqual([entry['key'] for entry in sections if entry['active']], [key])
-                        self.assertContains(response, f'aria-current="page" data-pulpit-editor-section="{key}"')
+                        if key == 'gadgets':
+                            self.assertTrue(response.context['pulpit_editor_mode'])
+                            self.assertContains(response, 'data-sidebar-mode="pulpit-editor"')
+                            self.assertContains(response, 'data-sidebar-navigation="settings" hidden')
+                            self.assertNotContains(response, 'data-sidebar-navigation="pulpit-editor" hidden')
+                            self.assertContains(response, 'aria-current="page" data-pulpit-editor-section="gadgets"')
+                        else:
+                            self.assertContains(response, 'data-sidebar-mode="pulpit-settings"')
+                            self.assertEqual(response.context['settings_category'], 'pulpits')
+                            self.assertContains(response, f'data-pulpit-settings-tab="{key}"')
                         self.assertNotContains(response, 'notifications-tabs work-tabs pulpit-tabs')
                         self.assertNotContains(response, 'Ustawienia i dostęp')
 
@@ -90,8 +95,8 @@ class PulpitEditorTests(TestCase):
                 with self.subTest(prefix=prefix, data=data):
                     response = self.client.post(url, data)
                     self.assertEqual(response.status_code, 400)
-                    self.assertContains(response, 'data-sidebar-mode="pulpit-editor"', status_code=400)
-                    self.assertContains(response, 'aria-current="page" data-pulpit-editor-section="access"', status_code=400)
+                    self.assertContains(response, 'data-sidebar-mode="pulpit-settings"', status_code=400)
+                    self.assertEqual(response.context['pulpit_settings_sidebar']['tab'], 'access')
                     self.assertContains(response, 'data-pulpit-unsaved="true"', status_code=400)
                     self.assertTrue(response.context['form'].errors)
                     self.dashboard.refresh_from_db()
@@ -136,8 +141,11 @@ class PulpitEditorTests(TestCase):
                 url = prefix + f'manage/{self.dashboard.slug}/' + suffix + filters
                 response = self.client.get(url)
                 self.assertEqual(response.context['return_url'], scoped + filters)
+                settings_query = f'section=pulpits&pulpit={self.dashboard.slug}'
                 self.assertEqual([entry['url'] for entry in response.context['pulpit_editor_navigation']],
-                                 [scoped + f'manage/{self.dashboard.slug}/' + section + filters for section in ['gadgets/', 'edit/', 'access/']])
+                                 [scoped + f'manage/{self.dashboard.slug}/gadgets/' + filters,
+                                  workplace_settings_url(self.workspace, settings_query + '&' + filters[1:]),
+                                  workplace_settings_url(self.workspace, settings_query + '&tab=access&' + filters[1:])])
                 if suffix == 'access/':
                     saved = self.client.post(url, {'visibility': 'workspace'}, HTTP_X_PULPIT_MODAL='true')
                     self.assertEqual(saved.json(), {'saved': True, 'url': scoped + filters})

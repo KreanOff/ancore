@@ -3,8 +3,8 @@
     <div class="tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--embedded workplace-edit-modal__team-toolbar member-access-toolbar work-flow-toolbar">
         <div class="app-toolbar__actions">
             <div class="member-access-save-actions app-toolbar__selection">
-                <button type="submit" class="tasks-filter-button"><i data-icon="check" aria-hidden="true"></i>{{ modal.form.submit_label|default:'Zapisz' }}</button>
-                <a href="{{ space_url }}" class="tasks-filter-button">Anuluj</a>
+                <button type="submit" class="tasks-filter-button app-action-pill app-action-primary"><i data-icon="check" aria-hidden="true"></i>{{ modal.form.submit_label|default:'Zapisz' }}</button>
+                <a href="{{ modal.return_url }}" class="tasks-filter-button app-action-pill">Anuluj</a>
             </div>
         </div>
     </div>

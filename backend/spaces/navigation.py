@@ -4,7 +4,7 @@ from django.db.models import Case, Exists, OuterRef, When
 
 from dashboard.recent import recent_views
 from .models import Space
-from .services import app_url, space_url, manageable_spaces, visible_spaces
+from .services import space_settings_url, space_url, manageable_spaces, visible_spaces
 
 
 def sidebar_spaces(request, limit=6):
@@ -31,6 +31,6 @@ def sidebar_spaces(request, limit=6):
     for space in navigation:
         space.url = space_url(request, space)
         space.favorite_url = space.url + 'favorite/'
-        space.settings_url = space.url + '?view=settings'
+        space.settings_url = space_settings_url(request, space)
         space.can_manage = space.pk in managed_ids
     return {'navigation_spaces': navigation, 'navigation_starred_spaces': starred, 'navigation_recent_spaces': recent}

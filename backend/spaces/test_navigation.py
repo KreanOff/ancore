@@ -1,6 +1,7 @@
 from .testing import make_space
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
+from django.utils.html import escape
 
 from .models import SpaceMembership
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
@@ -84,6 +85,44 @@ class SpaceNavigationTests(TestCase):
         self.assertEqual(self.client.get(self.url(self.private, 'members/')).status_code, 200)
         SpaceMembership.objects.filter(space=self.private, user=self.member).delete()
         self.assertNotContains(self.client.get(self.url()), 'Prywatna')
+
+    def test_header_actions_offer_personal_star_on_space_and_tags(self):
+        self.private.favorited_by.add(self.owner)
+        SpaceMembership.objects.create(space=self.private, user=self.member, role='observer')
+        self.login(self.member)
+        api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/')
+        menu_id = f'space-header-actions-{self.private.pk}'
+        favorite_url = self.url(self.private, 'favorite/')
+        settings_url = scoped_workplace_app_path(self.workspace, 'settings', query_string=f'section=spaces&space={self.private.slug}')
+        for path, kind, favorite in (
+            (f'/space/{self.private.slug}/', 'space-detail', False),
+            (self.url(self.private, '?view=tags'), 'space-tags', True),
+        ):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertContains(response, f'popovertarget="{menu_id}"')
+                header = response.content.decode().split(f'id="{menu_id}"', 1)[1].split('</header>', 1)[0]
+                self.assertIn(f'action="{favorite_url}"', header)
+                self.assertIn(f'href="{escape(settings_url)}"', header)
+                self.assertIn(f'aria-pressed="{str(favorite).lower()}"', header)
+                tabs = header.split('aria-label="Widoki przestrzeni"', 1)[1].split('</nav>', 1)[0]
+                self.assertNotIn(f'href="{escape(settings_url)}"', tabs)
+                page = self.client.get(api, {'url': path}).json()
+                self.assertEqual(page['type'], kind)
+                self.assertNotIn('settings', [tab['key'] for tab in page['data']['navigation']])
+                self.assertIs(page['data']['space']['favorite'], favorite)
+                self.assertEqual(page['data']['space']['favorite_url'], favorite_url)
+                self.assertEqual(page['data']['space']['settings_url'], settings_url)
+                self.assertFalse(page['data']['can_edit'])
+                if favorite:
+                    result = self.client.post(api, {'next': path}, QUERY_STRING=f'url={favorite_url}')
+                    self.assertEqual(result.json(), {'redirect': path, 'favorite': False})
+                else:
+                    result = self.client.post(favorite_url, {'next': path})
+                    self.assertRedirects(result, path, fetch_redirect_response=False)
+        self.assertNotContains(self.client.get(settings_url), f'popovertarget="{menu_id}"')
+        self.assertTrue(self.private.favorited_by.filter(pk=self.owner.pk).exists())
+        self.assertFalse(self.private.favorited_by.filter(pk=self.member.pk).exists())
 
     def test_favorite_ajax_updates_same_personal_relation_and_groups(self):
         self.login(self.member)

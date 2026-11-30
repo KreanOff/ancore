@@ -539,6 +539,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
         api={initial.api_url}
         csrfToken={csrfToken}
         spaceUrl={data.space.url}
+        settingsUrl={data.space.settings_url}
         initialDetail={data}
       />
     );
@@ -546,6 +547,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     <div className="tasks-page tasks-list-page work-page" data-react-screen="space-detail">
       <section className="tasks-workspace" aria-busy={busy}>
         <SpaceHeader
+          space={data.space}
           navigation={data.navigation}
           currentView={data.view}
           heading={
@@ -570,7 +572,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
             data.can_edit ? (
               <button
                 type="button"
-                className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight"
+                className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill"
                 disabled={busy}
                 onClick={() => void openForm(data.create_item_url)}
               >

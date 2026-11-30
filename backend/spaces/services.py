@@ -1,3 +1,5 @@
+from urllib.parse import urlencode
+
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Count, Max, Q
@@ -6,7 +8,7 @@ from django.http import QueryDict
 
 from .access import editable_to, visible_to
 from .models import SpaceTask, SpaceTaskActivity
-from workplaces.services import can_manage_team, scoped_workplace_app_path, workspace_owner
+from workplaces.services import can_manage_team, scoped_workplace_app_path, workplace_settings_url, workspace_owner
 from .models import Space, Sprint, WorkItem
 
 
@@ -18,6 +20,22 @@ def app_url(request, suffix='', app='spaces'):
 
 def space_url(request, space, suffix=''):
     return app_url(request, f'{space.slug}/{suffix}', 'space')
+
+
+def space_settings_filters(request):
+    if request.GET.get('section') == 'spaces' or request.GET.get('return_to') == 'settings':
+        return {key: request.GET[key] for key in ('q', 'limit', 'page') if request.GET.get(key)}
+    return {}
+
+
+def space_settings_url(request, space=None, tab=None):
+    params = {'section': 'spaces'}
+    if space is not None:
+        params['space'] = space.slug
+    if tab and tab != 'main':
+        params['tab'] = tab
+    params.update(space_settings_filters(request))
+    return workplace_settings_url(request.workplace, urlencode(params))
 
 
 def visible_spaces(request):
@@ -61,7 +79,7 @@ def decorate_directory_spaces(request, spaces):
         space.favorite_url = space_url(request, space, 'favorite/')
         space.favorite = space.pk in favorites
         space.item_count = counts.get(space.pk, 0)
-        space.settings_url = space.url + '?view=settings'
+        space.settings_url = space_settings_url(request, space)
         space.can_manage = space.pk in managed_ids
         space.edit_url = space_url(request, space, 'edit/')
     return spaces

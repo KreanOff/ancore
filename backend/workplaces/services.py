@@ -8,7 +8,7 @@ from .models import Workplace, WorkplaceMembership
 
 ACTIVE_WORKPLACE_SESSION_KEY = 'active_workplace_id'
 WORKPLACE_URL_SCOPE_SESSION_KEY = 'workspace_url_scope_enabled'
-SCOPED_WORKPLACE_APPS = {'calendar', 'documents', 'office', 'for-you', 'spaces', 'space', 'dashboards', 'filters', 'api'}
+SCOPED_WORKPLACE_APPS = {'calendar', 'documents', 'office', 'for-you', 'spaces', 'space', 'dashboards', 'filters', 'settings', 'api'}
 
 
 def workplace_management_url(workplace, view='members'):
@@ -117,10 +117,27 @@ def scoped_workplace_app_path(workplace, app_label='spaces', suffix='', query_st
     return path
 
 
+def workplace_settings_url(workplace, query_string=''):
+    if workplace is None:
+        return reverse('settings')
+    return scoped_workplace_app_path(workplace, 'settings', query_string=query_string)
+
+
+def scoped_workplace_segments(path):
+    parts = path.strip('/').split('/')
+    if len(parts) < 3 or parts[0] != 'workplaces' or parts[2] not in SCOPED_WORKPLACE_APPS:
+        return None, None
+    slug, app = parts[1:3]
+    # Numeric settings URLs are used by the Workspace management form.
+    if app == 'settings' and slug.isascii() and slug.isdecimal():
+        return None, None
+    return slug, app
+
+
 def legacy_app_path_to_scoped(workplace, path_info, query_string=''):
     clean_path = (path_info or '').lstrip('/')
     app_label, separator, suffix = clean_path.partition('/')
-    if app_label not in SCOPED_WORKPLACE_APPS:
+    if app_label not in SCOPED_WORKPLACE_APPS or (app_label == 'settings' and suffix):
         return None
     return scoped_workplace_app_path(workplace, app_label, suffix if separator else '', query_string)
 

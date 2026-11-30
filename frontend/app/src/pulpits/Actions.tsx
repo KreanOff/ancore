@@ -4,10 +4,16 @@ import type { Dashboard } from './types';
 export function DashboardActions({
   item,
   busy,
+  triggerId,
+  edit,
+  refresh,
   remove,
 }: {
   item: Dashboard;
   busy: boolean;
+  triggerId: string;
+  edit: () => void;
+  refresh: () => void;
   remove: () => void;
 }) {
   return (
@@ -18,16 +24,35 @@ export function DashboardActions({
       menuClass="tasks-section-menu documents-item-menu"
       role="group"
       trigger={<Icon name="ellipsis" />}
+      triggerProps={{ id: triggerId }}
     >
       {(close) => (
         <div className="documents-menu-actions">
+          <button
+            type="button"
+            className="tasks-project-menu-button"
+            disabled={busy}
+            onClick={() => {
+              close();
+              refresh();
+            }}
+          >
+            <Icon name="refresh-cw" />
+            <span>Odśwież</span>
+          </button>
           {item.editable ? (
-            <>
-              <a className="tasks-project-menu-button" href={item.gadgets_url}>
-                <Icon name="layout-dashboard" />
-                <span>Gadżety i układ</span>
-              </a>
-            </>
+            <button
+              type="button"
+              className="tasks-project-menu-button"
+              disabled={busy}
+              onClick={() => {
+                close();
+                edit();
+              }}
+            >
+              <Icon name="pencil" />
+              <span>Edytuj pulpit</span>
+            </button>
           ) : null}
           {item.manageable ? (
             <a className="tasks-project-menu-button" href={item.edit_url}>
@@ -36,17 +61,21 @@ export function DashboardActions({
             </a>
           ) : null}
           {item.deletable ? (
-            <button
-              className="tasks-project-menu-button"
-              disabled={busy}
-              onClick={() => {
-                close();
-                remove();
-              }}
-            >
-              <Icon name="trash-2" />
-              <span>Usuń pulpit</span>
-            </button>
+            <>
+              <hr className="pulpit-menu-divider" />
+              <button
+                type="button"
+                className="tasks-project-menu-button"
+                disabled={busy}
+                onClick={() => {
+                  close();
+                  remove();
+                }}
+              >
+                <Icon name="trash-2" />
+                <span>Usuń pulpit</span>
+              </button>
+            </>
           ) : null}
         </div>
       )}

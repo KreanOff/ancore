@@ -78,7 +78,7 @@
             /^\/dashboards\/(?:[-a-zA-Z0-9_]+\/)?(?:create\/|edit\/|access\/|copy\/|gadgets\/(?:add\/|\d+\/edit\/)?)?$/,
             /^\/dashboards\/manage\/(?:create\/|[-a-zA-Z0-9_]+\/(?:(?:edit|access|copy)\/|gadgets\/(?:add\/|\d+\/edit\/)?))?$/,
             /^\/$/,
-            /^\/settings\/?$/,
+            /^\/workplaces\/(?![0-9]+\/)[-a-zA-Z0-9_]+\/settings\/?$/,
             /^\/workplaces\/?$/,
             /^\/accounts\/profile\/?$/,
             /^\/tasks\/?$/,

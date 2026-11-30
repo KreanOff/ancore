@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import timedelta
 from urllib.parse import parse_qs, urlparse
 
@@ -126,8 +127,9 @@ class PulpitTests(TestCase):
             editor = self.client.get(f'{prefix}{dashboard.slug}/gadgets/')
             self.assertTemplateUsed(editor, 'dashboard/pulpits/gadgets.html')
             self.assertTrue(editor.context['pulpits_management_mode'])
-            for control in ['data-editable="true"', 'work-summary-widget-tools', 'Konfiguruj', 'Dodaj gadżet', 'Anuluj']:
+            for control in ['data-editable="true"', 'work-summary-widget-tools', 'Dodaj gadżet', 'Anuluj']:
                 self.assertContains(editor, control)
+            self.assertNotContains(editor, 'Konfiguruj')
             self.assertNotContains(editor, 'data-pulpit-move')
             self.assertNotContains(editor, 'work-summary-resize-handle')
 
@@ -225,9 +227,12 @@ class PulpitTests(TestCase):
         self.login(self.member)
         response = self.client.get(self.url(dashboard))
         self.assertEqual(response.status_code, 200)
-        data = [entry for column in response.context['columns'] for entry in column]
-        self.assertEqual([entry['count'] for entry in data], [1])
-        self.assertEqual(data[0]['percent'], 0)
+        data = {entry['gadget'].kind: entry for column in response.context['columns'] for entry in column}
+        self.assertEqual(data['progress']['count'], 1)
+        self.assertEqual(data['progress']['percent'], 0)
+        self.assertEqual(data['upcoming']['items'], [])
+        self.assertEqual([entry['key'] for entry in data['overdue']['items']], [visible.work_item.key])
+        self.assertEqual(sum(row['count'] for row in data['priorities']['priorities']), 1)
         self.assertContains(response, 'Zamknięte: 0 z 1')
         for text in ['Tajny tytuł', 'Tajne podzadanie', 'Z innego Workspace', 'Inny właściciel', 'Sekretna przestrzeń']:
             self.assertNotContains(response, text)
@@ -239,7 +244,7 @@ class PulpitTests(TestCase):
         self.task()
         self.login(self.member)
         response = self.client.get(self.url(dashboard))
-        self.assertContains(response, 'Nie masz dostępu do źródłowej przestrzeni')
+        self.assertContains(response, 'Nie masz dostępu do źródła danych tego gadżetu.')
         self.assertNotContains(response, project.name)
         self.assertTrue(response.context['columns'][0][0]['unavailable'])
 
@@ -276,12 +281,17 @@ class PulpitTests(TestCase):
                         self.assertNotContains(response, '/copy/')
                         self.assertNotContains(response, '<span>Dostępy</span>', html=True)
                         if suffix == f'{dashboard.slug}/':
-                            self.assertContains(response, 'data-pulpit-refresh')
+                            panel_id = f'id="pulpit-actions-{dashboard.pk}"'
+                            self.assertContains(response, panel_id, count=1)
+                            self.assertContains(response, 'data-pulpit-refresh', count=1)
+                            menu = response.content.decode().split(panel_id, 1)[1].split('</div>', 1)[0]
+                            labels = re.findall(r'<span>([^<]+)</span>', menu)
                             if viewer == self.owner:
-                                for action in ['Gadżety i układ', 'Ustawienia', 'Usuń pulpit']:
-                                    self.assertContains(response, action)
+                                self.assertEqual(labels, ['Odśwież', 'Edytuj pulpit', 'Ustawienia', 'Usuń pulpit'])
+                                self.assertIn('pulpit-menu-divider', menu)
                             else:
-                                self.assertNotContains(response, f'id="pulpit-actions-{dashboard.pk}"')
+                                self.assertEqual(labels, ['Odśwież'])
+                                self.assertNotIn('pulpit-menu-divider', menu)
 
     def test_arrangement_validates_complete_set_and_revision(self):
         dashboard = self.dashboard()
@@ -455,7 +465,7 @@ class PulpitTests(TestCase):
         self.assertIn('maksymalnie 24', response.json()['html'])
         self.assertEqual(dashboard.gadgets.count(), 24)
 
-    def test_only_progress_is_available_for_add_and_edit(self):
+    def test_current_catalog_is_available_for_add_and_edit(self):
         dashboard = self.dashboard()
         gadget = DashboardGadget.objects.create(dashboard=dashboard, kind='progress')
         for prefix in ['/dashboards/', scoped_workplace_app_path(self.workplace, 'dashboards')]:

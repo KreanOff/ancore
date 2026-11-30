@@ -1,11 +1,16 @@
 """Saved dashboards; sharing their configuration never grants data access."""
+from datetime import datetime, time, timedelta
+from urllib.parse import urlencode
+
 from django.db import transaction
 from django.db.models import Count, OuterRef, Q, Subquery
+from django.utils import timezone
 
-from spaces.services import visible_items, visible_spaces
+from spaces.services import task_url, visible_items, visible_spaces
 from spaces.access import visible_to
 from spaces.models import SpaceTask
-from workplaces.services import scoped_workplace_app_path, workspace_owner
+from workplaces.policy import module_enabled
+from workplaces.services import scoped_workplace_app_path, workplace_settings_url, workspace_owner
 from .models import Dashboard, DashboardGadget, DashboardMembership
 from .filters import visible_filters
 from .filter_search import QueryError, apply_query
@@ -14,12 +19,22 @@ from .pulpit_grid import MAX_GADGETS, resolved_widgets
 AVAILABLE_GADGET_KINDS = tuple(DashboardGadget.Kind)
 GADGET_ICONS = {
     DashboardGadget.Kind.PROGRESS: 'chart-no-axes-combined',
+    DashboardGadget.Kind.UPCOMING: 'calendar-days',
+    DashboardGadget.Kind.OVERDUE: 'calendar-clock',
+    DashboardGadget.Kind.PRIORITIES: 'flag',
 }
 GADGET_CATALOG = [
-    {'kind': 'progress', 'name': 'Postęp pracy', 'category': 'charts', 'category_label': 'Statystyki',
+    {'kind': DashboardGadget.Kind.PROGRESS, 'category': 'charts', 'category_label': 'Statystyki',
      'description': 'Odsetek zamkniętych zadań, pasek postępu i liczby zadań w każdym statusie.'},
+    {'kind': DashboardGadget.Kind.UPCOMING, 'category': 'tasks', 'category_label': 'Zadania',
+     'description': 'Do pięciu niezamkniętych zadań z terminem w ciągu 7 dni, licząc od dziś.'},
+    {'kind': DashboardGadget.Kind.OVERDUE, 'category': 'tasks', 'category_label': 'Zadania',
+     'description': 'Do pięciu niezamkniętych zadań z najstarszymi terminami sprzed dzisiaj.'},
+    {'kind': DashboardGadget.Kind.PRIORITIES, 'category': 'charts', 'category_label': 'Statystyki',
+     'description': 'Liczby niezamkniętych zadań według priorytetu.'},
 ]
 for entry in GADGET_CATALOG:
+    entry['name'] = entry['kind'].label
     entry['icon'] = GADGET_ICONS[entry['kind']]
 
 
@@ -70,10 +85,25 @@ def dashboard_url(request, dashboard):
     return app_url(request, 'default/' if personal_default else f'{dashboard.slug}/')
 
 
+def dashboard_directory_filters(request):
+    return {key: request.GET[key] for key in ('q', 'visibility', 'favorite', 'page', 'limit') if request.GET.get(key)}
+
+
+def dashboard_settings_url(request, dashboard=None, tab=None, *, keep_filters=False):
+    params = {'section': 'pulpits'}
+    if dashboard is not None:
+        params['pulpit'] = dashboard.slug
+    if tab == 'access':
+        params['tab'] = tab
+    if keep_filters or request.GET.get('section') == 'pulpits':
+        params.update(dashboard_directory_filters(request))
+    return workplace_settings_url(request.workplace, urlencode(params))
+
+
 def decorate_dashboard(request, dashboard):
     dashboard.url = dashboard_url(request, dashboard)
-    dashboard.edit_url = app_url(request, f'{dashboard.slug}/edit/')
-    dashboard.access_url = app_url(request, f'{dashboard.slug}/access/')
+    dashboard.edit_url = dashboard_settings_url(request, dashboard)
+    dashboard.access_url = dashboard_settings_url(request, dashboard, 'access')
     dashboard.gadgets_url = app_url(request, f'{dashboard.slug}/gadgets/')
     dashboard.delete_url = app_url(request, f'{dashboard.slug}/delete/')
     dashboard.favorite_url = app_url(request, f'{dashboard.slug}/favorite/')
@@ -111,8 +141,8 @@ def dashboard_data_scope(request, dashboard, tasks, spaces):
 
 def gadget_data(request, gadget, tasks, spaces, scope=None):
     data = {'gadget': gadget, 'unavailable': False}
-    # Match the existing Dashboard's progress card: count main tasks once.
-    tasks = tasks.filter(parent__isnull=True)
+    if gadget.kind != DashboardGadget.Kind.PROGRESS and not module_enabled(request.workplace, 'spaces'):
+        return data | {'unavailable': True}
     caption = 'Zadania we wszystkich przestrzeniach Workspace'
     if gadget.space_id:
         if gadget.space_id not in spaces:
@@ -125,22 +155,47 @@ def gadget_data(request, gadget, tasks, spaces, scope=None):
         if unavailable:
             data['unavailable'] = True
             return data
-        tasks = tasks.filter(parent__isnull=True)
+    tasks = tasks.filter(parent__isnull=True)
     if gadget.assignee == 'me':
         tasks = tasks.filter(assignee=request.user)
         caption += ' · Przypisane do oglądającego'
     elif gadget.assignee == 'unassigned':
         tasks = tasks.filter(assignee__isnull=True)
         caption += ' · Bez wykonawcy'
+    data['caption'] = caption
+    if gadget.kind == DashboardGadget.Kind.PRIORITIES:
+        counts = dict(tasks.exclude(status='closed').order_by().values('priority').annotate(count=Count('pk'))
+                      .values_list('priority', 'count'))
+        data['priorities'] = [{'key': key, 'label': label, 'count': counts.get(key, 0)}
+                              for key, label in reversed(SpaceTask.PRIORITY_CHOICES)]
+        return data
+    if gadget.kind in (DashboardGadget.Kind.UPCOMING, DashboardGadget.Kind.OVERDUE):
+        data['items'] = deadline_items(request, tasks.exclude(status='closed'), gadget.kind)
+        return data
     counts = dict(tasks.order_by().values('status').annotate(count=Count('pk')).values_list('status', 'count'))
     total = sum(counts.values())
     closed = counts.get('closed', 0)
     data.update({
         'count': total, 'closed_count': closed, 'percent': round(100 * closed / total) if total else 0,
         'statuses': [{'key': key, 'label': label, 'count': counts.get(key, 0)} for key, label in SpaceTask.STATUS_CHOICES],
-        'caption': caption,
     })
     return data
+
+
+def deadline_items(request, tasks, kind):
+    today = timezone.localdate()
+    zone = timezone.get_current_timezone()
+    start = timezone.make_aware(datetime.combine(today, time.min), zone)
+    if kind == DashboardGadget.Kind.UPCOMING:
+        end = timezone.make_aware(datetime.combine(today + timedelta(days=7), time.min), zone)
+        tasks = tasks.filter(due_at__gte=start, due_at__lt=end)
+    else:
+        tasks = tasks.filter(due_at__lt=start)
+    return [
+        {'key': task.work_item.key, 'title': task.title, 'space': task.work_item.space.name,
+         'due': timezone.localdate(task.due_at, zone), 'url': task_url(request, task)}
+        for task in tasks.select_related('work_item__space').order_by('due_at', 'pk')[:5]
+    ]
 
 
 def detail_context(request, dashboard):

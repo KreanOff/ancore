@@ -3,22 +3,20 @@ from urllib.parse import urlencode
 
 from django.contrib.auth.decorators import login_required
 from django.db.models import Case, IntegerField, Q, Value, When
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import redirect
 from core.frontend import render
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
-from django.views.decorators.http import require_GET, require_POST
-
-from workplaces.services import workspace_owner
+from django.views.decorators.http import require_GET, require_POST, require_safe
 
 from accounts.avatar import account_avatar
 from documents.models import Document, DocumentLibrary, Folder, WorkspaceDocument
 from planner.models import CalendarEvent
 from spaces.avatars import space_avatar
-from workplaces.services import scoped_workplace_app_path, workplaces_for_user
+from workplaces.services import scoped_workplace_app_path, workplace_settings_url, workplaces_for_user, workspace_owner
 from workplaces.templatetags.workplace_avatar import workplace_avatar
 from .pulpit_views import default as default_pulpit
 from .for_you import for_you_context
@@ -122,7 +120,7 @@ def _navigation_search_results(query, workplace):
         ('Dysk', 'Dyski, foldery i pliki', _workspace_app_url(workplace, 'documents'), 'hard-drive', 'dysk dyski pliki foldery dokumenty biblioteka'),
         ('Dokumenty', 'Tworzenie, edycja i przechowywanie dokumentów', _workspace_app_url(workplace, 'office'), 'file-text', 'dokumenty edytor tekst pisanie'),
         ('Workspace', 'Miejsca pracy i ich ustawienia', reverse('workplaces:workplaces'), 'briefcase', 'miejsca pracy'),
-        ('Ustawienia Ancore', 'Konfiguracja aplikacji', reverse('settings'), 'settings', 'preferencje konfiguracja'),
+        ('Ustawienia Ancore', 'Konfiguracja aplikacji', workplace_settings_url(workplace), 'settings', 'preferencje konfiguracja'),
         ('Profil użytkownika', 'Dane konta i status', reverse('profile'), 'circle-user-round', 'konto użytkownik'),
     )
     normalized_query = _normalized_search_text(query)
@@ -325,14 +323,35 @@ def global_search(request):
 
 
 @login_required
+@require_safe
 def settings(request):
+    if request.workplace is None:
+        return redirect('register_workspace')
+    if request.resolver_match.url_name == 'settings':
+        return redirect(workplace_settings_url(request.workplace, request.META.get('QUERY_STRING', '')))
+
     from core.list_window import window_page, window_url
     from spaces.frontend import space_payload
-    from spaces.services import app_url, decorate_directory_spaces, space_url, visible_spaces
+    from spaces.services import app_url, decorate_directory_spaces, space_settings_url, space_url, visible_spaces
     from workplaces.policy import module_enabled, read_only
 
-    category = 'spaces' if request.GET.get('section') == 'spaces' else 'all'
-    spaces_enabled = bool(request.workplace and module_enabled(request.workplace, 'spaces'))
+    category = request.GET.get('section')
+    spaces_enabled = module_enabled(request.workplace, 'spaces')
+    pulpits_enabled = module_enabled(request.workplace, 'dashboards')
+    if category == 'pulpits':
+        from .pulpit_views import index_context, settings_page
+
+        if not pulpits_enabled:
+            raise Http404('Ten moduł jest wyłączony w Workspace.')
+        if 'pulpit' in request.GET:
+            return settings_page(request, request.GET['pulpit'])
+        return render(request, 'dashboard/pulpits/index.html', index_context(request, settings_directory=True))
+    if category == 'spaces' and 'space' in request.GET:
+        from spaces.views import settings_page
+
+        return settings_page(request, request.GET['space'])
+
+    category = 'spaces' if category == 'spaces' else 'all'
     can_write = spaces_enabled and not read_only(request)
     query = request.GET.get('q', '').strip()[:120] if category == 'spaces' else ''
     spaces_page = None
@@ -346,10 +365,11 @@ def settings(request):
     for space in spaces_page or []:
         row = space_payload(space)
         can_manage = can_write and row['can_manage']
+        url = space_settings_url(request, space)
         settings_spaces.append({
             **{key: row[key] for key in ('id', 'name', 'avatar', 'key', 'description', 'kind_label', 'template_label', 'item_count')},
-            'url': row['settings_url'], 'can_manage': can_manage,
-            'edit_url': row['settings_url'] if can_manage else '',
+            'url': url, 'can_manage': can_manage,
+            'edit_url': url if can_manage else '',
             'delete_url': space_url(request, space, 'delete/') if can_manage else '',
         })
     return render(request, 'dashboard/settings.html', {
@@ -358,7 +378,9 @@ def settings(request):
         'settings_title': 'Przestrzenie' if category == 'spaces' else 'Ustawienia',
         'settings_query': query,
         'settings_spaces_enabled': spaces_enabled,
-        'settings_spaces_url': reverse('settings') + '?section=spaces',
+        'settings_pulpits_enabled': pulpits_enabled,
+        'settings_spaces_url': workplace_settings_url(request.workplace, 'section=spaces'),
+        'settings_pulpits_url': workplace_settings_url(request.workplace, 'section=pulpits'),
         'settings_create_url': app_url(request, 'create/?return_to=settings') if can_write else '',
         'settings_spaces': settings_spaces,
         'settings_spaces_page': spaces_page,

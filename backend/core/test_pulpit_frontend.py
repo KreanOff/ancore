@@ -8,7 +8,7 @@ from dashboard.models import Dashboard, DashboardGadget
 from spaces.models import SpaceTask
 from spaces.testing import make_space
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
-from workplaces.services import scoped_workplace_app_path
+from workplaces.services import scoped_workplace_app_path, workplace_settings_url
 
 
 class ReactPulpitTests(TestCase):
@@ -150,8 +150,9 @@ class ReactPulpitTests(TestCase):
         gadget = gadget_page['modal']
         fields = {row['name']: row for row in gadget['form']['fields']}
         self.assertNotIn(str(self.hidden.pk), [row['value'] for row in fields['space']['choices']])
-        self.assertEqual([row['value'] for row in fields['kind']['choices']], ['', 'progress'])
-        self.assertEqual([row['kind'] for row in gadget['form']['gadget_catalog']], ['progress'])
+        kinds = ['progress', 'upcoming', 'overdue', 'priorities']
+        self.assertEqual([row['value'] for row in fields['kind']['choices']], ['', *kinds])
+        self.assertEqual([row['kind'] for row in gadget['form']['gadget_catalog']], kinds)
         self.assertEqual(self.post(prefix + 'access/', {'visibility': 'selected'}).status_code, 400)
         self.assertIn('redirect', self.post(prefix + 'edit/', {'name': self.dashboard.name, 'description': 'Zmieniony opis'}).json())
         self.dashboard.refresh_from_db()
@@ -171,7 +172,13 @@ class ReactPulpitTests(TestCase):
                         self.assertEqual([tab['label'] for tab in tabs], ['Gadżety i układ', 'Ustawienia', 'Udostępnienia'])
                         self.assertEqual([tab['key'] for tab in tabs if tab['active']], [active])
                         for tab in tabs:
-                            self.assertTrue(tab['url'].startswith(self.path('manage/' if management else '')))
+                            if tab['key'] == 'gadgets':
+                                self.assertTrue(tab['url'].startswith(self.path('manage/' if management else '')))
+                            else:
+                                settings_url = workplace_settings_url(self.workspace, 'section=pulpits&pulpit=' + self.dashboard.slug)
+                                if tab['key'] == 'access':
+                                    settings_url += '&tab=access'
+                                self.assertTrue(tab['url'].startswith(settings_url))
                             if management:
                                 self.assertIn('q=Plan', tab['url'])
                                 self.assertIn('page=2', tab['url'])
@@ -179,6 +186,7 @@ class ReactPulpitTests(TestCase):
                         settings_page = active in {'settings', 'access'}
                         self.assertEqual(navigation['shell']['mode'], 'pulpit-settings' if settings_page else 'workspace')
                         if settings_page:
+                            self.assertEqual(navigation['shell']['settings_category'], 'pulpits')
                             sidebar = navigation['shell']['pulpit_settings']
                             self.assertEqual(sidebar, page['data']['settings_sidebar'])
                             self.assertEqual(sidebar['tab'], active)

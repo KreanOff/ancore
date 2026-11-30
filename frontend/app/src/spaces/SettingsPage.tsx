@@ -21,7 +21,8 @@ function isConfigurationSection(value: unknown): value is EditableConfigurationS
   return value === 'types' || value === 'statuses' || value === 'categories' || value === 'groups';
 }
 function tabFromHash(fallback: Tab): Tab {
-  const key = location.hash.slice(1) || new URLSearchParams(location.search).get('section');
+  const params = new URL(location.href).searchParams;
+  const key = location.hash.slice(1) || params.get('tab') || params.get('section');
   if (key === 'configuration' || key === 'fields') return 'types';
   return key === 'main' || key === 'members' || isConfigurationSection(key) ? key : fallback;
 }
@@ -42,6 +43,7 @@ export default function SettingsPage({
   api,
   csrfToken,
   spaceUrl,
+  settingsUrl,
   initialTab = 'main',
   initialForm,
   initialConfiguration,
@@ -51,6 +53,7 @@ export default function SettingsPage({
   api: string;
   csrfToken: string;
   spaceUrl: string;
+  settingsUrl: string;
   initialTab?: Tab | 'avatar' | 'configuration' | ConfigurationSection;
   initialForm?: FormDialogData;
   initialConfiguration?: Page;
@@ -83,9 +86,9 @@ export default function SettingsPage({
   const [life] = useState(() => new AbortController());
   useEffect(() => () => life.abort(), [life]);
   useEffect(() => {
-    setPageLocation(spaceUrl + '?view=settings#' + tab);
+    setPageLocation(settingsUrl + '#' + tab);
     window.dispatchEvent(new CustomEvent('ancore:space-settings-tab'));
-  }, [spaceUrl]);
+  }, [settingsUrl]);
   const reportMain = useCallback((dirty: boolean, pending: boolean) => {
     setStates((s) => ({ ...s, main: { dirty, pending } }));
     if (dirty || pending) setNotice('');
@@ -105,7 +108,7 @@ export default function SettingsPage({
   useEffect(() => {
     if (data) return;
     let current = true;
-    request(spaceUrl + '?view=settings')
+    request(settingsUrl)
       .then((page) => {
         if (current) setData(page.data as DetailData);
       })
@@ -115,7 +118,7 @@ export default function SettingsPage({
     return () => {
       current = false;
     };
-  }, [data, request, spaceUrl, life]);
+  }, [data, request, settingsUrl, life]);
   useEffect(() => {
     if (
       !data ||
@@ -140,7 +143,7 @@ export default function SettingsPage({
     return () => {
       current = false;
     };
-  }, [tab, data, forms, configuration, request, spaceUrl, life]);
+  }, [tab, data, forms, configuration, request, life]);
   const loading =
     !!data &&
     (isConfigurationSection(tab)
@@ -153,11 +156,15 @@ export default function SettingsPage({
   const available = tabs.filter((t) => !isConfigurationSection(t.key) || data?.can_configure);
   useDirtyGuard(dirty, pending);
   useEffect(() => {
-    if (data && isConfigurationSection(tab) && !data.can_configure) setTab('main');
-  }, [data, tab]);
+    if (data && isConfigurationSection(tab) && !data.can_configure) {
+      setTab('main');
+      setPageLocation(settingsUrl + '#main');
+      window.dispatchEvent(new CustomEvent('ancore:space-settings-tab'));
+    }
+  }, [data, settingsUrl, tab]);
   useEffect(() => {
     const sync = () => {
-      const settingsLocation = new URL(spaceUrl + '?view=settings', location.href);
+      const settingsLocation = new URL(settingsUrl, location.href);
       if (
         location.pathname !== settingsLocation.pathname ||
         location.search !== settingsLocation.search
@@ -165,7 +172,7 @@ export default function SettingsPage({
         return;
       const next = pending ? tab : tabFromHash(fallbackTab);
       setTab(next);
-      setPageLocation(spaceUrl + '?view=settings#' + next);
+      setPageLocation(settingsUrl + '#' + next);
       window.dispatchEvent(new CustomEvent('ancore:space-settings-tab'));
     };
     const click = (event: MouseEvent) => {
@@ -181,7 +188,7 @@ export default function SettingsPage({
       if (!available.some((item) => item.key === next)) return;
       setTab(next);
       setNotice('');
-      setPageLocation(spaceUrl + '?view=settings#' + next, next !== tab);
+      setPageLocation(settingsUrl + '#' + next, next !== tab);
       window.dispatchEvent(new CustomEvent('ancore:space-settings-tab'));
     };
     document.addEventListener('click', click, true);
@@ -192,7 +199,7 @@ export default function SettingsPage({
       window.removeEventListener('hashchange', sync);
       window.removeEventListener('popstate', sync);
     };
-  }, [pending, data?.can_configure, fallbackTab, spaceUrl, tab]);
+  }, [pending, data?.can_configure, fallbackTab, settingsUrl, tab]);
   function clearUnavailableSections(canManage: boolean, canConfigure?: boolean) {
     if (!canManage) setForms({});
     if (canConfigure === false) setConfiguration(undefined);
@@ -206,7 +213,7 @@ export default function SettingsPage({
     }
   }
   async function refresh() {
-    const page = await request(spaceUrl + '?view=settings');
+    const page = await request(settingsUrl);
     if (!life.signal.aborted) {
       const detail = page.data as DetailData;
       setData(detail);
@@ -230,7 +237,7 @@ export default function SettingsPage({
     try {
       const detail = await refresh();
       if (section === 'configuration' && detail?.can_configure) {
-        const page = await request(spaceUrl + 'configuration/');
+        const page = await request(detail.configuration_url);
         if (!life.signal.aborted) setConfiguration(page);
       }
       if (!life.signal.aborted) setNotice('Zmiany zostały zapisane.');
@@ -246,7 +253,11 @@ export default function SettingsPage({
   }
   function close() {
     const returnUrl = initialForm?.return_url;
-    void navigate(returnUrl && !returnUrl.includes('?view=settings') ? returnUrl : spaceUrl);
+    void navigate(
+      returnUrl && !returnUrl.startsWith(settingsUrl)
+        ? returnUrl
+        : data?.settings_parent_url || spaceUrl,
+    );
   }
   function membersSaved(team: AccessTeam) {
     if (data?.team.visibility !== team.visibility && !states.main?.dirty) {

@@ -125,7 +125,7 @@ export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
         actions={
           <button
             type="button"
-            className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight"
+            className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill"
             disabled={busy || more.loading || !!initial.read_only || !data.create_url}
             aria-haspopup="dialog"
             onClick={(event) => void openForm(data.create_url, event.currentTarget)}

@@ -9,18 +9,11 @@ from .services import (
     enable_workspace_url_scope,
     get_active_workplace,
     legacy_app_path_to_scoped,
+    scoped_workplace_segments,
     set_active_workplace,
     workplaces_for_user,
     workspace_url_scope_enabled,
-    SCOPED_WORKPLACE_APPS,
 )
-
-
-def _scoped_workplace_segments(path_info):
-    parts = (path_info or '').strip('/').split('/')
-    if len(parts) >= 3 and parts[0] == 'workplaces' and parts[2] in SCOPED_WORKPLACE_APPS:
-        return parts[1], parts[2]
-    return None, None
 
 
 class ActiveWorkplaceMiddleware:
@@ -50,7 +43,7 @@ class ActiveWorkplaceMiddleware:
 
     def __call__(self, request):
         user = getattr(request, 'user', None)
-        workplace_slug, _app_label = _scoped_workplace_segments(request.path_info)
+        workplace_slug, _ = scoped_workplace_segments(request.path_info)
 
         if workplace_slug and user and getattr(user, 'is_authenticated', False):
             workplace = workplaces_for_user(user).filter(

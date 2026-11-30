@@ -6,7 +6,7 @@ from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 from django.urls import reverse
 
-from dashboard.models import Dashboard, SavedTaskFilter
+from dashboard.models import Dashboard, DashboardMembership, SavedTaskFilter
 from spaces.models import SpaceTask
 from spaces.testing import make_space
 from workplaces.models import SidebarFavorite, WorkplaceMembership, create_workplace_for_user
@@ -36,6 +36,7 @@ class ReactNavigationTests(TestCase):
     def setUp(self):
         self.client.force_login(self.member)
         self.activate(self.workspace)
+        self.settings_url = scoped_workplace_app_path(self.workspace, 'settings')
 
     def activate(self, workplace):
         session = self.client.session
@@ -62,15 +63,15 @@ class ReactNavigationTests(TestCase):
 
     def test_navigation_requires_session_is_get_only_and_never_caches(self):
         client = Client()
-        self.assertEqual(client.get(self.endpoint(), {'url': '/settings/'}).status_code, 401)
-        self.assertEqual(self.client.post(self.endpoint(), {'url': '/settings/'}).status_code, 405)
-        response = self.nav('/settings/')
+        self.assertEqual(client.get(self.endpoint(), {'url': self.settings_url}).status_code, 401)
+        self.assertEqual(self.client.post(self.endpoint(), {'url': self.settings_url}).status_code, 405)
+        response = self.nav(self.settings_url)
         self.assertEqual(response['Cache-Control'], 'no-store')
         self.assertEqual(response.json()['page']['type'], 'settings')
         self.assertTrue(response.json()['csrf_token'])
 
     def test_business_screens_return_data_and_shell_without_html(self):
-        targets = [(reverse('profile'), 'account-profile'), (reverse('settings'), 'settings'),
+        targets = [(reverse('profile'), 'account-profile'), (self.settings_url, 'settings'),
                    (reverse('for_you'), 'for-you'), (reverse('planner:index'), 'calendar'),
                    (reverse('spaces:index'), 'space-directory'),
                    (reverse('filters:index'), 'filter-directory'), (reverse('pulpits:index'), 'pulpit-directory'),
@@ -114,6 +115,54 @@ class ReactNavigationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()['shell']['workplace_id'], str(self.workspace.pk))
         self.assertIn(self.space.name, [row['name'] for row in response.json()['page']['data']['results']])
+
+    def test_settings_link_and_screen_keep_the_open_workspace_scope(self):
+        self.assertEqual(self.settings_url, f'/workplaces/{self.workspace.slug}/settings/')
+        spaces_url = scoped_workplace_app_path(self.workspace, 'spaces')
+        initial = self.client.get(spaces_url)
+        self.assertContains(initial, f'href="{self.settings_url}" class="nav-link tasks-icon-button app-topbar__action')
+        space_navigation = self.nav(spaces_url).json()
+        self.assertEqual(space_navigation['shell']['settings_url'], self.settings_url)
+        self.assertFalse(space_navigation['shell']['settings_active'])
+
+        self.activate(self.personal)
+        initial = self.client.get(self.settings_url)
+        self.assertEqual(initial.status_code, 200)
+        self.assertEqual(initial.wsgi_request.workplace, self.workspace)
+        self.assertEqual(initial.context['sidebar_mode'], 'settings')
+
+        self.activate(self.personal)
+        payload = self.nav(self.settings_url).json()
+        self.assertEqual(payload['page']['url'], self.settings_url)
+        self.assertEqual(payload['shell']['workplace_id'], str(self.workspace.pk))
+        self.assertEqual(payload['shell']['settings_url'], self.settings_url)
+        self.assertEqual(payload['shell']['settings_back']['url'], spaces_url)
+        self.assertTrue(payload['shell']['settings_active'])
+
+    def test_old_settings_address_redirects_with_query_in_html_and_json(self):
+        query = '?section=spaces&q=Plan+zesp%C3%B3%C5%82u&limit=40'
+        legacy = reverse('settings') + query
+        canonical = self.settings_url + query
+        self.assertRedirects(self.client.get(legacy), canonical, fetch_redirect_response=False)
+        self.assertRedirects(self.client.head(legacy), canonical, fetch_redirect_response=False)
+        self.assertEqual(self.nav(legacy).json(), {'redirect': canonical})
+        self.assertEqual(self.api(legacy).json(), {'redirect': canonical})
+
+    def test_retired_settings_subpage_stays_unavailable(self):
+        self.client.get(self.settings_url)
+        for target in ('/settings/project-fields/', self.settings_url + 'project-fields/'):
+            with self.subTest(target=target):
+                self.assertEqual(self.client.get(target).status_code, 404)
+                self.assertEqual(self.nav(target).status_code, 404)
+
+    def test_settings_reject_another_workspace_in_html_and_json(self):
+        target = scoped_workplace_app_path(self.foreign, 'settings')
+        self.assertRedirects(
+            self.client.get(target), reverse('workplaces:workplaces'), fetch_redirect_response=False,
+        )
+        self.assertEqual(self.nav(target).status_code, 403)
+        self.assertEqual(self.api(target).status_code, 403)
+        self.assertEqual(self.client.session['active_workplace_id'], self.workspace.pk)
 
     def test_unregistered_targets_and_external_urls_are_rejected(self):
         for target in ('https://example.test/', '//example.test/', '/\\example.test/', '/admin/', reverse('logout')):
@@ -226,9 +275,9 @@ class ReactNavigationTests(TestCase):
     def test_management_modes_and_editor_links_match_server_context(self):
         self.client.force_login(self.owner)
         self.activate(self.workspace)
-        for name, category in [('workplaces:workplaces', 'workspace'), ('settings', 'all')]:
-            with self.subTest(name=name):
-                response = self.nav(reverse(name))
+        for target, category in [(reverse('workplaces:workplaces'), 'workspace'), (self.settings_url, 'all')]:
+            with self.subTest(target=target):
+                response = self.nav(target)
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.json()['shell']['mode'], 'settings')
                 self.assertEqual(response.json()['shell']['settings_category'], category)
@@ -238,6 +287,7 @@ class ReactNavigationTests(TestCase):
         response = self.nav(reverse('pulpits:edit', args=[self.dashboard.slug]))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()['shell']['mode'], 'pulpit-settings')
+        self.assertEqual(response.json()['shell']['settings_category'], 'pulpits')
         self.assertTrue(response.json()['page']['data']['settings_tabs'])
         self.assertEqual(response.json()['shell']['pulpit_settings']['tab'], 'settings')
 
@@ -262,7 +312,7 @@ class ReactNavigationTests(TestCase):
         self.assertEqual(payload['page']['data']['team']['update_url'], '')
 
     def test_spaces_settings_category_has_its_own_navigation_and_opens_existing_settings(self):
-        response = self.nav(reverse('settings') + '?section=spaces')
+        response = self.nav(self.settings_url + '?section=spaces')
         self.assertEqual(response.status_code, 200)
         payload = response.json()
         self.assertEqual(payload['shell']['mode'], 'settings')
@@ -272,9 +322,44 @@ class ReactNavigationTests(TestCase):
         self.assertEqual(payload['page']['data']['category'], 'spaces')
         self.assertEqual([row['name'] for row in payload['page']['data']['spaces']], [self.space.name])
         target = payload['page']['data']['spaces'][0]['url']
-        self.assertEqual(target, scoped_workplace_app_path(self.workspace, 'space', self.space.slug + '/?view=settings'))
-        self.assertEqual(self.nav(target).json()['shell']['mode'], 'space-settings')
-        general = self.nav(reverse('settings')).json()
+        self.assertEqual(target, self.settings_url + f'?section=spaces&space={self.space.slug}')
+        detail = self.nav(target).json()
+        self.assertEqual(detail['shell']['mode'], 'space-settings')
+        self.assertEqual(detail['shell']['settings_back']['url'], self.settings_url + '?section=spaces')
+        self.assertEqual(detail['shell']['space_settings']['tab'], 'main')
+        general = self.nav(self.settings_url).json()
         self.assertEqual(general['shell']['settings_category'], 'all')
         self.assertEqual(general['page']['data']['spaces'], [])
         self.assertEqual(general['page']['data']['category'], 'all')
+
+    def test_pulpits_settings_category_lists_only_manageable_dashboards_in_workspace(self):
+        personal = Dashboard.objects.create(owner=self.owner, workplace=self.workspace, created_by=self.member, name='Mój pulpit')
+        shared = Dashboard.objects.create(owner=self.owner, workplace=self.workspace, created_by=self.owner, name='Udostępniony pulpit', visibility='selected')
+        DashboardMembership.objects.create(dashboard=shared, user=self.member, role='admin')
+        Dashboard.objects.create(owner=self.member, workplace=self.personal, created_by=self.member, name='Pulpit innego Workspace')
+        directory = self.settings_url + '?section=pulpits'
+
+        payload = self.nav(directory).json()
+        self.assertEqual(payload['shell']['settings_category'], 'pulpits')
+        self.assertEqual(payload['page']['type'], 'pulpit-directory')
+        self.assertEqual([row['id'] for row in payload['page']['data']['results']], [personal.id, shared.id])
+        target = payload['page']['data']['results'][0]['url']
+        self.assertEqual(target, directory + f'&pulpit={personal.slug}')
+        self.assertContains(self.client.get(directory), 'data-settings-category="pulpits" aria-current="page"')
+
+        detail = self.nav(target + '&tab=access').json()
+        self.assertEqual(detail['shell']['mode'], 'pulpit-settings')
+        self.assertEqual(detail['shell']['settings_back']['url'], directory)
+        self.assertEqual(detail['shell']['pulpit_settings']['tab'], 'access')
+        filtered = self.nav(directory + '&visibility=selected&limit=40').json()['page']['data']
+        self.assertEqual([row['id'] for row in filtered['results']], [shared.id])
+        filtered_detail = self.nav(filtered['results'][0]['url']).json()
+        self.assertEqual(filtered_detail['shell']['settings_back']['url'], directory + '&visibility=selected&limit=40')
+        self.assertEqual(self.nav(directory + f'&pulpit={self.dashboard.slug}').status_code, 403)
+        self.assertEqual(self.nav(directory + f'&pulpit={self.secret_dashboard.slug}').status_code, 404)
+
+        self.workspace.disabled_modules = ['dashboards']
+        self.workspace.save(update_fields=['disabled_modules'])
+        self.assertNotContains(self.client.get(self.settings_url), 'data-settings-category="pulpits"')
+        self.assertEqual(self.nav(directory).status_code, 404)
+        self.assertEqual(self.nav(target).status_code, 404)

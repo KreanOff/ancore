@@ -1,4 +1,6 @@
 """Managing another Workspace must preserve the active business-data context."""
+from urllib.parse import urlencode
+
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 from django.urls import reverse
@@ -85,6 +87,16 @@ class WorkspaceManagementTests(TestCase):
         self.assertEqual(response.context['workspace_settings_sidebar']['tab'], 'main')
         self.selected.refresh_from_db()
         self.assertEqual(self.selected.name, 'Wybrany Workspace')
+        self.assert_active_unchanged()
+
+    def test_scoped_page_api_can_save_the_selected_workplace_by_numeric_id(self):
+        endpoint = scoped_workplace_app_path(self.active, 'api', 'v1/page/')
+        target = reverse('workplaces:update', args=[self.selected.pk])
+        response = self.client.post(endpoint + '?' + urlencode({'url': target}), {'name': 'Zmieniony Workspace'})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {'redirect': workplace_management_url(self.selected)})
+        self.selected.refresh_from_db()
+        self.assertEqual(self.selected.name, 'Zmieniony Workspace')
         self.assert_active_unchanged()
 
     def test_old_team_link_opens_selected_panel_without_switching(self):

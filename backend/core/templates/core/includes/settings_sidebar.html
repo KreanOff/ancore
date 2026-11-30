@@ -2,11 +2,11 @@
     <section class="sidebar-menu-section sidebar-menu-section--workspace" aria-labelledby="sidebar-settings-title">
         <h2 class="sidebar-menu-section-title" id="sidebar-settings-title">Ustawienia Ancore</h2>
         {% if sidebar_mode == 'settings' %}{% include 'core/includes/settings_back.html' %}{% endif %}
-        <a href="{% url 'settings' %}" class="nav-link sidebar-primary-link sidebar-primary-link--standalone{% if sidebar_mode == 'settings' and settings_category != 'workspace' and settings_category != 'spaces' %} active{% endif %}" data-settings-category="all"{% if sidebar_mode == 'settings' and settings_category != 'workspace' and settings_category != 'spaces' %} aria-current="page"{% endif %} aria-label="Ogólne" title="Ogólne">
+        <a href="{{ settings_center_url }}" class="nav-link sidebar-primary-link sidebar-primary-link--standalone{% if sidebar_mode == 'settings' and settings_category != 'workspace' and settings_category != 'spaces' and settings_category != 'pulpits' %} active{% endif %}" data-settings-category="all"{% if sidebar_mode == 'settings' and settings_category != 'workspace' and settings_category != 'spaces' and settings_category != 'pulpits' %} aria-current="page"{% endif %} aria-label="Ogólne" title="Ogólne">
             <i class="nav-icon" data-icon="settings" aria-hidden="true"></i>
             <span class="nav-label">Ogólne</span>
         </a>
-        <a href="{% url 'settings' %}#account" class="nav-link sidebar-primary-link sidebar-primary-link--standalone" data-settings-category="account" aria-label="Konto i dostęp" title="Konto i dostęp">
+        <a href="{{ settings_center_url }}#account" class="nav-link sidebar-primary-link sidebar-primary-link--standalone" data-settings-category="account" aria-label="Konto i dostęp" title="Konto i dostęp">
             <i class="nav-icon" data-icon="user-round" aria-hidden="true"></i>
             <span class="nav-label">Konto i dostęp</span>
         </a>
@@ -15,9 +15,15 @@
             <span class="nav-label">Workspace</span>
         </a>
         {% if current_workplace and 'spaces' not in current_workplace.disabled_modules %}
-        <a href="{% url 'settings' %}?section=spaces" class="nav-link sidebar-primary-link sidebar-primary-link--standalone{% if sidebar_mode == 'settings' and settings_category == 'spaces' %} active{% endif %}" data-settings-category="spaces"{% if sidebar_mode == 'settings' and settings_category == 'spaces' %} aria-current="page"{% endif %} aria-label="Przestrzenie" title="Przestrzenie">
+        <a href="{{ settings_center_url }}?section=spaces" class="nav-link sidebar-primary-link sidebar-primary-link--standalone{% if sidebar_mode == 'settings' and settings_category == 'spaces' %} active{% endif %}" data-settings-category="spaces"{% if sidebar_mode == 'settings' and settings_category == 'spaces' %} aria-current="page"{% endif %} aria-label="Przestrzenie" title="Przestrzenie">
             <i class="nav-icon" data-icon="layers" aria-hidden="true"></i>
             <span class="nav-label">Przestrzenie</span>
+        </a>
+        {% endif %}
+        {% if current_workplace and 'dashboards' not in current_workplace.disabled_modules %}
+        <a href="{{ settings_center_url }}?section=pulpits" class="nav-link sidebar-primary-link sidebar-primary-link--standalone{% if sidebar_mode == 'settings' and settings_category == 'pulpits' %} active{% endif %}" data-settings-category="pulpits"{% if sidebar_mode == 'settings' and settings_category == 'pulpits' %} aria-current="page"{% endif %} aria-label="Pulpity" title="Pulpity">
+            <i class="nav-icon" data-icon="layout-dashboard" aria-hidden="true"></i>
+            <span class="nav-label">Pulpity</span>
         </a>
         {% endif %}
     </section>

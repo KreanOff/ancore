@@ -16,7 +16,7 @@ def space_payload(space):
             'template': space.template, 'template_label': space.get_template_display(),
             'management': space.management, 'management_label': space.get_management_display(),
             'visibility': space.visibility, 'avatar': space_avatar(space),
-            'url': base, 'settings_url': getattr(space, 'settings_url', base + '?view=settings'),
+            'url': base, 'settings_url': getattr(space, 'settings_url', ''),
             'edit_url': getattr(space, 'edit_url', base + 'edit/'),
             'favorite_url': getattr(space, 'favorite_url', base + 'favorite/'),
             'configuration_url': getattr(space, 'configuration_url', ''),
@@ -97,6 +97,8 @@ def detail_page(request, context):
     from .space_team import payload as space_team_payload
     space = context['space']
     space.url = context['space_url']
+    if context['view'] == 'settings':
+        space.settings_url = context['space_settings_url']
     data = {
         'space': space_payload(space), 'view': context['view'], 'navigation': context['navigation'],
         **{key: context.get(key, '') for key in ('can_manage', 'can_configure', 'can_edit', 'create_item_url',
@@ -131,6 +133,7 @@ def detail_page(request, context):
         'private_owner': (space.private_owner.get_full_name() or space.private_owner.email) if space.private_owner else '',
         'team': space_team_payload(request, space), 'team_url': context['space_url'] + 'team/',
         'modal': modal_payload(context['modal']) if context.get('modal') else None,
+        **({'settings_parent_url': context['settings_parent_url']} if context['view'] == 'settings' else {}),
     }
     return {'type': 'space-detail', 'title': f'Ustawienia przestrzeni · {space.name}' if context['view'] == 'settings' else space.name, 'data': data}
 
@@ -141,7 +144,8 @@ def configuration_page(request, context):
     title = next(group['title'] for group in context['sets'] if group['key'] == section)
     return {'type': 'space-configuration', 'title': title, 'data': {
         'name': config.name, 'shared': config.shared, 'spaces_count': config.spaces.count(),
-        'space_url': context['space_url'], 'revision': context['revision'], 'errors': context['errors'],
+        'space_url': context['space_url'], 'settings_url': context['space_settings_url'],
+        'revision': context['revision'], 'errors': context['errors'],
         'section': section, 'workflow_view': context['workflow_view'], 'editor': context.get('editor'),
         'type_icon_defaults': ISSUE_TYPE_ICONS,
         'sets': [{'key': group['key'], 'title': group['title'], 'management': form_payload(group['formset'].management_form),

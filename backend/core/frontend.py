@@ -11,7 +11,7 @@ from django.templatetags.static import static
 from django.urls import resolve
 
 from accounts.avatar import account_avatar
-from workplaces.services import SCOPED_WORKPLACE_APPS, scoped_workplace_app_path
+from workplaces.services import scoped_workplace_app_path, scoped_workplace_segments
 from .api import api_error, api_view, json_object
 
 
@@ -227,10 +227,9 @@ def target_request(request):
     module, name = match.func.__module__, match.func.__name__
     if name not in VIEWS.get(module, set()):
         raise Http404
-    segments = parsed.path.strip('/').split('/')
-    if len(segments) >= 3 and segments[0] == 'workplaces' and segments[2] in SCOPED_WORKPLACE_APPS:
-        if not request.workplace or segments[1] not in {request.workplace.slug, request.workplace.legacy_slug}:
-            raise PermissionDenied
+    workplace_slug, _ = scoped_workplace_segments(parsed.path)
+    if workplace_slug and (not request.workplace or workplace_slug not in {request.workplace.slug, request.workplace.legacy_slug}):
+        raise PermissionDenied
     delegated = copy(request)
     delegated.META = request.META.copy()
     delegated.path = delegated.path_info = parsed.path

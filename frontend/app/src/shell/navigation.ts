@@ -56,7 +56,7 @@ export function canNavigate(href: string) {
   );
   return [
     /^\/$/,
-    /^\/settings\/?$/,
+    /^\/workplaces\/(?![0-9]+\/)[-a-zA-Z0-9_]+\/settings\/?$/,
     /^\/accounts\/profile\/?$/,
     /^\/workplaces\/?$/,
     /^\/(calendar|for-you|documents|office)\/?$/,

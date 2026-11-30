@@ -4,7 +4,6 @@ from datetime import timedelta
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
-from django.urls import reverse
 from django.utils import timezone
 
 from planner.models import CalendarEvent
@@ -43,7 +42,7 @@ class ReactPageApiTests(TestCase):
         return scoped_workplace_app_path(workspace or self.workspace, app, suffix)
 
     def test_known_screens_have_typed_json_and_react_bootstrap(self):
-        for path, kind in [(self.path('calendar'), 'calendar'), (self.path('for-you'), 'for-you'), (reverse('settings'), 'settings')]:
+        for path, kind in [(self.path('calendar'), 'calendar'), (self.path('for-you'), 'for-you'), (self.path('settings'), 'settings')]:
             with self.subTest(kind=kind):
                 response = self.client.get(self.api(), {'url': path})
                 self.assertEqual(response.status_code, 200)
@@ -62,7 +61,7 @@ class ReactPageApiTests(TestCase):
         self.assertEqual(response.json()['data']['assigned_count'], 1)
 
     def test_settings_management_links_follow_existing_permissions(self):
-        data = self.client.get(self.api(), {'url': reverse('settings')}).json()['data']
+        data = self.client.get(self.api(), {'url': self.path('settings')}).json()['data']
         self.assertEqual(data['user']['email'], self.member.email)
         titles = [row['title'] for row in data['rows']]
         self.assertNotIn('Zarządzaj przestrzeniami', titles)
@@ -70,7 +69,7 @@ class ReactPageApiTests(TestCase):
         self.assertNotIn('Zarządzaj filtrami', titles)
 
     def test_settings_back_starts_the_left_menu_even_without_calendar(self):
-        target = reverse('settings')
+        target = self.path('settings')
         navigation = self.path('api', 'v1/navigation/')
         for disabled, destination in [([], 'spaces'), (['spaces', 'calendar'], 'for-you')]:
             with self.subTest(disabled=disabled):

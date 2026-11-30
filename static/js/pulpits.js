@@ -251,8 +251,10 @@
         signal.addEventListener('abort', restoreBackground, { once: true });
         initArrangement(page, signal);
         initCatalog(page, signal);
-        page.querySelector('[data-pulpit-refresh]')?.addEventListener('click', () => {
-            if (!pending && page.dataset.pulpitSaving !== 'true') refresh(page.dataset.pulpitListUrl);
+        page.querySelector('[data-pulpit-refresh]')?.addEventListener('click', event => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            if (!pending && page.dataset.pulpitSaving !== 'true') refresh(event.currentTarget.href);
         }, { signal });
         page.querySelector('[data-pulpit-search]')?.addEventListener('submit', event => {
             event.preventDefault();

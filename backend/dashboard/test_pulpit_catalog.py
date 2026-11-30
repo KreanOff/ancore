@@ -1,4 +1,5 @@
 import json
+from urllib.parse import urlencode
 
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
@@ -34,7 +35,6 @@ class GadgetCatalogTests(TestCase):
                                            json.dumps({'kind': kind, 'revision': revision}), content_type='application/json')
 
     def test_quick_add_progress_balances_columns_and_returns_real_gadgets(self):
-        self.assertEqual(DashboardGadget.Kind.values, ['progress'])
         for revision in range(5):
             kind = 'progress'
             response = self.add(kind, revision)
@@ -50,11 +50,25 @@ class GadgetCatalogTests(TestCase):
             self.assertIn('Zamknięte: 0 z 0', result['html'])
             self.assertIn('dashboard-overview-statuses', result['html'])
         editor = self.client.get(f'/dashboards/{self.dashboard.slug}/gadgets/')
-        self.assertContains(editor, 'data-pulpit-catalog-item', count=1)
-        self.assertContains(editor, 'data-pulpit-quick-add="progress"', count=1)
+        kinds = ['progress', 'upcoming', 'overdue', 'priorities']
+        self.assertEqual(DashboardGadget.Kind.values, kinds)
+        self.assertContains(editor, 'data-pulpit-catalog-item', count=len(kinds))
+        for kind in kinds:
+            self.assertContains(editor, f'data-pulpit-quick-add="{kind}"', count=1)
         for kind in ['assigned', 'results', 'summary', 'statistics', 'activity']:
             self.assertNotContains(editor, f'data-pulpit-quick-add="{kind}"')
             self.assertEqual(self.add(kind, revision=5).status_code, 400)
+
+    def test_quick_add_new_kinds_returns_their_django_cards(self):
+        for revision, (kind, name) in enumerate([
+                ('upcoming', 'Najbliższe terminy'), ('overdue', 'Zaległe zadania'), ('priorities', 'Priorytety zadań')]):
+            with self.subTest(kind=kind):
+                response = self.add(kind, revision)
+                self.assertEqual(response.status_code, 200)
+                result = response.json()
+                self.assertEqual(DashboardGadget.objects.get(pk=result['gadget_id']).kind, kind)
+                self.assertIn(f'<h2>{name}</h2>', result['html'])
+                self.assertNotIn('Zamknięte:', result['html'])
 
     def test_stale_revision_rejects_repeated_add_without_creating_duplicates(self):
         self.assertEqual(self.add().status_code, 200)
@@ -96,8 +110,12 @@ class GadgetCatalogTests(TestCase):
     def test_scoped_and_management_urls_keep_configuration_links(self):
         prefix = scoped_workplace_app_path(self.workplace, 'dashboards')
         path = f'{prefix}manage/{self.dashboard.slug}/gadgets/quick-add/?q=Plan&favorite=starred'
-        response = self.add(path=path)
+        endpoint = scoped_workplace_app_path(self.workplace, 'api', 'v1/page/') + '?' + urlencode({'url': path})
+        response = self.add(kind='upcoming', path=endpoint)
         self.assertEqual(response.status_code, 200)
         gadget = self.dashboard.gadgets.get()
-        self.assertIn(f'{prefix}manage/{self.dashboard.slug}/gadgets/{gadget.pk}/edit/?q=Plan&amp;favorite=starred', response.json()['html'])
-        self.assertNotIn('/dashboards/None/', response.json()['html'])
+        card = response.json()['gadget']
+        self.assertEqual(card['kind'], 'upcoming')
+        self.assertEqual(card['items'], [])
+        self.assertEqual(card['edit_url'],
+                         f'{prefix}manage/{self.dashboard.slug}/gadgets/{gadget.pk}/edit/?q=Plan&favorite=starred')

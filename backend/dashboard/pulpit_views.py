@@ -6,21 +6,23 @@ from django.core.exceptions import PermissionDenied
 from core.list_window import window_page, window_url
 from django.db import transaction
 from django.db.models import Count, Q
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from core.frontend import render
 from django.template.loader import render_to_string
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 from django.utils.http import url_has_allowed_host_and_scheme
 
+from workplaces.policy import module_enabled, read_only
 from workplaces.services import workplace_role, workspace_owner
 from spaces.services import visible_spaces
 from spaces.access import visible_to
 from spaces.models import SpaceTask
-from .models import Dashboard, DashboardGadget
+from .models import Dashboard, DashboardGadget, DashboardMembership
 from .pulpit_forms import DashboardAccessForm, DashboardForm, DashboardSettingsForm, GadgetForm
 from .pulpits import (GADGET_CATALOG, MAX_GADGETS, app_url, decorate_dashboard, decorate_gadget,
-                      can_edit_dashboard, can_manage_dashboard, dashboard_url, default_dashboard, detail_context, gadget_data, visible_dashboards)
+                      can_edit_dashboard, can_manage_dashboard, dashboard_directory_filters, dashboard_settings_url,
+                      dashboard_url, default_dashboard, detail_context, gadget_data, visible_dashboards)
 from .recent import remember_view
 from .pulpit_grid import GRID_FIELDS, legacy_widgets, place_new_gadget, validate_widgets
 
@@ -43,10 +45,15 @@ def get_dashboard(request, pk, edit=False, lock=False, manage=False, creator=Fal
     return dashboard
 
 
-def index_context(request):
+def index_context(request, *, settings_directory=False):
     query = request.GET.get('q', '').strip()[:120]
     visibility = request.GET.get('visibility', '')
     queryset = visible_dashboards(request).select_related('created_by').annotate(gadget_count=Count('gadgets', distinct=True))
+    if settings_directory:
+        queryset = queryset.none() if read_only(request) else queryset.filter(
+            Q(created_by=request.user)
+            | Q(visibility=Dashboard.Visibility.SELECTED, _viewer_role=DashboardMembership.Role.ADMIN),
+        )
     if query:
         queryset = queryset.filter(Q(name__icontains=query) | Q(description__icontains=query))
     if visibility in Dashboard.Visibility.values:
@@ -55,12 +62,14 @@ def index_context(request):
         visibility = ''
     page = window_page(queryset.order_by('name', 'pk'), request)
     rows = [decorate_dashboard(request, row) for row in page]
-    base = app_url(request)
-    filters = {'q': query, 'visibility': visibility}
-    return {'dashboards': rows, 'page': page, 'pulpits_directory_mode': True, 'query': query, 'dashboards_url': base,
+    base = request.path if settings_directory else app_url(request)
+    context = {'dashboards': rows, 'page': page, 'pulpits_directory_mode': True, 'query': query, 'dashboards_url': base,
             'visibility_filter': visibility, 'visibility_choices': Dashboard.Visibility.choices,
-            'create_url': app_url(request, 'create/'),
+            'create_url': '' if settings_directory else app_url(request, 'create/'),
             'previous_url': '', 'next_url': window_url(request, page, base)}
+    if settings_directory:
+        context.update(settings_directory=True, sidebar_mode='settings', settings_category='pulpits')
+    return context
 
 
 @login_required
@@ -93,7 +102,7 @@ def search(request):
 
 
 def management_url(request, suffix=''):
-    filters = {key: request.GET[key] for key in ['q', 'visibility', 'favorite', 'page'] if request.GET.get(key)}
+    filters = dashboard_directory_filters(request)
     return app_url(request, 'manage/' + suffix if suffix else '') + ('?' + urlencode(filters) if filters else '')
 
 
@@ -128,28 +137,37 @@ def default(request):
     return response
 
 
-def editor_navigation_context(request, dashboard, section, management=False):
+def editor_navigation_context(request, dashboard, section, management=False, from_settings=False):
     decorate_dashboard(request, dashboard)
+    keep_filters = management or from_settings
+    gadgets_suffix = f'{dashboard.slug}/gadgets/'
     sections = [
-        {'key': 'gadgets', 'suffix': 'gadgets/', 'label': 'Gadżety i układ', 'icon': 'layout-dashboard'},
-        {'key': 'settings', 'suffix': 'edit/', 'label': 'Ustawienia', 'icon': 'settings'},
-        {'key': 'access', 'suffix': 'access/', 'label': 'Udostępnienia', 'icon': 'users'},
+        {'key': 'gadgets', 'label': 'Gadżety i układ', 'icon': 'layout-dashboard',
+         'url': management_url(request, gadgets_suffix) if management else app_url(request, gadgets_suffix)},
+        {'key': 'settings', 'label': 'Ustawienia', 'icon': 'settings',
+         'url': dashboard_settings_url(request, dashboard, keep_filters=keep_filters)},
+        {'key': 'access', 'label': 'Udostępnienia', 'icon': 'users',
+         'url': dashboard_settings_url(request, dashboard, 'access', keep_filters=keep_filters)},
     ]
     for entry in sections:
-        suffix = f'{dashboard.slug}/' + entry.pop('suffix')
-        entry['url'] = management_url(request, suffix) if management else app_url(request, suffix)
         entry['active'] = entry['key'] == section
+    parent_url = dashboard_settings_url(request, keep_filters=keep_filters)
+    return_url = management_url(request) if management else dashboard.url
+    if from_settings:
+        return_url = parent_url
     context = {
         'dashboard': dashboard, 'pulpit_editor_navigation': sections,
         'section_title': next(entry['label'] for entry in sections if entry['active']),
         'editor_url': sections[0]['url'], 'access_url': sections[2]['url'], 'settings_url': sections[1]['url'],
-        'return_url': management_url(request) if management else dashboard.url,
-        'settings_return_url': management_url(request) if management else dashboard.url,
+        'return_url': return_url,
+        'settings_return_url': return_url,
     }
     if section in {'settings', 'access'}:
         from .pulpit_sharing import payload, team_url
         context.update({
             'sidebar_mode': 'pulpit-settings',
+            'settings_category': 'pulpits',
+            'settings_parent_url': parent_url,
             'pulpit_settings_sidebar': {
                 'name': dashboard.name, 'tab': section,
                 'links': [{key: entry[key] for key in ('key', 'label', 'icon', 'url')}
@@ -216,13 +234,42 @@ def saved_response(request, url, **extra):
     return redirect(url)
 
 
+@require_GET
+def settings_page(request, slug):
+    if not module_enabled(request.workplace, 'dashboards'):
+        raise Http404('Ten moduł jest wyłączony w Workspace.')
+    if not slug:
+        raise Http404
+    if read_only(request):
+        raise PermissionDenied('Gość ma dostęp tylko do odczytu.')
+    view = access if request.GET.get('tab') == 'access' else edit
+    return view(request, slug, from_settings=True)
+
+
+def _settings_form_action(request, dashboard, suffix, from_settings):
+    if not from_settings or request.method == 'POST':
+        return request.get_full_path()
+    filters = dashboard_directory_filters(request)
+    return app_url(request, f'{dashboard.slug}/{suffix}') + '?' + urlencode({'return_to': 'settings', **filters})
+
+
+def _settings_save_url(request, dashboard, section, management, from_settings):
+    if from_settings:
+        return dashboard_settings_url(request, dashboard, section, keep_filters=True)
+    if getattr(request, '_react_api', False) or request.headers.get('X-Pulpit-Modal') == 'true':
+        return management_url(request) if management else dashboard_url(request, dashboard)
+    suffix = f'{dashboard.slug}/' + ('access/' if section == 'access' else 'edit/')
+    return management_url(request, suffix) if management else app_url(request, suffix)
+
+
 @login_required
 @require_http_methods(['GET', 'POST'])
 @transaction.atomic
-def edit(request, pk=None, management=False):
-    source = get_dashboard(request, pk, manage=True, lock=request.method == 'POST') if pk else None
+def edit(request, pk=None, management=False, from_settings=False):
+    source = get_dashboard(request, pk, manage=True, lock=request.method == 'POST') if pk is not None else None
     item = source if source else Dashboard(owner=workspace_owner(request), workplace=request.workplace, created_by=request.user)
     editing_settings = source is not None
+    from_settings = editing_settings and (from_settings or request.GET.get('return_to') == 'settings')
     form_type = DashboardSettingsForm if editing_settings else DashboardForm
     form = form_type(request.POST if request.method == 'POST' else None, instance=item, request=request)
     if request.method == 'POST' and form.is_valid():
@@ -234,19 +281,17 @@ def edit(request, pk=None, management=False):
             dashboard.shared_with.clear()
         if not editing_settings:
             dashboard.favorited_by.add(request.user)
-        target = management_url(request) if management else dashboard_url(request, dashboard)
-        if editing_settings and getattr(request, '_react_api', False):
+            return saved_response(request, management_url(request) if management else dashboard_url(request, dashboard))
+        target = _settings_save_url(request, dashboard, 'settings', management, from_settings)
+        if getattr(request, '_react_api', False):
             from .pulpit_frontend import pulpit_form_payload
             return JsonResponse({'redirect': target, 'form': pulpit_form_payload(
                 DashboardSettingsForm(instance=dashboard, request=request))})
-        if editing_settings and request.headers.get('X-Pulpit-Modal') != 'true':
-            suffix = f'{dashboard.slug}/edit/'
-            target = management_url(request, suffix) if management else app_url(request, suffix)
         return saved_response(request, target)
     if source:
         return render(request, 'dashboard/pulpits/edit.html', {
-            **editor_navigation_context(request, source, 'settings', management),
-            'form': form, 'action': request.get_full_path(),
+            **editor_navigation_context(request, source, 'settings', management, from_settings),
+            'form': form, 'action': _settings_form_action(request, source, 'edit/', from_settings),
         }, status=400 if request.method == 'POST' else 200)
     return form_response(request, form, 'Utwórz pulpit',
                          management_url(request) if management else app_url(request),
@@ -256,8 +301,9 @@ def edit(request, pk=None, management=False):
 @login_required
 @require_http_methods(['GET', 'POST'])
 @transaction.atomic
-def access(request, pk, management=False):
+def access(request, pk, management=False, from_settings=False):
     dashboard = get_dashboard(request, pk, manage=True, lock=request.method == 'POST')
+    from_settings = from_settings or request.GET.get('return_to') == 'settings'
     # The legacy bulk form can replace administrators; keep it owner-only.
     if request.method == 'POST' and dashboard.created_by_id != request.user.pk:
         raise PermissionDenied
@@ -267,14 +313,10 @@ def access(request, pk, management=False):
         dashboard.revision += 1
         dashboard.save()
         form.save_m2m()
-        target = management_url(request) if management else dashboard_url(request, dashboard)
-        if not getattr(request, '_react_api', False) and request.headers.get('X-Pulpit-Modal') != 'true':
-            suffix = f'{dashboard.slug}/access/'
-            target = management_url(request, suffix) if management else app_url(request, suffix)
-        return saved_response(request, target)
+        return saved_response(request, _settings_save_url(request, dashboard, 'access', management, from_settings))
     return render(request, 'dashboard/pulpits/edit.html', {
-        **editor_navigation_context(request, dashboard, 'access', management),
-        'form': form, 'action': request.get_full_path(),
+        **editor_navigation_context(request, dashboard, 'access', management, from_settings),
+        'form': form, 'action': _settings_form_action(request, dashboard, 'access/', from_settings),
     }, status=400 if request.method == 'POST' else 200)
 
 
@@ -452,7 +494,7 @@ def arrange_grid(request, dashboard, payload):
     widgets = validate_widgets(payload['widgets'], existing)
     kept = []
     for position, widget in enumerate(widgets):
-        gadget = existing.get(widget['id']) or DashboardGadget(dashboard=dashboard, kind=DashboardGadget.Kind.PROGRESS)
+        gadget = existing.get(widget['id']) or DashboardGadget(dashboard=dashboard, kind=widget['kind'])
         for field in GRID_FIELDS:
             setattr(gadget, field, widget[field])
         # Keep the compatibility column API usable without affecting grid placement.

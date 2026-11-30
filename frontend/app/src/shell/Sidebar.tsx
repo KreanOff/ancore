@@ -49,9 +49,7 @@ export default function Sidebar({
   }>();
   const [category, setCategory] = useState(settingsCategory);
   const activeSettingsCategory =
-    data.settings_category === 'workspace' || data.settings_category === 'spaces'
-      ? data.settings_category
-      : category;
+    data.settings_category && data.settings_category !== 'all' ? data.settings_category : category;
   useEffect(() => setCategory(settingsCategory()), [data.url]);
   const [spaceSection, setSpaceSection] = useState(() => location.hash.slice(1));
   useEffect(() => {
@@ -196,33 +194,30 @@ export default function Sidebar({
       : data.mode === 'pulpit-settings'
         ? data.pulpit_settings
         : null;
-  if (entitySettings)
+  if (entitySettings) {
+    const activeTab = entitySettings.links.some((link) => link.key === spaceSection)
+      ? spaceSection
+      : entitySettings.tab;
     management = (
       <>
         {settingsBack}
-        {entitySettings.links.map((item) => {
-          const current =
-            (entitySettings.links.some((link) => link.key === spaceSection)
-              ? spaceSection
-              : entitySettings.tab) === item.key;
-          return (
-            <a
-              key={item.key}
-              href={item.url}
-              data-space-settings-tab={data.mode === 'space-settings' ? item.key : undefined}
-              data-pulpit-settings-tab={data.mode === 'pulpit-settings' ? item.key : undefined}
-              className={`nav-link sidebar-primary-link sidebar-primary-link--standalone${current ? ' active' : ''}`}
-              aria-current={current ? 'page' : undefined}
-              title={item.label}
-            >
-              <Icon name={item.icon} className="nav-icon" />
-              <span className="nav-label">{item.label}</span>
-            </a>
-          );
-        })}
+        {entitySettings.links.map((item) => (
+          <a
+            key={item.key}
+            href={item.url}
+            data-space-settings-tab={data.mode === 'space-settings' ? item.key : undefined}
+            data-pulpit-settings-tab={data.mode === 'pulpit-settings' ? item.key : undefined}
+            className={`nav-link sidebar-primary-link sidebar-primary-link--standalone${activeTab === item.key ? ' active' : ''}`}
+            aria-current={activeTab === item.key ? 'page' : undefined}
+            title={item.label}
+          >
+            <Icon name={item.icon} className="nav-icon" />
+            <span className="nav-label">{item.label}</span>
+          </a>
+        ))}
       </>
     );
-  else if (data.mode === 'workspace-settings' && data.workspace_settings) {
+  } else if (data.mode === 'workspace-settings' && data.workspace_settings) {
     const workspaceSettings = data.workspace_settings;
     management = (
       <>
@@ -258,31 +253,45 @@ export default function Sidebar({
         <h2 className="sidebar-menu-section-title">Ustawienia Ancore</h2>
         {settingsBack}
         {[
-          ['all', 'Ogólne', 'settings'],
-          ['account', 'Konto i dostęp', 'user-round'],
-          ['workspace', 'Workspace', 'folder'],
-          ['spaces', 'Przestrzenie', 'layers'],
-        ]
-          .filter(([key]) => key !== 'spaces' || !data.disabled_modules?.includes('spaces'))
-          .map(([key, label, icon]) => (
+          { key: 'all', label: 'Ogólne', icon: 'settings', url: data.settings_url },
+          {
+            key: 'account',
+            label: 'Konto i dostęp',
+            icon: 'user-round',
+            url: `${data.settings_url}#account`,
+          },
+          { key: 'workspace', label: 'Workspace', icon: 'folder', url: data.workplaces_url },
+          {
+            key: 'spaces',
+            label: 'Przestrzenie',
+            icon: 'layers',
+            url: `${data.settings_url}?section=spaces`,
+            module: 'spaces',
+          },
+          {
+            key: 'pulpits',
+            label: 'Pulpity',
+            icon: 'layout-dashboard',
+            url: `${data.settings_url}?section=pulpits`,
+            module: 'dashboards',
+          },
+        ].map(({ key, label, icon, url, module }) => {
+          if (module && data.disabled_modules?.includes(module)) return null;
+          const current = activeSettingsCategory === key;
+          return (
             <a
               key={key}
-              href={
-                key === 'workspace'
-                  ? data.workplaces_url
-                  : key === 'spaces'
-                    ? data.settings_url + '?section=spaces'
-                    : data.settings_url + (key === 'all' ? '' : `#${key}`)
-              }
-              className={`nav-link sidebar-primary-link sidebar-primary-link--standalone${activeSettingsCategory === key ? ' active' : ''}`}
+              href={url}
+              className={`nav-link sidebar-primary-link sidebar-primary-link--standalone${current ? ' active' : ''}`}
               data-settings-category={key}
-              aria-current={activeSettingsCategory === key ? 'page' : undefined}
+              aria-current={current ? 'page' : undefined}
               title={label}
             >
               <Icon name={icon} className="nav-icon" />
               <span className="nav-label">{label}</span>
             </a>
-          ))}
+          );
+        })}
       </>
     );
   else if (data.mode === 'workplaces')

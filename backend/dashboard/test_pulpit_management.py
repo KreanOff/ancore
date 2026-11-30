@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
-from workplaces.services import ACTIVE_WORKPLACE_SESSION_KEY, scoped_workplace_app_path
+from workplaces.services import ACTIVE_WORKPLACE_SESSION_KEY, scoped_workplace_app_path, workplace_settings_url
 from .models import Dashboard, DashboardGadget
 
 
@@ -50,7 +50,7 @@ class PulpitManagementTests(TestCase):
         self.assertNotContains(response, self.url())
         self.assertContains(response, f'data-pulpit-directory-row="{self.own.pk}"')
         self.assertContains(response, f'data-pulpit-directory-row="{self.shared.pk}"')
-        settings = self.client.get('/settings/')
+        settings = self.client.get(scoped_workplace_app_path(self.workspace, 'settings'))
         self.assertNotContains(settings, 'Zarządzaj pulpitami')
         self.assertNotContains(settings, self.url())
 
@@ -91,7 +91,9 @@ class PulpitManagementTests(TestCase):
                 self.assertTrue(response.context['pulpits_management_mode'])
                 self.assertEqual(response.context['return_url'], scoped + filters)
                 self.assertEqual(response.context['editor_url'], target)
-                self.assertEqual(response.context['settings_url'], f'{scoped}manage/{self.own.slug}/edit/' + filters)
+                self.assertEqual(response.context['settings_url'], workplace_settings_url(
+                    self.workspace, f'section=pulpits&pulpit={self.own.slug}&' + filters[1:],
+                ))
                 form = self.client.get(base + 'add/' + filters)
                 self.assertTemplateUsed(form, 'dashboard/pulpits/gadgets.html')
                 added = self.client.post(base + 'add/' + filters, values, HTTP_X_PULPIT_MODAL='true')
@@ -131,15 +133,15 @@ class PulpitManagementTests(TestCase):
         self.assertEqual(response.json()['url'], scoped_workplace_app_path(self.workspace, 'dashboards') + filters)
         self.assertFalse(DashboardGadget.objects.filter(pk=gadget.pk).exists())
 
-    def test_settings_are_a_page_with_editor_sidebar_and_validation_in_both_url_scopes(self):
+    def test_settings_are_a_page_with_pulpit_sidebar_and_validation_in_both_url_scopes(self):
         for prefix in ['/dashboards/', scoped_workplace_app_path(self.workspace, 'dashboards')]:
             for management in [False, True]:
                 suffix = f'manage/{self.own.slug}/edit/' if management else f'{self.own.slug}/edit/'
                 url = prefix + suffix + '?q=Plan&visibility=private'
                 response = self.client.get(url)
                 self.assertTemplateUsed(response, 'dashboard/pulpits/edit.html')
-                self.assertTrue(response.context['pulpits_management_mode'])
-                self.assertContains(response, 'data-sidebar-mode="pulpit-editor"')
+                self.assertEqual(response.context['settings_category'], 'pulpits')
+                self.assertContains(response, 'data-sidebar-mode="pulpit-settings"')
                 self.assertContains(response, 'data-sidebar-navigation="workspace" hidden')
                 self.assertContains(response, 'data-pulpit-edit-form')
                 self.assertNotContains(response, 'data-pulpit-modal>')
@@ -150,7 +152,7 @@ class PulpitManagementTests(TestCase):
                 self.assertIn('name', invalid.context['form'].errors)
                 self.assertContains(invalid, 'data-pulpit-unsaved="true"', status_code=400)
                 self.assertEqual(invalid.context['form']['description'].value(), 'Zachowany szkic')
-                self.assertTrue(invalid.context['pulpits_management_mode'])
+                self.assertEqual(invalid.context['settings_category'], 'pulpits')
                 self.own.refresh_from_db()
                 self.assertEqual(self.own.visibility, 'private')
 
@@ -202,7 +204,7 @@ class PulpitManagementTests(TestCase):
             self.assertEqual(response.context['return_url'], target)
             revision = self.own.revision
             response = self.client.post(url, self.payload(name='Plan po zapisie', visibility='private', shared_with=[self.member.pk], layout='single'))
-            self.assertRedirects(response, target)
+            self.assertRedirects(response, url if management else url.split('?', 1)[0])
             self.own.refresh_from_db()
             gadget.refresh_from_db()
             self.assertEqual((self.own.name, self.own.layout, self.own.revision, gadget.column), ('Plan po zapisie', 'equal', revision + 1, 1))

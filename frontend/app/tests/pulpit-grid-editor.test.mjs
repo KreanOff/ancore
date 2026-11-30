@@ -50,7 +50,12 @@ function data(values = {}) {
         },
       ],
     ],
-    gadget_catalog: [{ kind: 'progress', name: 'Postęp pracy', icon: 'chart-no-axes-combined' }],
+    gadget_catalog: [
+      { kind: 'progress', name: 'Postęp pracy', icon: 'chart-no-axes-combined' },
+      { kind: 'upcoming', name: 'Najbliższe terminy', icon: 'calendar-days' },
+      { kind: 'overdue', name: 'Zaległe zadania', icon: 'calendar-clock' },
+      { kind: 'priorities', name: 'Priorytety zadań', icon: 'flag' },
+    ],
     max_gadgets: 24,
     modal: null,
     ...values,
@@ -74,6 +79,11 @@ function button(tree, label) {
   const match = nodes(tree).find((node) => node.type === 'button' && text(node) === label);
   assert.ok(match, `Missing button: ${label}`);
   return match;
+}
+function menuItems(tree, close = () => {}) {
+  const actions = nodes(tree).find((node) => node.type?.name === 'DashboardActions');
+  assert.ok(actions, 'Missing dashboard actions');
+  return actions.type(actions.props).props.children(close);
 }
 const canvas = (tree) => nodes(tree).find((node) => node.props?.ariaLabel === 'Gadżety pulpitu');
 const catalog = (tree) => nodes(tree).find((node) => typeof node.props?.add === 'function');
@@ -103,6 +113,7 @@ function harness(initialData = data()) {
   const document = {
     title: '',
     modalOpen: false,
+    getElementById: () => null,
     querySelector() {
       return this.modalOpen ? {} : null;
     },
@@ -110,6 +121,7 @@ function harness(initialData = data()) {
   const navigator = { onLine: true };
   const react = {
     ...require('react'),
+    useId: () => 'action-trigger',
     useState(initial) {
       const index = cursor++;
       if (!(index in slots)) slots[index] = initial;
@@ -199,9 +211,27 @@ function harness(initialData = data()) {
   };
 }
 
+test('dashboard menu shows each permitted action once and separates deletion', () => {
+  const dashboard = data().dashboard;
+  const owner = harness(data({ dashboard: { ...dashboard, manageable: true, deletable: true } }));
+  const observer = harness(data({ dashboard: { ...dashboard, editable: false } }));
+  const items = (app) =>
+    nodes(menuItems(app.render()))
+      .filter((node) => ['button', 'a', 'hr'].includes(node.type))
+      .map((node) => (node.type === 'hr' ? 'separator' : text(node)));
+  assert.deepEqual(items(owner), [
+    'Odśwież',
+    'Edytuj pulpit',
+    'Ustawienia',
+    'separator',
+    'Usuń pulpit',
+  ]);
+  assert.deepEqual(items(observer), ['Odśwież']);
+});
+
 test('staged gadget additions and moves do not write before save and cancel restores saved layout', () => {
   const app = harness();
-  button(app.render(), 'Edytuj pulpit').props.onClick();
+  button(menuItems(app.render()), 'Edytuj pulpit').props.onClick();
   let tree = app.render();
   button(tree, 'Dodaj gadżet').props.onClick();
   tree = app.render();
@@ -229,8 +259,14 @@ test('staged gadget additions and moves do not write before save and cancel rest
 test('save posts one revisioned draft including new gadget kinds and accepts server IDs', async () => {
   const app = harness(data({ editing: true }));
   button(app.render(), 'Dodaj gadżet').props.onClick();
-  catalog(app.render()).props.add('progress');
+  const entries = data().gadget_catalog;
+  for (const entry of entries) catalog(app.render()).props.add(entry.kind);
   let tree = app.render();
+  const drafts = canvas(tree).props.widgets.slice(1);
+  assert.deepEqual(
+    Array.from(drafts, ({ id }) => canvas(tree).props.renderWidget(id).props.data.label),
+    entries.map(({ name }) => name),
+  );
   let resolve;
   app.respond(
     () =>
@@ -248,15 +284,18 @@ test('save posts one revisioned draft including new gadget kinds and accepts ser
   assert.equal(request[2], 'test-csrf');
   assert.equal(request[4].revision, 4);
   assert.equal(request[4].widgets[0].kind, undefined);
-  assert.equal(request[4].widgets[1].kind, 'progress');
-  assert.match(request[4].widgets[1].id, /^new-/);
+  assert.deepEqual(
+    Array.from(request[4].widgets.slice(1), ({ kind }) => kind),
+    entries.map(({ kind }) => kind),
+  );
+  for (const widget of request[4].widgets.slice(1)) assert.match(widget.id, /^new-/);
   tree = app.render();
   assert.equal(button(tree, 'Anuluj').props.disabled, true);
   assert.equal(canvas(tree).props.busy, true);
   assert.deepEqual(app.guards.at(-1), [true, true]);
-  const widgets = plain(request[4].widgets).map(({ kind, ...item }) => ({
+  const widgets = plain(request[4].widgets).map(({ kind, ...item }, index) => ({
     ...item,
-    id: item.id.startsWith('new-') ? '42' : item.id,
+    id: item.id.startsWith('new-') ? String(41 + index) : item.id,
   }));
   resolve({
     page: { type: 'pulpit-detail', data: data({ grid: { ...data().grid, revision: 5, widgets } }) },
@@ -326,7 +365,7 @@ test('auto refresh pauses during editing, modal work and offline state and resta
   assert.equal(app.requests.length, 0);
   app.actions.busy = false;
   tree = app.render();
-  button(tree, 'Edytuj pulpit').props.onClick();
+  button(menuItems(tree), 'Edytuj pulpit').props.onClick();
   tree = app.render();
   assert.equal(first.disposed, true);
   await first.refresh();

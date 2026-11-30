@@ -20,6 +20,7 @@ const columns = [
   { key: 'gadgets', label: 'Gadżety', width: 130, icon: 'layout-dashboard' },
   { key: 'description', label: 'Opis', width: 320, icon: 'align-left' },
 ];
+const settingsColumns = columns.slice(1);
 export default function DirectoryPage(props: PageProps) {
   const { initial, csrfToken } = props;
   const { data, loading, error, loadMore } = useLoadMorePage<DirectoryData>(
@@ -30,7 +31,9 @@ export default function DirectoryPage(props: PageProps) {
   const [selected, setSelected] = useState<Set<number>>(new Set()),
     [visibility, setVisibility] = useState(data.visibility);
   const all = useRef<HTMLInputElement>(null);
-  const sizing = useTableWidths(columns, 'pulpits-directory');
+  const settings = data.settings_directory;
+  const tableColumns = settings ? settingsColumns : columns;
+  const sizing = useTableWidths(tableColumns, 'pulpits-directory');
   useLayoutEffect(() => {
     if (all.current)
       all.current.indeterminate = selected.size > 0 && selected.size < data.results.length;
@@ -63,16 +66,16 @@ export default function DirectoryPage(props: PageProps) {
             </>
           }
           actions={
-            <>
+            settings ? null : (
               <button
-                className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight"
+                className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill"
                 disabled={actions.busy || !data.create_url}
                 onClick={() => void actions.open(data.create_url)}
               >
                 <Icon name="plus" />
                 <span>Utwórz pulpit</span>
               </button>
-            </>
+            )
           }
         />
         <DirectoryToolbar
@@ -108,16 +111,19 @@ export default function DirectoryPage(props: PageProps) {
             </ToolbarFilter>
           }
           search={
-            <label className="tasks-search-field tasks-project-search">
-              <Icon name="search" />
-              <input
-                name="q"
-                type="search"
-                defaultValue={data.query}
-                placeholder="Szukaj pulpitu"
-                aria-label="Szukaj pulpitu"
-              />
-            </label>
+            <>
+              {settings ? <input type="hidden" name="section" value="pulpits" /> : null}
+              <label className="tasks-search-field tasks-project-search">
+                <Icon name="search" />
+                <input
+                  name="q"
+                  type="search"
+                  defaultValue={data.query}
+                  placeholder="Szukaj pulpitu"
+                  aria-label="Szukaj pulpitu"
+                />
+              </label>
+            </>
           }
         />
         {actions.error ? (
@@ -127,20 +133,20 @@ export default function DirectoryPage(props: PageProps) {
         ) : null}
         <div className="work-content work-content--directory">
           <div
-            className="tasks-table-wrap tasks-board app-data-table tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable tasks-directory-menu-sheet tasks-spreadsheet-sheet work-space-sheet pulpit-directory-sheet"
+            className={`tasks-table-wrap tasks-board app-data-table tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-directory-menu-sheet tasks-spreadsheet-sheet work-space-sheet pulpit-directory-sheet${settings ? ' pulpit-directory-sheet--settings' : ' tasks-project-sheet--selectable'}`}
             style={sizing.style}
           >
             {data.results.length ? (
               <section className="tasks-directory-group" role="table" aria-label="Lista pulpitów">
                 <div className="app-table-header tasks-directory-header" role="row">
-                  {columns.map((column, index) => (
+                  {tableColumns.map((column) => (
                     <span
                       key={column.key}
-                      className={`tasks-directory-sheet__cell tasks-project-sheet__cell ${index === 0 ? 'tasks-directory-header-select' : ''}`}
+                      className={`tasks-directory-sheet__cell tasks-project-sheet__cell ${column.key === 'select' ? 'tasks-directory-header-select' : ''}`}
                       data-column={column.key}
                       role="columnheader"
                     >
-                      {index === 0 ? (
+                      {column.key === 'select' ? (
                         <input
                           ref={all}
                           className="tasks-row-checkbox"
@@ -176,26 +182,28 @@ export default function DirectoryPage(props: PageProps) {
                       role="row"
                       key={item.id}
                     >
-                      <span
-                        className="tasks-directory-sheet__cell tasks-project-sheet__cell"
-                        data-column="select"
-                        role="cell"
-                      >
-                        <input
-                          className="tasks-row-checkbox"
-                          type="checkbox"
-                          aria-label={`Zaznacz pulpit ${item.name}`}
-                          checked={selected.has(item.id)}
-                          onChange={(event) =>
-                            setSelected((current) => {
-                              const next = new Set(current);
-                              if (event.target.checked) next.add(item.id);
-                              else next.delete(item.id);
-                              return next;
-                            })
-                          }
-                        />
-                      </span>
+                      {settings ? null : (
+                        <span
+                          className="tasks-directory-sheet__cell tasks-project-sheet__cell"
+                          data-column="select"
+                          role="cell"
+                        >
+                          <input
+                            className="tasks-row-checkbox"
+                            type="checkbox"
+                            aria-label={`Zaznacz pulpit ${item.name}`}
+                            checked={selected.has(item.id)}
+                            onChange={(event) =>
+                              setSelected((current) => {
+                                const next = new Set(current);
+                                if (event.target.checked) next.add(item.id);
+                                else next.delete(item.id);
+                                return next;
+                              })
+                            }
+                          />
+                        </span>
+                      )}
 
                       <span
                         className="tasks-directory-sheet__cell tasks-directory-name"
@@ -254,7 +262,9 @@ export default function DirectoryPage(props: PageProps) {
                 description={
                   filtered
                     ? 'Zmień wyszukiwanie lub filtry.'
-                    : 'Utwórz pulpit z własnymi gadżetami.'
+                    : settings
+                      ? 'Brak pulpitów, którymi możesz zarządzać.'
+                      : 'Utwórz pulpit z własnymi gadżetami.'
                 }
               />
             )}

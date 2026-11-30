@@ -87,12 +87,10 @@ def shell_payload(request, context=None):
     settings_back_url = None
     if mode == 'settings':
         settings_back_url = (links.get('spaces') or links['for-you'])['url']
-    elif mode == 'space-settings':
-        settings_back_url = data['space_url']
+    elif mode in {'space-settings', 'pulpit-settings'}:
+        settings_back_url = data['settings_parent_url']
     elif mode == 'workspace-settings':
         settings_back_url = workplaces_url
-    elif mode == 'pulpit-settings':
-        settings_back_url = data['return_url']
     return {
         'account_id': str(request.user.pk), 'workplace_id': str(workplace.pk) if workplace else '',
         'read_only': read_only(request), 'disabled_modules': workplace.disabled_modules if workplace else [],
@@ -108,7 +106,7 @@ def shell_payload(request, context=None):
                         'switch_url': reverse('workplaces:switch', args=[item.pk])} for item in data['available_workplaces']],
         'profile': {'name': request.user.get_full_name() or request.user.username, 'avatar': account_avatar(request.user),
                     'url': reverse('profile'), 'active': resolver.view_name == 'profile'},
-        'settings_url': reverse('settings'), 'settings_active': mode in {'space-settings', 'pulpit-settings', 'workspace-settings'} or resolver.view_name == 'settings' or app == 'workplaces' or data.get('pulpits_management_mode', False),
+        'settings_url': data['settings_center_url'], 'settings_active': mode in {'settings', 'space-settings', 'pulpit-settings', 'workspace-settings'} or app == 'workplaces' or data.get('pulpits_management_mode', False),
         'workplaces_url': workplaces_url, 'links': links,
         'favorites': favorite_items(request, workplace) if workplace else [],
         'favorite_toggle_url': reverse('workplaces:toggle-sidebar-favorite', args=[workplace.pk]) if workplace else '',

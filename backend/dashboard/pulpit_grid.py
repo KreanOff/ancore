@@ -73,10 +73,11 @@ def validate_widgets(widgets, existing):
         if not isinstance(key, str) or key in seen:
             raise ValueError
         gadget = existing.get(key)
+        kind = row.get('kind')
         if gadget is None:
-            if not re.fullmatch(r'new-[A-Za-z0-9_-]{1,64}', key) or row.get('kind') != DashboardGadget.Kind.PROGRESS:
+            if not re.fullmatch(r'new-[A-Za-z0-9_-]{1,64}', key) or kind not in DashboardGadget.Kind.values:
                 raise ValueError
-        elif 'kind' in row and row['kind'] != gadget.kind:
+        elif 'kind' in row and kind != gadget.kind:
             raise ValueError
         if any(type(row.get(field)) is not int for field in GRID_FIELDS):
             raise ValueError
@@ -87,5 +88,5 @@ def validate_widgets(widgets, existing):
         if any(overlaps(row, previous) for previous in result):
             raise ValueError
         seen.add(key)
-        result.append({'id': key, **{field: row[field] for field in GRID_FIELDS}})
+        result.append({'id': key, 'kind': gadget.kind if gadget else kind, **{field: row[field] for field in GRID_FIELDS}})
     return result

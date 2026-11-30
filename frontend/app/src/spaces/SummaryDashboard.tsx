@@ -74,6 +74,12 @@ export default function SummaryDashboard({
     setSaved(initial);
     setDraft(initial.widgets);
   }, [initial]);
+  function beginEditing() {
+    setEditing(true);
+    setError('');
+    setNotice('Włączono edycję pulpitu.');
+    requestAnimationFrame(() => addButton.current?.focus());
+  }
   function finishEditing() {
     setEditing(false);
     setCatalog(false);
@@ -138,64 +144,55 @@ export default function SummaryDashboard({
       <ViewToolbar
         className="work-summary-toolbar app-toolbar--embedded"
         actions={
-          <>
-            {editing ? (
-              <>
-                <button
-                  ref={addButton}
-                  type="button"
-                  className="tasks-filter-button"
-                  disabled={busy}
-                  onClick={() => setCatalog(true)}
-                >
-                  <Icon name="plus" />
-                  Dodaj gadżet
-                </button>
-                <button
-                  type="button"
-                  className="tasks-filter-button"
-                  disabled={busy}
-                  onClick={cancel}
-                >
-                  Anuluj
-                </button>
-                <button
-                  type="button"
-                  className="tasks-filter-button work-summary-save"
-                  disabled={busy}
-                  onClick={() => void save()}
-                >
-                  <Icon name="check" />
-                  {busy ? 'Zapisywanie…' : 'Zapisz układ'}
-                </button>
-              </>
-            ) : (
-              <>
-                {!readOnly && saved.save_url ? (
-                  <button
-                    ref={editButton}
-                    type="button"
-                    className="tasks-filter-button"
-                    disabled={busy}
-                    onClick={() => {
-                      setEditing(true);
-                      setError('');
-                      setNotice('Włączono edycję pulpitu.');
-                    }}
-                  >
-                    <Icon name="pencil" />
-                    Edytuj pulpit
-                  </button>
-                ) : null}
-              </>
-            )}
-          </>
+          editing ? (
+            <>
+              <button
+                type="button"
+                className="tasks-filter-button app-action-pill"
+                disabled={busy}
+                onClick={cancel}
+              >
+                Anuluj
+              </button>
+              <button
+                type="button"
+                className="tasks-filter-button app-action-pill app-action-primary"
+                disabled={busy}
+                onClick={() => void save()}
+              >
+                <Icon name="check" />
+                {busy ? 'Zapisywanie…' : 'Zapisz'}
+              </button>
+            </>
+          ) : !readOnly && saved.save_url ? (
+            <button
+              ref={editButton}
+              type="button"
+              className="tasks-filter-button"
+              disabled={busy}
+              onClick={beginEditing}
+            >
+              <Icon name="pencil" />
+              Edytuj pulpit
+            </button>
+          ) : null
         }
       >
-        {filters}
         {editing ? (
-          <span className="work-caption">{dirty ? 'Niezapisane zmiany' : 'Tryb edycji'}</span>
-        ) : null}
+          <button
+            ref={addButton}
+            type="button"
+            className="tasks-filter-button app-action-pill app-action-primary"
+            aria-haspopup="dialog"
+            disabled={busy}
+            onClick={() => setCatalog(true)}
+          >
+            <Icon name="plus" />
+            Dodaj widżet
+          </button>
+        ) : (
+          filters
+        )}
       </ViewToolbar>
       {editing ? (
         <p className="work-caption work-summary-edit-hint">
@@ -206,6 +203,7 @@ export default function SummaryDashboard({
           <span className="work-summary-edit-hint-mobile">
             Dodawaj gadżety i zapisuj zmiany układu.
           </span>
+          {dirty ? ' Niezapisane zmiany.' : null}
         </p>
       ) : null}
       {error ? (

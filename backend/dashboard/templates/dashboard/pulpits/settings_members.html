@@ -8,8 +8,8 @@
             <button type="button" class="tasks-filter-button" disabled><i data-icon="log-out" aria-hidden="true"></i>Odbierz dostęp</button>
             {% if settings_team.can_manage or settings_team.is_owner %}<button type="button" class="tasks-filter-button" disabled><i data-icon="plus" aria-hidden="true"></i>Udostępnij</button>{% endif %}
             <div class="member-access-save-actions app-toolbar__selection">
-                <button type="button" class="tasks-filter-button" disabled><i data-icon="check" aria-hidden="true"></i>Zapisz</button>
-                <button type="button" class="tasks-filter-button" disabled>Anuluj</button>
+                <button type="button" class="tasks-filter-button app-action-pill app-action-primary" disabled><i data-icon="check" aria-hidden="true"></i>Zapisz</button>
+                <button type="button" class="tasks-filter-button app-action-pill" disabled>Anuluj</button>
             </div>
         </div>
     </div>
@@ -44,7 +44,7 @@
         <form method="post" action="{{ action }}" class="documents-form pulpit-form" data-pulpit-edit-form data-pulpit-unsaved="{{ form.is_bound|yesno:'true,false' }}">
             {% csrf_token %}
             {% include 'dashboard/pulpits/fields.html' with form=form only %}
-            <button type="submit" class="btn btn-primary">Zapisz</button>
+            <button type="submit" class="btn btn-primary app-action-pill app-action-primary">Zapisz</button>
         </form>
     </details>
     {% endif %}

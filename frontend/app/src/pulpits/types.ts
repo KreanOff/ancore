@@ -39,9 +39,23 @@ export interface Dashboard {
   delete_url: string;
   favorite_url: string;
 }
+export type GadgetKind = 'progress' | 'upcoming' | 'overdue' | 'priorities';
+type GadgetCatalogEntry = NonNullable<FormSchema['gadget_catalog']>[number];
+export interface GadgetTask {
+  key: string;
+  title: string;
+  space: string;
+  due: string;
+  url: string;
+}
+export interface GadgetCount {
+  key: string;
+  label: string;
+  count: number;
+}
 export interface Gadget {
   id: number;
-  kind: string;
+  kind: GadgetKind;
   label: string;
   icon: string;
   edit_url: string;
@@ -50,11 +64,14 @@ export interface Gadget {
   count?: number;
   closed_count?: number;
   percent?: number;
-  statuses?: { key: string; label: string; count: number }[];
+  statuses?: GadgetCount[];
+  priorities?: GadgetCount[];
+  items?: GadgetTask[];
   caption?: string;
 }
 export interface DirectoryData {
   base_url: string;
+  settings_directory?: boolean;
   list_url: string;
   query: string;
   visibility: string;
@@ -79,7 +96,7 @@ export interface DetailData {
   return_url: string;
   list_url: string;
   max_gadgets: number;
-  gadget_catalog: NonNullable<FormSchema['gadget_catalog']>;
+  gadget_catalog: (GadgetCatalogEntry & { kind: GadgetKind })[];
   illustration: string;
   column_illustration: string;
   modal: FormDialogData | null;

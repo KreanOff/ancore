@@ -20,7 +20,7 @@
         </div>
 
         <div class="tasks-rail-nav-group">
-            <a href="{% url 'settings' %}#security" class="tasks-rail-link">
+            <a href="{{ settings_center_url }}#security" class="tasks-rail-link">
                 <span class="tasks-rail-icon" aria-hidden="true">
                     <i data-icon="shield-check" aria-hidden="true"></i>
                 </span>
@@ -29,13 +29,13 @@
         </div>
 
         <div class="tasks-rail-nav-group">
-            <a href="{% url 'settings' %}#data" class="tasks-rail-link">
+            <a href="{{ settings_center_url }}#data" class="tasks-rail-link">
                 <span class="tasks-rail-icon" aria-hidden="true">
                     <i data-icon="database" aria-hidden="true"></i>
                 </span>
                 Dane i eksport
             </a>
-            <a href="{% url 'settings' %}#integrations" class="tasks-rail-link">
+            <a href="{{ settings_center_url }}#integrations" class="tasks-rail-link">
                 <span class="tasks-rail-icon" aria-hidden="true">
                     <i data-icon="link" aria-hidden="true"></i>
                 </span>
@@ -47,7 +47,7 @@
                 </span>
                 Admin
             </a>
-            <a href="{% url 'settings' %}#help" class="tasks-rail-link">
+            <a href="{{ settings_center_url }}#help" class="tasks-rail-link">
                 <span class="tasks-rail-icon" aria-hidden="true">
                     <i data-icon="circle-help" aria-hidden="true"></i>
                 </span>

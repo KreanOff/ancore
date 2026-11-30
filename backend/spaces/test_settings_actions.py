@@ -8,7 +8,6 @@ from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
 from django.core.files.storage import FileSystemStorage
 from django.test import Client, TestCase
-from django.urls import reverse
 
 from dashboard.models import Dashboard, DashboardGadget
 from tasks.models import TaskTag
@@ -42,6 +41,7 @@ class SpaceSettingsActionTests(TestCase):
     def setUp(self):
         self.client.force_login(self.owner)
         self.activate(self.client)
+        self.settings_spaces_url = scoped_workplace_app_path(self.workspace, 'settings', query_string='section=spaces')
 
     def activate(self, client):
         session = client.session
@@ -65,7 +65,7 @@ class SpaceSettingsActionTests(TestCase):
             data = response.json()['data']
             self.assertEqual(response.json()['type'], 'form')
             self.assertEqual(data['title'], 'Usuń przestrzeń')
-            self.assertEqual(data['return_url'], reverse('settings') + '?section=spaces')
+            self.assertEqual(data['return_url'], self.settings_spaces_url)
             self.assertTrue(data['form']['compact'])
             self.assertEqual(data['form']['submit_label'], 'Usuń przestrzeń')
             field = data['form']['fields'][0]
@@ -85,7 +85,7 @@ class SpaceSettingsActionTests(TestCase):
         self.space.save(update_fields=['name'])
         self.assertEqual(self.api(self.path(), {'name': old_name}).status_code, 400)
         self.assertTrue(Space.objects.filter(pk=self.space.pk).exists())
-        self.assertEqual(self.api(self.path(), {'name': self.space.name}).json()['redirect'], reverse('settings') + '?section=spaces')
+        self.assertEqual(self.api(self.path(), {'name': self.space.name}).json()['redirect'], self.settings_spaces_url)
         self.assertFalse(Space.objects.filter(pk=self.space.pk).exists())
 
     def test_native_and_api_deletion_work_for_plain_and_scoped_urls(self):
@@ -95,10 +95,10 @@ class SpaceSettingsActionTests(TestCase):
             if scoped:
                 response = self.api(target, {'name': space.name}, scoped=scoped)
                 self.assertEqual(response.status_code, 200)
-                self.assertEqual(response.json()['redirect'], reverse('settings') + '?section=spaces')
+                self.assertEqual(response.json()['redirect'], self.settings_spaces_url)
             else:
                 response = self.client.post(target, {'name': space.name})
-                self.assertRedirects(response, reverse('settings') + '?section=spaces')
+                self.assertRedirects(response, self.settings_spaces_url)
             self.assertFalse(Space.objects.filter(pk=space.pk).exists())
         self.assertEqual(self.client.session['active_workplace_id'], self.workspace.pk)
 
@@ -214,7 +214,7 @@ class SpaceSettingsActionTests(TestCase):
             target = (scoped_workplace_app_path(self.workspace, 'spaces', 'create/') if scoped else '/spaces/create/') + '?return_to=settings'
             response = self.api(target, scoped=scoped)
             self.assertEqual(response.status_code, 200)
-            self.assertEqual(response.json()['data']['return_url'], reverse('settings') + '?section=spaces')
+            self.assertEqual(response.json()['data']['return_url'], self.settings_spaces_url)
             self.assertTrue(response.json()['data']['form']['templates'])
             payload = {'name': f'Nowa z ustawień {scoped}', 'key': 'NOWA' + str(int(scoped)), 'description': 'Opis', 'kind': 'business', 'template': 'tasks', 'management': 'team', 'visibility': 'private'}
             invalid = self.api(target, {**payload, 'name': ''}, scoped=scoped)
@@ -224,10 +224,10 @@ class SpaceSettingsActionTests(TestCase):
             space = Space.objects.get(key=payload['key'], workplace=self.workspace)
             self.assertEqual(space.private_owner, self.member)
             self.assertEqual(space.responsible_user, self.member)
-            self.assertEqual(response.json()['redirect'], scoped_workplace_app_path(self.workspace, 'space', space.slug + '/?view=settings'))
+            self.assertEqual(response.json()['redirect'], self.settings_spaces_url + f'&space={space.slug}')
 
     def test_actions_payload_hides_unavailable_operations_and_ssr_keeps_toolbar_order(self):
-        target = reverse('settings') + '?section=spaces'
+        target = self.settings_spaces_url
         self.client.force_login(self.member)
         self.activate(self.client)
         data = self.api(target).json()['data']

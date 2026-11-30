@@ -114,7 +114,7 @@
         categories.forEach((link) => on(link, 'click', (event) => {
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             if (link.pathname !== window.location.pathname || link.search !== window.location.search) return;
-            if (link.dataset.settingsCategory === 'spaces') return;
+            if (['spaces', 'pulpits'].includes(link.dataset.settingsCategory)) return;
             event.preventDefault();
             category = link.dataset.settingsCategory;
             const hash = category === 'all' ? '' : `#${category}`;

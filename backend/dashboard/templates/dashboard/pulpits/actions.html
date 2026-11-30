@@ -2,6 +2,8 @@
     <button type="button" class="tasks-icon-button{% if not management %} documents-icon-button{% endif %}" data-row-actions-toggle popovertarget="pulpit-actions-{{ item.pk }}" aria-controls="pulpit-actions-{{ item.pk }}" aria-expanded="false" aria-label="Działania: {{ item.name }}"><i data-icon="ellipsis" aria-hidden="true"></i></button>
     <div id="pulpit-actions-{{ item.pk }}" class="tasks-section-menu documents-item-menu" popover="auto" role="group" aria-label="Działania: {{ item.name }}" data-row-actions-panel>
         <div class="documents-menu-actions">
+            <a href="{{ return_url|default:item.url }}" class="tasks-project-menu-button" data-pulpit-refresh><i data-icon="refresh-cw" aria-hidden="true"></i><span>Odśwież</span></a>
+            {% if item.can_edit %}<a href="{{ item.gadgets_url }}" class="tasks-project-menu-button"><i data-icon="pencil" aria-hidden="true"></i><span>Edytuj pulpit</span></a>{% endif %}
             {% include 'dashboard/pulpits/row_actions.html' %}
         </div>
     </div>

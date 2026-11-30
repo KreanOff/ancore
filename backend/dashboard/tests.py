@@ -15,10 +15,10 @@ from workplaces.services import scoped_workplace_app_path
 
 class DashboardViewTests(TestCase):
     def test_settings_requires_login(self):
-        for route in ('settings',):
+        for url in (reverse('settings'), '/workplaces/w_not_logged_in/settings/'):
             for method in ('get', 'post'):
-                with self.subTest(route=route, method=method):
-                    response = getattr(self.client, method)(reverse(route))
+                with self.subTest(url=url, method=method):
+                    response = getattr(self.client, method)(url)
                     self.assertEqual(response.status_code, 302)
                     self.assertIn(reverse('login'), response.url)
 
@@ -28,11 +28,11 @@ class DashboardViewTests(TestCase):
             email='settings-user@example.com',
             password='test-pass-123',
         )
-        if not user.owned_workplaces.exists():
-            create_workplace_for_user(user, 'Testowy Workspace')
+        workplace = create_workplace_for_user(user, 'Testowy Workspace')
         self.client.force_login(user)
 
-        response = self.client.get(reverse('settings'))
+        settings_url = scoped_workplace_app_path(workplace, 'settings')
+        response = self.client.get(settings_url)
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context['sidebar_mode'], 'settings')
@@ -46,8 +46,10 @@ class DashboardViewTests(TestCase):
         self.assertIn(f'href="{reverse("workplaces:workplaces")}"', menu)
         self.assertIn('data-settings-category="all" aria-current="page"', menu)
         self.assertNotIn('data-settings-category="workspace" aria-current="page"', menu)
-        self.assertNotIn(f'href="{reverse("settings")}#workspace"', menu)
-        self.assertContains(response, f'href="{reverse("settings")}#account"')
+        self.assertNotIn(f'href="{settings_url}#workspace"', menu)
+        self.assertIn(f'href="{settings_url}#account"', menu)
+        self.assertIn(f'href="{settings_url}?section=spaces"', menu)
+        self.assertIn(f'href="{settings_url}?section=pulpits"', menu)
         self.assertContains(response, 'Ustawienia Ancore')
         self.assertNotContains(response, 'settings/project-fields/')
         self.assertNotContains(response, 'Wartości pól projektu')
@@ -85,11 +87,10 @@ class DashboardViewTests(TestCase):
             username='settings-admin', email='settings-admin@example.com',
             password='test-pass-123', is_staff=True,
         )
-        if not user.owned_workplaces.exists():
-            create_workplace_for_user(user, 'Testowy Workspace')
+        workplace = create_workplace_for_user(user, 'Testowy Workspace')
         self.client.force_login(user)
 
-        response = self.client.get(reverse('settings'))
+        response = self.client.get(scoped_workplace_app_path(workplace, 'settings'))
 
         self.assertContains(response, f'href="{reverse("admin:index")}"')
         self.assertContains(response, 'Panel administracyjny')
@@ -253,11 +254,12 @@ class GlobalSearchTests(TestCase):
         self.assertNotIn('Obcy sekret Apollo', all_titles)
 
     def test_global_search_includes_application_navigation(self):
-        response = self.client.get(reverse('global_search'), {'q': 'kalendarz'})
-
-        groups = self._results_by_group(response)
-        calendar_result = next(result for result in groups['navigation'] if result['title'] == 'Kalendarz')
-        self.assertEqual(calendar_result['url'], scoped_workplace_app_path(self.workplace, 'calendar'))
+        for query, title, app in (('kalendarz', 'Kalendarz', 'calendar'), ('ustawienia ancore', 'Ustawienia Ancore', 'settings')):
+            with self.subTest(query=query):
+                response = self.client.get(reverse('global_search'), {'q': query})
+                groups = self._results_by_group(response)
+                result = next(result for result in groups['navigation'] if result['title'] == title)
+                self.assertEqual(result['url'], scoped_workplace_app_path(self.workplace, app))
 
     def test_global_search_returns_all_matches_below_limit(self):
         matching_titles = [f'Przygotować materiał {index:02d}' for index in range(12)]
@@ -295,6 +297,7 @@ class SettingsSpacesCategoryTests(TestCase):
         cls.foreign = make_space(user=cls.owner, workplace=cls.other, name='Przestrzeń innego Workspace', visibility='public')
 
     def setUp(self):
+        self.settings_url = scoped_workplace_app_path(self.workspace, 'settings')
         self.client.force_login(self.member)
         session = self.client.session
         session['active_workplace_id'] = self.workspace.pk
@@ -302,25 +305,25 @@ class SettingsSpacesCategoryTests(TestCase):
 
     def api(self, target, scoped=True):
         endpoint = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/') if scoped else '/api/v1/page/'
-        return self.client.get(endpoint, {'url': target})
+        return self.client.get(endpoint, {'url': target}, follow=True)
 
     def test_general_settings_have_only_a_shortcut_without_loading_space_rows(self):
-        response = self.client.get(reverse('settings'))
+        response = self.client.get(self.settings_url)
         self.assertEqual(response.context['settings_category'], 'all')
         self.assertEqual(response.context['settings_spaces'], [])
         self.assertIsNone(response.context['settings_spaces_page'])
         self.assertContains(response, 'settings-spaces-shortcut-title')
         self.assertNotContains(response, 'id="settings-spaces-title"')
-        data = self.api(reverse('settings')).json()['data']
+        data = self.api(self.settings_url).json()['data']
         self.assertEqual(data['category'], 'all')
         self.assertEqual(data['spaces'], [])
         self.assertIsNone(data['pagination'])
         shortcut = next(row for row in data['rows'] if row['category'] == 'spaces')
-        self.assertEqual(shortcut['url'], reverse('settings') + '?section=spaces')
+        self.assertEqual(shortcut['url'], self.settings_url + '?section=spaces')
         self.assertEqual(data['settings_spaces_url'], shortcut['url'])
 
     def test_space_category_has_a_cumulative_twenty_item_window_and_keeps_the_section(self):
-        target = reverse('settings') + '?section=spaces'
+        target = self.settings_url + '?section=spaces'
         response = self.client.get(target)
         self.assertEqual(response.context['settings_category'], 'spaces')
         self.assertEqual(len(response.context['settings_spaces']), 20)
@@ -329,6 +332,7 @@ class SettingsSpacesCategoryTests(TestCase):
         self.assertNotContains(response, 'data-settings-category="all" aria-current="page"')
         self.assertNotContains(response, 'data-settings-account-summary')
         self.assertContains(response, 'Pokaż więcej')
+        self.assertContains(response, f'<form method="get" action="{self.settings_url}"')
         self.assertEqual(response.context['settings_spaces_next'], target + '&limit=25')
         for scoped in (False, True):
             with self.subTest(scoped=scoped):
@@ -341,33 +345,32 @@ class SettingsSpacesCategoryTests(TestCase):
                 self.assertEqual(data['pagination']['next'], target + '&limit=25')
                 more = self.api(data['pagination']['next'], scoped=scoped).json()['data']
                 self.assertEqual([row['name'] for row in more['spaces']], [space.name for space in self.spaces])
-                self.assertEqual(more['spaces'][:20], data['spaces'])
+                self.assertEqual([row['id'] for row in more['spaces'][:20]], [row['id'] for row in data['spaces']])
                 self.assertEqual(more['pagination']['next'], '')
                 self.assertEqual(more['pagination']['end'], 25)
 
     def test_space_category_excludes_private_and_other_workspace_data(self):
-        response = self.api(reverse('settings') + '?section=spaces&limit=100')
+        response = self.api(self.settings_url + '?section=spaces&limit=100')
         data = response.json()['data']
         self.assertEqual(len(data['spaces']), 25)
         self.assertNotContains(response, self.hidden.slug)
         self.assertNotContains(response, self.foreign.slug)
-        self.assertTrue(all(row['url'].startswith(scoped_workplace_app_path(self.workspace, 'space')) for row in data['spaces']))
-        self.assertTrue(all(row['url'].endswith('/?view=settings') for row in data['spaces']))
+        self.assertTrue(all(row['url'].startswith(self.settings_url + '?section=spaces&space=') for row in data['spaces']))
         self.assertEqual(self.client.session['active_workplace_id'], self.workspace.pk)
 
     def test_disabled_module_has_no_shortcut_or_data_even_for_direct_category_url(self):
         self.workspace.disabled_modules = ['spaces']
         self.workspace.save(update_fields=['disabled_modules'])
-        response = self.client.get(reverse('settings') + '?section=spaces')
+        response = self.client.get(self.settings_url + '?section=spaces')
         self.assertEqual(response.context['settings_spaces'], [])
         self.assertContains(response, 'Brak dostępnych przestrzeni w tym Workspace.')
         self.assertNotContains(response, 'data-settings-category="spaces"')
         section = response.content.decode().split('data-settings-spaces-directory', 1)[1].split('id="app-notifications"', 1)[0]
         self.assertNotIn('Pokaż więcej', section)
-        data = self.api(reverse('settings') + '?section=spaces').json()['data']
+        data = self.api(self.settings_url + '?section=spaces').json()['data']
         self.assertEqual(data['spaces'], [])
         self.assertEqual(data['pagination']['count'], 0)
-        general = self.api(reverse('settings')).json()['data']
+        general = self.api(self.settings_url).json()['data']
         self.assertFalse(any(row['category'] == 'spaces' for row in general['rows']))
 
 
@@ -378,7 +381,7 @@ class SettingsSpacesCategoryTests(TestCase):
         make_task(user=self.owner, workplace=self.workspace, space=space, title='Dostępne zadanie')
         hidden = make_task(user=self.owner, workplace=self.workspace, space=space, title='Prywatne zadanie', visibility='private', private_owner=self.owner)
         make_task(user=self.owner, workplace=self.workspace, space=space, title='Dziecko prywatnego zadania', parent=hidden)
-        target = reverse('settings') + '?section=spaces&q=' + space.key
+        target = self.settings_url + '?section=spaces&q=' + space.key
         row = self.api(target).json()['data']['spaces'][0]
         self.assertEqual(set(row), {'id', 'name', 'url', 'avatar', 'key', 'description', 'kind_label', 'template_label', 'item_count', 'can_manage', 'edit_url', 'delete_url'})
         self.assertEqual((row['id'], row['name'], row['key']), (space.pk, space.name, space.key))
@@ -408,26 +411,26 @@ class SettingsSpacesCategoryTests(TestCase):
         self.foreign.save(update_fields=['description'])
         for query in (last.name.lower(), last.key.lower(), 'szukany opis'):
             with self.subTest(query=query):
-                target = reverse('settings') + '?' + urlencode({'section': 'spaces', 'q': query})
+                target = self.settings_url + '?' + urlencode({'section': 'spaces', 'q': query})
                 data = self.api(target).json()['data']
                 self.assertEqual(data['query'], query)
                 self.assertEqual([row['id'] for row in data['spaces']], [last.pk])
                 self.assertEqual(data['pagination']['count'], 1)
                 self.assertEqual(data['pagination']['next'], '')
-        missing = self.client.get(reverse('settings'), {'section': 'spaces', 'q': 'nieistniejąca wartość'})
+        missing = self.client.get(self.settings_url, {'section': 'spaces', 'q': 'nieistniejąca wartość'})
         self.assertEqual(missing.context['settings_spaces'], [])
         self.assertContains(missing, 'Nie znaleziono przestrzeni.')
         self.assertContains(missing, 'value="nieistniejąca wartość"')
 
     def test_load_more_preserves_search_and_section_and_keeps_existing_rows(self):
         from urllib.parse import parse_qs, urlencode, urlsplit
-        target = reverse('settings') + '?' + urlencode({'section': 'spaces', 'q': 'Przestrzeń'})
+        target = self.settings_url + '?' + urlencode({'section': 'spaces', 'q': 'Przestrzeń'})
         data = self.api(target).json()['data']
         self.assertEqual(len(data['spaces']), 20)
         next_url = data['pagination']['next']
         self.assertEqual(parse_qs(urlsplit(next_url).query), {'section': ['spaces'], 'q': ['Przestrzeń'], 'limit': ['25']})
         more = self.api(next_url).json()['data']
-        self.assertEqual(more['spaces'][:20], data['spaces'])
+        self.assertEqual([row['id'] for row in more['spaces'][:20]], [row['id'] for row in data['spaces']])
         self.assertEqual(len(more['spaces']), 25)
         self.assertEqual(more['query'], 'Przestrzeń')
         self.assertEqual(more['pagination']['next'], '')

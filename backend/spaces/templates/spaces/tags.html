@@ -1,8 +1,9 @@
 {% extends 'spaces/detail.html' %}
 {% block work_actions %}
 {% if can_edit_tags %}
-<button type="button" class="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight" data-open-tag aria-haspopup="dialog" aria-controls="tag-modal"><i data-icon="plus" aria-hidden="true"></i>Dodaj tag</button>
+<button type="button" class="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary" data-open-tag aria-haspopup="dialog" aria-controls="tag-modal"><i data-icon="plus" aria-hidden="true"></i>Dodaj tag</button>
 {% endif %}
+{% include 'spaces/header_actions.html' %}
 {% endblock %}
 {% block work_toolbar %}
 <form hidden id="projects-search-form" method="get" action="{{ space_url }}" data-project-search-form data-server-directory-filters="true">

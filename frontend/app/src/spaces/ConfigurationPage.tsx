@@ -40,6 +40,7 @@ export interface ConfigurationData {
   shared: boolean;
   spaces_count: number;
   space_url: string;
+  settings_url: string;
   revision: string;
   errors: string[];
   section?: ConfigurationSection;
@@ -577,7 +578,7 @@ export function ConfigurationForm({
             <footer className="tasks-modal__footer">
               <button
                 type="button"
-                className="btn btn-secondary"
+                className="btn btn-secondary app-action-pill"
                 disabled={pending}
                 onClick={(event) => {
                   const modal = event.currentTarget.closest<HTMLElement>('.tasks-modal');
@@ -646,7 +647,7 @@ export function ConfigurationForm({
           <footer className="tasks-modal__footer">
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn btn-secondary app-action-pill"
               disabled={pending}
               onClick={() => {
                 setData(removal.before);
@@ -684,7 +685,8 @@ export default function ConfigurationPage({ initial, csrfToken }: PageProps) {
       api={initial.api_url}
       csrfToken={csrfToken}
       spaceUrl={data.space_url}
-      initialTab={data.section === 'statuses' ? 'statuses' : 'types'}
+      settingsUrl={data.settings_url}
+      initialTab={data.section ?? 'types'}
       initialConfiguration={initial}
     />
   );

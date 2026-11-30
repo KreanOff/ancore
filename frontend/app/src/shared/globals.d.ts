@@ -1,5 +1,9 @@
 export {};
 declare global {
+  interface WindowEventMap {
+    'ancore:space-favorite-toggle': CustomEvent<{ id: string; favorite_url: string }>;
+    'ancore:space-favorite-changed': CustomEvent<{ id: string; favorite: boolean }>;
+  }
   interface Window {
     AncoreReactRuntime?: {
       dispose(): void;

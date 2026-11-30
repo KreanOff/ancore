@@ -258,7 +258,7 @@ export default function WorkflowBoard({
           </div>
           <button
             type="button"
-            className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight"
+            className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary"
             disabled={pending || !actions.dirty || actions.saveDisabled}
             onClick={() => {
               setNotice('');
@@ -271,7 +271,7 @@ export default function WorkflowBoard({
           </button>
           <button
             type="button"
-            className="tasks-filter-button"
+            className="tasks-filter-button app-action-pill"
             disabled={pending || actions.cancelDisabled || !actions.dirty}
             onClick={() => {
               resetSelection();
@@ -460,7 +460,7 @@ export default function WorkflowBoard({
                     </button>
                     <button
                       type="button"
-                      className="work-flow-port"
+                      className={`work-flow-port app-action-pill${connecting === node.key ? '' : ' app-action-primary'}`}
                       disabled={pending || nodes.length < 2}
                       onClick={() => beginConnection(node.key)}
                       aria-label={`${connecting === node.key ? 'Anuluj łączenie z' : 'Dodaj przejście z'}: ${node.label}`}
@@ -479,7 +479,7 @@ export default function WorkflowBoard({
                 <p>Potem połącz etapy w ścieżkę od kolejki do zakończenia.</p>
                 <button
                   type="button"
-                  className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight"
+                  className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill"
                   disabled={pending}
                   onClick={addAtCenter}
                 >

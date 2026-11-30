@@ -5,12 +5,22 @@
 .tasks-directory-board.work-space-sheet.pulpit-directory-sheet {
     --tasks-directory-grid: var(--tasks-directory-select-width) 320px 220px 190px 130px 320px;
 }
+.tasks-directory-board.work-space-sheet.pulpit-directory-sheet--settings {
+    --tasks-directory-grid: 320px 220px 190px 130px 320px;
+}
 .pulpit-directory-sheet .pulpit-directory-icon { width: 24px; height: 24px; flex-shrink: 0; }
 .pulpit-directory-empty-state .tasks-filter-button { text-decoration: none; }
 .pulpit-topbar .tasks-titlebar-left { min-width: 0; gap: 8px; }
 .pulpit-topbar .tasks-topbar-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pulpit-topbar .tasks-titlebar-actions { flex-shrink: 0; }
+.pulpit-menu-divider { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--border-color); }
 .pulpit-editor-page .tasks-titlebar-actions { flex-wrap: wrap; }
+.pulpit-layout-action {
+    height: var(--app-toolbar-control-height);
+    gap: var(--app-toolbar-gap);
+    padding-inline: 0.65rem;
+}
+.pulpit-layout-action > svg { width: 15px; height: 15px; }
 .pulpit-intro { margin: 0; line-height: 1.6; overflow-wrap: anywhere; }
 .pulpits-page .dashboard-main:has(> .pulpit-empty-state) { padding: 0; gap: 0; scrollbar-gutter: auto; }
 .pulpits-page .dashboard-main:has(> .pulpit-empty-state) > .pulpit-intro { padding: 24px var(--dashboard-inline-padding) 0; }
@@ -31,6 +41,25 @@
 .pulpit-gadget-empty-state { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px 0 24px; }
 .pulpit-gadget-empty-state .pulpit-gadget-empty { padding: 0; }
 .pulpit-gadget-empty-icon { width: 28px; height: 28px; }
+.dashboard-overview .pulpit-gadget-body > .dashboard-overview-caption { padding-inline: 0; }
+.pulpit-gadget-body > .dashboard-overview-statuses { padding-bottom: 10px; }
+.pulpit-gadget-tasks { list-style: none; margin: 0; padding: 0 0 10px; }
+.pulpit-gadget-tasks li { border-top: 1px solid var(--border-color); }
+.pulpit-gadget-tasks a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 4px;
+    text-decoration: none;
+    font-size: var(--font-size-sm);
+}
+.pulpit-gadget-tasks a:hover { background: var(--system-interaction-soft); }
+.pulpit-gadget-task-copy { display: grid; min-width: 0; gap: 4px; }
+.pulpit-gadget-task-title, .pulpit-gadget-task-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pulpit-gadget-task-title { font-size: var(--font-size-base); }
+.pulpit-gadget-task-meta { color: var(--text-secondary); }
+.pulpit-gadget-tasks time { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pulpit-form { display: flex; flex-direction: column; gap: 16px; }
 .pulpit-form select[multiple] { min-height: 100px; }
 .pulpit-form [hidden], .pulpits-page [hidden] { display: none !important; }

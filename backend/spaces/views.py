@@ -27,7 +27,7 @@ from .access import editable_to, require_editable, visible_to
 from .models import SpaceTask, SpaceMembership
 from workplaces.models import Workplace
 from workplaces.policy import module_enabled, read_only
-from workplaces.services import workplace_people, workspace_owner
+from workplaces.services import workplace_people, workplace_settings_url, workspace_owner
 from .avatars import save_space_avatar
 from .backlog import bulk_plan_items, move_backlog_item
 from .backlog_window import backlog_more_url, backlog_window
@@ -36,7 +36,7 @@ from .defaults import TEMPLATES, classification_options, configuration_name_colo
 from .dashboard import dashboard_payload
 from .forms import CategoryForm, CustomFieldForm, GroupForm, ItemForm, MemberForm, SpaceAvatarForm, SpaceDeleteForm, SpaceForm, SprintCloseForm, SprintForm, StatusForm, SubtaskForm, TypeForm
 from .models import Space, SpaceConfiguration, Sprint, WorkItem
-from .services import app_url, can_manage_spaces, decorate_directory_spaces, manage_configuration, manage_space, record, set_status, space_url, task_subtasks_url, task_url, transition_allowed, update_sprint, visible_items, visible_spaces
+from .services import app_url, can_manage_spaces, decorate_directory_spaces, manage_configuration, manage_space, record, set_status, space_settings_filters, space_settings_url, space_url, task_subtasks_url, task_url, transition_allowed, update_sprint, visible_items, visible_spaces
 from .summary import filter_summary_items, materialized_summary_items, space_summary
 from .item_query import item_sort, order_items
 from .list_window import group_limit, list_url, list_window, more_url, timeline_more_url
@@ -52,21 +52,23 @@ def base_context(request):
     return {'spaces_url': app_url(request)}
 
 
+CONFIGURATION_SECTIONS = ('types', 'categories', 'groups', 'statuses')
+
+
 def settings_context(request, space, tab='main'):
-    base = space_url(request, space, '?view=settings')
+    base = space_settings_url(request, space)
     sections = [('main', 'Ustawienia', 'settings'), ('members', 'Udostępnienia', 'users')]
     if not read_only(request) and manage_configuration(request, space):
         sections.extend([('types', 'Typy zgłoszeń', 'layers'), ('categories', 'Kategorie', 'list'),
                          ('groups', 'Grupy', 'folder'), ('statuses', 'Proces pracy', 'workflow')])
-    fallback_urls = {'main': base + '#main', 'members': base + '&section=members#members',
-                     **{key: space_url(request, space, f'configuration/?section={key}#{key}')
-                        for key in ('types', 'statuses', 'categories', 'groups')}}
-    return {'space': space, 'space_url': space_url(request, space),
-            'sidebar_mode': 'space-settings', 'space_settings_sidebar': {
+    return {'space': space, 'space_url': space_url(request, space), 'space_settings_url': base,
+            'sidebar_mode': 'space-settings', 'settings_category': 'spaces',
+            'settings_parent_url': space_settings_url(request),
+            'space_settings_sidebar': {
         'name': space.name, 'tab': {'avatar': 'main', 'configuration': 'types',
                                   'fields': 'types'}.get(tab, tab),
         'links': [{'key': key, 'label': label, 'icon': icon, 'url': base + '#' + key,
-                   'fallback_url': fallback_urls[key]}
+                   'fallback_url': f'{space_settings_url(request, space, key)}#{key}'}
                   for key, label, icon in sections],
     }}
 
@@ -224,12 +226,15 @@ def planning_totals(items):
 
 
 def detail_context(request, space, view):
-    allowed_views = {'overview', 'board', 'list', 'timeline', 'reports', 'tags', 'settings'}
+    allowed_views = {'overview', 'board', 'list', 'timeline', 'reports', 'tags'}
     if space.template in {'kanban', 'scrum'}:
         allowed_views.add('backlog')
     if view not in allowed_views:
         view = 'overview'
     base = space_url(request, space)
+    space.favorite = space.favorited_by.filter(pk=request.user.pk).exists()
+    space.favorite_url = base + 'favorite/'
+    space.settings_url = space_settings_url(request, space)
     navigation = [
         ('overview', 'Podsumowanie', 'layout-dashboard'),
         ('list', 'Lista zadań', 'list-checks'),
@@ -243,7 +248,6 @@ def detail_context(request, space, view):
         ('timeline', 'Oś czasu', 'calendar-range'),
         ('reports', 'Raporty', 'chart-no-axes-combined'),
         ('tags', 'Tagi', 'tag'),
-        ('settings', 'Ustawienia przestrzeni', 'settings'),
     ]
     query = request.GET.get('q', '').strip()[:120]
     items = visible_items(request).filter(space=space)
@@ -372,7 +376,6 @@ def detail_context(request, space, view):
                        else base + 'items/create/')
     stats = {'all': all_items.count(), 'closed': all_items.filter(task__status='closed').count(), 'overdue': all_items.filter(task__due_at__lt=now).exclude(task__status='closed').count(), 'points': all_items.aggregate(n=Sum('points'))['n'] or 0}
     return {**base_context(request), **filter_context, **backlog_context, **toolbar_context,
-            **(settings_context(request, space, 'members' if request.GET.get('section') == 'members' else 'main') if view == 'settings' else {}),
             'space': space, 'space_url': base, 'timeline': timeline, 'view': view,
             'navigation': [{'key': k, 'label': label, 'icon': icon, 'url': base + ('?view=' + k if k != 'overview' else '')} for k, label, icon in navigation],
             'page': page, 'items': rows, 'columns': columns, 'stats': stats,
@@ -393,6 +396,9 @@ def detail(request, pk):
     if isinstance(pk, int) and request.method in {'GET', 'HEAD'}:
         query = request.META.get('QUERY_STRING', '')
         return redirect(space_url(request, space) + (f'?{query}' if query else ''))
+    view = request.GET.get('view', 'overview')
+    if view == 'settings' and request.method in {'GET', 'HEAD'}:
+        return _settings_page(request, space, request.GET.get('section'))
     remember_view(request, space)
     if request.GET.get('view') == 'tags':
         from tasks.forms import TaskTagForm
@@ -421,18 +427,44 @@ def detail(request, pk):
     if request.GET.get('view') == 'reports' and request.GET.get('report_export') == 'csv':
         items, _ = filtered_space_items(request, space, visible_items(request).filter(space=space), timezone.now())
         return report_csv(request, space, items)
-    context = detail_context(request, space, request.GET.get('view', 'overview'))
-    if context['view'] == 'settings' and not getattr(request, '_react_api', False):
-        if context['space_settings_sidebar']['tab'] == 'members':
+    return render(request, 'spaces/detail.html', detail_context(request, space, view))
+
+
+@login_required
+@require_http_methods(['GET', 'HEAD'])
+def settings_page(request, slug):
+    if not module_enabled(request.workplace, 'spaces'):
+        raise Http404
+    return _settings_page(request, space_object(request, slug), request.GET.get('tab'))
+
+
+def _settings_page(request, space, tab):
+    if tab in CONFIGURATION_SECTIONS:
+        return _configuration(request, space, requested_section=tab)
+    tab = 'members' if tab == 'members' else 'main'
+    readonly = read_only(request)
+    can_manage = manage_space(request, space) and not readonly
+    base = space_url(request, space)
+    edit_url = base + 'edit/?' + urlencode({'return_to': 'settings', **space_settings_filters(request)})
+    context = {
+        **base_context(request), **settings_context(request, space, tab),
+        'view': 'settings', 'navigation': [], 'can_manage': can_manage,
+        'can_configure': manage_configuration(request, space) and not readonly,
+        'can_edit': editable_to(Space.objects.filter(pk=space.pk), request.user).exists() and not readonly,
+        'edit_url': edit_url, 'configuration_url': base + 'configuration/', 'member_url': base + 'members/',
+        'members': space.memberships.filter(user__in=workplace_people(request.workplace)).select_related('user'),
+    }
+    if not getattr(request, '_react_api', False):
+        if tab == 'members':
             from .space_team import team_context
             context['settings_team'] = team_context(request, space)
-            if read_only(request):
+            if readonly:
                 context['settings_team']['can_manage_team'] = False
                 for member in context['settings_team']['members']:
                     member.can_change = False
-        elif context['can_manage'] and not read_only(request):
+        elif can_manage:
             context['settings_form'] = {'form': SpaceForm(request=request, space=space),
-                'action': space_url(request, space, 'edit/'), 'return_url': space_url(request, space)}
+                'action': edit_url, 'return_url': context['settings_parent_url']}
     return render(request, 'spaces/detail.html', context)
 
 
@@ -462,7 +494,8 @@ def dialog_response(request, form, title, return_url, saved=False, directory=Fal
         return redirect(return_url)
     modal = {'form': form, 'title': title, 'action': request.get_full_path(), 'return_url': return_url}
     if settings_space:
-        modal['space_settings'] = {'space_url': space_url(request, settings_space), 'tab': settings_tab}
+        modal['space_settings'] = {'space_url': space_url(request, settings_space),
+                                   'settings_url': space_settings_url(request, settings_space), 'tab': settings_tab}
     context = {**base_context(request), 'modal': modal,
                **(settings_context(request, settings_space, settings_tab) if settings_space else {})}
     status = 400 if request.method == 'POST' else 200
@@ -486,15 +519,15 @@ def dialog_response(request, form, title, return_url, saved=False, directory=Fal
 @login_required
 @require_http_methods(['GET', 'POST'])
 def edit(request, pk=None, management=False):
-    from_settings = pk is None and request.GET.get('return_to') == 'settings'
+    from_settings = request.GET.get('return_to') == 'settings' and not management
     if management and not can_manage_spaces(request):
         raise PermissionDenied
     space = space_object(request, pk) if pk else None
     if space and not manage_space(request, space):
         raise PermissionDenied
     form = SpaceForm(request.POST if request.method == 'POST' else None, request.FILES or None, request=request, space=space)
-    url = (reverse('settings') + '?section=spaces' if from_settings else
-           directory_url(request) if management else space_url(request, space, '?view=settings') if pk else app_url(request))
+    url = (space_settings_url(request) if from_settings else
+           directory_url(request) if management else space_settings_url(request, space) if pk else app_url(request))
     if request.method == 'POST' and form.is_valid():
         data = form.cleaned_data
         saved_file = None
@@ -524,7 +557,7 @@ def edit(request, pk=None, management=False):
                         space.save()
                     if visibility_changed:
                         space.memberships.all().delete()
-                url = (space_url(request, space, '?view=settings') if from_settings else
+                url = (space_settings_url(request, space) if from_settings else
                        directory_url(request) if management else space_url(request, space))
         except ValidationError as error:
             form.add_error('avatar_photo', error)
@@ -548,7 +581,7 @@ def delete(request, pk):
     if not manage_space(request, space):
         raise PermissionDenied
     form = SpaceDeleteForm(request.POST if request.method == 'POST' else None, space=space)
-    return_url = reverse('settings') + '?section=spaces'
+    return_url = workplace_settings_url(request.workplace, 'section=spaces')
     if request.method == 'POST' and form.is_valid():
         with transaction.atomic():
             request.workplace = get_object_or_404(Workplace.objects.select_for_update(), pk=request.workplace.pk)
@@ -617,16 +650,19 @@ def avatar_photo(request, pk):
 @require_POST
 def favorite(request, pk):
     space = space_object(request, pk)
-    if space.favorited_by.filter(pk=request.user.pk).exists():
-        space.favorited_by.remove(request.user)
-    else:
+    favorite = not space.favorited_by.filter(pk=request.user.pk).exists()
+    if favorite:
         space.favorited_by.add(request.user)
+    else:
+        space.favorited_by.remove(request.user)
     if request.headers.get('X-Space-Navigation') == 'true':
         return JsonResponse({'saved': True})
     return_url = request.POST.get('next', '')
-    if return_url and url_has_allowed_host_and_scheme(return_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
-        return redirect(return_url)
-    return redirect(app_url(request))
+    if not url_has_allowed_host_and_scheme(return_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return_url = app_url(request)
+    if getattr(request, '_react_api', False):
+        return JsonResponse({'redirect': return_url, 'favorite': favorite})
+    return redirect(return_url)
 
 
 @login_required
@@ -930,7 +966,7 @@ def members(request, pk):
     owner = space.private_owner_id == request.user.pk
     if not owner:
         form.fields['role'].choices = [('member', 'Członek'), ('observer', 'Obserwator')]
-    url = space_url(request, space, '?view=settings')
+    url = space_settings_url(request, space, 'members')
     if request.method == 'POST' and form.is_valid():
         from workplaces.models import Workplace
         with transaction.atomic():
@@ -965,20 +1001,24 @@ def remove_member(request, pk, member_pk):
         if member.user_id == space.private_owner_id or (member.role == 'admin' and space.private_owner_id != request.user.pk):
             raise PermissionDenied
         member.delete()
-    return redirect(space_url(request, space, '?view=settings'))
+    return redirect(space_settings_url(request, space, 'members'))
 
 
 @login_required
 @require_http_methods(['GET', 'POST'])
 def configuration(request, pk):
-    space = space_object(request, pk)
-    if not manage_configuration(request, space):
+    requested_section = request.POST.get('configuration_section', request.GET.get('section'))
+    return _configuration(request, space_object(request, pk), requested_section=requested_section)
+
+
+def _configuration(request, space, *, requested_section):
+    if read_only(request) or not manage_configuration(request, space):
         raise PermissionDenied
     config = space.configuration
-    requested_section = request.POST.get('configuration_section', request.GET.get('section'))
-    section = requested_section if requested_section in {'types', 'statuses', 'categories', 'groups'} else 'types'
+    section = requested_section if requested_section in CONFIGURATION_SECTIONS else 'types'
     workflow_view = 'map' if request.GET.get('workflow_view') == 'map' else 'states'
     workflow_query = f'&workflow_view={workflow_view}'
+    directory_filters = space_settings_filters(request)
     data = request.POST.copy() if request.method == 'POST' else None
     StatusSet = formset_factory(StatusForm, extra=1, can_delete=True, max_num=40, validate_max=True)
     TypeSet = formset_factory(TypeForm, extra=1, can_delete=True, max_num=30, validate_max=True)
@@ -1047,7 +1087,7 @@ def configuration(request, pk):
             # Shared configurations also govern spaces outside the editor's ACL.
             Workplace.objects.select_for_update().get(pk=request.workplace.pk)
             list(Space.objects.filter(configuration=config).order_by('pk').select_for_update().values_list('pk', flat=True))
-            space = space_object(request, pk)
+            space = space_object(request, space.pk)
             if not manage_configuration(request, space):
                 raise PermissionDenied
             config = SpaceConfiguration.objects.select_for_update().get(pk=config.pk)
@@ -1077,8 +1117,8 @@ def configuration(request, pk):
                 messages.success(request, 'Konfiguracja została zapisana.')
                 if editor:
                     view_query = workflow_query if section == 'statuses' else ''
-                    return redirect(space_url(request, space, f'configuration/?section={section}{view_query}#{section}'))
-                return redirect(space_url(request, space, '?view=settings'))
+                    return redirect(space_settings_url(request, space, section) + f'{view_query}#{section}')
+                return redirect(space_settings_url(request, space, section))
     if request.method == 'POST':
         # A rejected write must not silently acquire a newer revision for retry.
         revision = request.POST.get('revision', '')
@@ -1113,7 +1153,7 @@ def configuration(request, pk):
     for formset in sets:
         key = formset.prefix
         title, add_label, edit_label, remove_label, empty_label = labels[key]
-        base_url = space_url(request, space, f'configuration/?section={key}')
+        base_url = space_settings_url(request, space, key)
         if key == 'statuses':
             base_url += workflow_query
         empty_form = formset.empty_form
@@ -1166,17 +1206,23 @@ def configuration(request, pk):
         editor_title = remove_label if editor['remove'] else (edit_label if editor['index'] < len(editor_group['rows']) else add_label)
         if editor['section'] == 'statuses' and not editor['remove'] and editor['index'] >= len(editor_group['rows']):
             editor_title = 'Dodaj etap'
+    configuration_url = space_url(request, space, f'configuration/?section={section}')
+    if section == 'statuses':
+        configuration_url += workflow_query
+    if directory_filters:
+        configuration_url += '&' + urlencode({'return_to': 'settings', **directory_filters})
     return render(request, 'spaces/configuration.html', {
         **base_context(request), **settings_context(request, space, section),
         'space': space, 'space_url': space_url(request, space), 'config': config, 'revision': revision,
         'configuration_section': section, 'workflow_view': workflow_view,
         'workflow_tabs': [
             {'key': key, 'label': label, 'icon': icon,
-             'url': space_url(request, space, f'configuration/?section=statuses&workflow_view={key}')}
+             'url': space_settings_url(request, space, 'statuses') + f'&workflow_view={key}'}
             for key, label, icon in [('states', 'Stany', 'list-checks'), ('map', 'Mapa', 'workflow')]
         ],
         'sets': groups, 'editor': editor, 'editor_form': editor_form, 'editor_fields': editor_fields,
         'editor_title': editor_title, 'editor_type_icon': editor_type_icon, 'editor_icon_subject': editor_icon_subject,
-        'configuration_url': space_url(request, space, f'configuration/?section={section}') + (workflow_query if section == 'statuses' else ''),
+        'configuration_url': configuration_url,
+        'configuration_return_url': space_settings_url(request, space, section) + (workflow_query if section == 'statuses' else ''),
         'errors': errors,
     }, status=400 if request.method == 'POST' else 200)

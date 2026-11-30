@@ -54,6 +54,14 @@
                     </div>
                 </section>
                 {% endif %}
+                {% if settings_pulpits_enabled %}
+                <section class="settings-group" id="pulpits" data-settings-group="pulpits" aria-labelledby="settings-pulpits-shortcut-title">
+                    <header class="settings-group-heading"><h2 id="settings-pulpits-shortcut-title">Pulpity</h2><p>Ustawienia pulpitów w bieżącym Workspace.</p></header>
+                    <div class="settings-rows">
+                        {% include 'dashboard/includes/settings_row.html' with href=settings_pulpits_url icon='layout-dashboard' title='Ustawienia pulpitów' description='Wybierz pulpit i otwórz jego ustawienia.' only %}
+                    </div>
+                </section>
+                {% endif %}
                 <section class="settings-session" id="security" data-settings-group="account" aria-label="Sesja i bezpieczeństwo">
                     <div class="settings-row" data-settings-row>
                         <span class="settings-row-icon" aria-hidden="true"><i data-icon="shield-check"></i></span>

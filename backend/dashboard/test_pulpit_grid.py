@@ -108,11 +108,21 @@ class PulpitGridTests(TestCase):
         self.assertFalse(self.dashboard.gadgets.exists())
 
     def test_scoped_api_save_returns_actual_persisted_identifiers(self):
-        response = self.save([self.rect('new-api', kind='progress')], path=self.api(self.path('arrange/', True)))
+        widgets = [self.rect('new-upcoming', kind='upcoming'), self.rect('new-overdue', kind='overdue', x=6),
+                   self.rect('new-priorities', kind='priorities', y=8), self.rect(self.first.pk, x=6, y=8)]
+        response = self.save(widgets, path=self.api(self.path('arrange/', True)))
         self.assertEqual(response.status_code, 200)
         data = response.json()['page']['data']
-        self.assertEqual(data['grid']['widgets'][0]['id'], str(self.dashboard.gadgets.get().pk))
-        self.assertTrue(data['columns'][0][0]['edit_url'].startswith(scoped_workplace_app_path(self.workspace, 'dashboards')))
+        ids = {gadget.kind: gadget.pk for gadget in self.dashboard.gadgets.all()}
+        self.assertEqual([row['id'] for row in data['grid']['widgets']],
+                         [str(ids[kind]) for kind in ('upcoming', 'overdue', 'priorities', 'progress')])
+        self.assertEqual(ids['progress'], self.first.pk)
+        cards = {card['kind']: card for column in data['columns'] for card in column}
+        self.assertEqual(set(cards), set(ids))
+        for kind, card in cards.items():
+            self.assertEqual(card['id'], ids[kind])
+            self.assertTrue(card['edit_url'].startswith(scoped_workplace_app_path(self.workspace, 'dashboards')))
+        self.assertEqual(self.client.get(self.api(self.path())).json()['data']['columns'], data['columns'])
 
     def test_invalid_rectangles_ids_kinds_and_overlap_never_write(self):
         valid = self.rect(self.first.pk)

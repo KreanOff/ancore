@@ -8,7 +8,12 @@
     {% endif %}
     <h1 class="tasks-topbar-title work-space-title">{% if view == 'settings' %}Ustawienia przestrzeni · {% endif %}{{ space.name }}</h1>
 {% endblock %}
-{% block work_actions %}{% if can_edit and view != 'settings' %}<a href="{{ create_item_url }}" class="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight" data-work-open aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i>Utwórz zadanie</a>{% endif %}{% endblock %}
+{% block work_actions %}
+{% if view != 'settings' %}
+    {% if can_edit %}<a href="{{ create_item_url }}" class="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary" data-work-open aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i>Utwórz zadanie</a>{% endif %}
+    {% include 'spaces/header_actions.html' %}
+{% endif %}
+{% endblock %}
 {% block work_navigation %}
 {% if view != 'settings' %}
 <nav class="notifications-tabs work-tabs app-page-tabs work-tabs--views" aria-label="Widoki przestrzeni">
@@ -31,7 +36,7 @@
         {% include 'spaces/settings_form.html' with modal=settings_form %}
     {% else %}
         <div class="tasks-modal__body"><h2>{{ space.name }}</h2><p>{{ space.description|linebreaksbr }}</p><p>{{ space.get_kind_display }} · {{ space.get_template_display }}</p><p>{{ space.get_management_display }}</p><p>Widoczność: {% if space.visibility == 'private' %}prywatna — wybrane osoby{% else %}cały Workspace{% endif %}</p></div>
-        <footer class="tasks-modal__footer"><a href="{{ space_url }}" class="btn btn-secondary">Wróć do przestrzeni</a></footer>
+        <footer class="tasks-modal__footer"><a href="{{ settings_parent_url }}" class="btn btn-secondary">Zamknij</a></footer>
     {% endif %}
 {% elif view == 'reports' %}
     {% include 'spaces/reports.html' %}

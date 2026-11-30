@@ -1,27 +1,54 @@
 import WidgetCatalog from '../shared/WidgetCatalog';
 import GadgetCard from './Gadget';
-import type { DetailData, Gadget } from './types';
+import type { DetailData, Gadget, GadgetKind } from './types';
 
 // Catalog samples use the real gadget renderer, with explicit example values.
-const progressSample: Gadget = {
-  id: 0,
-  kind: 'progress',
-  label: 'Postęp pracy',
-  icon: 'chart-no-axes-combined',
-  edit_url: '',
-  delete_url: '',
-  unavailable: false,
-  count: 20,
-  closed_count: 8,
-  percent: 40,
-  caption: 'Zadania we wszystkich przestrzeniach Workspace',
-  statuses: [
-    { key: 'new', label: 'Nowe', count: 6 },
-    { key: 'in_progress', label: 'Realizowane', count: 4 },
-    { key: 'resolved', label: 'Rozwiązane', count: 2 },
-    { key: 'closed', label: 'Zamknięte', count: 8 },
-    { key: 'reopened', label: 'Ponownie otwarte', count: 0 },
-  ],
+const samples: Record<GadgetKind, Partial<Gadget>> = {
+  progress: {
+    count: 20,
+    closed_count: 8,
+    percent: 40,
+    statuses: [
+      { key: 'new', label: 'Nowe', count: 6 },
+      { key: 'in_progress', label: 'Realizowane', count: 4 },
+      { key: 'resolved', label: 'Rozwiązane', count: 2 },
+      { key: 'closed', label: 'Zamknięte', count: 8 },
+      { key: 'reopened', label: 'Ponownie otwarte', count: 0 },
+    ],
+  },
+  upcoming: {
+    items: [
+      {
+        key: '12',
+        title: 'Przejrzeć uwagi do projektu',
+        space: 'Projekt',
+        due: '2026-12-02',
+        url: '#12',
+      },
+      {
+        key: '8',
+        title: 'Przygotować plan spotkania',
+        space: 'Zespół',
+        due: '2026-12-04',
+        url: '#8',
+      },
+    ],
+  },
+  overdue: {
+    items: [
+      { key: '3', title: 'Uzupełnić dokumentację', space: 'Projekt', due: '2026-11-25', url: '#3' },
+      { key: '7', title: 'Sprawdzić wyniki testów', space: 'Zespół', due: '2026-11-27', url: '#7' },
+    ],
+  },
+  priorities: {
+    priorities: [
+      { key: 'urgent', label: 'Pilny', count: 1 },
+      { key: 'high', label: 'Wysoki', count: 3 },
+      { key: 'medium', label: 'Średni', count: 4 },
+      { key: 'low', label: 'Niski', count: 2 },
+      { key: 'none', label: 'Brak priorytetu', count: 2 },
+    ],
+  },
 };
 
 export default function Catalog({
@@ -48,7 +75,19 @@ export default function Catalog({
         previewCaption: 'Przykładowe dane',
         preview: (
           <div className="dashboard-overview pulpits-page">
-            <GadgetCard data={progressSample} />
+            <GadgetCard
+              data={{
+                ...samples[entry.kind],
+                id: 0,
+                kind: entry.kind,
+                label: entry.name,
+                icon: entry.icon,
+                edit_url: '',
+                delete_url: '',
+                unavailable: false,
+                caption: 'Zadania we wszystkich przestrzeniach Workspace',
+              }}
+            />
           </div>
         ),
       }))}

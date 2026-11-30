@@ -5,6 +5,7 @@ from html.parser import HTMLParser
 from django.contrib.auth import get_user_model
 from django.http import QueryDict
 from django.test import TestCase
+from django.utils.html import escape
 
 from spaces.defaults import ISSUE_TYPE_ICONS
 from spaces.models import SpaceMembership
@@ -35,6 +36,12 @@ class SpaceSettingsFrontendTests(TestCase):
         api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/') if scoped else '/api/v1/page/'
         return self.client.get(api, {'url': base + suffix}, follow=True, **kwargs)
 
+    def settings_url(self, tab=None):
+        query = f'section=spaces&space={self.space.slug}'
+        if tab:
+            query += f'&tab={tab}'
+        return scoped_workplace_app_path(self.workspace, 'settings', query_string=query)
+
     def test_edit_avatar_and_members_open_matching_tab_in_same_space(self):
         self.client.force_login(self.owner)
         for scoped in (True, False):
@@ -45,6 +52,7 @@ class SpaceSettingsFrontendTests(TestCase):
                     data = response.json()['data']
                     self.assertEqual(data['space_settings']['tab'], tab)
                     self.assertTrue(data['space_settings']['space_url'].endswith(f'/space/{self.space.slug}/'))
+                    self.assertEqual(data['space_settings']['settings_url'], self.settings_url())
                     self.assertIn('fields', data['form'])
 
     def test_validation_keeps_section_with_submitted_values(self):
@@ -80,6 +88,8 @@ class SpaceSettingsFrontendTests(TestCase):
         for suffix in ('edit/', 'avatar/', 'members/', 'configuration/'):
             target = scoped_workplace_app_path(self.other, 'space', self.space.slug + '/' + suffix)
             self.assertEqual(self.client.get(api, {'url': target}).status_code, 404)
+        target = scoped_workplace_app_path(self.other, 'settings', query_string=f'section=spaces&space={self.space.slug}')
+        self.assertEqual(self.client.get(api, {'url': target}).status_code, 404)
 
     def test_edit_exposes_shared_avatar_control_without_changing_creation(self):
         self.client.force_login(self.owner)
@@ -109,14 +119,15 @@ class SpaceSettingsFrontendTests(TestCase):
                     self.assertEqual(response.status_code, 200)
                     shell = response.json()['shell']
                     self.assertEqual(shell['mode'], 'space-settings')
+                    self.assertEqual(shell['settings_category'], 'spaces')
                     self.assertEqual(shell['settings_back'], {
-                        'url': scoped_workplace_app_path(self.workspace, 'space', self.space.slug + '/'),
+                        'url': scoped_workplace_app_path(self.workspace, 'settings', query_string='section=spaces'),
                         'label': 'Wróć',
                     })
                     self.assertTrue(shell['settings_active'])
                     self.assertEqual(shell['space_settings']['tab'], tab)
                     self.assertEqual([link['key'] for link in shell['space_settings']['links']], ['main', 'members', 'types', 'categories', 'groups', 'statuses'])
-                    self.assertTrue(all(f'/space/{self.space.slug}/?view=settings#' in link['url'] for link in shell['space_settings']['links']))
+                    self.assertTrue(all(link['url'] == f'{self.settings_url()}#{link["key"]}' for link in shell['space_settings']['links']))
 
     def test_observer_sidebar_has_only_readable_sections(self):
         self.client.force_login(self.observer)
@@ -131,13 +142,14 @@ class SpaceSettingsFrontendTests(TestCase):
         foreign = make_space(user=self.owner, workplace=self.other, name='Inny Workspace')
         self.client.force_login(self.observer)
         api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/')
-        response = self.client.get(api, {'url': '/settings/?section=spaces'})
+        target = scoped_workplace_app_path(self.workspace, 'settings', query_string='section=spaces')
+        response = self.client.get(api, {'url': target})
         self.assertEqual(response.status_code, 200)
         spaces = response.json()['data']['spaces']
         self.assertEqual([row['name'] for row in spaces], [self.space.name])
-        self.assertTrue(spaces[0]['url'].startswith(scoped_workplace_app_path(self.workspace, 'space')))
+        self.assertEqual(spaces[0]['url'], self.settings_url())
         SpaceMembership.objects.filter(space=self.space, user=self.observer).delete()
-        self.assertEqual(self.client.get(api, {'url': '/settings/?section=spaces'}).json()['data']['spaces'], [])
+        self.assertEqual(self.client.get(api, {'url': target}).json()['data']['spaces'], [])
         self.assertNotContains(response, hidden.slug)
         self.assertNotContains(response, foreign.slug)
 
@@ -146,7 +158,8 @@ class SpaceSettingsFrontendTests(TestCase):
         target = scoped_workplace_app_path(self.workspace, 'space', self.space.slug + '/edit/')
         response = self.client.get(target)
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'data-sidebar-navigation="space-settings"')
+        self.assertContains(response, 'data-sidebar-navigation="space-settings">')
+        self.assertContains(response, 'data-space-settings-tab="main"')
         self.assertNotContains(response, 'data-work-modal>')
         self.assertNotContains(response, 'aria-labelledby="work-modal-title"')
 
@@ -155,25 +168,29 @@ class SpaceSettingsFrontendTests(TestCase):
         self.client.force_login(self.admin)
         base = scoped_workplace_app_path(self.workspace, 'space', self.space.slug + '/')
         api = scoped_workplace_app_path(self.workspace, 'api', 'v1/navigation/')
-        response = self.client.get(api, {'url': base + '?view=settings'})
-        self.assertEqual(response.status_code, 200)
-        payload = response.json()
-        self.assertTrue(payload['page']['read_only'])
-        self.assertFalse(payload['page']['data']['can_manage'])
-        self.assertFalse(payload['page']['data']['can_configure'])
-        self.assertEqual([link['key'] for link in payload['shell']['space_settings']['links']], ['main', 'members'])
-        self.assertEqual(self.client.get(api, {'url': base + 'configuration/'}).status_code, 403)
+        for target in (base + '?view=settings', self.settings_url(), self.settings_url('members')):
+            response = self.client.get(api, {'url': target})
+            self.assertEqual(response.status_code, 200)
+            payload = response.json()
+            self.assertTrue(payload['page']['read_only'])
+            self.assertFalse(payload['page']['data']['can_manage'])
+            self.assertFalse(payload['page']['data']['can_configure'])
+            self.assertEqual([link['key'] for link in payload['shell']['space_settings']['links']], ['main', 'members'])
+        for target in (base + 'configuration/', self.settings_url('types')):
+            self.assertEqual(self.client.get(api, {'url': target}).status_code, 403)
 
     def test_disabled_spaces_are_absent_from_settings_center_and_cannot_be_opened(self):
         self.workspace.disabled_modules = ['spaces']
         self.workspace.save(update_fields=['disabled_modules'])
         self.client.force_login(self.owner)
         api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/')
-        response = self.client.get(api, {'url': '/settings/?section=spaces'})
+        directory = scoped_workplace_app_path(self.workspace, 'settings', query_string='section=spaces')
+        response = self.client.get(api, {'url': directory})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()['data']['spaces'], [])
-        target = scoped_workplace_app_path(self.workspace, 'space', self.space.slug + '/?view=settings')
-        self.assertEqual(self.client.get(api, {'url': target}).status_code, 404)
+        legacy = scoped_workplace_app_path(self.workspace, 'space', self.space.slug + '/?view=settings')
+        for target in (legacy, self.settings_url(), self.settings_url('types')):
+            self.assertEqual(self.client.get(api, {'url': target}).status_code, 404)
 
     def test_legacy_form_transport_remains_json_while_page_api_ignores_modal_headers(self):
         self.client.force_login(self.owner)
@@ -200,6 +217,7 @@ class SpaceSettingsFrontendTests(TestCase):
         self.assertEqual(response.status_code, 404)
         navigation = scoped_workplace_app_path(self.workspace, 'api', 'v1/navigation/')
         self.assertEqual(self.client.get(navigation, {'url': base + '?view=settings'}).status_code, 404)
+        self.assertEqual(self.client.get(navigation, {'url': self.settings_url()}).status_code, 404)
         self.space.refresh_from_db()
         self.assertEqual(self.space.name, 'Prywatna')
 
@@ -216,15 +234,18 @@ class SpaceSettingsFrontendTests(TestCase):
                 with self.subTest(scoped=scoped, suffix=suffix):
                     response = self.client.get(base + suffix, follow=True)
                     self.assertEqual(response.status_code, 200)
-                    self.assertContains(response, 'data-sidebar-navigation="space-settings"')
+                    self.assertContains(response, 'data-sidebar-navigation="space-settings">')
+                    self.assertContains(response, 'data-sidebar-navigation="settings" hidden')
                     self.assertContains(response, 'Ustawienia przestrzeni · Prywatna')
                     menu = response.content.decode().split('data-sidebar-navigation="space-settings"', 1)[1].split('</nav>', 1)[0]
                     self.assertIn(
-                        f'<a href="{response.context["space_url"]}" class="nav-link sidebar-primary-link sidebar-primary-link--standalone" data-settings-back',
+                        f'<a href="{response.context["settings_parent_url"]}" class="nav-link sidebar-primary-link sidebar-primary-link--standalone" data-settings-back',
                         menu,
                     )
                     self.assertLess(menu.index('data-settings-back'), menu.index('data-space-settings-tab'))
                     self.assertIn('data-settings-back aria-label="Wróć"', menu)
+                    self.assertEqual(menu.count('sidebar-primary-link--standalone'), 7)
+                    self.assertNotIn('data-settings-category', menu)
                     self.assertNotContains(response, 'aria-labelledby="work-modal-title"')
                     self.assertNotContains(response, 'aria-label="Widoki przestrzeni"')
                     for field in fields:
@@ -233,15 +254,18 @@ class SpaceSettingsFrontendTests(TestCase):
     def test_native_settings_validation_preserves_values_and_can_be_resubmitted(self):
         self.client.force_login(self.owner)
         base = scoped_workplace_app_path(self.workspace, 'space', self.space.slug + '/')
-        invalid = self.client.post(base + 'edit/', {'name': '', 'description': 'Szkic bez JavaScriptu', 'visibility': 'private'})
+        action = base + 'edit/?return_to=settings'
+        initial = self.client.get(self.settings_url())
+        self.assertContains(initial, f'action="{action}"')
+        invalid = self.client.post(action, {'name': '', 'description': 'Szkic bez JavaScriptu', 'visibility': 'private'})
         self.assertEqual(invalid.status_code, 400)
         self.assertContains(invalid, 'data-space-settings-form', status_code=400)
         self.assertContains(invalid, 'Szkic bez JavaScriptu', status_code=400)
         self.assertContains(invalid, 'role="alert"', status_code=400)
-        response = self.client.post(base + 'edit/', {
+        response = self.client.post(action, {
             'name': 'Nazwa po zapisie', 'description': 'Szkic bez JavaScriptu', 'visibility': 'private', 'avatar': 'rocket',
         })
-        self.assertRedirects(response, base)
+        self.assertRedirects(response, self.settings_url())
         self.space.refresh_from_db()
         self.assertEqual(self.space.name, 'Nazwa po zapisie')
         self.assertEqual(self.space.description, 'Szkic bez JavaScriptu')
@@ -250,10 +274,10 @@ class SpaceSettingsFrontendTests(TestCase):
     def test_native_sharing_section_is_readable_without_management_access(self):
         self.client.force_login(self.observer)
         base = scoped_workplace_app_path(self.workspace, 'space', self.space.slug + '/')
-        main = self.client.get(base + '?view=settings')
+        main = self.client.get(self.settings_url())
         self.assertNotContains(main, 'data-space-settings-form')
-        self.assertContains(main, '?view=settings&amp;section=members#members')
-        response = self.client.get(base + '?view=settings&section=members')
+        self.assertContains(main, escape(self.settings_url('members') + '#members'))
+        response = self.client.get(self.settings_url('members'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'aria-label="Członkowie przestrzeni"')
         self.assertContains(response, self.owner.email)
@@ -267,7 +291,7 @@ class SpaceSettingsFrontendTests(TestCase):
     def test_native_sharing_actions_follow_space_roles(self):
         self.client.force_login(self.admin)
         base = scoped_workplace_app_path(self.workspace, 'space', self.space.slug + '/')
-        response = self.client.get(base + '?view=settings&section=members')
+        response = self.client.get(self.settings_url('members'))
         observer_membership = SpaceMembership.objects.get(space=self.space, user=self.observer)
         self.assertContains(response, f'action="{base}members/{observer_membership.pk}/remove/"')
         self.assertNotContains(response, f'action="{base}members/{self.admin_membership.pk}/remove/"')
@@ -342,6 +366,30 @@ class SpaceSettingsFrontendTests(TestCase):
                     self.assertNotContains(response, 'work-flow-native-node')
                     self.assertNotContains(response, 'Zapisz konfigurację')
 
+    def test_settings_center_opens_configuration_sections_for_space_admin(self):
+        self.client.force_login(self.admin)
+        api = scoped_workplace_app_path(self.workspace, 'api', 'v1/navigation/')
+        for tab in ('types', 'statuses', 'categories', 'groups'):
+            target = self.settings_url(tab)
+            native = self.client.get(target)
+            self.assertContains(native, f'data-configuration-section="{tab}">')
+            self.assertContains(native, 'data-sidebar-navigation="space-settings">')
+            navigation = self.client.get(api, {'url': target}).json()
+            self.assertEqual(navigation['page']['data']['section'], tab)
+            self.assertEqual(navigation['shell']['space_settings']['tab'], tab)
+
+    def test_settings_tabs_and_back_keep_the_directory_window(self):
+        self.client.force_login(self.admin)
+        api = scoped_workplace_app_path(self.workspace, 'api', 'v1/navigation/')
+        filters = '&q=Prywatna&limit=40'
+        parent = scoped_workplace_app_path(self.workspace, 'settings', query_string='section=spaces')
+        target = self.settings_url('statuses') + filters
+        shell = self.client.get(api, {'url': target}).json()['shell']
+        self.assertEqual(shell['settings_back']['url'], parent + filters)
+        links = {item['key']: item for item in shell['space_settings']['links']}
+        self.assertEqual(links['members']['url'], self.settings_url() + filters + '#members')
+        self.assertEqual(links['members']['fallback_url'], self.settings_url('members') + filters + '#members')
+
     def test_native_configuration_error_keeps_removed_sections_closed(self):
         self.client.force_login(self.owner)
         target = scoped_workplace_app_path(self.workspace, 'space', self.space.slug + '/configuration/?section=types')
@@ -387,7 +435,7 @@ class SpaceSettingsFrontendTests(TestCase):
             values['types-0-label'] = 'Zmieniony typ'
             save_url = response.context['configuration_url']
             saved = self.client.post(save_url, dict(values.lists()))
-            self.assertRedirects(saved, save_url + '#types', fetch_redirect_response=False)
+            self.assertRedirects(saved, self.settings_url('types') + '#types', fetch_redirect_response=False)
             config.refresh_from_db()
             before['types'][0]['label'] = 'Zmieniony typ'
             self.assertEqual(config.settings, before)

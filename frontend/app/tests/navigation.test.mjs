@@ -171,6 +171,22 @@ function controller(reply) {
   };
 }
 
+test('the settings center navigates inside the current Workspace', async () => {
+  const app = controller();
+  const target = '/workplaces/workspace-a/settings/?section=spaces';
+  try {
+    assert.equal(await app.window.AncoreApp.navigate(target), true);
+    assert.equal(
+      app.requests[0],
+      '/workplaces/workspace-a/api/v1/navigation/?url=' + encodeURIComponent(target),
+    );
+    assert.equal(app.rendered.length, 1);
+    assert.equal(app.window.AncoreApp.canNavigatePartially('/workplaces/123/settings/'), false);
+  } finally {
+    app.dispose();
+  }
+});
+
 test('returning to document lists and grids restores their own scroll containers', async () => {
   const app = controller();
   const table = {

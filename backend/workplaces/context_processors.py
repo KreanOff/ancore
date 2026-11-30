@@ -1,4 +1,4 @@
-from .services import scoped_workplace_app_path, workplaces_for_user
+from .services import scoped_workplace_app_path, workplace_settings_url, workplaces_for_user
 from .models import SidebarFavorite
 from .navigation import sidebar_favorites_for_request
 
@@ -23,7 +23,7 @@ def current_workplace(request):
                                   'manage_edit', 'manage_access', 'manage_gadgets', 'manage_gadget_add', 'manage_gadget_edit'}
     )
     pulpits_management_mode = pulpit_editor_mode
-    sidebar_mode = 'settings' if resolver and resolver.view_name == 'settings' else (
+    sidebar_mode = 'settings' if resolver and resolver.view_name == 'workplace_settings' else (
         'pulpit-editor' if pulpit_editor_mode else 'workspace'
     )
     if active_workplace:
@@ -61,6 +61,7 @@ def current_workplace(request):
         'pulpits_management_mode': pulpits_management_mode,
         'pulpit_editor_mode': pulpit_editor_mode,
         'sidebar_mode': sidebar_mode,
+        'settings_center_url': workplace_settings_url(active_workplace),
         'available_workplaces': user_workplaces,
         'available_workplace_count': len(user_workplaces),
         'workplace_app_urls': workplace_app_urls,

@@ -174,6 +174,9 @@ class DashboardMembership(models.Model):
 class DashboardGadget(models.Model):
     class Kind(models.TextChoices):
         PROGRESS = 'progress', 'Postęp pracy'
+        UPCOMING = 'upcoming', 'Najbliższe terminy'
+        OVERDUE = 'overdue', 'Zaległe zadania'
+        PRIORITIES = 'priorities', 'Priorytety zadań'
 
     dashboard = models.ForeignKey(Dashboard, on_delete=models.CASCADE, related_name='gadgets')
     kind = models.CharField('Gadżet', max_length=12, choices=Kind.choices, default=Kind.PROGRESS)

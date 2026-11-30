@@ -740,7 +740,7 @@ function DatesDialog({
         <footer className="tasks-modal__footer">
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-secondary app-action-pill"
             disabled={pending}
             onClick={() => {
               const element = document.querySelector<HTMLElement>('.work-timeline-dates-modal');

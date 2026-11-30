@@ -113,7 +113,7 @@ export interface FormSection {
 export interface FormDialogData {
   filter_settings?: 'create' | 'edit';
   filter_team?: { url: string; data: FilterTeam } | null;
-  space_settings?: { space_url: string; tab: 'main' | 'members' | 'avatar' };
+  space_settings?: { space_url: string; settings_url: string; tab: 'main' | 'members' | 'avatar' };
   title: string;
   action: string;
   return_url: string;
@@ -1058,6 +1058,7 @@ export function FormDialog(props: {
         <SpaceSettingsPage
           {...props}
           spaceUrl={props.data.space_settings.space_url}
+          settingsUrl={props.data.space_settings.settings_url}
           initialTab={props.data.space_settings.tab}
           initialForm={props.data}
         />
@@ -1095,6 +1096,7 @@ export default function FormPage({ initial, csrfToken }: PageProps) {
           api={initial.api_url}
           csrfToken={csrfToken}
           spaceUrl={data.space_settings.space_url}
+          settingsUrl={data.space_settings.settings_url}
           initialTab={data.space_settings.tab}
           initialForm={data}
         />
@@ -1106,11 +1108,7 @@ export default function FormPage({ initial, csrfToken }: PageProps) {
         data={data}
         api={initial.api_url}
         csrfToken={csrfToken}
-        onClose={() =>
-          navigate(
-            data.space_settings ? data.return_url.replace('?view=settings', '') : data.return_url,
-          )
-        }
+        onClose={() => navigate(data.return_url)}
         onSaved={
           initial.type === 'workspace-form' ? (url) => window.location.assign(url) : navigate
         }

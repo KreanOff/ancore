@@ -175,7 +175,6 @@ class GadgetForm(forms.ModelForm):
         self.fields['space'].help_text = 'Puste pole używa zakresu danych pulpitu. Wybrana Przestrzeń zastępuje ten zakres.'
         self.fields['space'].label_from_instance = lambda space: space.name
         self.fields['title'].help_text = 'Puste pole używa nazwy gadżetu.'
-        self.fields['kind'].help_text = 'Postęp pracy pokazuje odsetek zamkniętych zadań i liczby zadań według statusu.'
         if self.instance.space_id and not self.fields['space'].queryset.filter(pk=self.instance.space_id).exists():
             self.fields['space'].help_text = 'Ta przestrzeń jest już niedostępna. Wybierz dostępne źródło danych.'
         style_fields(self)
