@@ -8,7 +8,7 @@ export default function JoinPage({ initial, csrfToken }: PageProps) {
     role: string;
     error: string;
     authenticated: boolean;
-    urls: Record<string, string>;
+    urls: { home: string; login: string; profile: string; register?: string };
   };
   const [pending, setPending] = useState(false),
     [error, setError] = useState(data.error);
@@ -71,10 +71,18 @@ export default function JoinPage({ initial, csrfToken }: PageProps) {
               </form>
             ) : (
               <>
-                <p>Zaloguj się lub utwórz konto, aby dołączyć do Workspace.</p>
                 <p>
-                  <a href={data.urls.login}>Zaloguj się</a> ·{' '}
-                  <a href={data.urls.register}>Utwórz konto</a>
+                  Zaloguj się{data.urls.register ? ' lub utwórz konto' : ''}, aby dołączyć do
+                  Workspace.
+                </p>
+                <p>
+                  <a href={data.urls.login}>Zaloguj się</a>
+                  {data.urls.register ? (
+                    <>
+                      {' · '}
+                      <a href={data.urls.register}>Utwórz konto</a>
+                    </>
+                  ) : null}
                 </p>
               </>
             )}

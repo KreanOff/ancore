@@ -29,6 +29,10 @@ wymaga kopii bazy sprzed migracji.
 
 ## Pozostałe migracje przyrostowe
 
+`accounts.0005_registration_settings` tworzy tabelę z jednym globalnym
+ustawieniem dostępności rejestracji. Migracja zapisuje domyślnie włączoną
+rejestrację. Cofnięcie migracji usuwa tabelę wraz z ustawieniem.
+
 `accounts.0004_user_profile_banner_crop` (04.11.2026) dodaje do `User` pola
 `profile_banner_x`, `profile_banner_y` i `profile_banner_zoom`. Istniejące konta
 otrzymują wartości 50, 50 i 1, zachowujące dotychczasowy centralny kadr.

@@ -11,6 +11,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
+from accounts.models import RegistrationSettings
 from core.frontend import render
 from .models import Workplace, WorkplaceInviteLink, WorkplaceInviteLinkUse, WorkplaceMembership
 from .services import can_manage_team, set_active_workplace, enable_workspace_url_scope, scoped_workplace_app_path, workplace_management_url
@@ -107,6 +108,7 @@ def join(request, token):
         return redirect(scoped_workplace_app_path(workplace, 'for-you'))
     response = render(request, 'workplaces/join.html', {
         'invitation': invitation, 'join_error': error,
+        'registration_enabled': not error and not request.user.is_authenticated and RegistrationSettings.is_enabled(),
     }, status=400 if error and request.method == 'POST' else 200)
     response['Referrer-Policy'] = 'no-referrer'
     return response

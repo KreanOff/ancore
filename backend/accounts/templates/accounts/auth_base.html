@@ -12,10 +12,12 @@
     <link rel="stylesheet" href="{% versioned_css 'style.css' %}">
     <link rel="stylesheet" href="{% versioned_css 'components/space-avatars.css' %}">
     {% if frontend_bootstrap %}<link rel="stylesheet" href="{% versioned_css 'components/react.css' %}">{% react_bundle %}{% endif %}
+    {% block auth_styles %}{% endblock %}
 </head>
 <body class="auth-page {% block auth_page_class %}auth-page--login{% endblock %}">
     <a class="auth-skip-link" href="#auth-form-title">Przejdź do formularza</a>
 
+    {% block auth_stage_start %}{% endblock %}
     {% if frontend_bootstrap %}
     {{ frontend_bootstrap|json_script:'ancore-page-data' }}
     <div data-react-root="page" data-bootstrap-id="ancore-page-data" data-csrf-token="{{ csrf_token }}" style="display: contents">
@@ -24,10 +26,12 @@
         <header class="auth-topbar">
             <a href="{% url 'home' %}" class="auth-brand" aria-label="Ancore — strona główna">
                 <span class="auth-brand-mark" aria-hidden="true"></span>
-                <span class="auth-brand-name">ANCORE</span>
+                <span class="auth-brand-name">{% block auth_brand_name %}ANCORE{% endblock %}</span>
             </a>
+            {% block auth_navigation %}{% endblock %}
         </header>
 
+        {% block auth_intro %}{% endblock %}
         <div class="auth-content">
             <section class="auth-form-panel" aria-labelledby="auth-form-title">
                 <div class="auth-form-inner">
@@ -47,6 +51,7 @@
         <span class="u-sr-only" data-auth-loading-status></span>
     </div>
     {% if frontend_bootstrap %}</div>{% endif %}
+    {% block auth_stage_end %}{% endblock %}
 
     <div id="app-notifications">
         {% if messages %}
@@ -65,5 +70,6 @@
     <script src="{% static 'js/notifications.js' %}?v=20261130-interactive-toasts"></script>
     <script src="{% static 'js/workspace-name-generator.js' %}?v=20261123-name-pool-100"></script>
     <script src="{% static 'js/auth.js' %}?v=20261123-workspace-name-validation"></script>
+    {% block auth_scripts %}{% endblock %}
 </body>
 </html>

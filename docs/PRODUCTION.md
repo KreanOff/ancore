@@ -108,8 +108,9 @@ Nie importuje lokalnej bazy developerskiej ani uploadów z repozytorium.
 
 `start` wymaga wcześniejszego zbudowania obrazów przez instalator.
 `start`, `restart` i `update` nie pytają o administratora. Polecenie `admin`
-pozwala dodać następne konto administracyjne. Zwykłe konta użytkowników można
-tworzyć przez rejestrację w aplikacji.
+pozwala dodać następne konto administracyjne. Publiczna rejestracja jest
+domyślnie włączona. Można ją wyłączyć w panelu Django pod `/admin/`.
+[Ustawienia rejestracji kont](MODULES.md#1-konta-i-profil--accounts).
 
 ## Aktualizacja z GitHub
 

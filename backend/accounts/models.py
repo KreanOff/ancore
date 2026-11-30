@@ -12,6 +12,29 @@ from .avatar_presets import AVATARS
 PUBLIC_USERNAME_RE = re.compile(r'^@[a-z0-9][a-z0-9._-]{2,148}$')
 
 
+class RegistrationSettings(models.Model):
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    enabled = models.BooleanField(
+        'Zezwalaj na rejestrację nowych kont',
+        default=True,
+        help_text='Dotyczy również zakładania konta z linku zaproszenia do Workspace.',
+    )
+
+    class Meta:
+        verbose_name = 'Ustawienia rejestracji kont'
+        verbose_name_plural = 'Rejestracja kont'
+        constraints = [
+            models.CheckConstraint(condition=models.Q(id=1), name='accounts_registration_settings_singleton'),
+        ]
+
+    def __str__(self):
+        return 'Rejestracja kont'
+
+    @classmethod
+    def is_enabled(cls):
+        return not cls.objects.filter(enabled=False).exists()
+
+
 class User(AbstractUser):
     class PresenceStatus(models.TextChoices):
         ACTIVE = 'active', 'Aktywny'

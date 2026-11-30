@@ -1,22 +1,20 @@
-# Tapeta aplikacji, baner profilu i wcześniejsze warianty
+# Tapeta ekranów kont, baner profilu i wcześniejsze warianty
 
-## Tapeta aplikacji: biel, czerwień i czerń
+## Ekrany kont w motywie Hallmark Refract
 
-`wallpaper-red-black-white.png` jest tapetą wspólnej powłoki aplikacji
-i stron logowania, rejestracji, tworzenia oraz wyboru Workspace, podłączoną przez
-`--app-shell-wallpaper-image`. Te ekrany korzystają z lokalnego aliasu `--app-wallpaper-image` na
-`body.auth-page--wallpaper`, dodawanym przez ich szablony.
-Tapeta zachowuje abstrakcyjne fałdy
-poprzedniej tapety, z przewagą bieli, czerwonymi wstęgami i czarnymi akcentami.
-Jasna górna część zapewnia czytelne tło ciemnych kontrolek. Obraz skaluje się
-przez `cover` i jest wyrównany do lewej i środka. Panele pozostają białe.
+`refract-water.webp` to klatka z oryginalnego shadera Hallmark Refract.
+Ekrany logowania, rejestracji, wyboru i tworzenia Workspace pokazują ją
+podczas inicjalizacji animacji, bez JavaScriptu lub WebGL oraz przy
+ograniczeniu ruchu. Pochodzenie i licencję opisuje
+[Hallmark Refract](../../vendor/hallmark-refract/README.md).
 
-Wariant utworzono wbudowanym Image Gen na podstawie
+## Poprzednia tapeta ekranów kont
+
+`wallpaper-red-black-white.png` to wcześniejszy wariant tapety ekranów kont.
+Zachowuje abstrakcyjne fałdy z przewagą bieli, czerwonymi wstęgami i czarnymi
+akcentami. Wariant utworzono wbudowanym Image Gen na podstawie
 `wallpaper-fluent-bloom-light-4k.webp`. Zachowano natywny wynik PNG
-o wymiarach **1672 × 941 pikseli**, bez zmiany rozdzielczości.
-Poprzedni obraz pozostaje domyślnym banerem profilu. Dołączanie do
-Workspace oraz karty zespołów bez zdjęcia zachowują
-jednolite tło, bez tapety i matowego szkła.
+o wymiarach 1672 × 941 pikseli.
 
 Prompt użyty we wbudowanym Image Gen:
 
@@ -27,8 +25,6 @@ Prompt użyty we wbudowanym Image Gen:
 `wallpaper-fluent-bloom-light-4k.webp` pozostaje domyślnym osobistym banerem
 profilu użytkownika bez własnego obrazu. Adres przekazuje
 [`backend/accounts/frontend.py`](../../../backend/accounts/frontend.py).
-Wspólna powłoka aplikacji korzysta teraz z osobnego wariantu
-biało-czerwono-czarnego opisanego powyżej.
 
 To autorska, abstrakcyjna kompozycja błękitno-lawendowych fałd inspirowana
 tapetami Windows 11. Nie zawiera logo, tekstu ani elementów interfejsu.

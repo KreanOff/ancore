@@ -22,16 +22,19 @@ def _form(form):
     return schema
 
 
-def _auth_page(context, mode, title):
+def _auth_page(context, mode, title, *, registration_enabled=True):
+    urls = {name: reverse(name) for name in ('login', 'profile', 'home')}
+    if registration_enabled:
+        urls['register'] = reverse('register')
     return {'type': 'account-auth', 'title': title, 'api_url': reverse('accounts-api'), 'data': {
         'mode': mode, 'form': _form(context['form']),
-        'urls': {name: reverse(name) for name in ('login', 'register', 'profile', 'home')},
+        'urls': urls,
         'logo': static('img/logo.png'),
     }}
 
 
 def login_page(request, context):
-    return _auth_page(context, 'login', 'Logowanie')
+    return _auth_page(context, 'login', 'Logowanie', registration_enabled=context['registration_enabled'])
 
 
 def register_page(request, context):

@@ -5,6 +5,7 @@ import { LoadingOverlay } from '../shared/LoadingOverlay';
 import { WorkspaceNameButton } from '../shared/WorkspaceNameButton';
 import { errorMessage } from '../shared/api';
 import { PageError, pageRequest, type Page, type PageProps } from '../shared/page';
+import { AuthLayout } from './AuthLayout';
 import type { AuthData } from './types';
 
 function Input({
@@ -191,103 +192,86 @@ export default function AuthPage({ initial, csrfToken }: PageProps) {
       : 'Logowanie…';
   return (
     <>
-      <main className="auth-shell" data-react-screen="account-auth">
-        <header className="auth-topbar">
-          <a href={data.urls.home} className="auth-brand" aria-label="Ancore — strona główna">
-            <span className="auth-brand-mark" aria-hidden="true" />
-            <span className="auth-brand-name">ANCORE</span>
-          </a>
-        </header>
-        <div className="auth-content">
-          <section className="auth-form-panel" aria-labelledby="auth-form-title">
-            <div className="auth-form-inner">
-              {workspace ? (
-                <header className="auth-form-header">
-                  <h1 id="auth-form-title" tabIndex={-1}>
-                    {title}
-                  </h1>
-                </header>
-              ) : (
-                <>
-                  <header className="auth-form-header">
-                    <h1 id="auth-form-title" tabIndex={-1}>
-                      {register ? title : 'Witaj ponownie'}
-                    </h1>
-                  </header>
-                  <nav className="auth-tabs" aria-label="Dostęp do konta">
-                    <a
-                      href={data.urls.register}
-                      className="auth-tab"
-                      aria-current={register ? 'page' : undefined}
-                    >
-                      Rejestracja
-                    </a>
-                    <a
-                      href={data.urls.login}
-                      className="auth-tab"
-                      aria-current={!register ? 'page' : undefined}
-                    >
-                      Logowanie
-                    </a>
-                  </nav>
-                </>
-              )}
-              <form
-                method="post"
-                className={'auth-form' + (register ? ' auth-form--register' : '')}
-                onSubmit={submit}
-                noValidate
-                aria-busy={pending}
+      <AuthLayout
+        screen="account-auth"
+        home={data.urls.home}
+        title={register || workspace ? title : 'Witaj ponownie'}
+        navigation={
+          workspace ? null : (
+            <nav className="auth-tabs" aria-label="Dostęp do konta">
+              <a
+                href={data.urls.login}
+                className="auth-tab"
+                aria-current={!register ? 'page' : undefined}
               >
-                <input type="hidden" name="csrfmiddlewaretoken" value={csrfToken} />
-                {workspace && hasWorkspaces ? (
-                  <input type="hidden" name="create_another" value="1" />
-                ) : null}
-                {message || invalid ? (
-                  <div ref={alert} className="auth-alert" role="alert" tabIndex={-1}>
-                    {message ||
-                      (register || workspace
-                        ? 'Sprawdź oznaczone pola.'
-                        : 'Email lub hasło są nieprawidłowe. Spróbuj ponownie.')}
-                    {register || workspace
-                      ? schema.errors.map((text, i) => <span key={i}>{text}</span>)
-                      : null}
-                  </div>
-                ) : null}
-                {workspace ? (
-                  renderField('name', 'Nazwa Workspace', true)
-                ) : register ? (
-                  <>
-                    <div className="auth-field-row auth-field-row--names">
-                      {renderField('first_name', 'Imię', true)}
-                      {renderField('last_name', 'Nazwisko')}
-                    </div>
-                    {renderField('middle_name', 'Drugie imię (opcjonalnie)')}
-                    {renderField('email', 'Adres email')}
-                    <div className="auth-field-row auth-field-row--passwords">
-                      {renderField('password1', 'Hasło')}
-                      {renderField('password2', 'Potwierdź hasło')}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    {renderField('username', 'Adres email', true)}
-                    {renderField('password', 'Hasło')}
-                  </>
-                )}
-                <button type="submit" className="auth-submit" disabled={pending}>
-                  <span className="auth-submit-label">{pending ? loadingLabel : title}</span>
-                </button>
-              </form>
-              {workspace ? (
-                <p className="auth-footer auth-footer--workspace">
-                  Masz już Workspace? <a href={data.urls.select_workspace}>Wybierz Workspace</a>
-                </p>
+                Logowanie
+              </a>
+              {data.urls.register ? (
+                <a
+                  href={data.urls.register}
+                  className="auth-tab"
+                  aria-current={register ? 'page' : undefined}
+                >
+                  Rejestracja
+                </a>
               ) : null}
+            </nav>
+          )
+        }
+      >
+        <form
+          method="post"
+          className={'auth-form' + (register ? ' auth-form--register' : '')}
+          onSubmit={submit}
+          noValidate
+          aria-busy={pending}
+        >
+          <input type="hidden" name="csrfmiddlewaretoken" value={csrfToken} />
+          {workspace && hasWorkspaces ? (
+            <input type="hidden" name="create_another" value="1" />
+          ) : null}
+          {message || invalid ? (
+            <div ref={alert} className="auth-alert" role="alert" tabIndex={-1}>
+              {message ||
+                (register || workspace
+                  ? 'Sprawdź oznaczone pola.'
+                  : 'Email lub hasło są nieprawidłowe. Spróbuj ponownie.')}
+              {register || workspace
+                ? schema.errors.map((text, i) => <span key={i}>{text}</span>)
+                : null}
             </div>
-          </section>
-        </div>
-      </main>
+          ) : null}
+          {workspace ? (
+            renderField('name', 'Nazwa Workspace', true)
+          ) : register ? (
+            <>
+              <div className="auth-field-row auth-field-row--names">
+                {renderField('first_name', 'Imię', true)}
+                {renderField('last_name', 'Nazwisko')}
+              </div>
+              {renderField('middle_name', 'Drugie imię (opcjonalnie)')}
+              {renderField('email', 'Adres email')}
+              <div className="auth-field-row auth-field-row--passwords">
+                {renderField('password1', 'Hasło')}
+                {renderField('password2', 'Potwierdź hasło')}
+              </div>
+            </>
+          ) : (
+            <>
+              {renderField('username', 'Adres email', true)}
+              {renderField('password', 'Hasło')}
+            </>
+          )}
+          <button type="submit" className="auth-submit" disabled={pending}>
+            <span className="auth-submit-label">{pending ? loadingLabel : title}</span>
+          </button>
+        </form>
+        {workspace ? (
+          <p className="auth-footer auth-footer--workspace">
+            Masz już Workspace? <a href={data.urls.select_workspace}>Wybierz Workspace</a>
+          </p>
+        ) : null}
+      </AuthLayout>
       <LoadingOverlay active={pending} label={loadingLabel} />
     </>
   );

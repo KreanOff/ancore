@@ -5,7 +5,7 @@ import type { BannerCrop } from './banner-crop';
 export interface AuthData {
   mode: 'login' | 'register' | 'workspace';
   form: FormSchema;
-  urls: Record<string, string>;
+  urls: { home: string; login: string; register?: string; select_workspace?: string };
   logo: string;
   has_workspaces?: boolean;
 }

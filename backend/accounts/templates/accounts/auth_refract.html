@@ -1,0 +1,25 @@
+{% extends 'accounts/auth_base.html' %}
+{% load static frontend %}
+
+{% block auth_styles %}
+<link rel="stylesheet" href="{% versioned_css 'components/auth-refract.css' %}">
+{% endblock %}
+
+{% block auth_stage_start %}
+<div class="auth-stage">
+    <div class="auth-water" aria-hidden="true"><canvas data-auth-water></canvas></div>
+{% endblock %}
+{% block auth_stage_end %}</div>{% endblock %}
+
+{% block auth_brand_name %}Ancore{% endblock %}
+
+{% block auth_intro %}
+<div class="auth-intro">
+    <p class="auth-intro-title">Zadania i pliki całego zespołu.</p>
+    <p class="auth-intro-description">Planuj pracę i śledź postępy w swoim Workspace.</p>
+</div>
+{% endblock %}
+
+{% block auth_scripts %}
+<script type="module" src="{% static 'js/auth-water.js' %}?v=20261129-refract"></script>
+{% endblock %}

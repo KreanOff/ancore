@@ -19,6 +19,7 @@ from workplaces.models import create_workplace_for_user
 from workplaces.services import workplaces_for_user, set_active_workplace, enable_workspace_url_scope, scoped_workplace_app_path
 from .avatar import account_avatar as _account_avatar
 from .forms import UserBannerForm, UserProfileForm, UserRegistrationForm
+from .models import RegistrationSettings
 from .presence import mark_user_inactive, mark_user_seen
 
 
@@ -29,6 +30,7 @@ class AccountLoginView(LoginView):
     def render_to_response(self, context, **response_kwargs):
         if getattr(self.request, '_react_api', False) and context['form'].errors:
             response_kwargs['status'] = 400
+        context['registration_enabled'] = RegistrationSettings.is_enabled()
         return render(self.request, self.template_name, context, **response_kwargs)
 
     def get_redirect_url(self):
@@ -85,6 +87,13 @@ def _save_user_form(form):
 def register(request):
     if request.user.is_authenticated:
         return redirect('profile')
+    if not RegistrationSettings.is_enabled():
+        message = 'Rejestracja nowych kont jest obecnie wyłączona.'
+        if getattr(request, '_react_api', False):
+            return api_error(message, 403)
+        return render(request, 'accounts/registration_closed.html', {
+            'registration_closed_message': message,
+        }, status=403)
     if request.method == 'POST':
         form = UserRegistrationForm(request.POST)
         if form.is_valid():

@@ -19,10 +19,13 @@ def person(user):
 
 def join_page(request, context):
     invitation = context['invitation']
+    urls = {key: reverse(key) for key in ('login', 'home', 'profile')}
+    if context.get('registration_enabled'):
+        urls['register'] = reverse('register')
     return {'type': 'account-join', 'title': 'Dołącz do Workspace', 'api_url': reverse('accounts-api'), 'data': {
         'name': invitation.workplace.name, 'role': invitation.get_role_display(),
         'error': context['join_error'], 'authenticated': request.user.is_authenticated,
-        'urls': {key: reverse(key) for key in ('login', 'register', 'home', 'profile')},
+        'urls': urls,
     }}
 
 
