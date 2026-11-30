@@ -215,7 +215,7 @@ export default function TextPage({ initial, csrfToken }: PageProps) {
             {!readOnly ? (
               <button
                 type="submit"
-                className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight"
+                className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill"
                 disabled={pending}
               >
                 Zapisz
@@ -229,7 +229,7 @@ export default function TextPage({ initial, csrfToken }: PageProps) {
           Ten dokument korzysta z edytora tekstu Ancore.{' '}
           <button
             type="button"
-            className="btn btn-secondary btn-sm"
+            className="btn btn-secondary btn-sm app-action-pill app-action-primary"
             disabled={pending}
             onClick={() => {
               if (dirty) {

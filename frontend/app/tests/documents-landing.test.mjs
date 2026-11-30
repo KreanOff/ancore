@@ -89,9 +89,16 @@ function nodes(element) {
   if (Array.isArray(element)) return element.flatMap(nodes);
   if (!element.props) return [];
   if (
-    ['PageHeader', 'Toolbar', 'ToolbarContents', 'Rows', 'EmptyState', 'LoadMore'].includes(
-      element.type?.name,
-    )
+    [
+      'PageHeader',
+      'Toolbar',
+      'ToolbarContents',
+      'Filters',
+      'Rows',
+      'EmptyState',
+      'LoadMore',
+      'OfficeSidebar',
+    ].includes(element.type?.name)
   )
     return [element, ...nodes(element.type(element.props))];
   return [element, ...Object.values(element.props).flatMap(nodes)];
@@ -106,6 +113,7 @@ function harness(initialData, readOnly = false) {
     ...require('react'),
     useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
     useRef: (current) => ({ current }),
+    useCallback: (callback) => callback,
     useEffect() {},
     useLayoutEffect() {},
   };
@@ -282,13 +290,66 @@ test('chosen drive retains its file rows, toolbar, navigation and upload/folder 
   );
 });
 
-test('Office retains document rows, toolbar and quick creation without a drive sidebar', () => {
+test('Drive and Office toolbars keep filter, sort and search without layout or view controls', () => {
+  const displayOptions = [
+    { label: 'Lista', icon: 'list', active: true, url: '?display=list' },
+    { label: 'Kafelki', icon: 'layout-grid', active: false, url: '?display=grid' },
+  ];
+  const drive = harness(data({ libraries: false, library: row, display_options: displayOptions }));
+  const office = harness(
+    data({
+      office: true,
+      libraries: false,
+      base_url: '/office/',
+      rows: [],
+      display_options: displayOptions,
+      views: [
+        {
+          value: 'all',
+          label: 'Wszystkie dokumenty',
+          active: true,
+          icon: 'files',
+          url: '/office/?view=all',
+        },
+      ],
+    }),
+  );
+
+  for (const [app, searchLabel] of [
+    [drive, 'Szukaj na dysku'],
+    [office, 'Szukaj dokumentów'],
+  ]) {
+    assert.equal(app.byClass('documents-display-switch').length, 0);
+    assert.equal(app.byClass('documents-view-selector').length, 0);
+    assert.equal(app.components('ToolbarFilter').length, 1);
+    assert.equal(app.components('ToolbarSort').length, 1);
+    assert.ok(
+      app.all.some((node) => node.type === 'input' && node.props['aria-label'] === searchLabel),
+    );
+  }
+});
+
+test('Office places recent files below creation actions in the shared sidebar', () => {
   const document = {
     ...row,
     id: 'doc:1',
     name: 'Notatka',
     row_kind: 'document',
     url: '/office/doc/1/',
+  };
+  const preview = {
+    id: 'upload:1',
+    name: 'Przesłana notatka',
+    variant: 'text',
+    url: '/office/1/preview/',
+    preview: true,
+  };
+  const workbook = {
+    id: 'workbook:1',
+    name: 'Arkusz',
+    variant: 'excel',
+    url: '/office/2/editor/',
+    full_editor: true,
   };
   const initialData = data({
     office: true,
@@ -298,21 +359,47 @@ test('Office retains document rows, toolbar and quick creation without a drive s
     base_url: '/office/',
     create_url: '/office/create/',
     upload_url: '/office/upload/',
+    recent_documents: [preview, workbook],
   });
   const app = harness(initialData);
   assert.equal(app.components('Rows').length, 1);
   assert.equal(app.components('Toolbar').length, 1);
   assert.equal(app.components('Sidebar').length, 0);
   assert.equal(app.buttons('Wybierz dysk').length, 0);
-  assert.equal(app.byClass('office-quick-create').length, 1);
   assert.ok(app.all.some((node) => node.type === 'a' && node.props.href === document.url));
-  const create = app.all.find(
-    (node) => node.type === 'button' && node.props['aria-label'] === 'Utwórz plik: Dokument',
+  const [sidebar] = app.components('RightSidebarContent');
+  const sections = nodes(sidebar.props.children).filter((node) => node.type === 'section');
+  assert.deepEqual(
+    sections.map((section) => section.props.className),
+    ['office-quick-create', 'office-recent-documents'],
   );
-  create.props.onClick();
-  assert.equal(app.opened[0][0], '/office/create/?type=word');
+  const cards = nodes(sections[0]).filter((node) => node.type === 'button');
+  const trigger = {};
+  for (const card of cards) card.props.onClick({ currentTarget: trigger });
+  assert.deepEqual(
+    app.opened.map(([url]) => url),
+    ['word', 'cell', 'slide', 'pdf', 'form', 'board']
+      .map((kind) => '/office/create/?type=' + kind)
+      .concat('/office/upload/'),
+  );
+  assert.ok(app.opened.every(([, , source]) => source === trigger));
+  const [previewLink, editorLink] = nodes(sections[1]).filter((node) => node.type === 'a');
+  assert.equal(previewLink.props.href, preview.url);
+  let prevented = false;
+  previewLink.props.onClick({ currentTarget: trigger, preventDefault: () => (prevented = true) });
+  assert.ok(prevented);
+  assert.equal(app.opened.at(-1)[0], preview.url);
+  assert.equal(app.opened.at(-1)[2], trigger);
+  assert.equal(editorLink.props.href, workbook.url);
+  assert.equal(editorLink.props.target, '_blank');
   const readOnly = harness(initialData, true);
-  assert.equal(readOnly.byClass('office-quick-create').length, 0);
+  assert.equal(readOnly.components('RightSidebarContent').length, 1);
+  assert.equal(readOnly.byClass('office-create-card').length, 0);
+  assert.equal(readOnly.byClass('office-recent-documents').length, 1);
   assert.equal(readOnly.components('Rows').length, 1);
   assert.equal(readOnly.components('Toolbar').length, 1);
+  assert.equal(
+    harness({ ...initialData, view: 'trash' }).components('RightSidebarContent').length,
+    0,
+  );
 });

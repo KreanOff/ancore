@@ -237,7 +237,7 @@ export default function DocumentDialog({
                 </p>
                 <button
                   type="button"
-                  className="btn btn-primary"
+                  className="btn btn-primary app-action-pill"
                   disabled={pending}
                   onClick={() => void operation(data.convert_url, true)}
                 >
@@ -253,7 +253,7 @@ export default function DocumentDialog({
                 </p>
                 <button
                   type="button"
-                  className="btn btn-secondary"
+                  className="btn btn-secondary app-action-pill app-action-primary"
                   disabled={pending}
                   onClick={() => void operation(data.import_url)}
                 >
@@ -414,6 +414,7 @@ export default function DocumentDialog({
   return (
     <Modal
       title={created ? 'Dokument utworzony' : data.title}
+      size={schema?.compact ? 'compact' : 'panel'}
       className="documents-modal"
       returnFocus={returnFocus}
       dirty={dirty}
@@ -663,7 +664,7 @@ export default function DocumentDialog({
           ) : null}
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-secondary app-action-pill"
             disabled={pending}
             onClick={() => {
               if (created) {

@@ -186,7 +186,11 @@ export default function SuitePage({ initial, csrfToken }: PageProps) {
       <div className="office-suite-error tasks-modal__errors" role="alert" hidden={!office.error}>
         <span>{office.error}</span>
         {office.retry ? (
-          <button type="button" className="btn btn-secondary btn-sm" onClick={office.save}>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm app-action-pill app-action-primary"
+            onClick={office.save}
+          >
             Ponów zapis
           </button>
         ) : null}

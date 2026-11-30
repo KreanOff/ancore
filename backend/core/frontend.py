@@ -67,7 +67,7 @@ VIEWS = {
     'spaces.dashboard': {'save_layout'},
     'spaces.timeline': {'update_dates'},
     'documents.views': {'library', 'library_create', 'library_edit', 'library_delete', 'upload', 'folder_create', 'folder_edit', 'folder_delete', 'folder_star', 'detail', 'preview', 'star', 'trash', 'restore'},
-    'documents.editor_views': {'index', 'upload', 'edit', 'preview', 'import_text', 'action'},
+    'documents.editor_views': {'index', 'recent', 'upload', 'edit', 'preview', 'import_text', 'action'},
     'documents.move_views': {'move'},
     'documents.suite_views': {'create', 'editor', 'rename', 'save_office', 'state', 'convert', 'upgrade_text'},
     'documents.office_extras': {'from_template', 'template_toggle'},

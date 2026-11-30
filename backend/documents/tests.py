@@ -416,13 +416,8 @@ class DocumentLibraryTests(TestCase):
             self.assertEqual({key: value['count'] for key, value in views.items()}, {'all': 2, 'recent': None, 'starred': 1, 'trash': 1})
             self.assertEqual(views['starred']['url'], f'{self.base}?view=starred')
             self.assertEqual(list(response.context['sidebar_libraries']), [self.primary_library, self.secondary_library])
-            if url == self.base:
-                self.assertNotContains(response, 'id="documents-views-menu"')
-                self.assertNotContains(response, 'documents-workspace-nav')
-            else:
-                self.assertContains(response, 'id="documents-views-menu"')
-                for view in views.values():
-                    self.assertContains(response, f'href="{view["url"]}"')
+            self.assertNotContains(response, 'id="documents-views-menu"')
+            self.assertNotContains(response, 'documents-workspace-nav')
             self.assertContains(response, 'data-documents-sidebar', count=1)
             self.assertNotContains(response, 'data-today-sidebar')
 

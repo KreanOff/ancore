@@ -122,6 +122,7 @@ def directory_page(request, context):
         'breadcrumbs': context.get('breadcrumbs', []), 'rows': rows,
         'sidebar': [library_payload(item, base) for item in context.get('sidebar_libraries', [])],
         'sidebar_window': context.get('sidebar_window'),
+        **({'recent_documents': context['recent_documents'], 'recent_url': context['recent_url']} if office else {}),
         'views': context['office_views'] if office else context['sidebar_views'],
         'view': context['office_view'] if office else context.get('library_view', ''),
         'display': context['document_display'], 'display_options': context['display_options'],

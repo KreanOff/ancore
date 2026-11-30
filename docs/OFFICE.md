@@ -25,6 +25,10 @@ wewnątrz ONLYOFFICE, PDF ani sceny tablicy.
 
 ## Funkcje
 
+Kafelek tworzenia w katalogu wybiera format pliku. W kompaktowym oknie
+„Nowy dokument” o szerokości do 560 px wymagane jest tylko pole „Nazwa pliku”.
+Adres formularza zachowuje wybrany format również po błędzie walidacji nazwy.
+
 - **Dokument:** plik DOCX, formatowanie, tabele, obrazy, układ stron, komentarze
   i pozostałe narzędzia dostępne w ONLYOFFICE Document Editor.
 - **Arkusz:** XLSX, komórki, formuły, arkusze, formatowanie i wykresy.

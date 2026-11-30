@@ -19,10 +19,10 @@
     </form>{% endif %}
     {% if not frontend_bootstrap.read_only %}<div class="tasks-titlebar-actions">
         {% if not current_library %}
-        <a class="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight" data-document-modal href="{{ documents_url }}libraries/create/"><i data-icon="plus" aria-hidden="true"></i><span>Nowy dysk</span></a>
+        <a class="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary" data-document-modal href="{{ documents_url }}libraries/create/"><i data-icon="plus" aria-hidden="true"></i><span>Nowy dysk</span></a>
         {% else %}
         <a class="tasks-tag-topbar-button" data-document-modal href="{{ upload_url }}"><i data-icon="upload" aria-hidden="true"></i><span>Prześlij pliki</span></a>
-        <a class="tasks-tag-topbar-button tasks-tag-topbar-button--secondary" data-document-modal href="{{ folder_create_url }}"><i data-icon="folder-plus" aria-hidden="true"></i><span>Nowy folder</span></a>
+        <a class="tasks-tag-topbar-button tasks-tag-topbar-button--secondary app-action-pill app-action-primary" data-document-modal href="{{ folder_create_url }}"><i data-icon="folder-plus" aria-hidden="true"></i><span>Nowy folder</span></a>
         <div class="tasks-section-actions" data-section-actions>
             <button type="button" class="tasks-icon-button" aria-label="Więcej opcji" title="Więcej opcji" aria-haspopup="menu" aria-expanded="false" data-section-menu-toggle><i data-icon="ellipsis" aria-hidden="true"></i></button>
             <div class="tasks-section-menu" role="menu">
@@ -34,26 +34,7 @@
 </header>
 {% if not is_library_index %}<div class="app-toolbar tasks-filterbar tasks-filterbar--directory tasks-filterbar--project-directory documents-filterbar">
     <div class="tasks-filterbar-left app-toolbar__controls">
-        <nav class="documents-display-switch" aria-label="Sposób wyświetlania Dysku">
-            {% for option in display_options %}<a class="tasks-icon-button{% if option.active %} is-active{% endif %}" href="{{ option.url }}" aria-label="{{ option.label }}" title="{{ option.label }}" {% if option.active %}aria-current="true"{% endif %} data-document-display="{{ option.value }}"><i data-icon="{{ option.icon }}" aria-hidden="true"></i></a>{% endfor %}
-        </nav>
         {% include 'documents/filter_sort.html' %}
-        <div class="documents-item-actions documents-view-selector" data-document-actions>
-            <button type="button" class="tasks-filter-button tasks-project-query-trigger" data-document-actions-toggle popovertarget="documents-views-menu" aria-controls="documents-views-menu" aria-haspopup="menu" aria-expanded="false" title="Wybierz widok Dysku{% if current_library %} — {{ current_library.name }}{% endif %}">
-                {% if is_library_index %}<i data-icon="hard-drive" aria-hidden="true"></i><span>Dyski</span>
-                {% elif current_library %}<i data-icon="hard-drive" aria-hidden="true"></i><span>{{ current_library.name }}</span>
-                {% else %}{% for item in sidebar_views %}{% if item.active %}<i data-icon="{{ item.icon }}" aria-hidden="true"></i><span>{{ item.label }}</span>{% endif %}{% endfor %}{% endif %}
-                <i data-icon="chevron-down" aria-hidden="true" class="tasks-project-query-trigger__chevron"></i>
-            </button>
-            <nav id="documents-views-menu" class="tasks-section-menu documents-item-menu documents-views-menu" popover="auto" role="menu" aria-label="Widoki Dysku" data-document-actions-panel>
-                <div class="documents-menu-actions" role="none">
-                    <a class="tasks-project-menu-button" role="menuitem" href="{{ documents_url }}"{% if is_library_index %} aria-current="page"{% endif %}><i data-icon="hard-drive" aria-hidden="true"></i><span>Dyski</span></a>
-                    {% for item in sidebar_views %}
-                    <a class="tasks-project-menu-button" role="menuitem" href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %} data-document-view="{{ item.value }}"><i data-icon="{{ item.icon }}" aria-hidden="true"></i><span>{{ item.label }}</span>{% if item.count != None %}<small>{{ item.count }}</small>{% endif %}</a>
-                    {% endfor %}
-                </div>
-            </nav>
-        </div>
         {% if query %}<a class="tasks-icon-button" href="{{ clear_url }}" aria-label="Wyczyść wyszukiwanie i filtry" title="Wyczyść wyszukiwanie i filtry"><i data-icon="x" aria-hidden="true"></i></a>{% endif %}
         {% if not is_library_index and library_view != 'trash' %}{% if query or has_active_filters %}<span class="app-toolbar__summary" role="status">Wyniki ze wszystkich folderów {% if current_library %}na tym dysku{% else %}i dysków w bieżącym Workspace{% endif %}.</span>{% endif %}{% endif %}
     </div>

@@ -1,0 +1,139 @@
+import tempfile
+
+from django.contrib.auth import get_user_model
+from django.core.files.base import ContentFile
+from django.core.files.storage import FileSystemStorage
+from django.test import Client, TestCase, override_settings
+from django.utils import timezone
+
+from workplaces.models import WorkplaceMembership, create_workplace_for_user
+from workplaces.services import scoped_workplace_app_path
+
+from .editor_views import RECENT_DOCUMENTS_SESSION_KEY
+from .models import WorkspaceDocument as Document
+
+
+@override_settings(ONLYOFFICE_URL='')
+class RecentOfficeDocumentsTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        users = get_user_model().objects
+        cls.owner = users.create_user(username='recent-office-owner', email='recent-office-owner@example.test')
+        cls.guest = users.create_user(username='recent-office-guest', email='recent-office-guest@example.test')
+        cls.workspace = create_workplace_for_user(cls.owner, 'Bieżący Workspace')
+        cls.other = create_workplace_for_user(cls.owner, 'Inny Workspace')
+        WorkplaceMembership.objects.create(workplace=cls.workspace, user=cls.guest, role='guest')
+
+    def setUp(self):
+        self.base = scoped_workplace_app_path(self.workspace, 'office')
+        self.login(self.client, self.owner)
+
+    def login(self, client, user):
+        client.force_login(user)
+        session = client.session
+        session['active_workplace_id'] = self.workspace.pk
+        session.save()
+
+    def document(self, title, **overrides):
+        return Document.objects.create(**{'owner': self.owner, 'workplace': self.workspace, 'title': title, **overrides})
+
+    def page(self, target, client=None):
+        api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/')
+        return (client or self.client).get(api, {'url': target})
+
+    def test_last_ten_opened_files_refresh_names_and_ignore_catalog_filters(self):
+        opened = [self.document(f'Dokument {number}') for number in range(12)]
+        self.document('Najnowszy nieotwarty dokument')
+        self.assertEqual(self.client.get('/office/recent/', follow=True).json(), {'recent_documents': []})
+        for item in opened:
+            self.assertEqual(self.page(f'/office/{item.pk}/').status_code, 200)
+        self.assertEqual(self.page(f'{self.base}{opened[0].pk}/').status_code, 200)
+        Document.objects.filter(pk=opened[0].pk).update(title='Zmieniony tytuł')
+        Document.objects.filter(pk=opened[-1].pk).update(deleted_at=timezone.now())
+        opened[-2].delete()
+        expected = [str(opened[0].pk), *(str(item.pk) for item in reversed(opened[1:-2]))]
+
+        response = self.client.get(self.base + 'recent/')
+        self.assertEqual(response['Cache-Control'], 'private, no-store')
+        items = response.json()['recent_documents']
+        self.assertEqual([row['id'] for row in items], expected)
+        self.assertEqual(items[0], {
+            'id': str(opened[0].pk), 'name': 'Zmieniony tytuł', 'variant': 'text',
+            'url': f'{self.base}{opened[0].pk}/', 'full_editor': False, 'preview': False,
+        })
+        self.assertEqual(self.page('/office/recent/').json()['recent_documents'], items)
+        catalog_url = self.base + '?q=Brak dopasowań&display=grid&view=starred'
+        response = self.page(catalog_url)
+        self.assertEqual(response['Cache-Control'], 'no-store')
+        catalog = response.json()['data']
+        self.assertEqual(catalog['rows'], [])
+        self.assertEqual(catalog['recent_documents'], items)
+        self.assertEqual(catalog['recent_url'], self.base + 'recent/')
+        response = self.client.get(catalog_url)
+        self.assertEqual(response['Cache-Control'], 'private, no-store')
+        self.assertEqual(response.context['recent_documents'], items)
+        self.assertEqual(self.page(self.base + '?view=trash').json()['data']['recent_documents'], [])
+        self.assertEqual(self.client.post(self.base + 'recent/').status_code, 405)
+
+    def test_records_preview_full_editor_and_download_after_successful_open(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        field = Document._meta.get_field('file')
+        self.addCleanup(setattr, field, 'storage', field.storage)
+        field.storage = FileSystemStorage(directory.name)
+        document = self.document('Plik tekstowy', kind=Document.Kind.FILE, filename='plik.txt')
+        document.file.save('plik.txt', ContentFile(b'Tresc testowa'))
+        missing = self.document('Brak pliku', kind=Document.Kind.FILE, filename='brak.txt', file='brak.txt')
+        board = self.document('Tablica', kind=Document.Kind.BOARD, content='{}')
+        word = self.document('Dokument Word', kind=Document.Kind.FILE, filename='Word.docx')
+        text = self.document('Dokument do pobrania')
+        self.assertEqual(self.page(f'{self.base}{missing.pk}/preview/').status_code, 200)
+        self.assertEqual(self.client.get(f'{self.base}{missing.pk}/download/').status_code, 404)
+        self.assertEqual(self.client.get(f'{self.base}{board.pk}/board/').status_code, 200)
+        self.assertEqual(self.client.get(f'{self.base}{board.pk}/preview/').status_code, 302)
+        self.assertEqual(self.client.head(f'{self.base}{board.pk}/editor/').status_code, 405)
+        self.assertEqual(self.client.get(self.base + 'recent/').json()['recent_documents'], [])
+
+        self.assertEqual(self.page(f'{self.base}{document.pk}/preview/').status_code, 200)
+        self.assertEqual(self.client.get(f'{self.base}{board.pk}/editor/').status_code, 200)
+        self.assertEqual(self.page(f'{self.base}{word.pk}/editor/').status_code, 200)
+        download = self.client.get(f'{self.base}{text.pk}/download/')
+        self.assertEqual(download.status_code, 200)
+        self.assertTrue(b''.join(download.streaming_content).startswith(b'PK'))
+        items = self.client.get(self.base + 'recent/').json()['recent_documents']
+        self.assertEqual([(row['id'], row['preview'], row['full_editor'], row['url']) for row in items], [
+            (str(text.pk), False, False, f'{self.base}{text.pk}/'),
+            (str(word.pk), False, True, f'{self.base}{word.pk}/editor/'),
+            (str(board.pk), False, True, f'{self.base}{board.pk}/editor/'),
+            (str(document.pk), True, False, f'{self.base}{document.pk}/preview/'),
+        ])
+
+    def test_uses_personal_workspace_history_and_resolves_current_access(self):
+        member_document = self.document('Otwarty przez właściciela')
+        guest_document = self.document('Otwarty przez gościa')
+        other_document = self.document('Otwarty w innym Workspace', workplace=self.other)
+        wrong_owner = self.document('Dokument innego właściciela', owner=self.guest)
+        guest = Client()
+        self.login(guest, self.guest)
+
+        self.assertEqual(self.client.get(f'{self.base}{member_document.pk}/').status_code, 200)
+        other = scoped_workplace_app_path(self.other, 'office')
+        self.assertEqual(self.client.get(f'{other}{other_document.pk}/').status_code, 200)
+        self.assertEqual(self.client.get(f'{self.base}{wrong_owner.pk}/').status_code, 404)
+        # Persisted IDs alone never authorize returning another owner's current title or URL.
+        session = self.client.session
+        session[RECENT_DOCUMENTS_SESSION_KEY] = [
+            *session[RECENT_DOCUMENTS_SESSION_KEY],
+            {'identity': [self.owner.pk, self.workspace.pk, Document._meta.label_lower, str(wrong_owner.pk)]},
+            {'identity': [self.owner.pk, self.workspace.pk, Document._meta.label_lower, str(other_document.pk)]},
+        ]
+        session.save()
+
+        self.assertEqual(guest.get(self.base + 'recent/').json()['recent_documents'], [])
+        self.assertEqual(self.page(f'{self.base}{guest_document.pk}/', client=guest).status_code, 200)
+        guest_catalog = self.page(self.base, client=guest).json()
+        self.assertTrue(guest_catalog['read_only'])
+        self.assertEqual([row['id'] for row in guest_catalog['data']['recent_documents']], [str(guest_document.pk)])
+        owner_items = self.client.get(self.base + 'recent/').json()['recent_documents']
+        self.assertEqual([row['id'] for row in owner_items], [str(member_document.pk)])
+        self.assertEqual([row['id'] for row in self.client.get(other + 'recent/').json()['recent_documents']], [str(other_document.pk)])

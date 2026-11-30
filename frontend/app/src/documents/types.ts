@@ -78,6 +78,14 @@ export interface Filter {
   searchable?: boolean;
   options?: { value: string; label: string }[];
 }
+export interface RecentDocument {
+  id: string;
+  name: string;
+  variant: string;
+  url: string;
+  full_editor: boolean;
+  preview: boolean;
+}
 export interface DirectoryData {
   office: boolean;
   libraries: boolean;
@@ -89,6 +97,8 @@ export interface DirectoryData {
   rows: Row[];
   sidebar: Row[];
   sidebar_window?: DirectoryData['window'];
+  recent_documents?: RecentDocument[];
+  recent_url?: string;
   views: {
     value: string;
     label: string;

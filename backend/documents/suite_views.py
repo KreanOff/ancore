@@ -28,7 +28,7 @@ from core.upload_validation import validate_attachment_upload
 from . import office_service as service
 from .board import EMPTY_SCENE, BOARD_LIMIT, clean_scene
 from .editor_forms import OfficeCreateForm, OfficeRenameForm
-from .editor_views import _item, _context, _modal, _url
+from .editor_views import _item, _context, _modal, _remember_document, _url
 from .file_cleanup import delete_replaced_file
 from .location_lock import location_write
 from .models import WorkspaceDocument as Document, OfficeSaveReceipt, Document as DriveDocument, DriveOfficeSaveReceipt
@@ -65,10 +65,14 @@ def _file_queryset(drive=False):
 @require_http_methods(['GET', 'POST'])
 @location_write
 def create(request):
-    form = OfficeCreateForm(request.POST if request.method == 'POST' else None,
-                            initial={'kind': request.GET.get('type', 'word')})
-    if request.method == 'POST' and form.is_valid():
-        kind, title = form.cleaned_data['kind'], form.cleaned_data['title']
+    kind = request.GET.get('type', request.POST.get('kind', 'word'))
+    form = OfficeCreateForm(request.POST if request.method == 'POST' else None)
+    if kind not in service.OFFICE_FORMATS and kind not in ('form', 'board'):
+        if not form.is_bound:
+            raise Http404
+        form.add_error(None, 'Nieprawidłowy format dokumentu.')
+    if form.is_valid():
+        title = form.cleaned_data['title']
         item = Document(owner=workspace_owner(request), workplace=request.workplace, title=title)
         if kind == 'board':
             item.kind, item.content = Document.Kind.BOARD, json.dumps(EMPTY_SCENE)
@@ -115,6 +119,8 @@ def editor(request, pk, drive=False):
                'api_url': settings.ONLYOFFICE_URL + '/web-apps/apps/api/documents/api.js'}
     if item.office_type and service.configured():
         context['editor_config'] = service.editor_config(item, request.user)
+    if not drive:
+        _remember_document(request, item)
     return _private(render(request, 'documents/office/suite.html', context))
 
 

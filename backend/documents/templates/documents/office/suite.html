@@ -26,7 +26,7 @@
     <span class="u-sr-only" role="status" aria-live="polite" aria-atomic="true" data-suite-status>Otwieranie edytora…</span>
     <div class="office-suite-error tasks-modal__errors" role="alert" data-suite-error hidden>
         <span data-suite-error-message></span>
-        <button class="btn btn-secondary btn-sm" type="button" data-suite-retry hidden>Ponów zapis</button>
+        <button class="btn btn-secondary btn-sm app-action-pill app-action-primary" type="button" data-suite-retry hidden>Ponów zapis</button>
     </div>
     {% csrf_token %}
     {% if document.kind == 'board' %}

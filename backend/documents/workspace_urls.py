@@ -6,6 +6,7 @@ from . import office_extras as extras
 app_name = 'office'
 urlpatterns = [
     path('', views.index, name='index'),
+    path('recent/', views.recent, name='recent'),
     path('create/', suite.create, name='create'),
     path('templates/create/', extras.from_template, name='from-template'),
     path('<uuid:pk>/template/', extras.template_toggle, name='template'),

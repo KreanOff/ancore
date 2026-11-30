@@ -274,14 +274,6 @@ svg.documents-type-icon--text { --documents-file-color: #7da2bf; }
 .documents-workspace-nav .tasks-rail-link { width: auto; flex: 0 0 auto; gap: 8px; white-space: nowrap; }
 .documents-workspace-nav svg { width: 16px; height: 16px; flex: 0 0 auto; }
 .documents-workspace-nav small { font-size: 12px; font-variant-numeric: tabular-nums; }
-/* Drive and Office share the view selector after sorting. */
-.documents-view-selector { order: 3; }
-.documents-view-selector .tasks-filter-button > span { max-width: 180px; }
-.documents-view-selector [aria-expanded="true"] .tasks-project-query-trigger__chevron { transform: rotate(180deg); }
-.documents-views-menu { width: max-content; min-width: var(--dropdown-menu-width); }
-.documents-views-menu .tasks-project-menu-button > span { flex: 1; }
-.documents-views-menu [aria-current="page"] { background: var(--system-interaction-soft); }
-.documents-views-menu small { margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums; }
 @media (max-width: 767px) {
     .documents-page .documents-filterbar .tasks-filterbar-left { flex-wrap: wrap; max-width: 100%; }
     .documents-page .documents-filterbar .tasks-project-pagination--toolbar { flex: 0 1 auto; max-width: 100%; }
@@ -312,6 +304,7 @@ svg.documents-type-icon--text { --documents-file-color: #7da2bf; }
 }
 
 /* Use the shared application modal shell for every document form. */
+.tasks-modal.app-modal-panel.app-modal-panel--compact.documents-modal { --tasks-modal-shell-width: 560px; }
 .documents-modal .tasks-modal__header::before { content: none; }
 .documents-modal .tasks-modal__body { flex: 1 1 auto; }
 .documents-modal .documents-modal-location { margin: 0; }
@@ -363,8 +356,6 @@ svg.documents-type-icon--text { --documents-file-color: #7da2bf; }
 }
 
 /* Drive layouts share the same query, pagination and document actions. */
-.documents-display-switch { display: flex; align-items: center; gap: 3px; flex-shrink: 0; padding-right: 8px; border-right: 1px solid var(--border-color); }
-.documents-display-switch a { text-decoration: none; }
 .documents-results-hint { flex: 0 0 auto; margin: 0; padding: 10px 16px; border-bottom: 1px solid var(--border-color); font-size: var(--font-size-sm); line-height: 1.5; }
 .documents-grid-scroll { flex: 1; min-height: 0; overflow: auto; }
 .documents-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 248px), 1fr)); gap: 16px; margin: 0; padding: 16px var(--documents-index-padding-x); list-style: none; }

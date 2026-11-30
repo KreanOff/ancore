@@ -91,11 +91,14 @@ def shell_payload(request, context=None):
         settings_back_url = data['settings_parent_url']
     elif mode == 'workspace-settings':
         settings_back_url = workplaces_url
+    today_sidebar_url = ''
+    if not data.get('disable_react_shell') and data.get('show_today_sidebar', True):
+        today_sidebar_url = sidebar_url(request, data.get('sidebar_mode', 'workspace'))
     return {
         'account_id': str(request.user.pk), 'workplace_id': str(workplace.pk) if workplace else '',
         'read_only': read_only(request), 'disabled_modules': workplace.disabled_modules if workplace else [],
         'mode': mode, 'settings_category': settings_category, 'url': request.get_full_path(),
-        'sidebar_url': '' if data.get('disable_react_shell') else sidebar_url(request, data.get('sidebar_mode', 'workspace')),
+        'sidebar_url': today_sidebar_url,
         'settings_back': {'url': settings_back_url, 'label': 'Wróć'} if settings_back_url else None,
         'space_settings': data.get('space_settings_sidebar'),
         'workspace_settings': data.get('workspace_settings_sidebar'),

@@ -81,7 +81,7 @@ export default function Sidebar({
           !readOnly ? (
             <button
               type="button"
-              className="tasks-icon-button"
+              className="tasks-icon-button app-action-pill app-action-primary"
               aria-label="Dodaj dysk"
               title="Dodaj dysk"
               aria-haspopup="dialog"

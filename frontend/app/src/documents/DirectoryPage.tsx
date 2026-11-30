@@ -8,15 +8,16 @@ import { Dropdown } from '../shared/Dropdown';
 import { Icon } from '../shared/Icon';
 import { errorMessage } from '../shared/api';
 import { type Page, type PageProps, navigate, pageRequest } from '../shared/page';
-import { FileIcon } from './Icons';
 import Filters from './Filters';
 import { LoadMore } from '../shared/LoadMore';
 import Rows from './Rows';
 import DocumentDialog from './DocumentDialog';
+import OfficeSidebar from './OfficeSidebar';
 import Sidebar from './Sidebar';
 import { useActions } from './useActions';
 import { useDrag } from './useDrag';
 import type { DirectoryData } from './types';
+
 export default function DirectoryPage(props: PageProps) {
   const [data, setData] = useState(props.initial.data as DirectoryData),
     [search, setSearch] = useState(data.query),
@@ -126,8 +127,10 @@ export default function DirectoryPage(props: PageProps) {
       actions.act(target, { target: destination }, location.pathname + location.search, settle),
     open,
   );
-  const currentView = data.views.find((item) => item.active);
   const hasLibraries = (data.sidebar_window?.count ?? data.sidebar.length) > 0;
+  const hasOfficeSidebar = data.office && data.view !== 'trash';
+  const sidebarError =
+    hasOfficeSidebar && actions.returnFocus?.closest('.office-sidebar') ? actions.error : '';
   const rows = (
     <Rows
       data={data}
@@ -162,6 +165,7 @@ export default function DirectoryPage(props: PageProps) {
     <div
       className={`documents-page ${data.office ? 'office-page' : data.libraries ? 'documents-library-index' : ''}`}
       data-react-screen="document-directory"
+      data-office-sidebar-unavailable={data.office && !hasOfficeSidebar ? '' : undefined}
       aria-busy={reading || actions.busy}
       {...drag.handlers}
     >
@@ -202,7 +206,7 @@ export default function DirectoryPage(props: PageProps) {
               {!data.library ? (
                 <button
                   type="button"
-                  className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight"
+                  className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill"
                   onClick={() => open(data.create_url)}
                   disabled={actions.busy}
                 >
@@ -222,7 +226,7 @@ export default function DirectoryPage(props: PageProps) {
                   </button>
                   <button
                     type="button"
-                    className="tasks-tag-topbar-button tasks-tag-topbar-button--secondary"
+                    className="tasks-tag-topbar-button tasks-tag-topbar-button--secondary app-action-pill app-action-primary"
                     onClick={() => open(data.folder_create_url)}
                     disabled={actions.busy}
                   >
@@ -261,74 +265,7 @@ export default function DirectoryPage(props: PageProps) {
           className="tasks-filterbar--project-directory documents-filterbar"
           filters={
             <>
-              <nav
-                className="documents-display-switch"
-                aria-label={
-                  data.office ? 'Sposób wyświetlania dokumentów' : 'Sposób wyświetlania Dysku'
-                }
-              >
-                {data.display_options.map((option) => (
-                  <a
-                    key={option.label}
-                    className={`tasks-icon-button ${option.active ? 'is-active' : ''}`}
-                    href={option.url}
-                    aria-label={option.label}
-                    title={option.label}
-                    aria-current={option.active ? 'true' : undefined}
-                  >
-                    <Icon name={option.icon} />
-                  </a>
-                ))}
-              </nav>
               <Filters data={data} change={change} />
-              <Dropdown
-                label={data.office ? 'Wybierz widok dokumentów' : 'Wybierz widok Dysku'}
-                className="documents-item-actions documents-view-selector"
-                menuClass="tasks-section-menu documents-item-menu documents-views-menu"
-                triggerClassName="tasks-filter-button tasks-project-query-trigger"
-                trigger={
-                  <>
-                    <Icon
-                      name={
-                        data.library || data.libraries ? 'hard-drive' : currentView?.icon || 'files'
-                      }
-                    />
-                    <span>
-                      {data.library?.name || (data.libraries ? 'Dyski' : currentView?.label)}
-                    </span>
-                    <Icon name="chevron-down" className="tasks-project-query-trigger__chevron" />
-                  </>
-                }
-              >
-                <div className="documents-menu-actions">
-                  {!data.office && !props.initial.read_only ? (
-                    <a
-                      className="tasks-project-menu-button"
-                      role="menuitem"
-                      href={data.base_url}
-                      aria-current={data.libraries ? 'page' : undefined}
-                    >
-                      <Icon name="hard-drive" />
-                      <span>Dyski</span>
-                    </a>
-                  ) : null}
-                  {data.views.map((view) => (
-                    <a
-                      key={view.value}
-                      className="tasks-project-menu-button"
-                      role="menuitem"
-                      href={view.url}
-                      aria-current={view.active ? 'page' : undefined}
-                    >
-                      <Icon name={view.icon} />
-                      <span>{view.label}</span>
-                      {view.count !== null && view.count !== undefined ? (
-                        <small>{view.count}</small>
-                      ) : null}
-                    </a>
-                  ))}
-                </div>
-              </Dropdown>
               {data.query ? (
                 <a
                   className="tasks-icon-button"
@@ -390,7 +327,7 @@ export default function DirectoryPage(props: PageProps) {
           }
         />
       ) : null}
-      {error || actions.error ? (
+      {error || (actions.error && !sidebarError) ? (
         <div className="tasks-modal__errors" role="alert">
           {error || actions.error}
           {error ? (
@@ -403,41 +340,6 @@ export default function DirectoryPage(props: PageProps) {
             </button>
           ) : null}
         </div>
-      ) : null}
-      {data.office && data.view !== 'trash' && !props.initial.read_only ? (
-        <section className="office-quick-create" aria-label="Tworzenie dokumentów">
-          <ul className="office-quick-create-list">
-            {[
-              ['word', 'word', 'Dokument'],
-              ['cell', 'excel', 'Arkusz kalkulacyjny'],
-              ['slide', 'powerpoint', 'Prezentacja'],
-              ['pdf', 'pdf', 'PDF'],
-              ['form', 'pdf', 'Formularz PDF'],
-              ['board', 'board', 'Tablica'],
-              ['upload', '', 'Prześlij dokumenty'],
-            ].map(([kind, variant, label]) => (
-              <li key={kind}>
-                <button
-                  type="button"
-                  className="documents-card office-create-card"
-                  aria-label={kind === 'upload' ? label : `Utwórz plik: ${label}`}
-                  disabled={actions.busy}
-                  onClick={() =>
-                    open(kind === 'upload' ? data.upload_url : data.create_url + '?type=' + kind)
-                  }
-                >
-                  {variant ? <FileIcon variant={variant} /> : <Icon name="upload" />}
-                  <span className="office-create-card-label">
-                    <span className="office-create-card-plus">
-                      <Icon name={kind === 'upload' ? 'upload' : 'plus'} />
-                    </span>
-                    {label}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
       ) : null}
       {data.libraries ? (
         <section className="documents-main" aria-label="Wybór dysku">
@@ -494,6 +396,18 @@ export default function DirectoryPage(props: PageProps) {
           </section>
         </>
       )}
+      {hasOfficeSidebar ? (
+        <OfficeSidebar
+          data={data}
+          api={props.initial.api_url}
+          token={props.csrfToken}
+          canCreate={!props.initial.read_only}
+          busy={actions.busy}
+          actionError={sidebarError}
+          openedPreview={actions.modal?.preview ? actions.modal.action : undefined}
+          openModal={(url, trigger) => void actions.open(url, [], trigger)}
+        />
+      ) : null}
       {!data.office ? (
         <Sidebar
           data={data}

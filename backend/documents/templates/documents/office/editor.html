@@ -13,10 +13,10 @@
         <div class="tasks-titlebar-actions">
             <span class="documents-muted office-save-status" role="status" data-office-status>{% if office_read_only %}Dostęp tylko do odczytu{% elif is_new %}Niezapisany dokument{% else %}Zapisano {{ document.updated_at|date:'d.m.Y, H:i' }}{% endif %}</span>
             <a class="tasks-tag-topbar-button tasks-tag-topbar-button--secondary" href="{% if not is_new %}{{ documents_url }}{{ document.pk }}/download/{% endif %}" download data-office-download{% if is_new %} hidden{% endif %}>Pobierz DOCX</a>
-            {% if not office_read_only %}<button type="submit" class="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight" data-office-save>Zapisz</button>{% endif %}
+            {% if not office_read_only %}<button type="submit" class="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary" data-office-save>Zapisz</button>{% endif %}
         </div>
     </header>
-    {% if not is_new and not office_read_only %}<div class="documents-results-hint">Ten dokument korzysta z edytora tekstu Ancore. <button type="submit" form="office-upgrade" class="btn btn-secondary btn-sm">Utwórz kopię w pełnym edytorze DOCX</button></div>{% endif %}
+    {% if not is_new and not office_read_only %}<div class="documents-results-hint">Ten dokument korzysta z edytora tekstu Ancore. <button type="submit" form="office-upgrade" class="btn btn-secondary btn-sm app-action-pill app-action-primary">Utwórz kopię w pełnym edytorze DOCX</button></div>{% endif %}
     <div class="office-editor-scroll">
         <div class="office-editor-metadata">
             <div class="documents-field"><label for="{{ form.title.id_for_label }}">Nazwa dokumentu</label>{% if office_read_only %}<input class="form-input" id="{{ form.title.id_for_label }}" value="{{ document.title }}" readonly>{% else %}{{ form.title }}{{ form.title.errors }}{% endif %}</div>

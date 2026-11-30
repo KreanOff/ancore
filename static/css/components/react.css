@@ -62,7 +62,6 @@
 [data-react-screen="document-directory"] [data-doc-row][draggable="true"] { transition: opacity 140ms ease; }
 [data-react-screen="document-directory"] [data-doc-row].is-document-dragging { opacity: .4; }
 [data-react-screen="document-directory"] [data-doc-row][draggable="true"] :is(.documents-card-entry, .documents-name) { cursor: grab; }
-[data-react-screen="document-directory"] .office-create-card > svg.ancore-icon { width: 56px; height: 56px; flex: 0 0 auto; }
 [data-react-screen="document-directory"] .tasks-project-filter-field-list > button > svg.ancore-icon,
 [data-react-screen="document-directory"] .tasks-project-sort-field-list > button > svg.ancore-icon,
 [data-react-screen="document-directory"] .tasks-project-filter-choice > svg.ancore-icon { width: 16px; height: 16px; }
@@ -84,9 +83,6 @@
   .tasks-modal.app-modal-panel:not(.app-modal-panel--compact) .tasks-modal__body > fieldset > :is([data-pulpit-field], .react-field-slot) > .tasks-form-field > .react-field-control > *,
   .tasks-modal.app-modal-panel .tasks-modal__body > .tasks-form-field > .react-field-control > *,
   .tasks-modal.app-modal-panel .tasks-project-heading-fields > .tasks-form-field > .react-field-control > * { grid-column: 2; }
-}
-@media (max-width: 767px) {
-  [data-react-screen="document-directory"] .office-create-card > svg.ancore-icon { width: 28px; height: 28px; }
 }
 .react-workspace-avatar, .react-invitation-detail { display: contents; }
 [data-react-screen="workspace-directory"] .tasks-directory-header svg.ancore-icon,

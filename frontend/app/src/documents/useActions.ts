@@ -15,13 +15,13 @@ export function useActions(props: PageProps, initial: DocumentModal | null) {
     returnFocus = useRef<HTMLElement | null>(null);
   useDirtyGuard(false, busy);
   useEffect(() => () => life.current.abort(), []);
-  async function open(url: string, upload: File[] = []) {
+  async function open(url: string, upload: File[] = [], trigger?: HTMLElement) {
     if (pending.current) return;
     // Keep the page trigger before busy disables it. Switching from preview to
     // edit must not replace it with a control in the dialog being unmounted.
     if (!modal)
       returnFocus.current =
-        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        trigger || (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     pending.current = true;
     setBusy(true);
     setError('');

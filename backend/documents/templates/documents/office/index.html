@@ -6,8 +6,47 @@
 <script src="{% static 'js/documents.js' %}?v=20261121-document-form-focus" defer></script>
 <script src="{% static 'js/office.js' %}?v=20261016-react-migration" defer></script>
 {% endblock %}
+{% block right_sidebar %}
+{% if office_view != 'trash' %}
+<div class="app-sidebar-navigation office-sidebar">
+    <div class="app-sidebar-navigation__nav">
+        {% if not frontend_bootstrap.read_only %}
+        <section class="office-quick-create" aria-labelledby="office-quick-create-title">
+            <header class="app-sidebar-navigation__header"><h2 id="office-quick-create-title">Tworzenie dokumentów</h2></header>
+            <ul class="app-sidebar-navigation__list">
+                {% include 'documents/office/create_card.html' with type='word' variant='word' label='Dokument' %}
+                {% include 'documents/office/create_card.html' with type='cell' variant='excel' label='Arkusz kalkulacyjny' %}
+                {% include 'documents/office/create_card.html' with type='slide' variant='powerpoint' label='Prezentacja' %}
+                {% include 'documents/office/create_card.html' with type='pdf' variant='pdf' label='PDF' %}
+                {% include 'documents/office/create_card.html' with type='form' variant='pdf' label='Formularz PDF' %}
+                {% include 'documents/office/create_card.html' with type='board' variant='board' label='Tablica' %}
+                {% include 'documents/office/create_card.html' with action_url=upload_url icon='cloud-upload' action_icon='upload' label='Prześlij dokumenty' %}
+            </ul>
+        </section>
+        {% endif %}
+        <section class="office-recent-documents" aria-labelledby="office-recent-documents-title">
+            <header class="app-sidebar-navigation__header"><h2 id="office-recent-documents-title">Ostatnio używane</h2></header>
+            {% if recent_documents %}
+            <ul class="app-sidebar-navigation__list">
+                {% for item in recent_documents %}
+                <li class="app-sidebar-navigation__row">
+                    <a class="tasks-rail-link app-sidebar-navigation__link" href="{{ item.url }}" title="{{ item.name }}"{% if item.full_editor %} target="_blank" rel="noopener"{% endif %}{% if item.preview %} data-document-modal aria-haspopup="dialog"{% endif %}>
+                        <span class="app-sidebar-navigation__icon app-sidebar-navigation__icon--large">{% include 'documents/includes/file_icon_shape.html' with variant=item.variant only %}</span>
+                        <span class="app-sidebar-navigation__label">{{ item.name }}</span>
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="app-sidebar-navigation__empty">Brak ostatnio używanych plików.</p>
+            {% endif %}
+        </section>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
 {% block content %}
-<div class="documents-page office-page" data-office-catalog data-document-dnd="office" data-document-scope="{{ documents_url }}" data-document-upload="{{ documents_url }}upload/" data-document-trash="{{ office_view }}">
+<div class="documents-page office-page" data-office-catalog{% if office_view == 'trash' %} data-office-sidebar-unavailable{% endif %} data-document-dnd="office" data-document-scope="{{ documents_url }}" data-document-upload="{{ documents_url }}upload/" data-document-trash="{{ office_view }}">
     <header class="tasks-topbar app-page-header tasks-topbar--directory tasks-topbar--project-directory documents-topbar">
         <div class="tasks-titlebar-left">
             <h1 class="tasks-topbar-title">Dokumenty</h1>
@@ -21,23 +60,7 @@
     </form>
     <div class="app-toolbar tasks-filterbar tasks-filterbar--directory tasks-filterbar--project-directory documents-filterbar">
         <div class="tasks-filterbar-left app-toolbar__controls">
-            <nav class="documents-display-switch" aria-label="Sposób wyświetlania dokumentów">
-                {% for option in display_options %}<a class="tasks-icon-button{% if option.active %} is-active{% endif %}" href="{{ option.url }}" aria-label="{{ option.label }}" title="{{ option.label }}"{% if option.active %} aria-current="true"{% endif %}><i data-icon="{{ option.icon }}" aria-hidden="true"></i></a>{% endfor %}
-            </nav>
             {% include 'documents/filter_sort.html' with filter_title="Filtrowanie dokumentów" filter_heading="Filtry dokumentów" sort_title="Sortowanie dokumentów" %}
-            <div class="documents-item-actions documents-view-selector" data-document-actions>
-                <button type="button" class="tasks-filter-button tasks-project-query-trigger" data-document-actions-toggle popovertarget="office-views-menu" aria-controls="office-views-menu" aria-haspopup="menu" aria-expanded="false" title="Wybierz widok dokumentów">
-                    {% for view in office_views %}{% if view.active %}<i data-icon="{{ view.icon }}" aria-hidden="true"></i><span>{{ view.label }}</span>{% endif %}{% endfor %}
-                    <i data-icon="chevron-down" aria-hidden="true" class="tasks-project-query-trigger__chevron"></i>
-                </button>
-                <nav id="office-views-menu" class="tasks-section-menu documents-item-menu documents-views-menu" popover="auto" role="menu" aria-label="Widoki dokumentów" data-document-actions-panel>
-                    <div class="documents-menu-actions" role="none">
-                        {% for view in office_views %}
-                        <a class="tasks-project-menu-button" role="menuitem" href="{{ view.url }}"{% if view.active %} aria-current="page"{% endif %} data-document-view="{{ view.value }}"><i data-icon="{{ view.icon }}" aria-hidden="true"></i><span>{{ view.label }}</span>{% if view.count != None %}<small>{{ view.count }}</small>{% endif %}</a>
-                        {% endfor %}
-                    </div>
-                </nav>
-            </div>
             {% if query %}<a class="tasks-icon-button" href="{{ clear_url }}" aria-label="Wyczyść wyszukiwanie i filtry" title="Wyczyść wyszukiwanie i filtry"><i data-icon="x" aria-hidden="true"></i></a>{% endif %}
             {% if query or has_active_filters %}<span class="app-toolbar__summary" role="status">Wyniki ze wszystkich dokumentów w tym Workspace. <a href="{{ clear_url }}">Wyczyść wyszukiwanie i filtry</a></span>{% endif %}
         </div>
@@ -45,19 +68,6 @@
             <label class="tasks-search-field tasks-project-search" for="filter-search"><i data-icon="search" aria-hidden="true"></i><input id="filter-search" type="search" name="q" form="office-search" value="{{ query }}" placeholder="Szukaj dokumentów" aria-label="Szukaj dokumentów" autocomplete="off"></label>
         </div>
     </div>
-    {% if office_view != 'trash' %}
-    <section class="office-quick-create" aria-label="Tworzenie dokumentów">
-        <ul class="office-quick-create-list">
-            {% include 'documents/office/create_card.html' with type='word' variant='word' label='Dokument' %}
-            {% include 'documents/office/create_card.html' with type='cell' variant='excel' label='Arkusz kalkulacyjny' %}
-            {% include 'documents/office/create_card.html' with type='slide' variant='powerpoint' label='Prezentacja' %}
-            {% include 'documents/office/create_card.html' with type='pdf' variant='pdf' label='PDF' %}
-            {% include 'documents/office/create_card.html' with type='form' variant='pdf' label='Formularz PDF' %}
-            {% include 'documents/office/create_card.html' with type='board' variant='board' label='Tablica' %}
-            {% include 'documents/office/create_card.html' with action_url=upload_url icon='cloud-upload' action_icon='upload' label='Prześlij dokumenty' %}
-        </ul>
-    </section>
-    {% endif %}
     {% if office_view == 'trash' %}<p class="documents-results-hint">Przywróć dokument, aby go otworzyć lub edytować.</p>{% endif %}
     <section class="documents-main" aria-label="Dokumenty" {% if office_view != 'trash' %}data-document-drop="root" data-document-label="Dokumenty"{% endif %}>
         {% if document_display == 'grid' and rows %}

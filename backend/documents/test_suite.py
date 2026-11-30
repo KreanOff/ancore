@@ -93,16 +93,18 @@ class FullEditorTests(TestCase):
     def test_modal_creation_keeps_catalog_and_opens_full_editors_separately(self):
         folder = Folder.objects.create(owner=self.user, workplace=self.workplace, name='Umowy')
         for kind in ('word', 'cell', 'slide', 'board'):
-            response = self.client.post(self.base + f'create/?folder={folder.pk}',
-                                        {'kind': kind, 'title': kind}, headers={'X-Document-Modal': 'true'})
+            response = self.client.post(self.base + f'create/?type={kind}&folder={folder.pk}',
+                                        {'title': kind}, headers={'X-Document-Modal': 'true'})
             item = Document.objects.get(title=kind)
             editor_url = self.base + f'{item.pk}/editor/'
             self.assertIsNone(item.folder)
             expected = {'redirect_url': self.base, 'editor_url': editor_url}
             self.assertEqual(response.json(), expected)
-        invalid = self.client.post(self.base + 'create/', {'kind': 'word', 'title': ''},
+        invalid = self.client.post(self.base + 'create/?type=cell', {'title': ''},
                                    headers={'X-Document-Modal': 'true'})
         self.assertContains(invalid, 'data-office-create')
+        self.assertContains(invalid, 'Nazwa pliku')
+        self.assertNotContains(invalid, 'name="kind"')
         self.assertContains(invalid, 'To pole jest wymagane.')
         self.assertEqual(Document.objects.count(), 4)
 

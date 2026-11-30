@@ -152,11 +152,73 @@ class ReactDocumentTests(TestCase):
                     self.assertGreater(html.index('data-documents-sidebar'), html.index('id="app-right-sidebar-content"'))
                     script = re.search(r'<script[^>]+id="ancore-global-panels-data"[^>]*>(.*?)</script>', html, re.S)
                     self.assertEqual(json.loads(script.group(1))['shell']['sidebar_url'], '')
-        office = self.get(self.path('office')).json()['data']
-        self.assertIsNone(office['sidebar_window'])
-        response = self.client.get(self.path('office'))
-        self.assertContains(response, 'data-today-sidebar', count=1)
-        self.assertNotContains(response, 'data-documents-sidebar')
+
+    def test_drive_and_office_toolbars_keep_filter_sort_and_search(self):
+        for office, drive in (('/office/', '/documents/'), (self.path('office'), self.path())):
+            for target, search_label in (
+                (office, 'Szukaj dokumentów'),
+                (f'{drive}?library={self.library.pk}', 'Szukaj na dysku'),
+                (f'{drive}?view=all', 'Szukaj plików'),
+            ):
+                with self.subTest(target=target):
+                    response = self.client.get(target, follow=True)
+                    self.assertNotContains(response, 'class="documents-display-switch"')
+                    self.assertNotContains(response, 'documents-view-selector')
+                    self.assertNotContains(response, 'id="office-views-menu"')
+                    self.assertContains(response, 'data-project-filter-builder-toggle')
+                    self.assertContains(response, 'data-project-sort-toggle')
+                    self.assertContains(response, f'aria-label="{search_label}"')
+
+    def test_office_create_and_upload_are_in_the_global_sidebar(self):
+        base = self.path('office')
+        expected_urls = [base + 'create/?type=' + kind for kind in ('word', 'cell', 'slide', 'pdf', 'form', 'board')]
+        expected_urls.append(base + 'upload/')
+        for route in ('/office/', base):
+            for suffix in ('', '?display=grid', '?view=starred'):
+                target = route + suffix
+                with self.subTest(target=target):
+                    response = self.client.get(target, follow=True)
+                    self.assertNotContains(response, 'data-today-sidebar')
+                    self.assertNotContains(response, 'data-documents-sidebar')
+                    html = response.content.decode()
+                    panel = html.split('id="app-right-sidebar-content"', 1)[1].split('</aside>', 1)[0]
+                    links = re.findall(r'class="documents-card office-create-card" href="([^"]+)"', panel)
+                    self.assertEqual(links, expected_urls)
+                    navigation = self.client.get(self.path('api', 'v1/navigation/'), {'url': target})
+                    self.assertEqual(navigation.status_code, 200)
+                    payload = navigation.json()
+                    self.assertEqual(payload['shell']['sidebar_url'], '')
+                    self.assertIsNone(payload['page']['data']['sidebar_window'])
+
+    def test_office_create_panel_is_inactive_for_trash_and_read_only_catalogs(self):
+        for base in ('/office/', self.path('office')):
+            with self.subTest(base=base):
+                response = self.client.get(base + '?view=trash', follow=True)
+                self.assertNotContains(response, 'office-create-card')
+                self.assertNotContains(response, 'data-today-sidebar')
+        WorkplaceMembership.objects.filter(workplace=self.workspace, user=self.member).update(role='guest')
+        for base in ('/office/', self.path('office')):
+            with self.subTest(base=base):
+                response = self.client.get(base, follow=True)
+                self.assertNotContains(response, 'office-create-card')
+                self.assertNotContains(response, 'data-today-sidebar')
+                payload = self.get(base).json()
+                self.assertTrue(payload['read_only'])
+                self.assertEqual((payload['data']['create_url'], payload['data']['upload_url']), ('', ''))
+
+    def test_office_direct_forms_keep_the_create_sidebar_in_the_background(self):
+        for base in ('/office/', self.path('office')):
+            for suffix, marker in (('create/?type=word', 'data-office-create'), ('upload/', 'data-document-upload-form')):
+                with self.subTest(target=base + suffix):
+                    response = self.client.get(base + suffix, follow=True)
+                    self.assertContains(response, marker, count=1)
+                    if marker == 'data-office-create':
+                        self.assertContains(response, 'app-modal-panel--compact tasks-form-modal documents-modal')
+                    else:
+                        self.assertNotContains(response, 'app-modal-panel--compact tasks-form-modal documents-modal')
+                    self.assertContains(response, 'class="documents-card office-create-card"', count=7)
+                    self.assertNotContains(response, 'data-today-sidebar')
+                    self.assertContains(response, '"sidebar_url": ""')
 
     def test_library_sidebar_load_more_is_independent_and_retains_main_directory_state(self):
         DocumentLibrary.objects.bulk_create([
@@ -337,15 +399,36 @@ class ReactDocumentTests(TestCase):
         self.assertTrue(Document.objects.filter(pk=self.document.pk).exists())
 
     def test_office_create_all_types_returns_editor_separately_without_duplicate_storage(self):
-        for kind in ('word', 'cell', 'slide', 'pdf', 'form', 'board'):
-            response = self.post(self.path('office', 'create/'), {'kind': kind, 'title': f'Nowy {kind}'}, HTTP_X_DOCUMENT_MODAL='true')
-            self.assertEqual(response.status_code, 200)
-            self.assertEqual(response.json()['redirect'], self.path('office'))
-            item = WorkspaceDocument.objects.get(title=f'Nowy {kind}')
-            self.assertEqual(item.owner_id, self.owner.pk)
-            self.assertEqual(response.json()['editor_url'], self.path('office', f'{item.pk}/editor/'))
-            if kind != 'board':
-                self.assertTrue(self.storage.exists(item.file.name))
+        for kind, extension in (('word', 'DOCX'), ('cell', 'XLSX'), ('slide', 'PPTX'),
+                                ('pdf', 'PDF'), ('form', 'PDF'), ('board', 'BOARD')):
+            with self.subTest(kind=kind):
+                target = self.path('office', f'create/?type={kind}')
+                data = self.get(target).json()['data']
+                self.assertEqual(data['action'], target)
+                self.assertTrue(data['form']['compact'])
+                self.assertEqual([(field['name'], field['label']) for field in data['form']['fields']],
+                                 [('title', 'Nazwa pliku')])
+                response = self.post(data['action'], {'title': f'Nowy {kind}'}, HTTP_X_DOCUMENT_MODAL='true')
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json()['redirect'], self.path('office'))
+                item = WorkspaceDocument.objects.get(title=f'Nowy {kind}')
+                self.assertEqual((item.owner_id, item.extension, item.is_pdf_form),
+                                 (self.owner.pk, extension, kind == 'form'))
+                self.assertEqual(response.json()['editor_url'], self.path('office', f'{item.pk}/editor/'))
+                if kind != 'board':
+                    self.assertTrue(self.storage.exists(item.file.name))
+
+    def test_office_create_preserves_selected_format_after_invalid_name(self):
+        target = '/office/create/?type=cell'
+        response = self.post(target, {'title': ' '})
+        self.assertEqual(response.status_code, 400)
+        data = response.json()['data']
+        self.assertEqual(data['action'], target)
+        self.assertTrue(data['form']['compact'])
+        self.assertTrue(data['form']['fields'][0]['errors'])
+        response = self.post(data['action'], {'title': 'Nowy arkusz', 'kind': 'word'})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(WorkspaceDocument.objects.get(title='Nowy arkusz').filename, 'Nowy arkusz.xlsx')
 
     def test_office_upload_templates_and_copy_are_independent(self):
         upload = SimpleUploadedFile('Wzor.docx', blank_file('word').read())

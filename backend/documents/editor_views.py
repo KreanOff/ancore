@@ -14,6 +14,7 @@ from django.db.models import Count, Q
 from django.http import FileResponse, Http404, JsonResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect
 from core.frontend import render
+from dashboard.recent import recent_views, remember_view
 from django.utils import timezone
 from django.utils.text import get_valid_filename
 from django.views.decorators.clickjacking import xframe_options_sameorigin
@@ -27,6 +28,7 @@ from core.upload_validation import attachment_download_response
 from workplaces.services import scoped_workplace_app_path
 from .editor_forms import DOCUMENT_EXTENSIONS, OfficeDocumentForm, OfficeUploadForm
 from .file_cleanup import delete_replaced_file
+from .frontend import file_variant
 from .location_lock import location_write
 from .models import WorkspaceDocument as Document
 from .previews import build_preview, validate_inline
@@ -36,6 +38,10 @@ from .query import (
 )
 from .rich_text import clean_content, docx_bytes, text_to_content
 from .views import _form_success
+
+
+RECENT_DOCUMENTS_SESSION_KEY = 'office_recent_documents'
+RECENT_DOCUMENTS_LIMIT = 10
 
 
 def _url(request, suffix='', **params):
@@ -52,6 +58,36 @@ def _item(request, pk, **filters):
     return get_object_or_404(_documents(request), pk=pk, deleted_at__isnull=True, **filters)
 
 
+def _document_url(request, item):
+    if item.has_full_editor:
+        return _url(request, f'{item.pk}/editor/')
+    if item.kind == Document.Kind.TEXT:
+        return _url(request, f'{item.pk}/')
+    return _url(request, f'{item.pk}/preview/')
+
+
+def _remember_document(request, item):
+    remember_view(request, item, session_key=RECENT_DOCUMENTS_SESSION_KEY)
+
+
+def _recent_documents(request):
+    history = recent_views(request, session_key=RECENT_DOCUMENTS_SESSION_KEY)
+    ids = list(dict.fromkeys(
+        entry['identity'][3] for entry in history if entry['identity'][2] == Document._meta.label_lower
+    ))
+    if not ids:
+        return []
+    documents = _documents(request).filter(pk__in=ids, deleted_at__isnull=True).only('title', 'kind', 'filename')
+    active = {str(item.pk): item for item in documents.order_by()}
+    items = [active[pk] for pk in ids if pk in active][:RECENT_DOCUMENTS_LIMIT]
+    return [
+        {'id': str(item.pk), 'name': item.title, 'variant': file_variant(item),
+         'url': _document_url(request, item), 'full_editor': item.has_full_editor,
+         'preview': item.kind == Document.Kind.FILE and not item.has_full_editor}
+        for item in items
+    ]
+
+
 def _context(request):
     return {'documents_url': _url(request), 'folder_url': _url(request),
             'create_url': _url(request, 'create/'), 'upload_url': _url(request, 'upload/'),
@@ -64,16 +100,26 @@ def index(request):
     return _list(request)
 
 
+@login_required
+@require_GET
+def recent(request):
+    response = JsonResponse({'recent_documents': _recent_documents(request)})
+    response['Cache-Control'] = 'private, no-store'
+    return response
+
+
 def _list(request, modal=None):
     view = request.GET.get('view', 'all')
     if view not in {'all', 'recent', 'starred', 'templates', 'trash'}:
         view = 'all'
     query = request.GET.get('q', '').strip()[:120]
     display_key = f'office_display:{request.user.pk}:{request.workplace.pk}'
-    display = request.GET.get('display', request.session.get(display_key, 'list'))
+    current_display = request.session.get(display_key, 'list')
+    display = request.GET.get('display', current_display)
     if display not in {'list', 'grid'}:
         display = 'list'
-    request.session[display_key] = display
+    if display != current_display:
+        request.session[display_key] = display
     fields = [
         text_field(request.GET, 'name', 'Nazwa dokumentu', 'file-text', 'title'),
         text_field(request.GET, 'filename', 'Oryginalna nazwa pliku', 'file', 'filename'),
@@ -121,13 +167,16 @@ def _list(request, modal=None):
     items = order_results(items, query_state)
     page = window_page(items, request)
     total = page.paginator.count
-    rows = [{'kind': 'document', 'item': item, 'url': _url(request, f'{item.pk}/editor/' if item.has_full_editor else (f'{item.pk}/' if item.kind == Document.Kind.TEXT else f'{item.pk}/preview/'))} for item in page]
+    rows = [{'kind': 'document', 'item': item, 'url': _document_url(request, item)} for item in page]
     params = {**values, 'view': view, 'q': query, 'sort': query_state['sort_param'], 'display': display, 'limit': page.limit}
     counts = _documents(request).aggregate(all=Count('pk', filter=Q(deleted_at__isnull=True)), starred=Count('pk', filter=Q(deleted_at__isnull=True, is_starred=True)), trash=Count('pk', filter=Q(deleted_at__isnull=False)))
     context = _context(request)
     context.update(query_state)
     context.update({
         'rows': rows, 'query': query, 'office_view': view, 'document_display': display,
+        'show_today_sidebar': False,
+        'recent_documents': [] if view == 'trash' else _recent_documents(request),
+        'recent_url': '' if view == 'trash' else _url(request, 'recent/'),
         'search_url': _url(request, display=display),
         'document_form': modal, 'clear_url': _url(request, view=view),
         'return_query': urlencode({**{key: value for key, value in params.items() if value not in ('', None)}, 'page': page.number}),
@@ -139,7 +188,9 @@ def _list(request, modal=None):
                             for key, label, icon in [('list', 'Lista', 'list'), ('grid', 'Kafelki', 'layout-grid')]],
         'document_window': window_payload(request, page, parameters=params),
     })
-    return render(request, 'documents/office/index.html', context)
+    response = render(request, 'documents/office/index.html', context)
+    response['Cache-Control'] = 'private, no-store'
+    return response
 
 
 def _modal(request, context, preview=False):
@@ -237,6 +288,8 @@ def edit(request, pk=None):
     if context['office_read_only']:
         context['office_preview_content'] = clean_content(instance.content)
     response = render(request, 'documents/office/editor.html', context)
+    if not is_new:
+        _remember_document(request, instance)
     response['Cache-Control'] = 'private, no-store'
     return response
 
@@ -256,6 +309,8 @@ def preview(request, pk):
         context['office_convert_url'] = _url(request, f'{pk}/convert/')
     if item.extension in {'TXT', 'DOCX'} and result['kind'] == 'text' and not result.get('truncated'):
         context['office_import_url'] = _url(request, f'{pk}/import/')
+    if result['kind'] not in {'error', 'unavailable'}:
+        _remember_document(request, item)
     response = _modal(request, context, preview=True)
     response['Cache-Control'] = 'private, no-store'
     return response
@@ -297,6 +352,7 @@ def download(request, pk):
             response = attachment_download_response(item)
         except OSError:
             raise Http404('Plik nie jest dostępny.')
+    _remember_document(request, item)
     response['Cache-Control'] = 'private, no-store'
     response['X-Content-Type-Options'] = 'nosniff'
     return response
