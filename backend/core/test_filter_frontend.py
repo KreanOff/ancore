@@ -1,5 +1,5 @@
 import json
-from urllib.parse import urlencode
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
@@ -65,10 +65,15 @@ class ReactFilterAndTagTests(TestCase):
                 with self.subTest(path=path):
                     response = self.get(path)
                     self.assertEqual(response.status_code, 200)
-                    self.assertEqual(response.json()['type'], kind)
-                    self.assertNotIn('html', response.json())
+                    payload = response.json()
+                    self.assertEqual(payload['type'], kind)
+                    self.assertNotIn('html', payload)
                     self.assertEqual(response['Cache-Control'], 'no-store')
-                    self.assertContains(self.client.get(path, follow=True), 'data-react-root="page"')
+                    html = self.client.get(path, follow=True)
+                    self.assertContains(html, 'data-react-root="page"')
+                    if kind == 'filter-search':
+                        self.assertEqual(payload['title'], 'Wszystkie zadania')
+                        self.assertNotContains(html, 'aria-label="Tryb wyszukiwania"')
 
     def test_search_options_and_results_keep_space_acl(self):
         data = self.get(self.path('filters', 'search/')).json()['data']
@@ -82,13 +87,21 @@ class ReactFilterAndTagTests(TestCase):
         self.assertTrue(any(choice.get('avatar') for choice in fields['assignee']['choices']))
         self.assertTrue(any(choice.get('priority') for choice in fields['priority']['choices']))
 
-    def test_basic_multi_values_advanced_errors_and_pagination_keep_query(self):
+    def test_search_validation_and_pagination_keep_query_without_a_mode(self):
         path = self.path('filters', 'search/')
         data = self.get(path + '?' + urlencode({'basic': '1', 'mode': 'basic', 'sort': 'created_desc', 'priority': ['high', 'urgent']}, doseq=True)).json()['data']
         self.assertEqual([row['task_id'] for row in data['items']], [self.task.pk])
         self.assertIn('priority', data['jql'])
+        self.assertTrue(data['basic_available'])
+        self.assertNotIn('mode', data)
+        self.assertNotIn('advanced_url', data)
+        invalid_basic = self.get(path + '?basic=1&sort=created_desc&priority=unknown').json()['data']
+        self.assertTrue(invalid_basic['basic_available'])
+        self.assertTrue(invalid_basic['search_error'])
+        self.assertEqual(invalid_basic['items'], [])
         invalid = self.get(path + '?' + urlencode({'mode': 'advanced', 'jql': 'unknown = 1'})).json()['data']
         self.assertTrue(invalid['search_error'])
+        self.assertFalse(invalid['basic_available'])
         self.assertFalse(invalid['can_save'])
         self.assertEqual(invalid['items'], [])
         for index in range(52):
@@ -99,10 +112,95 @@ class ReactFilterAndTagTests(TestCase):
         self.assertEqual(result['pagination']['pages'], [])
         self.assertIn('jql=', result['pagination']['next'])
         self.assertIn('limit=53', result['pagination']['next'])
+        self.assertNotIn('mode', parse_qs(urlsplit(result['pagination']['next']).query))
         final = self.get(result['pagination']['next']).json()['data']
         self.assertEqual(len(final['items']), 53)
         self.assertEqual([row['task_id'] for row in final['items'][:40]], [row['task_id'] for row in result['items']])
         self.assertEqual(final['pagination']['next'], '')
+
+    def test_previous_visual_search_links_keep_quick_search_scope_and_saved_results(self):
+        quick = 'Publiczne'
+        included = SpaceTask.objects.create(
+            space=self.space, created_by=self.owner, title=f'{quick} pilne', priority='urgent',
+        )
+        for index in range(20):
+            SpaceTask.objects.create(
+                space=self.space, created_by=self.owner, title=f'{quick} {index}', priority='high',
+            )
+        for title, priority in [('Bez szukanej frazy', 'high'), (f'{quick} pomijane', 'urgent')]:
+            SpaceTask.objects.create(space=self.space, created_by=self.owner, title=title, priority=priority)
+        expression = 'priority = "high" OR priority = "urgent" AND text !~ "pomijane"'
+        query = expression + ' ORDER BY priority DESC'
+        for path in ('/filters/search/', self.path('filters', 'search/')):
+            with self.subTest(path=path):
+                data = self.get(path + '?' + urlencode({'jql': query, 'q': quick, 'mode': 'basic'})).json()['data']
+                self.assertFalse(data['basic_available'])
+                self.assertNotIn('rule_fields', data)
+                self.assertEqual(data['jql'], f'(text ~ "{quick}") AND ({expression}) ORDER BY priority DESC')
+                self.assertEqual(data['pagination']['count'], 22)
+                self.assertEqual(data['items'][0]['task_id'], included.pk)
+                next_url = data['pagination']['next']
+                self.assertEqual(parse_qs(urlsplit(next_url).query)['q'], [quick])
+                self.assertEqual(len(self.get(next_url).json()['data']['items']), 22)
+                reopened = self.get(data['list_url']).json()['data']
+                self.assertEqual(reopened['jql'], data['jql'])
+                self.assertEqual([row['task_id'] for row in reopened['items']],
+                                 [row['task_id'] for row in data['items']])
+
+        self.saved.query = data['jql']
+        self.saved.save(update_fields=['query'])
+        reopened = self.get(self.path('filters', f'{self.saved.pk}/')).json()['data']
+        self.assertEqual(reopened['jql'], data['jql'])
+        self.assertEqual(reopened['pagination']['count'], data['pagination']['count'])
+        self.assertFalse(reopened['changed'])
+
+    def test_previous_visual_link_fills_the_basic_form_when_lossless(self):
+        path = self.path('filters', 'search/')
+        data = self.get(path + '?' + urlencode({'jql': 'priority = "high"', 'q': 'Publiczne', 'mode': 'basic'})).json()['data']
+        self.assertTrue(data['basic_available'])
+        fields = {field['name']: field['value'] for field in data['form']['fields']}
+        self.assertEqual((fields['q'], fields['priority']), ('Publiczne', ['high']))
+        self.assertEqual([row['task_id'] for row in data['items']], [self.task.pk])
+
+    def test_saved_filter_search_and_sort_preserve_the_definition_across_result_windows(self):
+        source = '(priority = high OR priority = urgent) ORDER BY key DESC, created DESC'
+        self.saved.query = source
+        self.saved.save(update_fields=['query'])
+        matches = [self.task.pk]
+        for index in range(21):
+            item = SpaceTask.objects.create(space=self.space, created_by=self.owner,
+                                           title=f'Publiczne {index}', priority='urgent')
+            matches.append(item.pk)
+        SpaceTask.objects.create(space=self.space, created_by=self.owner,
+                                 title='Publiczne z innym priorytetem', priority='medium')
+        last = SpaceTask.objects.create(space=self.space, created_by=self.owner,
+                                        title='Inna fraza', priority='high')
+
+        for target in (f'/filters/{self.saved.pk}/', self.path('filters', f'{self.saved.pk}/')):
+            with self.subTest(target=target):
+                data = self.get(target + '?q=Publiczne&sort=key_asc').json()['data']
+                self.assertEqual([row['task_id'] for row in data['items']], matches[:20])
+                self.assertEqual(data['pagination']['count'], len(matches))
+                self.assertEqual(data['jql'], source)
+                self.assertFalse(data['changed'])
+                next_page = self.get(data['pagination']['next']).json()['data']
+                self.assertEqual([row['task_id'] for row in next_page['items']], matches)
+                returned = self.get(next_page['list_url']).json()['data']
+                self.assertEqual([row['task_id'] for row in returned['items']], matches)
+                default = self.get(target).json()['data']
+                self.assertEqual(default['items'][0]['task_id'], last.pk)
+                sort = next(field for field in default['form']['fields'] if field['name'] == 'sort')
+                self.assertEqual(sort['value'], [''])
+                self.assertEqual(sort['choices'][0]['label'], 'Z filtra')
+
+                legacy_query = 'priority = high'
+                legacy = self.get(target + '?' + urlencode({'jql': legacy_query, 'q': 'Publiczne'})).json()['data']
+                self.assertEqual([row['task_id'] for row in legacy['items']], [self.task.pk])
+                self.assertTrue(legacy['changed'])
+                self.assertEqual(legacy['jql'], legacy_query)
+
+        self.saved.refresh_from_db()
+        self.assertEqual(self.saved.query, source)
 
     def test_retired_management_redirects_in_page_and_navigation_api(self):
         for prefix in ['/filters/', self.path('filters')]:
@@ -140,7 +238,8 @@ class ReactFilterAndTagTests(TestCase):
         self.assertEqual(good.status_code, 200)
         conflict = self.post(edit, {**values, 'revision': item.revision, 'name': 'Starszy szkic'})
         self.assertEqual(conflict.status_code, 400)
-        self.assertTrue(conflict.json()['data']['modal']['form']['errors'])
+        self.assertEqual(conflict.json()['type'], 'filter-settings')
+        self.assertTrue(conflict.json()['data']['form']['errors'])
         item.refresh_from_db()
         self.assertEqual(item.name, 'Zmieniony filtr')
         self.assertEqual(self.post(self.path('filters', f'{item.pk}/delete/'), {'return_to': self.path('filters', 'manage/')}).status_code, 200)
@@ -174,47 +273,157 @@ class ReactFilterAndTagTests(TestCase):
                 self.saved.refresh_from_db()
                 self.assertEqual(self.saved.query, 'assignee = currentUser()')
 
-    def test_filter_settings_window_metadata_validation_and_repeated_saves(self):
+    def test_filter_settings_page_metadata_validation_and_repeated_saves(self):
         item = SavedTaskFilter.objects.create(owner=self.owner, workplace=self.workspace, created_by=self.member,
                                               name='Ustawienia React', visibility='private')
+        directory = self.path('settings') + '?section=filters'
+        target = directory + f'&filter={item.pk}&q=Ustawienia&limit=40'
+        settings = self.get(target).json()
+        self.assertEqual(settings['type'], 'filter-settings')
+        self.assertEqual(settings['title'], f'Ustawienia filtra · {item.name}')
+        data = settings['data']
+        self.assertEqual(data['filter_settings'], 'edit')
+        self.assertFalse(data['form']['compact'])
+        self.assertEqual(data['tab'], 'main')
+        self.assertEqual(data['return_url'], directory + '&q=Ustawienia&limit=40')
+        self.assertEqual(urlsplit(data['action']).path, self.path('filters', f'{item.pk}/edit/'))
+
+        access = self.get(target + '&tab=members').json()['data']
+        self.assertEqual(access['tab'], 'members')
+        self.assertEqual(access['return_url'], data['return_url'])
+        self.assertTrue(access['filter_team']['data']['can_manage'])
+
         for prefix in (self.path('filters'), '/filters/'):
             for management in (False, True):
                 root = prefix + ('manage/' if management else '')
-                target = root + f'{item.pk}/edit/?q=Ustawienia&visibility=private&page=2'
-                with self.subTest(target=target):
-                    modal = self.get(target).json()['data']['modal']
-                    self.assertEqual(modal['filter_settings'], 'edit')
-                    self.assertFalse(modal['form']['compact'])
-                    self.assertEqual(modal['title'], 'Ustawienia filtra')
-                    if management:
-                        self.assertIn('q=Ustawienia', modal['return_url'])
-                        self.assertIn('page=2', modal['return_url'])
+                legacy = root + f'{item.pk}/edit/'
+                with self.subTest(legacy=legacy):
+                    legacy_list = '?q=Ustawienia&page=2'
+                    for query, tab in ((legacy_list, 'main'), (legacy_list + '&section=access', 'members')):
+                        legacy_target = legacy + query
+                        response = self.client.get(legacy_target, follow=True)
+                        self.assertEqual(response.status_code, 200)
+                        redirected, status = response.redirect_chain[-1]
+                        self.assertEqual(status, 302)
+                        canonical = urlsplit(redirected)
+                        self.assertEqual(canonical.path, self.path('settings'))
+                        params = parse_qs(canonical.query)
+                        self.assertEqual(params['section'], ['filters'])
+                        self.assertEqual(params['filter'], [str(item.pk)])
+                        if tab == 'members':
+                            self.assertEqual(params['tab'], ['members'])
+                            self.assertEqual(canonical.fragment, 'members')
+                        if management:
+                            self.assertEqual(params['q'], ['Ustawienia'])
+                            self.assertEqual(params['page'], ['2'])
+                        self.assertEqual(self.get(legacy_target).json(), {'redirect': redirected})
+                        self.assertEqual(self.get(redirected).json()['data']['tab'], tab)
                     create = self.get(root + 'new/').json()['data']['modal']
                     self.assertEqual(create['filter_settings'], 'create')
                     self.assertFalse(create['form']['compact'])
-        target = self.path('filters', f'manage/{item.pk}/edit/')
+
+        action = data['action']
         values = {'name': item.name, 'description': 'Pierwszy zapis', 'query': '', 'visibility': 'private',
                   'revision': item.revision}
-        invalid = self.post(target, {**values, 'query': 'unknown = field'})
+        invalid = self.post(action, {**values, 'query': 'unknown = field'})
         self.assertEqual(invalid.status_code, 400)
-        modal = invalid.json()['data']['modal']
-        self.assertTrue(modal['filter_settings'])
-        self.assertTrue(next(field for field in modal['form']['fields'] if field['name'] == 'query')['errors'])
-        first = self.post(target, values)
+        self.assertEqual(invalid.json()['type'], 'filter-settings')
+        data = invalid.json()['data']
+        self.assertEqual(data['tab'], 'main')
+        self.assertEqual(data['return_url'], directory + '&q=Ustawienia&limit=40')
+        fields = {field['name']: field for field in data['form']['fields']}
+        self.assertTrue(fields['query']['errors'])
+        self.assertEqual(fields['description']['value'], values['description'])
+        first = self.post(action, values)
         self.assertEqual(first.status_code, 200)
+        self.assertEqual(first.json()['redirect'], target + '#main')
         fields = {field['name']: field for field in first.json()['form']['fields']}
         self.assertEqual(fields['revision']['value'], '1')
         self.assertNotIn('shared_with', fields)
+        self.assertEqual(first.json()['filter_team']['data']['revision'], 1)
         shared = self.post(self.path('filters', f'{item.pk}/team/'),
                            {'action': 'share', 'email': self.owner.email, 'role': 'observer'})
         self.assertEqual(shared.status_code, 200)
-        second = self.post(target, {**values, 'description': 'Drugi zapis', 'revision': shared.json()['revision']})
+        second = self.post(action, {**values, 'description': 'Drugi zapis', 'revision': shared.json()['revision']})
         self.assertEqual(second.status_code, 200)
         self.assertEqual(next(field for field in second.json()['form']['fields'] if field['name'] == 'revision')['value'], '3')
-        self.assertEqual(self.post(target, values).status_code, 400)
+        self.assertEqual(self.post(action, values).status_code, 400)
         item.refresh_from_db()
         self.assertEqual((item.description, item.revision), ('Drugi zapis', 3))
         self.assertEqual(item.memberships.get(user=self.owner).role, 'observer')
+
+    def test_native_filter_settings_save_keeps_sharing_and_return_context(self):
+        item = SavedTaskFilter.objects.create(owner=self.owner, workplace=self.workspace, created_by=self.member,
+                                              name='Ustawienia bez JavaScriptu', visibility='selected')
+        item.memberships.create(user=self.owner, role='observer')
+        directory = self.path('settings') + '?section=filters'
+        return_url = directory + '&q=Zadanie&limit=40'
+        target = directory + f'&filter={item.pk}&q=Zadanie&limit=40'
+        initial = self.client.get(target)
+        self.assertContains(initial, 'name="settings_form" value="1"')
+        self.assertEqual(initial.context['list_url'], return_url)
+        action = initial.context['modal']['action']
+
+        values = {'settings_form': '1', 'return_to': return_url, 'name': 'Zmieniona nazwa',
+                  'description': 'Zachowany szkic', 'visibility': 'private', 'query': '', 'revision': item.revision}
+        invalid = self.client.post(action, {**values, 'name': ''})
+        self.assertContains(invalid, 'Zachowany szkic', status_code=400)
+        self.assertContains(invalid, f'Ustawienia filtra · {item.name}', status_code=400)
+
+        saved = self.client.post(action, values)
+        self.assertRedirects(saved, target + '#main')
+        item.refresh_from_db()
+        self.assertEqual((item.name, item.visibility), (values['name'], 'selected'))
+        self.assertEqual(item.memberships.get(user=self.owner).role, 'observer')
+
+    def test_filter_creation_modal_carries_visual_drafts_and_keeps_advanced_queries(self):
+        target = self.path('filters', 'new/')
+        create = self.get(target).json()['data']['modal']
+        editor = create['form']['filter_rule_editor']
+        self.assertEqual((editor['rules'], editor['order'], editor['expression']), ([], 'created_desc', ''))
+        self.assertNotIn(self.hidden_tag.name, json.dumps(editor['fields'], ensure_ascii=False))
+        expression = 'priority = "high" OR text !~ "pomijane"'
+        source = expression + ' ORDER BY priority DESC'
+        prefilled = self.get(target + '?' + urlencode({'jql': source})).json()['data']['modal']
+        self.assertEqual(prefilled['form']['filter_rule_editor']['order'], 'priority_desc')
+        self.assertEqual(prefilled['form']['filter_rule_editor']['expression'], expression)
+        self.assertEqual([row['join'] for row in prefilled['form']['filter_rule_editor']['rules']], ['AND', 'OR'])
+
+        invalid = self.post(target, {'name': '', 'query': source, 'visibility': 'private'})
+        self.assertEqual(invalid.status_code, 400)
+        draft = invalid.json()['data']['modal']['form']
+        self.assertTrue(draft['bound'])
+        self.assertEqual(draft['filter_rule_editor'], prefilled['form']['filter_rule_editor'])
+        saved = self.post(target, {'name': 'Nowy filtr wizualny', 'query': source, 'visibility': 'private'})
+        self.assertEqual(saved.status_code, 200)
+        modal = saved.json()['filter_modal']
+        self.assertEqual(modal['filter_settings'], 'edit')
+        self.assertTrue(modal['filter_team'])
+        self.assertEqual(modal['form']['filter_rule_editor'], prefilled['form']['filter_rule_editor'])
+        self.assertEqual(SavedTaskFilter.objects.get(name='Nowy filtr wizualny').query, source)
+
+        grouped = '(priority = "high" OR priority = "urgent") AND text !~ "pomijane"'
+        advanced = self.get('/filters/new/?' + urlencode({'jql': grouped})).json()['data']['modal']['form']
+        self.assertNotIn('filter_rule_editor', advanced)
+        query_field = next(field for field in advanced['fields'] if field['name'] == 'query')
+        self.assertTrue(query_field['hidden'])
+        self.assertEqual(query_field['value'], grouped)
+
+    def test_filter_creation_modal_keeps_rule_errors_and_function_operands_editable(self):
+        query = (
+            'text ~ "currentUser()" AND assignee = currentUser() AND assignee != "currentUser()" '
+            'AND due > "zła data"'
+        )
+        response = self.post(self.path('filters', 'new/'), {'name': 'Błędna data', 'query': query})
+        self.assertEqual(response.status_code, 400)
+        form = response.json()['data']['modal']['form']
+        self.assertTrue(next(field['errors'] for field in form['fields'] if field['name'] == 'query'))
+        editor = form['filter_rule_editor']
+        self.assertEqual([row['functions'] for row in editor['rules']], [[False], [True], [False], [False]])
+        fields = {field['name']: field for field in editor['fields']}
+        self.assertEqual(fields['text']['operators'], ['~', '!~', '=', '!='])
+        self.assertEqual(fields['assignee']['choices'][0]['value'], 'currentUser()')
+        self.assertTrue(fields['assignee']['choices'][0]['function'])
 
     def test_query_save_conflict_does_not_overwrite_current_definition(self):
         self.client.force_login(self.owner)

@@ -36,6 +36,7 @@ SCREENS = {
     'spaces/tags.html': ('spaces.tag_frontend', 'tags_page'),
     'dashboard/filters/index.html': ('dashboard.filter_frontend', 'catalog_page'),
     'dashboard/filters/search.html': ('dashboard.filter_frontend', 'search_page'),
+    'dashboard/filters/form_page.html': ('dashboard.filter_frontend', 'settings_page'),
     'dashboard/pulpits/index.html': ('dashboard.pulpit_frontend', 'directory_page'),
     'dashboard/pulpits/detail.html': ('dashboard.pulpit_frontend', 'detail_page'),
     'dashboard/home.html': ('dashboard.pulpit_frontend', 'detail_page'),

@@ -484,7 +484,7 @@ def retired_all_items(request):
         criteria['page'] = request.GET['page']
     target = app_url(request, 'search/', app='filters')
     if criteria:
-        target += '?' + urlencode({'basic': '1', 'mode': 'basic', 'sort': 'created_desc', **criteria})
+        target += '?' + urlencode({'basic': '1', 'sort': 'created_desc', **criteria})
     return redirect(target)
 
 

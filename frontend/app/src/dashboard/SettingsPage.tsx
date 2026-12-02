@@ -48,7 +48,7 @@ function GeneralSettingsPage({ initial, csrfToken }: PageProps) {
       if (!target || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
       if (target.pathname !== location.pathname || target.search !== location.search) return;
       const next = target.dataset.settingsCategory || 'all';
-      if (next === 'spaces' || next === 'pulpits') return;
+      if (next === 'spaces' || next === 'pulpits' || next === 'filters') return;
       event.preventDefault();
       setPageLocation(
         location.pathname + location.search + (next === 'all' ? '' : `#${next}`),
@@ -91,6 +91,7 @@ function GeneralSettingsPage({ initial, csrfToken }: PageProps) {
                 ['workspace', 'Workspace', 'Organizacja pracy, przestrzenie, pulpity i filtry.'],
                 ['spaces', 'Przestrzenie', 'Ustawienia przestrzeni w bieżącym Workspace.'],
                 ['pulpits', 'Pulpity', 'Ustawienia pulpitów w bieżącym Workspace.'],
+                ['filters', 'Filtry', 'Ustawienia zapisanych filtrów w bieżącym Workspace.'],
               ] as const
             )
               .filter(

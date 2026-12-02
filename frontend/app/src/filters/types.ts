@@ -1,4 +1,4 @@
-import type { FormDialogData, FormSchema } from '../forms/FormDialog';
+import type { Field, FormDialogData, FormSchema } from '../forms/FormDialog';
 import type { PaginationData } from '../shared/Pagination';
 import type { MemberRow } from '../shared/Members';
 import type { Item } from '../spaces/types';
@@ -21,6 +21,7 @@ export interface SavedFilter {
   delete_url: string;
 }
 export interface DirectoryData {
+  settings_directory?: boolean;
   tab: string;
   query: string;
   filters_url: string;
@@ -34,7 +35,6 @@ export interface DirectoryData {
 export interface SearchData {
   jql: string;
   search_error: string;
-  mode: 'basic' | 'advanced';
   basic_available: boolean;
   changed: boolean;
   can_save: boolean;
@@ -43,13 +43,40 @@ export interface SearchData {
   list_url: string;
   clear_url: string;
   save_as_url: string;
-  basic_url: string;
-  advanced_url: string;
   saved_filter: SavedFilter | null;
   form: FormSchema;
   items: Item[];
   pagination: PaginationData;
   modal: FormDialogData | null;
+}
+
+export interface SettingsData extends FormDialogData {
+  tab: 'main' | 'members';
+  settings_url: string;
+  filter_team: { url: string; data: FilterTeam };
+}
+
+export interface FilterRule {
+  join: 'AND' | 'OR';
+  field: string;
+  operator: string;
+  values: string[];
+  functions: boolean[];
+}
+
+export interface RuleField {
+  name: string;
+  label: string;
+  operators: string[];
+  kind: 'choice' | 'text' | 'date';
+  choices: (NonNullable<Field['choices']>[number] & { function?: boolean })[];
+}
+
+export interface FilterRuleEditor {
+  fields: RuleField[];
+  rules: FilterRule[];
+  order: string;
+  expression: string;
 }
 
 export interface FilterTeam {

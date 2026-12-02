@@ -1,12 +1,13 @@
+from copy import copy
 from urllib.parse import urlencode, urlsplit
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from core.list_window import window_page
+from core.list_window import LIST_BATCH_SIZE, window_page, window_url
 from django.db import transaction
 from django.db.models import Q
-from django.http import JsonResponse, QueryDict
+from django.http import Http404, JsonResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect
 from core.frontend import render
 from django.template.loader import render_to_string
@@ -14,11 +15,17 @@ from django.views.decorators.http import require_GET, require_POST, require_http
 
 from spaces.services import visible_items
 from spaces.views import decorate_items
-from workplaces.services import workspace_owner
+from workplaces.policy import read_only
+from workplaces.services import workplace_settings_url, workspace_owner
 from .filter_forms import BasicTaskSearchForm, SavedTaskFilterForm, FilterSettingsForm
-from .filter_search import Compiler, QueryError, apply_query, basic_query, parse_query
-from .filters import can_edit_filter_query, can_manage_filter, decorate_filter, filter_url, visible_filters
-from .models import SavedTaskFilter
+from .filter_search import (
+    BASIC_SORTS, QUICK_SEARCH_LIMIT, Compiler, QueryError, apply_query, basic_query, compose_quick_search, parse_query,
+)
+from .filters import (
+    can_edit_filter_query, can_manage_filter, decorate_filter, filter_settings_query,
+    filter_settings_url, filter_url, visible_filters,
+)
+from .models import SavedTaskFilter, SavedTaskFilterMembership
 from .recent import remember_view
 
 
@@ -40,13 +47,18 @@ def directory_url(request, query=None):
     return filter_url(request) + '?' + urlencode(params)
 
 
-def catalog_context(request, default_tab='favorites'):
-    tab = request.GET.get('tab', default_tab)
+def catalog_context(request, default_tab='favorites', *, settings_directory=False):
+    tab = 'all' if settings_directory else request.GET.get('tab', default_tab)
     if tab not in {'favorites', 'mine', 'shared', 'all'}:
         tab = default_tab
     query = request.GET.get('q', '').strip()[:120]
     filters = visible_filters(request).select_related('created_by')
-    if tab == 'favorites':
+    if settings_directory:
+        filters = filters.none() if read_only(request) else filters.filter(
+            Q(created_by=request.user)
+            | Q(visibility=SavedTaskFilter.Visibility.SELECTED, _viewer_role=SavedTaskFilterMembership.Role.ADMIN),
+        )
+    elif tab == 'favorites':
         filters = filters.filter(favorited_by=request.user)
     elif tab == 'mine':
         filters = filters.filter(created_by=request.user)
@@ -58,55 +70,84 @@ def catalog_context(request, default_tab='favorites'):
     rows = list(page.object_list)
     favorites = set(visible_filters(request).filter(favorited_by=request.user, pk__in=[row.pk for row in rows]).values_list('pk', flat=True))
     rows = [decorate_filter(request, row, favorites) for row in rows]
-    return {'filters': rows, 'page': page,
-            'tab': tab, 'query': query, 'filters_url': filter_url(request), 'search_url': filter_url(request, 'search/'),
-            'list_url': request.get_full_path()}
+    context = {'filters': rows, 'page': page,
+               'tab': tab, 'query': query, 'filters_url': filter_url(request), 'search_url': filter_url(request, 'search/'),
+               'list_url': request.get_full_path()}
+    if settings_directory:
+        context.update(settings_directory=True, sidebar_mode='settings', settings_category='filters',
+                       filters_url=workplace_settings_url(request.workplace), list_url=filter_settings_url(request))
+    return context
 
 
 def search_context(request, item=None):
     source = request.GET.get('jql', item.query if item else '').strip()
     error = ''
-    mode = request.GET.get('mode', '')
-    form = BasicTaskSearchForm(request=request, prefix=None)
-    if request.GET.get('basic') == '1':
-        form = BasicTaskSearchForm(request.GET, request=request)
+    basic_submission = request.GET.get('basic') == '1'
+    quick = request.GET.get('q', '').strip() if not basic_submission else ''
+    sort = request.GET.get('sort', '') if item and not basic_submission else ''
+    if sort not in BASIC_SORTS:
+        sort = ''
+    form = BasicTaskSearchForm(request.GET if basic_submission else None, request=request)
+    if basic_submission:
         if form.is_valid():
             source = basic_query(form.cleaned_data)
         else:
             error = 'Popraw wybrane kryteria wyszukiwania.'
-        mode = 'basic'
     items = visible_items(request)
     parsed = None
     try:
-        items, parsed = apply_query(request, items, source)
+        if quick and (item or 'jql' in request.GET):
+            if len(quick) > QUICK_SEARCH_LIMIT:
+                raise QueryError(f'Szukana fraza może mieć maksymalnie {QUICK_SEARCH_LIMIT} znaków.')
+            if not item:
+                # Older links to unsaved results supply the text alongside the query.
+                source = compose_quick_search(parse_query(source), quick)
+        items, parsed = apply_query(request, items, source, quick_search=quick if item else '', sort=sort)
     except QueryError as exception:
         error = str(exception)
     if error:
         items = items.none()
     basic = parsed.basic() if parsed else None
-    basic_available = basic is not None
-    if basic_available and request.GET.get('basic') != '1':
-        # Values written by hand may use names; only offer lossless conversion.
+    basic_available = basic_submission
+    if basic is not None and not basic_submission:
+        # Values written by hand may use names or text that the basic controls would change.
         normalized = BasicTaskSearchForm(basic, request=request)
-        basic_available = normalized.is_valid()
+        basic_available = normalized.is_valid() and all(
+            normalized.cleaned_data[key] == value for key, value in basic.items()
+        )
         if basic_available:
-            form = BasicTaskSearchForm(initial=basic, request=request)
-    mode = mode if mode in {'basic', 'advanced'} else 'basic' if basic_available else 'advanced'
-    if mode == 'basic' and not basic_available and request.GET.get('basic') != '1':
-        mode = 'advanced'
+            form.initial.update(basic)
     page = window_page(items, request)
     base = item.url if item else filter_url(request, 'search/')
     encoded = urlencode({'jql': source})
+    changed = bool(item and source != item.query.strip())
+    list_params = {'jql': source} if not item or changed else {}
+    if item:
+        if form.is_bound:
+            form = BasicTaskSearchForm(request=request)
+        default_sort = parsed.basic_sort() if parsed else None
+        form.fields['sort'].choices = [('', BASIC_SORTS.get(default_sort, 'Z filtra')), *(
+            (value, label) for value, label in BASIC_SORTS.items() if value != default_sort
+        )]
+        form.fields['sort'].required = False
+        form.initial.update(q=quick, sort=sort if sort != default_sort else '')
+        if quick:
+            list_params['q'] = quick
+        if sort:
+            list_params['sort'] = sort
+    if page.limit > LIST_BATCH_SIZE:
+        list_params['limit'] = page.limit
+    params = request.GET.copy()
+    params.pop('mode', None)
     return {'saved_filter': item, 'items': decorate_items(request, page.object_list), 'page': page,
-            'search_form': form, 'jql': source, 'search_error': error, 'mode': mode,
+            'search_form': form, 'jql': source, 'search_error': error,
             'active_search_filters': sum(bool(field.value()) for field in form if field.name not in {'q', 'sort'}),
-            'basic_available': basic_available, 'changed': bool(item and source != item.query),
+            'basic_available': basic_available, 'changed': changed,
             'search_url': base, 'filters_url': filter_url(request),
-            'list_url': base + '?' + encoded + '&mode=' + mode + (f'&limit={page.limit}' if page.limit > 20 else ''),
-            'clear_url': base + '?jql=&mode=basic',
+            'list_url': base + ('?' + urlencode(list_params) if list_params else ''),
+            'next_url': window_url(request, page, base, parameters=params),
+            'clear_url': base + '?jql=',
             'save_as_url': filter_url(request, 'new/') + '?' + encoded,
-            'basic_url': base + '?' + encoded + '&mode=basic',
-            'advanced_url': base + '?' + encoded + '&mode=advanced',
             'can_save': not error}
 
 
@@ -180,18 +221,85 @@ def return_url(request, fallback=None):
     return fallback or base
 
 
+def settings_return_url(request, item, management):
+    fallback = directory_url(request) if management else item.url
+    value = request.POST.get('return_to') or request.GET.get('return_to', '')
+    try:
+        parts = urlsplit(value)
+    except ValueError:
+        return fallback
+    if parts.scheme or parts.netloc:
+        return fallback
+    base = filter_url(request)
+    if parts.path in {base, '/filters/', base + 'manage/', '/filters/manage/'}:
+        return directory_url(request, QueryDict(parts.query))
+    if parts.path in {item.url, f'/filters/{item.pk}/'}:
+        return item.url + ('?' + parts.query if parts.query else '')
+    return fallback
+
+
+def render_settings(request, item, form, action, list_url, *, tab='main', status=200):
+    base = filter_settings_url(request, item)
+    sections = [('main', 'Ustawienia', 'settings'), ('members', 'Udostępnienia', 'users')]
+    response = render(request, 'dashboard/filters/form_page.html', {
+        'modal': {'form': form, 'title': 'Ustawienia filtra', 'action': action},
+        'saved_filter': item, 'list_url': list_url, 'settings_url': base,
+        'sidebar_mode': 'filter-settings', 'settings_category': 'filters', 'settings_parent_url': list_url,
+        'filter_settings_sidebar': {
+            'name': item.name, 'tab': tab,
+            'links': [{'key': key, 'label': label, 'icon': icon, 'url': f'{base}#{key}',
+                       'fallback_url': f'{filter_settings_url(request, item, key)}#{key}'}
+                      for key, label, icon in sections],
+        },
+    }, status=status)
+    response['Cache-Control'] = 'private, no-store'
+    return response
+
+
+def settings_page(request, pk):
+    if not pk.isascii() or not pk.isdecimal() or len(pk) > 19:
+        raise Http404
+    if read_only(request):
+        raise PermissionDenied('Gość ma dostęp tylko do odczytu.')
+    item = get_filter(request, int(pk), editable=True)
+    tab = 'members' if request.GET.get('tab') == 'members' else 'main'
+    form = FilterSettingsForm(request=request, instance=item)
+    params = urlencode({'return_to': 'settings', **filter_settings_query(request)})
+    action = filter_url(request, f'{item.pk}/edit/') + '?' + params
+    return render_settings(request, item, form, action, filter_settings_url(request), tab=tab)
+
+
 @login_required
-@require_http_methods(['GET', 'POST'])
+@require_http_methods(['GET', 'HEAD', 'POST'])
 def edit(request, pk=None, management=False):
-    catalog = catalog_context(request, default_tab='mine') if management else None
+    catalog = catalog_context(request, default_tab='mine') if management and pk is None else None
     if catalog is not None:
         catalog['list_url'] = directory_url(request)
+    ajax = request.headers.get('X-Filter-Modal') == 'true'
+    react = getattr(request, '_react_api', False)
+    settings_submission = request.POST.get('settings_form') == '1'
     with transaction.atomic():
-        item = get_filter(request, pk, editable=True, lock=request.method == 'POST') if pk else None
-        legacy = request.method == 'POST' and not getattr(request, '_react_api', False) and (not item or item.created_by_id == request.user.pk)
+        item = get_filter(request, pk, editable=True, lock=request.method == 'POST') if pk is not None else None
+        if item and request.method != 'POST' and not ajax:
+            tab = 'members' if request.GET.get('section') == 'access' else 'main'
+            return redirect(f'{filter_settings_url(request, item, tab, keep_filters=management)}#{tab}')
+        from_settings = item and request.GET.get('return_to') == 'settings'
+        list_url = None
+        if item:
+            list_url = filter_settings_url(request) if from_settings else settings_return_url(request, item, management)
+        legacy = (request.method == 'POST' and not react and not settings_submission
+                  and (not item or item.created_by_id == request.user.pk))
         form_type = SavedTaskFilterForm if legacy else FilterSettingsForm
-        form = form_type(request.POST if request.method == 'POST' else None, request=request, instance=item,
-                                   initial={'query': request.GET.get('jql', item.query if item else '')})
+        params = request.GET.copy()
+        for name in ('mode', 'section'):
+            params.pop(name, None)
+        if item and not from_settings and 'return_to' in params:
+            params['return_to'] = list_url
+        action = request.path + ('?' + params.urlencode() if params else '')
+        # Validation updates the draft instance, including on a failed save.
+        form = form_type(request.POST if request.method == 'POST' else None, request=request,
+                         instance=copy(item) if item else None,
+                         initial={'query': request.GET.get('jql', item.query if item else '')})
         if request.method == 'POST' and form.is_valid():
             if item and form.cleaned_data.get('revision') != item.revision:
                 form.add_error(None, 'Filtr został zmieniony w innym oknie. Otwórz go ponownie przed zapisem.')
@@ -208,12 +316,19 @@ def edit(request, pk=None, management=False):
                     saved.shared_with.clear()
                 if not item:
                     saved.favorited_by.add(request.user)
+                if item:
+                    if react:
+                        from .filter_frontend import filter_form_payload, filter_team_payload
+                        return JsonResponse({
+                            'redirect': filter_settings_url(request, saved) + '#main' if from_settings else list_url,
+                            'form': filter_form_payload(FilterSettingsForm(request=request, instance=saved)),
+                            'filter_team': filter_team_payload(request, saved),
+                        })
+                    if settings_submission and not ajax:
+                        return redirect(filter_settings_url(request, saved) + '#main')
+                    return mutation_response(request, list_url if management else item.url)
                 target = return_url(request, catalog['list_url']) if management else filter_url(request, f'{saved.pk}/')
-                if item and getattr(request, '_react_api', False):
-                    from .filter_frontend import filter_form_payload
-                    return JsonResponse({'redirect': target, 'form': filter_form_payload(
-                        FilterSettingsForm(request=request, instance=saved))})
-                if not item and getattr(request, '_react_api', False):
+                if react:
                     from .filter_frontend import modal_payload
                     return JsonResponse({'redirect': target, 'filter_modal': modal_payload(request, {
                         'list_url': target, 'modal': {'title': 'Ustawienia filtra',
@@ -221,11 +336,12 @@ def edit(request, pk=None, management=False):
                             'form': FilterSettingsForm(request=request, instance=saved)},
                     })})
                 return mutation_response(request, target)
-    modal = {'form': form, 'title': 'Ustawienia filtra' if item else 'Zapisz filtr', 'action': request.get_full_path()}
-    context = catalog if management else search_context(request, item)
-    context['modal'] = modal
     status = 400 if request.method == 'POST' else 200
-    if request.headers.get('X-Filter-Modal') == 'true':
+    if item and not ajax:
+        return render_settings(request, item, form, action, list_url, status=status)
+    context = {'list_url': list_url} if item else (catalog if management else search_context(request))
+    context['modal'] = {'form': form, 'title': 'Ustawienia filtra' if item else 'Utwórz filtr', 'action': action}
+    if ajax:
         return JsonResponse({'html': render_to_string('dashboard/filters/form.html', context, request=request)}, status=status)
     return render(request, 'dashboard/filters/index.html' if management else 'dashboard/filters/search.html', context, status=status)
 

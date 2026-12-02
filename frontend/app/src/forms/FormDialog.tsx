@@ -20,7 +20,7 @@ import { LoadingOverlay } from '../shared/LoadingOverlay';
 import { type PageProps, navigate, PageError, pageRequest } from '../shared/page';
 import { errorMessage } from '../shared/api';
 import AvatarControl, { type AvatarForm } from '../shared/AvatarControl';
-import type { FilterTeam } from '../filters/types';
+import type { FilterRuleEditor, FilterTeam } from '../filters/types';
 
 export interface Field {
   name: string;
@@ -65,6 +65,7 @@ interface Template {
 }
 export interface FormSchema {
   layout?: 'filter' | 'tag' | 'pulpit';
+  filter_rule_editor?: FilterRuleEditor;
   inline_avatar?: boolean;
   automatic_avatar?: AvatarData;
   gadget_catalog?: {
@@ -105,12 +106,6 @@ const tagFieldOrder = [
   'automation_rules',
 ];
 
-export interface FormSection {
-  id: string;
-  label: string;
-  fields: string[];
-}
-
 export interface FormDialogData {
   filter_settings?: 'create' | 'edit';
   filter_team?: { url: string; data: FilterTeam } | null;
@@ -120,6 +115,13 @@ export interface FormDialogData {
   return_url: string;
   form: FormSchema;
   values?: Record<string, string>;
+}
+
+interface FormSaveResult {
+  redirect?: string;
+  url?: string;
+  form?: FormSchema;
+  filter_team?: FormDialogData['filter_team'];
 }
 
 // Django prefixes belong to submitted names; layout uses the original field name.
@@ -515,12 +517,11 @@ export function EmbeddedForm({
   onSaved,
   onStateChange,
   openAvatar = false,
-  sections,
-  activeSection,
-  onInvalidSection,
   revisionChange,
   onCancel,
   actionsPosition = 'footer',
+  renderFilterField = (field) => <FieldControl field={field} />,
+  prepareSubmit,
 }: {
   onCancel?: () => void;
   actionsPosition?: 'footer' | 'toolbar';
@@ -528,12 +529,11 @@ export function EmbeddedForm({
   data: FormDialogData;
   api: string;
   csrfToken: string;
-  onSaved: (url: string, result?: { filter_modal?: FormDialogData }) => void;
+  onSaved: (url: string, result: FormSaveResult) => void;
   onStateChange: (dirty: boolean, pending: boolean) => void;
-  sections?: FormSection[];
-  activeSection?: string;
-  onInvalidSection?: (id: string) => void;
   revisionChange?: { previous: number; current: number };
+  renderFilterField?: (field: Field, schema: FormSchema, markDirty: () => void) => ReactNode;
+  prepareSubmit?: (values: FormData, schema: FormSchema) => boolean;
 }) {
   const [schema, setSchema] = useState(data.form),
     [pending, setPending] = useState(false),
@@ -542,6 +542,7 @@ export function EmbeddedForm({
   const pulpitAvatar =
     schema.layout === 'pulpit' &&
     schema.fields.some((field) => field.name === 'icon' && field.type === 'emoji');
+  const filterSettings = schema.layout === 'filter' && actionsPosition === 'toolbar';
   const form = useRef<HTMLFormElement>(null),
     errorTarget = useRef<HTMLDivElement>(null),
     controller = useRef(new AbortController()),
@@ -609,17 +610,18 @@ export function EmbeddedForm({
     event.preventDefault();
     if (sending.current || (schema.templates && choosingTemplate)) return;
     const values = new FormData(form.current!);
+    if (prepareSubmit?.(values, schema) === false) return;
     sending.current = true;
     setPending(true);
     setError('');
     try {
-      const result = await pageRequest<{
-        redirect?: string;
-        saved?: boolean;
-        url?: string;
-        form?: FormSchema;
-        filter_modal?: FormDialogData;
-      }>(api, data.action, csrfToken, controller.current.signal, values);
+      const result = await pageRequest<FormSaveResult>(
+        api,
+        data.action,
+        csrfToken,
+        controller.current.signal,
+        values,
+      );
       flushSync(() => {
         if (result.form) setSchema(result.form);
         setDirty(false);
@@ -648,9 +650,6 @@ export function EmbeddedForm({
                 'workspace',
             ),
           );
-          const invalid = corrected.form.fields.find((field) => field.errors.length);
-          const section = sections?.find((item) => item.fields.includes(invalid?.name || ''));
-          if (section) onInvalidSection?.(section.id);
         }
       }
       setError(errorMessage(exception));
@@ -677,12 +676,6 @@ export function EmbeddedForm({
       }
       className="tasks-modal__form"
       onSubmit={save}
-      onInvalidCapture={(event) => {
-        const section = sections?.find((item) =>
-          item.fields.includes((event.target as HTMLInputElement).name),
-        );
-        if (section) flushSync(() => onInvalidSection?.(section.id));
-      }}
       encType="multipart/form-data"
       aria-busy={pending}
     >
@@ -713,7 +706,7 @@ export function EmbeddedForm({
         </div>
       ) : null}
       <div
-        className={`tasks-modal__body ${schema.inline_avatar || pulpitAvatar ? 'profile-edit-body space-settings-main app-form-avatar-layout' : schema.layout === 'tag' ? 'tasks-project-modal__body tasks-project-edit-modal__body tasks-issue-modal__body' : schema.layout === 'filter' ? 'documents-form task-filter-form' : schema.layout === 'pulpit' ? 'documents-form pulpit-form' : 'documents-form resources-form'}${pulpitAvatar ? ' pulpit-profile-form' : ''}`}
+        className={`tasks-modal__body ${schema.inline_avatar || pulpitAvatar ? 'profile-edit-body space-settings-main app-form-avatar-layout' : schema.layout === 'tag' ? 'tasks-project-modal__body tasks-project-edit-modal__body tasks-issue-modal__body' : schema.layout === 'filter' ? 'documents-form task-filter-form' : schema.layout === 'pulpit' ? 'documents-form pulpit-form' : 'documents-form resources-form'}${pulpitAvatar ? ' pulpit-profile-form' : ''}${filterSettings ? ' space-settings-main filter-settings-main' : ''}`}
       >
         {error ? (
           <div
@@ -788,42 +781,16 @@ export function EmbeddedForm({
           </fieldset>
         ) : schema.layout === 'filter' ? (
           <fieldset className="resources-react-fieldset" disabled={pending}>
-            {sections
-              ? sections.map((section) => (
-                  <section
-                    key={section.id}
-                    id={`${section.id}-panel`}
-                    role="tabpanel"
-                    aria-labelledby={`${section.id}-tab`}
-                    hidden={activeSection !== section.id}
-                    className="filter-settings-panel"
-                  >
-                    <FormLayout
-                      fields={schema.fields.filter((field) => section.fields.includes(field.name))}
-                      renderField={(field) => (
-                        <div
-                          key={field.name}
-                          className="react-field-slot"
-                          hidden={field.name === 'shared_with' && visibility !== 'selected'}
-                        >
-                          <FieldControl field={field} />
-                        </div>
-                      )}
-                    />
-                  </section>
-                ))
-              : null}
             <FormLayout
-              fields={schema.fields.filter((field) => !sections || field.hidden)}
+              fields={schema.fields}
               renderField={(field) => (
                 <div
                   key={field.name}
                   className="react-field-slot"
-                  hidden={
-                    field.hidden || (field.name === 'shared_with' && visibility !== 'selected')
-                  }
+                  data-filter-field={field.name}
+                  hidden={field.name === 'shared_with' && visibility !== 'selected'}
                 >
-                  <FieldControl field={field} />
+                  {renderFilterField(field, schema, () => setDirty(true))}
                 </div>
               )}
             />
@@ -1099,7 +1066,7 @@ export function FormDialog(props: {
         />
       </Suspense>
     );
-  if (props.data.filter_settings)
+  if (props.data.filter_settings === 'create')
     return (
       <Suspense fallback={<div role="status">Wczytywanie ustawień…</div>}>
         <FilterSettingsDialog {...props} />

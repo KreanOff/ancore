@@ -133,9 +133,10 @@ class TaskFilterTests(TestCase):
         for prefix in ['/filters/', self.url()]:
             target = self.url('?tab=mine&q=Moje')
             edit_url = prefix + f'manage/{self.saved.pk}/edit/?q=Moje&visibility=private&favorite=unstarred'
-            response = self.client.get(edit_url)
-            self.assertTemplateUsed(response, 'dashboard/filters/index.html')
-            self.assertEqual(response.context['list_url'], target)
+            response = self.client.get(edit_url, follow=True)
+            self.assertTemplateUsed(response, 'dashboard/filters/form_page.html')
+            settings_url = scoped_workplace_app_path(self.workplace, 'settings', query_string='section=filters&q=Moje')
+            self.assertEqual(response.context['list_url'], settings_url)
             payload = {'name': 'Moje zmienione', 'query': 'priority = high', 'visibility': 'private', 'revision': self.saved.revision, 'return_to': target}
             invalid = self.client.post(edit_url, {**payload, 'name': ''}, HTTP_X_FILTER_MODAL='true')
             self.assertEqual(invalid.status_code, 400)
@@ -174,7 +175,7 @@ class TaskFilterTests(TestCase):
                     target = urlsplit(response.redirect_chain[-1][0])
                     self.assertEqual(target.path, self.url('search/'))
                     self.assertEqual(parse_qs(target.query), {
-                        'basic': ['1'], 'mode': ['basic'], 'sort': ['created_desc'],
+                        'basic': ['1'], 'sort': ['created_desc'],
                         'q': ['płatności'], 'type': ['task'], 'assignee': ['me'], 'page': ['1'],
                     })
                     page = response
@@ -182,7 +183,7 @@ class TaskFilterTests(TestCase):
                     self.assertEqual(page.context['search_error'], '')
                     self.assertEqual([item.task_id for item in page.context['items']],
                                      [self.urgent.pk] if user == self.member else [])
-                    self.assertNotContains(page, 'Wszystkie zadania')
+                    self.assertContains(page, '<h1 class="tasks-topbar-title work-space-title">Wszystkie zadania</h1>', html=True)
                     self.assertEqual(self.client.post(old_urls[1]).status_code, 405)
 
     def test_retired_all_items_favorite_is_hidden_and_cannot_be_added(self):
@@ -191,7 +192,6 @@ class TaskFilterTests(TestCase):
             response = self.client.get(url)
             self.assertNotContains(response, 'data-sidebar-source-item="tasks-all"')
             self.assertNotContains(response, 'data-sidebar-favorite-item="tasks-all"')
-            self.assertNotContains(response, 'Wszystkie zadania')
             self.assertNotIn('tasks-all', [item['key'] for item in response.context['sidebar_favorites']])
         endpoint = reverse('workplaces:toggle-sidebar-favorite', args=[self.workplace.pk])
         self.assertEqual(self.client.post(endpoint, {'item_key': 'tasks-all', 'favorite_action': 'add'},
@@ -204,8 +204,7 @@ class TaskFilterTests(TestCase):
             payload = self.client.get(reverse('global_search'), {'q': 'zadania'}).json()
             navigation = next(group['results'] for group in payload['groups'] if group['key'] == 'navigation')
             rows = {row['title']: row for row in navigation}
-            self.assertNotIn('Wszystkie zadania', rows)
-            self.assertEqual(rows['Wyszukaj zadania']['url'], self.url('search/'))
+            self.assertEqual(rows['Wszystkie zadania']['url'], self.url('search/'))
             response = self.client.get(rows['Moje zadania']['url'])
             self.assertEqual(response.context['search_error'], '')
             self.assertEqual([item.task_id for item in response.context['items']], [expected.pk])
@@ -347,7 +346,12 @@ class TaskFilterTests(TestCase):
             {'name': 'Błąd', 'visibility': 'private', 'query': 'x' * 4001},
         ]:
             with self.subTest(data=data):
-                self.assertEqual(self.client.post(self.url('new/'), data, HTTP_X_FILTER_MODAL='true').status_code, 400)
+                response = self.client.post(self.url('new/'), data, HTTP_X_FILTER_MODAL='true')
+                self.assertEqual(response.status_code, 400)
+                if 'query' in data:
+                    html = response.json()['html']
+                    self.assertIn('<input type="hidden" name="query"', html)
+                    self.assertIn('role="alert" id="id_query_error"', html)
         protected = Client(enforce_csrf_checks=True)
         protected.force_login(self.owner)
         self.assertEqual(protected.post('/filters/new/', {'name': 'CSRF', 'visibility': 'private'}).status_code, 403)
@@ -434,7 +438,7 @@ class TaskFilterTests(TestCase):
         self.assertEqual(parse_query(mixed).basic()['assignee'], ['me', 'unassigned'])
         complex_query = 'priority = high OR assignee IS EMPTY'
         response = self.client.get(self.url('search/'), {'jql': complex_query, 'mode': 'basic'})
-        self.assertEqual(response.context['mode'], 'advanced')
+        self.assertFalse(response.context['basic_available'])
         self.assertEqual(response.context['jql'], complex_query)
         response = self.client.get(self.url('search/'), {'basic': '1', 'priority': ['high', 'urgent'],
                                                       'sort': 'priority_desc', 'mode': 'basic'})
@@ -451,18 +455,27 @@ class TaskFilterTests(TestCase):
         source = 'summary ~ "logowanie" ORDER BY created DESC'
         self.assertEqual(basic_query(parse_query(source).basic()), 'text ~ "logowanie" ORDER BY created DESC')
 
-    def test_repeated_text_conditions_keep_advanced_search_and_precise_results(self):
+    def test_repeated_text_conditions_keep_precise_results_without_raw_query_editor(self):
         matching = SpaceTask.objects.create(space=self.space, title='Błąd logowanie', created_by=self.owner)
         source = 'text ~ "logowanie" AND text ~ "Błąd" ORDER BY created DESC'
         self.saved.query = source
         self.saved.save(update_fields=['query'])
         for suffix, params in [('search/', {'jql': source}), (f'{self.saved.pk}/', {})]:
-            for mode in ['', 'basic']:
+            for mode in ['', 'basic', 'advanced']:
                 with self.subTest(suffix=suffix, mode=mode):
                     response = self.client.get(self.url(suffix), {**params, 'mode': mode})
                     self.assertEqual(response.status_code, 200)
                     self.assertFalse(response.context['basic_available'])
-                    self.assertEqual(response.context['mode'], 'advanced')
+                    self.assertNotContains(response, 'id="filter-jql"')
+                    self.assertNotContains(response, 'Pomoc składni wyszukiwania')
+                    self.assertNotContains(response, 'name="basic" value="1"')
+                    if suffix == 'search/':
+                        self.assertContains(response, 'Wyczyść filtry')
+                    else:
+                        self.assertNotContains(response, 'Wyczyść filtry')
+                        self.assertNotContains(response, '<span>Filtruj</span>')
+                        self.assertContains(response, '<span>Sortuj</span>')
+                        self.assertContains(response, 'name="q"')
                     self.assertEqual(response.context['jql'], source)
                     self.assertEqual([item.task_id for item in response.context['items']], [matching.pk])
 
@@ -489,7 +502,7 @@ class TaskFilterTests(TestCase):
         self.assertNotIn(self.private.name, str(form['space']))
         self.assertNotIn(self.other.email, str(form['assignee']))
 
-    def test_saved_query_with_retired_team_condition_can_be_edited(self):
+    def test_saved_query_with_retired_team_condition_keeps_metadata_edit_and_clear(self):
         source = 'NOT (team IS EMPTY OR priority = high)'
         self.saved.query = source
         self.saved.save(update_fields=['query'])
@@ -497,16 +510,24 @@ class TaskFilterTests(TestCase):
 
         result = self.client.get(target)
         self.assertContains(result, 'Pole „team” zostało wycofane')
-        self.assertEqual(result.context['mode'], 'advanced')
+        self.assertFalse(result.context['basic_available'])
         self.assertEqual(result.context['jql'], source)
         self.assertFalse(result.context['items'])
         self.assertFalse(result.context['can_save'])
         self.saved.refresh_from_db()
         self.assertEqual(self.saved.query, source)
 
-        result = self.client.get(target, {'jql': 'priority = high'})
-        self.assertEqual([item.task_id for item in result.context['items']], [self.high.pk])
-        self.assertTrue(result.context['can_save'])
+        restored = self.client.get(result.context['clear_url'])
+        self.assertTrue(restored.context['basic_available'])
+        self.assertTrue(restored.context['can_save'])
+
+        settings = self.client.get(target + 'edit/', follow=True)
+        self.assertContains(settings, '<input type="hidden" name="query"')
+        save = self.client.post(target + 'edit/', {'name': 'Nowa nazwa', 'query': source,
+                                                  'visibility': 'private', 'revision': self.saved.revision})
+        self.assertEqual(save.status_code, 302)
+        self.saved.refresh_from_db()
+        self.assertEqual((self.saved.name, self.saved.query), ('Nowa nazwa', source))
 
     def test_clear_and_modal_close_preserve_saved_definition(self):
         response = self.client.get(self.url(f'{self.saved.pk}/'))
@@ -518,7 +539,8 @@ class TaskFilterTests(TestCase):
         modal = self.client.get(self.url('new/'), {'jql': 'priority = urgent', 'mode': 'advanced'})
         closed = self.client.get(modal.context['list_url'])
         self.assertEqual(closed.context['jql'], 'priority = urgent')
-        self.assertEqual(closed.context['mode'], 'advanced')
+        self.assertTrue(closed.context['basic_available'])
+        self.assertNotIn('mode', parse_qs(urlsplit(modal.context['list_url']).query))
 
     def test_pagination_preserves_query_and_escapes_names(self):
         for number in range(51):
@@ -531,6 +553,7 @@ class TaskFilterTests(TestCase):
         self.assertEqual(len(second.context['items']), 40)
         self.assertEqual([item.pk for item in second.context['items'][:20]], [item.pk for item in first.context['items']])
         self.assertContains(first, 'limit=40')
+        self.assertNotIn('mode', parse_qs(urlsplit(first.context['next_url']).query))
         final = self.client.get(self.url('search/'), {'jql': source, 'mode': 'advanced', 'limit': 60})
         self.assertEqual(len(final.context['items']), 51)
         self.assertContains(final, 'Wszystkie wyniki')

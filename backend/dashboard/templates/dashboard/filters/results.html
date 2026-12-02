@@ -2,6 +2,6 @@
     {% include 'spaces/item_list.html' %}
 {% else %}
 <div class="tasks-table-wrap tasks-board work-item-list tasks-board--empty">
-    <div class="tasks-empty-state tasks-empty-state--centered tasks-empty-state--illustrated" role="status"><span class="tasks-empty-state__illustration tasks-empty-state__illustration--tasks" aria-hidden="true"></span><div class="tasks-empty-state__copy"><h2>{% if search_error %}Popraw warunki wyszukiwania{% else %}Nie znaleziono zadań{% endif %}</h2><p>{% if search_error %}Po poprawieniu zapytania wybierz „Szukaj”.{% else %}Zmień warunki lub wyczyść filtry, aby zobaczyć inne wyniki.{% endif %}</p></div></div>
+    <div class="tasks-empty-state tasks-empty-state--centered tasks-empty-state--illustrated" role="status"><span class="tasks-empty-state__illustration tasks-empty-state__illustration--tasks" aria-hidden="true"></span><div class="tasks-empty-state__copy"><h2>{% if search_error %}Nie udało się zastosować warunków{% else %}Nie znaleziono zadań{% endif %}</h2><p>{% if saved_filter %}Sprawdź warunki filtra i szukaną frazę.{% elif basic_available %}Zmień warunki lub wyczyść filtry, aby zobaczyć inne wyniki.{% else %}Wyczyść filtry, aby zobaczyć dostępne zadania.{% endif %}</p></div></div>
 </div>
 {% endif %}

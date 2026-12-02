@@ -1,13 +1,30 @@
+from urllib.parse import urlencode
+
 from django.db.models import Case, Exists, OuterRef, Q, Subquery, When
 
 from spaces.services import app_url
-from workplaces.services import workspace_owner
+from workplaces.services import workplace_settings_url, workspace_owner
 from .models import SavedTaskFilter, SavedTaskFilterMembership
 from .recent import recent_views
 
 
 def filter_url(request, suffix=''):
     return app_url(request, suffix, 'filters')
+
+
+def filter_settings_query(request):
+    return {key: request.GET[key] for key in ('q', 'page', 'limit') if request.GET.get(key)}
+
+
+def filter_settings_url(request, item=None, tab=None, *, keep_filters=False):
+    params = {'section': 'filters'}
+    if item is not None:
+        params['filter'] = item.pk
+    if tab and tab != 'main':
+        params['tab'] = tab
+    if keep_filters or request.GET.get('section') == 'filters' or request.GET.get('return_to') == 'settings':
+        params.update(filter_settings_query(request))
+    return workplace_settings_url(request.workplace, urlencode(params))
 
 
 def visible_filters(request):
@@ -38,7 +55,7 @@ def can_edit_filter_query(request, item):
 
 def decorate_filter(request, item, favorites=None):
     item.url = filter_url(request, f'{item.pk}/')
-    item.edit_url = item.url + 'edit/'
+    item.edit_url = filter_settings_url(request, item)
     item.favorite_url = item.url + 'favorite/'
     item.delete_url = item.url + 'delete/'
     item.editable = can_manage_filter(request, item)

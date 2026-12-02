@@ -24,6 +24,27 @@ SORT_FIELDS = {'created': 'task__created_at', 'due': 'task__due_at', 'key': 'key
                'priority': '_filter_priority', 'summary': 'task__title', 'status': 'status'}
 TOKEN = re.compile(r'\s*(?:"((?:\\.|[^"\\])*)"|\'((?:\\.|[^\'\\])*)\'|(!=|!~|>=|<=|[=~><(),])|([^\s(),=!<>~"\']+))')
 DEFAULT_ORDER = [('created', 'DESC')]
+CHOICE_OPERATORS = ('=', '!=', 'IN', 'NOT IN')
+TEXT_OPERATORS = ('~', '!~', '=', '!=')
+DATE_OPERATORS = ('=', '!=', '<', '<=', '>', '>=')
+EMPTY_OPERATORS = ('IS EMPTY', 'IS NOT EMPTY')
+RULE_OPERATORS = {
+    'text': TEXT_OPERATORS,
+    'space': CHOICE_OPERATORS,
+    'type': CHOICE_OPERATORS,
+    'status': CHOICE_OPERATORS,
+    'priority': CHOICE_OPERATORS,
+    'assignee': (*CHOICE_OPERATORS, *EMPTY_OPERATORS),
+    'reporter': (*CHOICE_OPERATORS, *EMPTY_OPERATORS),
+    'tag': (*CHOICE_OPERATORS, *EMPTY_OPERATORS),
+    'sprint': (*CHOICE_OPERATORS, *EMPTY_OPERATORS),
+    'key': TEXT_OPERATORS,
+    'due': (*DATE_OPERATORS, *EMPTY_OPERATORS),
+    'created': (*DATE_OPERATORS, *EMPTY_OPERATORS),
+    'category': CHOICE_OPERATORS,
+}
+FUNCTION_LABELS = {'currentuser': 'currentUser()', 'startofday': 'startOfDay()'}
+QUICK_SEARCH_LIMIT = 120
 
 
 def quote(value):
@@ -34,6 +55,43 @@ def quote(value):
 class SearchQuery:
     expression: object
     order: list
+
+    def basic_sort(self):
+        if len(self.order) == 1:
+            field, direction = self.order[0]
+            sort = f'{field}_{direction.lower()}'
+            if sort in BASIC_SORTS:
+                return sort
+        return None
+
+    def rules(self):
+        """Project the expression onto a flat sequence with AND binding before OR."""
+        if self.basic_sort() is None:
+            return None
+        rules = []
+
+        def visit(node, join='AND', under_and=False):
+            if node is None:
+                return True
+            kind = node[0]
+            if kind == 'clause':
+                _, field, operator, operands = node
+                if operator not in RULE_OPERATORS[field]:
+                    return False
+                functions = [isinstance(value, tuple) for value in operands]
+                rules.append({
+                    'join': join, 'field': field, 'operator': operator,
+                    'values': [FUNCTION_LABELS[value[1]] if function else value
+                               for value, function in zip(operands, functions)],
+                    'functions': functions,
+                })
+                return True
+            if kind == 'not' or (under_and and kind == 'or'):
+                return False
+            under_and = under_and or kind == 'and'
+            return visit(node[1], join, under_and) and visit(node[2], kind.upper(), under_and)
+
+        return rules if visit(self.expression) else None
 
     def basic(self):
         """Return basic controls only when conversion preserves the whole query."""
@@ -62,6 +120,8 @@ class SearchQuery:
                     return False
                 values[basic_field] = operands[0]
             elif operator in {'=', 'IN'}:
+                if field == 'assignee' and any(value in ('me', 'unassigned') for value in operands):
+                    return False
                 values[field] = ['me' if value == ('function', 'currentuser') else value for value in operands]
             elif field == 'assignee' and operator == 'IS EMPTY':
                 values[field] = ['unassigned']
@@ -69,11 +129,8 @@ class SearchQuery:
                 return False
             return True
 
-        if not visit(self.expression) or len(self.order) != 1:
-            return None
-        field, direction = self.order[0]
-        sort = f'{field.lower()}_{direction.lower()}'
-        if sort not in BASIC_SORTS:
+        sort = self.basic_sort()
+        if sort is None or not visit(self.expression):
             return None
         values['sort'] = sort
         return values
@@ -219,6 +276,36 @@ def parse_query(source):
     return Parser(source.strip()).parse()
 
 
+def order_query(order):
+    return 'ORDER BY ' + ', '.join(f'{field} {direction}' for field, direction in order)
+
+
+def expression_query(node):
+    if node is None:
+        return ''
+    kind = node[0]
+    if kind == 'clause':
+        _, field, operator, operands = node
+        values = [FUNCTION_LABELS[value[1]] if isinstance(value, tuple) else quote(value) for value in operands]
+        predicate = f'{field} {operator}'
+        if operator in {'IN', 'NOT IN'}:
+            return f'{predicate} ({", ".join(values)})'
+        return f'{predicate} {values[0]}' if values else predicate
+    if kind == 'not':
+        return f'NOT ({expression_query(node[1])})'
+    left, right = node[1:]
+    parts = [f'({expression_query(child)})' if kind == 'and' and child[0] == 'or'
+             else expression_query(child) for child in (left, right)]
+    return f' {kind.upper()} '.join(parts)
+
+
+def compose_quick_search(query, quick_search):
+    prefix = f'(text ~ {quote(quick_search)})'
+    rules = expression_query(query.expression)
+    conditions = f'{prefix} AND ({rules})' if rules else prefix
+    return f'{conditions} {order_query(query.order)}'
+
+
 def date_value(value, now):
     if value == ('function', 'startofday'):
         return timezone.make_aware(datetime.combine(timezone.localdate(now), time.min)), False
@@ -294,7 +381,7 @@ class Compiler:
                 raise QueryError('IS EMPTY jest dostępne dla wykonawcy, autora, dat, sprintu i tagów.')
             return Q(**{paths[field] + '__isnull': operator == 'IS EMPTY'})
         if field in {'due', 'created'}:
-            if operator not in {'=', '!=', '>', '>=', '<', '<='}:
+            if operator not in DATE_OPERATORS:
                 raise QueryError('Daty obsługują =, !=, >, >=, < i <=.')
             value, whole_day = date_value(operands[0], self.now)
             path = paths[field]
@@ -312,7 +399,7 @@ class Compiler:
             value = operands[0]
             condition = Q(key__icontains=value) if field == 'key' else Q(task__title__icontains=value) | Q(task__description__icontains=value) | Q(key__icontains=value)
             return ~condition if operator == '!~' else condition
-        if operator not in {'=', '!=', 'IN', 'NOT IN'}:
+        if operator not in CHOICE_OPERATORS:
             raise QueryError('Porównania >, >=, <, <= są dostępne wyłącznie dla dat.')
         condition = reduce(lambda left, right: left | right, (self.equal(field, value) for value in operands))
         if operator in {'!=', 'NOT IN'}:
@@ -332,16 +419,24 @@ class Compiler:
         return left & right if node[0] == 'and' else left | right
 
 
-def apply_query(request, items, source):
+def apply_query(request, items, source, *, quick_search='', sort=''):
     query = parse_query(source)
-    items = items.filter(Compiler(request).expression(query.expression)).distinct()
-    if any(field == 'priority' for field, _ in query.order):
+    compiler = Compiler(request)
+    condition = compiler.expression(query.expression)
+    if quick_search:
+        condition &= compiler.clause('text', '~', [quick_search])
+    items = items.filter(condition).distinct()
+    order = query.order
+    if sort in BASIC_SORTS:
+        field, direction = sort.rsplit('_', 1)
+        order = [(field, direction.upper())]
+    if any(field == 'priority' for field, _ in order):
         items = items.annotate(_filter_priority=Case(
             *[When(task__priority=key, then=Value(index)) for index, (key, _) in enumerate(SpaceTask.PRIORITY_CHOICES)],
             default=Value(0), output_field=IntegerField(),
         ))
     ordering = []
-    for field, direction in query.order:
+    for field, direction in order:
         paths = ['space__key', 'number'] if field == 'key' else [SORT_FIELDS[field]]
         ordering.extend(F(path).desc(nulls_last=True) if direction == 'DESC' else F(path).asc(nulls_last=True) for path in paths)
     return items.order_by(*ordering, 'pk'), query
@@ -356,7 +451,8 @@ def basic_query(data):
         if not values:
             continue
         empty = field == 'assignee' and 'unassigned' in values
-        operands = ['currentUser()' if field == 'assignee' and value == 'me' else quote(value) for value in values if value != 'unassigned']
+        operands = ['currentUser()' if field == 'assignee' and value == 'me' else quote(value)
+                    for value in values if field != 'assignee' or value != 'unassigned']
         clause = f'{field} IN ({", ".join(operands)})' if operands else ''
         if empty:
             clause = f'({clause} OR assignee IS EMPTY)' if clause else 'assignee IS EMPTY'

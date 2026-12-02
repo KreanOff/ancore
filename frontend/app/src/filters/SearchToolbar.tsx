@@ -1,16 +1,32 @@
 import { type FormEvent, useRef } from 'react';
 import { FieldControl } from '../forms/FormDialog';
-import { DirectoryToolbar, ToolbarFilter, ToolbarSort } from '../shared/DirectoryToolbar';
+import { DirectoryToolbar, Toolbar, ToolbarFilter, ToolbarSort } from '../shared/DirectoryToolbar';
 import { Icon } from '../shared/Icon';
 import { navigate } from '../shared/page';
 import type { SearchData } from './types';
 
 export function SearchToolbar({ data }: { data: SearchData }) {
   const form = useRef<HTMLFormElement>(null);
+  const saved = data.saved_filter;
+  if (!saved && !data.basic_available) {
+    return (
+      <Toolbar
+        className="task-filter-search app-toolbar--embedded"
+        listType="Zadania"
+        listCount={data.pagination.count}
+        actions={
+          <a className="tasks-filter-button" href={data.clear_url}>
+            Wyczyść filtry
+          </a>
+        }
+      />
+    );
+  }
   const fields = data.form.fields.filter((field) => !['q', 'sort'].includes(field.name));
   const query = data.form.fields.find((field) => field.name === 'q');
   const sort = data.form.fields.find((field) => field.name === 'sort');
-  const order = (Array.isArray(sort?.value) ? sort.value[0] : sort?.value) || 'created_desc';
+  const defaultOrder = saved ? '' : 'created_desc';
+  const order = (Array.isArray(sort?.value) ? sort.value[0] : sort?.value) ?? defaultOrder;
   const sortLabel = sort?.choices?.find((choice) => choice.value === order)?.label || 'Najnowsze';
   const active = fields.filter((field) =>
     Array.isArray(field.value) ? field.value.length : field.value,
@@ -25,7 +41,7 @@ export function SearchToolbar({ data }: { data: SearchData }) {
         String(value),
       ]),
     );
-    if (order) params.set('sort', order);
+    if (order !== undefined) params.set('sort', order);
     navigate(data.search_url + '?' + params);
   }
 
@@ -33,45 +49,50 @@ export function SearchToolbar({ data }: { data: SearchData }) {
     <DirectoryToolbar
       ref={form}
       className="task-filter-search app-toolbar--embedded"
+      listType="Zadania"
+      listCount={data.pagination.count}
       action={data.search_url}
       onSubmit={search}
       filters={
         <>
-          <ToolbarFilter
-            label="Filtrowanie zadań"
-            activeCount={active}
-            onOpen={() =>
-              requestAnimationFrame(() => {
-                if (form.current) window.AncoreCustomSelect?.refresh(form.current);
-              })
-            }
-            className="tasks-project-filter-builder"
-            menuClass="tasks-project-query-panel tasks-project-filter-panel task-filter-search-panel"
-          >
-            <header className="tasks-project-query-panel__header tasks-project-query-panel__header--main">
-              <span className="tasks-project-query-panel__title-icon">
-                <Icon name="list-filter" />
-              </span>
-              <strong>Filtrowanie zadań</strong>
-              <a className="tasks-project-query-panel__clear" href={data.clear_url}>
-                Wyczyść
-              </a>
-            </header>
-            <div className="tasks-project-filter-detail__body task-filter-search-fields">
-              {fields.map((field) => (
-                <div className="task-filter-search-field" key={field.name}>
-                  <label htmlFor={field.id}>{field.label}</label>
-                  <FieldControl field={field} bare inline />
-                </div>
-              ))}
-            </div>
-            <footer className="task-filter-search-footer">
-              <button className="tasks-filter-button" type="submit">
-                <Icon name="search" />
-                Szukaj
-              </button>
-            </footer>
-          </ToolbarFilter>
+          {saved && <span className="work-caption">{saved.visibility_label}</span>}
+          {!saved && (
+            <ToolbarFilter
+              label="Filtrowanie zadań"
+              activeCount={active}
+              onOpen={() =>
+                requestAnimationFrame(() => {
+                  if (form.current) window.AncoreCustomSelect?.refresh(form.current);
+                })
+              }
+              className="tasks-project-filter-builder"
+              menuClass="tasks-project-query-panel tasks-project-filter-panel task-filter-search-panel"
+            >
+              <header className="tasks-project-query-panel__header tasks-project-query-panel__header--main">
+                <span className="tasks-project-query-panel__title-icon">
+                  <Icon name="list-filter" />
+                </span>
+                <strong>Filtrowanie zadań</strong>
+                <a className="tasks-project-query-panel__clear" href={data.clear_url}>
+                  Wyczyść
+                </a>
+              </header>
+              <div className="tasks-project-filter-detail__body task-filter-search-fields">
+                {fields.map((field) => (
+                  <div className="task-filter-search-field" key={field.name}>
+                    <label htmlFor={field.id}>{field.label}</label>
+                    <FieldControl field={field} bare inline />
+                  </div>
+                ))}
+              </div>
+              <footer className="task-filter-search-footer">
+                <button className="tasks-filter-button" type="submit">
+                  <Icon name="search" />
+                  Szukaj
+                </button>
+              </footer>
+            </ToolbarFilter>
+          )}
           <ToolbarSort
             label={`Sortowanie: ${sortLabel}`}
             current={sortLabel}
@@ -92,7 +113,7 @@ export function SearchToolbar({ data }: { data: SearchData }) {
                     className="tasks-project-query-panel__clear"
                     onClick={() => {
                       close();
-                      search(undefined, 'created_desc');
+                      search(undefined, defaultOrder);
                     }}
                   >
                     Domyślnie
@@ -123,10 +144,6 @@ export function SearchToolbar({ data }: { data: SearchData }) {
               </>
             )}
           </ToolbarSort>
-          <span role="status" className="work-caption app-toolbar__summary">
-            Zadania: {data.pagination.count}
-            {data.saved_filter ? ` · ${data.saved_filter.visibility_label}` : ''}
-          </span>
         </>
       }
       search={
@@ -140,8 +157,8 @@ export function SearchToolbar({ data }: { data: SearchData }) {
         ) : null
       }
     >
-      <input type="hidden" name="mode" value="basic" />
-      <input type="hidden" name="basic" value="1" />
+      {!saved && <input type="hidden" name="basic" value="1" />}
+      {saved && data.changed && <input type="hidden" name="jql" value={data.jql} />}
       <input type="hidden" name="sort" value={order} />
     </DirectoryToolbar>
   );

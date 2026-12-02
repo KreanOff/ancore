@@ -1,0 +1,35 @@
+{% extends 'spaces/base.html' %}
+{% block work_title %}Ustawienia filtra · {{ saved_filter.name }}{% endblock %}
+{% block work_page_class %} space-settings-page filter-settings-page{% endblock %}
+{% block work_heading %}<h1 class="tasks-topbar-title work-space-title">Ustawienia filtra · {{ saved_filter.name }}</h1>{% endblock %}
+{% block work_content_class %} space-settings-panel{% endblock %}
+{% block work_pagination %}{% endblock %}
+{% block page_modals %}{% endblock %}
+{% block work_content %}
+{% if filter_settings_sidebar.tab == 'members' %}
+    {% include 'dashboard/filters/settings_members.html' with team=frontend_bootstrap.data.filter_team.data only %}
+{% else %}
+    <form method="post" action="{{ modal.action }}" class="tasks-modal__form">
+        {% csrf_token %}
+        {% if not modal.form.shared_with %}<input type="hidden" name="settings_form" value="1">{% endif %}
+        <input type="hidden" name="return_to" value="{{ list_url }}">
+        <div class="tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--embedded workplace-edit-modal__team-toolbar member-access-toolbar work-flow-toolbar">
+            <div class="member-access-save-actions app-toolbar__actions">
+                <button type="submit" class="tasks-filter-button app-action-pill app-action-primary"><i data-icon="check" aria-hidden="true"></i>{{ modal.form.submit_label|default:'Zapisz' }}</button>
+                <a href="{{ list_url }}" class="tasks-filter-button app-action-pill">Anuluj</a>
+            </div>
+        </div>
+        <div class="tasks-modal__body documents-form task-filter-form space-settings-main filter-settings-main">
+            {% if modal.form.non_field_errors %}<div class="tasks-modal__errors resources-form-wide" role="alert">{{ modal.form.non_field_errors }}</div>{% endif %}
+            <div class="app-form-layout">
+                {% include 'core/includes/modal_form_fields.html' with form=modal.form field_scope='filter' only %}
+                <div class="app-form-field app-form-wide filter-settings-rules" role="group" aria-labelledby="filter-settings-query-label"{% if modal.form.query.errors %} aria-invalid="true" aria-describedby="{{ modal.form.query.auto_id }}_error"{% endif %}>
+                    <div id="filter-settings-query-label" class="app-field-label">{{ modal.form.query.label }}</div>
+                    <p class="work-caption">Zapisane warunki zostaną zachowane.</p>
+                    {% if modal.form.query.errors %}<div class="tasks-modal__errors" role="alert" id="{{ modal.form.query.auto_id }}_error">{% for error in modal.form.query.errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+                </div>
+            </div>
+        </div>
+    </form>
+{% endif %}
+{% endblock %}

@@ -78,7 +78,7 @@ class SavedTaskFilterForm(forms.ModelForm):
         fields = ['name', 'description', 'visibility', 'shared_with', 'query']
         labels = {'shared_with': 'Osoby z dostępem'}
         widgets = {'description': forms.Textarea(attrs={'rows': 2}),
-                   'query': forms.Textarea(attrs={'rows': 3}), 'visibility': DashboardVisibilitySelect,
+                   'query': forms.HiddenInput, 'visibility': DashboardVisibilitySelect,
                    'shared_with': UserSelectMultiple}
 
     def __init__(self, *args, request, **kwargs):
@@ -100,6 +100,8 @@ class SavedTaskFilterForm(forms.ModelForm):
 
     def clean_query(self):
         source = self.cleaned_data['query'].strip()
+        if self.instance.pk and source == self.instance.query.strip():
+            return self.instance.query
         try:
             Compiler(self.request).expression(parse_query(source).expression)
         except QueryError as error:
@@ -128,7 +130,10 @@ class FilterSettingsForm(SavedTaskFilterForm):
         ]
         self.fields['visibility'].required = False
         self.fields['visibility'].disabled = bool(self.instance.pk and self.instance.created_by_id != request.user.pk)
-        self.fields['visibility'].help_text = 'Osobami i rolami zarządzaj w zakładce „Udostępnienia”. Widoczność zmienia właściciel filtra.'
+        self.fields['visibility'].help_text = (
+            'Osobami i rolami zarządzaj w zakładce „Udostępnienia”. Widoczność zmienia właściciel filtra.'
+            if self.instance.pk else 'Dostęp dla wybranych osób ustawisz po zapisaniu filtra.'
+        )
         if self.instance.visibility == SavedTaskFilter.Visibility.SELECTED:
             self.initial['visibility'] = 'private'
 

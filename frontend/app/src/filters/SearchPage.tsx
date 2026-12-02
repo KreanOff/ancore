@@ -1,11 +1,9 @@
 import { LoadMore } from '../shared/LoadMore';
 import { useLoadMorePage } from '../shared/useLoadMorePage';
 import { PageHeader } from '../shared/PageHeader';
-import { PageTabs } from '../shared/PageTabs';
-import type { FormEvent } from 'react';
+import { Dropdown } from '../shared/Dropdown';
 import { FormDialog } from '../forms/FormDialog';
 import { ForYouTaskRow } from '../dashboard/ForYouPage';
-import { DirectoryToolbar } from '../shared/DirectoryToolbar';
 import { Icon } from '../shared/Icon';
 import { EmptyState } from '../shared/EmptyState';
 import { type PageProps, navigate } from '../shared/page';
@@ -30,19 +28,6 @@ export default function SearchPage(props: PageProps) {
     groups.get(key)!.push(item);
   }
   const ordered = [...groups.entries()].sort((a, b) => a[1][0].status_order - b[1][0].status_order);
-  function search(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    navigate(
-      data.search_url +
-        '?' +
-        new URLSearchParams(
-          Array.from(new FormData(event.currentTarget), ([key, value]): [string, string] => [
-            key,
-            String(value),
-          ]),
-        ),
-    );
-  }
   return (
     <div
       className="tasks-page tasks-list-page work-page task-filters-page"
@@ -50,7 +35,6 @@ export default function SearchPage(props: PageProps) {
     >
       <section className="tasks-workspace" aria-busy={actions.busy}>
         <PageHeader
-          groupClassName="work-space-header"
           heading={
             <>
               <h1 className="tasks-topbar-title work-space-title">{initial.title}</h1>
@@ -59,18 +43,6 @@ export default function SearchPage(props: PageProps) {
           }
           actions={
             <>
-              {saved ? (
-                <button
-                  type="button"
-                  className={`tasks-icon-button ${saved.favorite ? 'is-active' : ''}`}
-                  aria-label={`${saved.favorite ? 'Usuń z' : 'Dodaj do'} ulubionych: ${saved.name}`}
-                  aria-pressed={saved.favorite}
-                  disabled={actions.busy}
-                  onClick={() => void actions.act(saved.favorite_url, { return_to: data.list_url })}
-                >
-                  <Icon name="star" />
-                </button>
-              ) : null}
               {data.changed && saved?.query_editable && data.can_save ? (
                 <button
                   className="tasks-filter-button app-action-pill app-action-primary"
@@ -85,105 +57,45 @@ export default function SearchPage(props: PageProps) {
                   Zapisz
                 </button>
               ) : null}
-              {data.can_save ? (
+              {!saved && data.can_save ? (
                 <button
                   className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill"
                   disabled={actions.busy}
                   onClick={() => void actions.open(data.save_as_url)}
                 >
                   <Icon name="filter" />
-                  {saved ? 'Zapisz jako' : 'Zapisz filtr'}
+                  Utwórz filtr
                 </button>
               ) : null}
               {saved?.editable ? (
-                <button
-                  className="tasks-filter-button"
-                  disabled={actions.busy}
-                  onClick={() => void actions.open(saved.edit_url)}
+                <Dropdown
+                  label={`Opcje filtra: ${saved.name}`}
+                  className="documents-item-actions"
+                  triggerClassName="tasks-icon-button documents-icon-button"
+                  menuClass="tasks-section-menu documents-item-menu"
+                  role="group"
+                  searchable={false}
+                  trigger={<Icon name="ellipsis" />}
                 >
-                  <Icon name="settings" />
-                  Edytuj filtr
-                </button>
+                  {(close) => (
+                    <div className="documents-menu-actions">
+                      <a
+                        className="tasks-project-menu-button"
+                        href={saved.edit_url}
+                        onClick={close}
+                      >
+                        <Icon name="settings" />
+                        <span>Edytuj filtr</span>
+                      </a>
+                    </div>
+                  )}
+                </Dropdown>
               ) : null}
             </>
           }
-          navigation={
-            <PageTabs className="work-tabs--views" label="Tryb wyszukiwania">
-              {data.basic_available ? (
-                <a
-                  href={data.basic_url}
-                  className={data.mode === 'basic' ? 'is-active' : ''}
-                  aria-current={data.mode === 'basic' ? 'page' : undefined}
-                >
-                  <Icon name="list-filter" />
-                  Podstawowy
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  className="task-filter-disabled"
-                  title="Tych warunków nie można przedstawić w trybie podstawowym."
-                  disabled
-                >
-                  <Icon name="list-filter" />
-                  Podstawowy
-                </button>
-              )}
-              <a
-                href={data.advanced_url}
-                className={data.mode === 'advanced' ? 'is-active' : ''}
-                aria-current={data.mode === 'advanced' ? 'page' : undefined}
-              >
-                <Icon name="sliders-horizontal" />
-                Zaawansowany
-              </a>
-            </PageTabs>
-          }
         />
         <div className="work-content work-content--items work-content--tasks">
-          {data.mode === 'basic' ? (
-            <SearchToolbar data={toolbarData} />
-          ) : (
-            <DirectoryToolbar
-              className="task-filter-search app-toolbar--embedded app-toolbar--query"
-              action={data.search_url}
-              onSubmit={search}
-              filters={
-                <>
-                  <div className="task-filter-advanced">
-                    <label htmlFor="filter-jql" className="u-sr-only">
-                      Zapytanie zaawansowane
-                    </label>
-                    <textarea
-                      id="filter-jql"
-                      name="jql"
-                      className="form-input"
-                      rows={2}
-                      maxLength={4000}
-                      defaultValue={data.jql}
-                      placeholder="assignee = currentUser() AND category != closed ORDER BY created DESC"
-                      aria-invalid={!!data.search_error}
-                      aria-describedby={data.search_error ? 'filter-query-error' : undefined}
-                    />
-                    <button className="tasks-filter-button" type="submit">
-                      <Icon name="search" />
-                      Szukaj
-                    </button>
-                    <a className="tasks-filter-button" href={data.clear_url}>
-                      Wyczyść
-                    </a>
-                    <span role="status" className="work-caption app-toolbar__summary">
-                      Zadania: {data.pagination.count}
-                      {saved ? ` · ${saved.visibility_label}` : ''}
-                    </span>
-                  </div>
-                  <QueryHelp />
-                </>
-              }
-            >
-              <input type="hidden" name="mode" value="advanced" />
-            </DirectoryToolbar>
-          )}
+          <SearchToolbar data={toolbarData} />
           {data.search_error ? (
             <div
               className="task-filter-query-error tasks-modal__errors"
@@ -245,11 +157,15 @@ export default function SearchPage(props: PageProps) {
             ) : (
               <EmptyState
                 illustration="tasks"
-                title={data.search_error ? 'Popraw warunki wyszukiwania' : 'Nie znaleziono zadań'}
+                title={
+                  data.search_error ? 'Nie udało się zastosować warunków' : 'Nie znaleziono zadań'
+                }
                 description={
-                  data.search_error
-                    ? 'Po poprawieniu zapytania wybierz „Szukaj”.'
-                    : 'Zmień warunki lub wyczyść filtry, aby zobaczyć inne wyniki.'
+                  saved
+                    ? 'Sprawdź warunki filtra i szukaną frazę.'
+                    : data.basic_available
+                      ? 'Zmień warunki lub wyczyść filtry, aby zobaczyć inne wyniki.'
+                      : 'Wyczyść filtry, aby zobaczyć dostępne zadania.'
                 }
               />
             )}
@@ -278,38 +194,5 @@ export default function SearchPage(props: PageProps) {
         />
       ) : null}
     </div>
-  );
-}
-function QueryHelp() {
-  return (
-    <details className="task-filter-help">
-      <summary>Pomoc składni wyszukiwania</summary>
-      <p>
-        Pola: <code>space</code> (alias <code>project</code>), <code>status</code>,{' '}
-        <code>type</code>, <code>priority</code>, <code>assignee</code>, <code>reporter</code>,{' '}
-        <code>tag</code>, <code>sprint</code>, <code>key</code>, <code>text</code>,{' '}
-        <code>created</code>, <code>due</code>, <code>category</code>.
-      </p>
-      <p>
-        Łącz warunki przez <code>AND</code>, <code>OR</code>, <code>NOT</code> i nawiasy. Użyj{' '}
-        <code>=</code>, <code>!=</code>, <code>IN</code>, <code>NOT IN</code>, <code>IS EMPTY</code>
-        , <code>IS NOT EMPTY</code>. Tekst wyszukasz przez <code>~</code>; daty porównasz przez{' '}
-        <code>&gt;</code>, <code>&gt;=</code>, <code>&lt;</code>, <code>&lt;=</code>. Wartości ze
-        spacjami otocz cudzysłowem.
-      </p>
-      <p>
-        Przykład:{' '}
-        <code>
-          assignee = currentUser() AND due &lt; startOfDay() AND category != closed ORDER BY
-          priority DESC, due ASC
-        </code>
-        . Daty: <code>2026-10-10</code> lub <code>-7d</code>. <code>currentUser()</code> zawsze
-        oznacza osobę oglądającą filtr.
-      </p>
-      <p>
-        Obsługiwana jest powyższa składnia inspirowana JQL. Pozostałe pola i funkcje Jira nie są
-        dostępne.
-      </p>
-    </details>
   );
 }

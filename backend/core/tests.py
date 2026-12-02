@@ -101,12 +101,14 @@ class SidebarActiveStateTests(SimpleTestCase):
     def test_retired_task_directories_are_absent_from_sidebar(self):
         request = SimpleNamespace(resolver_match=SimpleNamespace(app_name='filters', url_name='search'), user=AnonymousUser(), GET={})
         html = render_to_string('core/base.html', {'request': request})
-        for label in ('Projekty', 'Grupy', 'Zadania', 'Ulubione projekty', 'Szablony projektów', 'Starsze widoki', 'Wszystkie zadania'):
+        for label in ('Projekty', 'Grupy', 'Zadania', 'Ulubione projekty', 'Szablony projektów', 'Starsze widoki'):
             self.assertNotIn(f'>{label}</span>', html)
         self.assertNotIn('data-sidebar-group="legacy"', html)
         self.assertNotIn('href="/tasks/', html)
         self.assertNotIn('data-sidebar-source-item="tasks-all"', html)
-        self.assertIn(' active', self._sidebar_link_html(html, 'Wyszukaj zadania'))
+        search_link = self._sidebar_link_html(html, 'Wszystkie zadania')
+        self.assertIn(' active', search_link)
+        self.assertIn('href="/filters/search/"', search_link)
         favorites = {item['key']: item for item in SIDEBAR_FAVORITE_DEFINITIONS}
         self.assertEqual(favorites['tasks-projects']['app'], 'spaces')
         self.assertNotIn('tasks-all', favorites)
@@ -123,7 +125,7 @@ class SidebarActiveStateTests(SimpleTestCase):
         for label in ('Kontakty', 'Firmy', 'Użytkownicy', 'Goście', 'Zasoby', 'Zespoły'):
             self.assertNotIn(f'>{label}</span>', html)
         self.assertNotIn('/contacts/', html)
-        for label in ('Przestrzenie', 'Wyszukaj zadania'):
+        for label in ('Przestrzenie', 'Wszystkie zadania'):
             self.assertIn(f'>{label}</span>', html)
 
     def test_sidebar_has_favorites_and_workspace_sections(self):

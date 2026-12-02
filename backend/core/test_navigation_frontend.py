@@ -1,6 +1,6 @@
 import json
 import re
-from urllib.parse import urlencode
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
@@ -361,5 +361,82 @@ class ReactNavigationTests(TestCase):
         self.workspace.disabled_modules = ['dashboards']
         self.workspace.save(update_fields=['disabled_modules'])
         self.assertNotContains(self.client.get(self.settings_url), 'data-settings-category="pulpits"')
+        self.assertEqual(self.nav(directory).status_code, 404)
+        self.assertEqual(self.nav(target).status_code, 404)
+
+    def test_filter_settings_directory_loads_more_without_losing_category_or_query(self):
+        filters = SavedTaskFilter.objects.bulk_create([
+            SavedTaskFilter(owner=self.owner, workplace=self.workspace, created_by=self.member, name=f'Plan {index:02}')
+            for index in range(21)
+        ])
+        directory = self.settings_url + '?section=filters&q=Plan'
+        data = self.nav(directory).json()['page']['data']
+        self.assertEqual([row['id'] for row in data['results']], [item.pk for item in filters[:20]])
+        next_url = data['pagination']['next']
+        self.assertEqual(parse_qs(urlsplit(next_url).query), {'section': ['filters'], 'q': ['Plan'], 'limit': ['21']})
+        expanded = self.nav(next_url).json()['page']['data']
+        self.assertEqual([row['id'] for row in expanded['results']], [item.pk for item in filters])
+        self.assertEqual(expanded['pagination']['next'], '')
+
+    def test_filter_settings_category_lists_only_manageable_filters_in_workspace(self):
+        personal = SavedTaskFilter.objects.create(owner=self.owner, workplace=self.workspace,
+                                                  created_by=self.member, name='Mój filtr')
+        shared = SavedTaskFilter.objects.create(owner=self.owner, workplace=self.workspace,
+                                                created_by=self.owner, name='Udostępniony filtr', visibility='selected')
+        shared.memberships.create(user=self.member, role='admin')
+        foreign = SavedTaskFilter.objects.create(owner=self.member, workplace=self.personal,
+                                                 created_by=self.member, name='Filtr innego Workspace')
+        directory = self.settings_url + '?section=filters'
+        self.assertContains(self.client.get(self.settings_url), f'href="{directory}"')
+        self.assertContains(self.client.get(directory), 'data-settings-category="filters" aria-current="page"')
+
+        payload = self.nav(directory).json()
+        self.assertEqual((payload['shell']['mode'], payload['shell']['settings_category']), ('settings', 'filters'))
+        self.assertEqual(payload['page']['type'], 'filter-directory')
+        data = payload['page']['data']
+        self.assertTrue(data['settings_directory'])
+        self.assertEqual([row['id'] for row in data['results']], [personal.pk, shared.pk])
+
+        filtered = directory + '&' + urlencode({'q': 'Udostępniony', 'limit': 40})
+        rows = self.nav(filtered).json()['page']['data']['results']
+        self.assertEqual([row['id'] for row in rows], [shared.pk])
+        target = rows[0]['edit_url']
+        self.assertTrue(target.startswith(directory + f'&filter={shared.pk}'))
+        self.assertIn('limit=40', target)
+        detail = self.nav(target).json()
+        self.assertEqual(detail['page']['type'], 'filter-settings')
+        self.assertEqual(detail['shell']['mode'], 'filter-settings')
+        self.assertEqual(detail['shell']['settings_category'], 'filters')
+        self.assertEqual(detail['shell']['settings_back']['url'], filtered)
+        sidebar = detail['shell']['filter_settings']
+        self.assertEqual(sidebar['tab'], 'main')
+        self.assertEqual([link['key'] for link in sidebar['links']], ['main', 'members'])
+        members = sidebar['links'][1]
+        self.assertTrue(members['url'].endswith('#members'))
+        self.assertEqual(self.nav(members['fallback_url']).json()['page']['data']['tab'], 'members')
+        self.assertContains(self.client.get(members['fallback_url']), 'data-filter-settings-tab="members"')
+
+        result_url = scoped_workplace_app_path(self.workspace, 'filters', f'{personal.pk}/')
+        personal.favorited_by.add(self.member)
+        result_page = self.nav(result_url).json()
+        result = result_page['page']['data']['saved_filter']
+        self.assertTrue(result['edit_url'].startswith(directory + f'&filter={personal.pk}'))
+        collection = next(group for group in result_page['shell']['collections'] if group['key'] == 'filters')
+        self.assertEqual(collection['starred'][0]['actions'][0]['url'], result['edit_url'])
+        for item, status in [(self.filter, 403), (self.secret_filter, 404), (foreign, 404)]:
+            with self.subTest(filter_id=item.pk):
+                restricted = directory + f'&filter={item.pk}'
+                self.assertEqual(self.nav(restricted).status_code, status)
+                self.assertEqual(self.client.get(restricted).status_code, status)
+        self.assertEqual(self.nav(directory + '&filter=niepoprawny').status_code, 404)
+
+        self.membership.role = WorkplaceMembership.Role.GUEST
+        self.membership.save(update_fields=['role'])
+        self.assertEqual(self.nav(directory).json()['page']['data']['results'], [])
+        self.assertEqual(self.nav(directory + f'&filter={personal.pk}').status_code, 403)
+
+        self.workspace.disabled_modules = ['filters']
+        self.workspace.save(update_fields=['disabled_modules'])
+        self.assertNotContains(self.client.get(self.settings_url), 'data-settings-category="filters"')
         self.assertEqual(self.nav(directory).status_code, 404)
         self.assertEqual(self.nav(target).status_code, 404)

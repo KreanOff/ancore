@@ -52,7 +52,7 @@
                     root.style.setProperty('--sidebar-width', savedSidebarWidth + 'px');
                 }
 
-                if (!['space-settings', 'pulpit-settings', 'workspace-settings'].includes('{{ sidebar_mode|default:"workspace"|escapejs }}') && window.localStorage.getItem('ancoreSidebarCollapsed') === 'true' && window.innerWidth > 767) {
+                if (!['space-settings', 'pulpit-settings', 'workspace-settings', 'filter-settings'].includes('{{ sidebar_mode|default:"workspace"|escapejs }}') && window.localStorage.getItem('ancoreSidebarCollapsed') === 'true' && window.innerWidth > 767) {
                     root.classList.add('sidebar-collapsed');
                 }
                 if (window.localStorage.getItem('ancoreRightSidebarCollapsed') === 'true') {
@@ -207,7 +207,7 @@
                 <span id="notifications-unread-status" class="u-sr-only" data-notifications-unread-status>Nieprzeczytane powiadomienia.</span>
             </button>
             {% if global_panels %}</span>{% endif %}
-            <a href="{{ settings_center_url }}" class="nav-link tasks-icon-button app-topbar__action {% if sidebar_mode == 'settings' or sidebar_mode == 'space-settings' or sidebar_mode == 'pulpit-settings' or request.resolver_match.app_name == 'workplaces' or pulpits_management_mode %}active{% endif %}" aria-label="Ustawienia Ancore" title="Ustawienia Ancore">
+            <a href="{{ settings_center_url }}" class="nav-link tasks-icon-button app-topbar__action {% if sidebar_mode == 'settings' or sidebar_mode == 'space-settings' or sidebar_mode == 'pulpit-settings' or sidebar_mode == 'filter-settings' or request.resolver_match.app_name == 'workplaces' or pulpits_management_mode %}active{% endif %}" aria-label="Ustawienia Ancore" title="Ustawienia Ancore">
                 <i data-icon="settings" aria-hidden="true"></i>
             </a>
             <a href="{% url 'profile' %}" class="nav-link app-topbar__profile {% if request.resolver_match.view_name == 'profile' %}active{% endif %}" aria-label="Profil użytkownika: {{ request.user.get_full_name|default:request.user.username }}" title="Profil użytkownika">
@@ -299,6 +299,9 @@
         {% include 'core/includes/space_settings_sidebar.html' %}
         {% include 'core/includes/workspace_settings_sidebar.html' %}
         {% include 'core/includes/pulpit_settings_sidebar.html' %}
+        {% if sidebar_mode == 'filter-settings' %}
+            {% include 'core/includes/entity_settings_sidebar.html' with settings_sidebar=filter_settings_sidebar settings_label='Ustawienia filtra' %}
+        {% endif %}
         <div class="sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="Zmień szerokość menu bocznego" aria-valuemin="220" aria-valuemax="420" aria-valuenow="272" tabindex="0" data-sidebar-resizer></div>
     </aside>
     <button type="button" class="sidebar-edge-toggle left-sidebar-edge-toggle" aria-label="Zwiń menu boczne" title="Zwiń menu boczne" aria-controls="app-sidebar" aria-expanded="true" data-sidebar-collapse-toggle>

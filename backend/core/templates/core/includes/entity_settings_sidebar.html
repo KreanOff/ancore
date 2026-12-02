@@ -1,0 +1,8 @@
+<nav class="sidebar-navigation" aria-label="{{ settings_label }}" data-sidebar-navigation="{{ sidebar_mode }}">
+    <section class="sidebar-menu-section sidebar-menu-section--workspace">
+        {% include 'core/includes/settings_back.html' %}
+        {% for item in settings_sidebar.links %}
+        <a href="{{ item.fallback_url|default:item.url }}" data-{{ sidebar_mode }}-tab="{{ item.key }}" class="nav-link sidebar-primary-link sidebar-primary-link--standalone{% if settings_sidebar.tab == item.key %} active{% endif %}"{% if settings_sidebar.tab == item.key %} aria-current="page"{% endif %}><i class="nav-icon" data-icon="{{ item.icon }}" aria-hidden="true"></i><span class="nav-label">{{ item.label }}</span></a>
+        {% endfor %}
+    </section>
+</nav>

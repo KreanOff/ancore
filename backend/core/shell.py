@@ -58,7 +58,7 @@ def shell_payload(request, context=None):
     def filter_row(item):
         return {'id': str(item.pk), 'name': item.name, 'url': item.url, 'active': bool(item.current),
                 'favorite': bool(item.favorite), 'favorite_url': item.favorite_url,
-                'actions': [{'label': 'Ustawienia filtra i dostępy', 'icon': 'settings', 'url': item.edit_url}] if item.editable else []}
+                'actions': [{'label': 'Ustawienia filtra', 'icon': 'settings', 'url': item.edit_url}] if item.editable else []}
     collections = []
     for key, label, icon, url_key, namespace, search, starred, recent, serializer in (
         ('pulpits', 'Pulpity', 'layout-dashboard', 'dashboards', 'pulpits:index', 'search/', 'navigation_starred_dashboards', 'navigation_recent_dashboards', pulpit_row),
@@ -87,7 +87,7 @@ def shell_payload(request, context=None):
     settings_back_url = None
     if mode == 'settings':
         settings_back_url = (links.get('spaces') or links['for-you'])['url']
-    elif mode in {'space-settings', 'pulpit-settings'}:
+    elif mode in {'space-settings', 'pulpit-settings', 'filter-settings'}:
         settings_back_url = data['settings_parent_url']
     elif mode == 'workspace-settings':
         settings_back_url = workplaces_url
@@ -103,13 +103,14 @@ def shell_payload(request, context=None):
         'space_settings': data.get('space_settings_sidebar'),
         'workspace_settings': data.get('workspace_settings_sidebar'),
         'pulpit_settings': data.get('pulpit_settings_sidebar'),
+        'filter_settings': data.get('filter_settings_sidebar'),
         'navigation_url': scoped_workplace_app_path(workplace, 'api', 'v1/navigation/') if workplace else reverse('react-navigation'),
         'refresh_url': scoped_workplace_app_path(workplace, 'api', 'v1/shell/') if workplace else reverse('react-shell'), 'build_id': build_id(),
         'workplaces': [{'id': str(item.pk), 'name': item.name, 'avatar': workplace_avatar(item),
                         'switch_url': reverse('workplaces:switch', args=[item.pk])} for item in data['available_workplaces']],
         'profile': {'name': request.user.get_full_name() or request.user.username, 'avatar': account_avatar(request.user),
                     'url': reverse('profile'), 'active': resolver.view_name == 'profile'},
-        'settings_url': data['settings_center_url'], 'settings_active': mode in {'settings', 'space-settings', 'pulpit-settings', 'workspace-settings'} or app == 'workplaces' or data.get('pulpits_management_mode', False),
+        'settings_url': data['settings_center_url'], 'settings_active': mode in {'settings', 'space-settings', 'pulpit-settings', 'workspace-settings', 'filter-settings'} or app == 'workplaces' or data.get('pulpits_management_mode', False),
         'workplaces_url': workplaces_url, 'links': links,
         'favorites': favorite_items(request, workplace) if workplace else [],
         'favorite_toggle_url': reverse('workplaces:toggle-sidebar-favorite', args=[workplace.pk]) if workplace else '',
@@ -139,11 +140,11 @@ def page_styles(kind):
     if not kind:
         return []
     # Shared by the initial HTML and JSON navigation.
-    names = ['components/documents.css', 'components/spaces.css']
+    names = ['components/documents.css', 'components/spaces.css', 'components/task-filters.css']
     if kind.startswith('pulpit') or kind == 'for-you':
         names += ['components/dashboard.css', 'components/pulpits.css']
     if kind.startswith('filter') or kind in {'form', 'workspace-form'}:
-        names += ['components/task-filters.css', 'components/pulpits.css']
+        names += ['components/pulpits.css']
     if kind == 'settings':
         names += ['components/settings.css']
     if kind in {'workspace-directory', 'workspace-form', 'form'} or kind.startswith(('space-', 'pulpit', 'filter')):

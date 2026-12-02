@@ -97,67 +97,6 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
       window.removeEventListener('ancore:space-favorite-toggle', toggleSpaceFavorite);
     };
   }, []);
-  useEffect(() => {
-    const open = (event: MouseEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.button ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      )
-        return;
-      const link =
-        event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
-      if (
-        !link ||
-        link.hasAttribute('download') ||
-        (link.target && link.target !== '_self') ||
-        link.closest('[data-app-full-navigation]')
-      )
-        return;
-      const url = new URL(link.href, location.href);
-      const filter = /^\/(?:workplaces\/[^/]+\/)?filters\/(?:manage\/)?\d+\/edit\/$/.test(
-        url.pathname,
-      );
-      if (url.origin !== location.origin || !filter) return;
-      // Filter pages already open their own FormDialog; the shell handles links outside them.
-      if (filter && link.closest('[data-react-screen]')) return;
-      const workspace = /^\/workplaces\/([^/]+)\//.exec(url.pathname)?.[1];
-      if (workspace && workspace !== /^\/workplaces\/([^/]+)\//.exec(config.api_url)?.[1]) return;
-      if (document.querySelector('.tasks-modal.is-open')) return;
-      event.preventDefault();
-      if (pending.current) return;
-      setPicker(undefined);
-      setFormBusy(true);
-      const promise = (async () => {
-        const page = await pageRequest<Page>(config.api_url, url.href, token, life.current.signal);
-        await window.AncoreReactRuntime?.preparePage({
-          page,
-          shell: dataRef.current,
-          csrf_token: token,
-          messages: [],
-        });
-        if (life.current.signal.aborted) return;
-        const dialog = (page.data as { modal?: FormDialogData }).modal;
-        if (!dialog?.filter_settings) throw new Error('Nie udało się otworzyć ustawień filtra.');
-        setModal(dialog);
-      })();
-      pending.current = promise;
-      void promise
-        .catch((exception) => {
-          if (!life.current.signal.aborted)
-            window.showNotification?.(errorMessage(exception), 'error');
-        })
-        .finally(() => {
-          pending.current = undefined;
-          if (!life.current.signal.aborted) setFormBusy(false);
-        });
-    };
-    document.addEventListener('click', open, true);
-    return () => document.removeEventListener('click', open, true);
-  }, [config.api_url, token]);
   const closePicker = useCallback(
     (focus = false) =>
       setPicker((previous) => {
@@ -396,9 +335,7 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
             onClose={() => setModal(undefined)}
             onSaved={(url) => {
               flushSync(() => setModal(undefined));
-              void window.AncoreApp?.navigate(
-                modal.filter_settings === 'edit' ? location.pathname + location.search : url,
-              );
+              void window.AncoreApp?.navigate(url);
             }}
           />
         ) : null}

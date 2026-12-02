@@ -1,0 +1,32 @@
+<div class="tasks-modal__body space-settings-table-body">
+    <div class="workplace-edit-modal__team-toolbar tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--embedded">
+        {% include 'core/includes/toolbar_list_count.html' with list_type='Osoby' list_count=team.members|length only %}
+        {% if team.can_manage %}<div class="app-toolbar__actions"><button type="button" class="tasks-filter-button app-action-pill app-action-primary" disabled><i data-icon="plus" aria-hidden="true"></i>Udostępnij</button></div>{% endif %}
+    </div>
+    {% if team.visibility == 'workspace' %}<p class="workplace-team__hint">Dostęp mają aktywni członkowie Workspace. Aby udostępniać wybranym osobom, zapisz widoczność „Prywatny — wybrane osoby” w sekcji „Ustawienia”.</p>{% endif %}
+    <div class="tasks-table-wrap tasks-board tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable workplace-team-sheet workplace-members-sheet workplace-members-sheet--toolbar app-data-table" role="region" aria-label="Członkowie — tabela" tabindex="0">
+        <section class="tasks-directory-group" role="table" aria-label="Członkowie zespołu">
+            <div class="tasks-directory-header tasks-directory-sheet__header tasks-project-sheet__header app-table-header" role="row">
+                <span class="tasks-directory-header-select tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select" role="columnheader"><input type="checkbox" class="tasks-row-checkbox" aria-label="Zaznacz wszystkich członków" disabled></span>
+                <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="person" role="columnheader"><i data-icon="users" aria-hidden="true"></i>Nazwa</span>
+                <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="email" role="columnheader"><i data-icon="mail" aria-hidden="true"></i>E-mail</span>
+                <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="role" role="columnheader"><i data-icon="user-round" aria-hidden="true"></i>Rola</span>
+                <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="joined" role="columnheader"><i data-icon="calendar-days" aria-hidden="true"></i>Dołączono</span>
+            </div>
+            <div class="tasks-issue-list tasks-directory-list" role="rowgroup">
+                {% for member in team.members %}
+                <div class="tasks-issue-row tasks-directory-row tasks-directory-sheet__row tasks-project-sheet__row app-table-row" role="row">
+                    <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select" role="cell"><input type="checkbox" class="tasks-row-checkbox" aria-label="Zaznacz członka {{ member.name }}" disabled></span>
+                    <div class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="person" role="cell">
+                        {% include 'accounts/includes/user_avatar.html' with avatar=member.avatar avatar_class='tasks-directory-avatar' only %}
+                        <span class="workplace-team__name">{{ member.name }}</span>
+                    </div>
+                    <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="email" role="cell" title="{{ member.email }}"><span class="workplace-team__name">{{ member.email }}</span></span>
+                    <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="role" role="cell">{{ member.role_label }}</span>
+                    <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="joined" role="cell">{% if member.created_at %}{{ member.created_at|slice:'8:10' }}.{{ member.created_at|slice:'5:7' }}.{{ member.created_at|slice:':4' }}{% else %}—{% endif %}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+</div>

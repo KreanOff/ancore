@@ -114,7 +114,7 @@ def _navigation_search_results(query, workplace):
         ('Dashboard', 'Strona główna i podsumowanie', reverse('home'), 'layout-dashboard', 'dashboard start podsumowanie'),
         ('Pulpity', 'Własne pulpity i gadżety zespołu', _workspace_app_url(workplace, 'dashboards'), 'layout-dashboard', 'pulpity dashboard gadzety'),
         ('Moje zadania', 'Zadania przypisane do Ciebie', _search_url(tasks_url, basic='1', sort='created_desc', assignee='me'), 'user-round-check', 'tasks moje zadania'),
-        ('Wyszukaj zadania', 'Wyszukiwanie zadań w Filtrach', tasks_url, 'search', 'tasks lista wszystkie zadania'),
+        ('Wszystkie zadania', 'Wyszukiwanie zadań w Filtrach', tasks_url, 'search', 'tasks lista wyszukaj zadania'),
         ('Przestrzenie', 'Przestrzenie w bieżącym Workspace', _workspace_app_url(workplace, 'spaces'), 'folders', 'przestrzenie projekty kanban scrum'),
         ('Kalendarz', 'Wydarzenia i terminy', calendar_url, 'calendar-days', 'wydarzenia terminy'),
         ('Dysk', 'Dyski, foldery i pliki', _workspace_app_url(workplace, 'documents'), 'hard-drive', 'dysk dyski pliki foldery dokumenty biblioteka'),
@@ -338,6 +338,15 @@ def settings(request):
     category = request.GET.get('section')
     spaces_enabled = module_enabled(request.workplace, 'spaces')
     pulpits_enabled = module_enabled(request.workplace, 'dashboards')
+    filters_enabled = module_enabled(request.workplace, 'filters')
+    if category == 'filters':
+        from .filter_views import catalog_context, settings_page
+
+        if not filters_enabled:
+            raise Http404('Ten moduł jest wyłączony w Workspace.')
+        if 'filter' in request.GET:
+            return settings_page(request, request.GET['filter'])
+        return render(request, 'dashboard/filters/index.html', catalog_context(request, settings_directory=True))
     if category == 'pulpits':
         from .pulpit_views import index_context, settings_page
 
@@ -379,8 +388,10 @@ def settings(request):
         'settings_query': query,
         'settings_spaces_enabled': spaces_enabled,
         'settings_pulpits_enabled': pulpits_enabled,
+        'settings_filters_enabled': filters_enabled,
         'settings_spaces_url': workplace_settings_url(request.workplace, 'section=spaces'),
         'settings_pulpits_url': workplace_settings_url(request.workplace, 'section=pulpits'),
+        'settings_filters_url': workplace_settings_url(request.workplace, 'section=filters'),
         'settings_create_url': app_url(request, 'create/?return_to=settings') if can_write else '',
         'settings_spaces': settings_spaces,
         'settings_spaces_page': spaces_page,

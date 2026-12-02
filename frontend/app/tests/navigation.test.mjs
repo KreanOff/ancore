@@ -35,14 +35,17 @@ const bundle = await build({
   ],
 });
 
-function controller(reply) {
+function controller(
+  reply,
+  { initialPath = '/workplaces/workspace-a/spaces/', mode = 'workspace' } = {},
+) {
   const assigned = [],
     requests = [],
     rendered = [],
     notifications = [],
     timers = new Map();
   let now = 0;
-  const location = new URL('https://ancore.test/workplaces/workspace-a/spaces/');
+  const location = new URL(initialPath, 'https://ancore.test');
   location.assign = (url) => assigned.push(url);
   const classes = { remove() {}, toggle() {} };
   const document = Object.assign(new EventTarget(), {
@@ -109,7 +112,7 @@ function controller(reply) {
     account_id: '1',
     workplace_id: '1',
     build_id: 'build',
-    mode: 'workspace',
+    mode,
     navigation_url: '/workplaces/workspace-a/api/v1/navigation/',
   };
   const envelope = { shell: data, page: { title: 'Spaces' }, csrf_token: 'token' };
@@ -122,6 +125,7 @@ function controller(reply) {
     history,
     location,
     URL,
+    URLSearchParams,
     AbortController,
     CustomEvent,
     HTMLFormElement: class {},
@@ -156,6 +160,10 @@ function controller(reply) {
     focused,
     skeleton,
     envelope,
+    pop(path, index) {
+      history.replaceState({ ancoreNavigationIndex: index }, '', new URL(path, location).href);
+      window.dispatchEvent(Object.assign(new Event('popstate'), { state: history.state }));
+    },
     acquireInert: module.exports.acquireInert,
     advance(milliseconds) {
       now += milliseconds;
@@ -182,6 +190,32 @@ test('the settings center navigates inside the current Workspace', async () => {
     );
     assert.equal(app.rendered.length, 1);
     assert.equal(app.window.AncoreApp.canNavigatePartially('/workplaces/123/settings/'), false);
+  } finally {
+    app.dispose();
+  }
+});
+
+test('browser history between filter settings sections preserves the mounted draft', async () => {
+  const directory = '/workplaces/workspace-a/settings/?section=filters';
+  const main = `${directory}&filter=7#main`;
+  const access = `${directory}&filter=7#members`;
+  const app = controller(undefined, { initialPath: main, mode: 'filter-settings' });
+  try {
+    app.window.AncoreApp.setLocation(access, true);
+    app.pop(main, 0);
+    app.pop(access, 1);
+    assert.equal(app.requests.length, 0);
+    assert.equal(app.rendered.length, 0);
+
+    for (const [index, target] of [`${directory}&filter=8`, directory].entries()) {
+      app.pop(target, index + 2);
+      await new Promise(setImmediate);
+      assert.equal(
+        app.requests[index],
+        '/workplaces/workspace-a/api/v1/navigation/?url=' + encodeURIComponent(target),
+      );
+      assert.equal(app.rendered.length, index + 1);
+    }
   } finally {
     app.dispose();
   }

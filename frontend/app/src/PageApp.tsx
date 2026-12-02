@@ -12,6 +12,7 @@ const loaders: Record<string, () => Promise<{ default: React.ComponentType<PageP
   'space-tags': () => import('./tags/TagsPage'),
   'filter-directory': () => import('./filters/DirectoryPage'),
   'filter-search': () => import('./filters/SearchPage'),
+  'filter-settings': () => import('./filters/SettingsPage'),
   'pulpit-directory': () => import('./pulpits/DirectoryPage'),
   'pulpit-detail': () => import('./pulpits/DetailPage'),
   'pulpit-edit': () => import('./pulpits/EditPage'),

@@ -51,19 +51,21 @@ export default function Sidebar({
   const activeSettingsCategory =
     data.settings_category && data.settings_category !== 'all' ? data.settings_category : category;
   useEffect(() => setCategory(settingsCategory()), [data.url]);
-  const [spaceSection, setSpaceSection] = useState(() => location.hash.slice(1));
+  const [settingsSection, setSettingsSection] = useState(() => location.hash.slice(1));
   useEffect(() => {
-    const sync = () => setSpaceSection(location.hash.slice(1));
+    const sync = () => setSettingsSection(location.hash.slice(1));
     sync();
     window.addEventListener('hashchange', sync);
     window.addEventListener('popstate', sync);
     window.addEventListener('ancore:space-settings-tab', sync);
     window.addEventListener('ancore:pulpit-settings-tab', sync);
+    window.addEventListener('ancore:filter-settings-tab', sync);
     return () => {
       window.removeEventListener('hashchange', sync);
       window.removeEventListener('popstate', sync);
       window.removeEventListener('ancore:space-settings-tab', sync);
       window.removeEventListener('ancore:pulpit-settings-tab', sync);
+      window.removeEventListener('ancore:filter-settings-tab', sync);
     };
   }, [data.url]);
   const favorites = useFavorites(data, api, token, updateFavorites);
@@ -193,10 +195,12 @@ export default function Sidebar({
       ? data.space_settings
       : data.mode === 'pulpit-settings'
         ? data.pulpit_settings
-        : null;
+        : data.mode === 'filter-settings'
+          ? data.filter_settings
+          : null;
   if (entitySettings) {
-    const activeTab = entitySettings.links.some((link) => link.key === spaceSection)
-      ? spaceSection
+    const activeTab = entitySettings.links.some((link) => link.key === settingsSection)
+      ? settingsSection
       : entitySettings.tab;
     management = (
       <>
@@ -207,6 +211,7 @@ export default function Sidebar({
             href={item.url}
             data-space-settings-tab={data.mode === 'space-settings' ? item.key : undefined}
             data-pulpit-settings-tab={data.mode === 'pulpit-settings' ? item.key : undefined}
+            data-filter-settings-tab={data.mode === 'filter-settings' ? item.key : undefined}
             className={`nav-link sidebar-primary-link sidebar-primary-link--standalone${activeTab === item.key ? ' active' : ''}`}
             aria-current={activeTab === item.key ? 'page' : undefined}
             title={item.label}
@@ -274,6 +279,13 @@ export default function Sidebar({
             icon: 'layout-dashboard',
             url: `${data.settings_url}?section=pulpits`,
             module: 'dashboards',
+          },
+          {
+            key: 'filters',
+            label: 'Filtry',
+            icon: 'filter',
+            url: `${data.settings_url}?section=filters`,
+            module: 'filters',
           },
         ].map(({ key, label, icon, url, module }) => {
           if (module && data.disabled_modules?.includes(module)) return null;
@@ -362,7 +374,13 @@ export default function Sidebar({
         <nav
           className="sidebar-navigation"
           data-sidebar-navigation={data.mode}
-          aria-label={data.mode === 'workspace' ? 'Główne menu' : 'Menu zarządzania'}
+          aria-label={
+            data.mode === 'workspace'
+              ? 'Główne menu'
+              : data.mode === 'filter-settings'
+                ? 'Ustawienia filtra'
+                : 'Menu zarządzania'
+          }
           onScroll={() => {
             setFlyout(undefined);
             window.dispatchEvent(new CustomEvent('ancore:sidebar-scroll'));

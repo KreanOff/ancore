@@ -10,22 +10,23 @@ import { Icon } from '../shared/Icon';
 import { type PageProps, navigate } from '../shared/page';
 import { Resize, useTableWidths } from '../shared/table';
 import { usePageActions } from '../shared/usePageActions';
-import type { DirectoryData, SavedFilter } from './types';
+import type { DirectoryData } from './types';
 
 const columns = [
-  { key: 'select', label: 'Ulubione', width: 40 },
-  { key: 'name', label: 'Filtr', width: 320 },
-  { key: 'leader', label: 'Twórca', width: 220 },
-  { key: 'visibility', label: 'Widoczność', width: 190 },
-  { key: 'description', label: 'Opis', width: 320 },
+  { key: 'name', label: 'Filtr', width: 320, icon: 'filter' },
+  { key: 'leader', label: 'Twórca', width: 220, icon: 'user-round' },
+  { key: 'visibility', label: 'Widoczność', width: 190, icon: 'lock' },
+  { key: 'description', label: 'Opis', width: 320, icon: 'align-left' },
 ];
-const icons = ['', 'filter', 'user-round', 'lock', 'align-left'];
+// Keep the saved widths under the same key after removing the favorite column.
+const storageColumns = ['select', ...columns.map((column) => column.key)];
 export default function DirectoryPage(props: PageProps) {
   const { initial, csrfToken } = props;
   const more = useLoadMorePage<DirectoryData>(props, (value) => value.pagination.next);
   const { data } = more;
+  const settings = data.settings_directory;
   const actions = usePageActions(props, data.modal);
-  const sizing = useTableWidths(columns, 'task-filters-directory');
+  const sizing = useTableWidths(columns, 'task-filters-directory', storageColumns);
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     navigate(
@@ -39,10 +40,6 @@ export default function DirectoryPage(props: PageProps) {
         ),
     );
   }
-  function star(item: SavedFilter) {
-    void actions.act(item.favorite_url, { return_to: data.list_url });
-  }
-
   const filtered = !!data.query;
   return (
     <div
@@ -53,39 +50,44 @@ export default function DirectoryPage(props: PageProps) {
         <PageHeader
           heading={<h1 className="tasks-topbar-title">{initial.title}</h1>}
           actions={
-            <a
-              className="tasks-filter-button app-action-pill app-action-primary"
-              href={data.search_url}
-            >
-              <Icon name="plus" />
-              Nowe wyszukiwanie
-            </a>
+            settings ? null : (
+              <a
+                className="tasks-filter-button app-action-pill app-action-primary"
+                href={data.search_url}
+              >
+                <Icon name="plus" />
+                Nowe wyszukiwanie
+              </a>
+            )
           }
           navigation={
-            <PageTabs label="Katalog filtrów">
-              {[
-                ['favorites', 'Ulubione', 'star'],
-                ['mine', 'Moje filtry', 'filter'],
-                ['shared', 'Udostępnione mi', 'users'],
-                ['all', 'Wszystkie filtry', 'list-filter'],
-              ].map(([key, label, icon]) => (
-                <a
-                  key={key}
-                  href={`${data.filters_url}?tab=${key}`}
-                  className={data.tab === key ? 'is-active' : ''}
-                  aria-current={data.tab === key ? 'page' : undefined}
-                >
-                  <Icon name={icon} />
-                  {label}
-                </a>
-              ))}
-            </PageTabs>
+            settings ? null : (
+              <PageTabs label="Katalog filtrów">
+                {[
+                  ['favorites', 'Ulubione', 'star'],
+                  ['mine', 'Moje filtry', 'filter'],
+                  ['shared', 'Udostępnione mi', 'users'],
+                  ['all', 'Wszystkie filtry', 'list-filter'],
+                ].map(([key, label, icon]) => (
+                  <a
+                    key={key}
+                    href={`${data.filters_url}?tab=${key}`}
+                    className={data.tab === key ? 'is-active' : ''}
+                    aria-current={data.tab === key ? 'page' : undefined}
+                  >
+                    <Icon name={icon} />
+                    {label}
+                  </a>
+                ))}
+              </PageTabs>
+            )
           }
         />
         <DirectoryToolbar
           action={data.filters_url}
           onSubmit={search}
-          filters={<span>Wyszukaj zapisany filtr</span>}
+          listType="Filtry"
+          listCount={data.pagination.count}
           search={
             <>
               <label className="tasks-search-field tasks-project-search">
@@ -104,7 +106,11 @@ export default function DirectoryPage(props: PageProps) {
             </>
           }
         >
-          <input type="hidden" name="tab" value={data.tab} />
+          {settings ? (
+            <input type="hidden" name="section" value="filters" />
+          ) : (
+            <input type="hidden" name="tab" value={data.tab} />
+          )}
         </DirectoryToolbar>
         {actions.error ? (
           <div className="tasks-modal__errors task-filter-query-error" role="alert">
@@ -119,29 +125,20 @@ export default function DirectoryPage(props: PageProps) {
             {data.results.length ? (
               <section className="tasks-directory-group" role="table" aria-label="Lista filtrów">
                 <div className="app-table-header tasks-directory-header" role="row">
-                  {columns.map((column, index) => (
+                  {columns.map((column) => (
                     <span
                       key={column.key}
                       className="tasks-directory-sheet__cell tasks-project-sheet__cell"
                       role="columnheader"
                       data-column={column.key}
                     >
-                      {index === 0 ? (
-                        <>
-                          <Icon name="star" />
-                          <span className="u-sr-only">Ulubione</span>
-                        </>
-                      ) : (
-                        <>
-                          {column.label.toLocaleUpperCase('pl')}
-                          <Icon name={icons[index]} />
-                          <Resize
-                            column={column}
-                            width={sizing.widths[column.key] || column.width}
-                            resize={sizing.resize}
-                          />
-                        </>
-                      )}
+                      {column.label.toLocaleUpperCase('pl')}
+                      <Icon name={column.icon} />
+                      <Resize
+                        column={column}
+                        width={sizing.widths[column.key] || column.width}
+                        resize={sizing.resize}
+                      />
                     </span>
                   ))}
                 </div>
@@ -153,27 +150,11 @@ export default function DirectoryPage(props: PageProps) {
                       role="row"
                     >
                       <span
-                        className="tasks-directory-sheet__cell"
-                        role="cell"
-                        data-column="select"
-                      >
-                        <button
-                          className={`tasks-icon-button tasks-favorite-toggle ${item.favorite ? 'is-active' : ''}`}
-                          aria-label={`${item.favorite ? 'Usuń z' : 'Dodaj do'} ulubionych: ${item.name}`}
-                          aria-pressed={item.favorite}
-                          disabled={actions.busy}
-                          onClick={() => star(item)}
-                        >
-                          <Icon name={item.favorite ? 'star-filled' : 'star'} />
-                        </button>
-                      </span>
-
-                      <span
                         className="tasks-directory-sheet__cell tasks-directory-name"
                         role="cell"
                         data-column="name"
                       >
-                        <a href={item.url} title={item.name}>
+                        <a href={settings ? item.edit_url : item.url} title={item.name}>
                           {item.name}
                         </a>
                       </span>
@@ -207,15 +188,23 @@ export default function DirectoryPage(props: PageProps) {
               <EmptyState
                 className="tasks-empty-state--centered"
                 src={data.illustration}
-                title={filtered ? 'Brak pasujących filtrów' : 'Brak filtrów'}
+                title={
+                  filtered
+                    ? 'Brak pasujących filtrów'
+                    : settings
+                      ? 'Brak filtrów, którymi możesz zarządzać.'
+                      : 'Brak filtrów'
+                }
                 description={
                   filtered
                     ? 'Zmień wyszukiwanie lub wyczyść jego warunki.'
-                    : data.tab === 'favorites'
-                      ? 'Oznacz filtr gwiazdką, aby mieć go pod ręką.'
-                      : data.tab === 'shared'
-                        ? 'Filtry udostępnione przez inne osoby pojawią się tutaj.'
-                        : 'Zapisz wyszukiwanie, aby wracać do aktualnych wyników.'
+                    : settings
+                      ? null
+                      : data.tab === 'favorites'
+                        ? 'Oznacz filtr gwiazdką w menu bocznym, aby mieć go pod ręką.'
+                        : data.tab === 'shared'
+                          ? 'Filtry udostępnione przez inne osoby pojawią się tutaj.'
+                          : 'Zapisz wyszukiwanie, aby wracać do aktualnych wyników.'
                 }
               />
             )}
@@ -240,9 +229,7 @@ export default function DirectoryPage(props: PageProps) {
           api={initial.api_url}
           csrfToken={csrfToken}
           onClose={actions.close}
-          onSaved={(url) =>
-            navigate(actions.modal?.filter_settings === 'edit' && !data.modal ? data.list_url : url)
-          }
+          onSaved={navigate}
         />
       ) : null}
     </div>

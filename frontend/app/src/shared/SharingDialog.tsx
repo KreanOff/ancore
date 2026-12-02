@@ -23,6 +23,7 @@ export default function SharingDialog<T>({
   onStage,
   candidatesUrl,
   hostId,
+  returnFocus,
   saveOnStage = false,
   stageBlocked = false,
 }: {
@@ -38,6 +39,7 @@ export default function SharingDialog<T>({
   onStage?: (change: SharingChange) => Promise<void> | void;
   candidatesUrl?: string;
   hostId?: string;
+  returnFocus?: HTMLElement | null;
   saveOnStage?: boolean;
   stageBlocked?: boolean;
 }) {
@@ -70,6 +72,7 @@ export default function SharingDialog<T>({
       title={changingRole ? 'Zmień rolę' : 'Udostępnij · ' + name}
       size="compact"
       hostId={hostId}
+      returnFocus={returnFocus}
       dirty={dirty}
       pending={pending}
       onClose={onClose}

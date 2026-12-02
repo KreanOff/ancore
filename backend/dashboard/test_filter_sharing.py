@@ -63,13 +63,17 @@ class FilterSharingTests(TestCase):
         return {'name': self.item.name, 'description': '', 'query': self.item.query,
                 'visibility': 'private', 'revision': self.item.revision, **values}
 
+    def settings_data(self, scoped):
+        settings_url = self.get('edit/', scoped).json()['redirect']
+        return self.client.get(self.api(scoped), {'url': settings_url}).json()['data']
+
     def test_settings_metadata_has_shared_table_and_no_recipient_multiselect(self):
         for scoped in [False, True]:
-            modal = self.get('edit/', scoped).json()['data']['modal']
-            fields = {field['name']: field for field in modal['form']['fields']}
+            data = self.settings_data(scoped)
+            fields = {field['name']: field for field in data['form']['fields']}
             self.assertNotIn('shared_with', fields)
             self.assertEqual([row['value'] for row in fields['visibility']['choices']], ['private', 'workspace'])
-            team = modal['filter_team']['data']
+            team = data['filter_team']['data']
             self.assertTrue(team['can_manage'])
             owner = team['members'][0]
             self.assertEqual((owner['id'], owner['role'], owner['can_change']), ('owner', 'owner', False))
@@ -91,8 +95,8 @@ class FilterSharingTests(TestCase):
     def test_admin_can_edit_settings_and_lower_roles_but_not_owner_admins_or_visibility(self):
         self.login(self.admin)
         for scoped in [False, True]:
-            modal = self.get('edit/', scoped).json()['data']['modal']
-            self.assertTrue(next(field for field in modal['form']['fields'] if field['name'] == 'visibility')['disabled'])
+            data = self.settings_data(scoped)
+            self.assertTrue(next(field for field in data['form']['fields'] if field['name'] == 'visibility')['disabled'])
             self.assertEqual(self.post(self.settings(description='Od administratora', visibility='workspace'), 'edit/', scoped).status_code, 200)
             self.item.refresh_from_db()
             self.assertEqual((self.item.visibility, self.item.created_by), ('selected', self.creator))

@@ -32,7 +32,7 @@ export function CollectionContents({
           aria-current={data.filter_search_active ? 'page' : undefined}
         >
           <Icon name="search" className="sidebar-subnav-icon" />
-          <span>Wyszukaj zadania</span>
+          <span>Wszystkie zadania</span>
         </a>
       ) : null}
       {(

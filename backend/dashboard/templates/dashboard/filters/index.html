@@ -1,19 +1,33 @@
 {% extends 'dashboard/filters/base.html' %}
 {% block work_heading %}<h1 class="tasks-topbar-title">Filtry</h1>{% endblock %}
-{% block work_actions %}<a class="tasks-filter-button app-action-pill app-action-primary" href="{{ search_url }}"><i data-icon="plus" aria-hidden="true"></i>Nowe wyszukiwanie</a>{% endblock %}
+{% block work_actions %}{% if not settings_directory %}<a class="tasks-filter-button app-action-pill app-action-primary" href="{{ search_url }}"><i data-icon="plus" aria-hidden="true"></i>Nowe wyszukiwanie</a>{% endif %}{% endblock %}
 {% block work_navigation %}
+{% if not settings_directory %}
 <nav class="notifications-tabs work-tabs app-page-tabs" aria-label="Katalog filtrów">
     <a href="{{ filters_url }}?tab=favorites"{% if tab == 'favorites' %} class="is-active" aria-current="page"{% endif %}><i data-icon="star" aria-hidden="true"></i>Ulubione</a>
     <a href="{{ filters_url }}?tab=mine"{% if tab == 'mine' %} class="is-active" aria-current="page"{% endif %}><i data-icon="filter" aria-hidden="true"></i>Moje filtry</a>
     <a href="{{ filters_url }}?tab=shared"{% if tab == 'shared' %} class="is-active" aria-current="page"{% endif %}><i data-icon="users" aria-hidden="true"></i>Udostępnione mi</a>
     <a href="{{ filters_url }}?tab=all"{% if tab == 'all' %} class="is-active" aria-current="page"{% endif %}><i data-icon="list-filter" aria-hidden="true"></i>Wszystkie filtry</a>
 </nav>
+{% endif %}
 {% endblock %}
 {% block work_toolbar %}
 <form method="get" action="{{ filters_url }}" class="tasks-filterbar tasks-filterbar--directory app-toolbar" data-filter-search>
+    {% if settings_directory %}
+    <input type="hidden" name="section" value="filters">
+    {% else %}
     <input type="hidden" name="tab" value="{{ tab }}">
-    <div class="app-toolbar__controls tasks-filterbar-left"><span>Wyszukaj zapisany filtr</span></div>
-    <div class="app-toolbar__search tasks-filterbar-right"><label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" name="q" value="{{ query }}" placeholder="Szukaj filtrów" aria-label="Szukaj filtrów"></label><button type="submit" class="tasks-filter-button">Szukaj</button></div>
+    {% endif %}
+    {% include 'core/includes/toolbar_list_count.html' with list_type='Filtry' list_count=page.paginator.count only %}
+    <div class="app-toolbar__search tasks-filterbar-right">
+        <details class="app-toolbar__search-disclosure">
+            {% include 'core/includes/toolbar_search_toggle.html' %}
+            <div class="app-toolbar__search-body">
+                <label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" name="q" value="{{ query }}" placeholder="Szukaj filtrów" aria-label="Szukaj filtrów"></label>
+                <button type="submit" class="tasks-filter-button">Szukaj</button>
+            </div>
+        </details>
+    </div>
 </form>
 {% endblock %}
 {% block work_content_class %} work-content--directory{% endblock %}

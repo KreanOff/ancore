@@ -36,6 +36,11 @@ export interface Collection {
   starred: CollectionRow[];
   recent: CollectionRow[];
 }
+interface EntitySettings {
+  name: string;
+  tab: string;
+  links: { key: string; label: string; icon: string; url: string }[];
+}
 export interface ShellData {
   account_id: string;
   workplace_id: string;
@@ -52,17 +57,10 @@ export interface ShellData {
   settings_url: string;
   settings_active: boolean;
   settings_back?: { url: string; label: string } | null;
-  settings_category?: 'all' | 'workspace' | 'spaces' | 'pulpits';
-  space_settings?: {
-    name: string;
-    tab: string;
-    links: { key: string; label: string; icon: string; url: string }[];
-  } | null;
-  pulpit_settings?: {
-    name: string;
-    tab: string;
-    links: { key: string; label: string; icon: string; url: string }[];
-  } | null;
+  settings_category?: 'all' | 'workspace' | 'spaces' | 'pulpits' | 'filters';
+  space_settings?: EntitySettings | null;
+  pulpit_settings?: EntitySettings | null;
+  filter_settings?: EntitySettings | null;
   workspace_settings?: {
     name: string;
     tab: 'main' | 'members' | 'links';

@@ -5,6 +5,7 @@
         <div class="tasks-modal__body documents-form task-filter-form app-form-layout">
             <div class="tasks-modal__errors app-form-wide" role="alert" data-filter-error hidden></div>
             {% if modal.form.non_field_errors %}<div class="tasks-modal__errors app-form-wide" role="alert">{{ modal.form.non_field_errors }}</div>{% endif %}
+            {% if modal.form.query.errors %}<div class="tasks-modal__errors app-form-wide" role="alert" id="{{ modal.form.query.auto_id }}_error">{% for error in modal.form.query.errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
             {% include 'core/includes/modal_form_fields.html' with form=modal.form field_scope='filter' only %}
         </div>
         <footer class="tasks-modal__footer"><button type="button" class="btn btn-secondary app-action-pill" data-close-modal>Anuluj</button><button type="submit" class="tasks-modal__submit">Zapisz</button></footer>

@@ -44,7 +44,9 @@ function find(node, component, predicate = () => true) {
   return find(node.props.children, component, predicate);
 }
 function renderToolbar(toolbar) {
-  const form = toolbar.type.render(toolbar.props, toolbar.ref);
+  const form = toolbar.type.render
+    ? toolbar.type.render(toolbar.props, toolbar.ref)
+    : toolbar.type(toolbar.props);
   const [hiddenFields, slots] = form.props.children;
   return { ...form, props: { ...form.props, children: [hiddenFields, slots.type(slots.props)] } };
 }
@@ -94,13 +96,16 @@ function harness() {
   };
   vm.runInNewContext(bundle.outputFiles[0].text, context);
   const { SearchPage, SearchToolbar, FieldControl } = module.exports;
+  function searchPage(initial, data = initial.data) {
+    context.currentWindow = { data, loading: false, error: '', loadMore() {} };
+    return SearchPage({ initial, csrfToken: 'token' });
+  }
   return {
     root,
     context,
+    searchPage,
     render(initial, next = initial.data, fieldName) {
-      context.currentWindow = { data: next, loading: false, error: '', loadMore() {} };
-      const page = SearchPage({ initial, csrfToken: 'token' });
-      const toolbar = find(page, SearchToolbar);
+      const toolbar = find(searchPage(initial, next), SearchToolbar);
       assert.ok(toolbar, 'the basic filter toolbar remains mounted');
       const tree = renderToolbar(SearchToolbar(toolbar.props));
       assert.equal(tree.ref.current, root, 'the toolbar forwards its native form ref');
@@ -118,11 +123,11 @@ function harness() {
 function page(value = 'zapisane') {
   return {
     type: 'filter-search',
-    title: 'Wyszukaj zadania',
+    title: 'Wszystkie zadania',
     api_url: '/api/page/',
     url: '/filters/search/',
     data: {
-      mode: 'basic',
+      basic_available: true,
       items: [],
       can_save: false,
       saved_filter: null,
@@ -144,6 +149,25 @@ function page(value = 'zapisane') {
     },
   };
 }
+
+test('a query outside the basic controls offers a result count and reset without a text editor', () => {
+  const app = harness(),
+    initial = page();
+  Object.assign(initial.data, {
+    basic_available: false,
+    jql: 'priority = high OR category = closed',
+    clear_url: '/filters/search/?jql=',
+  });
+  const screen = app.searchPage(initial);
+  assert.equal(find(screen, 'textarea'), undefined);
+  const toolbar = find(screen, undefined, (node) => node.props.data?.form === initial.data.form);
+  const result = toolbar.type(toolbar.props);
+  const count = find(renderToolbar(result), undefined, (node) => node.props.listType === 'Zadania');
+  assert.equal(count.props.listCount, 45);
+  assert.equal(count.type(count.props).props.role, 'status');
+  assert.equal(result.props.actions.type, 'a');
+  assert.equal(result.props.actions.props.href, initial.data.clear_url);
+});
 
 test('loading more filter results preserves an unapplied input draft and field identity', () => {
   const app = harness(),
@@ -224,13 +248,8 @@ test('the q search field retains its draft and identity after loading more, inde
     ),
     'the active panel filter count excludes q',
   );
-  const controlsSlot = find(
-    next.tree,
-    'div',
-    (node) => node.props.className === 'tasks-filterbar-left app-toolbar__controls',
-  );
-  assert.ok(
-    find(controlsSlot, 'span', (node) => node.props.role === 'status'),
-    'the result count remains in the left caption slot',
-  );
+  const [count, controls] = next.tree.props.children[1].props.children;
+  assert.equal(count.props.listType, 'Zadania');
+  assert.equal(count.props.listCount, 45, 'the result count reflects all matching tasks');
+  assert.equal(controls.props.className, 'tasks-filterbar-left app-toolbar__controls');
 });
