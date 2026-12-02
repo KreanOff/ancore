@@ -1,5 +1,10 @@
 /* Saved dashboards extend the existing Workspace overview and modal shell. */
-.pulpits-page { min-width: 0; }
+.pulpits-page {
+    --pulpit-gadget-radius: 16px;
+    --pulpit-gadget-item: color-mix(in srgb, var(--system-interaction) 3%, var(--card-bg));
+    --pulpit-gadget-muted: color-mix(in srgb, var(--text-primary) 72%, var(--system-interaction));
+    min-width: 0;
+}
 .pulpits-page .dashboard-main { gap: 18px; }
 /* The dashboard catalog uses the shared sheet and selection styles. */
 .tasks-directory-board.work-space-sheet.pulpit-directory-sheet {
@@ -31,35 +36,179 @@
 .pulpit-grid--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .pulpit-column { display: flex; flex-direction: column; gap: 20px; min-width: 0; min-height: 100px; border-radius: var(--radius); }
 .pulpit-column.is-drop-target { outline: 2px dashed var(--system-accent); outline-offset: 4px; }
-.pulpit-gadget { background: var(--card-bg); border: 1px solid var(--border-color); }
-.pulpits-page .pulpit-gadget-header { display: flex; gap: 8px; }
-.pulpit-gadget-header h2 { flex: 1; min-width: 0; overflow-wrap: anywhere; margin: 0; }
+.pulpit-gadget {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--pulpit-gadget-radius);
+    background: var(--card-bg);
+}
+.pulpit-gadget-header { display: flex; align-items: center; gap: 12px; }
+.pulpit-gadget-header h2 {
+    min-width: 0;
+    margin: 0;
+    font: 500 18px / 24px var(--font-family-display);
+    font-weight: 500 !important;
+    overflow-wrap: anywhere;
+}
+.pulpit-gadget-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--primary-button-bg);
+    color: var(--system-accent);
+}
+.pulpit-gadget-icon > [data-icon], .pulpit-gadget-icon > .ancore-icon { width: 18px; height: 18px; }
+.pulpit-gadget--overdue {
+    --pulpit-overdue-ink: color-mix(in srgb, var(--error-color) 45%, var(--text-primary));
+}
+.pulpit-gadget--overdue .pulpit-gadget-icon {
+    background: color-mix(in srgb, var(--error-color) 13%, var(--card-bg));
+    color: var(--pulpit-overdue-ink);
+}
 .pulpit-drag-handle { cursor: grab; flex-shrink: 0; }
 .pulpit-gadget.is-dragging { opacity: .55; }
-.pulpit-gadget-body { padding: 0 18px; }
-.pulpit-gadget-empty { padding: 24px 0; margin: 0; line-height: 1.6; text-align: center; }
-.pulpit-gadget-empty-state { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px 0 24px; }
-.pulpit-gadget-empty-state .pulpit-gadget-empty { padding: 0; }
-.pulpit-gadget-empty-icon { width: 28px; height: 28px; }
-.dashboard-overview .pulpit-gadget-body > .dashboard-overview-caption { padding-inline: 0; }
-.pulpit-gadget-body > .dashboard-overview-statuses { padding-bottom: 10px; }
-.pulpit-gadget-tasks { list-style: none; margin: 0; padding: 0 0 10px; }
-.pulpit-gadget-tasks li { border-top: 1px solid var(--border-color); }
+.pulpit-gadget-body { display: flex; flex-direction: column; flex: 1; gap: 12px; }
+.pulpit-gadget-caption, .pulpit-gadget-empty {
+    --app-text-color: var(--pulpit-gadget-muted);
+    margin: 0;
+    font-size: var(--font-size-sm);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.pulpit-gadget-empty-state {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 64px;
+    padding: 16px;
+    border-radius: 12px;
+    background: var(--pulpit-gadget-item);
+    text-align: center;
+}
+.pulpit-gadget-empty { max-width: 100%; }
+.pulpit-gadget-empty-icon { width: 24px; height: 24px; color: var(--pulpit-gadget-muted); }
+.pulpit-gadget-progress {
+    --pulpit-progress-active: var(--system-accent);
+    --pulpit-progress-inactive: color-mix(in srgb, var(--system-accent) 24%, var(--system-accent-soft));
+    display: grid;
+    gap: 12px;
+    padding: 14px 16px 16px;
+    border-radius: 12px;
+    background: var(--system-accent-soft);
+}
+.pulpit-gadget-progress-total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    font-size: var(--font-size-sm);
+}
+.pulpit-gadget-progress-total > strong {
+    --app-text-color: var(--system-accent);
+    font: 400 40px / 1 var(--font-family-display);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.pulpit-gadget-progress-total strong span { margin-inline-start: 2px; font-size: 0.55em; }
+.pulpit-gadget-progress-track {
+    position: relative;
+    display: flex;
+    block-size: 6px;
+}
+.pulpit-gadget-progress-track::before,
+.pulpit-gadget-progress-track > span {
+    border-radius: var(--refract-radius-pill);
+}
+.pulpit-gadget-progress-track::before {
+    content: "";
+    flex: none;
+    inline-size: var(--pulpit-progress);
+    background: var(--pulpit-progress-active);
+}
+.pulpit-gadget-progress-track > span {
+    --pulpit-progress-remainder: calc(100% - var(--pulpit-progress));
+    position: relative;
+    flex: 1;
+    margin-inline-start: min(4px, var(--pulpit-progress), var(--pulpit-progress-remainder));
+    overflow: hidden;
+    background: var(--pulpit-progress-inactive);
+}
+.pulpit-gadget-progress-track > span::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 1px;
+    inset-inline-end: 1px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--pulpit-progress-active);
+}
+@media (forced-colors: active) {
+    .pulpit-gadget-progress {
+        --pulpit-progress-active: Highlight;
+        --pulpit-progress-inactive: GrayText;
+    }
+    .pulpit-gadget-progress-track { forced-color-adjust: none; }
+}
+.pulpit-gadget .dashboard-overview-statuses { margin: 0; }
+.pulpit-gadget .dashboard-overview-statuses > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 32px;
+    font-size: var(--font-size-base);
+}
+.pulpit-gadget .dashboard-overview-statuses dt { display: flex; align-items: center; gap: 10px; overflow-wrap: anywhere; }
+.pulpit-gadget .dashboard-overview-statuses dd {
+    min-width: 32px;
+    margin: 0;
+    padding: 2px 6px;
+    border-radius: var(--refract-radius-pill);
+    background: var(--pulpit-gadget-item);
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+.pulpit-gadget-tasks { display: grid; gap: 3px; list-style: none; margin: 0; padding: 0; }
 .pulpit-gadget-tasks a {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 8px;
-    padding: 8px 4px;
+    min-height: 48px;
+    padding: 8px 12px;
+    border-radius: 4px;
+    background: var(--pulpit-gadget-item);
     text-decoration: none;
     font-size: var(--font-size-sm);
 }
-.pulpit-gadget-tasks a:hover { background: var(--system-interaction-soft); }
-.pulpit-gadget-task-copy { display: grid; min-width: 0; gap: 4px; }
+.pulpit-gadget-tasks li:first-child a { border-start-start-radius: 12px; border-start-end-radius: 12px; }
+.pulpit-gadget-tasks li:last-child a { border-end-start-radius: 12px; border-end-end-radius: 12px; }
+.pulpit-gadget-tasks a:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--text-primary) 8%, var(--pulpit-gadget-item));
+}
+.pulpit-gadget-tasks a:active {
+    background: color-mix(in srgb, var(--text-primary) 12%, var(--pulpit-gadget-item));
+}
+.pulpit-gadget .pulpit-gadget-tasks a:focus-visible { outline: 2px solid var(--system-accent); outline-offset: -2px; }
+.pulpit-gadget-task-copy { display: grid; min-width: 0; gap: 2px; }
 .pulpit-gadget-task-title, .pulpit-gadget-task-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pulpit-gadget-task-title { font-size: var(--font-size-base); }
-.pulpit-gadget-task-meta { color: var(--text-secondary); }
+.pulpit-gadget-task-meta { --app-text-color: var(--pulpit-gadget-muted); }
 .pulpit-gadget-tasks time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pulpit-gadget--overdue .pulpit-gadget-tasks time { --app-text-color: var(--pulpit-overdue-ink); }
 .pulpit-form { display: flex; flex-direction: column; gap: 16px; }
 .pulpit-form select[multiple] { min-height: 100px; }
 .pulpit-form [hidden], .pulpits-page [hidden] { display: none !important; }
@@ -175,7 +324,30 @@
 .pulpit-grid-page .dashboard-main { display: block; padding: 8px var(--dashboard-inline-padding) 20px; }
 .pulpit-grid-page .pulpit-intro { margin-bottom: 12px; }
 .pulpit-grid-page .work-summary-dashboard { min-height: 100%; }
-.pulpit-grid-page .work-summary-widget-body > .pulpit-gadget { min-height: 100%; border: 0; border-radius: inherit; }
+.pulpits-page .work-summary-widget { border-radius: var(--pulpit-gadget-radius); }
+.pulpits-page .work-summary-widget-body > .pulpit-gadget {
+    min-height: 100%;
+    border: 0;
+    border-radius: inherit;
+}
+@container (min-width: 700px) {
+    .pulpits-page .work-summary-dashboard:not(.is-editing) .work-summary-canvas {
+        grid-auto-rows: auto;
+        align-content: start;
+        row-gap: 0;
+    }
+
+    .pulpits-page .work-summary-dashboard:not(.is-editing) .work-summary-widget {
+        align-self: start;
+        max-height: calc(var(--summary-widget-rows) * (var(--summary-row-height) + var(--summary-grid-gap)) - var(--summary-grid-gap));
+        /* A gap per card leaves unused grid tracks free to collapse. */
+        margin-bottom: var(--summary-grid-gap);
+    }
+}
+.pulpits-page .work-summary-widget-tools {
+    border-radius: var(--pulpit-gadget-radius) var(--pulpit-gadget-radius) 0 0;
+}
+.pulpits-page .is-editing .work-summary-widget-body { border-start-start-radius: 0; border-start-end-radius: 0; }
+.pulpits-page .work-summary-resize-handle { border-end-end-radius: var(--pulpit-gadget-radius); }
 .pulpit-grid-page .work-summary-toolbar:has(.work-summary-toolbar-actions:empty) { display: none; }
 .pulpit-grid-page .work-summary-dashboard > .tasks-empty-state { min-height: min(620px, 70vh); }
-.pulpit-grid-page .pulpit-gadget-header { border-radius: var(--radius) var(--radius) 0 0; }

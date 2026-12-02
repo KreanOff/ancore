@@ -53,7 +53,6 @@
 [data-react-screen="space-tags"] .tasks-sort-dropdown { order: 2; }
 .tasks-filter-dropdown > .tasks-filter-menu[hidden] { display: none !important; }
 [data-react-screen="pulpit-detail"] .pulpit-intro { white-space: pre-line; }
-[data-react-screen="pulpit-detail"] .dashboard-panel-header > svg.ancore-icon { width: 16px; height: 16px; flex: 0 0 16px; }
 [data-react-screen="pulpit-directory"] .resources-react-filter { margin: 0; }
 [data-react-screen="pulpit-directory"] .tasks-directory-header svg.ancore-icon { width: 0.875rem; height: 0.875rem; order: -1; }
 .pulpit-form .react-field-control { display: contents; }

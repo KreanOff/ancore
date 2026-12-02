@@ -182,11 +182,14 @@ export function DashboardCanvas({
             data-summary-widget={widget.id}
             aria-label={item.label}
             className={`work-summary-widget ${item.is_metric ? 'is-metric' : ''} ${active === widget.id ? 'is-moving' : ''}`}
-            style={{
-              order: ordered.findIndex((row) => row.id === widget.id),
-              gridColumn: `${widget.x + 1} / span ${widget.w}`,
-              gridRow: `${widget.y + 1} / span ${widget.h}`,
-            }}
+            style={
+              {
+                order: ordered.findIndex((row) => row.id === widget.id),
+                gridColumn: `${widget.x + 1} / span ${widget.w}`,
+                gridRow: `${widget.y + 1} / span ${widget.h}`,
+                '--summary-widget-rows': widget.h,
+              } as CSSProperties
+            }
           >
             {editing ? (
               <header className="work-summary-widget-tools">
