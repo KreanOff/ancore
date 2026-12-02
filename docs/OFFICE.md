@@ -23,9 +23,15 @@ Limit jest zapisany w URL; błąd odczytu zachowuje wyniki i pozwala ponowić pr
 Ta kontrolka dotyczy katalogów aplikacji, nie nawigacji stron dokumentu
 wewnątrz ONLYOFFICE, PDF ani sceny tablicy.
 
+Podgląd pliku używa białej powłoki dialogów Material 3. Obraz, tekst i tabele
+przewijają się między nagłówkiem a stopką, a czytnik PDF wypełnia obszar treści.
+
 ## Funkcje
 
-Kafelek tworzenia w katalogu wybiera format pliku. W kompaktowym oknie
+Kafelek tworzenia w katalogu wybiera format pliku. Katalog, kafelki tworzenia
+i panel ostatnich plików używają tych samych ilustracji formatów w stylu
+Material 3. Kolor i ciemny symbol identyfikują format także w małym rozmiarze.
+W kompaktowym oknie
 „Nowy dokument” o szerokości do 560 px wymagane jest tylko pole „Nazwa pliku”.
 Adres formularza zachowuje wybrany format również po błędzie walidacji nazwy.
 

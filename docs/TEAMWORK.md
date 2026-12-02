@@ -91,8 +91,8 @@ Role i ograniczenia rodziców opisuje sekcja
 
 Ekran `/workplaces/` jest katalogiem otwieranym bezpośrednio przez kategorię
 „Workspace” w Ustawieniach. Zachowuje menu „Ustawienia Ancore” z kategoriami
-„Ogólne”, „Konto i dostęp”, aktywną „Workspace” i „Przestrzenie”, także przy wejściu ze
-zmieniacza Workspace i bezpośrednim otwarciu adresu.
+„Ogólne”, „Konto i dostęp”, aktywną „Workspace” oraz kategoriami włączonych
+modułów, także przy wejściu ze zmieniacza Workspace i bezpośrednim otwarciu adresu.
 Wybrany Workspace ma osobną stronę ustawień, zgodną z ustawieniami Przestrzeni.
 Menu po lewej zawiera „Ustawienia” (`main`), „Członkowie” (`members`)
 i — dla właściciela oraz administratora — „Linki do dołączenia” (`links`).

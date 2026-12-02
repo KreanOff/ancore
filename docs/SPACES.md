@@ -27,10 +27,10 @@ przez zadania nie można zmienić. Zmiana nieużywanego klucza w React aktualizu
 odwołania przejść w lokalnym szkicu.
 
 Formularz etapu zawiera nazwę, opis zasad wejścia i wyjścia, klucz, limit WIP
-oraz ikonę z osobnego katalogu 16 symboli statusów (`STATUS_ICON_CHOICES`),
-wyświetlanego we wspólnym pickerze. Ikona jest opcjonalna,
+oraz ikonę z osobnego katalogu 50 symboli statusów (`STATUS_ICON_CHOICES`).
+Menu wyboru w React pokazuje wyszukiwarkę i siatkę ikon. Ikona jest opcjonalna,
 zapisywana w JSON konfiguracji i wyświetlana na mapie oraz liście stanów.
-Wybór domyślny zachowuje symbol kategorii. Pominięcie pola przez starszego
+Pusta wartość ikony oznacza symbol kategorii. Pominięcie pola przez starszego
 klienta zachowuje ikonę; jawne wyczyszczenie przywraca domyślną.
 Wcześniej zapisana ikona z katalogu typów zgłoszeń może pozostać na swoim
 etapie, ale nie jest proponowana ani akceptowana jako nowy wybór innych etapów.
@@ -85,9 +85,9 @@ wymaga migracji bazy.
 
 Szczegóły zadania pokazują bieżący potwierdzony etap we właściwościach.
 Na górze prawego panelu, nad widocznością, są pełnej szerokości przyciski
-z ikoną stanu docelowego i nazwą celu wyłącznie dla `WorkItem.transitions` (etykieta
-dostępności: „Przejdź do: …”), w stylu „Utwórz zadanie”. Nie ma rozwijanej
-listy wszystkich statusów. Brak wyjść pokazuje „Brak dalszych przejść”,
+z ikoną i nazwą stanu docelowego wyłącznie dla `WorkItem.transitions` (etykieta
+dostępności: „Przejdź do: …”). Tła mają kolory docelowych etapów z listy „Stany”
+w ustawieniach przepływu. Brak wyjść pokazuje „Brak dalszych przejść”,
 a obserwator widzi sam etap. Akcje zachowują wspólny zapis, historię,
 zakończenie, WIP i kontrolę nieaktualnego stanu. Walidacja przejść działa
 także w `WorkItem.save()`. Utworzenie nowej karty bezpośrednio w kolumnie
@@ -245,8 +245,8 @@ listę stanów i mapę przejść wraz z limitami WIP oraz zasadami kolumn. Pola 
 pozostają ukryte w ustawieniach, ale działają w zadaniach i konfiguracji.
 Sekcje obejmują główny formularz, tabelę członków i listę typów zgłoszeń.
 Tabele członków, typów i stanów procesu używają arkusza jak Tagi:
-sortowania, filtrów, wyszukiwania oraz zapamiętywanej kolejności, widoczności
-i szerokości kolumn. Operacje dotyczą już pobranych danych; sortowanie stanów
+sortowania, filtrów, wyszukiwania oraz zapamiętywanych szerokości kolumn.
+Operacje dotyczą już pobranych danych; sortowanie stanów
 nie zmienia kolejności procesu. Zmiana wyszukiwania lub filtra czyści zaznaczenie,
 a zaznaczenie wszystkich obejmuje tylko widoczne wyniki.
 Awatar znajduje się w „Ustawienia”, po lewej stronie pól, tak jak
@@ -489,9 +489,9 @@ Typ ma klucz, nazwę, opcjonalną ikonę z lokalnego zestawu i opis przeznaczeni
 stronie oraz opis, tak jak nazwa i awatar na liście Przestrzeni.
 Formularz dodawania i edycji ma ikonę z przyciskiem „Zmień” po lewej, a nazwę,
 opis i klucz po prawej, jak główne ustawienia Przestrzeni. Na telefonie
-pola znajdują się pod ikoną. Wybór ikony pokazuje 24 kolorowe symbole
-istniejącego lokalnego zestawu w siatce z wyszukiwaniem, na wzór pickera Pulpitów.
-„Domyślna dla typu” używa dotychczasowego symbolu znanego klucza, a dla
+pola znajdują się pod ikoną. Wybór ikony pokazuje 50 ciemnych symboli
+lokalnego zestawu w przewijanej siatce z wyszukiwaniem, jak w Etapach.
+Pusta wartość pola używa dotychczasowego symbolu znanego klucza, a dla
 własnego typu ikony `shapes`. Wybrana ikona jest zapisywana w istniejącym
 JSON konfiguracji i trafia również do zadań, wyboru typu, filtrów, podsumowania
 oraz wyszukiwania. Opis jest informacją w ustawieniach, bez zmiany zachowania
@@ -521,7 +521,7 @@ Wspólne konto, Workspace, tagi `TaskTag`, walidatory plików i komponenty UI
 pozostają mechanizmami aplikacji. Punkty wejścia: `backend/spaces/views.py`,
 `task_views.py`, `access.py`, `services.py`, `forms.py`, `signals.py`.
 Trasy `/spaces/` i `/space/<slug>/` mają scoped odpowiedniki. Dawne `/spaces/items/`
-przekierowuje do „Filtry → Wyszukaj zadania”. [Schemat i migracje](DATABASE.md).
+przekierowuje do „Filtry → Wszystkie zadania”. [Schemat i migracje](DATABASE.md).
 
 ## Dostępne funkcje
 
@@ -859,8 +859,9 @@ i notatek starszego katalogu. Każdy tag wskazuje dokładnie jedną przestrzeń;
 nazwa może powtarzać się w innych przestrzeniach. Osoby z prawem edycji przestrzeni
 tworzą i edytują tagi oraz dodają notatki. Backend zachowuje uprawnienie
 usuwania, także zbiorczego; katalog nie pokazuje już menu „…” ani menu
-wierszy. Edycję, informacje i notatki można włączyć jako kolumny tabeli. Obserwator
-ma odczyt; edycja/usunięcie notatki dodatkowo wymaga bycia jej autorem.
+wierszy. Przyciski edycji, informacji i notatek znajdują się w stałych
+kolumnach tabeli. Obserwator ma odczyt; edycja/usunięcie notatki dodatkowo
+wymaga bycia jej autorem.
 Liczba zadań zachowuje zasadę starszego katalogu: dostępne zadania główne,
 bez podzadań i bez ujawniania prywatnych zadań.
 

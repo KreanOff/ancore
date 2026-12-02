@@ -2,11 +2,13 @@
 
 ## Filtry zadań
 
-Menu Filtry zawiera wyszukiwanie podstawowe i zaawansowane, zapisane
-definicje, osobiste gwiazdki, katalog i udostępnianie wybranym osobom
-lub całemu Workspace. Twórca zarządza definicją, a każdy odbiorca widzi
+Menu Filtry zawiera listę „Wszystkie zadania” z wyszukiwaniem i filtrowaniem,
+katalog zapisanych definicji, osobiste gwiazdki i udostępnianie wybranym osobom
+lub całemu Workspace. Definicje tworzy się za pomocą edytora warunków. Twórca
+zarządza definicją, a każdy odbiorca widzi
 wyłącznie zadania dostępne dla swojego konta. Filtry obsługują bieżące
-zadania Przestrzeni. [Przepływ, składnia i źródła](FILTERS.md).
+zadania Przestrzeni. „Ustawienia Ancore → Filtry” pokazują filtry dostępne
+do zarządzania w bieżącym Workspace. [Przepływ, format definicji i źródła](FILTERS.md).
 
 ## Przestrzenie — aktualna nawigacja
 
@@ -63,8 +65,8 @@ statusach „Zajęty”, „Poza biurem” i „Nie przeszkadzać”; sam heartb
 nie zastępuje ręcznych statusów.
 
 `User.profile_banner` przechowuje osobisty obraz niezależny od awatara
-i Workspace. Bez własnego pliku profil pokazuje istniejącą lokalną tapetę
-`static/img/auth/wallpaper-fluent-bloom-light-4k.webp`. Można przesłać JPG,
+i Workspace. Bez własnego pliku profil pokazuje lokalny baner Material Design 3
+`static/img/auth/material-profile-banner.webp`. Można przesłać JPG,
 PNG lub WebP do 5 MB albo przywrócić domyślny baner. Osobny formularz
 i POST zapisują wyłącznie baner zalogowanej osoby. Podgląd 4:1 pozwala
 przesuwać obraz i zmieniać powiększenie w zakresie 100–300%, również dla
@@ -159,7 +161,7 @@ tagów i wyszukiwania. Samo przypisanie wykonawcy nie nadaje dostępu; wymagane 
 Dawne projekty, grupy, zadania i szablony usunięto wraz z modelami,
 relacjami i migracjami. Pakiet `tasks` obsługuje wyłącznie tagi Przestrzeni
 oraz wspólne szablony. `/tasks/` i scoped odpowiednik zwracają 404.
-Bieżących zadań szuka się przez „Filtry → Wyszukaj zadania”.
+Bieżących zadań szuka się przez „Filtry → Wszystkie zadania”.
 [Nowa baza](DATABASE.md).
 
 ## 4. Wycofany moduł Tablice Kanban
@@ -273,11 +275,12 @@ wyłącznie oznaczenia zalogowanego konta w dostępnym Workspace.
 
 - Ekran wyboru dysku z listą wyłącznie w prawym panelu. Tworzenie, zmiana nazwy,
   koloru ikony i opisu oraz usunięcie pustego dysku zachowują istniejące formularze.
-- Dyski zawsze używają wspólnej płaskiej ikony z `drive_icon.html`
-  w panelu bocznym, w zapisanym kolorze (domyślnie niebieskim).
+- Dyski używają w panelu bocznym wspólnej ilustracji pionowego dysku
+  z `drive_icon.html` i `DriveIcon`. Jej płaskie warstwy w stylu Material 3
+  korzystają z odcieni zapisanego koloru (domyślnie niebieskiego).
   Formularze zawierają nazwę, kolor ikony i opis;
   dodawanie własnego zdjęcia jest wyłączone, a stare zdjęcia nie są wyświetlane.
-- Foldery Dysku i Dokumentów mają własny kolor ikony, wybierany przy tworzeniu
+- Foldery Dysku i Dokumentów mają własny kolor zaokrąglonej ikony, wybierany przy tworzeniu
   lub edycji pod przyciskiem ołówka. Domyślnie pozostają żółte; kolor obejmuje
   listę i kafelki, zarówno folder pusty, jak i z plikami. Przycisk „Domyślny”
   przywraca pierwotny kolor. Kolory są zapisywane jako walidowane `#RRGGBB`,

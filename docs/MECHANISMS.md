@@ -205,9 +205,10 @@ odpowiedniego Workspace i zachowuje query string. POST nie jest w ten sam
 sposób przekierowywany, więc bazowy endpoint POST nadal korzysta z sesji.
 Centrum Ustawień ma adres `/workplaces/<slug>/settings/`. Dawny `/settings/`
 przekierowuje do aktywnego Workspace także przed włączeniem zakresu URL.
-Parametry `section=spaces&space=<slug>` i `section=pulpits&pulpit=<slug>`
-wybierają ustawienia konkretnego obiektu. Odczyt korzysta z uprawnień modułu,
-a formularze wysyłają POST pod dotychczasowe adresy Przestrzeni i Pulpitów.
+Parametry `section=spaces&space=<slug>`, `section=pulpits&pulpit=<slug>`
+i `section=filters&filter=<pk>` wybierają ustawienia konkretnego obiektu.
+Odczyt korzysta z uprawnień modułu, a formularze wysyłają POST pod
+dotychczasowe adresy Przestrzeni, Pulpitów i Filtrów.
 Adres `/workplaces/<pk>/settings/` z numerycznym kluczem obsługuje zapis
 formularza zarządzania Workspace bez przełączania aktywnego kontekstu.
 Stare scoped adresy z `legacy_slug` nadal sprawdzają dostęp bieżącego użytkownika:
@@ -683,7 +684,7 @@ aktywności z `actor=request.user`, nie na dacie zmiany przez dowolnego członka
 | Ulubione i kolejność | Baza: użytkownik + Workspace |
 | Szerokość i zwinięcie sidebaru | `localStorage`, np. `ancoreSidebarWidth`, `ancoreSidebarCollapsed` |
 | Zwijanie grup i Favorites | Dotychczasowe klucze `localStorage`, obsługiwane przez `src/shell` |
-| Widoczność/szerokość/kolejność kolumn | `localStorage` w `tasks.js` i `documents.js`; klucze zależą od komponentu |
+| Szerokość kolumn | `localStorage` w `shared/table.tsx` i `tasks.js`; klucze zależą od komponentu |
 | Powrót z zadania do listy | `sessionStorage`, klucze modułu Tasks/Kanban |
 | Okładki i tapety Kanban | `localStorage`; wybrana tapeta m.in. wg ścieżki tablicy |
 | Sticker | `ancore:sticky-note:v2:user:<pk>`: tekst, geometria i otwarcie osobno dla konta |

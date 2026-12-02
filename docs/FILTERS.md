@@ -7,24 +7,30 @@ w nagłówku nadal służy do wyszukiwania różnych rodzajów obiektów.
 
 ## Przepływ użytkownika
 
-„Wyszukaj zadania” w menu Filtrów otwiera widok o tej samej nazwie
-z podstawowym formularzem: Przestrzeń, typ, status, priorytet,
-wykonawca, tekst, tagi i sortowanie. Wiele wartości jednego pola łączy
-się alternatywą, a różne pola koniunkcją. Wykonawca ma dodatkowe wartości
-„Przypisane do mnie” i „Nieprzypisane”.
+„Wszystkie zadania” w menu Filtrów otwiera listę zadań dostępnych w bieżącym
+Workspace. Domyślnie lista nie ma aktywnych filtrów.
+Menu „Filtruj” zawiera pola Przestrzeń, Typ zgłoszenia,
+Status, Priorytet, Wykonawca i Tagi. Wiele wartości jednego pola łączy się
+alternatywą, a różne pola koniunkcją. Wykonawca ma dodatkowe wartości
+„Przypisane do mnie” i „Nieprzypisane”. „Szukaj” stosuje wybrane kryteria.
 
-Nagłówek tytułu i trybów wyszukiwania oraz kompaktowy pasek pod nim mają
-układ otwartej Przestrzeni. Podstawowy formularz mieści kryteria w menu
-„Filtrowanie”, ze wspólnymi kontrolkami wielokrotnego wyboru i przyciskiem
-„Szukaj”. Sąsiednie menu „Sortowanie” zmienia kolejność, zachowując warunki.
-Licznik aktywnych pól jest przy menu, a liczba wyników w tym samym pasku.
+Tytuł i działania są w nagłówku, a pod nim znajduje się pasek narzędzi.
+„Sortuj” zmienia kolejność, zachowując kryteria.
+Pole „Szukaj zadań” zawęża wyniki według tytułu, opisu lub klucza.
+Licznik przy „Filtruj” pokazuje liczbę aktywnych pól, a liczba wyników jest
+w tym samym pasku.
 
-Samodzielny ekran „Wszystkie zadania” i jego pozycja menu są wycofane.
-Zapisane osobiste skróty `tasks-all` pozostają w bazie, ale nie są wyświetlane
-ani dostępne do dodania. Dawne `/spaces/items/` i scoped odpowiednik
-przekierowują do wyszukiwania, przenosząc tekst, typ zgłoszenia, przypisanie
-do mnie i numer strony. Wyniki ponownie sprawdzają bieżące ACL. Wyszukiwanie
-globalne kieruje „Wyszukaj zadania” i „Moje zadania” do Filtrów.
+W zapisanym filtrze pasek zaczyna się od licznika zadań i widoczności,
+a dalej są „Sortuj” i „Szukaj zadań”.
+Wyszukiwanie zawęża wynik zapisanych warunków, również przy złożonej definicji.
+Sortowanie zmienia kolejność w bieżącym widoku. Opcja „Domyślnie” przywraca
+kolejność z definicji. Warunki zmienia się na stronie otwieranej przez „⋯” → „Edytuj filtr”.
+
+Nazwa „Wszystkie zadania” oznacza bieżący widok `/filters/search/`.
+Dawne `/spaces/items/` i scoped odpowiednik przekierowują do niego, przenosząc
+tekst, typ zgłoszenia, przypisanie do mnie i numer strony. Wyniki ponownie
+sprawdzają bieżące ACL. Dawne osobiste skróty `tasks-all` są ukryte.
+Wyszukiwanie globalne kieruje „Wszystkie zadania” i „Moje zadania” do Filtrów.
 
 Wyniki używają tej samej listy co zadania Przestrzeni: kolorowych,
 zwijanych grup statusów i wierszy z checkboxem, priorytetem, statusem,
@@ -34,62 +40,68 @@ sortowanie ustala kolejność zadań wewnątrz grup. „Pokaż więcej” rozsze
 całe wyszukiwanie o 20 zadań, zachowując wcześniejsze wiersze. Checkboxy
 zaznaczają wiersze lokalnie, także po doładowaniu.
 
-Tryb zaawansowany pozwala zapisać warunki tekstowo. Przełączenie na podstawowy
-jest dostępne wyłącznie dla zapytań, które można przedstawić bez utraty warunków.
-Kilka warunków `text` lub jego aliasu `summary` pozostaje w trybie zaawansowanym,
-ponieważ podstawowe wyszukiwanie ma jedno pole tekstowe.
-Wyszukiwanie i doładowywanie zachowują zapytanie w URL. Zmiana warunków
-lub sortowania resetuje limit do pierwszych 20 wyników. Błędne warunki pokazują
-komunikat oraz pusty wynik; nie można ich zapisać jako filtr.
+Gdy warunki niezapisanego wyszukiwania wykraczają poza możliwości menu
+„Filtruj”, widok pokazuje wyniki i „Wyczyść filtry” obok licznika zadań. Akcja
+otwiera listę z pustymi kryteriami. Zmiana warunków, frazy lub sortowania
+resetuje limit do pierwszych 20 wyników. Błędne
+warunki pokazują komunikat oraz pusty wynik i blokują zapis definicji.
 
-„Zapisz filtr” tworzy definicję z nazwą, opisem i widocznością; nowy filtr
-automatycznie trafia do ulubionych twórcy. Przy zapisanym filtrze „Zapisz”
-aktualizuje zmienione warunki, a „Zapisz jako” tworzy kopię. Edycja pozwala
-zmienić również nazwę, opis i udostępnianie. „Wyczyść” zmienia bieżące
-wyszukiwanie; definicja pozostaje zapisana do użycia „Zapisz”.
+W niezapisanym wyszukiwaniu „Utwórz filtr” otwiera okno o tej samej nazwie
+z polami nazwy, opisu i widoczności. Po zapisaniu filtr automatycznie trafia
+do ulubionych twórcy.
+W formularzu tworzenia i edycji każdy warunek, który można odwzorować w edytorze,
+składa się z pola, operatora i wartości. „Dodaj warunek” dodaje wiersz
+ze spójnikiem „I” lub „LUB”. „I” ma pierwszeństwo przed „LUB”.
+„Zapisz” zatwierdza warunki. Jeżeli starsza definicja wykracza poza możliwości
+edytora wierszy, formularz informuje o tym i zachowuje jej warunki przy zapisie.
+Przy zapisanym filtrze „Zapisz” aktualizuje zmienione warunki. Pozycja
+„Edytuj filtr” w menu „⋯” otwiera ustawienia nazwy, opisu i udostępniania. „Wyczyść”
+zmienia bieżące wyszukiwanie. Zapisana definicja zmienia się po użyciu „Zapisz”.
 Wyniki są odczytywane na nowo przy każdym otwarciu filtra.
 
-Tworzenie i ustawienia filtra używają wspólnego dużego okna Przestrzeni,
-bez dodatkowej ramki wokół pól. Zakładka „Ustawienia” zawiera nazwę, opis,
-warunki i widoczność „Prywatny — wybrane osoby” lub „Cały Workspace”.
-„Udostępnienia” pokazuje wspólną tabelę `Members`: awatar, nazwę, e-mail,
-rolę i datę, bez menu wiersza ani jego kolumny. Właściciel ma chroniony
+Tworzenie filtra używa wspólnego dużego okna z nazwą, opisem, warunkami
+i widocznością „Prywatny — wybrane osoby” lub „Cały Workspace”.
+„Ustawienia Ancore → Filtry” pokazują zapisane filtry bieżącego Workspace,
+którymi użytkownik może zarządzać. Nazwa filtra otwiera jego ustawienia.
+Do tego samego ekranu prowadzą akcje w wynikach i menu bocznym Filtrów.
+Lewe menu zawiera „Wróć” oraz sekcje „Ustawienia” i „Udostępnienia”.
+„Udostępnienia” pokazują wspólną tabelę `Members` z awatarem, nazwą,
+e-mailem, rolą i datą, bez menu wiersza ani jego kolumny. Właściciel ma chroniony
 wiersz. „Udostępnij” otwiera wspólny picker aktywnych osób Workspace
 z wyborem Administrator/Członek/Obserwator. Zapis działa od razu. Usunięte
 wejścia do zmiany roli i odebrania dostępu nie otrzymały zastępczych kontrolek.
 Backend nadal weryfikuje te operacje. Widoczność Workspace pokazuje dostęp odziedziczony.
 
-Nowy filtr najpierw zapisuje się w „Ustawieniach”. Okno pozostaje otwarte
-i przechodzi do „Udostępnień”, gdzie można wybrać osoby. Kolejne zapisy
-ustawień również pozostawiają okno otwarte. Przełączanie zakładek i operacje
-udostępniania zachowują szkic ustawień. Rewizja formularza przesuwa się po
+Zapis nowego filtra zamyka okno i otwiera jego wyniki lub przywraca katalog
+przy wejściu przez starszy adres zarządzania. Dostęp wybranym osobom można
+nadać podczas edycji zapisanego filtra. Zapis pozostawia użytkownika na
+stronie ustawień. Przełączanie sekcji i operacje udostępniania zachowują szkic
+ustawień. Rewizja formularza przesuwa się po
 udostępnieniu tylko wtedy, gdy odpowiada wcześniejszej rewizji tej operacji;
 starszy szkic po zewnętrznej edycji nadal jest odrzucany. Błędy skupiają pole,
-a Escape i zamknięcie chronią niezapisany szkic. Zwykłe/scoped adresy oraz
-starsze adresy zarządzania otwierają tę samą powłokę. Zamknięcie po zapisie
-odświeża właściwy ekran z zachowaniem kontekstu katalogu.
+a opuszczenie strony z niezapisanymi zmianami wymaga potwierdzenia.
+„Wróć” i „Anuluj” prowadzą do kategorii Filtry w centrum Ustawień. Wejście
+z przefiltrowanego katalogu ustawień zachowuje wyszukiwanie i zakres wyników.
 
 Katalog „Filtry” zawiera zakładki Ulubione, Moje filtry, Udostępnione
-i Wszystkie, wyszukiwanie nazw/opisów i doładowywanie po 20 definicji. Gwiazdka jest osobista.
-Osobny ekran „Zarządzaj filtrami” jest usunięty wraz z własnym menu bocznym
-oraz odnośnikami w Ustawieniach, nagłówku Filtrów, wyszukiwaniu i zwiniętym menu.
-Stare zwykłe/scoped `/filters/manage/` przekierowują do zakładki „Moje filtry”
+i Wszystkie, wyszukiwanie nazw/opisów i doładowywanie po 20 definicji.
+Osobistą gwiazdkę można zmienić w menu bocznym.
+Stare zwykłe i scoped adresy `/filters/manage/` przekierowują do zakładki „Moje filtry”
 w zwykłym katalogu. Poprawna jawna zakładka, wyszukiwanie i numer strony pozostają
 zachowane; dawne filtry widoczności/gwiazdki są ignorowane. API strony
 oraz nawigacji zwracają ten sam docelowy adres.
-Starsze `manage/new/` i `manage/<pk>/edit/` nadal obsługują formularze
-z kontrolą roli i Workspace. W tle jest zwykły katalog,
-a zapis/anulowanie zachowują jego zakładkę i wyszukiwanie. Adres `return_to`
+Starszy `manage/new/` nadal otwiera formularz tworzenia. Bezpośrednie wejścia
+na starsze adresy edycji kierują do centrum Ustawień z kontrolą roli i Workspace.
+Adres `return_to`
 prowadzący do wycofanego katalogu jest normalizowany również przy gwiazdce
 oraz usuwaniu. Pozostałe zabezpieczenia lokalnego przekierowania są zachowane.
 Katalog nie zawiera hamburgera ani jego kolumny; nie dodano zastępczego
-wejścia do usuwania filtra. Nazwa nadal otwiera wyniki, gwiazdka ma własną
-kontrolkę, a istniejący przycisk edycji w wynikach otwiera ustawienia. Modele,
-zapisane definicje i wyniki zadań pozostają bez zmian.
+wejścia do usuwania filtra. Katalog pokazuje nazwę, twórcę, widoczność i opis.
+Nazwa otwiera wyniki, a menu „⋯” w ich nagłówku udostępnia akcję „Edytuj filtr”.
 Menu boczne ma nagłówek z plusem, sekcje „Oznaczone gwiazdką” i „Ostatnie”
 oraz panel „Więcej filtrów”.
 „+” otwiera duże okno tworzenia filtra nad bieżącą stroną, również w menu
-zwiniętym. Osobny skrót „Wyszukaj zadania” nadal prowadzi do wyszukiwania.
+zwiniętym. Skrót „Wszystkie zadania” prowadzi do listy zadań.
 Skróty mają wspólny limit sześciu pozycji; ulubione mają pierwszeństwo.
 Ostatnie są układane według osobistych odwiedzin w aktywnym Workspace,
 następnie według daty utworzenia. Wiersze pozwalają zmienić gwiazdkę
@@ -110,7 +122,7 @@ Administrator zmienia ustawienia i zarządza członkami/obserwatorami;
 nie zmienia właściciela, administratorów ani widoczności i nie usuwa filtra.
 Członek może zapisywać warunki przez „Zapisz” w wynikach. Obserwator oraz
 pozostali odbiorcy widoczności Workspace korzystają z filtra w trybie odczytu.
-Każdy dostępny odbiorca może używać osobistej gwiazdki i tworzyć własną kopię.
+Każdy dostępny odbiorca może używać osobistej gwiazdki.
 Usunięcie lub wyłączenie członkostwa Workspace usuwa udostępnione role.
 Migracja `dashboard.0006_saved_filter_membership_roles` zachowuje dotychczasową
 tabelę M2M i odbiorców, nadając im rolę obserwatora; dawna data pozostaje nieznana.
@@ -127,10 +139,12 @@ równoczesną edycję: starszy formularz nie nadpisuje nowej definicji.
 Zapytania kompilowane są do Django ORM; użytkownik nie podaje ścieżek ORM
 ani surowego SQL. Historyczne Tasks i Kanban nie uczestniczą w wynikach.
 
-## Obsługiwana składnia zaawansowana
+## Format definicji i starsze odnośniki
 
-Jest to ograniczony język inspirowany JQL. Nazwy pól i słowa kluczowe są
-nieczułe na wielkość liter. Obsługiwane są nawiasy oraz AND, OR, NOT
+Definicje są zapisywane i odczytywane w formacie inspirowanym JQL.
+Parametr `jql` w istniejących odnośnikach nadal określa warunki wyników.
+Parametr `mode` jest ignorowany. Nazwy pól i słowa kluczowe są nieczułe
+na wielkość liter. Parser obsługuje nawiasy oraz AND, OR, NOT
 z kolejnością NOT, AND, OR.
 
 | Pole | Wartości |
@@ -148,10 +162,12 @@ z kolejnością NOT, AND, OR.
 | category (statuscategory) | new, in_progress, resolved, closed, reopened |
 
 Zapisany filtr z warunkiem `team` zachowuje definicję. Silnik wyświetla
-błąd i zwraca pusty wynik do czasu usunięcia tego warunku z zapytania.
+błąd i zwraca pusty wynik. Osoba z prawem edycji warunków może użyć
+„Wyczyść filtry”, ustawić nowe kryteria i zapisać je jako definicję filtra.
 
-Pola wyboru i klucz obsługują =, !=, IN i NOT IN. Tekst używa ~ oraz !~,
-a daty także <, <=, > i >=. IS EMPTY oraz IS NOT EMPTY są dostępne
+Pola wyboru obsługują =, !=, IN i NOT IN. Dla `text` operatory ~ i !~
+sprawdzają tytuł, opis i klucz, a = i != porównują cały tytuł. Daty
+obsługują również <, <=, > i >=. IS EMPTY oraz IS NOT EMPTY są dostępne
 dla pól dopuszczających brak wartości. Negatywne porównanie relacji lub daty
 nie dopasowuje braku wartości; należy uwzględnić go jawnie przez IS EMPTY.
 Wartości ze spacjami zamyka się w cudzysłowie; podwójny cudzysłów i ukośnik
@@ -183,13 +199,15 @@ subskrypcji e-mail, harmonogramu wykonywania ani filtrowania historycznych model
 Adresy zwykłe i scoped są równoważne:
 
 - /filters/ — katalog definicji;
-- /filters/manage/ — zarządzanie własnymi definicjami w Ustawieniach;
-- /filters/manage/new/, manage/<pk>/edit/ — modal tworzenia/edycji nad zarządzaniem;
+- /filters/manage/ — przekierowanie do katalogu;
+- /filters/manage/new/ — starszy adres tworzenia nad katalogiem filtrów;
 - /filters/search/ — niezapisane wyszukiwanie;
 - /filters/lookup/ — wyszukiwanie definicji dla panelu menu (JSON);
 - /filters/new/ — utworzenie;
 - /filters/<pk>/ — wynik zapisanej definicji;
-- /filters/<pk>/edit/ — edycja;
+- /workplaces/<slug>/settings/?section=filters — katalog ustawień filtrów;
+- /workplaces/<slug>/settings/?section=filters&filter=<pk>#main — ustawienia wybranego filtra, z sekcją udostępnień pod `#members`;
+- /filters/<pk>/edit/ i /filters/manage/<pk>/edit/ — przekierowania zgodności dla odczytu oraz dotychczasowe adresy zapisu;
 - /filters/<pk>/team/ i team/candidates/ — tabela, udostępnianie, role i picker;
 - /filters/<pk>/save/, favorite/, delete/ — akcje POST;
 - /workplaces/<slug>/filters/... — wariant aktywnego Workspace.
@@ -203,8 +221,8 @@ Adresy zwykłe i scoped są równoważne:
 [nawigacja menu](../static/js/filter-navigation.js),
 [testy](../backend/dashboard/test_filters.py).
 
-Ekrany katalogu i wyników oraz modale są renderowane przez
-[React](../frontend/app/src/filters/SearchPage.tsx) i
+Ekrany katalogu, wyników i ustawień oraz okno tworzenia renderują
+[komponenty React](../frontend/app/src/filters/) i
 [jawny serializer](../backend/dashboard/filter_frontend.py). JSON API deleguje zapis
 do tych samych widoków i formularzy, zachowując ACL, rewizje i transakcje.
 `task-filters.js` pozostaje obsługą zgodności szablonów i pomija korzeń Reacta.

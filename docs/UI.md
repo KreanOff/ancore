@@ -19,6 +19,10 @@ Historyczna nazwa klasy `tasks-directory-menu-sheet` nadal występuje
 w układach tabel; nie oznacza widocznego menu ani dodatkowej kolumny.
 Te same zasady obowiązują w React i pierwszym renderze Django.
 
+Tabele pokazują kolumny w kolejności zdefiniowanej dla ekranu. Menu
+„Kolumny tabeli” zostało usunięte. Tabele z uchwytami zmiany szerokości
+nadal zapamiętują szerokości lokalnie.
+
 Przyciski menu z wielokropkiem „⋯” są pozbawione obramowania w całej aplikacji,
 także po najechaniu, otwarciu menu i w stanie nieaktywnym. Wspólna reguła
 w `components/buttons.css` rozpoznaje bezpośrednią ikonę `data-icon="ellipsis"`
@@ -78,13 +82,12 @@ występuje wyłącznie w otwartej Przestrzeni**; katalog Przestrzeni, pozostałe
 katalogi, Pulpity oraz edytory mają sam tytuł.
 Menu „⋯” otwartej Przestrzeni jest ostatnim działaniem w nagłówku. Zawiera
 osobistą gwiazdkę i odnośnik do ustawień Przestrzeni.
-Gwiazdkę ulubionych zapisanego filtra umieszczaj w działaniach po prawej.
 Ikony przycisków powrotu, działań i zakładek pozostają. Drugi wiersz,
 jeśli występuje, zawiera dotychczasowe widoki strony. Nie dodawaj fikcyjnych
 zakładek do ekranu, który ich nie potrzebuje. Nawigacja wewnętrznego panelu
 (np. „Twoja praca”) pozostaje przy tym panelu.
 
-W centrum Ustawień oraz w ustawieniach Przestrzeni, Workspace i Pulpitu
+W centrum Ustawień oraz w ustawieniach Przestrzeni, Workspace, Pulpitu i Filtra
 link „Wróć” ze strzałką jest pierwszą pozycją w lewym menu, nad listą sekcji.
 W centrum Ustawień znajduje się tuż pod nagłówkiem „Ustawienia Ancore”.
 Na wąskim ekranie menu otwiera wspólny uchwyt po lewej. Pierwszy render bez
@@ -196,8 +199,9 @@ Kontrolki tabeli i widoku, „Filtruj” i „Sortuj” trafiają do `filters`,
 wyszukiwarka do `search`, a istniejące działania do `actions`.
 Kontrolki, sortowanie i wyszukiwarka są po lewej; działania są wyrównane
 do prawej. Do działań należą m.in. „Zapisz”, „Edytuj”, „Usuń”, „Dodaj”,
-eksport, odświeżanie oraz operacje na zaznaczonych wierszach. Liczniki
-i informacje o wynikach pozostają przy kontrolkach.
+eksport, odświeżanie oraz operacje na zaznaczonych wierszach. Po lewej
+stronie, przed kontrolkami, pasek listy pokazuje typ i liczbę pozycji,
+np. „Zadania (36)”. Informacje o zakresie wyników pozostają przy kontrolkach.
 Widoczność, wyłączenie i zakres operacji nadal wynikają z uprawnień
 oraz stanu modułu.
 **Aktywne filtry, ich usuwanie, informacje o zakresie wyników i operacje
@@ -210,14 +214,18 @@ paska bez obcinania tekstu i poziomego przewijania strony.
 Dotyczy to widoków Przestrzeni (w tym Raportów i Backlogu) oraz
 informacji o wynikach Dysku/Dokumentów, w React i pierwszym renderze Django.
 Pasek pozostaje poza przewijaną listą. Gdy wnętrze paska ma mniej niż 768 px
-szerokości, wyszukiwarka przechodzi do pełnego wiersza także po otwarciu
-paneli bocznych w szerokim oknie. Działania pozostają wyrównane do prawej.
+szerokości, rozwinięta wyszukiwarka przechodzi do pełnego wiersza także po
+otwarciu paneli bocznych w szerokim oknie. Działania pozostają wyrównane do prawej.
 
-`Toolbar` renderuje `div`; `DirectoryToolbar` renderuje `form` i przekazuje
+`Toolbar` renderuje `div`. `DirectoryToolbar` renderuje `form` i przekazuje
 atrybuty formularza. Oba eksportuje
 [`shared/DirectoryToolbar.tsx`](../frontend/app/src/shared/DirectoryToolbar.tsx).
-Sloty w DOM mają kolejność `app-toolbar__controls`, `app-toolbar__search`,
-`app-toolbar__actions`, zgodną z kolejnością klawiatury. Zachowują wspólne
+Licznik przyjmuje `listType` i `listCount`. W pierwszym renderze Django
+używaj `core/includes/toolbar_list_count.html` z `list_type` i `list_count`.
+Licz wszystkie dostępne wyniki pasujące do bieżących filtrów i wyszukiwania
+przed ograniczeniem „Pokaż więcej”. Dla pustej listy wyświetlaj 0.
+Sloty w DOM mają kolejność `app-toolbar__list-count`, `app-toolbar__controls`,
+`app-toolbar__search`, `app-toolbar__actions`. Zachowują wspólne
 klasy `tasks-filterbar-*`; historyczna nazwa `tasks-filterbar-right`
 wyszukiwarki nie określa jej bieżącego położenia.
 Wyszukiwarka zaczyna się za kontrolkami, a grupa działań korzysta z
@@ -228,6 +236,13 @@ dla osobnego formularza wyszukiwania lub filtrów wybierz `Toolbar`.
 adapterem tego komponentu: jego `children` trafia do `filters`.
 Pierwszy render Django używa tych samych klas, nazw pól i istniejących
 atrybutów obsługi JS.
+
+Początkowo wyszukiwarka jest zwinięta do przycisku z lupą. Otwarcie przenosi
+fokus do pola i zastępuje lupę przyciskiem × w tej samej ramce. Przycisk ×
+i klawisz Escape zwijają pole, przenoszą fokus na lupę i zachowują wpisany
+tekst. Kropka przy lupie oznacza, że w zwiniętym polu jest tekst. Każdy ekran
+zachowuje swój sposób uruchamiania wyszukiwania. React i Django używają
+`details`, więc przycisk rozwija pole również w pierwszym renderze bez JavaScriptu.
 
 `ToolbarFilter` pokazuje `list-filter`, „Filtruj” i `chevron-down`.
 `active` sygnalizuje zastosowane filtry, a opcjonalne `activeCount` dodaje
@@ -253,11 +268,10 @@ wysokości ani pionowych marginesów dla modułu.
 jedna ramka o wysokości kontrolki, połączone przyciski z separatorami
 i szare podświetlenie aktywnego stanu. Kalendarz używa go w `actions`.
 Poziomy padding pochodzi z `--app-page-padding-x` (15px).
-Przy mniej niż 768 px wewnątrz paska wyszukiwarka przechodzi do pełnego
-wiersza, a wysokość kontrolek pozostaje 36px.
+Przy mniej niż 768 px wewnątrz paska rozwinięta wyszukiwarka zajmuje pełny
+wiersz. Zwinięta lupa ma wymiary 36 × 36 px.
 Na wąskich ekranach i przy większej liczbie kontrolek pasek rośnie wraz
-z zawiniętymi wierszami, zachowując pionowy padding 4px. Formularz
-zaawansowanego zapytania również zachowuje naturalną wysokość treści.
+z zawiniętymi wierszami, zachowując pionowy padding 4px.
 `app-toolbar--embedded` zeruje wyłącznie padding poziomy, gdy zapewnia go
 rodzic; nie tworzy odrębnego stylu przycisków.
 
@@ -557,10 +571,11 @@ w tej samej powłoce Refract.
 Do 800 px formularz zajmuje jedną kolumnę, a skrócona kompozycja mieści
 nawigację i wszystkie kontrolki w szerokości ekranu.
 
-Oryginalny shader Refract renderuje światło i odbicia na powierzchni wody.
-Gdy strona jest niewidoczna, animacja nie renderuje kolejnych klatek.
-Przy ograniczonym ruchu, bez WebGL lub JavaScriptu tło pokazuje statyczny
-kadr tego samego efektu. Ekran dołączania przez zaproszenie korzysta z
+Tło kont pokazuje błękitne, zaokrąglone płaszczyzny z
+`static/img/auth/material-account-background.webp`. Oryginalny shader Refract
+nakłada na grafikę delikatny ruch światła. Animacja wstrzymuje się poza
+widoczną stroną. Przy ograniczonym ruchu, bez WebGL lub JavaScriptu widoczna
+jest statyczna grafika. Ekran dołączania przez zaproszenie korzysta z
 `auth_base.html` z jednolitym tłem.
 
 Pola mają etykiety, wysokość 48 px i jasne wypełnienie. Przy najechaniu
@@ -613,11 +628,9 @@ status obecności i stanowisko. Kliknięcie awatara otwiera jego edytor;
 brak stanowiska udostępnia akcję „Dodaj stanowisko”.
 
 Nad awatarem znajduje się osobisty baner z przyciskiem „Zmień baner”.
-Bez własnego obrazu wykorzystuje lokalną grafikę
-`static/img/auth/wallpaper-fluent-bloom-light-4k.webp`, zachowaną wyłącznie
-jako domyślny baner osobisty. [Pochodzenie i prompt](../static/img/auth/README.md).
-Baner
-i kadr w edytorze mają proporcje 4:1; `object-fit: cover`, pozycja i skala
+Bez własnego obrazu wykorzystuje lokalną grafikę Material Design 3
+`static/img/auth/material-profile-banner.webp`. [Pochodzenie i prompt](../static/img/auth/README.md).
+Baner i kadr w edytorze mają proporcje 4:1. `object-fit: cover`, pozycja i skala
 pokazują zapisany kadr bez zmieniania przesłanego pliku. Domyślnie obraz
 jest wyśrodkowany bez dodatkowego powiększenia. Zalecany rozmiar obrazu
 to 1600 × 400 px.
@@ -781,8 +794,8 @@ Po lewej znajdują się „Filtruj” i „Sortuj” (jeśli dany widok je obsł
 dodatkowe kontrolki widoku oraz wyszukiwanie; działania znajdują się po prawej.
 Kolejność wizualna odpowiada kolejności klawiatury. Tagi zachowują wyszukiwanie
 po 350ms od wpisania tekstu, a Oś czasu po zatwierdzeniu. Na małych ekranach
-grupy zawijają się, a wyszukiwarka zajmuje cały wiersz; działania zachowują
-wyrównanie do prawej.
+grupy zawijają się, rozwinięta wyszukiwarka zajmuje cały wiersz, a działania
+zachowują wyrównanie do prawej.
 
 Raporty mają pasek nad nagłówkiem, z filtrowaniem, okresem, sprintem
 (w Scrum) i wykonawcą po lewej oraz odświeżaniem i eksportem po prawej.
@@ -906,8 +919,10 @@ cały komunikat. Typografia pulpitu pochodzi z tego samego wariantu.
 
 `frontend/app/src/shared/EmptyState.tsx` udostępnia nagłówek i opis,
 z dekoracyjnym obrazem `src` lub istniejącą ilustracją wskazaną wariantem
-CSS (`spaces`, `tasks`, `people`, `work`). Tło ilustracji jest przezroczyste,
-a element jest pomijany przez czytnik ekranu; kontener ma `role="status"`.
+CSS (`spaces`, `tasks`, `people`, `work`, `drives`). Ilustracje w stylu Material
+Design 3 łączą zaokrąglone bryły w kilku odcieniach błękitu z motywem danego
+ekranu. Mają przezroczyste tło, są pomijane przez czytnik ekranu i zachowują
+kontener z `role="status"`. [Pliki i prompty](../static/img/empty-states/README.md).
 Adresy grafik w CSS pozostają względne wobec arkusza zasobów statycznych.
 Szablony Django zachowują ten sam kontrakt klas i grafik.
 
@@ -933,50 +948,64 @@ Szablony dashboard/filters rozszerzają spaces/base i core/base.
 Katalog używa wspólnych zakładek notifications-tabs/work-tabs
 oraz tabeli tasks-directory-sheet bez hamburgera i jego kolumny. Wariant
 task-filter-directory określa kolumny katalogu; ich szerokości mają
-osobny klucz ustawień w tasks.js. Wyniki w „Wyszukaj zadania” i zapisanych
+osobny klucz ustawień w tasks.js. Wyniki w „Wszystkie zadania” i zapisanych
 filtrach korzystają z spaces/item_list.html i spaces/row.html: kolorowych
 grup statusów, zwijania oraz wierszy z checkboxem, priorytetem, kluczem,
 statusem, tytułem, typem, licznikami tagów/załączników i oznaczeniem terminu.
 Grupy obejmują wczytane okno wyników, a sortowanie zachowuje kolejność
 zadań wewnątrz grup. Wyniki nie używają tabeli z nagłówkami kolumn.
 
-Osobny ekran „Zarządzaj filtrami”, jego wariant menu i wejścia w Ustawieniach,
-nagłówku Filtrów, wyszukiwaniu oraz zwiniętym menu są usunięte. Stare zwykłe/scoped
-`filters/manage/` prowadzą do zakładki „Moje filtry” w katalogu; zachowują
+Stare zwykłe i scoped adresy `filters/manage/` prowadzą do zakładki „Moje filtry” w katalogu; zachowują
 poprawną zakładkę, wyszukiwanie i numer strony. Katalog ma jeden wariant
-`task-filter-directory`, z gwiazdką w pierwszej kolumnie, nazwą otwierającą
-wyniki. Nie dodano zastępstwa dla usuniętych akcji menu. Szerokości używają
-klucza `task-filters-directory`. Starsze adresy formularzy korzystają z modali
-nad zwykłym katalogiem i zachowują menu Workspace. Ustawienia Workspace
-zachowują własny ekran zarządzania; dawny wspólny `management_sidebar.html`
-nie ma już odbiorców i został usunięty.
+`task-filter-directory` z kolumnami Filtr, Twórca, Widoczność i Opis.
+Nazwa filtra otwiera wyniki. Szerokości używają klucza `task-filters-directory`.
+Kategoria Filtry w centrum Ustawień używa tej samej tabeli dla filtrów
+dostępnych do zarządzania. Nazwa otwiera ustawienia filtra. Kategoria ma
+wyszukiwarkę i „Pokaż więcej”. Starszy adres tworzenia otwiera modal nad
+katalogiem wyników. Starsze adresy edycji kierują do centrum Ustawień.
 
 Pusty katalog Filtrów, również przy braku pasujących wyników,
 używają wspólnego wariantu `tasks-empty-state--illustrated` z dekoracyjną
-ilustracją `static/img/empty-states/filters-empty.webp`: pastelowym lejkiem,
-kolorowymi znacznikami i kartami wyszukiwania. Obraz ma przezroczyste tło,
+ilustracją `static/img/empty-states/filters-empty.webp` z błękitnym lejkiem
+i kartami reguł. Obraz ma przezroczyste tło,
 pole 440×330px i skaluje się do szerokości kontenera. Cały pusty stan jest
 wyśrodkowany w dostępnej treści. React otrzymuje adres przez Django `static`,
 a szablon zgodności korzysta z tej samej ilustracji. Teksty zależne
 od zakładki lub kryteriów pozostają zachowane; akcje są poza pustym stanem.
 
-Podstawowe pola korzystają z AncoreCustomSelect, tekstowego wyszukiwania
-i istniejących przycisków. Nagłówek wyników łączy tytuł, działania i zakładki
-trybu w `work-space-header`, z jedną dolną ramką, jak w otwartej Przestrzeni.
-Wspólny `work-content--items` wyrównuje pasek i listę. Pasek podstawowy
-(`filters/SearchToolbar.tsx`) ma menu „Sortowanie” i „Filtrowanie” z istniejącego
-wzorca `tasks-project-query-*` oraz licznik wyników w tym samym wierszu.
-Panel filtrów zachowuje wszystkie pola i wielokrotny wybór, przewijaną treść
-oraz stale dostępną stopkę „Szukaj”; aktywne kryteria oznacza licznik przy menu.
-Zmiana sortowania zachowuje bieżące warunki, a „Wyczyść” korzysta z dotychczasowego
-adresu. Pierwszy render Django używa tego samego układu i formularza GET
-z menu `details`. Zaawansowany tryb ma pole zapytania i pomoc
-ze składnią. Tworzenie i ustawienia filtra używają dużego wspólnego `app-modal-panel`,
-z zakładkami `notifications-tabs` „Ustawienia” i „Udostępnienia”.
-Powłokę renderuje `filters/SettingsDialog.tsx`; `EmbeddedForm` zachowuje szkic
-nazwy, opisu, warunków i widoczności, a fieldset korzysta z `display: contents`
-bez dodatkowej widocznej ramki. Pola na desktopie używają istniejących wierszy
-etykieta/kontrolka; na telefonie układają się pionowo.
+Pola filtrowania korzystają z AncoreCustomSelect, tekstowego wyszukiwania
+i istniejących przycisków. Nagłówek niezapisanego wyszukiwania udostępnia
+„Utwórz filtr”. Akcja „Edytuj filtr” jest w menu „⋯” po prawej stronie
+nagłówka zapisanego filtra, dostępnym dla osób z prawem do edycji.
+„Zapisz” dla zmienionych warunków pozostaje osobnym przyciskiem nagłówka.
+Bezpośrednio pod nagłówkiem wspólny `work-content--items` wyrównuje pasek
+narzędzi i listę. Pasek (`filters/SearchToolbar.tsx`) używa istniejącego wzorca
+`tasks-project-query-*`. W zapisanym filtrze licznik i widoczność są po lewej,
+przed „Sortuj” i „Szukaj zadań”. „Wszystkie zadania” udostępniają też „Filtruj”.
+Menu „Filtruj” zawiera przewijane pola wielokrotnego wyboru i przycisk
+„Szukaj” w stopce. Licznik przy menu pokazuje aktywne pola. Sortowanie
+zachowuje kryteria, a „Wyczyść” prowadzi do pustego wyszukiwania.
+Pierwszy render Django stosuje ten sam formularz GET z menu `details`.
+W niezapisanym wyszukiwaniu wyniki zapytania wykraczającego poza możliwości
+menu „Filtruj” mają licznik i „Wyczyść filtry”. Tworzenie filtra używa dużego
+`app-modal-panel`. Zapisany filtr otwiera własny ekran w centrum Ustawień,
+w układzie `space-settings-page`. Lewe menu zawiera „Wróć”, „Ustawienia”
+i „Udostępnienia”. „Wróć” prowadzi do kategorii Filtry.
+„Zapisz” i „Anuluj” są po prawej stronie paska pod nagłówkiem. Nazwa
+i widoczność są w jednym wierszu na szerokim ekranie, a opis i warunki
+zajmują pełną szerokość poniżej.
+Formularz umieszcza `RuleBuilder` w kolumnie kontrolek `app-form-field`,
+wyrównanej do „Opisu”, także po otwarciu przez „+” nad innym ekranem.
+Wiersze używają wspólnych kontrolek modalu na tle formularza. Przy wąskiej
+kolumnie pole, operator i wartość układają się pionowo. „Dodaj warunek”
+używa pomocniczego przycisku aplikacji, a „Wyczyść” płaskiego przycisku obok.
+„Zapisz” składa i zapisuje warunki, a „Wyczyść” zeruje ich szkic.
+Jeżeli odwzorowanie warunków w edytorze wierszy jest niemożliwe, formularz
+pokazuje informację i przekazuje dotychczasową definicję w ukrytym polu.
+Stronę renderuje `filters/SettingsPage.tsx`. Wspólny formularz tworzenia i edycji
+używa `EmbeddedForm`, który zachowuje szkic nazwy, opisu, warunków i widoczności
+podczas przełączania sekcji. Na wąskim ekranie każda para etykieta/kontrolka
+zajmuje osobny wiersz.
 
 Udostępnienia używają tych samych `shared/Members`, `shared/SharingDialog`
 i stylów `workplace-team.css` co Przestrzenie. Właściciel jest chroniony;
@@ -986,15 +1015,11 @@ udostępnienia otwiera picker aktywnych osób Workspace i kompaktowy dialog
 nadania roli. Zapis działa od razu, z obsługą błędu i ponowienia, zachowując
 szkic ustawień i kontrolę rewizji. Backend zachowuje kontrolę pozostałych operacji.
 Przy widoczności Workspace tabela pokazuje dziedziczenie bez przycisku
-udostępnienia. Przed utworzeniem filtra zakładka wyjaśnia potrzebę pierwszego
-zapisu; po nim to samo okno przechodzi do tabeli osób. Zapis ustawień także
-pozostawia okno otwarte. Zakładki obsługują strzałki, Home i End.
-Formularz zapisu/edycji korzysta z AncoreTaskModals:
-fokus, inert, Escape, potwierdzenie odrzucenia zmian i błędy w dialogu.
-Skrypt task-filters.js czeka przy pierwszym ładowaniu na wspólny
-AncoreTaskModals (jak spaces.js), dzięki czemu bezpośredni adres formularza
-otwiera dialog. Inicjalizuje się także po ancore:content-loaded,
-usuwając poprzednie listenery. Częściowa nawigacja aktualizuje gwiazdki
+udostępnienia. Utworzenie filtra zamyka formularz i przechodzi pod adres
+z odpowiedzi zapisu. Zapis ustawień pozostawia użytkownika na stronie.
+Opuszczenie strony z niezapisanymi zmianami prosi o potwierdzenie.
+Okna tworzenia i udostępniania korzystają z AncoreTaskModals do obsługi fokusu,
+Escape, potwierdzenia odrzucenia zmian i błędów w dialogu. Częściowa nawigacja aktualizuje gwiazdki
 i ulubione w menu. Na telefonie pola zawijają się, a listy przewijają się
 we własnym kontenerze. [Zakres funkcji](FILTERS.md).
 
@@ -1012,7 +1037,7 @@ W przeniesionych ekranach powyższy układ i klasy renderują komponenty
 stan formularza, walidację i modal obsługuje React z `AncoreTaskModals`.
 Przycisk „+” Filtrów oraz „Utwórz filtr” w zwiniętym menu otwierają formularz
 przez wspólny `openForm`. Adres `create_url` prowadzi do `new/`, a osobny
-`task_search_url` zachowuje skrót „Wyszukaj zadania”; `search_url` pozostaje
+`task_search_url` jest adresem skrótu „Wszystkie zadania”; `search_url` pozostaje
 adresem wyszukiwania definicji w pickerze.
 Pola wyszukiwania korzystają z wariantu `FieldControl` bez stylu właściwości
 szczegółów zadania, zachowując dotychczasowe obramowania i ikony wyboru.
@@ -1069,12 +1094,12 @@ Natywny widok przekazuje wybór przez `workflow_view=states|map`.
 Dodawanie i edycja etapu używają wariantu `work-type-form`, tak jak okno
 „Dodaj typ zgłoszenia”: podgląd ikony 100px z „Zmień” po lewej, pełna szerokość
 nazwy i opisu zasad po prawej, a poniżej klucz i WIP w dwóch kolumnach.
-Na telefonie pola przechodzą pod ikonę. Wspólny `ConfigurationIcon` zachowuje
-siatkę ikon, wyszukiwanie, pusty wynik, klawiaturę i powrót fokusu.
-Etapy mają osobny katalog 16 ikon statusów (m.in. kolejka, oczekiwanie,
-blokada i zakończenie), z podpisem „Ikony statusów”. Typy zgłoszeń nadal
-korzystają ze swojego zestawu 24 ikon. Zapisana wcześniej ikona typu pozostaje
-dostępna wyłącznie przy jej etapie jako „Dotychczasowa ikona”.
+Na telefonie pola przechodzą pod ikonę. Menu etapu w `ConfigurationIcon`
+zawiera wyszukiwarkę i przewijaną siatkę 50 ikon statusów (m.in. kolejka,
+oczekiwanie, blokada i zakończenie). Wspólny komponent obsługuje pusty wynik,
+klawiaturę i powrót fokusu. Typy zgłoszeń korzystają ze swojego zestawu 50 ikon.
+Zapisana wcześniej ikona typu jest widoczna w podglądzie etapu do chwili
+wybrania innej ikony.
 Pole klucza jest zawsze widoczne; ręczne wpisanie blokuje dalsze generowanie
 z nazwy. „Stan zadania” i „Etap przepływu” są ukryte z zachowaniem danych.
 WIP poza pracą w toku pozostaje tylko do odczytu, z wyjaśnieniem pod „!”.
@@ -1132,10 +1157,11 @@ etapem, a `TaskWorkflowActions` pokazuje dozwolone przejścia. Wariant `task-wor
 `react.css` używa dotychczasowych ikon i przycisków. Bieżący etap ma wcięcie,
 wysokość i tekst zgodne z sąsiednimi właściwościami, bez osobnego tła.
 Przejścia zajmują osobną sekcję na górze prawego panelu, przed widocznością.
-Przyciski są ułożone pionowo na całą szerokość i używają wariantu
-`tasks-tag-topbar-button--row-highlight`, tak jak „Utwórz zadanie”. Mają
-nazwę celu i jego ikonę `status-indicator` według kategorii stanu;
-pełną akcję „Przejdź do…” opisuje etykieta dostępności.
+Przyciski są ułożone pionowo na całą szerokość. Tło przycisku ma odcień
+etykiety etapu na liście „Stany” w ustawieniach przepływu, z uwzględnieniem
+własnego koloru etapu. Ciemny tekst pokazuje nazwę celu, a `status-indicator`
+pokazuje ikonę według kategorii stanu. Pełną akcję „Przejdź do…” opisuje
+etykieta dostępności.
 Komunikaty zapisu i błędy statusu są przy akcjach. Zapis wyłącza przyciski;
 błąd nie zmienia potwierdzonego etapu. Brak przejść i odczyt obserwatora
 mają osobne stany. Pierwszy render Django zachowuje przyciski, a konfiguracja
@@ -1182,19 +1208,18 @@ dotychczasowy przycisk otwierania i zamykanie po wyborze sekcji.
 Tabele „Udostępnienia”, „Typy zgłoszeń” i „Proces pracy → Stany” używają
 `LocalDirectoryTable` z klasami arkusza Tagów (`tasks-tag-sheet`,
 `tasks-spreadsheet-sheet`). Mają wiersze 35px, kolumnę zaznaczeń 40px,
-te same separatory i przewijanie. „Filtruj”, „Sortuj”, „Zarządzaj tabelą”
-oraz wyszukiwarka są po lewej, a grupa działań po prawej we wspólnym pasku.
+te same separatory i przewijanie. „Filtruj”, „Sortuj” i wyszukiwarka są
+po lewej, a grupa działań po prawej we wspólnym pasku.
 Na szerokim ekranie mieszczą się w jednym wierszu; przy braku miejsca zawijają
 się według wspólnego wzorca `ViewToolbar`. Kontener działań wewnątrz
 `settings-directory-toolbar` jest przezroczysty dla układu (`display: contents`).
-Wyszukiwanie obejmuje także ukryte kolumny i ignoruje polskie znaki.
+Wyszukiwanie obejmuje wartości wiersza i ignoruje polskie znaki.
 Sortowanie zmienia wyłącznie widok; domyślna kolejność stanów pozostaje
 kolejnością procesu. Filtry typów obejmują klucz, stanów klucz, kategorię
 i etap przepływu, a osób rolę. Zmiana wyszukiwania lub filtra czyści
 zaznaczenie; checkbox nagłówka i Ctrl/Cmd+A zaznaczają widoczne wyniki.
-Wspólne `DirectoryColumnManager`, `useDirectoryColumns` i `Resize` zapisują
-lokalnie kolejność, widoczność i szerokość kolumn osobno dla każdej sekcji.
-Reset przywraca układ. Długie tabele przewijają się poziomo także na telefonie,
+Wspólne `useTableWidths` i `Resize` zapisują lokalnie szerokości kolumn
+osobno dla każdej sekcji. Długie tabele przewijają się poziomo także na telefonie,
 a brak wyników używa wspólnego `EmptyState`. Pierwszy render Django ma
 te same domyślne szerokości; kontrolki tabeli są dostępne po uruchomieniu Reacta.
 
@@ -1226,15 +1251,16 @@ z `app-form-avatar-layout`, `app-form-heading` i `app-form-description`;
 opis ma minimum 128px, a na telefonie pola przechodzą pod ikonę.
 Podglądy ikon typów i etapów mają przezroczyste tło w React i pierwszym
 renderze Django; wielkość ikon oraz położenie przycisku „Zmień” są wspólne.
-„Zmień” otwiera wspólny `Dropdown` z 24 kolorowymi ikonami lokalnego zestawu.
-Picker wykorzystuje klasy `emoji-picker` ze wzorca Pulpitów: wyszukiwarkę,
-opcję domyślną, siatkę ośmiu kolumn i dolny podgląd wybranego symbolu.
-Wyszukiwanie ignoruje wielkość liter i polskie znaki, pokazuje licznik wyników
-oraz stan pusty; samo wpisywanie nie oznacza zmiany formularza.
+Podgląd i menu wyboru ikony używają tego samego ciemnego koloru tekstu
+co ikony etapów. „Zmień” otwiera `Dropdown` z wyszukiwarką i przewijaną siatką
+50 ikon typu w ośmiu kolumnach, jak w Etapach.
+Wyszukiwanie ignoruje wielkość liter i polskie znaki. Przy braku dopasowań
+pojawia się komunikat „Brak pasujących ikon.”. Wpisywanie w wyszukiwarce
+nie zmienia wartości formularza.
 Strzałki poruszają się po siatce, Enter wybiera, a Escape zamyka picker
 i przywraca fokus przycisku „Zmień”. Szerokość 400px dopasowuje się do telefonu.
-Wybór „Domyślna dla typu” przywraca symbol według klucza i aktualizuje podgląd
-podczas jego wpisywania. Własna ikona pozostaje niezależna od zmiany klucza.
+Gdy pole ikony jest puste, podgląd aktualizuje się podczas wpisywania klucza.
+Własna ikona pozostaje niezależna od zmiany klucza.
 Pierwszy render Django zachowuje układ; „Zmień” rozwija natywne pole ikony.
 Kolumna opisu ma domyślnie 320px, a pełny tekst jest dostępny
 w podpowiedzi i edycji. Brak opisu jest oznaczony „—”.
@@ -1461,10 +1487,10 @@ Wysokości wierszy, separatory, zmiana szerokości kolumn, poziome przewijanie
 oraz pasek filtrów, wyszukiwania i „Pokaż więcej” pod listą pozostają wspólne.
 Pusty wynik ukrywa nagłówki i pokazuje komunikat zależny od filtrów/zakładki.
 Pusty katalog przestrzeni używa wariantu `work-space-empty-state`
-wspólnego `tasks-empty-state`: kolorowej ilustracji 3D
+wspólnego `tasks-empty-state` z ilustracją Material Design 3
 `static/img/empty-states/spaces-empty.webp`, tekstu `tasks-empty-state__copy`
 bez przycisków i linków akcji w pustym stanie.
-Ilustracja przedstawia warstwy projektów i kolorowe karty zadań, ma przezroczyste
+Ilustracja przedstawia błękitną planszę koordynacji i karty zadań, ma przezroczyste
 tło, maksymalną szerokość 440px i skaluje się do kontenera na telefonie.
 Jest dekoracyjna (`alt=""`, `draggable="false"`), a pusty stan ma `role="status"`.
 Katalogi Przestrzeni, Pulpitów i Filtrów (także zarządzanie) oraz przegląd pustego pulpitu
@@ -1647,12 +1673,12 @@ wyłącznie w istniejącej nawigacji bocznej.
 Formularz tworzenia zachowuje powłokę modalną nad katalogiem oraz zwykłą
 nawigację Workspace. Edycja, dostęp i konfiguracja zadań korzystają z osobnej
 strony ustawień konkretnej przestrzeni. Uprawnienia: [SPACES.md](SPACES.md).
-Katalog Workspace korzysta z menu Ustawień z aktywną kategorią „Workspace”; dawne osobne katalogi
-zarządzania Przestrzeniami, Pulpitami i Filtrami są wycofane.
+Katalog Workspace korzysta z menu Ustawień z aktywną kategorią „Workspace”.
 
 Centrum „Ustawienia” (`/workplaces/<slug>/settings/`) jest osobną stroną z własnym
 wariantem głównego paska bocznego (`core/includes/settings_sidebar.html`). Zastępuje
-menu Workspace kategoriami Ogólne, Konto i dostęp, Workspace i Przestrzenie.
+menu Workspace kategoriami Ogólne, Konto i dostęp, Workspace, Przestrzenie,
+Pulpity i Filtry.
 Ustawienia konta prowadzą do profilu i wylogowania; nie zawierają
 „Kont w sesji” ani „Dodaj konto”.
 Kategoria Workspace otwiera bezpośrednio katalog `/workplaces/`: nagłówek
@@ -1662,7 +1688,7 @@ propozycję z tej samej puli co ekran „Utwórz Workspace”. Losowanie aktuali
 edytowalną nazwę i jej licznik. Przycisk zapisu zatwierdza formularz.
 W menu pozostają wszystkie kategorie z aktywną pozycją Workspace.
 Widok Ogólne zachowuje skrót „Zarządzaj Workspace”, dla personelu także „Panel
-administracyjny”, oraz skróty do kategorii „Przestrzenie” i „Pulpity”.
+administracyjny”, oraz skróty do kategorii „Przestrzenie”, „Pulpity” i „Filtry”.
 Kategoria „Przestrzenie”, oznaczona ikoną warstw, otwiera
 `?section=spaces` pod adresem ustawień tego Workspace. Katalog widocznych
 przestrzeni używa `PageHeader`, wyszukiwarki w `DirectoryToolbar` oraz
@@ -1697,12 +1723,14 @@ Katalog nie jest powielany w widoku Ogólne; pozostaje tam tylko skrót.
 Wyłączenie modułu Przestrzeni ukrywa tę pozycję menu i skrót w Ogólnych;
 bezpośredni adres nie ujawnia wtedy katalogu.
 Prawo zarządzania i konfigurowania jest sprawdzane na stronie wybranej przestrzeni.
+Kategoria „Filtry” otwiera `?section=filters`. Wyłączenie modułu Filtrów
+ukrywa pozycję i skrót oraz blokuje bezpośrednie wejście do kategorii.
 Lewe menu centrum pokazuje „Wróć” nad kategoriami.
 Treść nie ma dodatkowej wewnętrznej nawigacji;
 wiersze, podsumowanie konta i kontrolki zachowują dotychczasowy wygląd.
 `dashboard/SettingsPage.tsx` i `shell/Sidebar.tsx` obsługują kategorie w stałej
 powłoce, aktywne pozycje, adresy
-z fragmentem (`#account` i skrót `#security`) oraz `?section=spaces`,
+z fragmentem (`#account` i skrót `#security`) oraz kategorie katalogów,
 historię Wstecz/Dalej i ponowne wejście po częściowej nawigacji. Wybór kategorii
 zamyka menu na telefonie; stan zwinięcia i szerokość są wspólne z resztą aplikacji.
 Wyjście ze strony usuwa jej listenery; `settings.js` zachowuje obsługę
@@ -1883,10 +1911,13 @@ zwijanie działa wewnątrz otwartego menu, a wybór akcji nawigacyjnej je zamyka
 `spaces/form.html` korzysta z `AncoreTaskModals`, wspólnych klas formularza,
 ikon i `AncoreCustomSelect`. `spaces.js` obsługuje fokus, Escape, ostrzeżenie
 o szkicu, błędy zapisu, inert tła i ponowne wejście przez `ancore:content-loaded`.
-Tworzenie przestrzeni ma dwa kroki w tym samym oknie. Najpierw
-`spaces/template_picker.html` pokazuje sześć przycisków-kafelków z opisami
-oraz lokalnymi ilustracjami SVG w `static/img/space-templates/`. Każda ilustracja
-ma własny kolor akcentu i dopasowane jasne tło: Kanban — niebieski, Scrum —
+Tworzenie przestrzeni ma dwa kroki we wspólnym `Modal` i `FormDialog`.
+Wariant `work-space-wizard` ogranicza szerokość okna do 1080px i pokazuje
+wskaźnik postępu przy nazwie kroku. React i `spaces/template_picker.html`
+pokazują sześć zaokrąglonych przycisków-kafelków w stylu Material Design 3.
+Grafikę wpuszczono w kartę, a strzałka przy nazwie wskazuje przejście dalej.
+Każda karta zachowuje opis i lokalną ilustrację SVG z `static/img/space-templates/`.
+Ilustracje mają własne kolory akcentu i dopasowane jasne tła: Kanban — niebieski, Scrum —
 fioletowy, Zarządzanie zadaniami — zielony, Marketing — pomarańczowy,
 Rekrutacja — różowy, Obsługa zgłoszeń — turkusowy. Ten sam plik jest używany
 w podsumowaniu wyboru w drugim kroku. Kolory ilustracji są dekoracyjne;
@@ -1895,10 +1926,11 @@ kontrolki i zaznaczenie zachowują wspólny akcent aplikacji. Wariant
 desktopie, dwie na tablecie i jedną na telefonie. Enter/Spacja wybierają
 szablon i przenoszą fokus do nazwy. Rodzaj przestrzeni wynika z szablonu.
 Pola danych pozostają ukryte i wyłączone przed wyborem; przycisk tworzenia
-jest widoczny tylko w drugim kroku. Podsumowanie pokazuje ilustrację, szablon
-i rodzaj. „Zmień szablon” wraca do kafelków bez kasowania danych i przywraca
-fokus do wybranego kafelka. Błędy zapisu zachowują drugi krok, wybór i szkic;
-nieznany szablon wraca do pierwszego kroku z błędem. Edycja istniejącej
+jest widoczny tylko w drugim kroku. Podsumowanie na błękitnej powierzchni
+pokazuje ilustrację, szablon i rodzaj. „Zmień szablon” wraca do kafelków bez
+kasowania danych, podświetla wybrany kafelek i przywraca mu fokus.
+Błędy zapisu zachowują drugi krok, wybór i szkic. Nieznany szablon przywraca
+pierwszy krok z komunikatem błędu. Edycja istniejącej
 przestrzeni oraz inne formularze nadal używają dotychczasowego układu.
 Kreator przestrzeni otwierany bezpośrednio przez URL pokazuje modal nad pełnym
 katalogiem (`spaces/index.html`). Po zamknięciu
@@ -1906,7 +1938,7 @@ katalogiem (`spaces/index.html`). Po zamknięciu
 dodatkowego wpisu w historii. Plus w menu bocznym oraz w panelu zwiniętego
 sidebaru używa `data-work-open`; na ekranach Przestrzeni działa nad
 bieżącą treścią. W innych modułach otwiera kreator nad katalogiem.
-Listy zadań w przestrzeni i „Wyszukaj zadania” w Filtrach zachowują
+Listy zadań w przestrzeni i „Wszystkie zadania” w Filtrach zachowują
 wygląd Zadań: `tasks-status-block` z kolorowym nagłówkiem i zwijaniem oraz
 wiersze `tasks-issue-row` z priorytetem, stanem, tagami, załącznikami i terminem.
 Wspólny `work-issue-row` w `spaces.css` podświetla cały wiersz przy najechaniu
@@ -2303,7 +2335,7 @@ korzysta ze wspólnego `tasks-empty-state__copy`. Puste stany nie pokazują link
 Zakładki pozostają w jednym wierszu i przewijają się poziomo,
 gdy brakuje miejsca, także na telefonie. Etykiety i licznik nie zawijają się.
 Zadania we wszystkich pięciu zakładkach używają wspólnego `spaces/row.html`,
-tak jak „Wyszukaj zadania” w Filtrach: wiersza `tasks-issue-row` z priorytetem,
+tak jak „Wszystkie zadania” w Filtrach: wiersza `tasks-issue-row` z priorytetem,
 kluczem, ikoną statusu, tytułem, oznaczeniem typu zgłoszenia, licznikami tagów
 i załączników oraz ikoną terminu. Linki klucza i tytułu w „Dla ciebie”
 nie mają podkreślenia tekstu, również po najechaniu kursorem.
@@ -2420,16 +2452,16 @@ brak elementów kategorii, brak ulubionych i brak wyników wyszukiwania.
 - Stały pasek u góry całej aplikacji (`app-topbar`) współdzieli z lewym
   menu kolor tła aplikacji `--app-shell-bg` i ma wysokość
   `--app-topbar-height`
-  (40px przed skalowaniem UI; 80px w dwóch wierszach do 600px).
+  (44px przed skalowaniem UI, 84px w dwóch wierszach do 600px).
   Po lewej zawiera przełącznik Workspace
   z avatarem i nazwą, na środku jedno pole globalnego wyszukiwania,
   a po prawej Sticker, powiadomienia, ustawienia i profil z avatarem.
   Symetryczne boczne kolumny utrzymują wyszukiwarkę na środku całego paska,
   niezależnie od szerokości sidebaru oraz długości nazw Workspace i profilu.
-  Pole ma maksymalnie 672px i zajmuje do 55,2% szerokości wewnętrznej paska.
-  Na telefonie wypełnia miejsce między bocznymi kontrolkami, których kolumny
-  dopasowują się do zawartości. Na tablecie prawa kolumna rezerwuje miejsce
-  na wszystkie cztery kontrolki, aby nie nachodziły na wyszukiwanie.
+  Pole ma maksymalnie 672px i na desktopie zajmuje do 46% szerokości wewnętrznej paska.
+  Powyżej 600px i do 767px pole wypełnia miejsce między bocznymi kontrolkami,
+  których kolumny dopasowują się do zawartości. Na tablecie prawa kolumna mieści
+  wszystkie cztery kontrolki, zachowując odstęp od wyszukiwarki.
   Kontrolki paska mają wspólną wysokość `--app-topbar-control-height`
   (36px z `--dropdown-control-height`), ikony 20px, a tekst nazw i pola 14px.
   Przyciski menu, Stickera, powiadomień, ustawień oraz link profilu nie mają
@@ -2439,12 +2471,16 @@ brak elementów kategorii, brak ulubionych i brak wyników wyszukiwania.
   i są wyśrodkowane pionowo w kontrolkach. Wspólna reguła rozmiaru obejmuje
   bezpośredni awatar przycisku Workspace, z pierwszeństwem przed bazowym
   rozmiarem `space-avatar` (24px); nie obejmuje opcji rozwijanego menu.
-  Pasek zostawia po 2px nad i pod kontrolkami (`--app-topbar-padding-y`),
-  z odstępem `--app-shell-gap` przed panelami treści. Na telefonie dwa wiersze
-  kontrolek rozdziela 4px. Rozmiary kontrolek są lokalne dla paska.
+  Nad kontrolkami i między nimi a panelami treści jest po 6px. Pod ostatnim
+  wierszem na tę odległość składają się padding paska (`--app-topbar-padding-y`,
+  2px) i odstęp powłoki (`--app-shell-gap`, 4px). Odstęp powłoki rozdziela
+  też wiersze na telefonie. Przełącznik Workspace i profil mają taki sam
+  wewnętrzny odstęp poziomy. Do 767px oba awatary są wyśrodkowane w polach 36px.
   Odsunięcie treści i menu oraz wysokość panelu wyszukiwania uwzględniają wysokość paska.
   Wysokość pola wyszukiwania obejmuje ramkę; wewnętrzny input wypełnia jej wnętrze.
-  Także aktywna wyszukiwarka na telefonie zachowuje tę wysokość i pionowe wyśrodkowanie.
+  Ramka pola używa `--app-shell-radius` (15px), tak jak główny panel Przestrzeni.
+  Do 600px aktywna wyszukiwarka pozostaje w drugim wierszu. Powyżej 600px
+  i do 767px rozwija się na szerokość wewnętrzną paska w tym samym wierszu.
   Zwijanie i rozwijanie paneli obsługują wyłącznie wspólne uchwyty
   `SidebarEdgeToggle` przy ich krawędziach, również na telefonie.
   Górny pasek zaczyna się od przełącznika Workspace i kończy profilem.
@@ -2470,13 +2506,13 @@ brak elementów kategorii, brak ulubionych i brak wyników wyszukiwania.
   edytorze Dokumentów ani na ekranach uwierzytelniania.
 - Wyszukiwanie używa wariantu `global-search-panel--quick` wewnątrz formularza
   górnego paska. Panel jest wyśrodkowany pod polem, dopasowany do jego szerokości
-  (na węższym desktopie rozszerza się do 640px w granicach ekranu)
-  i 620px wysokości, własne przewijanie, wspólny cień oraz zaokrąglenia dropdownów.
+  (na węższym desktopie rozszerza się do 640px w granicach ekranu).
+  Ma maksymalnie 620px wysokości, własne przewijanie i cień dropdownów.
+  Pole i panel wyników mają wspólny promień narożników `--app-shell-radius` (15px).
   Nie przyciemnia ani nie blokuje treści strony.
   Przed wpisaniem frazy pokazuje do 8 ostatnio oglądanych elementów bieżącego
-  Workspace z ponowną kontrolą dostępu; pustą historię zastępuje podpowiedź.
-  Nagłówek pustej frazy pokazuje „Ostatnio oglądane” z licznikiem, bez samotnego
-  filtra „Wszystko”. Po wpisaniu frazy dostępne są „Wszystko”, „Zadania”,
+  Workspace bezpośrednio pod polem, z ponowną kontrolą dostępu. Pustą historię
+  zastępuje podpowiedź. Po wpisaniu frazy dostępne są „Wszystko”, „Zadania”,
   „Przestrzenie”, „Dokumenty” i „Pliki”; pozostałe typy pojawiają się przy
   dopasowaniach lub gdy pozostają wybrane. Filtry mają liczniki i przewijają się
   poziomo. Wybór pozostaje aktywny podczas dopisywania frazy, również przy braku
@@ -2486,18 +2522,17 @@ brak elementów kategorii, brak ulubionych i brak wyników wyszukiwania.
   wspólny `Avatar` (30px); zdjęcia Przestrzeni zachowują kontrolowany adres pobrania.
   Zadania i podzadania pokazują ikonę swojego typu oraz kolory `tasks-issue-type`,
   tak jak Lista zadań. Dotyczy to wyników oraz ostatnio oglądanych.
-  Pozostałe typy zachowują swoje ikony. Nagłówek ostatnich używa dostępnej ikony
-  `clock`. Wiersze mają tekst 13px i metadane 12px; na telefonie typ przechodzi
-  pod tytuł. Stopka podaje liczbę wyników
-  i skróty. Nagłówek ma przycisk zamknięcia, także na telefonie.
+  Pozostałe typy zachowują swoje ikony. Wiersze mają tekst 13px i metadane 12px;
+  na telefonie typ przechodzi pod tytuł. Stan wyszukiwania jest przekazywany
+  czytnikom ekranu przez `role="status"`.
   Strzałki przenoszą fokus na linki, Enter otwiera wynik, Escape zamyka panel
   i przywraca fokus polu. Najechanie myszą nie zmienia wyboru klawiaturą.
   Enter lub strzałka w zamkniętym polu tylko otwiera panel; nie uruchamia
   ukrytego wyniku. Fokus kontrolek ma widoczny obrys wspólnego akcentu.
   Tab zachowuje naturalną kolejność, a kliknięcie lub
   przeniesienie fokusu poza formularz zamyka wyszukiwanie. Na telefonie aktywne
-  pole zajmuje szerokość paska, panel mieści się w ekranie, a podpowiedzi klawiszy
-  są ukryte. Do 480px zamknięte pole zachowuje klikalną powierzchnię także
+  pole zajmuje szerokość paska, a panel mieści się w ekranie.
+  Do 480px zamknięte pole zachowuje klikalną powierzchnię także
   przy niepustej frazie; przycisk czyszczenia pojawia się po jego otwarciu.
   `ancore:content-unloading` w React czyści frazę i wyniki bez ponownego podpinania
   listenerów. Zmiana frazy od razu usuwa stare wyniki, aby Enter nie otworzył
@@ -2678,15 +2713,15 @@ zmiennej zamiast powielania wartości liczbowej.
 | Odstęp treści stron od lewej i prawej krawędzi | `--app-page-padding-x: 15px` |
 | Sidebar | bazowo 272px; zwinięty 64px; JS pozwala regulować 220–420px |
 | Odstęp paneli powłoki | `--app-shell-gap`: 4px na każdej szerokości |
-| Odstęp nad i pod kontrolkami górnego paska | `--app-topbar-padding-y`: 2px |
+| Padding pionowy górnego paska | `--app-topbar-padding-y`: 2px, nad pierwszym wierszem dodatkowo `--app-shell-gap` |
 | Promień paneli powłoki | `--app-shell-radius`: 15px |
 | Prawy panel boczny | `--app-right-sidebar-default-width`: 272px (zadanie 370px); `--app-right-sidebar-user-width` zapisany wybór 240–520px; `--app-right-sidebar-width` bieżący rozmiar; do 1100px szuflada |
 | Skala UI | `--app-ui-scale: 0.98`, stosowana przez `zoom` w resecie |
 
 Główny akcent pochodzi z palety Hallmark Refract (water/pool).
 `--system-accent-hover` przyciemnia błękit, a `--system-accent-soft` daje jasne
-tło zaznaczeń. Znak Ancore w `static/img/logo.png` używa malinowej czerwieni
-`#CC5362`.
+tło zaznaczeń. Znak Ancore w `static/img/logo.png` używa wiśniowej
+czerwieni `#EB4D59`.
 Edytor tablicy w iframe ładuje `base/variables.css`, a paleta kontrolek
 Excalidraw korzysta z tych samych tokenów. Kolory statusów zadań, tagów,
 awatarów oraz komunikatów o błędach mają osobne znaczenie i tokeny.
@@ -2718,7 +2753,7 @@ Ważne wyjątki:
 | Katalog Przestrzeni | [spaces/directory.html](../backend/spaces/templates/spaces/directory.html) | `components/tasks.css`, `tasks.js`, React `spaces/DirectoryPage.tsx` |
 | Tytuł i toolbar katalogu | [toolbar Dysku](../backend/documents/templates/documents/toolbar.html) jako przykład użycia wspólnych klas | `tasks-topbar`, `tasks-filterbar`, `tasks-filter-button`, `tasks-search-field` |
 | Kolejne wyniki | [load_more.html](../backend/core/templates/core/includes/load_more.html), [LoadMore.tsx](../frontend/app/src/shared/LoadMore.tsx) | Po 20 wyników, licznik wczytane/wszystkie, zachowanie wierszy |
-| Zarządzanie kolumnami | [directory_column_manager.html](../backend/tasks/templates/tasks/includes/directory_column_manager.html) | `tasks.js`, zapis ustawień lokalnych |
+| Zmiana szerokości kolumn | [table.tsx](../frontend/app/src/shared/table.tsx) | `Resize`, szerokości w `localStorage` |
 | Agregat filtrów | [directory_filter_aggregate.html](../backend/tasks/templates/tasks/includes/directory_filter_aggregate.html) | Wspólne menu i aktywny stan |
 | Wiersz zadania | [spaces/row.html](../backend/spaces/templates/spaces/row.html) | Stan, uprawnienia, `data-task-*`, ikony, JS listy |
 | Karta tablicy Przestrzeni | [spaces/card.html](../backend/spaces/templates/spaces/card.html) | Status, kolejność i przeciąganie |
@@ -2943,14 +2978,16 @@ ellipsis; pełna nazwa pozostaje w tekście linku i jego `title`. Ikony nie maj�
 ozdobnych ramek. Foldery na listach i kafelkach Dysku używają
 wspólnego include'a `documents/includes/folder_icon.html` z parametrem `has_files`.
 Pusty folder jest zamknięty, a folder z plikami ma otwartą okładkę i dwie
-widoczne kartki. Oba warianty są płaskimi SVG, domyślnie żółtymi (`#ffd855`) z pomarańczową
-zakładką (`#ffb41f`), bez obrysu. Własny kolor folderu zmienia oba warianty;
-zakładka otrzymuje ciemniejszy odcień wybranej barwy. Stan uwzględnia aktywne pliki w podfolderach,
+widoczne kartki. Oba warianty mają zaokrąglone warstwy oparte na domyślnym
+żółtym `#ffd855` i głębszą pomarańczową zakładkę `#ffb41f`. Własny kolor
+folderu wyznacza odcienie okładki i zakładki w obu wariantach.
+Stan uwzględnia aktywne pliki w podfolderach,
 również dokumenty 0 B; pomija kosz. Same puste podfoldery nie zmieniają ikony.
 Wspólny `folder_stats.py` ustala obecność plików niezależnie od ich rozmiaru
 i aktualnych filtrów listy, w zakresie właściciela, Workspace oraz dysku.
 Ikona dekoracyjna ma `aria-hidden` i nie podlega zamianie przez
-`AncoreIcons`. Pliki mają jasną kartkę z zagiętym rogiem i kolorowe pole z symbolem:
+`AncoreIcons`. Pliki mają jasną kartkę z zagiętym rogiem i zaokrąglone tonalne pole
+z ciemnym symbolem.
 `documents/includes/file_icon.html` wybiera wariant według rozszerzenia lub
 natywnego typu dokumentu, a `file_icon_shape.html` rysuje wspólny SVG.
 Dokument tekstowy ma niebieskie wiersze tekstu, arkusz zieloną siatkę,
@@ -2965,13 +3002,18 @@ i zastępczym widoku podglądu. Są dekoracyjne, bez fokusu, zachowują kolory
 po inicjalizacji `AncoreIcons` i podmianie treści. Nie zmieniają obsługi formatów
 ani ikon załączników w innych modułach.
 Ikony plików w tabelach Dysku i Dokumentów oraz folderów Dysku mają 32×32px w polu 32×32px.
-Dyski w prawym panelu używają płaskiej, poziomej obudowy z include'a
-`documents/includes/drive_icon.html`. SVG korzysta z zapisanego koloru
-(domyślnie `#4285d4`) i białych detali; jest dekoracyjne, bez obrysu ani fokusu.
-Ikona w panelu ma 30×30px również na telefonie. Nawigacja, formularze
-i globalne wyszukiwanie zachowują ikonę Flaticon `hard-drive`.
+Dyski w prawym panelu i podglądzie koloru mają zaokrągloną ikonę pionowego dysku
+z talerzem i głowicą. `documents/includes/drive_icon.html` i `DriveIcon`
+w React renderują ten sam kształt w trzech odcieniach zapisanej barwy
+(domyślnie `#4285d4`).
+SVG jest dekoracyjne, bez obrysu ani fokusu. Ikona w panelu ma 30×30px
+również na telefonie. Nawigacja i globalne wyszukiwanie używają ikony
+Flaticon `hard-drive`.
 
 Formularz tworzenia i ustawień dysku zawiera nazwę, kolor ikony i opis.
+Oba okna korzystają z kompaktowego wariantu Dokumentów o szerokości do 560px,
+z odstępem od krawędzi na wąskim ekranie. Pole koloru zajmuje pełny wiersz.
+Ten sam układ stosują React i Django.
 Tworzenie oraz edycja folderów Dysku zawierają nazwę i kolor.
 Przycisk ołówka ma etykietę „Edytuj folder”. Wspólny include
 `documents/includes/color_field.html` używa natywnego pola `type="color"`
@@ -2988,7 +3030,9 @@ Indeks „Dyski” jest ekranem wyboru. Lista dysków występuje wyłącznie
 w prawym panelu; środek nie pokazuje tabeli ani kafelków dysków, ich
 checkboxów, filtrów, wyszukiwania ani przełącznika układu. Zachowuje nagłówek
 z „Nowy dysk” oraz wspólny `EmptyState`: „Wybierz dysk” z opisem
-„Otwórz dysk z prawego panelu, aby zobaczyć foldery i pliki.”.
+„Otwórz dysk z prawego panelu, aby zobaczyć foldery i pliki.”. Wariant `drives`
+pokazuje błękitną ilustrację dysku i folderu w stylu Material Design, także
+w stanie „Utwórz pierwszy dysk”.
 Przycisk „Wybierz dysk” otwiera prawy panel przez `openRightSidebar`, również
 na telefonie i po zwinięciu panelu. Pierwszy render używa tego samego wzorca
 oraz `data-document-open-sidebar` w adapterze JS.
@@ -3385,10 +3429,10 @@ listenery i żądania, ustawia `inert` na tle i blokuje ponowny zapis oraz
 zamknięcie w trakcie żądania. Błędy serwera pozostają w formularzu z wpisanymi
 danymi. Zapis odświeża dziennik i Historię bez nadpisywania głównego formularza.
 
-`modal-system.css` wprost wskazuje okna projektów i zadań jako wzorzec
-standardowego okna aplikacji. Powłoka odpowiada za powierzchnię, przyciemnienie,
-szerokość, cień, nagłówek, stopkę, przycisk zamknięcia i geometrię kontrolek.
-Moduł odpowiada za treść oraz specjalistyczne układy pól.
+`modal-system.css` dostarcza wspólną powłokę Material Design 3 dla dużych
+i małych okien, potwierdzeń, edycji profilu i kadrowania zdjęć. Powłoka odpowiada
+za powierzchnię, przyciemnienie, szerokość, cień, nagłówek, stopkę, zamknięcie
+i stan kontrolek. Moduł odpowiada za treść oraz specjalistyczne układy pól.
 
 Duże formularze używają wariantu `app-modal-panel` na istniejącym elemencie
 `tasks-modal` (lub `profile-edit-overlay` w profilu). Dotyczy tworzenia i edycji
@@ -3398,19 +3442,17 @@ i Dokumentów. Wariant jest jawnie oznaczony w szablonach; nie wymaga nowej
 inicjalizacji JS i działa również po częściowej nawigacji oraz błędach formularza.
 
 Panel jest wyśrodkowany poziomo i pionowo względem całego ekranu, niezależnie od
-szerokości i stanu menu bocznego. Zachowuje dotychczasową szerokość na desktopie:
-`calc(100vw - clamp(64px, 13.5vw, 280px) - 16px)`, ograniczoną dostępnym
-obszarem. Wysokość dopasowuje się do treści, z minimum 24px odstępu od góry
+szerokości i stanu menu bocznego. Na desktopie dopasowuje się do dostępnego
+obszaru do 1200px, a kreator Przestrzeni ma limit 1080px. Wysokość dopasowuje
+się do treści, z minimum 24px odstępu od góry
 i dołu; dłuższy formularz przewija się wewnątrz okna. Odstępy po lewej
 i prawej oraz od góry i dołu są równe. Panel jest pływającą kartą z pełnym
-obramowaniem, czterema zaokrąglonymi rogami i wspólnym cieniem okna.
-Całe okno ma jednolite białe tło: `--app-panel-surface` wskazuje
-`--app-modal-surface` (`--card-bg`, `#ffffff`). Nagłówek, zakładki, obrzeża,
-przewijana treść i stopka mają ten sam kolor; treść zachowuje odstępy 24px.
-Nagłówek ma 72px i tytuł 20px/400, stopka minimum 68px i akcje po prawej.
-Stopka łączy się z treścią bez poziomej linii ani osobnego obramowania.
-Dotyczy to dużych i małych okien, potwierdzeń, profilu i edytorów zdjęć;
-przyciski są wyrównane do prawej, z zachowaną kolejnością i działaniem.
+obramowaniem, rogami 28px i wspólnym cieniem okna. Nagłówek, przewijana treść
+i stopka mają białe tło (`#ffffff`).
+Na desktopie nagłówek ma co najmniej 68px i tytuł Funnel Display 20px/600.
+Okrągły przycisk zamknięcia ma 40px. Stopka ma co najmniej 64px
+i cienki separator. Zaokrąglone akcje po prawej zachowują
+dotychczasową kolejność i znaczenie, w tym odrębny kolor działań usuwania.
 Oba paski pozostają poza przewijaną treścią. Przycisk zamknięcia, akcje,
 kontrolki, obsługa fokusu, Escape, list wyboru i zapisu korzystają
 z dotychczasowych mechanizmów. Panel pojawia się i znika z krótkim pionowym
@@ -3434,6 +3476,8 @@ dotyczy to także celu sprintu i Bio profilu. Pozostałe pola
 tworzą dwie równe kolumny z odstępem `--app-modal-field-gap`. Etykiety są
 po lewej stronie kontrolek, także na telefonie; ich kolumna zajmuje do 32%
 szerokości pola, maksymalnie 180px, a długie nazwy mogą się zawijać.
+W kompaktowych formularzach pola z pomocą rezerwują szerszą kolumnę etykiety,
+żeby mieścił się tekst i przycisk „!”.
 Etykieta opisu jest wyrównana do pierwszego wiersza kontrolki. Błędy zajmują
 kolumnę kontrolki pod właściwym polem. Dotyczy to wspólnego renderowania
 React i Django; etykiety zawierające checkbox zachowują swój układ inline.
@@ -3476,8 +3520,8 @@ stopką przy zawijaniu akcji i uwzględnieniem bezpiecznego obszaru ekranu.
 Okna „Informacje” oraz „Notatki” projektów, grup i tagów w Zadaniach oraz
 przestrzeni i tagów w Kanbanie również używają `app-modal-panel`.
 Wspólny `project_info_modal.html` zachowuje podsumowanie i siatkę danych.
-Notatki zachowują formularz i listę wpisów; cała biała treść przewija się razem,
-bez osobnego przewijania listy. Okna mają stałą stopkę „Zamknij” oraz
+Notatki zachowują formularz i listę wpisów. Cała treść przewija się razem.
+Okna mają stałą stopkę „Zamknij” oraz
 dotychczasowe zamykanie krzyżykiem i Escape, fokus i obsługę zapisu.
 
 Małe okna formularzy używają `app-modal-panel app-modal-panel--compact`,
@@ -3488,45 +3532,49 @@ krawędzi jak duże panele: minimum 24px, do 900px — 16px, do 600px — 12px.
 Wysokość jest ograniczona również dostępnym obszarem wewnątrz tych odstępów.
 Pojawiają się i znikają z krótkim przesunięciem `--app-panel-enter-offset`
 równym `var(--app-panel-viewport-gap)` w 320ms, jak duże panele.
-Mały panel ma cztery zaokrąglone rogi, pełne obramowanie i wspólny cień;
-powierzchnie, nagłówek i stopkę dziedziczy
-po panelu „Edytuj miejsce pracy”.
+Mały panel dziedziczy promień, cień, nagłówek, białe tło i stopkę ze wspólnej
+powłoki.
 `AncoreTaskModals` kończy zamykanie małego formularza po zakończeniu ruchu,
 zanim moduł usunie jego HTML. Ponowne otwarcie anuluje poprzednie sprzątanie
 i zachowuje pierwotny punkt powrotu fokusu.
-Ma jednolite białe tło nagłówka, przewijanej treści i stopki oraz akcje po prawej. Etykiety pozostają
-nad kontrolkami; w formularzu dodawania osoby konto i rola są obok siebie. Długi tytuł zawija się.
+Położenie etykiet wynika z układu formularza. W formularzu dodawania osoby
+konto i rola są obok siebie. Długi tytuł zawija się.
 Na telefonie zachowuje margines od krawędzi, a stopka może zawijać akcje.
 Potwierdzenia `showConfirmModal` i edytory zdjęć konta, firmy oraz logo Workspace
 korzystają z tego samego wyśrodkowanego, pływającego panelu oraz reguł
-powierzchni, nagłówka, białej treści i stopki w `modal-system.css`, zachowując
+powierzchni, nagłówka, treści i stopki w `modal-system.css`, zachowując
 własne szerokości i mechanizmy otwierania. Potwierdzenie jest usuwane z DOM
 po zakończeniu ruchu, a powrót fokusu następuje po zamknięciu. Kadrowanie
 używa istniejącego atrybutu `hidden` i dyskretnego przejścia `display`.
 `prefers-reduced-motion` wyłącza ruch również w małych oknach.
-Nagłówki mają minimum 72px i tekst 20px/400; stopki minimum 68px oraz akcje
+Nagłówki mają minimum 68px i tekst 20px/600. Stopki mają minimum 64px oraz akcje
 po prawej. Do 600px jest to odpowiednio 60px, 18px i 60px, z odstępami 12px.
 Długie komunikaty przewijają się w treści, a przyciski potwierdzeń mogą się
 zawijać. Potwierdzenia mają krzyżyk zamykania bez wykonania operacji;
 Tab obejmuje krzyżyk i oba przyciski, a Escape i powrót fokusu działają jak wcześniej.
 Kadrowanie zachowuje płótno, powiększenie i zapis; przewijana sekcja mieści się
 między stałym nagłówkiem i stopką. Nowe małe okna powinny korzystać z tego wzorca.
-Podglądy plików zachowują swoją geometrię.
+Podglądy plików mają wspólne powierzchnie i przyciski z własnym obszarem
+na podgląd zawartości. Zakotwiczone pickery emoji i ikon korzystają
+z białego tła i tonalnych zaznaczeń we wspólnej warstwie list wyboru.
 Poniższe tokeny opisują bazową powłokę i podglądy; nie wyznaczają wysokości
 i szerokości paneli ani ujednoliconych małych okien.
 
 | Token powłoki | Wartość bazowa |
 | --- | --- |
-| `--app-modal-surface` | `var(--card-bg)` — biały |
+| `--app-dialog-surface` | `var(--card-bg)` — `#ffffff` |
+| `--app-dialog-footer-surface` | `var(--app-dialog-surface)` — `#ffffff` |
+| `--app-dialog-outline` | Obramowanie z 10% akcentu |
 | `--app-modal-scrim` | `var(--modal-scrim-bg)` — `rgba(20, 23, 29, 0.24)` |
 | `--app-modal-scrim-filter` | `var(--modal-scrim-filter)` — `blur(1px)` |
-| `--app-modal-radius` | `var(--radius)` — 8px |
-| `--app-modal-shadow` | `var(--shadow-lg)` |
+| `--app-dialog-radius` | 28px dla powłoki |
+| `--app-dialog-elevation` | `var(--shadow-lg)` |
+| `--app-dialog-action-height` | 40px |
 | `--app-modal-width` | `min(760px, calc(100vw - 2rem))` |
 | `--app-modal-padding-x` | `24px` |
 | `--app-modal-bar-min-height` | `50px` (stała wysokość nagłówka i stopki) |
 | `--app-modal-bar-padding-y` | `4px` |
-| `--app-modal-control-height` | `var(--dropdown-control-height)` — 36px |
+| `--app-modal-control-height` | 40px w zwykłych formularzach i 36px w kompaktowych |
 | `--app-modal-field-gap` | `16px` |
 
 Nagłówki i stopki bazowej powłoki mają po 50px wysokości CSS,
@@ -3535,17 +3583,13 @@ Paski nie kurczą się przy przewijaniu treści.
 Na ekranach do 600px stopka może zwiększyć wysokość i zawinąć akcje,
 aby ich etykiety pozostały dostępne. Podgląd plików zachowuje pojedynczy rząd.
 
-Bazowy nagłówek używa tekstu 15px/400 oraz wspólnego przycisku zamknięcia 34px
-po prawej. Nie dodaje dekoracyjnej ikony walizki; istniejące przełączniki
-typu kontaktu zachowują działanie. Pola tekstowe, daty i listy wyboru mają
-tekst 13px, wysokość 36px, ramkę `--border-color` i radius
-`--dropdown-control-radius`. Opisy mają minimum 84px i możliwość zmiany
-wysokości. Kolory, checkboxy, pola ukryte i źródła niestandardowych selectów
-zachowują własną obsługę. Pola tekstowe, opisy, daty, wyszukiwarki wewnątrz
-dropdownów i przyciski list wyboru zachowują zwykłą cienką ramkę podczas
-hover, fokusu i otwarcia listy — bez zewnętrznej poświaty lub dodatkowego
-obrysu. Reguła jest wspólna dla wszystkich okien w `modal-system.css`.
-Oznaczenia błędów walidacji oraz zaznaczenie opcji na liście pozostają widoczne.
+Pola tekstowe, daty i listy wyboru w formularzach okien mają tekst 13px,
+promień 12px i kontrastową ramkę. Fokus oraz otwarta lista używają błękitnej
+ramki z wewnętrznym obrysem. Błąd walidacji daje czerwony obrys także w
+przycisku listy, kiedy błąd dotyczy jej ukrytego pola źródłowego.
+Opisy mają minimum 84px i możliwość zmiany wysokości. Kolory, checkboxy,
+pola ukryte i źródła niestandardowych selectów zachowują własną obsługę.
+Opcje w listach używają jasnego tonalnego zaznaczenia.
 
 Listy wyboru korzystają ze wspólnej warstwy
 [dropdown-layer.js](../static/js/dropdown-layer.js) i
@@ -4094,7 +4138,7 @@ a pełne teksty są dostępne w `title`. Puste wyniki ukrywają nagłówki i pok
 komunikat odpowiedni do filtrów lub pustego katalogu. Przegląd pulpitu nadal używa
 `dashboard-overview` i gadżetów. Pozostałe warianty `pulpit-*` zachowują tokeny.
 Puste stany katalogu używają `pulpit-directory-empty-state`:
-kolorowej ilustracji 3D `static/img/empty-states/dashboard-empty.webp`
+ilustracji Material Design 3 `static/img/empty-states/dashboard-empty.webp`
 o maksymalnej szerokości 440px, wspólnego `tasks-empty-state__copy` oraz
 opisów i akcji dla pustego katalogu lub filtrów. Ilustracja jest
 dekoracyjna (`alt=""`), ma przezroczyste tło i skaluje się do szerokości

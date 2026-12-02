@@ -18,15 +18,15 @@ oraz [Mechanizmy](MECHANISMS.md).
 | Katalog | Python poza migracjami | Migracje bez init | Szablony HTML | Metody test_* |
 | --- | ---: | ---: | ---: | ---: |
 | [backend/ancore](../backend/ancore) | 6 | 0 | 0 | 0 |
-| [backend/core](../backend/core) | 46 | 0 | 32 | 319 |
+| [backend/core](../backend/core) | 46 | 0 | 35 | 327 |
 | [backend/accounts](../backend/accounts) | 31 | 5 | 12 | 118 |
 | [backend/workplaces](../backend/workplaces) | 33 | 6 | 17 | 171 |
-| [backend/tasks](../backend/tasks) | 8 | 1 | 24 | 12 |
-| [backend/dashboard](../backend/dashboard) | 56 | 9 | 44 | 332 |
+| [backend/tasks](../backend/tasks) | 8 | 1 | 23 | 11 |
+| [backend/dashboard](../backend/dashboard) | 56 | 9 | 45 | 332 |
 | [backend/planner](../backend/planner) | 12 | 2 | 1 | 43 |
 | [backend/documents](../backend/documents) | 42 | 3 | 30 | 218 |
 | [backend/resources](../backend/resources) | 3 | 9 | 0 | 0 |
-| [backend/spaces](../backend/spaces) | 68 | 7 | 45 | 489 |
+| [backend/spaces](../backend/spaces) | 68 | 7 | 45 | 490 |
 
 ## 2. Modele i relacje
 
@@ -883,12 +883,12 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/dashboard/apps.py](../backend/dashboard/apps.py) — `DashboardConfig`
 - [backend/dashboard/collaboration.py](../backend/dashboard/collaboration.py) — `mention_handle`, `mention_label`, `mention_choices`, `comment_mention_metadata`, `mention_people`
 - [backend/dashboard/filter_forms.py](../backend/dashboard/filter_forms.py) — `BasicTaskSearchForm`, `SavedTaskFilterForm`, `FilterSettingsForm`
-- [backend/dashboard/filter_frontend.py](../backend/dashboard/filter_frontend.py) — `filter_payload`, `filter_form_payload`, `modal_payload`, `catalog_page`, `search_page`
-- [backend/dashboard/filter_search.py](../backend/dashboard/filter_search.py) — `QueryError`, `quote`, `SearchQuery`, `Parser`, `parse_query`, `date_value`, `Compiler`, `apply_query`, `basic_query`
+- [backend/dashboard/filter_frontend.py](../backend/dashboard/filter_frontend.py) — `filter_payload`, `filter_form_payload`, `filter_team_payload`, `modal_payload`, `settings_page`, `catalog_page`, `rule_fields_payload`, `search_page`
+- [backend/dashboard/filter_search.py](../backend/dashboard/filter_search.py) — `QueryError`, `quote`, `SearchQuery`, `Parser`, `parse_query`, `order_query`, `expression_query`, `compose_quick_search`, `date_value`, `Compiler`, `apply_query`, `basic_query`
 - [backend/dashboard/filter_sharing.py](../backend/dashboard/filter_sharing.py) — `ShareForm`, `payload`, `team_url`, `team`, `candidates`
 - [backend/dashboard/filter_urls.py](../backend/dashboard/filter_urls.py)
-- [backend/dashboard/filter_views.py](../backend/dashboard/filter_views.py) — `get_filter`, `directory_url`, `catalog_context`, `search_context`, `index`, `manage`, `search`, `lookup`, `mutation_response`, `return_url`, `edit`, `save_query`, `favorite`, `delete`
-- [backend/dashboard/filters.py](../backend/dashboard/filters.py) — `filter_url`, `visible_filters`, `filter_role`, `can_manage_filter`, `can_edit_filter_query`, `decorate_filter`, `sidebar_filters`
+- [backend/dashboard/filter_views.py](../backend/dashboard/filter_views.py) — `get_filter`, `directory_url`, `catalog_context`, `search_context`, `index`, `manage`, `search`, `lookup`, `mutation_response`, `return_url`, `settings_return_url`, `render_settings`, `settings_page`, `edit`, `save_query`, `favorite`, `delete`
+- [backend/dashboard/filters.py](../backend/dashboard/filters.py) — `filter_url`, `filter_settings_query`, `filter_settings_url`, `visible_filters`, `filter_role`, `can_manage_filter`, `can_edit_filter_query`, `decorate_filter`, `sidebar_filters`
 - [backend/dashboard/for_you.py](../backend/dashboard/for_you.py) — `for_you_context`
 - [backend/dashboard/frontend.py](../backend/dashboard/frontend.py) — `for_you_page`, `settings_page`
 - [backend/dashboard/identifiers.py](../backend/dashboard/identifiers.py) — `DashboardSlugConverter`, `unique_dashboard_slug`
@@ -1001,6 +1001,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/core/templates/core/includes/avatar_presets.html](../backend/core/templates/core/includes/avatar_presets.html)
 - [backend/core/templates/core/includes/bootstrap.html](../backend/core/templates/core/includes/bootstrap.html)
 - [backend/core/templates/core/includes/content_skeleton.html](../backend/core/templates/core/includes/content_skeleton.html)
+- [backend/core/templates/core/includes/entity_settings_sidebar.html](../backend/core/templates/core/includes/entity_settings_sidebar.html)
 - [backend/core/templates/core/includes/field_help.html](../backend/core/templates/core/includes/field_help.html)
 - [backend/core/templates/core/includes/icon_credit.html](../backend/core/templates/core/includes/icon_credit.html)
 - [backend/core/templates/core/includes/load_more.html](../backend/core/templates/core/includes/load_more.html)
@@ -1020,6 +1021,8 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/core/templates/core/includes/sidebar_picker.html](../backend/core/templates/core/includes/sidebar_picker.html)
 - [backend/core/templates/core/includes/space_settings_sidebar.html](../backend/core/templates/core/includes/space_settings_sidebar.html)
 - [backend/core/templates/core/includes/today_sidebar.html](../backend/core/templates/core/includes/today_sidebar.html)
+- [backend/core/templates/core/includes/toolbar_list_count.html](../backend/core/templates/core/includes/toolbar_list_count.html)
+- [backend/core/templates/core/includes/toolbar_search_toggle.html](../backend/core/templates/core/includes/toolbar_search_toggle.html)
 - [backend/core/templates/core/includes/trash_icon.html](../backend/core/templates/core/includes/trash_icon.html)
 - [backend/core/templates/core/includes/workplace_management_sidebar.html](../backend/core/templates/core/includes/workplace_management_sidebar.html)
 - [backend/core/templates/core/includes/workspace_settings_sidebar.html](../backend/core/templates/core/includes/workspace_settings_sidebar.html)
@@ -1066,7 +1069,6 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/tasks/templates/tasks/includes/comment_composer.html](../backend/tasks/templates/tasks/includes/comment_composer.html)
 - [backend/tasks/templates/tasks/includes/comment_images.html](../backend/tasks/templates/tasks/includes/comment_images.html)
 - [backend/tasks/templates/tasks/includes/directory_actions_menu.html](../backend/tasks/templates/tasks/includes/directory_actions_menu.html)
-- [backend/tasks/templates/tasks/includes/directory_column_manager.html](../backend/tasks/templates/tasks/includes/directory_column_manager.html)
 - [backend/tasks/templates/tasks/includes/directory_filter_aggregate.html](../backend/tasks/templates/tasks/includes/directory_filter_aggregate.html)
 - [backend/tasks/templates/tasks/includes/directory_pagination_toolbar.html](../backend/tasks/templates/tasks/includes/directory_pagination_toolbar.html)
 - [backend/tasks/templates/tasks/includes/directory_sort_builder.html](../backend/tasks/templates/tasks/includes/directory_sort_builder.html)
@@ -1092,14 +1094,15 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 
 - [backend/dashboard/templates/dashboard/filters/base.html](../backend/dashboard/templates/dashboard/filters/base.html)
 - [backend/dashboard/templates/dashboard/filters/directory.html](../backend/dashboard/templates/dashboard/filters/directory.html)
-- [backend/dashboard/templates/dashboard/filters/favorite.html](../backend/dashboard/templates/dashboard/filters/favorite.html)
 - [backend/dashboard/templates/dashboard/filters/form.html](../backend/dashboard/templates/dashboard/filters/form.html)
+- [backend/dashboard/templates/dashboard/filters/form_page.html](../backend/dashboard/templates/dashboard/filters/form_page.html)
 - [backend/dashboard/templates/dashboard/filters/index.html](../backend/dashboard/templates/dashboard/filters/index.html)
 - [backend/dashboard/templates/dashboard/filters/results.html](../backend/dashboard/templates/dashboard/filters/results.html)
 - [backend/dashboard/templates/dashboard/filters/row_actions.html](../backend/dashboard/templates/dashboard/filters/row_actions.html)
 - [backend/dashboard/templates/dashboard/filters/search.html](../backend/dashboard/templates/dashboard/filters/search.html)
 - [backend/dashboard/templates/dashboard/filters/search_results.html](../backend/dashboard/templates/dashboard/filters/search_results.html)
 - [backend/dashboard/templates/dashboard/filters/search_toolbar.html](../backend/dashboard/templates/dashboard/filters/search_toolbar.html)
+- [backend/dashboard/templates/dashboard/filters/settings_members.html](../backend/dashboard/templates/dashboard/filters/settings_members.html)
 - [backend/dashboard/templates/dashboard/filters/sidebar.html](../backend/dashboard/templates/dashboard/filters/sidebar.html)
 - [backend/dashboard/templates/dashboard/filters/sidebar_navigation.html](../backend/dashboard/templates/dashboard/filters/sidebar_navigation.html)
 - [backend/dashboard/templates/dashboard/filters/sidebar_picker.html](../backend/dashboard/templates/dashboard/filters/sidebar_picker.html)
@@ -1313,6 +1316,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [static/js/task-modals.js](../static/js/task-modals.js)
 - [static/js/task-work-log.js](../static/js/task-work-log.js)
 - [static/js/tasks.js](../static/js/tasks.js)
+- [static/js/toolbar-search.js](../static/js/toolbar-search.js)
 - [static/js/workplace-avatars.js](../static/js/workplace-avatars.js)
 - [static/js/workplace-team.js](../static/js/workplace-team.js)
 - [static/js/workspace-name-generator.js](../static/js/workspace-name-generator.js)
@@ -1320,6 +1324,8 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 ### img
 
 - [static/img/auth/README.md](../static/img/auth/README.md)
+- [static/img/auth/material-account-background.webp](../static/img/auth/material-account-background.webp)
+- [static/img/auth/material-profile-banner.webp](../static/img/auth/material-profile-banner.webp)
 - [static/img/auth/refract-water.webp](../static/img/auth/refract-water.webp)
 - [static/img/auth/wallpaper-fluent-bloom-light-4k.webp](../static/img/auth/wallpaper-fluent-bloom-light-4k.webp)
 - [static/img/auth/wallpaper-red-black-white.png](../static/img/auth/wallpaper-red-black-white.png)
@@ -1327,6 +1333,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [static/img/auth/wallpaper-violet-dunes-light-4k.webp](../static/img/auth/wallpaper-violet-dunes-light-4k.webp)
 - [static/img/empty-states/README.md](../static/img/empty-states/README.md)
 - [static/img/empty-states/dashboard-empty.webp](../static/img/empty-states/dashboard-empty.webp)
+- [static/img/empty-states/drives-empty.webp](../static/img/empty-states/drives-empty.webp)
 - [static/img/empty-states/filters-empty.webp](../static/img/empty-states/filters-empty.webp)
 - [static/img/empty-states/for-you-assigned-empty.webp](../static/img/empty-states/for-you-assigned-empty.webp)
 - [static/img/empty-states/for-you-starred-empty.webp](../static/img/empty-states/for-you-starred-empty.webp)
@@ -1394,9 +1401,12 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [frontend/app/src/documents/useDrag.tsx](../frontend/app/src/documents/useDrag.tsx)
 - [frontend/app/src/documents/useOffice.ts](../frontend/app/src/documents/useOffice.ts)
 - [frontend/app/src/filters/DirectoryPage.tsx](../frontend/app/src/filters/DirectoryPage.tsx)
+- [frontend/app/src/filters/FilterForm.tsx](../frontend/app/src/filters/FilterForm.tsx)
+- [frontend/app/src/filters/RuleBuilder.tsx](../frontend/app/src/filters/RuleBuilder.tsx)
 - [frontend/app/src/filters/SearchPage.tsx](../frontend/app/src/filters/SearchPage.tsx)
 - [frontend/app/src/filters/SearchToolbar.tsx](../frontend/app/src/filters/SearchToolbar.tsx)
 - [frontend/app/src/filters/SettingsDialog.tsx](../frontend/app/src/filters/SettingsDialog.tsx)
+- [frontend/app/src/filters/SettingsPage.tsx](../frontend/app/src/filters/SettingsPage.tsx)
 - [frontend/app/src/filters/types.ts](../frontend/app/src/filters/types.ts)
 - [frontend/app/src/forms/FormDialog.tsx](../frontend/app/src/forms/FormDialog.tsx)
 - [frontend/app/src/main.tsx](../frontend/app/src/main.tsx)
@@ -1415,7 +1425,6 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [frontend/app/src/shared/AvatarControl.tsx](../frontend/app/src/shared/AvatarControl.tsx)
 - [frontend/app/src/shared/ColorControl.tsx](../frontend/app/src/shared/ColorControl.tsx)
 - [frontend/app/src/shared/DashboardCanvas.tsx](../frontend/app/src/shared/DashboardCanvas.tsx)
-- [frontend/app/src/shared/DirectoryColumns.tsx](../frontend/app/src/shared/DirectoryColumns.tsx)
 - [frontend/app/src/shared/DirectoryToolbar.tsx](../frontend/app/src/shared/DirectoryToolbar.tsx)
 - [frontend/app/src/shared/Dropdown.tsx](../frontend/app/src/shared/Dropdown.tsx)
 - [frontend/app/src/shared/Emoji.tsx](../frontend/app/src/shared/Emoji.tsx)
@@ -1645,7 +1654,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/core/test_filter_frontend.py](../backend/core/test_filter_frontend.py).
 
-- `ReactFilterAndTagTests`: 15 metod testowych.
+- `ReactFilterAndTagTests`: 21 metod testowych.
 
 ### backend/core/test_form_payload.py
 
@@ -1670,7 +1679,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/core/test_navigation_frontend.py](../backend/core/test_navigation_frontend.py).
 
-- `ReactNavigationTests`: 22 metod testowych.
+- `ReactNavigationTests`: 24 metod testowych.
 
 ### backend/core/test_production.py
 
@@ -1905,7 +1914,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/tasks/tests.py](../backend/tasks/tests.py).
 
-- `SharedTaskStyleTests`: 12 metod testowych.
+- `SharedTaskStyleTests`: 11 metod testowych.
 
 ### backend/dashboard/test_collaboration.py
 
@@ -2340,7 +2349,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/spaces/test_status_colors.py](../backend/spaces/test_status_colors.py).
 
-- `StatusColorTests`: 3 metod testowych.
+- `StatusColorTests`: 4 metod testowych.
 
 ### backend/spaces/test_subtask_fields.py
 

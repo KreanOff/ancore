@@ -1112,8 +1112,8 @@ i konsoli. Plugin Browser był niedostępny; nie sprawdzano innych przeglądarek
 
 ## Osobne ikony statusów (02.11.2026)
 
-`StatusForm` udostępnia 16 lokalnych symboli z `STATUS_ICON_CHOICES`,
-oddzielnie od 24 ikon typów zgłoszeń. Picker pokazuje „Ikony statusów”.
+Pierwsza wersja `STATUS_ICON_CHOICES` obejmowała 16 lokalnych symboli,
+oddzielnie od 24 ikon typów zgłoszeń. Aktualny katalog zawiera 50 symboli.
 Wcześniej zapisany symbol typu jest zachowany wyłącznie przy swoim etapie;
 opcja z `preserve_only` nie przechodzi do formularza nowego etapu.
 Zapis pozostaje w JSON konfiguracji, bez migracji.

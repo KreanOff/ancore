@@ -13,9 +13,9 @@ Interfejs aktywnej aplikacji korzysta z Reacta i TypeScriptu. Przeniesione ekran
   komentarze ze wzmiankami i plikami, załączniki, podzadania, dziennik pracy,
   członkowie/role oraz historia.
 - **Tagi Przestrzeni:** katalog, wyszukiwanie, filtry, sortowanie, doładowywanie po 20,
-  układ/szerokości kolumn, tworzenie/edycja, informacje i notatki.
-- **Filtry zadań:** wyszukiwanie podstawowe i zaawansowane, katalog,
-  zapis/edycja/kopia definicji, osobiste gwiazdki i udostępnianie.
+  szerokości kolumn, tworzenie/edycja, informacje i notatki.
+- **Filtry zadań:** wyszukiwanie, katalog, edytor warunków, tworzenie i edycja
+  definicji, osobiste gwiazdki i udostępnianie.
 - **Pulpity:** katalog, pulpit domyślny, przegląd, ustawienia,
   dostępy oraz edytor gadżetów z katalogiem, siatką 12 kolumn, przeciąganiem i zmianą rozmiaru.
 - **Dysk i Dokumenty:** listy/kafelki, filtry i wyszukiwanie, formularze, upload,
@@ -150,12 +150,14 @@ pola klucza ręcznie. Edycja samej nazwy istniejącego etapu nie zmienia klucza.
 a przy dopuszczonej zmianie klucza zachowuje odwołania przejść.
 
 `WorkflowStageFields` używa układu typu zgłoszenia: ikona po lewej, nazwa,
-opis zasad oraz klucz i WIP po prawej. `ConfigurationIcon` współdzieli picker
-z `TypeFields`, z osobnymi etykietami „Domyślna dla etapu/typu”. Katalogi są
-oddzielne: 16 ikon statusów oraz 24 ikony typów. Opcje i ich walidację dostarcza
-Django; wcześniej zapisana ikona typu pozostaje dostępna tylko na swoim etapie.
-Opcja zgodności ma `preserve_only`; `configurationAdd` pomija ją przy tworzeniu
-nowego formularza, także po zmianie kolejności etapów.
+opis zasad oraz klucz i WIP po prawej. `ConfigurationIcon` wyświetla wyszukiwarkę
+i siatkę ikon w obu formularzach. Puste pole ikony etapu używa domyślnej ikony
+kategorii. Typy i statusy mają oddzielne katalogi po 50 ikon. Opcje i ich
+walidację dostarcza Django.
+Wcześniej zapisana ikona typu ma `preserve_only`. `ConfigurationIcon` używa
+jej w podglądzie etapu, a do siatki pobiera 50 ikon statusów.
+`configurationAdd` pomija opcję zgodności w nowym formularzu, także po
+zmianie kolejności etapów.
 Formularz ukrywa kategorię i etap przepływu, zachowując ich wartości, przejścia i położenie.
 Nowe etapy otrzymują `in_progress`/`active`; WIP poza `active` ma `readonly`.
 Wspólny `form_payload` przekazuje bezpieczne atrybuty `pattern` i `readonly`,
@@ -483,15 +485,15 @@ Zapis łączy pola Przestrzeni i awatar w jednej transakcji.
 Podzakładka „Mapa” procesu pracy korzysta z `WorkflowBoard` opisanego wyżej.
 `ConfigurationTable` i `MemberDirectory` korzystają ze wspólnego
 [`shared/LocalDirectoryTable.tsx`](../frontend/app/src/shared/LocalDirectoryTable.tsx),
-który używa arkusza Tagów, `ViewToolbar`, `DirectoryColumnManager`,
-`useDirectoryColumns` oraz `Resize`. Przyciski działań przekazane jako `children`
+który używa arkusza Tagów, `ViewToolbar`, `useTableWidths` oraz `Resize`.
+Przyciski działań przekazane jako `children`
 trafiają do `ViewToolbar.actions` po prawej, a narzędzia tabeli pozostają
 po lewej w tym samym pasku; `MemberDirectory`
 przekazuje je z `AccessEditor`. Sortowanie, filtrowanie i wyszukiwanie
 operują na już załadowanych wierszach; nie zmieniają formsetów ani uprawnień.
 Identyfikatory zaznaczeń pozostają indeksami formularzy lub ID członkostw,
 nie pozycjami w posortowanym wyniku. Zmiana zapytania lub filtra czyści zaznaczenie.
-Układ i szerokości kolumn mają osobne klucze `space-settings-types`,
+Szerokości kolumn mają osobne klucze `space-settings-types`,
 `space-settings-statuses` i `space-settings-members` w localStorage.
 `AccessEditor.directory` włącza ten wariant tylko dla Przestrzeni;
 Pulpity i pozostałe listy członków zachowują `Members`.
@@ -518,15 +520,15 @@ otwierają pojedynczy formularz we wspólnym `Modal`.
 podgląd ikony z „Zmień” po lewej, a nazwę, opis i klucz po prawej, według
 struktury głównych ustawień. Pola tekstowe nadal używają `FieldControl`;
 `label` jest jawnie w `app-form-heading`, bez zmiany nazwy przesyłanej do Django.
-Picker ikon używa wspólnego `Dropdown`, serwerowych `choices` oraz układu
-`emoji-picker` z Pulpitów: wyszukiwarki, opcji domyślnej, siatki ośmiu kolumn
-i dolnego podglądu. Wszystkie 24 symbole mają wspólne kolory w `tasks.css`.
+Wspólny `Dropdown` wyświetla wyszukiwarkę i przewijaną siatkę 50 ciemnych ikon
+w ośmiu kolumnach. Opcje pochodzą z `choices` dostarczanych przez Django.
 Wyszukiwanie normalizuje polskie znaki i wielkość liter; jego zdarzenia nie
 oznaczają szkicu formularza. Klawiatura obsługuje strzałki, Home/End, Enter
 oraz Escape. Ukryte pole
 zachowuje prefiks formsetu, a zmiana wartości zgłasza standardowe zdarzenia
 formularza. Domyślna ikona reaguje na zmianę klucza, jawnie wybrana pozostaje.
-Pierwszy render używa tej samej siatki i natywnego pola w rozwijanej sekcji „Zmień”.
+Pierwszy render Django zachowuje ułożenie pól i używa natywnego pola wyboru
+w rozwijanej sekcji „Zmień”.
 Pusty dodatkowy formularz Django służy jako schemat dodawania i nie jest
 wierszem tabeli. Kolejne pozycje klonują ten schemat z nowym prefiksem
 i zwiększają `TOTAL_FORMS`; obowiązuje serwerowy limit 30 aktywnych typów.
@@ -762,7 +764,6 @@ grupą z linią pod zakładkami. `className` dotyczy wiersza tytułu,
 `groupClassName` całej grupy. Strony bez zakładek mają pojedynczy wiersz.
 `PageHeader` nie dodaje ikony przy tytule. Tylko nagłówek otwartej Przestrzeni
 przekazuje własny awatar w `heading`; pozostałe strony mają tekstowy tytuł.
-Przycisk ulubionych zapisanego filtra należy do `actions`.
 `PageTabs` przekazuje ref i atrybuty ARIA, zachowując linki, obsługę klawiatury,
 stan i działania modułu. Jego użycie wewnątrz panelu nie przenosi nawigacji
 panelu do góry strony.
@@ -798,6 +799,12 @@ Pierwszy render Django używa `app-toolbar` oraz slotów w kolejności DOM
 obok dotychczasowych klas i atrybutów JS. Ta sama kolejność w React odpowiada
 kolejności klawiatury, bez dodatkowej powłoki grup. Wyszukiwarka zaczyna się
 za kontrolkami, a działania są odsuwane do prawej przez `margin-left: auto`.
+Slot `search` opakowuje istniejące pola i formularze w `details`. Zwinięcie
+ukrywa pole, które zachowuje wartość i powiązanie z formularzem. Wspólny
+`static/js/toolbar-search.js` obsługuje fokus i klawisz Escape. Gdy wyszukiwanie
+przeładowuje bieżący ekran podczas pisania, pole pozostaje rozwinięte i ma
+fokus. W pierwszym renderze szablony współdzielą
+`core/includes/toolbar_search_toggle.html`.
 Token `--app-toolbar-control-height` wyznacza wspólną
 wysokość 36px samodzielnych przycisków, selectów i wyszukiwarki na wszystkich
 szerokościach ekranu; wysokość wyszukiwarki i wiersza odwołuje się do niego.
@@ -806,10 +813,11 @@ Pozostałe tokeny `--app-toolbar-*` określają maksymalną szerokość wyszukiw
 Sloty mają minimalną wysokość wiersza 36px (`--app-toolbar-row-height`),
 więc jednowierszowy pasek ma wspólne 44px również bez wyszukiwarki.
 Minimalna wysokość wynika z wysokości wiersza i obu pionowych paddingów.
-Do 767px wyszukiwarka przechodzi do pełnego wiersza, działania zachowują
-wyrównanie do prawej, a wysokość kontrolek pozostaje 36px.
-Przy zawijaniu kontrolek oraz w formularzu zaawansowanego zapytania pasek
-rośnie do naturalnej wysokości treści, zachowując po 4px u góry i dołu.
+Do 767px szerokości paska rozwinięta wyszukiwarka przechodzi do pełnego
+wiersza, działania zachowują wyrównanie do prawej, a wysokość kontrolek
+pozostaje 36px.
+Przy zawijaniu kontrolek pasek rośnie do naturalnej wysokości treści,
+zachowując po 4px u góry i dołu.
 `app-toolbar--embedded` zeruje wyłącznie padding poziomy, gdy zapewnia go
 rodzic. Kontenery treści nie dokładają górnego paddingu ani odstępu `gap`
 na granicy z paskiem; odstępy między dalszymi panelami pozostają domenowe.
@@ -999,7 +1007,7 @@ i nie zmienia jego szkicu. Escape zamyka dymek przed oknem formularza.
   Selecty z ukrytą etykietą zachowują geometrię `tasks-inline-select` przez
   `react-select-inline`; adapter formularzy uwzględnia techniczne fieldsety
   oraz kontenery kontrolek. [Szczegóły układu](UI.md#ekrany-react-podczas-migracji).
-  `DirectoryColumns.tsx` obsługuje zarządzanie kolumnami Tagów z osobnymi
+  `useTableWidths` obsługuje szerokości kolumn Tagów z osobnymi
   kluczami localStorage dla zwykłego i scoped adresu (`tasks`/`workplaces`).
 - Powłokę zapewnia `core/base.html`, a modal używa `AncoreTaskModals`,
   obsługi Escape, fokusu, `inert` i potwierdzenia porzucenia zmian.
@@ -1118,26 +1126,42 @@ Awaria odczytu udostępnia „Odśwież notatki” i wstrzymuje dalsze operacje
 na nieaktualnej liście do udanego GET, bez powtarzania zapisanego POST.
 Wyniki Filtrów zawsze przechodzą przez bieżące ACL zadań; udostępnienie definicji
 nie rozszerza dostępu. Rewizje i blokady nadal obsługują oryginalne widoki.
+W niezapisanym wyszukiwaniu `basic_available` pokazuje „Filtruj”, gdy pasek
+może odtworzyć warunki lub gdy zostały z niego przesłane. Pozostałe zapytania
+wyświetlają wynik i pozwalają wyczyścić kryteria. Zapisany filtr używa `q` i `sort`
+do wyszukiwania i sortowania wyników swojej definicji. Oba parametry przechodzą
+do okna kolejnych wyników i nie zmieniają `jql` używanego przy zapisie.
+Pasek zachowuje jawne warunki `jql` przekazane w starszym adresie. Serwer ignoruje `mode`.
 Starsze nagłówki `X-Filter-Modal` i `X-Filter-Navigation` są usuwane przez
 adapter, więc nie mogą przełączyć odpowiedzi API na fragment HTML.
 
-Tworzenie i edycja filtra otrzymują odpowiednio `filter_settings: "create"`
-lub `"edit"` i schemat bez wariantu kompaktowego. `FormDialog` deleguje je do
-`filters/SettingsDialog.tsx`, który zachowuje zamontowany `EmbeddedForm`
-w zakładce „Ustawienia”, a w „Udostępnieniach” używa `shared/Members`
-i `shared/SharingDialog`. Modal edycji zawiera `filter_team` z adresem `team/`
-i autoryzowaną tabelą. Utworzenie zwraca `filter_modal` pozwalający przejść
-do udostępniania bez zamykania okna. Zapisy ustawień zwracają świeży `form`.
-Operacja udostępnienia zwraca poprzednią i nową rewizję; `EmbeddedForm`
-aktualizuje sam token tylko przy zgodności poprzedniej wartości, zachowując
-szkic i wykrywanie zewnętrznych konfliktów. Endpointy `filter_sharing`
-sprawdzają role oraz aktywny Workspace tak samo jak zwykły routing.
-Walidacja odsłania panel błędnego pola, również dla wymaganych pól HTML.
-Po zapisie edycji okno pozostaje otwarte. Zamknięcie odświeża odpowiedni widok,
-zachowując filtry katalogu; menu boczne otwiera okno nad bieżącym ekranem.
-Bezpośrednie URL korzystają z tej samej powłoki. Tworzenie i „Zapisz jako”
-przechodzą po sukcesie do udostępnień zapisanej definicji w tym samym oknie,
-zachowując adres powrotu; kolejny zapis edytuje ją bez tworzenia duplikatu.
+Tworzenie filtra otrzymuje `filter_settings: "create"`. Wspólny `FormDialog`
+otwiera formularz z bieżącymi warunkami niezapisanego wyszukiwania. Edycja
+otrzymuje ekran `filter-settings` pod `settings/?section=filters&filter=<pk>`
+z tym samym schematem formularza i powłoką ustawień Przestrzeni. Lewe menu
+używa trybu `filter-settings`. Przełączanie `#main` i `#members` zachowuje
+zamontowany formularz i szkic. Pierwszy render Django obsługuje
+`tab=members`. „Wróć” i „Anuluj” prowadzą do katalogu ustawień, a wspólna
+blokada nawigacji pyta o porzucenie niezapisanych zmian.
+
+`settings/?section=filters` używa ekranu `filter-directory` w wariancie
+katalogu ustawień. Wyniki ograniczają się do filtrów dostępnych do zarządzania
+w bieżącym Workspace. Linki wierszy otwierają ustawienia, a wyszukiwarka
+i `LoadMore` zachowują kategorię. Starsze wejścia `edit/` oraz ich warianty
+scoped przekierowują do wspólnego adresu. Formularz zachowuje dotychczasowy
+endpoint zapisu.
+
+Schemat `filter_rule_editor` zasila `RuleBuilder` w formularzach tworzenia
+i edycji. Jeżeli edytor nie może przedstawić warunków, formularz przekazuje
+pierwotną wartość `query` w ukrytym polu. Szablon zgodności Django również
+przekazuje tę wartość w ukrytym polu. Zapisy ustawień zwracają świeży `form` i
+`filter_team`. React aktualizuje formularz i tabelę na tej samej stronie.
+Po utworzeniu filtra React korzysta z adresu `redirect`. API zwraca również
+`filter_modal` dla zgodności ze starszymi odbiorcami.
+Operacja udostępnienia zwraca poprzednią i nową rewizję. `EmbeddedForm`
+aktualizuje token przy zgodności poprzedniej wartości, zachowując szkic
+i wykrywanie zewnętrznych konfliktów. Endpointy `filter_sharing` sprawdzają
+role oraz aktywny Workspace tak samo jak zwykły routing.
 Globalne menu Filtrów, jego picker i wyszukiwanie definicji renderuje
 `src/shell`; wyniki API zachowują ten sam zakres widoczności.
 
@@ -1515,8 +1539,8 @@ aktualizuje wyłącznie podane metadane, zachowując plik, URL i pozostałe wart
 Nowy upload bez metadanych oraz reset przywracają domyślny kadr.
 Wymaga sesji i CSRF; serwer zawsze zapisuje aktualnego użytkownika.
 Payload profilu zawiera `banner` z `url`, `default_url`, `custom`, `max_size`
-i `crop: {x, y, zoom}` oraz osobny schemat `banner_form`. Domyślny obraz pochodzi z istniejącej tapety
-ekranów kont. Dozwolone są JPG, PNG i WebP do 5 MB, sprawdzane wspólnym
+i `crop: {x, y, zoom}` oraz osobny schemat `banner_form`. Domyślny obraz to
+`img/auth/material-profile-banner.webp`. Dozwolone są JPG, PNG i WebP do 5 MB, sprawdzane wspólnym
 walidatorem uploadu. Sukces zwraca przekierowanie do profilu; błąd HTTP 400
 zachowuje błędy formularza banera, pozostawiając zwykły formularz profilu
 niezwiązany z żądaniem. Zapis i reset nie modyfikują awatara ani danych
