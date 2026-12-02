@@ -4,12 +4,10 @@
     const form = document.querySelector('[data-global-search-form]');
     const input = document.querySelector('[data-global-search-input]');
     const clearButton = document.querySelector('[data-global-search-clear]');
-    const closeButton = document.querySelector('[data-global-search-close]');
     const results = document.querySelector('[data-global-search-results]');
     const status = document.querySelector('[data-global-search-status]');
+    const toolbar = document.querySelector('[data-global-search-toolbar]');
     const filters = document.querySelector('[data-global-search-filters]');
-    const recentHeading = document.querySelector('[data-global-search-heading]');
-    const summary = document.querySelector('[data-global-search-summary]');
     const searchUrl = panel?.dataset.searchUrl || '';
     const minimumQueryLength = 2;
     const debounceDelay = 180;
@@ -33,7 +31,7 @@
     let selectedGroup = 'all';
     let activeResultIndex = -1;
 
-    if (!panel || !form || !input || !results || !filters || !searchUrl) return;
+    if (!panel || !form || !input || !results || !toolbar || !filters || !searchUrl) return;
 
     const shortcut = form.querySelector('.global-search-form__shortcut');
     if (shortcut) shortcut.textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
@@ -102,7 +100,6 @@
         ));
         activeResultIndex = -1;
         status.textContent = 'Brak ostatnio oglądanych elementów.';
-        summary.textContent = 'Ostatnio oglądane w tym Workspace';
         renderIcons(results);
     }
 
@@ -115,7 +112,6 @@
         ));
         activeResultIndex = -1;
         status.textContent = 'Wpisz co najmniej 2 znaki.';
-        summary.textContent = status.textContent;
         renderIcons(results);
     }
 
@@ -132,7 +128,6 @@
         results.replaceChildren(loading);
         activeResultIndex = -1;
         status.textContent = 'Wyszukiwanie…';
-        summary.textContent = status.textContent;
     }
 
     function renderEmpty(query) {
@@ -158,7 +153,6 @@
         results.replaceChildren(emptyState);
         activeResultIndex = -1;
         status.textContent = `Brak wyników dla frazy ${query}.`;
-        summary.textContent = 'Wyniki: 0';
         renderIcons(results);
     }
 
@@ -181,7 +175,6 @@
         results.replaceChildren(errorState);
         activeResultIndex = -1;
         status.textContent = 'Wystąpił błąd wyszukiwania.';
-        summary.textContent = 'Spróbuj ponownie';
         renderIcons(results);
     }
 
@@ -258,19 +251,8 @@
     }
 
     function renderFilters(payload) {
-        const recent = !input.value.trim();
-        filters.hidden = recent;
-        if (recentHeading) {
-            recentHeading.hidden = !recent;
-            recentHeading.replaceChildren(iconNode('clock'), document.createTextNode('Ostatnio oglądane'));
-            if (payload?.recent) {
-                const count = document.createElement('span');
-                count.className = 'global-search-filter-count';
-                count.textContent = String(payload.total);
-                recentHeading.appendChild(count);
-            }
-            renderIcons(recentHeading);
-        }
+        toolbar.hidden = !input.value.trim();
+        if (toolbar.hidden) return;
         const groups = payload?.groups || [];
         const fragment = document.createDocumentFragment();
         searchFilters.filter((group, index) => index < 5 || group.key === selectedGroup || groups.some(result => result.key === group.key)).forEach(group => {
@@ -347,8 +329,6 @@
         status.textContent = payload.recent ? `Ostatnio oglądane: ${total}.` : truncated
             ? `Pokazano ${total} wyników. Doprecyzuj frazę, aby zawęzić listę.`
             : `Znaleziono ${total} wyników.`;
-        summary.textContent = payload.recent ? 'Ostatnio oglądane w tym Workspace'
-            : `Wyniki: ${total}${truncated ? '+' : ''}`;
         renderIcons(results);
     }
 
@@ -513,9 +493,6 @@
         clearButton.hidden = true;
         queueSearch();
         focusInput();
-    });
-    closeButton?.addEventListener('click', function () {
-        setOpen(false);
     });
     results.addEventListener('click', function (event) {
         if (event.target.closest('[data-global-search-result]')) setOpen(false, { restoreFocus: false });

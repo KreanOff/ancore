@@ -1,5 +1,10 @@
 body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar) {
-    --app-topbar-height: calc(var(--dropdown-control-height) + 2 * var(--app-topbar-padding-y));
+    --app-topbar-row-count: 1;
+    /* Reserve the same gap above the first row as the shell leaves below the bar. */
+    --app-topbar-height: calc(
+        var(--app-topbar-row-count) * (var(--dropdown-control-height) + var(--app-shell-gap))
+        + 2 * var(--app-topbar-padding-y)
+    );
     isolation: isolate;
     background: var(--app-shell-bg);
 }
@@ -18,6 +23,8 @@ body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar)::before {
 
 .app-topbar {
     --app-topbar-control-height: var(--dropdown-control-height);
+    --app-topbar-padding-top: calc(var(--app-topbar-padding-y) + var(--app-shell-gap));
+    --app-topbar-padding-x: 1rem;
     --app-topbar-avatar-size: 33px;
     --app-topbar-icon-size: 20px;
     --app-topbar-workspace-width: 280px;
@@ -30,7 +37,8 @@ body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar)::before {
     grid-template-columns: minmax(0, 1fr) minmax(0, min(672px, 55.2%)) minmax(0, 1fr);
     align-items: center;
     gap: 1rem;
-    padding: var(--app-topbar-padding-y) 1rem;
+    padding-block: var(--app-topbar-padding-top) var(--app-topbar-padding-y);
+    padding-inline: var(--app-topbar-padding-x);
     background: var(--sidebar-bg);
 }
 
@@ -100,6 +108,7 @@ body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar)::before {
     min-height: var(--app-topbar-control-height);
     gap: 0.5rem;
     border-color: var(--border-color);
+    border-radius: var(--app-shell-radius);
 }
 
 .app-topbar .app-topbar__search input {
@@ -150,8 +159,11 @@ body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar)::before {
     min-width: 0;
     width: auto;
     gap: 0.5rem;
-    padding-right: 0.5rem;
     font-size: var(--font-size-base);
+}
+
+.app-topbar :is(.sidebar-workspace-toggle, .app-topbar__profile) {
+    padding-inline: 0.5rem;
 }
 
 .app-topbar .sidebar-workspace-toggle > .sidebar-workspace-avatar,
@@ -188,10 +200,6 @@ body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar)::before {
     .app-topbar__username {
         display: none;
     }
-
-    .app-topbar .app-topbar__profile {
-        padding: 0;
-    }
 }
 
 @media (max-width: 767px) {
@@ -209,9 +217,10 @@ body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar)::before {
         width: var(--app-topbar-control-height);
     }
 
-    .app-topbar .sidebar-workspace-toggle {
+    .app-topbar :is(.sidebar-workspace-toggle, .app-topbar__profile) {
+        justify-content: center;
+        width: var(--app-topbar-control-height);
         padding: 0;
-        gap: 0;
     }
 
     .app-topbar .sidebar-workspace-name,
@@ -220,9 +229,10 @@ body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar)::before {
     }
 
     .app-topbar {
+        --app-topbar-padding-x: 0.65rem;
+
         grid-template-columns: auto minmax(0, 1fr) auto;
         gap: 0.5rem;
-        padding-inline: 0.65rem;
     }
 
     .app-topbar__actions {

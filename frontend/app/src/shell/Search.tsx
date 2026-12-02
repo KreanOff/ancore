@@ -185,14 +185,14 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
   );
   const count = groups.reduce((sum, item) => sum + item.results.length, 0),
     truncated = groups.some((item) => item.has_more);
-  const summary = loading
+  const status = loading
     ? 'Wyszukiwanie…'
     : failed
       ? 'Spróbuj ponownie'
       : query.trim().length === 1
         ? 'Wpisz co najmniej 2 znaki.'
         : currentPayload?.recent
-          ? 'Ostatnio oglądane w tym Workspace'
+          ? `Ostatnio oglądane: ${count}.`
           : currentPayload
             ? `Wyniki: ${count}${truncated ? '+' : ''}`
             : 'Wyszukaj w bieżącym Workspace';
@@ -316,16 +316,8 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
         <h2 id="global-search-title" className="u-sr-only">
           Wyszukaj w Ancore
         </h2>
-        <div className="global-search-quick-toolbar">
-          {!query.trim() ? (
-            <span className="global-search-quick-heading">
-              <Icon name="clock" />
-              Ostatnio oglądane
-              {currentPayload?.recent ? (
-                <span className="global-search-filter-count">{count}</span>
-              ) : null}
-            </span>
-          ) : (
+        {query.trim() ? (
+          <div className="global-search-quick-toolbar">
             <div className="global-search-filters" role="group" aria-label="Typ wyników">
               {filters.map((item) => {
                 const resultGroup = currentPayload?.groups.find(
@@ -358,17 +350,8 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
                 );
               })}
             </div>
-          )}
-          <button
-            type="button"
-            className="tasks-icon-button global-search-close"
-            aria-label="Zamknij wyszukiwanie"
-            title="Zamknij wyszukiwanie (Esc)"
-            onClick={() => close(true)}
-          >
-            <Icon name="x" />
-          </button>
-        </div>
+          </div>
+        ) : null}
         <div className="global-search-results" ref={results} tabIndex={-1} aria-busy={loading}>
           {loading ? (
             <LoadingRows />
@@ -495,23 +478,8 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
             </>
           )}
         </div>
-        <footer className="global-search-quick-footer">
-          <span>{summary}</span>
-          <span className="global-search-quick-keys" aria-hidden="true">
-            <span>
-              <kbd>↑</kbd>
-              <kbd>↓</kbd> wybierz
-            </span>
-            <span>
-              <kbd>↵</kbd> otwórz
-            </span>
-            <span>
-              <kbd>esc</kbd> zamknij
-            </span>
-          </span>
-        </footer>
         <span className="u-sr-only" role="status" aria-live="polite" aria-atomic="true">
-          {summary}
+          {status}
         </span>
       </aside>
     </form>

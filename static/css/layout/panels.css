@@ -741,14 +741,13 @@ body.right-sidebar-resizing .sidebar {
 
 @media (max-width: 600px) {
     body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar) {
-        --app-topbar-height: calc(2 * var(--dropdown-control-height) + 4px + 2 * var(--app-topbar-padding-y));
+        --app-topbar-row-count: 2;
     }
 
     body:has([data-app-topbar]) .app-topbar {
         grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-rows: repeat(2, var(--dropdown-control-height));
-        gap: 4px 8px;
-        padding-block: var(--app-topbar-padding-y);
+        grid-template-rows: repeat(var(--app-topbar-row-count), var(--app-topbar-control-height));
+        gap: var(--app-shell-gap) 8px;
     }
 
     .app-topbar .app-topbar__start {

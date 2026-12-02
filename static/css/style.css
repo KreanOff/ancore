@@ -1,9 +1,9 @@
 /* Main Style Entry Point */
 @import 'base/fonts.css?v=20261130-refract-type';
-@import 'base/variables.css?v=20261130-refract-primary-actions';
+@import 'base/variables.css?v=20261201-compact-topbar';
 @import 'base/reset.css?v=20261130-refract-type';
 @import 'layout/sidebar.css?v=20261114-panel-resizers';
-@import 'layout/main.css?v=20261129-navigation-background';
+@import 'layout/main.css?v=20261201-topbar-spacing';
 @import 'layout/responsive.css?v=20261114-panel-resizers';
 @import 'components/cards.css?v=20261017-border-visibility-3pct';
 @import 'components/buttons.css?v=20261201-table-widths';
@@ -28,13 +28,13 @@
 @import 'components/modal-system.css?v=20261111-form-labels-left';
 @import 'components/dropdown-layer.css?v=20261201-table-widths';
 @import 'components/emoji-picker.css?v=20261023-stable-emoji-picker';
-@import 'components/global-search.css?v=20261030-search-avatars';
+@import 'components/global-search.css?v=20261201-search-panel-radius';
 @import 'components/notifications-panel.css?v=20261003-notifications-modal';
 @import 'components/page-header.css?v=20261130-refract-type';
 @import 'components/data-table.css?v=20261105-common-data-tables';
 @import 'components/load-more.css?v=20261105-load-more';
 @import 'components/app-toolbar.css?v=20261201-toolbar-list-count';
-@import 'layout/panels.css?v=20261129-borderless-navigation';
+@import 'layout/panels.css?v=20261201-topbar-spacing';
 
 /* App-wide text palette: #40444C and #FFFFFF. */
 body :where(
