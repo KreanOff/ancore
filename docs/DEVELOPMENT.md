@@ -5747,15 +5747,20 @@ na desktopie oraz telefonie.
 Testuj na oddzielnej bazie; nie dodawaj danych QA do Workspace użytkowników.
 
 
-Katalog gadżetów: w browser QA sprawdź tworzenie pustego pulpitu, otwarcie
-panelu, kategorie i wyszukiwanie (także bez polskich znaków), brak wyników/reset,
-kilka kolejnych dodań „Postępu pracy” bez nawigacji, konfigurację i powrót z otwartym katalogiem,
-reload, zamknięcie/Escape/fokus, wszystkie miniatury układu, przeciąganie oraz
-menu przenoszenia nowych gadżetów. Sprawdź błąd sieci/ponowienie, konflikt dwóch
-okien, limit 24 oraz brak pozornie dodanych kart. Przegląd zachowuje ilustrację
-pustego pulpitu i brak kontrolek gadżetów. Desktop, tablet z dokowanym katalogiem
-oraz telefon z katalogiem nad siatką muszą zachować własne przewijanie i dostęp
-do przycisków. Referencją powłoki i kontrolek jest „Zarządzaj przestrzeniami”.
+W przeglądarce sprawdź pusty pulpit, katalog w prawym panelu edytora,
+zwijanie i zmianę szerokości panelu oraz jego szufladę na tablecie i telefonie.
+Sprawdź wyszukiwanie bez polskich znaków, wyczyszczenie pola po braku wyników,
+fokus wyszukiwarki po użyciu „Dodaj gadżet” oraz Escape z szuflady. Rozwiń
+kolejno dwa podglądy i zmień zapytanie. Sprawdź, czy drugi podgląd zamyka
+pierwszy, a wyszukiwanie zwija otwarty podgląd. Kilka kolejnych dodań
+„Postępu pracy” powinno trafić do szkicu i pokazać komunikat pod listą.
+Sprawdź przewijanie listy, przeciąganie kafelków, limit 24, błąd zapisu
+i ponowienie, konflikt dwóch okien oraz układ po zapisie i anulowaniu.
+Usuń zapisaną i nowo dodaną kartę w edytorze. Sprawdź przywrócenie
+zapisanej karty po anulowaniu i zapis pustego układu po usunięciu ostatniej.
+Sprawdź powrót domyślnej zawartości prawego panelu po zakończeniu edycji,
+ponowne wejście do edytora i jego bezpośredni adres.
+Porównaj zwijanie panelu z katalogiem Dysków.
 
 ## Usunięcie globalnego katalogu Tagów
 

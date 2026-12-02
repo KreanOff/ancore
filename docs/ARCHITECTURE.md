@@ -275,8 +275,9 @@ oraz `DocumentVersion`. Ich ekrany pozostają wyłączone; [opis modułu](MODULE
   `DashboardMembership` przechowuje role w dotychczasowej tabeli udostępnień;
   ustawienia i dostępy wymagają właściciela lub administratora, a obserwator ma odczyt. Bezpośrednie formularze
   gadżetów otwierają modal nad edytorem, a zapis wraca do edytora.
-  Katalog w modalu dodaje wybrany rodzaj gadżetu do lokalnego szkicu. Wspólny
-  `DashboardCanvas` obsługuje siatkę 12 kolumn jak w Podsumowaniu Przestrzeni.
+  Edytor umieszcza katalog w prawym panelu powłoki. Wybór rodzaju gadżetu
+  dodaje go do lokalnego szkicu. Wspólny `DashboardCanvas` obsługuje siatkę
+  12 kolumn jak w Podsumowaniu Przestrzeni.
   `arrange` przyjmuje `{revision, widgets: [{id,x,y,w,h,kind?}]}` i zapisuje
   geometrię, nowe oraz usunięte gadżety w jednej transakcji. `Anuluj` odrzuca
   szkic bez zapisu. Migracja `dashboard.0008_dashboard_gadget_grid` zachowuje

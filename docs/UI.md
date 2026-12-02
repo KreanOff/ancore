@@ -448,7 +448,7 @@ pomija zadania, zachowując wydarzenia.
 Powłokę renderuje `shell/TodaySidebar.tsx`, a pierwszy render Django
 `core/includes/today_sidebar.html`; oba używają klas `today-sidebar`
 z `layout/panels.css`. Wyłączenie modułu Kalendarza ukrywa domyślną zawartość.
-Edytor Pulpitu zachowuje własny układ bez tej zawartości.
+Podczas edycji układu Pulpitu prawy panel wyświetla katalog gadżetów.
 Na komputerze szerokość prawego panelu można zmieniać uchwytem po jego lewej
 stronie. `right-sidebar-resizer` pozostaje w szczelinie także podczas przewijania
 zawartości. Zakres wynosi 240–520px i dodatkowo zostawia co najmniej 360px
@@ -4114,8 +4114,8 @@ Zachowuje te same klasy, tokeny i układy; poniższe szablony są również
 referencją oraz początkowym HTML. React obsługuje zaznaczenie, szerokości,
 formularze, katalog i układ. `pulpits.js` pomija korzeń Reacta; wspólne
 menu boczne i wyszukiwarka Pulpitów nadal należą do powłoki.
-Małe adaptery w `react.css` zachowują rozmiar ikon nagłówka, łamanie opisu
-oraz geometrię pól renderowanych przez wyspy kontrolek DOM.
+Małe adaptery w `react.css` zachowują łamanie opisu oraz geometrię pól
+renderowanych przez wyspy kontrolek DOM.
 Katalog korzysta z `dashboard/pulpits/directory.html`
 oraz tabeli Przestrzeni w powłoce `work-page`:
 `tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable
@@ -4145,15 +4145,26 @@ dekoracyjna (`alt=""`), ma przezroczyste tło i skaluje się do szerokości
 kontenera na telefonie. Przyciski zachowują `tasks-filter-button` bez
 podkreślenia tekstu. Wiersze niepustej tabeli używają dotychczasowych ikon.
 
-Gadżet „Postęp pracy” rozszerza `dashboard-panel` i współdzieli
-`dashboard/includes/work_progress.html` z pulpitem domyślnym. Pokazuje procent,
-„Zamknięte: X z Y”, wspólny `progress`, opis zakresu i pięć liczników
-z istniejącymi kolorowymi `status-indicator`. Pusty zakres nadal pokazuje wszystkie
-statusy z zerami, bez ilustracji zastępującej dane. Ikona wykresu jest po prawej
-stronie nagłówka. „Najbliższe terminy” i „Zaległe zadania” używają kompaktowych
-list z tytułem, kluczem zadania, nazwą Przestrzeni i datą. Cały wiersz otwiera
-zadanie. Puste listy pokazują krótki komunikat. „Priorytety zadań” używają
-tego samego układu liczników co „Postęp pracy” i ikon priorytetów zadań.
+Gadżety Pulpitów mają białe, zaokrąglone karty Material Design 3 z delikatnym
+obramowaniem. Wewnętrzne powierzchnie korzystają z istniejących tokenów
+Ancore. Nagłówek umieszcza ikonę po lewej stronie tytułu, a opis zakresu
+pojawia się na początku treści. React i pierwszy render Django współdzielą klasy
+`pulpit-gadget`, `pulpit-gadget-header` i `pulpit-gadget-body` oraz ich
+style z `components/pulpits.css`. Miniatury w katalogu React używają
+tej samej karty. W przeglądzie karty dopasowują wysokość do treści.
+Na dużym ekranie zapisana wysokość wyznacza limit, a dłuższa treść
+przewija się w karcie. Wiersze przeglądu dopasowują się do wysokości kart.
+
+„Postęp pracy” pokazuje procent, „Zamknięte: X z Y” i pięć liczników
+statusów z istniejącymi ikonami. Wizualny wskaźnik liniowy ma odstęp
+pomiędzy wypełnieniem i torem oraz punkt na końcu. Natywny `progress`
+udostępnia wartość technologiom asystującym. Widok Django współdzieli
+`dashboard/includes/work_progress.html` z pulpitem domyślnym. Pusty zakres
+pokazuje wszystkie statusy z zerami. „Najbliższe terminy” i „Zaległe zadania”
+pokazują segmentowaną listę z tytułem, kluczem zadania, nazwą Przestrzeni i datą.
+Cały segment otwiera zadanie. Pusta lista wyświetla komunikat wewnątrz karty.
+„Priorytety zadań” używają tego samego układu liczników co „Postęp pracy”
+i istniejących ikon priorytetów zadań.
 Menu z wielokropkiem w nagłówku przeglądu zaczyna się od „Odśwież” dostępnego
 dla wszystkich oglądających. Następne pozycje to „Edytuj pulpit” i „Ustawienia”,
 zgodnie z uprawnieniami. „Usuń pulpit” znajduje się na końcu, pod separatorem.
@@ -4164,8 +4175,10 @@ Menu z wielokropkiem nie zawiera „Kopiuj pulpit”. Nawigacja i gwiazdki
 pozostają w menu bocznym. Podgląd nie pokazuje uchwytów ani opcji układu.
 
 Aktywny edytor React współdzieli `DashboardCanvas` i klasy `work-summary-*`
-z Podsumowaniem Przestrzeni. Siatka ma 12 kolumn, wiersz 48px i odstępy 12px.
-W edycji pokazuje kropkowane tło, nagłówek z uchwytem oraz uchwyt rozmiaru
+z Podsumowaniem Przestrzeni. Siatka ma 12 kolumn, a w edytorze wiersz
+ma 48px i odstępy 12px.
+W edycji pokazuje kropkowane tło, uchwyt przeciągania po lewej i ikonę
+kosza „Usuń gadżet” po prawej w nagłówku kafelka. Uchwyt rozmiaru jest
 w prawym dolnym rogu. Uchwyty obsługują także strzałki klawiatury.
 Górny pasek zawiera „Dodaj gadżet”, „Anuluj” i „Zapisz układ”. Przyciski
 anulowania i zapisu mają wysokość 36px i kapsułowy kształt Refract.
@@ -4174,13 +4187,12 @@ układów ani automatycznego
 zapisu geometrii. Na wąskim ekranie kafelki układają się pionowo, a zachowany
 uchwyt pozwala zmieniać kolejność strzałkami góra/dół.
 
-Menu kafelka, panel suwaków/pozycji, „Konfiguruj” i „Usuń gadżet” zostały
-usunięte bez zastępczych wejść. Dodawanie, pozycja i rozmiar tworzą jeden szkic.
-„Zapisz układ” zapisuje go razem, a „Anuluj” przywraca poprzedni stan. Błąd
-zachowuje szkic; pobranie aktualnej wersji wymaga potwierdzenia odrzucenia
-zmian. Nawigacja chroni niezapisany szkic. Nowa karta przed zapisem informuje,
-że dane pojawią się po zapisaniu układu. Backend zachowuje formularze
-konfiguracji i zapisy układu, w tym pustego.
+Dodawanie, usuwanie, pozycja i rozmiar tworzą jeden szkic. Przycisk
+usuwania od razu zdejmuje kartę z siatki. „Zapisz układ” zatwierdza
+cały szkic, a „Anuluj” przywraca poprzedni stan. Błąd zachowuje szkic.
+Pobranie aktualnej wersji wymaga potwierdzenia odrzucenia zmian. Nawigacja
+chroni niezapisany szkic. Nowa karta przed zapisem informuje, że dane
+pojawią się po zapisaniu układu.
 
 Nagłówki gadżetów zachowują dekoracyjne ikony z `AncoreIcons`, np.
 `chart-no-axes-combined` dla „Postępu pracy”. `GadgetKindSelect` przekazuje
@@ -4194,8 +4206,9 @@ walidacja formularza pozostają tekstowe.
 Pusty pulpit używa wariantu `pulpit-empty-state` wspólnego `tasks-empty-state`:
 kolorowa ilustracja `static/img/empty-states/dashboard-empty.webp` i opis
 są wyśrodkowane w wolnej przestrzeni pod nagłówkiem. Przegląd kieruje do edycji.
-Edytor pokazuje wspólny pusty stan dla zapisanego układu bez gadżetów.
-Katalog otwiera przycisk „Dodaj gadżet” na pasku nad siatką.
+Edytor pokazuje wspólny pusty stan, gdy układ nie zawiera gadżetów.
+Przycisk „Dodaj gadżet” na pasku nad siatką przenosi fokus do wyszukiwarki
+w prawym panelu i rozwija go w razie potrzeby.
 Ilustracja przeglądu pulpitu ma przezroczyste tło i wspólne pole 440×330px,
 tak jak puste katalogi Przestrzeni i Pulpitów. Skaluje się do dostępnej szerokości
 i wraz z opisem jest wyśrodkowana w treści. Jest dekoracyjna (`alt=""`,
@@ -4207,21 +4220,20 @@ Lokalna waga nagłówka nadpisuje globalne 400 wyłącznie w tym pustym stanie.
 Przegląd pustego pulpitu zachowuje wyśrodkowaną ilustrację.
 W trybie tylko do odczytu ilustracja pozostaje, a opis dotyczy twórcy pulpitu.
 
-Tworzenie i gadżety używają standardowego `app-modal-panel--compact` i
+Tworzenie pulpitu i konfiguracja gadżetu używają standardowego `app-modal-panel--compact` i
 `AncoreTaskModals`: fokus, Escape, inert tła, błędy zapisu, zachowanie szkicu
 oraz potwierdzenie zamknięcia niezapisanych zmian. „Osoby z dostępem” jest
 widoczne dla „Wybrane osoby”. Formularz gadżetu udostępnia wybór rodzaju,
-tytuł, Przestrzeń i przypisanie. Podgląd rodzaju korzysta
-z tego samego katalogu i miniatur co panel dodawania.
+tytuł, Przestrzeń i przypisanie. Podgląd w formularzu korzysta z nazwy,
+opisu i ikony rodzaju z tego samego katalogu co panel dodawania.
 Porównywanie szkicu pomija token CSRF, który może się zmienić po błędzie walidacji.
 Bezpośredni URL gadżetu otwiera to samo okno nad edytorem, pozostałe nad
 katalogiem albo pulpitem;
 zamknięcie przywraca adres ekranu tła. `pulpits.js` inicjalizuje się po pierwszym
 ładowaniu i `ancore:content-loaded`, odłączając poprzednie listenery.
 Utworzenie przechodzi do zapisanego pulpitu z aktualizacją adresu.
-Odświeżenie i zapis zachowują częściową nawigację. Dodawanie gadżetu pozostaje
-w edytorze; wejścia do konfiguracji i usuwania z menu kafelka zostały usunięte.
-Bezpośrednie formularze zachowują istniejącą kontrolę dostępu.
+Odświeżenie i zapis zachowują częściową nawigację. Bezpośrednie formularze
+zachowują istniejącą kontrolę dostępu.
 
 Menu „Pulpity” wykorzystuje istniejący wariant nagłówka Przestrzeni, listy
 `sidebar-space-list` i wiersze z `row-actions.js`. Ikona nagłówka zmienia się
@@ -4384,25 +4396,31 @@ z `DashboardView` bezpośrednio na stronie; „Gadżety i układ” otwiera ten 
 edytor. Bezpośredni adres konfiguracji pojedynczego gadżetu używa standardowego
 formularza modalnego; menu kafelka nie udostępnia już tego wejścia.
 
-Katalog aktywnego Reacta i Podsumowania korzysta ze wspólnego
-`shared/WidgetCatalog.tsx` oraz `Modal`. Każdy wiersz pokazuje miniaturę
-rzeczywistego komponentu gadżetu, nazwę, opis i osobny przycisk „Dodaj”.
-Pulpity pokazują każdy rodzaj gadżetu z jawnie oznaczonymi danymi przykładowymi;
-Podsumowanie pokazuje swoje dostępne gadżety z danymi bieżącej Przestrzeni
-i stanem „Dodano”. Podglądy są nieinteraktywne (`inert`, `aria-hidden`)
-i skalują się przez `ResizeObserver`; kontrolki miniatur nie przejmują fokusu.
-Wariant `widget-catalog-modal` ma do 900px szerokości i 840px wysokości,
-przewijaną listę pod stałą wyszukiwarką oraz jednokolumnowe wiersze poniżej 620px.
-Wyszukiwanie ignoruje wielkość liter i polskie znaki; brak dopasowań ma osobny stan.
-Można dodać wiele kart tego samego rodzaju; limit 24 wyłącza dalsze dodawanie.
-Katalog pozostaje otwarty po dodaniu. Escape i zamknięcie przywracają fokus
-przycisku, a otwarcie skupia wyszukiwarkę. Wspólna pułapka fokusu pomija
-potomków `inert`. Katalog nie zmniejsza szerokości
-siatki i nie zapisuje stanu w sessionStorage. Dawny `catalog.html` oraz
-kolumnowy kontroler pozostają tylko adapterami zgodności starszych wejść;
-React przejmuje edycję siatki. Pierwszy render Django pokazuje zapisane
-pozycje bez menu konfiguracji/usuwania; bezpośrednie formularze pozostają
-w backendzie.
+W edycji Pulpitu `shared/WidgetCatalog.tsx` wypełnia prawy panel aplikacji
+przez `RightSidebarContent`, z nagłówkiem „Dodaj gadżet”, stałą
+wyszukiwarką i osobno przewijaną listą. Wiersze we wspólnej ramce
+pokazują ikonę, nazwę, zawijany opis i przycisk dodawania z plusem na
+końcu. „Podgląd” rozwija w wierszu rzeczywisty gadżet z oznaczonymi danymi
+przykładowymi. Rozwinięty może być jeden podgląd, a zmiana zapytania go zwija.
+Przy braku wyników „Wyczyść wyszukiwanie” przywraca listę i fokus pola.
+Komunikat o dodaniu pojawia się pod listą.
+
+Katalog korzysta z szerokości i zwijania wspólnego panelu. Do 1100px
+„Dodaj gadżet” otwiera szufladę i ustawia fokus w wyszukiwarce. Zapis lub
+anulowanie kończy edycję i przywraca domyślną zawartość panelu. Przejście
+na inny ekran odmontowuje katalog.
+
+W Podsumowaniu Przestrzeni ten sam komponent pokazuje katalog w `Modal`,
+z widocznymi miniaturami, danymi bieżącej Przestrzeni i stanem „Dodano”. Wariant
+`widget-catalog-modal` ma do 900px szerokości i 840px wysokości oraz
+jednokolumnowe wiersze poniżej 620px. Escape i przycisk zamknięcia modalu
+przywracają fokus przyciskowi otwarcia.
+
+Wyszukiwanie ignoruje wielkość liter i polskie znaki. Podglądy skalują się
+przez `ResizeObserver` i wyłączają interakcje przez `inert` i `aria-hidden`.
+W Pulpitach wybrany rodzaj można dodać wielokrotnie do limitu 24 kart.
+Pierwszy render Django pokazuje zapisane pozycje, a `catalog.html`
+i kolumnowy kontroler obsługują starsze wejścia.
 
 ## Ekrany React podczas migracji
 

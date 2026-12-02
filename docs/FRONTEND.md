@@ -932,9 +932,11 @@ i nie zmienia jego szkicu. Escape zamyka dymek przed oknem formularza.
   stronach poza Dyskiem `shell/TodaySidebar.tsx` renderuje identyczny mini kalendarz oraz
   listę „Plan na dziś”. Kalendarz nie tworzy własnego portalu „Plan dnia”;
   jego szablon dziedziczy domyślny blok prawego paska. `shell.sidebar_url`
-  wskazuje scoped `calendar/sidebar/`, odczytywany przez istniejące API stron;
-  jest pusty dla szczegółów zadania, katalogów Dysku, edytora Pulpitu i przy
-  wyłączonym module Kalendarza. `planner/sidebar.py` zwraca `today`,
+  wskazuje scoped `calendar/sidebar/`, odczytywany przez istniejące API stron.
+  Jest pusty dla szczegółów zadania, katalogów Dysku i przy wyłączonym
+  module Kalendarza. Podczas edycji układu Pulpitu katalog zajmuje ten sam
+  host, a CSS ukrywa `TodaySidebar` do czasu odmontowania katalogu.
+  `planner/sidebar.py` zwraca `today`,
   `time_zone`, `tasks_enabled`, `entries`, `groups` i `pagination`. Wspólna lista obejmuje
   `CalendarEvent` zachodzące na dzisiejszy lokalny dzień oraz niezakończone
   `SpaceTask` z dzisiejszym terminem. Dane są ograniczone do właściciela
@@ -1180,7 +1182,8 @@ odtwarzane podczas kolejnego wejścia.
 w głównej treści pulpitu. „Edytuj pulpit” przełącza szkic na tej samej stronie
 i aktualizuje adres przez adapter nawigacji; „Gadżety i układ” oraz bezpośrednie
 adresy otwierają ten sam edytor. `shared/DashboardCanvas.tsx` zapewnia siatkę
-12 kolumn, uchwyty, rozmiary, menu i mobilną kolejność jak w Podsumowaniu.
+12 kolumn, uchwyty, rozmiary i mobilną kolejność jak w Podsumowaniu.
+Pulpity wyświetlają w nagłówku edytowanego kafelka akcję usunięcia ze szkicu.
 `src/pulpits/SettingsPage.tsx` zawiera tabelę dostępów i formularz ustawień
 na osobnej stronie, z układem `space-settings-page` współdzielonym z Przestrzeniami.
 Powłoka `pulpit-settings` otrzymuje `pulpit_settings` z linkami „Ustawienia”
@@ -1260,14 +1263,21 @@ zawiera aktualne dane i trwałe ID. Dodanie, usunięcie oraz geometria są jedny
 zapisem; „Anuluj” odrzuca cały szkic. Błąd zachowuje szkic, a „Wczytaj aktualny
 układ” po potwierdzeniu pobiera wersję serwera. Konfiguracja istniejącego gadżetu
 jest dostępna po zapisaniu układu i odświeża rewizję bez opuszczania edytora.
-Nowe karty pokazują dane dopiero po zapisie. Katalog działa we wspólnym
-`shared/WidgetCatalog.tsx`: wyszukiwarka, przewijane wiersze z miniaturą,
-opisem i przyciskiem dodania. Miniatura Pulpitów używa `GadgetCard` z jawnymi
-danymi przykładowymi; Podsumowanie przekazuje te same `renderWidget` co siatka,
-z bieżącymi danymi i stanem „Dodano”. Podglądy nie wykonują dodatkowych żądań;
-`ResizeObserver` skaluje ich rzeczywiste komponenty, a `inert` i `aria-hidden`
-wyłączają interakcje. Wspólna pułapka fokusu w `tasks.js` pomija elementy
-wewnątrz `inert`. Ten sam rodzaj w Pulpitach można dodać wielokrotnie, do limitu 24.
+Nowe karty pokazują dane dopiero po zapisie. Wspólny `shared/WidgetCatalog.tsx`
+filtruje przewijaną listę według nazwy i opisu. W edycji Pulpitu
+`RightSidebarContent` montuje wariant z kompaktowymi wierszami i ikonowymi
+przyciskami dodawania. Przycisk nagłówka korzysta z `openRightSidebar`
+i przenosi fokus do wyszukiwarki. Rozwinięcie jednego „Podglądu”
+montuje `GadgetCard` z jawnymi danymi przykładowymi. Zmiana zapytania
+zwija podgląd i czyści komunikat dodawania. Stan bez wyników pozwala
+wyczyścić pole i odzyskać w nim fokus. Wynik dodawania jest widoczny
+pod listą i ogłaszany w regionie statusu.
+
+Podsumowanie korzysta z wariantu `Modal` i pokazuje wszystkie miniatury
+przez ten sam `renderWidget` co siatka, z bieżącymi danymi i stanem „Dodano”.
+`ResizeObserver` skaluje podglądy, a `inert` i `aria-hidden` wyłączają
+interakcje. Pułapki fokusu modalu i szuflady pomijają elementy wewnątrz
+`inert`. Ten sam rodzaj w Pulpitach można dodać wielokrotnie, do limitu 24.
 
 `dashboard.0008_dashboard_gadget_grid` dodaje `x/y/w/h` do `DashboardGadget`
 i przenosi dotychczasowe kolumny na siatkę, zachowując konfiguracje.

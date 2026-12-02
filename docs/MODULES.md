@@ -494,8 +494,8 @@ Szczegółowe możliwości, zasady zapisu i uruchomienie opisuje
   pozostaje właściciel Workspace, twórcą zalogowana osoba. Przy pierwszym wejściu
   pulpit jest prywatny i zawiera jeden „Postęp pracy”. Używa tych samych gadżetów,
   siatki 12 kolumn, konfiguracji źródła/przypisania, nazwy/opisu i dostępów co nowe
-  pulpity. Zapisane zmiany pozostają po kolejnym wejściu; backend nadal
-  obsługuje pusty układ, mimo usunięcia wejścia do usuwania gadżetów.
+  pulpity. Zapisane zmiany pozostają po kolejnym wejściu, także po usunięciu
+  wszystkich gadżetów.
   Nie można usunąć rekordu domyślnego pulpitu. Stałe liczniki, listy terminów,
   projektów i kalendarza starego Dashboardu nie są już renderowane na stronie głównej.
 - **Pulpity:** osobny katalog `/dashboards/` oraz scoped odpowiednik, dostępny
@@ -553,20 +553,23 @@ Szczegółowe możliwości, zasady zapisu i uruchomienie opisuje
   Dostępne pulpity innych twórców pozostają w zwykłym katalogu, z akcjami zgodnymi z rolą.
   Widoczność: prywatny, wybrane aktywne osoby albo cały Workspace.
   Uprawnienia wynikają z roli konkretnego Pulpitu, niezależnie od roli Workspace.
-  Nowy pulpit jest pusty i otrzymuje gwiazdkę twórcy; gadżety dodaje się ręcznie
-  przyciskiem „Dodaj gadżet”.
+  Nowy pulpit jest pusty i otrzymuje gwiazdkę twórcy. Gadżety dodaje się
+  z katalogu edytora.
   Edytor współdzieli z Podsumowaniem siatkę 12 kolumn, przeciąganie,
-  zmianę szerokości/wysokości i uchwyty klawiatury. Menu pozycji/rozmiaru
-  oraz wejścia do konfiguracji i usuwania gadżetu zostały usunięte bez zastępstwa.
-  Z menu z wielokropkiem w nagłówku „Edytuj pulpit” włącza szkic
-  na tej samej stronie, a „Dodaj gadżet” otwiera katalog w modalu.
-  „Zapisz układ” zatwierdza razem pozycje, rozmiary i dodane karty;
-  „Anuluj” odrzuca zmiany. Pusty układ pozostaje zapisany po ponownym wejściu.
+  zmianę szerokości/wysokości i uchwyty klawiatury.
+  Akcja „Edytuj pulpit” w menu z wielokropkiem włącza szkic na tej samej
+  stronie. W edycji katalog zastępuje plan dnia w prawym panelu. „Dodaj
+  gadżet” otwiera zwinięty panel lub szufladę na wąskim ekranie
+  i przenosi fokus do wyszukiwarki.
+  Przycisk w nagłówku kafelka usuwa gadżet ze szkicu. „Zapisz układ”
+  zatwierdza razem pozycje, rozmiary, dodane i usunięte karty. „Anuluj”
+  odrzuca zmiany i przywraca pozycje oraz karty zapisanego układu.
   Błąd lub konflikt rewizji zachowuje szkic i umożliwia wczytanie aktualnej
   wersji po potwierdzeniu. Dostęp do edycji mają właściciel, administrator
   i członek Pulpitu; każda operacja ponownie weryfikuje rolę.
   Katalog oferuje wyszukiwanie oraz „Postęp pracy”, „Najbliższe terminy”,
-  „Zaległe zadania” i „Priorytety zadań”. Nowa karta trafia w pierwsze
+  „Zaległe zadania” i „Priorytety zadań”. Każdy wiersz ma przycisk dodania
+  i rozwijany podgląd przykładowej karty. Nowa karta trafia w pierwsze
   wolne miejsce i otrzymuje dane po zapisie. Backend zachowuje formularze
   konfiguracji źródła, tytułu i filtrów, mimo usunięcia wejścia z menu gadżetu.
   Na telefonie kafelki są ułożone pionowo; istniejący uchwyt obsługuje kolejność
