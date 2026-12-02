@@ -133,6 +133,8 @@ class OfficeQueryTests(TestCase):
         response = self.client.get(self.base, {**params, 'tag': self.tag.pk})
         first = [row['item'].pk for row in response.context['rows']]
         second = self.client.get(response.context['document_window']['next_url'])
+        for page in [response, second]:
+            self.assertContains(page, 'Dokumenty (<span data-toolbar-list-count-value>27</span>)')
         last = [row['item'].pk for row in second.context['rows']]
         self.assertEqual((len(first), len(last), len(set(first + last))), (20, 27, 27))
         for url in [response.context['document_window']['next_url']]:

@@ -58,6 +58,7 @@ export default function Sidebar({
       if (controller.signal.aborted || pending.current !== controller) return;
       if (exception instanceof PageError && [401, 403, 404].includes(exception.status)) {
         setItems([]);
+        setPagination({ ...pagination, count: 0 });
       }
       setError(errorMessage(exception));
     } finally {
@@ -72,6 +73,7 @@ export default function Sidebar({
     <RightSidebarContent>
       <RightSidebarNavigation
         title="Dyski"
+        listCount={pagination?.count ?? items.length}
         className="documents-sidebar--global"
         id="documents-sidebar"
         aria-label="Panel dysków"

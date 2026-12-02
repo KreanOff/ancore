@@ -263,6 +263,8 @@ export default function DirectoryPage(props: PageProps) {
       {!data.libraries ? (
         <Toolbar
           className="tasks-filterbar--project-directory documents-filterbar"
+          listType={data.office ? 'Dokumenty' : 'Pliki i foldery'}
+          listCount={data.window.count}
           filters={
             <>
               <Filters data={data} change={change} />
@@ -345,7 +347,7 @@ export default function DirectoryPage(props: PageProps) {
         <section className="documents-main" aria-label="Wybór dysku">
           <div className="documents-table-scroll">
             <EmptyState
-              illustration="spaces"
+              illustration="drives"
               title={hasLibraries ? 'Wybierz dysk' : 'Utwórz pierwszy dysk'}
               description={
                 hasLibraries ? (

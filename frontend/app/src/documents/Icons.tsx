@@ -1,5 +1,6 @@
 // Geometry matches documents/includes/{file_icon_shape,folder_icon,drive_icon}.html.
 import type { CSSProperties } from 'react';
+
 export function FileIcon({ variant = 'generic' }: { variant?: string }) {
   return (
     <svg
@@ -13,12 +14,20 @@ export function FileIcon({ variant = 'generic' }: { variant?: string }) {
     >
       <path
         className="documents-type-icon__paper"
-        d="M22 3h20l16 16v36a6 6 0 0 1-6 6H22a6 6 0 0 1-6-6V9a6 6 0 0 1 6-6Z"
+        fill="#e8edf4"
+        d="M21 4h19l16 16v33a7 7 0 0 1-7 7H21a7 7 0 0 1-7-7V11a7 7 0 0 1 7-7Z"
       />
-      <path opacity=".45" d="M42 3v10a6 6 0 0 0 6 6h10Z" />
-      <rect opacity=".35" x="24" y="21" width="18" height="3" rx="1.5" />
-      <rect x="4" y="29" width="40" height="30" rx="7" />
-      <g fill="#fff">
+      <path className="documents-type-icon__fold" fill="#bdcadd" d="M40 4v9a7 7 0 0 0 7 7h9Z" />
+      <rect
+        className="documents-type-icon__badge"
+        fill="#c4d2e3"
+        x="4"
+        y="28"
+        width="40"
+        height="32"
+        rx="12"
+      />
+      <g className="documents-type-icon__mark" fill="#4d6079">
         {variant === 'word' ? (
           <>
             <rect x="12" y="36" width="24" height="4" rx="2" />
@@ -129,28 +138,29 @@ export function DriveIcon({ color = '#4285d4' }: { color?: string }) {
       focusable="false"
     >
       <rect
-        fill="#4285d4"
-        style={{ fill: 'var(--documents-icon-color)' }}
-        x="3"
-        y="10"
-        width="58"
-        height="46"
-        rx="10"
+        className="documents-drive-icon__shell"
+        fill="#73a4dd"
+        x="10"
+        y="4"
+        width="44"
+        height="56"
+        rx="9"
       />
-      <path fill="#fff" opacity=".7" d="M13 10h38a10 10 0 0 1 10 10v18H3V20a10 10 0 0 1 10-10Z" />
       <rect
-        fill="#4285d4"
-        style={{ fill: 'var(--documents-icon-color)' }}
-        opacity=".35"
-        x="12"
-        y="18"
-        width="40"
-        height="13"
-        rx="4"
+        className="documents-drive-icon__well"
+        fill="#cfe0f4"
+        x="15"
+        y="9"
+        width="34"
+        height="40"
+        rx="6"
       />
-      <rect fill="#fff" x="12" y="44" width="20" height="4" rx="2" />
-      <circle fill="#fff" opacity=".55" cx="43" cy="46" r="2" />
-      <circle fill="#fff" cx="51" cy="46" r="2.5" />
+      <circle className="documents-drive-icon__platter" fill="#f0f5fc" cx="32" cy="25" r="13" />
+      <g className="documents-drive-icon__detail" fill="#335d91">
+        <circle cx="32" cy="25" r="3.5" />
+        <path d="M36 29l9 9a4 4 0 1 1-6 5l-5-12a1.4 1.4 0 0 1 2-2Z" />
+        <circle cx="20" cy="54" r="2" />
+      </g>
     </svg>
   );
 }
@@ -178,56 +188,35 @@ export function FolderIcon({
       aria-hidden="true"
       focusable="false"
     >
+      <path
+        className="documents-folder-icon__back"
+        fill="#ffb41f"
+        d="M5 19a7 7 0 0 1 7-7h11a6 6 0 0 1 4.2 1.8l4.2 4.2H52a7 7 0 0 1 7 7v22a9 9 0 0 1-9 9H14a9 9 0 0 1-9-9Z"
+      />
       {filled ? (
         <>
-          <path
-            fill="#ffb41f"
-            style={{ fill: 'var(--documents-folder-tab, #ffb41f)' }}
-            d="M4 17a6 6 0 0 1 6-6h12a6 6 0 0 1 4.2 1.8l4.2 4.2H54a6 6 0 0 1 6 6v27H4Z"
-          />
-          <rect fill="#fff" x="14" y="13" width="39" height="35" rx="4" />
           <rect
-            fill="#ffd855"
-            style={{ fill: 'var(--documents-icon-color)' }}
-            opacity=".35"
-            x="14"
-            y="13"
-            width="39"
-            height="35"
-            rx="4"
+            className="documents-folder-icon__paper"
+            fill="#fff5da"
+            x="17"
+            y="12"
+            width="34"
+            height="31"
+            rx="5"
           />
-          <rect fill="#fff" x="9" y="20" width="40" height="30" rx="4" />
-          <rect
-            fill="#ffb41f"
-            style={{ fill: 'var(--documents-folder-tab, #ffb41f)' }}
-            opacity=".4"
-            x="16"
-            y="25"
-            width="23"
-            height="3"
-            rx="1.5"
-          />
+          <rect fill="#fff" x="11" y="20" width="35" height="24" rx="5" />
           <path
-            fill="#ffd855"
-            style={{ fill: 'var(--documents-icon-color)' }}
-            d="M7 33h50a5 5 0 0 1 5 5.6l-2.2 13a6 6 0 0 1-6 5.4H10.2a6 6 0 0 1-6-5.4L2 38.6A5 5 0 0 1 7 33Z"
+            className="documents-folder-icon__cover"
+            fill="#ffe17a"
+            d="M9 33h46a6 6 0 0 1 5.9 7l-2 9a9 9 0 0 1-8.8 7H13.9a9 9 0 0 1-8.8-7l-2-9A6 6 0 0 1 9 33Z"
           />
-          <rect fill="#fff" opacity=".65" x="11" y="40" width="19" height="4" rx="2" />
         </>
       ) : (
-        <>
-          <path
-            fill="#ffb41f"
-            style={{ fill: 'var(--documents-folder-tab, #ffb41f)' }}
-            d="M4 17a6 6 0 0 1 6-6h13a6 6 0 0 1 4.2 1.8l4.2 4.2H54a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6Z"
-          />
-          <path
-            fill="#ffd855"
-            style={{ fill: 'var(--documents-icon-color)' }}
-            d="M4 25h56v26a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6Z"
-          />
-          <rect fill="#fff" opacity=".65" x="12" y="33" width="19" height="4" rx="2" />
-        </>
+        <path
+          className="documents-folder-icon__cover"
+          fill="#ffe17a"
+          d="M5 27h54v20a9 9 0 0 1-9 9H14a9 9 0 0 1-9-9Z"
+        />
       )}
     </svg>
   );

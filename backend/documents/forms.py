@@ -63,6 +63,7 @@ class IconColorForm(forms.ModelForm):
 
 
 class LibraryForm(IconColorForm):
+    compact = True
     color_icon_template = 'documents/includes/drive_icon.html'
 
     class Meta:

@@ -13,51 +13,6 @@
         initDocumentSelection(options);
         const modals = initDocumentModals(options);
         initDocumentDragDrop(options, modals);
-        const menu = document.querySelector('[data-documents-columns]');
-        if (!menu) return;
-        const storageKey = `ancore:documents:${menu.dataset.documentsColumns}:columns:v1`;
-        const availableColumns = Array.from(menu.querySelectorAll('[data-document-column-toggle]'), input => input.dataset.documentColumnToggle);
-        let hidden = [];
-        try {
-            const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
-            if (Array.isArray(saved)) hidden = saved.filter(value => availableColumns.includes(value));
-        } catch (_) { /* Default columns remain visible if storage is unavailable. */ }
-
-        function apply() {
-            document.querySelectorAll('[data-document-column]').forEach(cell => {
-                cell.hidden = hidden.includes(cell.dataset.documentColumn);
-            });
-            menu.querySelectorAll('[data-document-column-toggle]').forEach(input => {
-                input.checked = !hidden.includes(input.dataset.documentColumnToggle);
-            });
-        }
-
-        function save() {
-            try { localStorage.setItem(storageKey, JSON.stringify(hidden)); } catch (_) {}
-            apply();
-        }
-
-        menu.addEventListener('change', event => {
-            const column = event.target.dataset.documentColumnToggle;
-            if (!column) return;
-            hidden = hidden.filter(value => value !== column);
-            if (!event.target.checked) hidden.push(column);
-            save();
-        }, options);
-        menu.querySelector('[data-document-columns-reset]').addEventListener('click', () => {
-            hidden = [];
-            save();
-        }, options);
-        document.addEventListener('click', event => {
-            if (!menu.contains(event.target)) menu.open = false;
-        }, { ...options, capture: true });
-        menu.addEventListener('keydown', event => {
-            if (event.key === 'Escape') {
-                menu.open = false;
-                menu.querySelector('summary').focus();
-            }
-        }, options);
-        apply();
     }
 
     function initDocumentSelection(options) {

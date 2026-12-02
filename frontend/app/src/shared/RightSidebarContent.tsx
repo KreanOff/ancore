@@ -16,6 +16,7 @@ export function RightSidebarContent({ children }: { children: ReactNode }) {
 
 export function RightSidebarNavigation({
   title,
+  listCount,
   action,
   children,
   footer,
@@ -24,6 +25,7 @@ export function RightSidebarNavigation({
   ...attributes
 }: HTMLAttributes<HTMLElement> & {
   title: string;
+  listCount?: number;
   action?: ReactNode;
   footer?: ReactNode;
   busy?: boolean;
@@ -31,7 +33,10 @@ export function RightSidebarNavigation({
   return (
     <section {...attributes} className={`app-sidebar-navigation ${className}`.trimEnd()}>
       <header className="app-sidebar-navigation__header">
-        <h2>{title}</h2>
+        <h2>
+          {title}
+          {listCount === undefined ? null : ` (${listCount})`}
+        </h2>
         {action}
       </header>
       <nav className="app-sidebar-navigation__nav" aria-label={title} aria-busy={busy}>

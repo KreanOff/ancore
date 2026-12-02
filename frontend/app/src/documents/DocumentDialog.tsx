@@ -514,7 +514,7 @@ export default function DocumentDialog({
                     field.name === 'color' ? (
                       <div
                         key={field.name}
-                        className="documents-field tasks-form-field app-form-field"
+                        className={`documents-field tasks-form-field app-form-field${schema.compact ? ' app-form-wide' : ''}`}
                       >
                         <FieldLabel
                           htmlFor={field.id}

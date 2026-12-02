@@ -1,4 +1,4 @@
-<div class="documents-field tasks-form-field app-form-field" data-document-color-picker data-default-color="{{ form.default_color }}">
+<div class="documents-field tasks-form-field app-form-field{% if form.compact %} app-form-wide{% endif %}" data-document-color-picker data-default-color="{{ form.default_color }}">
     <div class="app-field-label">
         <label for="{{ field.id_for_label }}">{{ field.label }}</label>
         {% include 'core/includes/field_help.html' with text='Kliknij próbkę, aby wybrać kolor.' label=field.label id=field.auto_id|add:'_helptext' only %}

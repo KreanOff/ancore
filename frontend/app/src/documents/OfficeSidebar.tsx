@@ -131,7 +131,7 @@ export default function OfficeSidebar({
             aria-labelledby="office-recent-documents-title"
           >
             <header className="app-sidebar-navigation__header">
-              <h2 id="office-recent-documents-title">Ostatnio używane</h2>
+              <h2 id="office-recent-documents-title">Ostatnio używane ({recent.length})</h2>
             </header>
             {recent.length ? (
               <ul className="app-sidebar-navigation__list">

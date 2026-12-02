@@ -7,16 +7,11 @@
 .documents-library-index .documents-filterbar { padding-inline: var(--documents-index-padding-x); }
 .documents-topbar .tasks-project-menu-button,
 .documents-topbar .tasks-tag-topbar-button { text-decoration: none; }
-.documents-columns > summary { list-style: none; }
-.documents-columns > summary::-webkit-details-marker { display: none; }
-.documents-columns[open] > .tasks-directory-column-menu { display: block; }
-.documents-column-options { display: grid; gap: 4px; padding: 8px; }
-.documents-column-options .tasks-directory-column-item { display: flex; gap: 10px; cursor: pointer; }
-.documents-table [data-document-column][hidden] { display: none !important; }
 .documents-table th { position: sticky; top: 0; z-index: 1; }
 .documents-actions, .documents-row-actions { display: flex; align-items: center; gap: 8px; }
 .documents-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .documents-library-index .documents-main { container: library-list / inline-size; }
+.tasks-empty-state__illustration--drives { background-image: url('../../img/empty-states/drives-empty.webp'); }
 .documents-breadcrumbs { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
 .documents-breadcrumbs a { text-decoration: none; }
 .documents-breadcrumbs a:hover, .documents-name a:hover { text-decoration: underline; }
@@ -67,11 +62,21 @@
 .documents-name small { font-size: 12px; margin-top: 1px; line-height: 1.5; }
 .documents-file-icon, .documents-library-icon { display: grid; place-items: center; width: 20px; height: 24px; flex: 0 0 20px; color: var(--text-main); }
 .documents-file-icon svg, .documents-library-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; }
-.documents-page svg.documents-folder-icon { stroke: none; }
+svg.documents-folder-icon { stroke: none; }
 svg.documents-drive-icon { stroke: none; }
-/* Flat file badges share the folder/drive geometry and retain format colors in dialogs. */
-svg.documents-type-icon { --documents-file-color: #98a2b3; fill: var(--documents-file-color); stroke: none; }
-svg.documents-type-icon .documents-type-icon__paper { fill: color-mix(in srgb, var(--documents-file-color) 22%, #fff); }
+/* Material-style tonal layers keep the selected or format color at every size. */
+.documents-folder-icon__back { fill: var(--documents-folder-tab, #ffb41f); }
+.documents-folder-icon__paper { fill: color-mix(in srgb, var(--documents-icon-color) 25%, #fff); }
+.documents-folder-icon__cover { fill: color-mix(in srgb, var(--documents-icon-color) 78%, #fff); }
+.documents-drive-icon__shell { fill: color-mix(in srgb, var(--documents-icon-color) 68%, #dce4ef); }
+.documents-drive-icon__well { fill: color-mix(in srgb, var(--documents-icon-color) 25%, #fff); }
+.documents-drive-icon__platter { fill: color-mix(in srgb, var(--documents-icon-color) 8%, #fff); }
+.documents-drive-icon__detail { fill: color-mix(in srgb, var(--documents-icon-color) 65%, #17273d); }
+svg.documents-type-icon { --documents-file-color: #98a2b3; stroke: none; }
+.documents-type-icon__paper { fill: color-mix(in srgb, var(--documents-file-color) 20%, #fff); }
+.documents-type-icon__fold { fill: color-mix(in srgb, var(--documents-file-color) 62%, #fff); }
+.documents-type-icon__badge { fill: color-mix(in srgb, var(--documents-file-color) 52%, #fff); }
+.documents-type-icon__mark { fill: color-mix(in srgb, var(--documents-file-color) 42%, #17273d); }
 svg.documents-type-icon--word { --documents-file-color: #4285d4; }
 svg.documents-type-icon--excel { --documents-file-color: #2eaa73; }
 svg.documents-type-icon--powerpoint { --documents-file-color: #ef8053; }
@@ -322,13 +327,32 @@ svg.documents-type-icon--text { --documents-file-color: #7da2bf; }
     --tasks-modal-shell-width: calc(var(--app-viewport-width) - 2rem);
     --tasks-modal-max-height: calc(var(--app-dynamic-viewport-height) - 2rem);
 }
+@media (width > 900px) {
+    .tasks-modal.app-modal-panel.documents-preview-modal,
+    .page-container.full-width .tasks-modal.app-modal-panel.documents-preview-modal {
+        --app-panel-max-width: calc(100vw - clamp(64px, 13.5vw, 280px) - 16px);
+    }
+}
 .tasks-modal.documents-preview-modal .tasks-modal__dialog,
-.page-container.full-width .tasks-modal.documents-preview-modal .tasks-modal__dialog { height: var(--tasks-modal-max-height); }
+.page-container.full-width .tasks-modal.documents-preview-modal .tasks-modal__dialog {
+    height: var(--tasks-modal-max-height);
+    border-radius: var(--app-dialog-radius);
+}
 .tasks-modal.documents-preview-modal .tasks-modal__form,
 .page-container.full-width .tasks-modal.documents-preview-modal .tasks-modal__form { height: 100%; }
+.tasks-modal.documents-preview-modal .tasks-modal__header,
+.page-container.full-width .tasks-modal.documents-preview-modal .tasks-modal__header {
+    border-bottom-color: var(--app-dialog-outline);
+    background: var(--app-dialog-surface);
+}
+.tasks-modal.documents-preview-modal .tasks-modal__footer,
+.page-container.full-width .tasks-modal.documents-preview-modal .tasks-modal__footer {
+    background: var(--app-dialog-footer-surface);
+}
+.tasks-modal.documents-preview-modal .tasks-modal__footer .btn { border-radius: var(--refract-radius-pill); }
 .documents-preview-modal .tasks-modal__header h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .documents-preview-modal .tasks-modal__close { flex-shrink: 0; }
-.documents-preview-modal .documents-preview-body { display: block; flex: 1 1 0; min-height: 0; height: auto; padding: 16px var(--app-modal-padding-x); overflow: auto; background: var(--secondary-menu-bg); }
+.documents-preview-modal .documents-preview-body { display: block; flex: 1 1 0; min-height: 0; height: auto; padding: 16px var(--app-modal-padding-x); overflow: auto; background: var(--app-dialog-surface); }
 .documents-preview-notice { margin: 0 0 12px; font-size: var(--font-size-sm); line-height: 1.5; }
 .documents-preview-body [hidden] { display: none; }
 .documents-preview-image { display: block; max-width: 100%; max-height: 100%; margin: auto; object-fit: contain; }

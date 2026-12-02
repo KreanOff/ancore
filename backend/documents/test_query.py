@@ -136,12 +136,15 @@ class DocumentQueryTests(TestCase):
         params = {'view': 'all', 'name': 'Oferta', 'name_op': 'contains', 'file_type': '.pdf', 'sort': 'name_desc', 'page_size': '10'}
         response = self.client.get(self.base, {**params, 'tag': self.tag.pk})
         first = [row['item'].pk for row in response.context['rows']]
+        self.assertContains(response, 'Pliki i foldery (<span data-toolbar-list-count-value>22</span>)')
         next_url = response.context['document_window']['next_url']
         query = parse_qs(urlsplit(next_url).query)
         self.assertNotIn('tag', query)
         self.assertEqual(query['name'], ['Oferta'])
         self.assertEqual(query['sort'], ['name_desc'])
-        second = [row['item'].pk for row in self.client.get(next_url).context['rows']]
+        response = self.client.get(next_url)
+        self.assertContains(response, 'Pliki i foldery (<span data-toolbar-list-count-value>22</span>)')
+        second = [row['item'].pk for row in response.context['rows']]
         self.assertEqual((len(first), len(second), len(set(first + second))), (20, 22, 22))
         for action in ['star', 'trash', 'restore']:
             response = self.client.post(f'{self.base}{first[0]}/{action}/', {**params, 'scope': 'workspace', 'page': '2'})

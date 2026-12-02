@@ -272,11 +272,14 @@ test('chosen drive retains its file rows, toolbar, navigation and upload/folder 
     libraries: false,
     library: row,
     rows: [file],
+    window: { count: 25, has_next: true, next_url: '?limit=40' },
     breadcrumbs: [{ name: row.name, target: row.target, url: row.url }],
   });
   const app = harness(initialData);
   assert.equal(app.components('Rows').length, 1);
   assert.equal(app.components('Toolbar').length, 1);
+  assert.equal(app.components('Toolbar')[0].props.listType, 'Pliki i foldery');
+  assert.equal(app.components('Toolbar')[0].props.listCount, 25);
   assert.equal(app.components('Sidebar').length, 1);
   assert.equal(app.buttons('Wybierz dysk').length, 0);
   const link = app.all.find((node) => node.type === 'a' && node.props.href === file.url);

@@ -25,7 +25,7 @@
         </section>
         {% endif %}
         <section class="office-recent-documents" aria-labelledby="office-recent-documents-title">
-            <header class="app-sidebar-navigation__header"><h2 id="office-recent-documents-title">Ostatnio używane</h2></header>
+            <header class="app-sidebar-navigation__header"><h2 id="office-recent-documents-title">Ostatnio używane ({{ recent_documents|length }})</h2></header>
             {% if recent_documents %}
             <ul class="app-sidebar-navigation__list">
                 {% for item in recent_documents %}
@@ -59,13 +59,19 @@
         <input type="hidden" name="sort" value="{{ sort_param }}" data-project-sort-input>
     </form>
     <div class="app-toolbar tasks-filterbar tasks-filterbar--directory tasks-filterbar--project-directory documents-filterbar">
+        {% include 'core/includes/toolbar_list_count.html' with list_type='Dokumenty' list_count=document_window.count only %}
         <div class="tasks-filterbar-left app-toolbar__controls">
             {% include 'documents/filter_sort.html' with filter_title="Filtrowanie dokumentów" filter_heading="Filtry dokumentów" sort_title="Sortowanie dokumentów" %}
             {% if query %}<a class="tasks-icon-button" href="{{ clear_url }}" aria-label="Wyczyść wyszukiwanie i filtry" title="Wyczyść wyszukiwanie i filtry"><i data-icon="x" aria-hidden="true"></i></a>{% endif %}
             {% if query or has_active_filters %}<span class="app-toolbar__summary" role="status">Wyniki ze wszystkich dokumentów w tym Workspace. <a href="{{ clear_url }}">Wyczyść wyszukiwanie i filtry</a></span>{% endif %}
         </div>
         <div class="tasks-filterbar-right app-toolbar__search">
-            <label class="tasks-search-field tasks-project-search" for="filter-search"><i data-icon="search" aria-hidden="true"></i><input id="filter-search" type="search" name="q" form="office-search" value="{{ query }}" placeholder="Szukaj dokumentów" aria-label="Szukaj dokumentów" autocomplete="off"></label>
+            <details class="app-toolbar__search-disclosure">
+                {% include 'core/includes/toolbar_search_toggle.html' %}
+                <div class="app-toolbar__search-body">
+                    <label class="tasks-search-field tasks-project-search" for="filter-search"><i data-icon="search" aria-hidden="true"></i><input id="filter-search" type="search" name="q" form="office-search" value="{{ query }}" placeholder="Szukaj dokumentów" aria-label="Szukaj dokumentów" autocomplete="off"></label>
+                </div>
+            </details>
         </div>
     </div>
     {% if office_view == 'trash' %}<p class="documents-results-hint">Przywróć dokument, aby go otworzyć lub edytować.</p>{% endif %}

@@ -1,13 +1,56 @@
 # Ilustracje pustych stanów
 
-Pełne puste strony współdzielą obecnie pole ilustracji 440 × 330px i styl
-pustego pulpitu (`tasks-empty-state--illustrated`). Opisane niżej prompty
-zachowują pierwotne założenia generowania. `EmptyState.tsx` ponownie używa
-`spaces-empty.webp` dla katalogów, Dysku i Dokumentów, `for-you-tasks-empty.webp`
-dla list zadań i tagów, `for-you-assigned-empty.webp` dla Zespołów i osób oraz
-`for-you-worked-empty.webp` dla osi czasu. Kompaktowe sekcje zachowują mniejsze obrazy.
+Pełne puste strony współdzielą pole ilustracji 440 × 330 px
+(`tasks-empty-state--illustrated`). `EmptyState.tsx` używa
+`spaces-empty.webp` dla katalogów, zawartości Dysku i Dokumentów,
+`for-you-tasks-empty.webp` dla list zadań i tagów,
+`for-you-assigned-empty.webp` dla list osób oraz `for-you-worked-empty.webp`
+dla osi czasu. Kompaktowe sekcje zachowują mniejsze obrazy.
 
-## Pusty katalog filtrów
+## Aktualny zestaw Material Design 3
+
+Zestaw łączy błękitne tonalne warstwy, zaokrąglone sylwetki i motywy
+odpowiednie dla widoków. Dziewięć obrazów utworzył wbudowany ImageGen w
+osobnych generacjach, po jednej na plik. Przezroczyste płótna zachowują
+proporcje 4:3 i dotychczasowe wymiary. Eksport WebP zachowuje kanał alfa.
+Sekcja „Wybór dysku” opisuje ilustrację, która wyznaczyła styl zestawu.
+
+Wspólna część promptu
+
+```text
+Use case: illustration-story. Create one original decorative empty-state illustration alone for Ancore, a Polish productivity web app. Cohesive Material Design 3 art direction: highly readable rounded geometric silhouettes, modern vector-like planar forms, two or three tonal planes, a slight three-quarter angle, soft matte surfaces, restrained subtle contact shadow. Use a mostly icy blue, sky blue and medium periwinkle-blue palette with navy only in short small details; keep contrast calm on white. A selected accent may highlight meaning. Two or three closely grouped objects with a clear primary silhouette, medium visual density, all in a single landscape cluster about 1.5:1. Fully visible centered composition with breathing space; silhouette fills about 80 percent of width. Transparent background with genuine alpha, no opaque pixels beyond the objects and faint local shadow. No text, letters, readable symbols, numbers, logos or watermark. No interface mockup, opaque outer tile, border, vignette, extra floating decorative ornaments or people.
+```
+
+Temat dodany do wspólnego promptu dla każdego pliku
+
+- `spaces-empty.webp` — Subject: a project-coordination space. One broad light sky-blue rounded workspace board with two visibly distinct vertical groups of short rounded blank strips, plus two offset project cards nestled to the right in a tight overlap. One muted teal strip is the only accent. Make the workspace board substantially wider than either card.
+- `dashboard-empty.webp` — Subject: an empty customizable dashboard. A wide blue dashboard board with a large pale-blue tile on the left containing a simple three-bar chart, and two smaller distinct rounded blank metric widgets vertically on the right, one with a tiny powder-blue circular gauge. A short golden yellow highlight on one bar only. Single composition, direct front readable with subtle angle.
+- `gadget-column-empty.webp` — Subject: an empty widget slot. Two overlapping rounded widget tiles, a pale tall slim placeholder behind and a smaller horizontal blue tile in front with a simple recessed plus sign. No dashboard frame. Medium-blue accent on plus; looks crisp at small display sizes.
+- `filters-empty.webp` — Subject: a saved search with filtering. A large sky-blue rounded funnel at a slight tilt, set in front of two stacked pale filter-rule sheets with a few blank horizontal lines. A small muted teal selection chip overlaps the lower paper edge. Make the funnel unmistakeable and visually dominant.
+- `for-you-tasks-empty.webp` — Subject: a to-do list. One large pale sky-blue vertically oriented rounded clipboard, with a medium-blue clasp and three simple horizontal line marks, paired with a smaller solid-blue round badge containing a bold pale check mark in the lower-right. A light lavender clasp highlight is acceptable.
+- `for-you-assigned-empty.webp` — Subject: work assigned to the viewer. One lightly tilted pale blue task assignment card with blank abstract horizontal strips, plus a prominent round blue badge with a simple pale user profile silhouette of head and shoulders, overlapping the right side. Soft lavender may accent one strip. No clipboard clasp, check mark or other icon.
+- `for-you-starred-empty.webp` — Subject: favorite work items. One light-blue partly open tilted file folder with one pale card tucked inside; a single large softly rounded warm yellow five-point star overlaps its lower-right. Star is the first thing you see. No disk drive, no extra star.
+- `for-you-worked-empty.webp` — Subject: recent work. One large round sky-blue clock showing simple hands and tiny cardinal marks, overlapping a small pale blue notebook with a couple of short blank lines; one cobalt pencil tucked across the right corner. No lettering or digits. Clock dominates.
+- `for-you-viewed-empty.webp` — Subject: recently viewed work. Two overlapping pale blue document sheets with short blank blue graphic lines; one prominent sea-blue circular badge with a clean pale eye shape and medium-blue iris, overlapped at the lower right. The eye is the dominant motif. No magnifying glass.
+
+## Wybór dysku
+
+`drives-empty.webp` jest dekoracyjną ilustracją indeksu Dysków dla stanów
+„Wybierz dysk” i „Utwórz pierwszy dysk”. Ma rozmiar 880 × 660 px i przezroczyste
+tło. Po wygenerowaniu wbudowanym narzędziem imagegen dopasowano przezroczyste
+marginesy do wspólnego pola ilustracji i zapisano obraz jako WebP (quality=90).
+
+Prompt użyty do wygenerowania
+
+```text
+Use case: illustration-story. Create one standalone decorative empty-state illustration for the Polish Ancore web app screen called “Wybierz dysk” (choose a storage drive). Asset only. Subject: a small friendly physical data drive in the foreground with a single partly open file folder tucked just behind it, making storage and files immediately legible. Original Material Design 3-inspired illustration, clean flat vector-like construction, softly rounded geometric shapes, one restrained subtle layer of visual elevation, three-quarter angle kept subtle. Drive is a rounded light icy-blue elongated rectangle with a slightly darker side and one small blue status light. The folder is pale sky blue with a medium blue accent, deep slate blue only in small details. A few exceptionally restrained tonal details, graphic hierarchy readable at 150 pixels wide; no decorative sparkles, no dots outside the silhouette, no lettering or marks, no captions or UI, no logo. Center the paired objects as a single tightly composed compact cluster, landscape silhouette about 1.65:1, straight and balanced, filling most of the canvas width. Real transparent background, no solid backdrop, no scene or material outside the two objects except a very faint small contact shadow if needed. No card or circular backdrop, no white border or matte. Pixel-crisp edges, calm practical enterprise-product feel.
+```
+
+## Poprzedni zestaw ilustracji
+
+Poniższe sekcje dokumentują poprzednie wersje plików i ich prompty.
+
+### Pusty katalog filtrów
 
 `filters-empty.webp` jest dekoracyjną ilustracją pustego katalogu i zarządzania
 filtrami, także przy braku wyników wyszukiwania. Ma rozmiar 720 × 540 px,
@@ -31,7 +74,7 @@ Background: genuinely transparent alpha, including surrounding margins.
 Constraints: illustration alone; no words, letters, numbers, logos, people, screenshot, entire website layout, visible checkerboard, opaque backdrop or border.
 ```
 
-## Puste pulpity
+### Puste pulpity
 
 `dashboard-empty.webp` jest dekoracyjną ilustracją wyświetlaną
 na pulpitach bez gadżetów oraz w pustych stanach katalogu i zarządzania pulpitami.
@@ -40,7 +83,7 @@ do szerokości 440px, tak samo katalog i zarządzanie.
 Powstała 6 października 2026 przez wbudowane narzędzie imagegen,
 a PNG przekonwertowano na WebP z zachowaniem kanału alfa (quality=90).
 
-## Prompt użyty do wygenerowania
+#### Prompt użyty do wygenerowania
 
 ```text
 Use case: stylized-concept.
@@ -54,7 +97,7 @@ Background: genuinely transparent alpha background, including surrounding margin
 Constraints: no text, no letters, no numbers, no logos, no people, no screenshot, no entire website layout. The illustration alone. Preserve transparent background.
 ```
 
-## Puste kolumny gadżetów
+### Puste kolumny gadżetów
 
 `gadget-column-empty.webp` jest dekoracyjną ilustracją pustej kolumny edytora.
 Ma rozmiar 720 × 540 px, przezroczystość RGBA i wyświetla się do szerokości 240px.
@@ -77,7 +120,7 @@ Background: genuinely transparent alpha background, including all surrounding ma
 Constraints: illustration only; no text, no letters, no numbers, no logos, no people, no screenshot, no entire website layout, no visible checkerboard.
 ```
 
-## Pusty katalog przestrzeni
+### Pusty katalog przestrzeni
 
 `spaces-empty.webp` jest dekoracyjną ilustracją pustego katalogu i zarządzania
 przestrzeniami. Ma rozmiar 720 × 540 px, przezroczystość RGBA i wyświetla się
@@ -100,7 +143,7 @@ Background: genuinely transparent alpha background, including the surrounding ma
 Constraints: the illustration alone; no text, letters, numbers, logos, people, screenshots, entire website layouts, visible checkerboards or opaque background.
 ```
 
-## Puste zakładki „Dla ciebie”
+### Puste zakładki „Dla ciebie”
 
 `for-you-tasks-empty.webp` jest dekoracyjną ilustracją pustej zakładki
 „Polecane”, także przy braku wyników filtrowania. Ma rozmiar 720 × 540 px,
@@ -126,7 +169,7 @@ Constraints: illustration alone; no text, letters, numbers, logos, people, scree
 ```
 
 
-## Osobne ilustracje zakładek „Dla ciebie”
+### Osobne ilustracje zakładek „Dla ciebie”
 
 Każda zakładka wybiera własny obrazek przez `EMPTY_ILLUSTRATIONS` w
 `dashboard/for_you.py`, także przy braku wyników filtrowania.
@@ -144,7 +187,7 @@ Wspólny wariant UI wyświetla je maksymalnie w szerokości 440px.
 | Ostatnia praca | `for-you-worked-empty.webp` | Zegar, notatka i ołówek |
 | Ostatnio oglądane | `for-you-viewed-empty.webp` | Dokumenty i zielony symbol oka |
 
-### Prompt: Przypisane do mnie
+#### Prompt: Przypisane do mnie
 
 ```text
 Use case: stylized-concept.
@@ -159,7 +202,7 @@ Background: truly transparent alpha background, including all surrounding margin
 Constraints: illustration alone; no words, letters, numbers, logos, real people, photographs, screenshots, UI layouts, checkerboard or opaque background. Do not copy the reference clipboard or its green checkmark badge.
 ```
 
-### Prompt: Ulubione
+#### Prompt: Ulubione
 
 ```text
 Use case: stylized-concept.
@@ -174,7 +217,7 @@ Background: truly transparent alpha background, including all surrounding margin
 Constraints: illustration alone; no words, letters, numbers, logos, real people, photographs, screenshots, UI layouts, checkerboard or opaque background. Do not copy the reference clipboard or its green checkmark badge.
 ```
 
-### Prompt: Ostatnia praca
+#### Prompt: Ostatnia praca
 
 ```text
 Use case: stylized-concept.
@@ -189,7 +232,7 @@ Background: truly transparent alpha background, including all surrounding margin
 Constraints: illustration alone; no words, letters, numbers, logos, real people, photographs, screenshots, UI layouts, checkerboard or opaque background. Do not copy the reference clipboard or its green checkmark badge.
 ```
 
-### Prompt: Ostatnio oglądane
+#### Prompt: Ostatnio oglądane
 
 ```text
 Use case: stylized-concept.

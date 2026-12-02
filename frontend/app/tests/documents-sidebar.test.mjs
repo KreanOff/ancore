@@ -274,6 +274,10 @@ test('sidebar loads 20 to 24 drives once without replacing or mutating the main 
   Object.freeze(original);
   const app = harness({ data: original });
   app.render();
+  assert.equal(
+    text(app.byClass('app-sidebar-navigation__header')[0].props.children[0]),
+    'Dyski (24)',
+  );
   const prefix = app.links().map((node) => node.props.href);
   const more = app.button(/^Pokaż więcej:/);
   more.props.onClick();
@@ -285,6 +289,10 @@ test('sidebar loads 20 to 24 drives once without replacing or mutating the main 
   assert.equal(app.button(/^Wczytywanie…:/).props['aria-disabled'], true);
   await app.succeed(0, data(24, { rows: [{ id: 'unrelated-page-result' }] }));
   assert.equal(app.byClass('documents-sidebar-library-link').length, 24);
+  assert.equal(
+    text(app.byClass('app-sidebar-navigation__header')[0].props.children[0]),
+    'Dyski (24)',
+  );
   assert.deepEqual(
     app
       .links()
@@ -382,6 +390,10 @@ test('permission loss clears stale links while a malformed page keeps existing d
   app.button(/^Pokaż więcej:/).props.onClick();
   await app.fail(1, new PageError('Brak dostępu', 403));
   assert.equal(app.byClass('documents-sidebar-library-link').length, 0);
+  assert.equal(
+    text(app.byClass('app-sidebar-navigation__header')[0].props.children[0]),
+    'Dyski (0)',
+  );
   assert.match(text(app.byClass('work-list-more-error')[0]), /Brak dostępu/);
   app.unmount();
 });
