@@ -192,6 +192,11 @@ class ReactPulpitTests(TestCase):
                             self.assertEqual(sidebar['tab'], active)
                             self.assertEqual([row['key'] for row in sidebar['links']], ['settings', 'access'])
                             self.assertTrue(navigation['shell']['settings_active'])
+                        else:
+                            self.assertEqual(
+                                navigation['shell']['sidebar_url'],
+                                scoped_workplace_app_path(self.workspace, 'calendar', 'sidebar/'),
+                            )
 
     def test_quick_add_returns_current_space_task_counts_without_html(self):
         result = self.operation('gadgets/quick-add', {'kind': 'progress', 'revision': 0})

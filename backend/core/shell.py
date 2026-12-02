@@ -93,7 +93,8 @@ def shell_payload(request, context=None):
         settings_back_url = workplaces_url
     today_sidebar_url = ''
     if not data.get('disable_react_shell') and data.get('show_today_sidebar', True):
-        today_sidebar_url = sidebar_url(request, data.get('sidebar_mode', 'workspace'))
+        # The React editor can return to the dashboard without remounting the shell.
+        today_sidebar_url = sidebar_url(request, mode)
     return {
         'account_id': str(request.user.pk), 'workplace_id': str(workplace.pk) if workplace else '',
         'read_only': read_only(request), 'disabled_modules': workplace.disabled_modules if workplace else [],

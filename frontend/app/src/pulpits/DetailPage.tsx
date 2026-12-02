@@ -4,6 +4,7 @@ import { FormDialog } from '../forms/FormDialog';
 import { DashboardCanvas } from '../shared/DashboardCanvas';
 import { EmptyState } from '../shared/EmptyState';
 import { Icon } from '../shared/Icon';
+import { openRightSidebar } from '../shared/RightSidebarContent';
 import { errorMessage } from '../shared/api';
 import { type Page, type PageProps, pageRequest, setPageLocation } from '../shared/page';
 import { useDirtyGuard } from '../shared/useDirtyGuard';
@@ -25,7 +26,6 @@ export function DashboardView(props: PageProps) {
   const [draft, setDraft] = useState(data.grid.widgets);
   const [draftGadgets, setDraftGadgets] = useState<Partial<Record<string, Gadget>>>({});
   const [editing, setEditing] = useState(data.editing);
-  const [catalog, setCatalog] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -45,7 +45,6 @@ export function DashboardView(props: PageProps) {
       pending.current ||
       editing ||
       locked ||
-      catalog ||
       document.querySelector('.tasks-modal.is-open') ||
       !navigator.onLine
     )
@@ -68,7 +67,6 @@ export function DashboardView(props: PageProps) {
   }
   function finishEditing() {
     setEditing(false);
-    setCatalog(false);
     setPageLocation(dashboard.url);
     requestAnimationFrame(() => document.getElementById(actionsId)?.focus());
   }
@@ -78,6 +76,14 @@ export function DashboardView(props: PageProps) {
     setPageLocation(data.editor_url);
     setNotice('Włączono edycję pulpitu.');
     requestAnimationFrame(() => addButton.current?.focus());
+  }
+  function showCatalog() {
+    openRightSidebar();
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLInputElement>('.widget-catalog-sidebar input[type="search"]')
+        ?.focus({ preventScroll: true }),
+    );
   }
   function cancel() {
     setDraft(data.grid.widgets);
@@ -145,15 +151,12 @@ export function DashboardView(props: PageProps) {
     }
   }
   function add(kind: string) {
-    if (locked || !editing || draft.length >= data.max_gadgets) return;
+    if (locked || !editing || draft.length >= data.max_gadgets) return '';
     const entry = data.gadget_catalog.find((item) => item.kind === kind);
-    if (!entry) return;
+    if (!entry) return '';
     const id = `new-${++nextDraftId.current}`;
     const next = addWidget(draft, { id, w: 6, h: 8 });
-    if (next === draft) {
-      setNotice('Brak miejsca na kolejny gadżet.');
-      return;
-    }
+    if (next === draft) return 'Brak miejsca na kolejny gadżet.';
     setDraftGadgets((current) => ({
       ...current,
       [id]: {
@@ -167,7 +170,7 @@ export function DashboardView(props: PageProps) {
       },
     }));
     setDraft(next);
-    setNotice('Dodano gadżet. Zapisz układ, aby zachować zmiany.');
+    return `Dodano gadżet: ${entry.name}. Zapisz układ, aby zachować zmiany.`;
   }
   async function configured() {
     // Configuration is available only with a saved layout. Read its new revision
@@ -184,6 +187,20 @@ export function DashboardView(props: PageProps) {
     const gadget = gadgets.get(widget.id) ?? draftGadgets[widget.id];
     return { id: widget.id, label: gadget?.label ?? '', icon: gadget?.icon, min_w: 4, min_h: 5 };
   });
+  function remove(id: string) {
+    if (!editing || locked || pending.current) return;
+    const item = widgetCatalog.find((widget) => widget.id === id);
+    if (!item) return;
+    setDraft((current) => current.filter((widget) => widget.id !== id));
+    setDraftGadgets((current) => {
+      if (!current[id]) return current;
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
+    setNotice(`Usunięto gadżet: ${item.label}. Zapisz układ, aby zachować zmiany.`);
+    addButton.current?.focus({ preventScroll: true });
+  }
   const reload = () => {
     if (dirty)
       window.showConfirmModal({
@@ -216,8 +233,9 @@ export function DashboardView(props: PageProps) {
                 ref={addButton}
                 type="button"
                 className="tasks-tag-topbar-button tasks-tag-topbar-button--secondary app-action-pill app-action-primary"
+                aria-controls="app-right-sidebar"
                 disabled={locked}
-                onClick={() => setCatalog(true)}
+                onClick={showCatalog}
               >
                 <Icon name="plus" />
                 <span>Dodaj gadżet</span>
@@ -283,6 +301,7 @@ export function DashboardView(props: PageProps) {
               editing={editing}
               busy={locked}
               onChange={setDraft}
+              onRemove={dashboard.editable ? remove : undefined}
               onNotice={setNotice}
               ariaLabel="Gadżety pulpitu"
               renderWidget={(id) => {
@@ -296,7 +315,7 @@ export function DashboardView(props: PageProps) {
               description={
                 dashboard.editable
                   ? editing
-                    ? 'Wybierz „Dodaj gadżet”, aby uzupełnić pulpit.'
+                    ? 'Wybierz gadżet z prawego panelu, aby uzupełnić pulpit.'
                     : 'Otwórz edycję pulpitu i wybierz gadżety, które chcesz tutaj wyświetlać.'
                   : 'Twórca pulpitu nie dodał jeszcze gadżetów.'
               }
@@ -305,15 +324,7 @@ export function DashboardView(props: PageProps) {
           )}
         </div>
       </div>
-      {catalog ? (
-        <Catalog
-          data={data}
-          count={draft.length}
-          busy={locked}
-          add={add}
-          close={() => setCatalog(false)}
-        />
-      ) : null}
+      {editing ? <Catalog data={data} count={draft.length} busy={locked} add={add} /> : null}
       {actions.modal ? (
         <FormDialog
           data={actions.modal}

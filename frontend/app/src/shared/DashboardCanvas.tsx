@@ -34,6 +34,7 @@ export interface DashboardCanvasProps {
   editing: boolean;
   busy?: boolean;
   onChange: (widgets: SummaryWidget[]) => void;
+  onRemove?: (id: string) => void;
   renderWidget: (id: string) => ReactNode;
   onNotice?: (message: string) => void;
   ariaLabel?: string;
@@ -45,6 +46,7 @@ export function DashboardCanvas({
   editing,
   busy = false,
   onChange,
+  onRemove,
   renderWidget,
   onNotice,
   ariaLabel = 'Gadżety pulpitu',
@@ -225,6 +227,18 @@ export function DashboardCanvas({
                   <Icon name="grip-vertical" />
                   <span>{item.label}</span>
                 </button>
+                {onRemove ? (
+                  <button
+                    type="button"
+                    className="tasks-icon-button"
+                    aria-label={`Usuń gadżet: ${item.label}`}
+                    title="Usuń gadżet"
+                    disabled={busy || active !== null}
+                    onClick={() => onRemove(widget.id)}
+                  >
+                    <Icon name="trash-2" />
+                  </button>
+                ) : null}
               </header>
             ) : null}
             <div className="work-summary-widget-body">{renderWidget(widget.id)}</div>

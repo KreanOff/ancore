@@ -229,12 +229,12 @@ test('dashboard menu shows each permitted action once and separates deletion', (
   assert.deepEqual(items(observer), ['Odśwież']);
 });
 
-test('staged gadget additions and moves do not write before save and cancel restores saved layout', () => {
+test('adding, moving and removing gadgets changes only the draft until save', () => {
   const app = harness();
-  button(menuItems(app.render()), 'Edytuj pulpit').props.onClick();
+  const view = app.render();
+  assert.equal(catalog(view), undefined);
+  button(menuItems(view), 'Edytuj pulpit').props.onClick();
   let tree = app.render();
-  button(tree, 'Dodaj gadżet').props.onClick();
-  tree = app.render();
   catalog(tree).props.add('progress');
   catalog(app.render()).props.add('progress');
   tree = app.render();
@@ -244,21 +244,51 @@ test('staged gadget additions and moves do not write before save and cancel rest
     canvas(tree).props.widgets.map((item) => ({ ...item, y: item.y + 2 })),
   );
   tree = app.render();
-  assert.equal(canvas(tree).props.widgets.length, 3);
+  const [saved, firstAdded, secondAdded] = canvas(tree).props.widgets;
+  canvas(tree).props.onRemove(saved.id);
+  canvas(app.render()).props.onRemove(firstAdded.id);
+  tree = app.render();
+  assert.deepEqual(plain(canvas(tree).props.widgets), [plain(secondAdded)]);
+  assert.match(text(tree), /Usunięto gadżet: Postęp pracy/);
   assert.deepEqual(app.guards.at(-1), [true, false]);
   assert.equal(app.requests.length, 0);
   button(tree, 'Anuluj').props.onClick();
   tree = app.render();
   assert.deepEqual(plain(canvas(tree).props.widgets), savedWidgets);
   assert.equal(canvas(tree).props.editing, false);
+  assert.equal(catalog(tree), undefined);
   assert.deepEqual(app.guards.at(-1), [false, false]);
   assert.equal(app.locations.at(-1), '/dashboards/pulpit/');
   assert.equal(app.requests.length, 0);
 });
 
+test('removing the last gadget saves an empty layout with the current revision', async () => {
+  const app = harness(data({ editing: true }));
+  canvas(app.render()).props.onRemove(savedWidgets[0].id);
+  let tree = app.render();
+  assert.equal(canvas(tree), undefined);
+  assert.ok(catalog(tree), 'The editor still allows adding a gadget to the empty draft');
+  assert.deepEqual(app.guards.at(-1), [true, false]);
+  assert.equal(app.requests.length, 0);
+
+  app.respond(async () => ({
+    page: {
+      type: 'pulpit-detail',
+      data: data({ grid: { ...data().grid, revision: 5, widgets: [] }, columns: [] }),
+    },
+  }));
+  button(tree, 'Zapisz układ').props.onClick();
+  await flush();
+  assert.equal(app.requests.length, 1);
+  assert.deepEqual(plain(app.requests[0][4]), { revision: 4, widgets: [] });
+  tree = app.render();
+  assert.equal(canvas(tree), undefined);
+  assert.equal(catalog(tree), undefined);
+  assert.equal(app.locations.at(-1), '/dashboards/pulpit/');
+});
+
 test('save posts one revisioned draft including new gadget kinds and accepts server IDs', async () => {
   const app = harness(data({ editing: true }));
-  button(app.render(), 'Dodaj gadżet').props.onClick();
   const entries = data().gadget_catalog;
   for (const entry of entries) catalog(app.render()).props.add(entry.kind);
   let tree = app.render();
@@ -303,6 +333,7 @@ test('save posts one revisioned draft including new gadget kinds and accepts ser
   await flush();
   tree = app.render();
   assert.equal(canvas(tree).props.editing, false);
+  assert.equal(catalog(tree), undefined);
   assert.deepEqual(plain(canvas(tree).props.widgets), widgets);
   assert.match(text(tree), /Układ pulpitu zapisany/);
   assert.deepEqual(app.guards.at(-1), [false, false]);

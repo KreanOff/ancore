@@ -165,6 +165,24 @@ test('shared canvas moves arbitrary gadget IDs and resolves collisions while kee
   assert.deepEqual(ids(app.render({ editing: false })), ['41', 'new-card']);
 });
 
+test('remove controls are opt-in, edit-only and disabled during a write or gesture', () => {
+  const app = harness();
+  const label = 'Usuń gadżet: new-card';
+  const hasRemove = (tree) => nodes(tree).some((node) => node.props?.['aria-label'] === label);
+  const removed = [];
+  assert.equal(hasRemove(app.render()), false);
+  assert.equal(
+    hasRemove(app.render({ onRemove: (id) => removed.push(id), editing: false })),
+    false,
+  );
+  assert.equal(byLabel(app.render({ editing: true, busy: true }), label).props.disabled, true);
+  const tree = app.render({ busy: false });
+  byLabel(tree, label).props.onClick();
+  assert.deepEqual(removed, ['new-card']);
+  byLabel(tree, 'Przesuń: 41').props.onPointerDown(event());
+  assert.equal(byLabel(app.render(), label).props.disabled, true);
+});
+
 test('pointer movement accounts for display scale and scrolling and Escape restores its initial draft', () => {
   const app = harness({ scale: 2 });
   const original = app.widgets;

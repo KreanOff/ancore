@@ -56,19 +56,18 @@ export default function Catalog({
   busy,
   count,
   add,
-  close,
 }: {
   data: DetailData;
   busy: boolean;
   count: number;
-  add: (kind: string) => void;
-  close: () => void;
+  add: (kind: string) => string;
 }) {
   return (
     <WidgetCatalog
       items={data.gadget_catalog.map((entry) => ({
         id: entry.kind,
         label: entry.name,
+        icon: entry.icon,
         description: entry.description,
         previewWidth: 480,
         previewHeight: 420,
@@ -92,7 +91,6 @@ export default function Catalog({
         ),
       }))}
       onAdd={add}
-      onClose={close}
       disabled={busy}
       limitMessage={
         count >= data.max_gadgets

@@ -1,10 +1,12 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { Modal } from './Modal';
+import { RightSidebarContent } from './RightSidebarContent';
 
 export interface WidgetCatalogItem {
   id: string;
   label: string;
+  icon?: string;
   description: string;
   preview: ReactNode;
   added?: boolean;
@@ -60,73 +62,148 @@ export default function WidgetCatalog({
   limitMessage = '',
 }: {
   items: WidgetCatalogItem[];
-  onAdd: (id: string) => void;
-  onClose: () => void;
+  onAdd: (id: string) => string | void;
+  onClose?: () => void;
   disabled?: boolean;
   limitMessage?: string;
 }) {
   const [query, setQuery] = useState('');
   const [notice, setNotice] = useState('');
+  const [expanded, setExpanded] = useState<string>();
+  const search = useRef<HTMLInputElement>(null);
+  const titleId = useId();
+  const title = 'Dodaj gadżet';
+  const sidebar = !onClose;
+  const term = normalize(query.trim());
   const entries = items.filter((item) =>
-    normalize(`${item.label} ${item.description}`).includes(normalize(query.trim())),
+    normalize(`${item.label} ${item.description}`).includes(term),
   );
-  return (
+
+  function filter(value: string) {
+    setQuery(value);
+    setExpanded(undefined);
+    setNotice('');
+  }
+
+  function addButton(item: WidgetCatalogItem) {
+    const label = `${item.added ? 'Dodano' : 'Dodaj'}: ${item.label}`;
+    const style = sidebar ? 'tasks-icon-button widget-catalog-add' : 'tasks-filter-button';
+    return (
+      <button
+        type="button"
+        className={`${style} app-action-pill${item.added ? '' : ' app-action-primary'}`}
+        disabled={disabled || item.added || !!limitMessage}
+        aria-label={label}
+        title={sidebar ? label : undefined}
+        onClick={() => setNotice(onAdd(item.id) ?? `Dodano gadżet: ${item.label}.`)}
+      >
+        <Icon name={item.added ? 'check' : 'plus'} />
+        {sidebar ? null : item.added ? 'Dodano' : 'Dodaj'}
+      </button>
+    );
+  }
+
+  const content = (
+    <div className={sidebar ? 'widget-catalog-body' : 'tasks-modal__body widget-catalog-body'}>
+      <label className="tasks-search-field widget-catalog-search">
+        <Icon name="search" />
+        <input
+          ref={search}
+          type="search"
+          placeholder="Szukaj gadżetu…"
+          aria-label="Szukaj gadżetu"
+          value={query}
+          onChange={(event) => filter(event.target.value)}
+        />
+      </label>
+      {limitMessage ? (
+        <p className="widget-catalog-limit" role="status">
+          {limitMessage}
+        </p>
+      ) : null}
+      {entries.length ? (
+        <ul className="widget-catalog-list" aria-label="Dostępne gadżety">
+          {entries.map((item) => {
+            if (!sidebar)
+              return (
+                <li className="widget-catalog-item" key={item.id}>
+                  <WidgetPreview item={item} />
+                  <div className="widget-catalog-copy">
+                    <h3>{item.label}</h3>
+                    <p>{item.description}</p>
+                    {addButton(item)}
+                  </div>
+                </li>
+              );
+            const open = expanded === item.id;
+            const previewId = `${titleId}-preview-${item.id}`;
+            return (
+              <li className={`widget-catalog-row pulpit-gadget--${item.id}`} key={item.id}>
+                <span className="pulpit-gadget-icon" aria-hidden="true">
+                  <Icon name={item.icon ?? 'layout-dashboard'} />
+                </span>
+                <h3>{item.label}</h3>
+                {addButton(item)}
+                <p className="widget-catalog-row-description">{item.description}</p>
+                <button
+                  type="button"
+                  className="widget-catalog-preview-toggle"
+                  aria-label={`Podgląd: ${item.label}`}
+                  aria-expanded={open}
+                  aria-controls={previewId}
+                  onClick={() => setExpanded(open ? undefined : item.id)}
+                >
+                  Podgląd <Icon name="chevron-down" />
+                </button>
+                <div id={previewId} className="widget-catalog-row-preview" hidden={!open}>
+                  {open ? <WidgetPreview item={item} /> : null}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <div className="widget-catalog-empty">
+          <p role="status">Brak pasujących gadżetów.</p>
+          {sidebar && query ? (
+            <button
+              type="button"
+              className="tasks-filter-button"
+              onClick={() => {
+                filter('');
+                search.current?.focus();
+              }}
+            >
+              Wyczyść wyszukiwanie
+            </button>
+          ) : null}
+        </div>
+      )}
+      <span
+        className={sidebar && notice ? 'widget-catalog-feedback' : 'u-sr-only'}
+        role="status"
+        aria-live="polite"
+      >
+        {notice}
+      </span>
+    </div>
+  );
+  return onClose ? (
     <Modal
-      title="Dodaj gadżet"
+      title={title}
       size="compact"
       className="widget-catalog-modal"
       dialogClassName="widget-catalog-dialog"
       onClose={onClose}
     >
-      <div className="tasks-modal__body widget-catalog-body">
-        <label className="tasks-search-field widget-catalog-search">
-          <Icon name="search" />
-          <input
-            type="search"
-            placeholder="Szukaj gadżetu…"
-            aria-label="Szukaj gadżetu"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
-        {limitMessage ? (
-          <p className="widget-catalog-limit" role="status">
-            {limitMessage}
-          </p>
-        ) : null}
-        <ul className="widget-catalog-list" aria-label="Dostępne gadżety">
-          {entries.map((item) => (
-            <li className="widget-catalog-item" key={item.id}>
-              <WidgetPreview item={item} />
-              <div className="widget-catalog-copy">
-                <h3>{item.label}</h3>
-                <p>{item.description}</p>
-                <button
-                  type="button"
-                  className={`tasks-filter-button app-action-pill${item.added ? '' : ' app-action-primary'}`}
-                  disabled={disabled || item.added || !!limitMessage}
-                  aria-label={`${item.added ? 'Dodano' : 'Dodaj'}: ${item.label}`}
-                  onClick={() => {
-                    onAdd(item.id);
-                    setNotice(`Dodano gadżet: ${item.label}.`);
-                  }}
-                >
-                  <Icon name={item.added ? 'check' : 'plus'} />
-                  {item.added ? 'Dodano' : 'Dodaj'}
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-        {!entries.length ? (
-          <p className="widget-catalog-empty" role="status">
-            Brak pasujących gadżetów.
-          </p>
-        ) : null}
-        <span className="u-sr-only" role="status" aria-live="polite">
-          {notice}
-        </span>
-      </div>
+      {content}
     </Modal>
+  ) : (
+    <RightSidebarContent>
+      <section className="widget-catalog-sidebar" aria-labelledby={titleId}>
+        <h2 id={titleId}>{title}</h2>
+        {content}
+      </section>
+    </RightSidebarContent>
   );
 }
