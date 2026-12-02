@@ -71,7 +71,7 @@ def profile_page(request, context):
     context['form'].current_avatar = account_avatar(user)
     schema = _form(context['form'])
     schema.update(automatic_avatar=context['form'].automatic_avatar, current_avatar=account_avatar(user))
-    default_banner = static('img/auth/wallpaper-fluent-bloom-light-4k.webp')
+    default_banner = static('img/auth/material-profile-banner.webp')
     return {'type': 'account-profile', 'title': 'Profil', 'api_url': reverse('accounts-api'), 'data': {
         'user': {
             'name': user.get_full_name() or user.email, 'first_name': user.first_name,

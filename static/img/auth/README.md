@@ -1,11 +1,29 @@
 # Tapeta ekranów kont, baner profilu i wcześniejsze warianty
 
-## Ekrany kont w motywie Hallmark Refract
+## Aktualne grafiki Material Design 3
+
+`material-account-background.webp` (720 × 826 px) pokrywa tło logowania,
+rejestracji, wyboru i tworzenia Workspace. Shader Hallmark Refract nakłada
+światło jako półprzezroczystą warstwę. Przy ograniczonym ruchu, bez WebGL
+lub JavaScriptu tło pokazuje samą grafikę.
+
+`material-profile-banner.webp` (1600 × 400 px) to domyślny baner profilu.
+Jego proporcje odpowiadają kadrowi profilu. Obie grafiki powstały we
+wbudowanym ImageGen i zostały dopasowane oraz zapisane jako WebP.
+
+Prompt tła kont
+
+> Use case: stylized-concept. A tall almost-square decorative background behind the glass login form in a Polish productivity app, inspired by Material Design 3. Compose three large overlapping rounded geometric panels that form broad gentle diagonal sweeps, with one large partial round shape and one broad pill-like band behind. Broad matte planes, restrained soft contact shadow only where planes overlap, calm smooth high-key light. Icy blue, slightly turquoise pale blue, sky blue, plus a small touch of medium cobalt in a corner. Forms span the whole image naturally across desktop and phone crops. Keep the central region low contrast and very pale blue so dark text on a high-opacity frosted white panel above is consistently legible. Fill the image edge to edge, portrait 720:826 composition. Background artwork only, fully opaque, no text, logo, lettering, icons, UI screen, border, pattern or texture.
+
+Prompt domyślnego banera
+
+> Use case: stylized-concept. An original decorative default user profile banner for Ancore, a Polish productivity web app. Extremely wide 4:1 horizontal composition purpose-built for profile cover; keep the most interesting sweeping layers in the central horizontal 45 percent of image height, across the full width, so it remains strong if cropped to 4:1. Material Design 3 inspired: a few large overlapping smoothly rounded geometric paper planes and partial arcs, matte color surfaces and just a faint natural shadow where they overlap. Luminous icy blue and sky blue with medium powder-blue depth, a subdued soft periwinkle highlight near the right third. Keep the left and lower-left softly blue with a quiet area for a separate avatar. No photorealism, texture, waves of satin, typography, logos, people, literal interface, watermarks or border. Fully opaque full bleed. Wide panoramic abstract graphic.
+
+## Pierwotna klatka Hallmark Refract
 
 `refract-water.webp` to klatka z oryginalnego shadera Hallmark Refract.
-Ekrany logowania, rejestracji, wyboru i tworzenia Workspace pokazują ją
-podczas inicjalizacji animacji, bez JavaScriptu lub WebGL oraz przy
-ograniczeniu ruchu. Pochodzenie i licencję opisuje
+Ekrany kont wcześniej pokazywały ją jako statyczny odpowiednik animacji.
+Pochodzenie i licencję opisuje
 [Hallmark Refract](../../vendor/hallmark-refract/README.md).
 
 ## Poprzednia tapeta ekranów kont
@@ -20,11 +38,10 @@ Prompt użyty we wbudowanym Image Gen:
 
 > Use case: style-transfer. Asset type: full-screen wallpaper behind a light productivity application. Edit target: the referenced existing abstract folded-satin bloom wallpaper. Preserve its sculptural flowing folds, soft 3D material, broad elegant curves, wide 16:9 composition and overall placement. Change the color palette only to WHITE, RED and BLACK, with white and pearl-gray dominant, a few confident saturated Ancore red (#df2b2b) ribbons, and restrained deep charcoal/black folds and shadows. Remove every blue, violet, lavender and pink hue. Keep the upper 15% of the entire image light white or pale gray and visually quiet so dark toolbar icons remain legible on desktop and mobile; concentrate red and black sculptural folds lower down and along the left/middle. Bright diffuse studio lighting, refined matte satin finish, no harsh glare. Output a clean full-bleed landscape wallpaper, ideally 3840x2160 if supported. No text, no logos, no letters, no UI, no border or watermark. Opaque background.
 
-## Domyślny baner profilu i poprzednia tapeta: jasne fałdy
+## Poprzedni domyślny baner profilu i tapeta: jasne fałdy
 
-`wallpaper-fluent-bloom-light-4k.webp` pozostaje domyślnym osobistym banerem
-profilu użytkownika bez własnego obrazu. Adres przekazuje
-[`backend/accounts/frontend.py`](../../../backend/accounts/frontend.py).
+`wallpaper-fluent-bloom-light-4k.webp` służył jako wcześniejsza tapeta kont,
+a potem jako domyślny baner profilu użytkownika.
 
 To autorska, abstrakcyjna kompozycja błękitno-lawendowych fałd inspirowana
 tapetami Windows 11. Nie zawiera logo, tekstu ani elementów interfejsu.

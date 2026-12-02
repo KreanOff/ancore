@@ -1,5 +1,4 @@
-/* Hallmark · v2.0.0 · scope: app · redesign: full · theme: Refract (by request) · refract: water/pool · shape: split account screens · signature: moving water caustics */
-/* Critique · The navigation spans plaster and light. The form stays readable as the water moves. */
+/* Account screens use Material artwork with the Refract animation as a light overlay. */
 
 :root {
     --refract-paper: oklch(98.2% 0.006 95);
@@ -61,7 +60,8 @@ body.auth-page--refract {
     border-width: 0 0 4px 4px;
     border-radius: 0 0 0 44px;
     outline: 1px solid var(--refract-rule);
-    background: var(--refract-water) url('../../img/auth/refract-water.webp') center / cover no-repeat;
+    background: var(--refract-water) url('../../img/auth/material-account-background.webp') center / cover no-repeat;
+    isolation: isolate;
     pointer-events: none;
 }
 
@@ -79,10 +79,11 @@ body.auth-page--refract {
     inline-size: 100%;
     block-size: 100%;
     opacity: 0;
+    mix-blend-mode: soft-light;
 }
 
 .auth-page--refract [data-auth-water-ready] {
-    opacity: 1;
+    opacity: 0.3;
 }
 
 body.auth-page--refract .auth-shell {

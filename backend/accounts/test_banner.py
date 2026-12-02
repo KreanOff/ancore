@@ -66,8 +66,8 @@ class UserBannerTests(TestCase):
         self.assertFalse(response.context['banner_form'].is_bound)
         data = self.client.get(self.profile_api).json()['data']
         self.assertEqual(data['banner'], {
-            'url': static('img/auth/wallpaper-fluent-bloom-light-4k.webp'),
-            'default_url': static('img/auth/wallpaper-fluent-bloom-light-4k.webp'),
+            'url': static('img/auth/material-profile-banner.webp'),
+            'default_url': static('img/auth/material-profile-banner.webp'),
             'custom': False, 'max_size': PROFILE_BANNER_MAX_SIZE,
             'crop': {'x': 50, 'y': 50, 'zoom': 1},
         })
