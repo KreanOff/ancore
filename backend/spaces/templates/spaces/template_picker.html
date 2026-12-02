@@ -1,9 +1,9 @@
 {% load static %}
 {{ modal.form.kind }}{{ modal.form.template }}
 <section class="work-template-picker resources-form-wide" data-space-template-picker{% if modal.form.selected_template %} hidden{% endif %} aria-labelledby="space-template-heading">
-    <p class="work-caption">Krok 1 z 2 · Szablon przestrzeni</p>
-    <h3 id="space-template-heading" tabindex="-1">Wybierz sposób pracy swojego zespołu</h3>
-    <p class="work-template-intro">Zacznij od szablonu. W następnym kroku uzupełnisz nazwę i pozostałe dane przestrzeni.</p>
+    <p class="work-template-step"><span aria-hidden="true"></span>Krok 1 z 2 · Szablon przestrzeni</p>
+    <h3 id="space-template-heading" tabindex="-1">Wybierz szablon przestrzeni</h3>
+    <p class="work-template-intro">W następnym kroku uzupełnisz nazwę i pozostałe dane.</p>
     {% if modal.form.template.errors %}<div class="tasks-modal__errors" role="alert">{{ modal.form.template.errors }}</div>{% endif %}
     <div class="work-template-grid">
         {% for template in modal.form.template_options %}
@@ -13,19 +13,19 @@
                 <span class="work-caption">{{ template.kind_label }}</span>
                 <span class="work-card-title" data-space-template-label>{{ template.label }}</span>
                 <span class="work-template-description" id="space-template-description-{{ template.key }}">{{ template.description }}</span>
-                <span class="work-template-link" aria-hidden="true">Wybierz szablon <i data-icon="arrow-right"></i></span>
+                <span class="work-template-arrow" aria-hidden="true"><i data-icon="arrow-right"></i></span>
             </span>
         </button>
         {% endfor %}
     </div>
 </section>
 <section class="work-space-details resources-form-wide" data-space-details{% if not modal.form.selected_template %} hidden{% endif %} aria-labelledby="space-details-heading">
-    <p class="work-caption">Krok 2 z 2 · Dane przestrzeni</p>
+    <p class="work-template-step"><span aria-hidden="true"></span>Krok 2 z 2 · Dane przestrzeni</p>
     <h3 id="space-details-heading">Skonfiguruj swoją przestrzeń</h3>
     <div class="work-template-summary">
         <img{% if modal.form.selected_template %}{% with illustration='img/space-templates/'|add:modal.form.selected_template.key|add:'.svg' %} src="{% static illustration %}"{% endwith %}{% endif %} width="108" height="60" alt="" data-space-selected-art{% if not modal.form.selected_template %} hidden{% endif %}>
         <div><span class="work-caption">Wybrany szablon</span><span class="work-card-title" data-space-selected-label>{{ modal.form.selected_template.label }}</span><span class="work-caption" data-space-selected-kind>{{ modal.form.selected_template.kind_label }}</span></div>
-        <button type="button" class="btn btn-secondary" data-space-change-template>Zmień szablon</button>
+        <button type="button" class="btn btn-secondary app-action-pill" data-space-change-template>Zmień szablon</button>
     </div>
     {% if modal.form.kind.errors %}<div class="tasks-modal__errors" role="alert">{{ modal.form.kind.errors }}</div>{% endif %}
     {% if modal.form.template.errors %}<div class="tasks-modal__errors" role="alert">{{ modal.form.template.errors }}</div>{% endif %}

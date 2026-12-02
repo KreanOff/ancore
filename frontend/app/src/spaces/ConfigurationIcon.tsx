@@ -22,6 +22,7 @@ export default function ConfigurationIcon({
   subject?: 'typu' | 'etapu' | 'kategorii' | 'grupy';
 }) {
   const defaultLabel = `Domyślna dla ${subject}`;
+  const isStage = subject === 'etapu';
   const [value, setValue] = useState(() => scalar(field.value));
   const [query, setQuery] = useState('');
   const input = useRef<HTMLInputElement>(null);
@@ -34,6 +35,7 @@ export default function ConfigurationIcon({
   const choices = (field.choices || []).filter(
     (choice) =>
       choice.value &&
+      !(isStage && choice.preserve_only) &&
       terms.every((term) => normalize(`${choice.label} ${choice.value}`).includes(term)),
   );
   function gridKeys(event: KeyboardEvent<HTMLDivElement>) {
@@ -141,26 +143,6 @@ export default function ConfigurationIcon({
                 }}
               />
             </div>
-            <button
-              type="button"
-              aria-pressed={!value}
-              className="tasks-project-menu-button emoji-picker-default"
-              onClick={() => choose('', close)}
-            >
-              <span className="tasks-issue-type" aria-hidden="true">
-                <Icon name={defaultIcon} />
-              </span>
-              <span>{defaultLabel}</span>
-              {!value ? <Icon name="check" /> : null}
-            </button>
-            <div className="emoji-picker-caption" role="status">
-              {terms.length
-                ? 'Wyniki wyszukiwania'
-                : subject === 'etapu'
-                  ? 'Ikony statusów'
-                  : 'Wszystkie ikony'}{' '}
-              · {choices.length}
-            </div>
             <div className="emoji-picker-results">
               {choices.length ? (
                 <div ref={grid} className="emoji-picker-grid" onKeyDown={gridKeys}>
@@ -184,12 +166,6 @@ export default function ConfigurationIcon({
               ) : (
                 <p className="emoji-picker-empty">Brak pasujących ikon.</p>
               )}
-            </div>
-            <div className="emoji-picker-footer">
-              <span className="tasks-issue-type" aria-hidden="true">
-                <Icon name={icon} />
-              </span>
-              <span>{label}</span>
             </div>
           </>
         )}

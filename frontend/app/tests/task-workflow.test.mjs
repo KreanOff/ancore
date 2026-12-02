@@ -38,7 +38,7 @@ const item = {
   status: 'new',
   status_label: 'Do zrobienia',
   category: 'new',
-  transitions: [{ key: 'in_progress', label: 'W toku', category: 'in_progress' }],
+  transitions: [{ key: 'in_progress', label: 'W toku', category: 'in_progress', color: '#c18a34' }],
 };
 const render = (values = {}) =>
   module.exports.render({
@@ -54,7 +54,10 @@ const render = (values = {}) =>
 test('task workflow exposes the confirmed stage and only available transition buttons', () => {
   const html = render();
   assert.match(html, /Bieżący etap: Do zrobienia/);
-  assert.match(html, /Przejdź do: W toku/);
+  assert.match(
+    html,
+    /<button[^>]*style="--tasks-status-color:#c18a34;[^>]*aria-label="Przejdź do: W toku"/,
+  );
   assert.equal((html.match(/<button/g) || []).length, 1);
   assert.doesNotMatch(html, /<select|role="combobox"|Gotowe/);
 });

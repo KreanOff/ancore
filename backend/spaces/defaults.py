@@ -48,6 +48,13 @@ ISSUE_TYPE_ICON_CHOICES = [
     ('list-checks', 'Lista kontrolna'), ('calendar', 'Wydarzenie'),
     ('flag', 'Kamień milowy'), ('briefcase', 'Sprawa'), ('palette', 'Projekt graficzny'),
     ('chart-column', 'Raport'), ('settings', 'Konfiguracja'),
+    ('bell', 'Powiadomienie'), ('bookmark', 'Zakładka'), ('building', 'Biuro'), ('calculator', 'Obliczenia'),
+    ('chart-no-axes-combined', 'Analiza'), ('database', 'Baza danych'), ('file-image', 'Grafika'),
+    ('file-spreadsheet', 'Arkusz'), ('folder', 'Folder'), ('globe', 'Strona internetowa'),
+    ('graduation-cap', 'Szkolenie'), ('laptop', 'Sprzęt IT'), ('leaf', 'Środowisko'), ('mail', 'E-mail'),
+    ('map-pin', 'Lokalizacja'), ('newspaper', 'Publikacja'), ('package', 'Paczka'), ('paperclip', 'Załącznik'),
+    ('phone', 'Telefon'), ('puzzle', 'Integracja'), ('receipt', 'Faktura'), ('shopping-cart', 'Zakupy'),
+    ('store', 'Sklep'), ('truck', 'Dostawa'), ('wallet', 'Budżet'), ('wifi', 'Łączność'),
 ]
 ISSUE_TYPE_ICON_VALUES = frozenset(icon for icon, _ in ISSUE_TYPE_ICON_CHOICES)
 
@@ -73,6 +80,23 @@ STATUS_ICON_CHOICES = [
     ('eye', 'Do sprawdzenia'), ('refresh-cw', 'Do poprawy'),
     ('circle-check', 'Zakończone'), ('circle-x', 'Zamknięte'),
     ('rotate-ccw', 'Ponownie otwarte'), ('archive', 'Zarchiwizowane'),
+    ('activity', 'Aktywne'), ('timer', 'Pomiar czasu'),
+    ('calendar-day', 'Na dziś'), ('calendar-range', 'Plan tygodnia'),
+    ('arrow-right', 'Przekazane'), ('send', 'Wysłane'),
+    ('download', 'Odebrane'), ('cloud-upload', 'Przesłane'),
+    ('scan-search', 'W weryfikacji'), ('eye-off', 'Ukryte'),
+    ('circle-help', 'Wymaga wyjaśnienia'), ('info', 'Do wiadomości'),
+    ('triangle-alert', 'Wymaga uwagi'), ('shield-alert', 'Ryzyko'),
+    ('lock', 'Dostęp ograniczony'), ('lock-open', 'Odblokowane'),
+    ('user-round-check', 'Przypisane'), ('user-round-alert', 'Wymaga reakcji'),
+    ('users', 'Do uzgodnienia'), ('notebook-pen', 'W opracowaniu'),
+    ('pencil', 'Do edycji'), ('sticky-note', 'Do uzupełnienia'),
+    ('filter', 'Do selekcji'), ('layers', 'Podzielone na części'),
+    ('network', 'Zależności'), ('workflow', 'W obiegu'),
+    ('route', 'W drodze'), ('milestone', 'Punkt kontrolny'),
+    ('construction', 'W budowie'), ('gauge', 'Monitorowanie'),
+    ('star', 'Priorytet'), ('pin', 'Przypięte'),
+    ('award', 'Wyróżnione'), ('trophy', 'Sukces'),
 ]
 STATUS_ICON_VALUES = frozenset(icon for icon, _ in STATUS_ICON_CHOICES)
 

@@ -51,17 +51,14 @@ export function TaskWorkflowActions({
             <button
               key={status.key}
               type="button"
-              className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight task-workflow__transition"
+              className="tasks-tag-topbar-button task-workflow__transition"
+              style={statusColorStyle(status.color)}
               disabled={disabled}
               aria-label={`Przejdź do: ${status.label}`}
               title={status.policy || `Przejdź do: ${status.label}`}
               onClick={() => onTransition(status.key)}
             >
-              <span
-                className={`status-indicator status-${status.category}`}
-                style={statusColorStyle(status.color)}
-                aria-hidden="true"
-              />
+              <span className={`status-indicator status-${status.category}`} aria-hidden="true" />
               <span>{status.label}</span>
             </button>
           ))}

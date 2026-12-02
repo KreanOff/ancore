@@ -25,9 +25,9 @@
 @import 'components/checkboxes.css?v=20261007-directory-controls';
 @import 'theme/elestio.css?v=20261201-table-widths';
 @import 'components/profile.css?v=20261104-banner-photo-editor';
-@import 'components/modal-system.css?v=20261111-form-labels-left';
+@import 'components/modal-system.css?v=20261202-white-dialogs';
 @import 'components/dropdown-layer.css?v=20261201-table-widths';
-@import 'components/emoji-picker.css?v=20261023-stable-emoji-picker';
+@import 'components/emoji-picker.css?v=20261202-material-dialogs';
 @import 'components/global-search.css?v=20261201-search-panel-radius';
 @import 'components/notifications-panel.css?v=20261003-notifications-modal';
 @import 'components/page-header.css?v=20261130-refract-type';
@@ -321,8 +321,8 @@ body :focus-visible {
     outline-offset: calc(-2px / var(--app-ui-scale, 1)) !important;
 }
 
-/* Text entry and confirmation buttons keep their regular borders.
-   Panel resizers indicate focus with their line; the edge toggle uses its tab.
+/* Text entry uses its field border.
+   Panel resizers indicate focus with their line, and the edge toggle uses its tab.
    Keep the system focus indicator available in high-contrast mode. */
 @media not (forced-colors: active) {
     body :is(
@@ -332,7 +332,6 @@ body :focus-visible {
             [type="time"], [type="datetime-local"], [type="month"], [type="week"]),
         textarea
     ):focus-visible,
-    body :is(.confirm-modal, .app-confirmation-modal) button:focus-visible,
     body :is(.sidebar-resizer, .right-sidebar-resizer, .sidebar-edge-toggle):focus-visible {
         outline: none !important;
     }

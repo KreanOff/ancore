@@ -127,6 +127,8 @@ class KanbanConfigurationTests(TestCase):
                     self.assertEqual(config.settings, before)
 
     def test_status_and_type_editors_offer_separate_icon_catalogs(self):
+        self.assertEqual(len(STATUS_ICON_VALUES), 50)
+        self.assertEqual(len(ISSUE_TYPE_ICON_VALUES), 50)
         for url in (self.url, f'/space/{self.space.slug}/configuration/?section=statuses'):
             with self.subTest(url=url):
                 data = self.client.get(self.api, {'url': url}).json()['data']
@@ -134,9 +136,10 @@ class KanbanConfigurationTests(TestCase):
                     group = next(group for group in data['sets'] if group['key'] == section)
                     for form in group['forms']:
                         icon = next(field for field in form['fields'] if field['field_name'] == 'icon')
-                        self.assertEqual({choice['value'] for choice in icon['choices']}, {'', *expected})
+                        self.assertCountEqual([choice['value'] for choice in icon['choices']], ['', *expected])
                 native = self.client.get(url + '&edit=1', follow=True)
                 self.assertContains(native, 'value="hourglass"')
+                self.assertContains(native, '<option value="trophy"')
                 self.assertNotContains(native, '<option value="rocket"')
         self.assertFalse(STATUS_ICON_VALUES & ISSUE_TYPE_ICON_VALUES)
         self.assertEqual(status_icon({'category': 'in_progress', 'icon': 'hourglass'}), 'hourglass')

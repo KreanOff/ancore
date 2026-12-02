@@ -79,6 +79,19 @@ class StatusColorTests(TestCase):
         config.refresh_from_db()
         self.assertEqual(config.settings['statuses'][:-1], before['statuses'][:-1])
 
+    def test_transition_buttons_use_resolved_target_colors(self):
+        task = make_task(user=self.owner, workplace=self.workspace, space=self.space, title='Zmiana etapu')
+        target_colors = {'in_progress': '#c18a34', 'paused': '#ee33cc'}
+        for base in (f'/space/{self.space.slug}/', scoped_workplace_app_path(self.workspace, 'space', self.space.slug + '/')):
+            with self.subTest(base=base):
+                suffix = f'tasks/{task.work_item.key}/'
+                data = self.data(base, suffix)
+                self.assertEqual({status['key']: status['color'] for status in data['item']['transitions']}, target_colors)
+                response = self.client.get(base + suffix, follow=True)
+                self.assertEqual(response.status_code, 200)
+                for key, color in target_colors.items():
+                    self.assertRegex(response.content.decode(), rf'<button[^>]*value="{key}"[^>]*style="--tasks-status-color: {color};')
+
     def test_color_data_does_not_grant_access_to_another_workspace(self):
         outsider = get_user_model().objects.create_user(username='outside-colors', email='outside-colors@example.test')
         create_workplace_for_user(outsider, 'Obcy Workspace')

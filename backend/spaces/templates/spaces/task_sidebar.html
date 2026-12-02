@@ -4,7 +4,7 @@
         {% if item.transitions %}
         <form method="post" class="task-workflow__transitions" aria-label="Dostępne przejścia" data-space-task-transition>
             {% csrf_token %}<input type="hidden" name="action" value="save"><input type="hidden" name="autosave_fields" value='["status"]'><input type="hidden" name="source_status" value="{{ item.status }}"><input type="hidden" name="source_in_backlog" value="{{ item.in_backlog|yesno:'true,false' }}">
-            {% for status in item.transitions %}<button type="submit" name="status" value="{{ status.key }}" class="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight task-workflow__transition" aria-label="Przejdź do: {{ status.label }}" title="{% if status.policy %}{{ status.policy }}{% else %}Przejdź do: {{ status.label }}{% endif %}"><span class="status-indicator status-{{ status.category }}" style="{{ status|status_style }}" aria-hidden="true"></span><span>{{ status.label }}</span></button>{% endfor %}
+            {% for status in item.transitions %}<button type="submit" name="status" value="{{ status.key }}" class="tasks-tag-topbar-button task-workflow__transition" style="{{ status|status_style }}" aria-label="Przejdź do: {{ status.label }}" title="{% if status.policy %}{{ status.policy }}{% else %}Przejdź do: {{ status.label }}{% endif %}"><span class="status-indicator status-{{ status.category }}" aria-hidden="true"></span><span>{{ status.label }}</span></button>{% endfor %}
         </form>
         {% else %}<p class="task-workflow__hint">Brak dalszych przejść.</p>{% endif %}
         {{ form.status.errors }}

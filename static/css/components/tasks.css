@@ -5197,8 +5197,8 @@ body.modal-open::before {
 }
 
 .tasks-issue-modal__footer #issue-create-submit {
-    height: 36px;
-    min-height: 36px;
+    height: var(--app-dialog-action-height);
+    min-height: var(--app-dialog-action-height);
 }
 
 .tasks-issue-modal__body .tasks-inline-input[name="title"] {
@@ -14327,9 +14327,12 @@ body.is-resizing-directory-columns {
 .tasks-issue-type [data-icon] { width: 14px; height: 14px; flex-shrink: 0; }
 
 .tasks-type-option { display: inline-flex; align-items: center; width: 16px; height: 16px; flex: 0 0 16px; }
-.tasks-type-option [data-icon] { width: 16px; height: 16px; color: var(--tasks-type-icon-color, currentColor); }
+.tasks-type-option [data-icon] { width: 16px; height: 16px; }
+:is(.tasks-type-option, .tasks-issue-type, .work-summary-bars--types .work-summary-label) > [data-icon] {
+    color: var(--tasks-type-icon-color, currentColor);
+}
 
-/* Every icon in ISSUE_TYPE_ICON_CHOICES shares its color across type UI. */
+/* Preserve the original fallback colors for these icons. */
 :is(.tasks-issue-type, .work-summary-bars--types, .ancore-custom-select:has(> select:is([name="work_type"], [name="type"][multiple])))
 :is([data-icon="square-check"], [data-icon="file-text"], [data-icon="ticket"], [data-icon="wrench"], [data-icon="calendar"], [data-icon="calendar-days"], [data-icon="chart-column"], [data-icon="settings"]) {
     color: var(--tasks-type-icon-color, #2563eb);

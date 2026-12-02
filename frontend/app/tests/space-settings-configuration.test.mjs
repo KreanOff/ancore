@@ -1851,7 +1851,6 @@ function typeFieldsHarness(value = '') {
   };
   let choices = [];
   let gridRef;
-  const menu = { querySelector: () => choices[0], querySelectorAll: () => choices };
   const grid = {
     querySelector: () => choices.find((choice) => choice.node.props['data-type-icon']),
     querySelectorAll: () => choices.filter((choice) => choice.node.props['data-type-icon']),
@@ -1860,9 +1859,13 @@ function typeFieldsHarness(value = '') {
     value: '',
     closest: () => null,
     matches: (selector) => selector === 'input',
+    getClientRects: () => [{}],
     focus() {
       dom.activeElement = search;
     },
+  };
+  const menu = {
+    querySelectorAll: (selector) => (selector.includes('input') ? [search, ...choices] : choices),
   };
   const app = hookHarness(
     typeFieldsBundle.outputFiles[0].text,
@@ -2039,16 +2042,16 @@ test('the type icon picker submits the selected icon under its Django field name
   assert.equal(app.input.name, 'types-1-icon');
   assert.equal(app.input.value, 'rocket');
   assert.equal(app.preview(), 'rocket');
-  app.choose('Domyślna dla typu');
-  assert.equal(app.input.value, '');
+  app.choose('Wdrożenie');
+  assert.deepEqual(app.inputEvents, []);
+  app.choose('Zadanie');
+  assert.equal(app.input.value, 'square-check');
   assert.equal(app.preview(), 'square-check');
   assert.deepEqual(app.inputEvents, [
     { type: 'input', bubbles: true },
     { type: 'change', bubbles: true },
   ]);
   assert.equal(app.focusedLabel(), 'trigger');
-  app.choose('Domyślna dla typu');
-  assert.equal(app.inputEvents.length, 2);
   app.choose('Incydent');
   assert.equal(app.input.value, 'siren');
   assert.equal(app.preview(), 'siren');
@@ -2062,26 +2065,20 @@ test('editing the type key updates the default preview while an explicitly chose
   assert.equal(app.input.value, '');
   app.changeKey('task', 'types-1-label');
   assert.equal(app.preview(), 'book-open');
+  app.changeKey('custom');
+  assert.equal(app.preview(), 'shapes');
   app.choose('Wdrożenie');
   app.changeKey('task');
   assert.equal(app.preview(), 'rocket');
   assert.equal(app.input.value, 'rocket');
-  app.choose('Domyślna dla typu');
-  assert.equal(app.preview(), 'square-check');
-  app.changeKey('custom');
-  assert.equal(app.preview(), 'shapes');
 });
 
 test('the type icon picker opens and navigates with the keyboard and restores trigger focus after selection', () => {
   const app = typeFieldsHarness();
   assert.equal(app.key('ArrowDown').defaultPrevented, true);
   assert.equal(app.trigger().props['aria-expanded'], true);
-  assert.equal(app.focusedLabel(), 'Domyślna dla typu');
-  app.key('End', 'menu');
-  assert.equal(app.focusedLabel(), 'Konfiguracja');
-  app.key('Home', 'menu');
-  assert.equal(app.focusedLabel(), 'Domyślna dla typu');
-  app.key('ArrowDown', 'menu');
+  assert.equal(app.focusedLabel(), 'search');
+  app.key('ArrowDown', 'search');
   assert.equal(app.focusedLabel(), 'Zadanie');
   app.choose('Wdrożenie');
   assert.equal(app.input.value, 'rocket');
@@ -2095,10 +2092,13 @@ test('the type icon picker searches Polish labels without dirtying the form and 
   app.render();
   assert.equal(app.focusedLabel(), 'search');
   assert.equal(app.results().length, 24);
+  const menu = nodes(app.render()).find((node) => node.props?.role === 'dialog');
+  assert.doesNotMatch(text(menu), /Domyślna dla typu|Wszystkie ikony/);
   const searchEvents = app.search('  BLAD  ');
   assert.equal(searchEvents.input.propagationStopped, true);
   assert.equal(searchEvents.change.propagationStopped, true);
   assert.deepEqual(app.results(), ['Błąd']);
+  assert.doesNotMatch(text(app.render()), /Wyniki wyszukiwania/);
   app.search('lista KONTROLNA');
   assert.deepEqual(app.results(), ['Lista kontrolna']);
   app.search('nieistniejąca ikona');

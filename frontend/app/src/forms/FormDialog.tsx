@@ -5,6 +5,7 @@ import {
   type FormEvent,
   type ReactNode,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -550,6 +551,8 @@ export function EmbeddedForm({
       (option) => option.key === schema.fields.find((field) => field.name === 'template')?.value,
     ),
   );
+  const [choosingTemplate, setChoosingTemplate] = useState(!template);
+  const templateId = useId();
   const [avatar, setAvatar] = useState(() =>
     String(schema.fields.find((field) => field.name === 'avatar')?.value || 'auto'),
   );
@@ -604,7 +607,7 @@ export function EmbeddedForm({
   }, [openAvatar]);
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (sending.current) return;
+    if (sending.current || (schema.templates && choosingTemplate)) return;
     const values = new FormData(form.current!);
     sending.current = true;
     setPending(true);
@@ -829,12 +832,18 @@ export function EmbeddedForm({
           <>
             <input type="hidden" name="kind" value={template?.kind || ''} />
             <input type="hidden" name="template" value={template?.key || ''} />
-            <section className="work-template-picker resources-form-wide" hidden={!!template}>
-              <p className="work-caption">Krok 1 z 2 · Szablon przestrzeni</p>
-              <h3>Wybierz sposób pracy swojego zespołu</h3>
+            <section
+              className="work-template-picker resources-form-wide"
+              hidden={!choosingTemplate}
+              aria-labelledby={`${templateId}-heading`}
+            >
+              <p className="work-template-step">
+                <span aria-hidden="true" />
+                Krok 1 z 2 · Szablon przestrzeni
+              </p>
+              <h3 id={`${templateId}-heading`}>Wybierz szablon przestrzeni</h3>
               <p className="work-template-intro">
-                Zacznij od szablonu. W następnym kroku uzupełnisz nazwę i pozostałe dane
-                przestrzeni.
+                W następnym kroku uzupełnisz nazwę i pozostałe dane.
               </p>
               <div className="work-template-grid">
                 {schema.templates.map((option) => (
@@ -843,13 +852,19 @@ export function EmbeddedForm({
                     type="button"
                     className="work-space-card work-template-card"
                     aria-label={`Wybierz szablon: ${option.label}`}
+                    aria-describedby={`${templateId}-${option.key}-description`}
+                    aria-pressed={option.key === template?.key}
+                    data-space-template={option.key}
                     disabled={pending}
                     onClick={() => {
                       setTemplate(option);
+                      setChoosingTemplate(false);
                       setDirty(true);
-                      requestAnimationFrame(() =>
-                        form.current?.querySelector<HTMLInputElement>('[name="name"]')?.focus(),
-                      );
+                      requestAnimationFrame(() => {
+                        const body = form.current?.querySelector('.tasks-modal__body');
+                        if (body) body.scrollTop = 0;
+                        body?.querySelector<HTMLInputElement>('[name="name"]')?.focus();
+                      });
                     }}
                   >
                     <img
@@ -862,9 +877,13 @@ export function EmbeddedForm({
                     <span className="work-template-copy">
                       <span className="work-caption">{option.kind_label}</span>
                       <span className="work-card-title">{option.label}</span>
-                      <span className="work-template-description">{option.description}</span>
-                      <span className="work-template-link">
-                        Wybierz szablon
+                      <span
+                        className="work-template-description"
+                        id={`${templateId}-${option.key}-description`}
+                      >
+                        {option.description}
+                      </span>
+                      <span className="work-template-arrow" aria-hidden="true">
                         <Icon name="arrow-right" />
                       </span>
                     </span>
@@ -872,9 +891,16 @@ export function EmbeddedForm({
                 ))}
               </div>
             </section>
-            <section className="work-space-details resources-form-wide" hidden={!template}>
-              <p className="work-caption">Krok 2 z 2 · Dane przestrzeni</p>
-              <h3>Skonfiguruj swoją przestrzeń</h3>
+            <section
+              className="work-space-details resources-form-wide"
+              hidden={choosingTemplate}
+              aria-labelledby={`${templateId}-details`}
+            >
+              <p className="work-template-step">
+                <span aria-hidden="true" />
+                Krok 2 z 2 · Dane przestrzeni
+              </p>
+              <h3 id={`${templateId}-details`}>Skonfiguruj swoją przestrzeń</h3>
               <div className="work-template-summary">
                 {template ? <img src={template.image} width={108} height={60} alt="" /> : null}
                 <div>
@@ -884,16 +910,25 @@ export function EmbeddedForm({
                 </div>
                 <button
                   type="button"
-                  className="btn btn-secondary"
+                  className="btn btn-secondary app-action-pill"
                   disabled={pending}
-                  onClick={() => setTemplate(undefined)}
+                  onClick={() => {
+                    setChoosingTemplate(true);
+                    requestAnimationFrame(() => {
+                      form.current
+                        ?.querySelector<HTMLButtonElement>(
+                          '[data-space-template][aria-pressed="true"]',
+                        )
+                        ?.focus();
+                    });
+                  }}
                 >
                   Zmień szablon
                 </button>
               </div>
               <fieldset
                 className="documents-form resources-form tasks-project-heading-fields work-space-fields"
-                disabled={!template || pending}
+                disabled={choosingTemplate || pending}
               >
                 <legend className="u-sr-only">Dane nowej przestrzeni</legend>
                 <FormFields schema={schema} exclude={['template', 'kind']} layout />
@@ -1023,7 +1058,7 @@ export function EmbeddedForm({
           >
             Anuluj
           </button>
-          {!schema.templates || template ? (
+          {!schema.templates || !choosingTemplate ? (
             <button type="submit" className="tasks-modal__submit" disabled={pending}>
               {pending
                 ? 'Zapisywanie…'
@@ -1077,7 +1112,7 @@ export function FormDialog(props: {
       hostId={props.hostId}
       returnFocus={props.returnFocus}
       size={schema.compact ? 'compact' : 'panel'}
-      className={`work-modal ${schema.layout === 'tag' ? 'tasks-project-modal tasks-project-edit-modal' : ''}`}
+      className={`work-modal${schema.templates ? ' work-space-wizard' : ''}${schema.layout === 'tag' ? ' tasks-project-modal tasks-project-edit-modal' : ''}`}
       dirty={state.dirty}
       pending={state.pending}
       onClose={props.onClose}

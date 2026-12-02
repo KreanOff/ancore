@@ -574,23 +574,25 @@ class SpaceSettingsFrontendTests(TestCase):
                 choices = {choice['value']: choice for choice in fields['icon']['choices']}
                 self.assertEqual(choices['']['icon'], 'square-check')
                 self.assertEqual(choices['target']['icon'], 'target')
+                self.assertEqual(choices['wifi']['icon'], 'wifi')
+                self.assertEqual(choices['wifi']['label'], 'Łączność')
                 self.assertEqual(fields['description']['type'], 'textarea')
                 custom_set = next(group for group in data['sets'] if group['key'] == 'fields')
                 self.assertFalse({'icon', 'description'} & {field['field_name'] for field in custom_set['forms'][0]['fields']})
                 before = deepcopy(config.settings)
                 values = self.configuration_values(data)
-                values.update({'types-0-icon': 'target', 'types-0-description': 'Planowanie celów zespołu'})
+                values.update({'types-0-icon': 'wifi', 'types-0-description': 'Planowanie celów zespołu'})
                 response = self.client.post(api, values, QUERY_STRING='url=' + target)
                 self.assertEqual(response.status_code, 200)
                 config.refresh_from_db()
                 expected = deepcopy(before)
-                expected['types'][0].update(icon='target', description='Planowanie celów zespołu')
+                expected['types'][0].update(icon='wifi', description='Planowanie celów zespołu')
                 self.assertEqual(config.settings, expected)
                 response = self.client.get(target)
                 group = next(group for group in response.context['sets'] if group['key'] == 'types')
                 self.assertEqual([header['key'] for header in group['headers']], ['key', 'label', 'description'])
                 self.assertEqual(group['rows'][0]['cells'][1], {
-                    'key': 'label', 'value': expected['types'][0]['label'], 'icon': 'target', 'icon_label': 'Cel',
+                    'key': 'label', 'value': expected['types'][0]['label'], 'icon': 'wifi', 'icon_label': 'Łączność',
                 })
                 self.assertNotContains(response, 'data-column="icon"')
                 self.assertContains(response, 'Planowanie celów zespołu')

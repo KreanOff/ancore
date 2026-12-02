@@ -22,14 +22,24 @@ function find(node, predicate) {
 }
 
 // Execute the real request/error callback and then its scheduled focus after React commits.
-function harness(invalid = []) {
+function harness(invalid = [], formOptions = {}) {
   const hooks = [];
   const frames = [];
   const document = { activeElement: null };
   let cursor = 0;
   let saved = 0;
+  let requests = 0;
   const summary = { focus: () => (document.activeElement = summary) };
-  const form = { querySelectorAll: () => invalid };
+  const name = { focus: () => (document.activeElement = name) };
+  const card = { focus: () => (document.activeElement = card) };
+  const body = { scrollTop: 200, querySelector: () => name };
+  const form = {
+    querySelectorAll: () => invalid,
+    querySelector: (selector) =>
+      ({ '.tasks-modal__body': body, '[data-space-template][aria-pressed="true"]': card })[
+        selector
+      ],
+  };
   const useState = (initial) => {
     const index = cursor++;
     if (!(index in hooks)) hooks[index] = typeof initial === 'function' ? initial() : initial;
@@ -44,6 +54,7 @@ function harness(invalid = []) {
         ? {
             ...require(name),
             useState,
+            useId: () => 'form-id',
             useRef: (initial) => useState(() => ({ current: initial }))[0],
             useEffect() {},
             useLayoutEffect() {},
@@ -56,12 +67,15 @@ function harness(invalid = []) {
     URL,
     FormData: class {},
     location: { origin: 'https://ancore.test' },
-    fetch: async () => ({
-      ok: false,
-      status: 503,
-      headers: { get: () => 'application/json' },
-      json: async () => ({ error: 'Zapis jest chwilowo niedostępny. Spróbuj ponownie.' }),
-    }),
+    fetch: async () => {
+      requests++;
+      return {
+        ok: false,
+        status: 503,
+        headers: { get: () => 'application/json' },
+        json: async () => ({ error: 'Zapis jest chwilowo niedostępny. Spróbuj ponownie.' }),
+      };
+    },
   });
   function render() {
     cursor = 0;
@@ -69,7 +83,7 @@ function harness(invalid = []) {
       data: {
         action: '/spaces/create/',
         return_url: '/spaces/',
-        form: { fields: [], errors: [], bound: false, submit_label: 'Zapisz' },
+        form: { fields: [], errors: [], bound: false, submit_label: 'Zapisz', ...formOptions },
       },
       api: '/api/v1/page/',
       csrfToken: 'test-csrf',
@@ -99,6 +113,13 @@ function harness(invalid = []) {
     document,
     summary,
     focusable,
+    name,
+    card,
+    render,
+    get requests() {
+      return requests;
+    },
+    runFrames: () => frames.splice(0).forEach((callback) => callback()),
     async failSave() {
       const { tree } = render();
       await tree.props.onSubmit({ preventDefault() {} });
@@ -110,6 +131,36 @@ function harness(invalid = []) {
     },
   };
 }
+
+test('changing the space template returns focus to the selected card without enabling submit', async () => {
+  const app = harness([], {
+    templates: [{ key: 'scrum', label: 'Scrum', kind: 'software' }],
+  });
+  const selectedCard = (tree) =>
+    find(tree, (node) => node.props['data-space-template'] === 'scrum');
+
+  const first = app.render().tree;
+  selectedCard(first).props.onClick();
+  const details = app.render().tree;
+  app.runFrames();
+  assert.equal(app.document.activeElement, app.name);
+  assert.equal(
+    find(details, (node) => node.props.type === 'submit').props.children,
+    'Utwórz przestrzeń',
+  );
+
+  find(details, (node) => node.props.children === 'Zmień szablon').props.onClick();
+  const picker = app.render().tree;
+  app.runFrames();
+  assert.equal(app.document.activeElement, app.card);
+  assert.equal(selectedCard(picker).props['aria-pressed'], true);
+  assert.equal(
+    find(picker, (node) => node.props.type === 'submit'),
+    undefined,
+  );
+  await picker.props.onSubmit({ preventDefault() {} });
+  assert.equal(app.requests, 0);
+});
 
 test('a failed save without a field error moves focus to the visible error message', async () => {
   const app = harness();
