@@ -1,7 +1,7 @@
 {% load account_avatar %}
-<div class="tasks-work-log-summary" data-work-log-page="{{ work_log_page.number }}" data-work-log-limit="{{ work_log_page.limit }}">
-    <span>Łącznie: <strong>{{ work_log_total_minutes }} min</strong> ({{ work_log_total_label }})</span>
-    <span>Wpisy: {{ work_log_page.paginator.count }}</span>
+<div class="tasks-work-log-summary tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--embedded" data-work-log-page="{{ work_log_page.number }}" data-work-log-limit="{{ work_log_page.limit }}">
+    {% include 'core/includes/toolbar_list_count.html' with list_type='Wpisy' list_count=work_log_page.paginator.count only %}
+    <div class="app-toolbar__actions"><span>Łącznie: <strong>{{ work_log_total_minutes }} min</strong> ({{ work_log_total_label }})</span></div>
 </div>
 {% if work_log_page.object_list %}
 <div class="tasks-table-wrap tasks-board app-data-table tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable tasks-work-log-sheet{% if not can_edit_task %} tasks-work-log-sheet--readonly{% endif %}" data-directory-resize="false">

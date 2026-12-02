@@ -1,4 +1,5 @@
 import { LoadMore } from '../shared/LoadMore';
+import { Toolbar } from '../shared/DirectoryToolbar';
 import { useLoadMorePage } from '../shared/useLoadMorePage';
 import type { PaginationData } from '../shared/Pagination';
 import { PageTabs } from '../shared/PageTabs';
@@ -57,6 +58,8 @@ interface Data {
     other_rows: Row[];
   }[];
   assigned_count: number;
+  list_type: string;
+  list_count: number;
   empty: [string, string];
   illustration: string;
   spaces_illustration: string;
@@ -227,7 +230,7 @@ export default function ForYouPage(props: PageProps) {
       <div className="dashboard-main">
         <section aria-labelledby="for-you-projects-title">
           <div className="for-you-section-heading">
-            <h2 id="for-you-projects-title">Rekomendowane przestrzenie</h2>
+            <h2 id="for-you-projects-title">Rekomendowane przestrzenie ({data.projects.length})</h2>
             <a className="dashboard-panel-link" href={data.projects_url}>
               Wszystkie przestrzenie
               <Icon name="arrow-up-right" />
@@ -276,6 +279,7 @@ export default function ForYouPage(props: PageProps) {
               </a>
             ))}
           </PageTabs>
+          <Toolbar listType={data.list_type} listCount={data.list_count} />
           <div className="for-you-task-list">
             {data.groups.length ? (
               data.groups.map((block, index) => (

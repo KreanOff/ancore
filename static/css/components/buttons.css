@@ -29,8 +29,6 @@
     .tasks-new-button,
     .tasks-modal__submit,
     .tasks-issue-save,
-    .tasks-directory-column-save,
-    .tasks-directory-column-cancel,
     .tasks-project-note__primary,
     .tasks-project-note__secondary,
     .contacts-photo-editor-primary,
@@ -64,7 +62,6 @@ body :is(
     .tasks-new-button,
     .contacts-new-button--secondary,
     .tasks-tag-topbar-button:not(.tasks-tag-topbar-button--secondary),
-    .tasks-directory-column-save,
     .tasks-project-modal__submit,
     .tasks-modal__submit,
     .tasks-inline-submit,
@@ -96,7 +93,7 @@ body :is(
 
     @media not (forced-colors: active) {
         &:focus-visible:not(.auth-submit, .auth-switch-link, .confirm-modal--destructive .btn-danger) {
-            outline-color: var(--text-inverse) !important;
+            outline-color: var(--primary-action-focus-color, var(--text-inverse)) !important;
         }
     }
 

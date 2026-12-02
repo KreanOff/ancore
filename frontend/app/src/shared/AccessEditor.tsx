@@ -403,6 +403,8 @@ export default function AccessEditor<T extends AccessTeam>({
         {directory ? null : (
           <Toolbar
             className="workplace-edit-modal__team-toolbar member-access-toolbar"
+            listType="Członkowie"
+            listCount={displayedMembers.length}
             filters={toolbarControls}
             actions={toolbarActions}
           />

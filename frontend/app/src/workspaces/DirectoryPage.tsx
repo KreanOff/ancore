@@ -201,6 +201,8 @@ export default function DirectoryPage(props: PageProps) {
           />
           <Toolbar
             className="tasks-filterbar--project-directory workplaces-management__toolbar"
+            listType="Workspace"
+            listCount={filtered.length}
             actions={
               <>
                 <button

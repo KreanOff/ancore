@@ -22,6 +22,15 @@ body .app-toolbar.tasks-filterbar {
 }
 
 body .app-toolbar.tasks-filterbar.app-toolbar--embedded { padding-inline: 0; }
+.app-toolbar__list-count {
+    flex: 0 0 auto;
+    color: var(--text-primary);
+    font-family: var(--font-family-ui);
+    font-size: var(--font-size-sm);
+    line-height: 1.45;
+    white-space: nowrap;
+}
+
 /* Only the toolbar supplies vertical spacing at the content boundary. */
 body .work-page .work-content:has(> .app-toolbar, > .work-timeline, > .work-reports, > .work-summary-dashboard),
 body .work-page .work-content:has(> .work-summary > .work-summary-dashboard > .app-toolbar),
@@ -61,14 +70,64 @@ body .app-toolbar :is(.app-toolbar__controls, .app-toolbar__actions, .app-toolba
 }
 body .app-toolbar .react-select-inline > div { display: block; }
 body .app-toolbar .react-select-inline .ancore-custom-select { width: 100%; min-width: 0; }
-body .app-toolbar.app-toolbar--query .app-toolbar__controls { flex: 1 1 100%; }
 body .app-toolbar .app-toolbar__search {
     flex: 1 1 280px;
     max-width: var(--app-toolbar-search-width);
     margin-left: 0;
     justify-content: flex-start;
 }
-body .app-toolbar .app-toolbar__search > form:not(.tasks-search-field) {
+body .app-toolbar .app-toolbar__search:has(> .app-toolbar__search-disclosure:not([open])) {
+    flex: 0 0 var(--app-toolbar-control-height);
+    width: var(--app-toolbar-control-height);
+}
+body .app-toolbar .app-toolbar__search-disclosure {
+    position: relative;
+    width: 100%;
+    min-height: var(--app-toolbar-row-height);
+}
+body .app-toolbar .app-toolbar__search-disclosure[open] {
+    --app-toolbar-search-inner-height: calc(var(--app-toolbar-search-height) - 2px);
+    border: 1px solid var(--border-color);
+    border-radius: var(--dropdown-control-radius);
+    background: var(--card-bg);
+    box-sizing: border-box;
+}
+body .app-toolbar .app-toolbar__search-disclosure[open]:focus-within {
+    border-color: var(--system-interaction);
+    box-shadow: var(--focus-ring);
+}
+body .app-toolbar .app-toolbar__search-toggle {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    cursor: pointer;
+    list-style: none;
+}
+body .app-toolbar .app-toolbar__search-toggle::-webkit-details-marker { display: none; }
+body .app-toolbar .app-toolbar__search-toggle > i { display: none; }
+body .app-toolbar .app-toolbar__search-disclosure[open] .app-toolbar__search-show,
+body .app-toolbar .app-toolbar__search-disclosure:not([open]) .app-toolbar__search-hide,
+body .app-toolbar .app-toolbar__search-disclosure:is([open], :not(:has(input[placeholder]:not(:placeholder-shown)))) .app-toolbar__search-active {
+    display: none;
+}
+body .app-toolbar .app-toolbar__search-disclosure:not([open]):has(input[placeholder]:not(:placeholder-shown)) > summary::after {
+    content: '';
+    position: absolute;
+    inset: 5px 5px auto auto;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--system-interaction);
+}
+body .app-toolbar .app-toolbar__search-body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--app-toolbar-gap);
+    min-width: 0;
+    margin-inline-start: var(--app-toolbar-control-height);
+}
+body .app-toolbar .app-toolbar__search-body > form:not(.tasks-search-field) {
     display: flex;
     flex: 1 1 160px;
     width: auto;
@@ -110,6 +169,14 @@ body .app-toolbar.tasks-filterbar :is(.tasks-filter-button, .tasks-icon-button, 
     flex-shrink: 0;
 }
 body .app-toolbar.tasks-filterbar .tasks-icon-button { width: var(--app-toolbar-control-height); padding: 0; }
+body .app-toolbar.tasks-filterbar .app-toolbar__search-disclosure[open] > .app-toolbar__search-toggle {
+    width: var(--app-toolbar-search-inner-height);
+    height: var(--app-toolbar-search-inner-height);
+    min-height: var(--app-toolbar-search-inner-height);
+    border: 0;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+}
 /* Segmented view controls share the total height of standalone toolbar buttons. */
 body .app-toolbar :is(.work-timeline-scales, .app-toolbar__segments) {
     flex-wrap: nowrap;
@@ -194,14 +261,28 @@ body .app-toolbar.tasks-filterbar .tasks-search-field input {
     font-weight: 400;
 }
 body .app-toolbar.tasks-filterbar .tasks-search-field:focus-within { border-color: var(--system-interaction); }
+body .app-toolbar.tasks-filterbar .app-toolbar__search-body .tasks-search-field {
+    flex-basis: 0;
+    height: var(--app-toolbar-search-inner-height);
+    min-height: var(--app-toolbar-search-inner-height);
+    padding-inline-start: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+body .app-toolbar.tasks-filterbar .app-toolbar__search-body .tasks-search-field > :is(svg, i)[aria-hidden="true"] {
+    display: none;
+}
+body .app-toolbar.tasks-filterbar :is(.tasks-search-field, .app-toolbar__search-body) > .tasks-filter-button {
+    height: 26px;
+    min-height: 26px;
+    border: 0;
+    background: transparent;
+}
 body .app-toolbar.tasks-filterbar .tasks-search-field > .tasks-filter-button {
     width: 26px;
     min-width: 26px;
-    height: 26px;
-    min-height: 26px;
     padding: 0;
-    border: 0;
-    background: transparent;
 }
 body .app-toolbar :is(.app-toolbar__controls, .app-toolbar__actions) > * { min-width: 0; max-width: 100%; }
 body .app-toolbar .app-toolbar__controls > [hidden],
@@ -210,7 +291,7 @@ body .app-toolbar > [hidden] { display: none; }
 
 @container app-toolbar (width < 768px) {
     body .app-toolbar .app-toolbar__search { flex-basis: 100%; width: 100%; max-width: none; }
-    body .app-toolbar .app-toolbar__search > form:not(.tasks-search-field),
+    body .app-toolbar .app-toolbar__search-body > form:not(.tasks-search-field),
     body .app-toolbar.tasks-filterbar .tasks-search-field { max-width: none; }
 }
 

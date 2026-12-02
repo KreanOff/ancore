@@ -8,6 +8,7 @@
         </header>
         <form class="app-toolbar tasks-filterbar tasks-filterbar--directory work-item-toolbar" method="get" action="{{ dashboards_url }}" data-pulpit-search>
             {% if settings_directory %}<input type="hidden" name="section" value="pulpits">{% endif %}
+            {% include 'core/includes/toolbar_list_count.html' with list_type='Pulpity' list_count=page.paginator.count only %}
             <div class="tasks-filterbar-left app-toolbar__controls">
                 <details class="tasks-project-filter-builder tasks-directory-filter-aggregate">
                     <summary class="tasks-filter-button tasks-project-query-trigger{% if visibility_filter %} is-active{% endif %}" aria-label="Filtrowanie pulpitów"><i data-icon="list-filter" aria-hidden="true"></i><span>Filtruj</span><i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
@@ -22,7 +23,12 @@
                 </details>
             </div>
             <div class="tasks-filterbar-right app-toolbar__search">
-                <label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" name="q" value="{{ query }}" placeholder="Szukaj pulpitu" aria-label="Szukaj pulpitu"></label>
+                <details class="app-toolbar__search-disclosure">
+                    {% include 'core/includes/toolbar_search_toggle.html' %}
+                    <div class="app-toolbar__search-body">
+                        <label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" name="q" value="{{ query }}" placeholder="Szukaj pulpitu" aria-label="Szukaj pulpitu"></label>
+                    </div>
+                </details>
             </div>
         </form>
         <div class="work-content work-content--directory">

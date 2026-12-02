@@ -1,6 +1,14 @@
 {% load space_ui %}
 {% load account_avatar %}
-{% if not toolbar_controls_only %}{% if view == 'backlog' %}<div class="tasks-filterbar tasks-filterbar--directory app-toolbar work-view-toolbar work-item-toolbar{% if extra_class %} {{ extra_class }}{% endif %}"><form class="app-toolbar__controls" method="get">{% else %}<form class="tasks-filterbar tasks-filterbar--directory app-toolbar work-view-toolbar work-item-toolbar{% if extra_class %} {{ extra_class }}{% endif %}" method="get">{% endif %}
+{% if not toolbar_controls_only %}
+{% if view == 'backlog' %}
+<div class="tasks-filterbar tasks-filterbar--directory app-toolbar work-view-toolbar work-item-toolbar{% if extra_class %} {{ extra_class }}{% endif %}">
+    {% include 'core/includes/toolbar_list_count.html' with list_type='Zadania' list_count=item_count only %}
+    <form class="app-toolbar__controls" method="get">
+{% else %}
+<form class="tasks-filterbar tasks-filterbar--directory app-toolbar work-view-toolbar work-item-toolbar{% if extra_class %} {{ extra_class }}{% endif %}" method="get">
+    {% include 'core/includes/toolbar_list_count.html' with list_type='Zadania' list_count=item_count only %}
+{% endif %}
     {% if view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
     {% if not filters_only %}<input type="hidden" name="sort" value="{{ item_sort.value }}">{% endif %}
     {% if query and view != 'timeline' %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
@@ -41,7 +49,16 @@
         {% if summary_filter %}<div class="app-toolbar__summary" role="status"><span>{{ summary_filter_label }}</span><a class="tasks-filter-button" href="{% querystring item_query_params summary=None page=None %}" aria-label="Usuń filtr: {{ summary_filter_label }}"><i data-icon="x" aria-hidden="true"></i>Usuń filtr</a></div>{% endif %}
     {% if not toolbar_controls_only %}
     </div>
-        {% if view == 'timeline' %}<div class="tasks-filterbar-right app-toolbar__search"><label class="tasks-search-field work-view-toolbar-search"><i data-icon="search" aria-hidden="true"></i><input type="search" name="q" value="{{ query }}" placeholder="Szukaj na osi czasu" aria-label="Szukaj na osi czasu"><button type="submit" class="tasks-filter-button" aria-label="Szukaj zadań"><i data-icon="arrow-right" aria-hidden="true"></i></button></label></div>{% endif %}
+    {% if view == 'timeline' %}
+    <div class="tasks-filterbar-right app-toolbar__search">
+        <details class="app-toolbar__search-disclosure">
+            {% include 'core/includes/toolbar_search_toggle.html' %}
+            <div class="app-toolbar__search-body">
+                <label class="tasks-search-field work-view-toolbar-search"><i data-icon="search" aria-hidden="true"></i><input type="search" name="q" value="{{ query }}" placeholder="Szukaj na osi czasu" aria-label="Szukaj na osi czasu"><button type="submit" class="tasks-filter-button" aria-label="Szukaj zadań"><i data-icon="arrow-right" aria-hidden="true"></i></button></label>
+            </div>
+        </details>
+    </div>
+    {% endif %}
 </form>
 {% if view == 'backlog' %}
 {% if can_edit %}

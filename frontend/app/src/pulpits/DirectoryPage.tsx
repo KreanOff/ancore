@@ -81,6 +81,8 @@ export default function DirectoryPage(props: PageProps) {
         <DirectoryToolbar
           action={data.base_url}
           onSubmit={search}
+          listType="Pulpity"
+          listCount={page.count}
           filters={
             <ToolbarFilter
               label="Filtrowanie pulpitów"

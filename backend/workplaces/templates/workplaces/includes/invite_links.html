@@ -1,5 +1,7 @@
 <section class="workplace-invite-links" aria-label="Linki do dołączenia">
-    <h3>Linki do dołączenia</h3>
+    <div class="tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--embedded">
+        {% include 'core/includes/toolbar_list_count.html' with list_type='Linki do dołączenia' list_count=invite_links|length only %}
+    </div>
     {% for link in invite_links %}
     <div class="workplace-invite-link">
         <span>{{ link.get_role_display }} · {{ link.uses }}/{{ link.max_uses }} użyć · ważny do {{ link.expires_at|date:'d.m.Y H:i' }}</span>

@@ -389,6 +389,8 @@ export default function ReportsView({
     <div className="work-reports" aria-busy={busy}>
       <ViewToolbar
         className="app-toolbar--embedded"
+        listType="Zadania"
+        listCount={snapshot?.total}
         actions={
           <>
             <button

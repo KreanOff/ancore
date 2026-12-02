@@ -157,6 +157,7 @@ export interface DetailData {
   configuration: { name: string; shared: boolean };
   summary: Summary | null;
   items: Item[];
+  item_count: number;
   stats: { all: number; closed: number; overdue: number; points: number };
   status_counts: Status[];
   columns: Status[];

@@ -16,19 +16,23 @@
     <input type="hidden" name="sort" value="{{ tag_sort_param }}" data-project-sort-input>
 </form>
 <div class="tasks-filterbar tasks-filterbar--directory app-toolbar work-view-toolbar">
+    {% include 'core/includes/toolbar_list_count.html' with list_type='Tagi' list_count=tag_window.total_tags only %}
     <div class="app-toolbar__controls tasks-filterbar-left work-view-toolbar-controls">
         {% include 'tasks/includes/directory_filter_aggregate.html' with toolbar_label='Filtruj' has_active_filters=tag_status_filter|default:tag_priority_filter|default:tag_category_filter|default:tag_scope_filter|default:tag_owner_filter only %}
         {% include 'tasks/includes/tag_sort.html' with toolbar_label='Sortuj' %}
         {% include 'tasks/includes/tag_filters.html' %}
-        {% include 'tasks/includes/directory_column_manager.html' %}
-
     </div>
     <div class="tasks-filterbar-right app-toolbar__search">
-        <div class="tasks-search-field work-view-toolbar-search" role="search">
-            <i data-icon="search" aria-hidden="true"></i>
-            <input id="filter-search" type="search" name="q" form="projects-search-form" value="{{ tag_query }}" placeholder="Szukaj tagów" aria-label="Szukaj tagów" autocomplete="off">
-            <button type="submit" form="projects-search-form" class="tasks-filter-button" aria-label="Szukaj tagów"><i data-icon="arrow-right" aria-hidden="true"></i></button>
-        </div>
+        <details class="app-toolbar__search-disclosure">
+            {% include 'core/includes/toolbar_search_toggle.html' %}
+            <div class="app-toolbar__search-body">
+                <div class="tasks-search-field work-view-toolbar-search" role="search">
+                    <i data-icon="search" aria-hidden="true"></i>
+                    <input id="filter-search" type="search" name="q" form="projects-search-form" value="{{ tag_query }}" placeholder="Szukaj tagów" aria-label="Szukaj tagów" autocomplete="off">
+                    <button type="submit" form="projects-search-form" class="tasks-filter-button" aria-label="Szukaj tagów"><i data-icon="arrow-right" aria-hidden="true"></i></button>
+                </div>
+            </div>
+        </details>
     </div>
 </div>
 {% endblock %}

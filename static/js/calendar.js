@@ -63,6 +63,7 @@ function initCalendarPage() {
 
     const periodLabel = document.getElementById('cal-period-label');
     const eventsSubtitle = document.getElementById('cal-events-subtitle');
+    const eventsCount = eventsSubtitle.querySelector('[data-toolbar-list-count-value]');
     const searchInput = document.getElementById('cal-search');
     const statusEl = document.getElementById('cal-status');
     const statusText = document.getElementById('cal-status-text');
@@ -255,13 +256,6 @@ function initCalendarPage() {
         if (focus) monthDaysEl.querySelector(`[data-date="${toLocalISO(day).slice(0, 10)}"]`)?.focus({ preventScroll: true });
     }
 
-    function periodEvents() {
-        if (currentView !== 'month') return visibleEvents();
-        const start = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
-        const end = new Date(anchorDate.getFullYear(), anchorDate.getMonth() + 1, 1);
-        return visibleEvents().filter((event) => eventDate(event) < end && eventDate(event, 'end') >= start);
-    }
-
     function formatEventTime(event) {
         if (event.all_day) return 'Cały dzień';
         const start = new Date(event.start);
@@ -305,8 +299,8 @@ function initCalendarPage() {
     }
 
     function updateEventsSubtitle() {
-        const labels = { day: 'Dzień', week: 'Tydzień', month: 'Miesiąc', year: 'Rok' };
-        eventsSubtitle.textContent = loading ? 'Wczytywanie…' : `${labels[currentView]} · ${eventCountLabel(periodEvents().length)}`;
+        eventsSubtitle.hidden = loading || loadFailed;
+        if (!eventsSubtitle.hidden) eventsCount.textContent = visibleEvents().length;
     }
 
     function createEventButton(event, showTime) {

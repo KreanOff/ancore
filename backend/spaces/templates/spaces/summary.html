@@ -1,6 +1,6 @@
 <div class="work-overview work-summary">
     <div class="work-summary-dashboard">
-        {% include 'spaces/item_toolbar.html' with filters_only=True extra_class='work-summary-toolbar' %}
+        {% include 'spaces/item_toolbar.html' with filters_only=True extra_class='work-summary-toolbar' item_count=summary.total %}
         {% if summary.dashboard.widgets %}
         <div class="work-summary-canvas" style="--summary-row-height: 48px; --summary-grid-gap: 12px" aria-label="Gadżety pulpitu przestrzeni">
             {% for widget in summary.dashboard.widgets|dictsort:'x'|dictsort:'y' %}

@@ -7,8 +7,14 @@
     </header>
     <form method="get" action="{{ settings_center_url }}" class="tasks-filterbar tasks-filterbar--directory tasks-filterbar--project-directory app-toolbar settings-spaces-toolbar">
         <input type="hidden" name="section" value="spaces">
+        {% include 'core/includes/toolbar_list_count.html' with list_type='Przestrzenie' list_count=settings_spaces_page.paginator.count only %}
         <div class="tasks-filterbar-right app-toolbar__search">
-            <label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" name="q" value="{{ settings_query }}" placeholder="Szukaj przestrzeni" aria-label="Szukaj przestrzeni" autocomplete="off" data-settings-spaces-search></label>
+            <details class="app-toolbar__search-disclosure">
+                {% include 'core/includes/toolbar_search_toggle.html' %}
+                <div class="app-toolbar__search-body">
+                    <label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" name="q" value="{{ settings_query }}" placeholder="Szukaj przestrzeni" aria-label="Szukaj przestrzeni" autocomplete="off" data-settings-spaces-search></label>
+                </div>
+            </details>
         </div>
         <div class="app-toolbar__actions">
             <button type="button" class="tasks-filter-button" disabled data-settings-spaces-edit><i data-icon="pencil" aria-hidden="true"></i><span>Edytuj</span></button>

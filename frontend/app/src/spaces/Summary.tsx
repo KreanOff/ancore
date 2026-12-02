@@ -364,6 +364,7 @@ export default function Summary({
     <div className="work-overview work-summary" ref={root}>
       <SummaryDashboard
         initial={s.dashboard}
+        taskCount={s.total}
         filters={filters}
         api={api}
         csrfToken={csrfToken}

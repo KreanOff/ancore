@@ -139,6 +139,8 @@ export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
         method="get"
         action={data.settings_spaces_url.split('?')[0]}
         className="tasks-filterbar--project-directory settings-spaces-toolbar"
+        listType="Przestrzenie"
+        listCount={data.pagination.count}
         actions={
           <>
             <button

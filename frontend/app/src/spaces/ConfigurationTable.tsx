@@ -85,6 +85,7 @@ export default function ConfigurationTable({
       <LocalDirectoryTable
         segment={`space-settings-${group.key}`}
         label={group.title}
+        listType={group.key === 'statuses' ? 'Stany' : group.title}
         searchLabel={
           group.key === 'types'
             ? 'Szukaj typów zgłoszeń'

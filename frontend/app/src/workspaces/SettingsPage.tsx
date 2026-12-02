@@ -212,11 +212,8 @@ export default function SettingsPage({
         >
           <Toolbar
             className="workplace-edit-modal__team-toolbar"
-            filters={
-              <span className="workplaces-management__count">
-                {team.name} · Członkowie: {team.members.length}
-              </span>
-            }
+            listType="Członkowie"
+            listCount={team.members.length}
             actions={
               team.can_manage ? (
                 <button
@@ -243,7 +240,11 @@ export default function SettingsPage({
           >
             <div className="tasks-modal__body">
               <section className="workplace-invite-links" aria-label="Linki do dołączenia">
-                <h3>Linki do dołączenia</h3>
+                <Toolbar
+                  className="app-toolbar--embedded"
+                  listType="Linki do dołączenia"
+                  listCount={team.invite_links?.length ?? 0}
+                />
                 {!team.invite_links?.length ? (
                   <p className="workplace-team__hint">Brak aktywnych linków do dołączenia.</p>
                 ) : null}

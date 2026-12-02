@@ -93,31 +93,6 @@ class SharedTaskStyleTests(SimpleTestCase):
         self.assertIn("window.matchMedia('(min-width: 1181px)')", javascript)
         self.assertNotIn("window.matchMedia('(min-width: 901px)')", javascript)
 
-    def test_directory_column_reorder_uses_visible_drop_placeholder(self):
-        js_path = finders.find('js/tasks.js')
-        css_path = finders.find('css/components/tasks.css')
-
-        self.assertIsNotNone(js_path)
-        self.assertIsNotNone(css_path)
-        with open(js_path, encoding='utf-8') as js_file:
-            javascript = js_file.read()
-        with open(css_path, encoding='utf-8') as css_file:
-            css = css_file.read()
-
-        self.assertIn("placeholder.className = 'tasks-directory-column-placeholder';", javascript)
-        self.assertIn('positionColumnDragPlaceholder(event.clientY);', javascript)
-        self.assertIn('list.insertBefore(item, placeholder);', javascript)
-        self.assertIn('function handleColumnPointerMove(event) {', javascript)
-        self.assertIn('moveColumnDragPreview(event.clientX, event.clientY);', javascript)
-
-        placeholder_rule = re.search(
-            r'\.tasks-directory-column-placeholder\s*\{(?P<body>[^}]*)\}',
-            css,
-            re.DOTALL,
-        )
-        self.assertIsNotNone(placeholder_rule)
-        self.assertIn('border-top: 2px dashed var(--system-accent);', placeholder_rule.group('body'))
-
     def test_tablet_breakpoints_keep_desktop_table_structure(self):
         tasks_css_path = finders.find('css/components/tasks.css')
         responsive_css_path = finders.find('css/layout/responsive.css')

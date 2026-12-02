@@ -68,6 +68,7 @@
         const content = root.querySelector('[data-notifications-content]');
         const results = content.querySelector('[data-notifications-list-content]');
         const status = root.querySelector('[data-notifications-status]');
+        const listCount = root.querySelector('[data-toolbar-list-count-value]');
         const error = root.querySelector('[data-notification-error]');
         const more = root.querySelector('[data-notification-more]');
         const pagination = root.querySelector('[data-notification-pagination]');
@@ -101,6 +102,7 @@
             more.disabled = true;
             const scrollTop = content.scrollTop;
             if (!append && !quiet) {
+                listCount.parentElement.hidden = true;
                 results.innerHTML = '<div class="global-search-loading" aria-hidden="true">' + '<span class="global-search-loading__row"><span></span><span></span></span>'.repeat(5) + '</div>';
                 pagination.hidden = true;
             }
@@ -146,7 +148,9 @@
                 root.querySelector('[data-notification-more-label]').textContent = cursor ? 'Pokaż więcej' : 'Wszystkie wyniki';
                 root.querySelector('[data-notification-progress]').textContent = `(${content.querySelectorAll('[data-notification-item]').length} / ${payload.total})`;
                 root.querySelector('[data-notification-new-items]').hidden = true;
-                status.textContent = `Powiadomienia: ${payload.total}. Nieprzeczytane: ${payload.filtered_unread_count}.`;
+                listCount.textContent = payload.total;
+                listCount.parentElement.hidden = false;
+                status.textContent = `Nieprzeczytane: ${payload.filtered_unread_count}.`;
                 icons(content);
                 document.dispatchEvent(new CustomEvent('ancore:notifications-loaded'));
                 if (focusKey) {

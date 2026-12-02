@@ -81,7 +81,6 @@ function initTasksPage() {
     const projectSortFieldButtons = projectSortMenu?.querySelectorAll('[data-project-sort-field]') || [];
     const projectSortDirectionButtons = projectSortMenu?.querySelectorAll('[data-project-sort-direction-choice]') || [];
     const directoryFilterAggregates = document.querySelectorAll('[data-directory-filter-aggregate]');
-    const taskDisplayManagers = document.querySelectorAll('[data-task-display-manager]');
     const usesServerProjectPagination = projectPagination?.dataset.serverPagination === 'true';
     const usesServerDirectoryFilters = usesServerProjectPagination || projectSearchForm?.dataset.serverDirectoryFilters === 'true';
 
@@ -106,38 +105,6 @@ function initTasksPage() {
         }, pageListenerOptions);
     });
 
-    taskDisplayManagers.forEach(manager => {
-        const storageKey = 'ancore:task-list-visible-fields';
-        let hiddenFields = [];
-        try {
-            hiddenFields = JSON.parse(window.localStorage.getItem(storageKey) || '[]');
-        } catch (error) {
-            hiddenFields = [];
-        }
-
-        const applyVisibility = () => {
-            manager.querySelectorAll('[data-task-display-field]').forEach(input => {
-                input.checked = !hiddenFields.includes(input.value);
-            });
-            ['priority', 'status', 'tags', 'attachments', 'due'].forEach(field => {
-                document.body.classList.toggle(`task-list-hide-${field}`, hiddenFields.includes(field));
-            });
-        };
-
-        applyVisibility();
-        manager.querySelectorAll('[data-task-display-field]').forEach(input => {
-            input.addEventListener('change', () => {
-                hiddenFields = Array.from(manager.querySelectorAll('[data-task-display-field]:not(:checked)'))
-                    .map(field => field.value);
-                try {
-                    window.localStorage.setItem(storageKey, JSON.stringify(hiddenFields));
-                } catch (error) {
-                    // The view still updates when storage is unavailable.
-                }
-                applyVisibility();
-            }, pageListenerOptions);
-        });
-    });
     const deleteBtn = document.getElementById('delete-selected-btn');
     const editSelectedTaskMenuBtn = document.getElementById('edit-selected-task-menu-btn');
     const editSelectedSectionMenuBtn = document.getElementById('edit-selected-section-menu-btn');
@@ -4860,9 +4827,8 @@ function initTasksPage() {
 
     function updateSubtasksCount() {
         if (!subtasksToolbar || !subtasksBoard) return;
-        const title = subtasksToolbar.querySelector('.tasks-subtasks-title span');
-        if (!title) return;
-        title.textContent = `${taskCopy.subItems} (${subtasksBoard.querySelectorAll('.task-row').length})`;
+        const count = subtasksToolbar.querySelector('[data-toolbar-list-count-value]');
+        if (count) count.textContent = subtasksBoard.querySelectorAll('.task-row').length;
     }
 
     function moveTaskRow(row, dropTarget) {
@@ -6804,9 +6770,6 @@ function initTasksPage() {
         directoryFilterAggregates.forEach(aggregate => {
             if (!aggregate.contains(event.target)) aggregate.removeAttribute('open');
         });
-        taskDisplayManagers.forEach(manager => {
-            if (!manager.contains(event.target)) manager.removeAttribute('open');
-        });
     }, pageListenerOptions);
 
     taskStatusPaginations.forEach(pagination => {
@@ -6951,8 +6914,6 @@ function initTasksPage() {
 
     function initDirectoryColumnResize() {
         const boards = document.querySelectorAll(':is(.tasks-directory-board.tasks-directory-sheet, .tasks-directory-board.contacts-directory-sheet):not([data-directory-resize="false"])');
-        const resetButtons = document.querySelectorAll('[data-directory-table-reset]');
-        const columnManagers = document.querySelectorAll('[data-directory-column-manager]');
         if (!boards.length) return;
 
         const defaultDirectoryColumnWidth = 250;
@@ -7109,7 +7070,6 @@ function initTasksPage() {
             context: 170,
             status: 120
         };
-        const fixedColumns = new Set(['spacer']);
         const nonResizableColumns = new Set(['menu', 'action', 'delete', 'info', 'notes', 'spacer']);
         // Persisted column widths belong to the wide desktop layout. On tablets
         // the CSS owns a compact grid so desktop preferences cannot stretch the
@@ -7118,39 +7078,18 @@ function initTasksPage() {
             ? window.matchMedia('(min-width: 1181px)')
             : { matches: true };
         let activeResize = null;
-        const taskDirectoryBoards = Array.from(boards).filter(isUniformDirectoryBoard);
-        const managedDirectoryBoards = taskDirectoryBoards.filter(isManagedDirectoryBoard);
-        const columnManagerDrafts = new WeakMap();
-        const directoryColumnLayoutStates = new WeakMap();
-
-        managedDirectoryBoards.forEach(ensureDirectoryDefaultColumnOrder);
-        initDirectoryColumnManagers();
-
-        resetButtons.forEach(button => {
-            button.hidden = !taskDirectoryBoards.length;
-            if (!taskDirectoryBoards.length) return;
-
-            button.addEventListener('click', () => {
-                managedDirectoryBoards.forEach(board => {
-                    removeStoredDirectoryColumnLayout(board);
-                    applyDirectoryColumnLayout(board);
-                });
-                taskDirectoryBoards.forEach(resetDirectoryBoard);
-                renderDirectoryColumnManagers();
-                closeDirectoryColumnManagers();
-                showMessage('Zresetowano ustawienia tabeli', 'success');
-            }, pageListenerOptions);
-        });
-
         boards.forEach(board => {
             const header = board.querySelector('.tasks-directory-header');
             if (!header || header.dataset.directoryResizeReady === 'true') return;
 
             header.dataset.directoryResizeReady = 'true';
 
-            applyDirectoryColumnLayout(board);
+            if (board.classList.contains('tasks-project-sheet--selectable')) {
+                [header, ...board.querySelectorAll('.tasks-directory-list .tasks-directory-row')]
+                    .forEach(markDirectoryLastVisibleColumn);
+            }
 
-            const cells = getDirectoryHeaderCells(board, header, true);
+            const cells = getDirectoryHeaderCells(board, header);
             cells.forEach(cell => {
                 const column = cell.dataset.column || '';
                 if (!isResizableDirectoryColumn(column)) return;
@@ -7215,16 +7154,6 @@ function initTasksPage() {
 
             syncDirectoryResizeGrid(board);
         });
-
-        renderDirectoryColumnManagers();
-
-        if (columnManagers.length) {
-            document.addEventListener('click', event => {
-                if (!event.target.closest('[data-directory-column-manager]')) {
-                    closeDirectoryColumnManagers();
-                }
-            }, pageListenerOptions);
-        }
 
         const syncAllDirectoryResizeGrids = () => {
             boards.forEach(syncDirectoryResizeGrid);
@@ -7326,11 +7255,9 @@ function initTasksPage() {
             }
         }
 
-        function getDirectoryHeaderCells(board, header, includeHidden = false) {
-            return Array.from(header.querySelectorAll('[data-column]')).filter(cell => {
+        function getDirectoryHeaderCells(board, header) {
+            return Array.from(header.querySelectorAll('[data-column]:not([hidden])')).filter(cell => {
                 return !shouldIgnoreDirectoryColumn(board, cell.dataset.column || '');
-            }).filter(cell => {
-                return includeHidden || !cell.hidden;
             });
         }
 
@@ -7445,24 +7372,6 @@ function initTasksPage() {
             applyStoredDirectoryWidths(board);
         }
 
-        function resetDirectoryBoard(board) {
-            const header = board.querySelector('.tasks-directory-header');
-            if (header && board.matches('.tasks-template-sheet, .tasks-directory-menu-sheet') && !resizeMediaQuery.matches) {
-                removeStoredDirectoryWidths(getDirectoryHeaderCells(board, header));
-                syncDirectoryResizeGrid(board);
-                return;
-            }
-            if (!header || !isDirectoryResizeEnabled(header)) return;
-
-            const cells = getDirectoryHeaderCells(board, header);
-            removeStoredDirectoryWidths(cells);
-            if (isWorkplaceDirectoryBoard(board)) {
-                board.style.removeProperty('--tasks-directory-grid');
-                return;
-            }
-            setDirectoryGrid(board, cells, getDefaultDirectoryTrackWidths(cells));
-        }
-
         function isDirectoryHeaderVisible(header) {
             return header.getClientRects().length > 0;
         }
@@ -7481,7 +7390,7 @@ function initTasksPage() {
             return cells.map(cell => {
                 const column = cell.dataset.column || '';
                 if (cell.closest('.task-filter-directory')) {
-                    const widths = { select: 40, menu: 40, name: 320, leader: 220, visibility: 190, description: 320 };
+                    const widths = { name: 320, leader: 220, visibility: 190, description: 320 };
                     if (Object.prototype.hasOwnProperty.call(widths, column)) return widths[column];
                 }
                 if (cell.closest('.pulpit-directory-sheet')) {
@@ -7575,8 +7484,17 @@ function initTasksPage() {
             return taskAppSegment;
         }
 
+        function getDirectoryStorageColumns(cells) {
+            const columns = cells.map(cell => getDirectoryStorageColumn(cell.dataset.column));
+            // The filter favorite column was removed, but its saved width keys still apply.
+            if (cells[0]?.closest('.task-filter-directory')) columns.unshift('select');
+            // Match the React Tags width key, which includes the trailing spacer.
+            if (isTagDirectoryCell(cells[0]) && columns.includes('tag_name')) columns.push('spacer');
+            return columns;
+        }
+
         function getDirectoryStorageKey(cells, omitMenu = false, legacyGroups = false) {
-            let columns = cells.map(cell => getDirectoryStorageColumn(cell.dataset.column));
+            let columns = getDirectoryStorageColumns(cells);
             if (legacyGroups) {
                 if (!cells[0]?.closest('.tasks-all-groups-sheet')) return '';
                 columns = swapGroupNameAndCodeColumns(columns);
@@ -7597,10 +7515,6 @@ function initTasksPage() {
             return `${getDirectoryStorageSegment()}:${kind}:${previous.join('-')}`;
         }
 
-        function isFixedDirectoryColumn(column) {
-            return fixedColumns.has(column);
-        }
-
         function isResizableDirectoryColumn(column) {
             return column && column !== 'select' && !nonResizableColumns.has(column);
         }
@@ -7608,13 +7522,6 @@ function initTasksPage() {
         function isUniformDirectoryBoard(board) {
             return board.classList.contains('tasks-directory-sheet')
                 || board.classList.contains('contacts-directory-sheet');
-        }
-
-        function isManagedDirectoryBoard(board) {
-            return board.classList.contains('tasks-project-sheet--selectable')
-                || board.classList.contains('tasks-template-sheet')
-                || board.classList.contains('tasks-tag-sheet')
-                || board.classList.contains('contacts-project-sheet');
         }
 
         function isWorkplaceDirectoryBoard(board) {
@@ -7626,18 +7533,21 @@ function initTasksPage() {
             return label.replace(/\s+/g, ' ').trim().toLowerCase();
         }
 
-        function getDirectoryColumnDisplayLabel(cell) {
-            const label = getDirectoryColumnLabel(cell);
-            return label ? label.charAt(0).toUpperCase() + label.slice(1) : 'Kolumna';
-        }
-
         function readStoredDirectoryWidths(cells) {
             const storageKey = getDirectoryStorageKey(cells);
             const legacyStorageKey = getLegacyProjectDirectoryWidthStorageKey(cells);
+            const columns = getDirectoryStorageColumns(cells);
             const previousMenuKey = getFormerMenuStorageKey(cells[0]?.closest('.tasks-directory-board'),
-                cells.map(cell => cell.dataset.column), 'directoryColumnWidths:v4');
+                columns, 'directoryColumnWidths:v4');
             const keys = [storageKey, previousMenuKey, getDirectoryStorageKey(cells, true), legacyStorageKey,
                 getDirectoryStorageKey(cells, false, true), getDirectoryStorageKey(cells, true, true)].filter(Boolean);
+            if (isTagDirectoryCell(cells[0]) && columns.includes('tag_name')) {
+                // Older Django tables saved widths only for their visible data columns.
+                const tagColumns = columns.slice(0, -1);
+                const defaultTagColumns = tagColumns.filter(column => !['action', 'info', 'notes'].includes(column));
+                const prefix = `${getDirectoryStorageSegment()}:directoryColumnWidths:v4`;
+                keys.push(`${prefix}:${tagColumns.join('-')}`, `${prefix}:${defaultTagColumns.join('-')}`);
+            }
 
             for (const key of keys) {
                 const storedWidths = readStoredDirectoryWidthsByKey(key);
@@ -7695,602 +7605,6 @@ function initTasksPage() {
             }
         }
 
-        function removeStoredDirectoryWidths(cells) {
-            const schema = cells
-                .map(cell => getDirectoryStorageColumn(cell.dataset.column))
-                .filter(Boolean)
-                .join('-') || 'default';
-            const segment = getDirectoryStorageSegment();
-            const keys = new Set([
-                getDirectoryStorageKey(cells),
-                getFormerMenuStorageKey(cells[0]?.closest('.tasks-directory-board'),
-                    cells.map(cell => cell.dataset.column), 'directoryColumnWidths:v4'),
-                getDirectoryStorageKey(cells, true),
-                getLegacyProjectDirectoryWidthStorageKey(cells),
-                getDirectoryStorageKey(cells, false, true),
-                getDirectoryStorageKey(cells, true, true),
-                `${segment}:directoryColumnWidths:v3:${schema}`,
-                `${segment}:directoryColumnWidths:${schema}`,
-                `${taskAppSegment}:directoryColumnWidths`
-            ]);
-
-            try {
-                keys.forEach(key => {
-                    if (key) window.localStorage.removeItem(key);
-                });
-            } catch (error) {
-                // localStorage may be unavailable in private or restricted contexts.
-            }
-        }
-
-        function initDirectoryColumnManagers() {
-            if (!columnManagers.length) return;
-
-            columnManagers.forEach(manager => {
-                const board = managedDirectoryBoards[0] || null;
-                const toggle = manager.querySelector('[data-directory-column-manager-toggle]');
-                const search = manager.querySelector('[data-directory-column-manager-search]');
-                const saveButton = manager.querySelector('[data-directory-column-manager-save]');
-                const cancelButton = manager.querySelector('[data-directory-column-manager-cancel]');
-
-                manager.hidden = !board;
-                if (!board || !toggle || manager.dataset.directoryColumnManagerReady === 'true') return;
-
-                manager.dataset.directoryColumnManagerReady = 'true';
-                manager.dataset.directoryColumnManagerBoard = getDirectoryColumnLayoutStorageKey(board);
-
-                toggle.addEventListener('click', event => {
-                    event.stopPropagation();
-                    const willOpen = !manager.classList.contains('is-open');
-                    closeDirectoryColumnManagers(manager);
-                    if (willOpen) {
-                        openDirectoryColumnManager(manager, board);
-                    } else {
-                        closeDirectoryColumnManagers();
-                    }
-                }, pageListenerOptions);
-
-                search?.addEventListener('input', () => {
-                    filterDirectoryColumnManager(manager);
-                }, pageListenerOptions);
-
-                search?.addEventListener('keydown', event => {
-                    if (event.key === 'Escape') {
-                        event.stopPropagation();
-                        closeDirectoryColumnManagers();
-                    }
-                }, pageListenerOptions);
-
-                saveButton?.addEventListener('click', () => {
-                    saveDirectoryColumnManager(manager, board);
-                }, pageListenerOptions);
-
-                cancelButton?.addEventListener('click', () => {
-                    closeDirectoryColumnManagers();
-                }, pageListenerOptions);
-            });
-        }
-
-        function renderDirectoryColumnManagers() {
-            columnManagers.forEach(manager => {
-                const board = managedDirectoryBoards[0] || null;
-                manager.hidden = !board;
-                if (board) renderDirectoryColumnManager(manager, board);
-            });
-        }
-
-        function renderDirectoryColumnManager(manager, board) {
-            const list = manager.querySelector('[data-directory-column-manager-list]');
-            if (!list) return;
-
-            const header = board.querySelector('.tasks-directory-header');
-            if (!header) return;
-
-            const draft = getDirectoryColumnManagerDraft(manager, board);
-            const hiddenColumns = new Set(draft.hidden);
-            const fragment = document.createDocumentFragment();
-            let columnDragState = null;
-            let pointerColumnDrag = null;
-
-            list.innerHTML = '';
-
-            function createColumnDragPreview(item, nativeDrag) {
-                const preview = item.cloneNode(true);
-                const itemRect = item.getBoundingClientRect();
-
-                preview.classList.remove('is-dragging', 'is-reordering');
-                preview.classList.add('tasks-directory-column-drag-preview');
-                if (nativeDrag) preview.classList.add('tasks-directory-column-drag-preview--native');
-                preview.removeAttribute('draggable');
-                preview.removeAttribute('aria-grabbed');
-                preview.setAttribute('aria-hidden', 'true');
-                preview.querySelectorAll('a, button, input, select, textarea').forEach(control => {
-                    control.tabIndex = -1;
-                });
-                preview.style.width = `${Math.round(itemRect.width)}px`;
-                document.body.appendChild(preview);
-                return preview;
-            }
-
-            function moveColumnDragPreview(pointerX, pointerY) {
-                const preview = columnDragState?.preview;
-                if (!preview || preview.classList.contains('tasks-directory-column-drag-preview--native')) return;
-
-                const offset = 12;
-                const edgeGap = 8;
-                const previewRect = preview.getBoundingClientRect();
-                const left = Math.max(edgeGap, Math.min(pointerX + offset, window.innerWidth - previewRect.width - edgeGap));
-                const top = Math.max(edgeGap, Math.min(pointerY + offset, window.innerHeight - previewRect.height - edgeGap));
-                preview.style.transform = `translate3d(${left}px, ${top}px, 0)`;
-            }
-
-            function beginColumnDrag(item, event = null, pointerPosition = null) {
-                const placeholder = document.createElement('div');
-                const nativeDrag = Boolean(event?.dataTransfer);
-                const preview = createColumnDragPreview(item, nativeDrag);
-
-                placeholder.className = 'tasks-directory-column-placeholder';
-                placeholder.setAttribute('aria-hidden', 'true');
-                item.after(placeholder);
-
-                if (nativeDrag) {
-                    event.dataTransfer.setDragImage(preview, 18, 18);
-                }
-
-                item.classList.add('is-dragging', 'is-reordering');
-                item.setAttribute('aria-grabbed', 'true');
-                list.classList.add('is-reordering-columns');
-                columnDragState = { item, placeholder, preview };
-
-                if (nativeDrag) {
-                    window.setTimeout(() => preview.remove(), 0);
-                } else if (pointerPosition) {
-                    moveColumnDragPreview(pointerPosition.x, pointerPosition.y);
-                }
-            }
-
-            function positionColumnDragPlaceholder(pointerY) {
-                if (!columnDragState) return;
-
-                const afterItem = getDirectoryColumnManagerItemAfterPointer(list, pointerY);
-                const emptyState = list.querySelector('.tasks-directory-column-empty');
-                list.insertBefore(columnDragState.placeholder, afterItem || emptyState || null);
-            }
-
-            function clearColumnDragState() {
-                if (!columnDragState) return;
-
-                columnDragState.preview.remove();
-                columnDragState.placeholder.remove();
-                columnDragState.item.classList.remove('is-dragging', 'is-reordering');
-                columnDragState.item.removeAttribute('aria-grabbed');
-                list.classList.remove('is-reordering-columns');
-                columnDragState = null;
-            }
-
-            function commitColumnDrag() {
-                if (!columnDragState) return false;
-
-                const { item, placeholder } = columnDragState;
-                list.insertBefore(item, placeholder);
-                clearColumnDragState();
-                return true;
-            }
-
-            function pointerIsInsideColumnList(pointerX, pointerY) {
-                const listRect = list.getBoundingClientRect();
-                return pointerX >= listRect.left
-                    && pointerX <= listRect.right
-                    && pointerY >= listRect.top
-                    && pointerY <= listRect.bottom;
-            }
-
-            function removePointerColumnDragListeners() {
-                document.removeEventListener('pointermove', handleColumnPointerMove, true);
-                document.removeEventListener('pointerup', handleColumnPointerUp, true);
-                document.removeEventListener('pointercancel', handleColumnPointerCancel, true);
-            }
-
-            function restorePointerColumnDrag(pointerDrag) {
-                if (!pointerDrag) return;
-
-                removePointerColumnDragListeners();
-                pointerDrag.item.draggable = true;
-                if (pointerDrag.item.hasPointerCapture?.(pointerDrag.pointerId)) {
-                    pointerDrag.item.releasePointerCapture(pointerDrag.pointerId);
-                }
-            }
-
-            function finishColumnDrop(manager, board) {
-                if (!commitColumnDrag()) return;
-
-                const filteredOrder = Array.from(list.querySelectorAll('[data-directory-column-item]:not([hidden])'))
-                    .map(item => item.dataset.directoryColumnItem)
-                    .filter(Boolean);
-
-                updateDirectoryColumnDraftOrder(manager, board, filteredOrder);
-                renderDirectoryColumnManager(manager, board);
-            }
-
-            draft.order.forEach(column => {
-                const cell = header.querySelector(`[data-column="${cssEscape(column)}"]`);
-                const item = document.createElement('label');
-                const checkbox = document.createElement('input');
-                const label = document.createElement('span');
-                const drag = document.createElement('span');
-                const displayLabel = getDirectoryColumnDisplayLabel(cell);
-
-                item.className = 'tasks-directory-column-item';
-                item.draggable = true;
-                item.dataset.directoryColumnItem = column;
-                item.dataset.directoryColumnSearch = displayLabel.toLowerCase();
-
-                checkbox.type = 'checkbox';
-                checkbox.checked = !hiddenColumns.has(column);
-                checkbox.dataset.directoryColumnToggle = column;
-                checkbox.setAttribute('aria-label', getDirectoryColumnLabel(cell));
-
-                label.textContent = displayLabel;
-
-                drag.className = 'tasks-directory-column-drag';
-                drag.innerHTML = '<i data-icon="grip-vertical" aria-hidden="true"></i>';
-
-                item.appendChild(checkbox);
-                item.appendChild(label);
-                item.appendChild(drag);
-                fragment.appendChild(item);
-
-                checkbox.addEventListener('change', () => {
-                    updateDirectoryColumnDraftVisibility(manager, board, column, checkbox.checked);
-                    const nextDraft = getDirectoryColumnManagerDraft(manager, board);
-                    checkbox.checked = !nextDraft.hidden.includes(column);
-                }, pageListenerOptions);
-
-                item.addEventListener('dragstart', event => {
-                    if (!event.dataTransfer) return;
-                    event.dataTransfer.effectAllowed = 'move';
-                    event.dataTransfer.setData('text/plain', column);
-                    beginColumnDrag(item, event);
-                }, pageListenerOptions);
-
-                item.addEventListener('dragend', () => {
-                    if (!columnDragState || columnDragState.item !== item) return;
-                    clearColumnDragState();
-                    renderDirectoryColumnManager(manager, board);
-                }, pageListenerOptions);
-            });
-
-            const empty = document.createElement('div');
-            empty.className = 'tasks-directory-column-empty';
-            empty.textContent = 'Brak kolumn';
-            empty.hidden = true;
-            fragment.appendChild(empty);
-            list.appendChild(fragment);
-            filterDirectoryColumnManager(manager);
-
-            list.ondragover = event => {
-                if (!columnDragState) return;
-
-                event.preventDefault();
-                event.dataTransfer.dropEffect = 'move';
-                positionColumnDragPlaceholder(event.clientY);
-            };
-
-            list.ondrop = event => {
-                if (!columnDragState) return;
-
-                event.preventDefault();
-                positionColumnDragPlaceholder(event.clientY);
-                finishColumnDrop(manager, board);
-            };
-
-            list.onpointerdown = event => {
-                if (!event.isPrimary || event.button !== 0 || event.target.closest('input, button')) return;
-
-                const item = event.target.closest('[data-directory-column-item]');
-                if (!item || item.hidden) return;
-
-                pointerColumnDrag = {
-                    pointerId: event.pointerId,
-                    startX: event.clientX,
-                    startY: event.clientY,
-                    item,
-                    active: false
-                };
-                item.draggable = false;
-                item.setPointerCapture?.(event.pointerId);
-                document.addEventListener('pointermove', handleColumnPointerMove, pageCaptureListenerOptions);
-                document.addEventListener('pointerup', handleColumnPointerUp, pageCaptureListenerOptions);
-                document.addEventListener('pointercancel', handleColumnPointerCancel, pageCaptureListenerOptions);
-            };
-
-            function handleColumnPointerMove(event) {
-                const pointerDrag = pointerColumnDrag;
-                if (!pointerDrag || event.pointerId !== pointerDrag.pointerId) return;
-
-                if (!pointerDrag.active) {
-                    const distance = Math.hypot(event.clientX - pointerDrag.startX, event.clientY - pointerDrag.startY);
-                    if (distance < 6) return;
-
-                    pointerDrag.active = true;
-                    beginColumnDrag(pointerDrag.item, null, { x: event.clientX, y: event.clientY });
-                }
-
-                event.preventDefault();
-                moveColumnDragPreview(event.clientX, event.clientY);
-                if (pointerIsInsideColumnList(event.clientX, event.clientY)) {
-                    positionColumnDragPlaceholder(event.clientY);
-                }
-            }
-
-            function handleColumnPointerUp(event) {
-                const pointerDrag = pointerColumnDrag;
-                if (!pointerDrag || event.pointerId !== pointerDrag.pointerId) return;
-
-                pointerColumnDrag = null;
-                restorePointerColumnDrag(pointerDrag);
-                if (!pointerDrag.active) return;
-
-                event.preventDefault();
-                list.dataset.suppressColumnDragClick = 'true';
-
-                if (pointerIsInsideColumnList(event.clientX, event.clientY)) {
-                    positionColumnDragPlaceholder(event.clientY);
-                    finishColumnDrop(manager, board);
-                } else {
-                    clearColumnDragState();
-                    renderDirectoryColumnManager(manager, board);
-                }
-
-                window.setTimeout(() => {
-                    delete list.dataset.suppressColumnDragClick;
-                }, 0);
-            }
-
-            function handleColumnPointerCancel(event) {
-                const pointerDrag = pointerColumnDrag;
-                if (!pointerDrag || event.pointerId !== pointerDrag.pointerId) return;
-
-                pointerColumnDrag = null;
-                restorePointerColumnDrag(pointerDrag);
-                clearColumnDragState();
-                renderDirectoryColumnManager(manager, board);
-            }
-
-            list.onclick = event => {
-                if (list.dataset.suppressColumnDragClick !== 'true') return;
-
-                event.preventDefault();
-                event.stopImmediatePropagation();
-                delete list.dataset.suppressColumnDragClick;
-            };
-
-            window.AncoreIcons?.render(list);
-        }
-
-        function filterDirectoryColumnManager(manager) {
-            const list = manager.querySelector('[data-directory-column-manager-list]');
-            if (!list) return;
-
-            const searchTerm = getDirectoryColumnManagerSearchTerm(manager);
-            let visibleCount = 0;
-
-            list.querySelectorAll('[data-directory-column-item]').forEach(item => {
-                const matches = !searchTerm || (item.dataset.directoryColumnSearch || '').includes(searchTerm);
-                item.hidden = !matches;
-                if (matches) visibleCount += 1;
-            });
-
-            const empty = list.querySelector('.tasks-directory-column-empty');
-            if (empty) empty.hidden = visibleCount > 0;
-        }
-
-        function openDirectoryColumnManager(manager, board) {
-            const toggle = manager.querySelector('[data-directory-column-manager-toggle]');
-            const search = manager.querySelector('[data-directory-column-manager-search]');
-
-            columnManagerDrafts.set(manager, createDirectoryColumnManagerDraft(board));
-            if (search) search.value = '';
-
-            manager.classList.add('is-open');
-            toggle?.setAttribute('aria-expanded', 'true');
-            renderDirectoryColumnManager(manager, board);
-            window.setTimeout(() => search?.focus(), 0);
-        }
-
-        function saveDirectoryColumnManager(manager, board) {
-            const draft = getDirectoryColumnManagerDraft(manager, board);
-
-            writeStoredDirectoryColumnLayout(board, {
-                order: draft.order,
-                hidden: draft.hidden
-            });
-            applyDirectoryColumnLayout(board);
-            syncDirectoryResizeGrid(board);
-            closeDirectoryColumnManagers();
-        }
-
-        function closeDirectoryColumnManagers(exceptManager = null) {
-            columnManagers.forEach(manager => {
-                if (manager === exceptManager) return;
-                manager.classList.remove('is-open');
-                manager.querySelector('[data-directory-column-manager-toggle]')?.setAttribute('aria-expanded', 'false');
-                columnManagerDrafts.delete(manager);
-            });
-        }
-
-        function createDirectoryColumnManagerDraft(board) {
-            return {
-                order: getDirectoryManagedColumns(board),
-                hidden: readStoredDirectoryColumnLayout(board).hidden
-            };
-        }
-
-        function getDirectoryColumnManagerDraft(manager, board) {
-            if (!columnManagerDrafts.has(manager)) {
-                columnManagerDrafts.set(manager, createDirectoryColumnManagerDraft(board));
-            }
-            return columnManagerDrafts.get(manager);
-        }
-
-        function getDirectoryColumnManagerSearchTerm(manager) {
-            return (manager.querySelector('[data-directory-column-manager-search]')?.value || '').trim().toLowerCase();
-        }
-
-        function updateDirectoryColumnDraftVisibility(manager, board, column, isVisible) {
-            const draft = getDirectoryColumnManagerDraft(manager, board);
-            const hidden = new Set(draft.hidden);
-
-            if (isVisible) {
-                hidden.delete(column);
-            } else if (draft.order.filter(item => !hidden.has(item)).length > 1) {
-                hidden.add(column);
-            }
-
-            draft.hidden = Array.from(hidden);
-        }
-
-        function updateDirectoryColumnDraftOrder(manager, board, filteredOrder) {
-            const draft = getDirectoryColumnManagerDraft(manager, board);
-            const filteredSet = new Set(filteredOrder);
-            const untouchedColumns = draft.order.filter(column => !filteredSet.has(column));
-            const nextOrder = [];
-            let insertedFilteredOrder = false;
-
-            draft.order.forEach(column => {
-                if (filteredSet.has(column)) {
-                    if (!insertedFilteredOrder) {
-                        nextOrder.push(...filteredOrder);
-                        insertedFilteredOrder = true;
-                    }
-                    return;
-                }
-                if (untouchedColumns.includes(column)) nextOrder.push(column);
-            });
-
-            draft.order = nextOrder.filter((column, index, columns) => columns.indexOf(column) === index);
-        }
-
-        function getDirectoryManagedColumns(board) {
-            const header = board.querySelector('.tasks-directory-header');
-            if (!header) return [];
-
-            const storedLayout = readStoredDirectoryColumnLayout(board);
-            const defaultColumns = getDirectoryDefaultColumnOrder(board)
-                .filter(column => column && !isDirectoryColumnLayoutFixed(column) && !shouldIgnoreDirectoryColumn(board, column));
-            const defaultSet = new Set(defaultColumns);
-            const orderedColumns = storedLayout.order.filter(column => defaultSet.has(column));
-            const orderedSet = new Set(orderedColumns);
-
-            defaultColumns.forEach(column => {
-                if (orderedSet.has(column)) return;
-
-                const nextColumn = defaultColumns
-                    .slice(defaultColumns.indexOf(column) + 1)
-                    .find(nextDefaultColumn => orderedSet.has(nextDefaultColumn));
-
-                if (nextColumn) {
-                    orderedColumns.splice(orderedColumns.indexOf(nextColumn), 0, column);
-                } else {
-                    orderedColumns.push(column);
-                }
-
-                orderedSet.add(column);
-            });
-
-            return orderedColumns;
-        }
-
-        function applyDirectoryColumnLayout(board) {
-            if (!isManagedDirectoryBoard(board)) return;
-
-            const header = board.querySelector('.tasks-directory-header');
-            if (!header) return;
-
-            const columns = getDirectoryManagedColumns(board);
-            const hiddenColumns = new Set(readStoredDirectoryColumnLayout(board).hidden);
-            const fixedOrderedColumns = getDirectoryDefaultColumnOrder(board)
-                .filter(column => column && isDirectoryColumnLayoutFixed(column) && column !== 'select' && column !== 'spacer');
-            const orderedColumns = ['select', ...fixedOrderedColumns, ...columns, 'spacer'];
-            const cachedState = directoryColumnLayoutStates.get(board);
-            const previousState = cachedState || readDirectoryColumnLayoutStateFromDom(board);
-            const orderChanged = !directoryColumnArraysEqual(previousState.order, columns);
-            const previousHiddenColumns = new Set(previousState.hidden);
-            const visibilityChangedColumns = new Set([
-                ...Array.from(previousHiddenColumns).filter(column => !hiddenColumns.has(column)),
-                ...Array.from(hiddenColumns).filter(column => !previousHiddenColumns.has(column))
-            ]);
-
-            if (!orderChanged && !visibilityChangedColumns.size) {
-                if (!cachedState) {
-                    [header, ...board.querySelectorAll('.tasks-directory-list .tasks-directory-row')]
-                        .forEach(markDirectoryLastVisibleColumn);
-                }
-                directoryColumnLayoutStates.set(board, { order: [...columns], hidden: Array.from(hiddenColumns) });
-                return;
-            }
-
-            [header, ...board.querySelectorAll('.tasks-directory-list .tasks-directory-row')].forEach(row => {
-                const cells = Array.from(row.querySelectorAll(':scope > [data-column]'));
-
-                if (orderChanged) {
-                    reorderDirectoryRowCells(row, cells, orderedColumns);
-                }
-
-                if (visibilityChangedColumns.size) {
-                    cells.forEach(cell => {
-                        const column = cell.dataset.column || '';
-                        if (!visibilityChangedColumns.has(column)) return;
-                        cell.hidden = hiddenColumns.has(column) && !isDirectoryColumnLayoutFixed(column);
-                    });
-                }
-
-                markDirectoryLastVisibleColumn(row);
-            });
-
-            directoryColumnLayoutStates.set(board, { order: [...columns], hidden: Array.from(hiddenColumns) });
-        }
-
-        function readDirectoryColumnLayoutStateFromDom(board) {
-            const header = board.querySelector('.tasks-directory-header');
-            if (!header) return { order: [], hidden: [] };
-
-            const cells = Array.from(header.querySelectorAll(':scope > [data-column]'));
-            return {
-                order: cells
-                    .map(cell => cell.dataset.column || '')
-                    .filter(column => column && !isDirectoryColumnLayoutFixed(column) && !shouldIgnoreDirectoryColumn(board, column)),
-                hidden: cells
-                    .filter(cell => cell.hidden)
-                    .map(cell => cell.dataset.column || '')
-                    .filter(Boolean)
-            };
-        }
-
-        function reorderDirectoryRowCells(row, cells, orderedColumns) {
-            const cellsByColumn = new Map(cells.map(cell => [cell.dataset.column || '', cell]));
-            const orderedSet = new Set(orderedColumns);
-            const targetCells = orderedColumns
-                .map(column => cellsByColumn.get(column))
-                .filter(Boolean);
-
-            cells.forEach(cell => {
-                if (!orderedSet.has(cell.dataset.column || '')) targetCells.push(cell);
-            });
-
-            if (cells.length === targetCells.length && cells.every((cell, index) => cell === targetCells[index])) {
-                return;
-            }
-
-            const fragment = document.createDocumentFragment();
-            targetCells.forEach(cell => fragment.appendChild(cell));
-            row.appendChild(fragment);
-        }
-
-        function directoryColumnArraysEqual(first, second) {
-            return first.length === second.length && first.every((value, index) => value === second[index]);
-        }
-
         function markDirectoryLastVisibleColumn(row) {
             const cells = Array.from(row.querySelectorAll(':scope > [data-column]'));
             let lastVisibleCell = null;
@@ -8310,62 +7624,6 @@ function initTasksPage() {
             lastVisibleCell?.classList.add('is-directory-last-visible');
         }
 
-        function updateDirectoryColumnVisibility(board, column, isVisible) {
-            const layout = readStoredDirectoryColumnLayout(board);
-            const hidden = new Set(layout.hidden);
-
-            if (isVisible) {
-                hidden.delete(column);
-            } else if (getDirectoryVisibleManagedColumns(board).length > 1) {
-                hidden.add(column);
-            }
-
-            writeStoredDirectoryColumnLayout(board, {
-                order: getDirectoryManagedColumns(board),
-                hidden: Array.from(hidden)
-            });
-            applyDirectoryColumnLayout(board);
-            syncDirectoryResizeGrid(board);
-        }
-
-        function updateDirectoryColumnOrder(board, order) {
-            const validColumns = new Set(getDirectoryManagedColumns(board));
-            const nextOrder = order.filter(column => validColumns.has(column));
-
-            getDirectoryManagedColumns(board).forEach(column => {
-                if (!nextOrder.includes(column)) nextOrder.push(column);
-            });
-
-            writeStoredDirectoryColumnLayout(board, {
-                order: nextOrder,
-                hidden: readStoredDirectoryColumnLayout(board).hidden
-            });
-            applyDirectoryColumnLayout(board);
-            syncDirectoryResizeGrid(board);
-        }
-
-        function getDirectoryVisibleManagedColumns(board) {
-            const hiddenColumns = new Set(readStoredDirectoryColumnLayout(board).hidden);
-            return getDirectoryManagedColumns(board).filter(column => !hiddenColumns.has(column));
-        }
-
-        function getDirectoryColumnManagerItemAfterPointer(list, pointerY) {
-            const items = Array.from(list.querySelectorAll('.tasks-directory-column-item:not(.is-dragging):not([hidden])'));
-
-            return items.reduce((closest, item) => {
-                const box = item.getBoundingClientRect();
-                const offset = pointerY - box.top - box.height / 2;
-                if (offset < 0 && offset > closest.offset) {
-                    return { offset, item };
-                }
-                return closest;
-            }, { offset: Number.NEGATIVE_INFINITY, item: null }).item;
-        }
-
-        function isDirectoryColumnLayoutFixed(column) {
-            return column === 'select' || isFixedDirectoryColumn(column);
-        }
-
         function swapGroupNameAndCodeColumns(columns) {
             const result = [...columns];
             const nameIndex = result.indexOf('section');
@@ -8374,118 +7632,6 @@ function initTasksPage() {
                 [result[nameIndex], result[codeIndex]] = [result[codeIndex], result[nameIndex]];
             }
             return result;
-        }
-
-        function getDirectoryColumnLayoutStorageKey(board, omitMenu = false, legacyGroups = false) {
-            let columns = getDirectoryDefaultColumnOrder(board);
-            if (legacyGroups) {
-                if (!board.classList.contains('tasks-all-groups-sheet')) return '';
-                columns = swapGroupNameAndCodeColumns(columns);
-            }
-            const schema = columns
-                .map(column => getDirectoryStorageColumn(column))
-                .filter(column => column && (!omitMenu || column !== 'menu'))
-                .join('-') || 'default';
-
-            return `${getDirectoryStorageSegment()}:directoryColumnLayout:v2:${schema}`;
-        }
-
-        function getLegacyProjectDirectoryColumnLayoutStorageKey(board) {
-            if (!isProjectDirectoryBoard(board)) return '';
-
-            const schema = legacyProjectDirectoryColumnOrder
-                .map(column => getDirectoryStorageColumn(column))
-                .filter(Boolean)
-                .join('-');
-
-            return `${getDirectoryStorageSegment()}:directoryColumnLayout:v2:${schema}`;
-        }
-
-        function ensureDirectoryDefaultColumnOrder(board) {
-            if (board.dataset.directoryDefaultColumnOrder) return;
-
-            const header = board.querySelector('.tasks-directory-header');
-            const columns = header
-                ? Array.from(header.querySelectorAll('[data-column]')).map(cell => cell.dataset.column || '').filter(Boolean)
-                : [];
-
-            board.dataset.directoryDefaultColumnOrder = JSON.stringify(columns);
-        }
-
-        function getDirectoryDefaultColumnOrder(board) {
-            ensureDirectoryDefaultColumnOrder(board);
-
-            try {
-                const columns = JSON.parse(board.dataset.directoryDefaultColumnOrder || '[]');
-                return Array.isArray(columns) ? columns.filter(Boolean) : [];
-            } catch (error) {
-                return [];
-            }
-        }
-
-        function readStoredDirectoryColumnLayout(board) {
-            const defaultHidden = (board.dataset.directoryDefaultHidden || '').split(/\s+/).filter(Boolean);
-            const storageKey = getDirectoryColumnLayoutStorageKey(board);
-            const previousMenuKey = getFormerMenuStorageKey(board, getDirectoryDefaultColumnOrder(board),
-                'directoryColumnLayout:v2');
-            const keys = [storageKey, previousMenuKey, getDirectoryColumnLayoutStorageKey(board, true), getLegacyProjectDirectoryColumnLayoutStorageKey(board),
-                getDirectoryColumnLayoutStorageKey(board, false, true), getDirectoryColumnLayoutStorageKey(board, true, true)].filter(Boolean);
-
-            for (const key of keys) {
-                try {
-                    const storedValue = window.localStorage.getItem(key);
-                    if (!storedValue) continue;
-
-                    const value = JSON.parse(storedValue);
-                    const layout = {
-                        order: Array.isArray(value.order) ? value.order.filter(Boolean) : [],
-                        hidden: Array.isArray(value.hidden) ? value.hidden.filter(Boolean) : defaultHidden
-                    };
-
-                    if (key !== storageKey) {
-                        window.localStorage.setItem(storageKey, JSON.stringify(layout));
-                    }
-
-                    return layout;
-                } catch (error) {
-                    // Ignore invalid or unavailable localStorage values and try the next key.
-                }
-            }
-
-            return { order: [], hidden: defaultHidden };
-        }
-
-        function writeStoredDirectoryColumnLayout(board, layout) {
-            try {
-                window.localStorage.setItem(getDirectoryColumnLayoutStorageKey(board), JSON.stringify(layout));
-            } catch (error) {
-                // localStorage may be unavailable in private or restricted contexts.
-            }
-        }
-
-        function removeStoredDirectoryColumnLayout(board) {
-            try {
-                const keys = new Set([
-                    getDirectoryColumnLayoutStorageKey(board),
-                    getFormerMenuStorageKey(board, getDirectoryDefaultColumnOrder(board), 'directoryColumnLayout:v2'),
-                    getDirectoryColumnLayoutStorageKey(board, true),
-                    getLegacyProjectDirectoryColumnLayoutStorageKey(board),
-                    getDirectoryColumnLayoutStorageKey(board, false, true),
-                    getDirectoryColumnLayoutStorageKey(board, true, true)
-                ]);
-                keys.forEach(key => {
-                    if (key) window.localStorage.removeItem(key);
-                });
-            } catch (error) {
-                // localStorage may be unavailable in private or restricted contexts.
-            }
-        }
-
-        function cssEscape(value) {
-            if (window.CSS && typeof window.CSS.escape === 'function') {
-                return window.CSS.escape(value);
-            }
-            return String(value).replace(/"/g, '\\"');
         }
     }
 

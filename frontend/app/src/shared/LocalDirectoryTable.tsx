@@ -1,16 +1,12 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import {
-  DirectoryColumnManager,
-  useDirectoryColumns,
-  type DirectoryColumn,
-} from './DirectoryColumns';
 import { Dropdown } from './Dropdown';
 import { EmptyState } from './EmptyState';
 import { Icon } from './Icon';
-import { Resize } from './table';
+import { Resize, useTableWidths, type TableColumn } from './table';
 import { ViewToolbar } from '../spaces/ViewToolbar';
 
-export interface LocalDirectoryColumn extends DirectoryColumn {
+interface LocalDirectoryColumn extends TableColumn {
+  icon: string;
   filterable?: boolean;
 }
 export interface LocalDirectoryRow<K extends string | number> {
@@ -35,6 +31,7 @@ export function LocalDirectoryTable<K extends string | number>({
   rows,
   segment,
   label,
+  listType = label,
   searchLabel,
   emptyLabel,
   selected,
@@ -47,6 +44,7 @@ export function LocalDirectoryTable<K extends string | number>({
   rows: LocalDirectoryRow<K>[];
   segment: string;
   label: string;
+  listType?: string;
   searchLabel: string;
   emptyLabel: string;
   selected: Set<K>;
@@ -82,7 +80,8 @@ export function LocalDirectoryTable<K extends string | number>({
       document.removeEventListener('keydown', escape);
     };
   }, []);
-  const sizing = useDirectoryColumns([selectionColumn, ...columns], segment);
+  const tableColumns = [selectionColumn, ...columns];
+  const sizing = useTableWidths(tableColumns, segment);
   const filtered = !!query || Object.values(filters).some(Boolean);
   const visible = rows.filter(
     (row) =>
@@ -123,6 +122,8 @@ export function LocalDirectoryTable<K extends string | number>({
     <>
       <ViewToolbar
         className="settings-directory-toolbar app-toolbar--embedded"
+        listType={listType}
+        listCount={visible.length}
         actions={children}
         search={
           <form
@@ -260,12 +261,6 @@ export function LocalDirectoryTable<K extends string | number>({
             ))
           }
         </Dropdown>
-        <DirectoryColumnManager
-          columns={[selectionColumn, ...columns]}
-          layout={sizing.layout}
-          save={sizing.saveLayout}
-          reset={sizing.reset}
-        />
       </ViewToolbar>
       <div
         className={`tasks-table-wrap tasks-board tasks-directory-board tasks-directory-sheet tasks-tag-sheet tasks-spreadsheet-sheet tasks-directory-menu-sheet settings-directory-sheet app-data-table${visible.length ? '' : ' tasks-tag-board--empty'}`}
@@ -290,7 +285,7 @@ export function LocalDirectoryTable<K extends string | number>({
             className="tasks-directory-header tasks-directory-sheet__header tasks-tag-sheet__header app-table-header"
             role="row"
           >
-            {sizing.visible.map((column) => (
+            {tableColumns.map((column) => (
               <span
                 key={column.key}
                 className={`tasks-directory-sheet__cell tasks-tag-sheet__cell${column.key === 'select' ? ' tasks-directory-header-select' : ''}`}
@@ -342,7 +337,7 @@ export function LocalDirectoryTable<K extends string | number>({
                 className={`tasks-issue-row tasks-section-row tasks-all-groups-row tasks-directory-row tasks-directory-sheet__row tasks-tag-sheet__row app-table-row${selected.has(row.id) ? ' checked' : ''}`}
                 role="row"
               >
-                {sizing.visible.map((column) =>
+                {tableColumns.map((column) =>
                   column.key === 'select' ? (
                     <input
                       key={column.key}

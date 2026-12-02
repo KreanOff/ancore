@@ -257,6 +257,8 @@
                     const url = new URL(modal.dataset.workplaceReturnUrl, window.location.href);
                     window.history.replaceState(window.history.state, '', url);
                 }
+                const searchField = page.querySelector('[data-team-member-return]');
+                const searchToggle = searchField?.closest('.app-toolbar__search-disclosure:not([open])')?.querySelector('summary');
                 const target = state.previousFocus instanceof HTMLElement && state.previousFocus !== document.body
                     && !modal.contains(state.previousFocus) && state.previousFocus.offsetParent !== null
                     ? state.previousFocus : ([...page.querySelectorAll(`[data-team-modal-open="${modal.id}"]`)]
@@ -264,7 +266,7 @@
                         || page.querySelector(`[data-workplace-row-modal="${modal.id}"] [data-row-actions-toggle]`)
                         || [...page.querySelectorAll(`[data-workplace-edit-open="${modal.id}"]`)]
                             .find(trigger => trigger.getClientRects().length)
-                        || page.querySelector('[data-team-member-return]'));
+                        || searchToggle || searchField);
                 if (target?.isConnected) target.focus({ preventScroll: true });
             }
         }

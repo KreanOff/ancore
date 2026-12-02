@@ -40,6 +40,7 @@ def for_you_page(request, context):
         'tab': context['for_you_tab'], 'tabs': context['for_you_tabs'], 'groups': groups,
         'projects': [_row(row, request) for row in context['for_you_projects']],
         'projects_url': context['for_you_projects_url'], 'assigned_count': context['for_you_assigned_count'],
+        'list_type': context['for_you_list_type'], 'list_count': context['for_you_list_count'],
         'empty': context['for_you_empty'], 'illustration': static(context['for_you_empty_illustration']),
         'spaces_illustration': static('img/empty-states/spaces-empty.webp'),
         'filtered': context['for_you_filtered'], 'clear_url': context['for_you_clear_url'],

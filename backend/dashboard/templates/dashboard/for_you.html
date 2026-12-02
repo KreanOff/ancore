@@ -14,7 +14,7 @@
     </header>
     <div class="dashboard-main">
         <section aria-labelledby="for-you-projects-title">
-            <div class="for-you-section-heading"><h2 id="for-you-projects-title">Rekomendowane przestrzenie</h2><a class="dashboard-panel-link" href="{{ for_you_projects_url }}">Wszystkie przestrzenie<i data-icon="arrow-up-right" aria-hidden="true"></i></a></div>
+            <div class="for-you-section-heading"><h2 id="for-you-projects-title">Rekomendowane przestrzenie ({{ for_you_projects|length }})</h2><a class="dashboard-panel-link" href="{{ for_you_projects_url }}">Wszystkie przestrzenie<i data-icon="arrow-up-right" aria-hidden="true"></i></a></div>
             {% if for_you_projects %}
             <div class="for-you-project-grid">
                 {% for item in for_you_projects %}
@@ -43,6 +43,9 @@
                 <a href="{{ tab.url }}"{% if for_you_tab == tab.key %} aria-current="page"{% endif %}><i data-icon="{{ tab.icon }}" aria-hidden="true"></i>{{ tab.label }}{% if tab.key == 'assigned' %}<span class="for-you-count">{{ for_you_assigned_count }}</span>{% endif %}</a>
                 {% endfor %}
             </nav>
+            <div class="tasks-filterbar tasks-filterbar--directory app-toolbar">
+                {% include 'core/includes/toolbar_list_count.html' with list_type=for_you_list_type list_count=for_you_list_count only %}
+            </div>
             <div class="for-you-task-list">
                 {% for block in for_you_groups %}
                 {% if block.date_group %}<h3 class="tasks-space-group-title for-you-date-heading"><span>{{ block.date_group }}</span></h3>{% endif %}

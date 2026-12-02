@@ -8,14 +8,13 @@ import {
 } from 'react';
 import { Avatar } from '../shared/Avatar';
 import { Dropdown } from '../shared/Dropdown';
-import { DirectoryColumnManager, useDirectoryColumns } from '../shared/DirectoryColumns';
 import { Icon } from '../shared/Icon';
 import { EmptyState } from '../shared/EmptyState';
 import { LoadMore } from '../shared/LoadMore';
 import { Modal } from '../shared/Modal';
 import { type Page, type PageProps, navigate, pageRequest, setPageLocation } from '../shared/page';
 import { errorMessage } from '../shared/api';
-import { Resize } from '../shared/table';
+import { Resize, useTableWidths } from '../shared/table';
 import { FormDialog, type FormDialogData } from '../forms/FormDialog';
 import { dateLabel } from '../spaces/types';
 import { SpaceHeader } from '../spaces/SpaceHeader';
@@ -44,7 +43,6 @@ const columns = [
   { key: 'created_at', label: 'Data utworzenia', icon: 'calendar-days', width: 130 },
   { key: 'spacer', label: '', icon: '', width: 0 },
 ];
-const hidden = ['action', 'info', 'notes'];
 const filters = [
   ['status', 'statuses', 'Status', 'circle-dot'],
   ['category', 'categories', 'Typ', 'layers-3'],
@@ -73,10 +71,9 @@ export default function TagsPage(props: PageProps) {
     all = useRef<HTMLInputElement>(null),
     aggregate = useRef<HTMLDetailsElement>(null),
     timer = useRef<ReturnType<typeof setTimeout>>();
-  const sizing = useDirectoryColumns(
+  const sizing = useTableWidths(
     columns,
     location.pathname.startsWith('/workplaces/') ? 'workplaces' : 'tasks',
-    hidden,
   );
   useLayoutEffect(() => {
     if (all.current)
@@ -312,6 +309,8 @@ export default function TagsPage(props: PageProps) {
           }
         />
         <ViewToolbar
+          listType="Tagi"
+          listCount={data.window.total_tags}
           search={
             <form
               className="tasks-search-field work-view-toolbar-search"
@@ -341,12 +340,6 @@ export default function TagsPage(props: PageProps) {
             </form>
           }
         >
-          <DirectoryColumnManager
-            columns={columns}
-            layout={sizing.layout}
-            save={sizing.saveLayout}
-            reset={sizing.reset}
-          />
           <details
             ref={aggregate}
             className={`tasks-project-filter-builder tasks-directory-filter-aggregate ${activeFilters ? 'is-active' : ''}`}
@@ -442,7 +435,7 @@ export default function TagsPage(props: PageProps) {
                   className="tasks-directory-header tasks-directory-sheet__header tasks-tag-sheet__header app-table-header"
                   role="row"
                 >
-                  {sizing.visible.map((column) => (
+                  {columns.map((column) => (
                     <span
                       key={column.key}
                       className={`tasks-directory-sheet__cell tasks-tag-sheet__cell ${column.key === 'select' ? 'tasks-directory-header-select' : ''}`}
@@ -491,7 +484,7 @@ export default function TagsPage(props: PageProps) {
                     className={`tasks-issue-row tasks-section-row tasks-all-groups-row tasks-directory-row tasks-directory-sheet__row tasks-tag-sheet__row app-table-row ${selected.has(tag.id) ? 'checked' : ''}`}
                     role="row"
                   >
-                    {sizing.visible.map((column) =>
+                    {columns.map((column) =>
                       column.key === 'select' ? (
                         cell(tag, column.key)
                       ) : (

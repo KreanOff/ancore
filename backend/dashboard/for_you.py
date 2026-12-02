@@ -229,6 +229,8 @@ def for_you_context(request):
         'for_you_tab': tab,
         'for_you_tabs': [{'key': key, 'label': label, 'icon': icon, 'url': page_url(tab=key)} for key, label, icon in TABS],
         'for_you_rows': rows, 'for_you_groups': _group_rows(rows), 'for_you_page': page,
+        'for_you_list_type': 'Pozycje' if tab in {'starred', 'viewed'} else 'Zadania',
+        'for_you_list_count': page.paginator.count if page is not None else len(rows),
         'for_you_previous': '',
         'for_you_next': window_url(request, page) if page else '',
         'for_you_empty': EMPTY_STATES[tab], 'for_you_assigned_count': assigned_count,

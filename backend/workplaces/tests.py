@@ -82,6 +82,7 @@ class WorkplaceSelectionTests(TestCase):
         self.assertContains(response, 'data-workplaces-select-all')
         self.assertContains(response, 'data-workplace-checkbox')
         self.assertEqual(len(response.context['workplaces']), 3)
+        self.assertContains(response, 'Workspace (<span data-toolbar-list-count-value>3</span>)')
         self.assertNotContains(response, 'data-column="logo"')
         self.assertContains(response, 'workplace-row__avatar', count=3)
         self.assertContains(response, 'Kod miejsca pracy')

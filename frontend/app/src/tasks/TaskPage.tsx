@@ -547,20 +547,17 @@ export default function TaskPage(props: PageProps) {
                   <Toolbar
                     className="tasks-subtasks-toolbar app-toolbar--embedded"
                     aria-label="Narzędzia podzadań"
+                    listType="Podzadania"
+                    listCount={data.children.length}
                     filters={
-                      <>
-                        <h2 className="tasks-subtasks-title">
-                          <span>Podzadania ({data.children.length})</span>
-                        </h2>
-                        <button
-                          type="button"
-                          className="tasks-filter-button tasks-issue-tool"
-                          aria-label="Sortuj podzadania"
-                          onClick={() => setSort(!sort)}
-                        >
-                          <Icon name="arrow-down-wide-narrow" />
-                        </button>
-                      </>
+                      <button
+                        type="button"
+                        className="tasks-filter-button tasks-issue-tool"
+                        aria-label="Sortuj podzadania"
+                        onClick={() => setSort(!sort)}
+                      >
+                        <Icon name="arrow-down-wide-narrow" />
+                      </button>
                     }
                     actions={
                       data.can_edit ? (
@@ -705,13 +702,17 @@ export default function TaskPage(props: PageProps) {
                   tabIndex={0}
                   hidden={tab !== 'work-log'}
                 >
-                  <div className="tasks-work-log-summary">
-                    <span>
-                      Łącznie: <strong>{data.work_log.total_minutes} min</strong> (
-                      {data.work_log.total_label})
-                    </span>
-                    <span>Wpisy: {data.work_log.count}</span>
-                  </div>
+                  <Toolbar
+                    className="tasks-work-log-summary app-toolbar--embedded"
+                    listType="Wpisy"
+                    listCount={data.work_log.count}
+                    actions={
+                      <span>
+                        Łącznie: <strong>{data.work_log.total_minutes} min</strong> (
+                        {data.work_log.total_label})
+                      </span>
+                    }
+                  />
                   {data.work_log.results.length ? (
                     <div
                       className={`tasks-table-wrap tasks-board app-data-table tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable tasks-work-log-sheet ${data.can_edit ? '' : 'tasks-work-log-sheet--readonly'}`}
@@ -861,11 +862,8 @@ export default function TaskPage(props: PageProps) {
                 >
                   <Toolbar
                     className="workplace-edit-modal__team-toolbar app-toolbar--embedded"
-                    filters={
-                      <span className="workplaces-management__count">
-                        {data.item.title} · Członkowie: {data.team.members.length}
-                      </span>
-                    }
+                    listType="Członkowie"
+                    listCount={data.team.members.length}
                     actions={
                       data.team.can_manage ? (
                         <button

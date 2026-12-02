@@ -48,9 +48,7 @@
                 </section>
                 <section id="workplace-panel-members" class="space-settings-panel space-settings-table-body" aria-label="Członkowie" data-workplace-tab-panel="members"{% if workplace_edit_tab != 'members' %} hidden{% endif %}>
                     <div class="tasks-filterbar tasks-filterbar--directory app-toolbar workplace-edit-modal__team-toolbar">
-                        <div class="tasks-filterbar-left app-toolbar__controls">
-                        <span class="workplaces-management__count">{{ workplace.name }} · Członkowie: {{ members|length }}</span>
-                        </div>
+                        {% include 'core/includes/toolbar_list_count.html' with list_type='Członkowie' list_count=members|length only %}
                         {% if can_manage_team %}<div class="app-toolbar__actions"><button type="button" class="tasks-filter-button app-action-pill app-action-primary" data-team-modal-open="team-add-modal" aria-haspopup="dialog" aria-controls="team-add-modal" aria-expanded="false"><i data-icon="plus" aria-hidden="true"></i><span>Dodaj osobę</span></button></div>{% endif %}
                     </div>
                     {% include 'workplaces/includes/team_panel.html' %}

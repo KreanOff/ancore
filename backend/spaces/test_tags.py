@@ -258,6 +258,7 @@ class TagWindowTests(TestCase):
                 window = response.context['tag_window']
                 self.assertEqual((window['loaded_count'], window['total_tags']), (20, 65))
                 self.assertEqual(list(response.context['tags']), self.tags[:20])
+                self.assertContains(response, 'Tagi (<span data-toolbar-list-count-value>65</span>)')
                 self.assertContains(response, 'Pokaż więcej: Tagi (20 / 65)')
                 self.assertNotContains(response, 'Strony tagów')
                 self.assertNotContains(response, 'data-project-search-page-size')

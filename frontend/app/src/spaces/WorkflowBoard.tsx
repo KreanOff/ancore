@@ -7,6 +7,7 @@ import {
   type PointerEvent,
 } from 'react';
 import { Icon } from '../shared/Icon';
+import { ToolbarListCount } from '../shared/DirectoryToolbar';
 import type { ConfigurationData, ConfigurationGroup } from './ConfigurationPage';
 import { useWorkflowCamera } from './useWorkflowCamera';
 import WorkflowMinimap from './WorkflowMinimap';
@@ -225,6 +226,7 @@ export default function WorkflowBoard({
       }}
     >
       <div className="tasks-filterbar tasks-filterbar--directory workplace-edit-modal__team-toolbar member-access-toolbar work-flow-toolbar app-toolbar app-toolbar--embedded">
+        <ToolbarListCount listType="Etapy" listCount={nodes.length} />
         <span
           className={`work-flow-save-state app-toolbar__controls${actions.dirty ? ' is-dirty' : ''}`}
           role="status"

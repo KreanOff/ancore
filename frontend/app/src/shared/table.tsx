@@ -6,11 +6,15 @@ export interface TableColumn {
   width: number;
 }
 
-export function useTableWidths(columns: TableColumn[], segment: string) {
-  const key = `${segment}:directoryColumnWidths:v4:${columns.map((column) => column.key).join('-')}`;
+export function useTableWidths(
+  columns: TableColumn[],
+  segment: string,
+  storageColumns = columns.map((column) => column.key),
+) {
+  const key = `${segment}:directoryColumnWidths:v4:${storageColumns.join('-')}`;
   const [widths, setWidths] = useState<Record<string, number>>(() => {
     try {
-      const previousColumns = columns.map((column) => column.key);
+      const previousColumns = [...storageColumns];
       previousColumns.splice(previousColumns.indexOf('select') + 1, 0, 'menu');
       const previousKey = `${segment}:directoryColumnWidths:v4:${previousColumns.join('-')}`;
       const saved = localStorage.getItem(key) ?? localStorage.getItem(previousKey);

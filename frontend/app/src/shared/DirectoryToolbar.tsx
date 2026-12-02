@@ -59,16 +59,44 @@ export function ToolbarSort({ current, ...props }: ToolbarMenuProps & { current:
 }
 
 interface ToolbarSlots {
+  listType?: string;
+  listCount?: number;
   filters?: ReactNode;
   actions?: ReactNode;
   search?: ReactNode;
 }
 
-function ToolbarContents({ filters, actions, search }: ToolbarSlots) {
+export function ToolbarListCount({ listType, listCount }: { listType: string; listCount: number }) {
+  return (
+    <span className="app-toolbar__list-count" role="status">
+      {listType} (<span data-toolbar-list-count-value>{listCount}</span>)
+    </span>
+  );
+}
+
+function ToolbarContents({ listType, listCount, filters, actions, search }: ToolbarSlots) {
   return (
     <>
+      {listType && listCount !== undefined ? (
+        <ToolbarListCount listType={listType} listCount={listCount} />
+      ) : null}
       {filters ? <div className="tasks-filterbar-left app-toolbar__controls">{filters}</div> : null}
-      {search ? <div className="tasks-filterbar-right app-toolbar__search">{search}</div> : null}
+      {search ? (
+        <div className="tasks-filterbar-right app-toolbar__search">
+          <details className="app-toolbar__search-disclosure">
+            <summary className="tasks-icon-button app-toolbar__search-toggle">
+              <Icon name="search" className="app-toolbar__search-show" />
+              <Icon name="x" className="app-toolbar__search-hide" />
+              <span className="u-sr-only app-toolbar__search-show">Pokaż wyszukiwarkę</span>
+              <span className="u-sr-only app-toolbar__search-hide">Zwiń wyszukiwarkę</span>
+              <span className="u-sr-only app-toolbar__search-active">
+                Wpisano tekst wyszukiwania
+              </span>
+            </summary>
+            <div className="app-toolbar__search-body">{search}</div>
+          </details>
+        </div>
+      ) : null}
       {actions ? <div className="app-toolbar__actions">{actions}</div> : null}
     </>
   );
@@ -76,6 +104,8 @@ function ToolbarContents({ filters, actions, search }: ToolbarSlots) {
 
 /** Non-form toolbar, including screens with a separate search form. */
 export function Toolbar({
+  listType,
+  listCount,
   filters,
   actions,
   search,
@@ -89,7 +119,13 @@ export function Toolbar({
       className={`tasks-filterbar tasks-filterbar--directory app-toolbar ${className}`}
     >
       {children}
-      <ToolbarContents filters={filters} actions={actions} search={search} />
+      <ToolbarContents
+        listType={listType}
+        listCount={listCount}
+        filters={filters}
+        actions={actions}
+        search={search}
+      />
     </div>
   );
 }
@@ -97,7 +133,10 @@ export function Toolbar({
 export const DirectoryToolbar = forwardRef<
   HTMLFormElement,
   FormHTMLAttributes<HTMLFormElement> & ToolbarSlots
->(function DirectoryToolbar({ filters, actions, search, children, className = '', ...props }, ref) {
+>(function DirectoryToolbar(
+  { listType, listCount, filters, actions, search, children, className = '', ...props },
+  ref,
+) {
   return (
     <form
       {...props}
@@ -105,7 +144,13 @@ export const DirectoryToolbar = forwardRef<
       className={`tasks-filterbar tasks-filterbar--directory work-item-toolbar app-toolbar ${className}`}
     >
       {children}
-      <ToolbarContents filters={filters} actions={actions} search={search} />
+      <ToolbarContents
+        listType={listType}
+        listCount={listCount}
+        filters={filters}
+        actions={actions}
+        search={search}
+      />
     </form>
   );
 });

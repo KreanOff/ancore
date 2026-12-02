@@ -1,7 +1,7 @@
 {% extends 'core/base.html' %}
 {% load workplace_avatar static %}
 {% block extra_head %}
-<script src="{% static 'js/workplace-team.js' %}?v=20261113-workspace-settings" defer></script>
+<script src="{% static 'js/workplace-team.js' %}?v=20261201-toolbar-search" defer></script>
 {% endblock %}
 
 {% block title %}{% if workplace_edit_modal_open %}Ustawienia Workspace · {{ team_workplace.name }}{% else %}Workspace{% endif %} | ancore{% endblock %}
@@ -195,6 +195,7 @@
             if (document.querySelector('[data-react-root="page"]')) return;
             const selectAll = document.querySelector('[data-workplaces-select-all]');
             const searchInput = document.querySelector('[data-workplaces-search]');
+            const listCount = document.querySelector('.workplaces-management__toolbar [data-toolbar-list-count-value]');
             const checkboxes = Array.from(document.querySelectorAll('[data-workplace-checkbox]'));
             const rows = Array.from(document.querySelectorAll('.workplace-row'));
             const moreButton = document.querySelector('[data-workplaces-load-more]');
@@ -250,6 +251,7 @@
             function renderPagination() {
                 const filteredRows = getFilteredRows();
                 const totalRows = filteredRows.length;
+                if (listCount) listCount.textContent = totalRows;
                 const lastIndex = Math.min(visibleLimit, totalRows);
                 const currentRows = new Set(filteredRows.slice(0, lastIndex));
 

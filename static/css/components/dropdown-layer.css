@@ -23,7 +23,7 @@
 }
 
 /* Configuration panels keep their field layout and use the same menu surface. */
-:is(.tasks-directory-column-menu, .tasks-project-query-panel) {
+.tasks-project-query-panel {
     border-color: var(--border-color);
     border-radius: var(--dropdown-menu-radius);
     background: var(--card-bg);

@@ -145,6 +145,8 @@ export default function DirectoryPage(props: PageProps) {
         <DirectoryToolbar
           method="get"
           action={data.base_url}
+          listType="Przestrzenie"
+          listCount={data.pagination.count}
           filters={
             <ToolbarFilter label="Filtrowanie przestrzeni" active={!!data.kind}>
               {(close) => (

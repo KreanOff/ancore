@@ -6,14 +6,14 @@
 @import 'layout/main.css?v=20261129-navigation-background';
 @import 'layout/responsive.css?v=20261114-panel-resizers';
 @import 'components/cards.css?v=20261017-border-visibility-3pct';
-@import 'components/buttons.css?v=20261130-refract-toolbar-actions';
+@import 'components/buttons.css?v=20261201-table-widths';
 @import 'components/toolbar.css?v=20260918-flaticon-v1';
 @import 'components/alerts.css?v=20260615-text-scale-13-14-15-no-bold-rail-13-no-uppercase';
 @import 'components/forms.css?v=20261017-border-visibility-3pct';
 @import 'components/dialogs.css?v=20260822-confirm-modal-white-no-footer-border';
 @import 'components/modals.css?v=20260829-pc-tablet-layout-v4';
 @import 'components/tables.css?v=20260829-pc-tablet-layout-v4';
-@import 'components/tasks.css?v=20261130-refract-accent';
+@import 'components/tasks.css?v=20261202-material-dialogs';
 @import 'components/shared-controls.css?v=20261112-event-color';
 @import 'components/notifications.css?v=20261130-bottom-right-notifications';
 @import 'components/attachments.css?v=20260822-monochrome-borderless-icons';
@@ -23,17 +23,17 @@
 @import 'calendar.css?v=20261112-event-color';
 @import 'components/sticky-note.css?v=20260903-gray-interactions-v1';
 @import 'components/checkboxes.css?v=20261007-directory-controls';
-@import 'theme/elestio.css?v=20261121-shared-primary';
+@import 'theme/elestio.css?v=20261201-table-widths';
 @import 'components/profile.css?v=20261104-banner-photo-editor';
 @import 'components/modal-system.css?v=20261111-form-labels-left';
-@import 'components/dropdown-layer.css?v=20261013-shared-dropdowns';
+@import 'components/dropdown-layer.css?v=20261201-table-widths';
 @import 'components/emoji-picker.css?v=20261023-stable-emoji-picker';
 @import 'components/global-search.css?v=20261030-search-avatars';
 @import 'components/notifications-panel.css?v=20261003-notifications-modal';
 @import 'components/page-header.css?v=20261130-refract-type';
 @import 'components/data-table.css?v=20261105-common-data-tables';
 @import 'components/load-more.css?v=20261105-load-more';
-@import 'components/app-toolbar.css?v=20261122-retired-modules';
+@import 'components/app-toolbar.css?v=20261201-toolbar-list-count';
 @import 'layout/panels.css?v=20261129-borderless-navigation';
 
 /* App-wide text palette: #40444C and #FFFFFF. */
@@ -187,7 +187,6 @@ body :where(
     .tasks-new-button,
     .contacts-new-button--secondary,
     .tasks-tag-topbar-button,
-    .tasks-directory-column-save,
     .tasks-project-modal__submit,
     .tasks-modal__submit,
     .tasks-inline-submit,
@@ -228,7 +227,6 @@ body :where(
     .tasks-new-button,
     .contacts-new-button--secondary,
     .tasks-tag-topbar-button,
-    .tasks-directory-column-save,
     .tasks-project-modal__submit,
     .tasks-modal__submit,
     .tasks-inline-submit,

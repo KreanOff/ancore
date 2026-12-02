@@ -47,7 +47,7 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
   const [selected, setSelected] = useState(anchor),
     [view, setView] = useState<View>('month');
   const [events, setEvents] = useState<CalendarEvent[]>([]),
-    [loading, setLoading] = useState(false),
+    [loading, setLoading] = useState(true),
     [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [revision, setRevision] = useState(0);
@@ -371,6 +371,8 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
         />
         <Toolbar
           className="calendar-filterbar"
+          listType="Pozycje"
+          listCount={loading || error ? undefined : visible.length}
           filters={
             <>
               <button
@@ -403,11 +405,7 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
               <span className="calendar-period-label" aria-live="polite">
                 {period}
               </span>
-              <span className="calendar-filter-summary">
-                {loading
-                  ? 'Wczytywanie…'
-                  : `${views.find((item) => item[0] === view)?.[1]} · ${visible.length} pozycji`}
-              </span>
+              {loading ? <span className="work-caption">Wczytywanie…</span> : null}
             </>
           }
           search={

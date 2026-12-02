@@ -102,7 +102,7 @@ export default function NotificationPanel({
       setPayload((previous) =>
         append && previous ? { ...data, items: [...previous.items, ...data.items] } : data,
       );
-      setStatus(`Powiadomienia: ${data.total}. Nieprzeczytane: ${data.filtered_unread_count}.`);
+      setStatus(`Nieprzeczytane: ${data.filtered_unread_count}.`);
       requestAnimationFrame(() => {
         if (!alive.current || controller.signal.aborted) return;
         if (content.current) content.current.scrollTop = quiet || append ? scroll : 0;
@@ -241,6 +241,8 @@ export default function NotificationPanel({
           </div>
           <Toolbar
             className="notifications-toolbar app-toolbar--embedded"
+            listType="Powiadomienia"
+            listCount={payload?.total}
             filters={
               <WorkspaceSelect
                 choices={workplaces}

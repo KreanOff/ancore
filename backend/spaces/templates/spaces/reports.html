@@ -3,6 +3,7 @@
         <input type="hidden" name="view" value="reports">
         {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
         {% if summary_filter %}<input type="hidden" name="summary" value="{{ summary_filter }}">{% endif %}
+        {% include 'core/includes/toolbar_list_count.html' with list_type='Zadania' list_count=reports.snapshot.total only %}
         <div class="app-toolbar__controls tasks-filterbar-left work-view-toolbar-controls">
             {% include 'spaces/item_toolbar.html' with filters_only=True toolbar_controls_only=True hide_assignee=True %}
             <label class="documents-field work-view-toolbar-field"><span class="u-sr-only">Okres aktywności</span><select name="report_period" class="tasks-inline-select" aria-label="Okres aktywności"><option value="7"{% if reports.period.days == 7 %} selected{% endif %}>Ostatnie 7 dni</option><option value="30"{% if reports.period.days == 30 %} selected{% endif %}>Ostatnie 30 dni</option><option value="90"{% if reports.period.days == 90 %} selected{% endif %}>Ostatnie 90 dni</option></select></label>

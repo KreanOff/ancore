@@ -16,6 +16,12 @@
     {% if group.key == configuration_section %}
     <section class="work-configuration-section" data-configuration-section="{{ group.key }}">
         <div class="workplace-edit-modal__team-toolbar tasks-filterbar tasks-filterbar--directory app-toolbar member-access-toolbar">
+        {% if group.key == 'statuses' %}
+            {% if workflow_view == 'states' %}{% include 'core/includes/toolbar_list_count.html' with list_type='Stany' list_count=group.rows|length only %}
+            {% else %}{% include 'core/includes/toolbar_list_count.html' with list_type='Etapy' list_count=group.rows|length only %}{% endif %}
+        {% else %}
+            {% include 'core/includes/toolbar_list_count.html' with list_type=group.title list_count=group.rows|length only %}
+        {% endif %}
         <div class="app-toolbar__actions">
             <button type="button" class="tasks-filter-button" disabled><i data-icon="pencil" aria-hidden="true"></i>Edytuj</button>
             <button type="button" class="tasks-filter-button" disabled><i data-icon="trash-2" aria-hidden="true"></i>Usuń</button>

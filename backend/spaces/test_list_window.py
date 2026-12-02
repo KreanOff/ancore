@@ -69,6 +69,7 @@ class ListWindowTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertIsNone(response.context['page'])
                 self.assertEqual(len(response.context['items']), 61)
+                self.assertContains(response, 'Zadania (<span data-toolbar-list-count-value>163</span>)')
                 for column in response.context['columns']:
                     expected = len(self.tasks.get(column['key'], []))
                     self.assertEqual(column['count'], expected)
@@ -83,6 +84,7 @@ class ListWindowTests(TestCase):
                 self.assertEqual(columns['closed']['more_url'], '')
                 self.assertEqual(columns['closed']['loaded_count'], 0)
                 self.assertEqual(data['stats']['all'], 163)
+                self.assertEqual(data['item_count'], 163)
                 self.assertFalse(self.hidden_ids.intersection(item['task_id'] for item in data['items']))
                 self.assertNotIn(self.foreign.pk, [item['task_id'] for item in data['items']])
 
@@ -92,6 +94,7 @@ class ListWindowTests(TestCase):
         for loaded in (20, 40, 60, 80, 100, 120, 121):
             with self.subTest(loaded=loaded):
                 self.assertEqual(self.group_ids(data), expected[:loaded])
+                self.assertEqual(data['item_count'], 163)
                 self.assertEqual(len(self.group_ids(data, 'in_progress')), 20)
                 column = self.columns(data)['new']
                 self.assertEqual(column['loaded_count'], loaded)
@@ -118,12 +121,16 @@ class ListWindowTests(TestCase):
 
     def test_counts_and_prefixes_use_combined_filters_and_stable_sort(self):
         data = self.page(priority='high', assignee='me', q='Praca', sort='number_desc')
+        expected_count = 0
         for status, tasks in self.tasks.items():
             filtered = [task for index, task in enumerate(tasks) if index % 6 == 0]
+            expected_count += len(filtered)
             column = self.columns(data)[status]
             self.assertEqual(column['count'], len(filtered))
             self.assertEqual(self.group_ids(data, status), [task.pk for task in reversed(filtered)][:20])
+        self.assertEqual(data['item_count'], expected_count)
         empty = self.page(q='Brak takiego zadania', list_limit_new=80)
+        self.assertEqual(empty['item_count'], 0)
         self.assertEqual(empty['items'], [])
         self.assertTrue(all(column['count'] == 0 and column['more_url'] == '' for column in empty['columns']))
 
@@ -159,6 +166,7 @@ class ListWindowTests(TestCase):
         data = response.json()['data']
         self.assertEqual(self.group_ids(data), [self.foreign.pk])
         self.assertEqual(self.columns(data)['new']['count'], 1)
+        self.assertEqual(data['item_count'], 1)
 
     def test_create_and_task_urls_preserve_expanded_list_context(self):
         data = self.page(list_limit_new=40, list_limit_in_progress=21, sort='number_desc', q='Praca')
@@ -202,9 +210,11 @@ class ListWindowTests(TestCase):
         data = self.page(view='board', page=2, q='Praca new', sort='title_desc')
         self.assertEqual(self.group_ids(data), [task.pk for task in reversed(self.tasks['new'])])
         self.assertEqual(self.columns(data)['new']['count'], 121)
+        self.assertEqual(data['item_count'], 121)
         self.assertTrue(all(item['status'] == 'new' for item in data['items']))
         empty = self.page(view='board', page=2, q='Brak takiego zadania')
         self.assertEqual(empty['items'], [])
+        self.assertEqual(empty['item_count'], 0)
         self.assertIsNone(empty['pagination'])
         response = self.client.get(self.url(view='board', page=2, q='Brak takiego zadania'))
         self.assertNotContains(response, 'work-pagination')

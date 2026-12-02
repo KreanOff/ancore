@@ -72,6 +72,7 @@ class BacklogWindowTests(TestCase):
             with self.subTest(scoped=scoped):
                 data = self.page(scoped=scoped, page=99)
                 self.assertIsNone(data['pagination'])
+                self.assertEqual(data['item_count'], 145)
                 self.assertEqual((data['backlog_loaded_count'], data['backlog_totals']['total']), (20, 121))
                 active = self.sprint_data(data, self.active)
                 self.assertEqual((active['loaded_count'], active['planning']['total']), (20, 21))
@@ -88,6 +89,7 @@ class BacklogWindowTests(TestCase):
                 response = self.client.get(self.url(scoped, page=99), follow=True)
                 self.assertIsNone(response.context['page'])
                 self.assertEqual(len(response.context['items']), 43)
+                self.assertContains(response, 'Zadania (<span data-toolbar-list-count-value>145</span>)')
                 self.assertNotContains(response, 'work-pagination')
                 self.assertNotContains(response, 'Zadania znajdują się na innej stronie wyników.')
 

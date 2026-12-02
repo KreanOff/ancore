@@ -9,6 +9,7 @@
         <button type="button" data-notification-filter="archived" aria-pressed="{% if notification_filters.view == 'archived' %}true{% else %}false{% endif %}">Archiwum</button>
     </div>
     <div class="notifications-toolbar tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--embedded">
+        <span class="app-toolbar__list-count" role="status" hidden>Powiadomienia (<span data-toolbar-list-count-value></span>)</span>
         <div class="tasks-filterbar-left app-toolbar__controls">
         <select class="form-select" aria-label="Workspace powiadomień" data-notification-workspace>
             <option value="">Wszystkie Workspace</option>

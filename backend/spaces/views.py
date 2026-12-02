@@ -379,6 +379,7 @@ def detail_context(request, space, view):
             'space': space, 'space_url': base, 'timeline': timeline, 'view': view,
             'navigation': [{'key': k, 'label': label, 'icon': icon, 'url': base + ('?view=' + k if k != 'overview' else '')} for k, label, icon in navigation],
             'page': page, 'items': rows, 'columns': columns, 'stats': stats,
+            'item_count': sum(column_counts.values()),
             'status_counts': [{**status, 'count': counts.get(status['key'], 0)} for status in space.statuses],
             'active_sprint': active_sprint, 'sprints': sprints, 'backlog_items': [item for item in rows if not item.sprint_id],
             'can_manage': manage_space(request, space), 'can_configure': manage_configuration(request, space),

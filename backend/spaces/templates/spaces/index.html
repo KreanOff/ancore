@@ -10,6 +10,7 @@
 {% block work_toolbar %}
 <form class="tasks-filterbar tasks-filterbar--directory app-toolbar work-item-toolbar" method="get">
     <input type="hidden" name="tab" value="{{ tab }}">
+    {% include 'core/includes/toolbar_list_count.html' with list_type='Przestrzenie' list_count=page.paginator.count only %}
     <div class="app-toolbar__controls tasks-filterbar-left">
         <details class="tasks-directory-filter-aggregate tasks-project-filter-builder" data-directory-filter-aggregate>
             <summary class="tasks-filter-button tasks-project-query-trigger"><i data-icon="list-filter" aria-hidden="true"></i><span>Filtruj</span><i data-icon="chevron-down" aria-hidden="true"></i></summary>
@@ -20,7 +21,12 @@
         </details>
     </div>
     <div class="app-toolbar__search tasks-filterbar-right">
-        <label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" name="q" value="{{ query }}" placeholder="Szukaj przestrzeni" aria-label="Szukaj przestrzeni"></label>
+        <details class="app-toolbar__search-disclosure">
+            {% include 'core/includes/toolbar_search_toggle.html' %}
+            <div class="app-toolbar__search-body">
+                <label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" name="q" value="{{ query }}" placeholder="Szukaj przestrzeni" aria-label="Szukaj przestrzeni"></label>
+            </div>
+        </details>
     </div>
 </form>
 {% endblock %}

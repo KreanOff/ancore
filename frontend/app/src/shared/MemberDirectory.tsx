@@ -31,6 +31,7 @@ export function MemberDirectory({
       columns={columns}
       segment="space-settings-members"
       label="Członkowie przestrzeni"
+      listType="Członkowie"
       searchLabel="Szukaj osób"
       emptyLabel="Brak członków."
       busy={busy}

@@ -47,6 +47,7 @@ export default function SummaryDashboard({
   renderWidget,
   refresh,
   filters,
+  taskCount,
 }: {
   initial: SummaryDashboardData;
   api: string;
@@ -55,6 +56,7 @@ export default function SummaryDashboard({
   renderWidget: (id: string) => ReactNode;
   refresh: () => Promise<void>;
   filters?: ReactNode;
+  taskCount: number;
 }) {
   const [saved, setSaved] = useState(initial);
   const [draft, setDraft] = useState(initial.widgets);
@@ -143,6 +145,8 @@ export default function SummaryDashboard({
     <div className={`work-summary-dashboard ${editing ? 'is-editing' : ''}`} aria-busy={busy}>
       <ViewToolbar
         className="work-summary-toolbar app-toolbar--embedded"
+        listType="Zadania"
+        listCount={taskCount}
         actions={
           editing ? (
             <>

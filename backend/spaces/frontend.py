@@ -107,6 +107,7 @@ def detail_page(request, context):
         'summary': {**context['summary'], 'statuses': [status_appearance(s) for s in context['summary']['statuses']]} if context.get('summary') else None,
         'reports': {**context['reports'], 'statuses': [status_appearance(s) for s in context['reports']['statuses']]} if context.get('reports') else None,
         'items': [item_payload(item) for item in context.get('items', [])],
+        'item_count': context.get('item_count', 0),
         'stats': context.get('stats'), 'status_counts': [status_appearance(s) for s in context.get('status_counts', [])],
         'columns': [status_appearance({key: value for key, value in column.items() if key != 'items'}) for column in context.get('columns', [])],
         'sprints': [sprint_payload(sprint) for sprint in context.get('sprints', [])],

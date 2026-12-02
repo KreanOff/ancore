@@ -50,6 +50,8 @@ export function ItemToolbar({
   return (
     <ViewToolbar
       className="work-item-toolbar app-toolbar--embedded"
+      listType="Zadania"
+      listCount={data.item_count}
       actions={actions}
       search={search}
     >
