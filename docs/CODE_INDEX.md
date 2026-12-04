@@ -18,13 +18,13 @@ oraz [Mechanizmy](MECHANISMS.md).
 | Katalog | Python poza migracjami | Migracje bez init | Szablony HTML | Metody test_* |
 | --- | ---: | ---: | ---: | ---: |
 | [backend/ancore](../backend/ancore) | 6 | 0 | 0 | 0 |
-| [backend/core](../backend/core) | 46 | 0 | 35 | 327 |
+| [backend/core](../backend/core) | 46 | 0 | 34 | 327 |
 | [backend/accounts](../backend/accounts) | 31 | 5 | 12 | 118 |
 | [backend/workplaces](../backend/workplaces) | 33 | 6 | 17 | 171 |
 | [backend/tasks](../backend/tasks) | 8 | 1 | 23 | 11 |
 | [backend/dashboard](../backend/dashboard) | 56 | 9 | 45 | 332 |
 | [backend/planner](../backend/planner) | 12 | 2 | 1 | 43 |
-| [backend/documents](../backend/documents) | 42 | 3 | 30 | 218 |
+| [backend/documents](../backend/documents) | 44 | 4 | 31 | 226 |
 | [backend/resources](../backend/resources) | 3 | 9 | 0 | 0 |
 | [backend/spaces](../backend/spaces) | 68 | 7 | 45 | 490 |
 
@@ -249,12 +249,14 @@ Metody/properties: `__str__`.
 
 Źródło: [backend/documents/models.py](../backend/documents/models.py).
 
-Pola zadeklarowane tutaj: `name` (CharField), `color` (CharField), `description` (TextField), `photo` (FileField), `workplace` (ForeignKey), `owner` (ForeignKey), `created_at` (DateTimeField), `updated_at` (DateTimeField).
+Pola zadeklarowane tutaj: `name` (CharField), `color` (CharField), `description` (TextField), `photo` (FileField), `workplace` (ForeignKey), `owner` (ForeignKey), `created_by` (ForeignKey), `visibility` (CharField), `shared_with` (ManyToManyField), `created_at` (DateTimeField), `updated_at` (DateTimeField).
 
 | Relacja | Cel | Ustawienia |
 | --- | --- | --- |
 | `workplace` | `'workplaces.Workplace'` | on_delete=models.CASCADE; related_name='document_libraries' |
 | `owner` | `settings.AUTH_USER_MODEL` | on_delete=models.CASCADE; related_name='document_libraries' |
+| `created_by` | `settings.AUTH_USER_MODEL` | on_delete=models.SET_NULL; related_name='created_document_libraries'; null=True |
+| `shared_with` | `settings.AUTH_USER_MODEL` | related_name='shared_document_libraries' |
 
 Metody/properties: `__str__`.
 
@@ -289,7 +291,7 @@ Pola zadeklarowane tutaj: `id` (UUIDField), `title` (CharField), `library` (Fore
 | `tags` | `'tasks.TaskTag'` | related_name='documents' |
 | `favorited_by` | `settings.AUTH_USER_MODEL` | related_name='favorite_drive_documents' |
 
-Metody/properties: `extension`, `office_type`, `icon`, `__str__`.
+Metody/properties: `extension`, `icon_variant`, `office_type`, `icon`, `__str__`.
 
 ### `WorkspaceDocumentFolder`
 
@@ -319,7 +321,7 @@ Pola zadeklarowane tutaj: `id` (UUIDField), `title` (CharField), `kind` (CharFie
 | `tags` | `'tasks.TaskTag'` | related_name='office_documents' |
 | `favorited_by` | `settings.AUTH_USER_MODEL` | related_name='favorite_workspace_documents' |
 
-Metody/properties: `extension`, `office_type`, `has_full_editor`, `icon`, `__str__`.
+Metody/properties: `extension`, `icon_variant`, `office_type`, `has_full_editor`, `icon`, `__str__`.
 
 ### `OfficeSaveReceipt`
 
@@ -558,7 +560,7 @@ Wypisane są deklaracje klas, także bazowe klasy i widgety.
 - `MultipleFileField`
 - `UploadForm`
 - `IconColorForm`
-- `LibraryForm` — Meta.fields: `['name', 'color', 'description']`
+- `LibraryForm` — Meta.fields: `['name', 'color', 'description', 'visibility', 'shared_with']`
 - `FolderForm` — Meta.fields: `['name', 'color']`
 - `DocumentForm` — Meta.fields: `['title', 'description', 'folder']`
 
@@ -924,6 +926,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 ### documents
 
 - [backend/documents/__init__.py](../backend/documents/__init__.py)
+- [backend/documents/access.py](../backend/documents/access.py) — `visible_libraries`
 - [backend/documents/apps.py](../backend/documents/apps.py) — `DocumentsConfig`
 - [backend/documents/board.py](../backend/documents/board.py) — `clean_scene`
 - [backend/documents/editor_forms.py](../backend/documents/editor_forms.py) — `validate_document`, `DocumentFilesField`, `OfficeUploadForm`, `OfficeCreateForm`, `OfficeRenameForm`, `OfficeTemplateForm`, `OfficeDocumentForm`
@@ -932,7 +935,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/documents/folder_exports.py](../backend/documents/folder_exports.py) — `folder_archive`
 - [backend/documents/folder_stats.py](../backend/documents/folder_stats.py) — `set_folder_summaries`
 - [backend/documents/forms.py](../backend/documents/forms.py) — `MultipleFileInput`, `MultipleFileField`, `UploadForm`, `IconColorForm`, `LibraryForm`, `FolderForm`, `DocumentForm`
-- [backend/documents/frontend.py](../backend/documents/frontend.py) — `dates`, `file_variant`, `file_payload`, `library_payload`, `modal_payload`, `form_page`, `directory_page`, `text_page`, `suite_page`
+- [backend/documents/frontend.py](../backend/documents/frontend.py) — `dates`, `file_payload`, `library_payload`, `modal_payload`, `form_page`, `directory_page`, `text_page`, `suite_page`
 - [backend/documents/location_lock.py](../backend/documents/location_lock.py) — `location_write`
 - [backend/documents/models.py](../backend/documents/models.py) — `document_storage`, `document_upload_path`, `library_photo_upload_path`, `DocumentLibrary`, `delete_library_photo`, `Folder`, `Document`, `delete_drive_document_file`, `WorkspaceDocumentFolder`, `WorkspaceDocument`, `delete_workspace_document_file`, `OfficeSaveReceipt`, `DriveOfficeSaveReceipt`, `DocumentVersion`, `delete_document_version_file`
 - [backend/documents/move_views.py](../backend/documents/move_views.py) — `MoveForm`, `move`
@@ -999,7 +1002,6 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/core/templates/core/includes/attachment_icon.html](../backend/core/templates/core/includes/attachment_icon.html)
 - [backend/core/templates/core/includes/avatar_picker.html](../backend/core/templates/core/includes/avatar_picker.html)
 - [backend/core/templates/core/includes/avatar_presets.html](../backend/core/templates/core/includes/avatar_presets.html)
-- [backend/core/templates/core/includes/bootstrap.html](../backend/core/templates/core/includes/bootstrap.html)
 - [backend/core/templates/core/includes/content_skeleton.html](../backend/core/templates/core/includes/content_skeleton.html)
 - [backend/core/templates/core/includes/entity_settings_sidebar.html](../backend/core/templates/core/includes/entity_settings_sidebar.html)
 - [backend/core/templates/core/includes/field_help.html](../backend/core/templates/core/includes/field_help.html)
@@ -1160,6 +1162,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/documents/templates/documents/includes/library_avatar.html](../backend/documents/templates/documents/includes/library_avatar.html)
 - [backend/documents/templates/documents/includes/move_action.html](../backend/documents/templates/documents/includes/move_action.html)
 - [backend/documents/templates/documents/includes/row_actions.html](../backend/documents/templates/documents/includes/row_actions.html)
+- [backend/documents/templates/documents/includes/selection_actions.html](../backend/documents/templates/documents/includes/selection_actions.html)
 - [backend/documents/templates/documents/libraries.html](../backend/documents/templates/documents/libraries.html)
 - [backend/documents/templates/documents/library.html](../backend/documents/templates/documents/library.html)
 - [backend/documents/templates/documents/modal_host.html](../backend/documents/templates/documents/modal_host.html)
@@ -1280,6 +1283,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 
 ### js
 
+- [static/js/ancore-icons.js](../static/js/ancore-icons.js)
 - [static/js/attachment-icons.js](../static/js/attachment-icons.js)
 - [static/js/auth-water.js](../static/js/auth-water.js)
 - [static/js/auth.js](../static/js/auth.js)
@@ -1292,7 +1296,6 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [static/js/field-help.js](../static/js/field-help.js)
 - [static/js/file-upload.js](../static/js/file-upload.js)
 - [static/js/filter-navigation.js](../static/js/filter-navigation.js)
-- [static/js/flaticon-icons.js](../static/js/flaticon-icons.js)
 - [static/js/for-you.js](../static/js/for-you.js)
 - [static/js/global-search.js](../static/js/global-search.js)
 - [static/js/layout.js](../static/js/layout.js)
@@ -1331,6 +1334,25 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [static/img/auth/wallpaper-red-black-white.png](../static/img/auth/wallpaper-red-black-white.png)
 - [static/img/auth/wallpaper-violet-dunes-4k.webp](../static/img/auth/wallpaper-violet-dunes-4k.webp)
 - [static/img/auth/wallpaper-violet-dunes-light-4k.webp](../static/img/auth/wallpaper-violet-dunes-light-4k.webp)
+- [static/img/documents/drive-accent.svg](../static/img/documents/drive-accent.svg)
+- [static/img/documents/drive.svg](../static/img/documents/drive.svg)
+- [static/img/documents/file-types/archive.svg](../static/img/documents/file-types/archive.svg)
+- [static/img/documents/file-types/audio.svg](../static/img/documents/file-types/audio.svg)
+- [static/img/documents/file-types/board.svg](../static/img/documents/file-types/board.svg)
+- [static/img/documents/file-types/code.svg](../static/img/documents/file-types/code.svg)
+- [static/img/documents/file-types/document.svg](../static/img/documents/file-types/document.svg)
+- [static/img/documents/file-types/generic.svg](../static/img/documents/file-types/generic.svg)
+- [static/img/documents/file-types/image.svg](../static/img/documents/file-types/image.svg)
+- [static/img/documents/file-types/pdf-form.svg](../static/img/documents/file-types/pdf-form.svg)
+- [static/img/documents/file-types/pdf.svg](../static/img/documents/file-types/pdf.svg)
+- [static/img/documents/file-types/presentation.svg](../static/img/documents/file-types/presentation.svg)
+- [static/img/documents/file-types/spreadsheet.svg](../static/img/documents/file-types/spreadsheet.svg)
+- [static/img/documents/file-types/text.svg](../static/img/documents/file-types/text.svg)
+- [static/img/documents/file-types/video.svg](../static/img/documents/file-types/video.svg)
+- [static/img/documents/folder-back-mask.svg](../static/img/documents/folder-back-mask.svg)
+- [static/img/documents/folder-closed-mask.svg](../static/img/documents/folder-closed-mask.svg)
+- [static/img/documents/folder-open-mask.svg](../static/img/documents/folder-open-mask.svg)
+- [static/img/documents/folder-papers.svg](../static/img/documents/folder-papers.svg)
 - [static/img/empty-states/README.md](../static/img/empty-states/README.md)
 - [static/img/empty-states/dashboard-empty.webp](../static/img/empty-states/dashboard-empty.webp)
 - [static/img/empty-states/drives-empty.webp](../static/img/empty-states/drives-empty.webp)
@@ -2108,13 +2130,19 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/documents/test_drive_folders.py](../backend/documents/test_drive_folders.py).
 
-- `DriveFolderTests`: 7 metod testowych.
+- `DriveFolderTests`: 8 metod testowych.
 
 ### backend/documents/test_drive_office.py
 
 Źródło: [backend/documents/test_drive_office.py](../backend/documents/test_drive_office.py).
 
 - `DriveOfficeTests`: 15 metod testowych.
+
+### backend/documents/test_drive_visibility.py
+
+Źródło: [backend/documents/test_drive_visibility.py](../backend/documents/test_drive_visibility.py).
+
+- `DriveVisibilityTests`: 6 metod testowych.
 
 ### backend/documents/test_folder_icons.py
 
@@ -2191,6 +2219,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/documents/test_recent.py](../backend/documents/test_recent.py).
 
+- `DocumentIconTemplateTests`: 1 metod testowych.
 - `RecentOfficeDocumentsTests`: 3 metod testowych.
 
 ### backend/documents/test_rename.py
@@ -2480,6 +2509,7 @@ Obecność na tej liście nie oznacza śledzenia w Git lub zastosowania w bazie.
 - [backend/documents/migrations/0001_initial.py](../backend/documents/migrations/0001_initial.py)
 - [backend/documents/migrations/0002_initial.py](../backend/documents/migrations/0002_initial.py)
 - [backend/documents/migrations/0003_personal_document_stars.py](../backend/documents/migrations/0003_personal_document_stars.py)
+- [backend/documents/migrations/0004_drive_visibility.py](../backend/documents/migrations/0004_drive_visibility.py)
 
 ### resources
 
@@ -2509,9 +2539,9 @@ Obecność na tej liście nie oznacza śledzenia w Git lub zastosowania w bazie.
 
 ### scripts
 
-- [scripts/assets/build_flaticon_icons.py](../scripts/assets/build_flaticon_icons.py)
 - [scripts/assets/build_fluent_emoji.py](../scripts/assets/build_fluent_emoji.py)
-- [scripts/assets/flaticon-icon-map.json](../scripts/assets/flaticon-icon-map.json)
+- [scripts/assets/build_lucide_icons.py](../scripts/assets/build_lucide_icons.py)
+- [scripts/assets/lucide-icon-map.json](../scripts/assets/lucide-icon-map.json)
 - [scripts/office/configure.py](../scripts/office/configure.py)
 - [scripts/office/start.sh](../scripts/office/start.sh)
 - [scripts/run_tests.py](../scripts/run_tests.py)

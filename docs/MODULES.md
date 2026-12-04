@@ -265,6 +265,13 @@ używają pojęć „dysk”, „folder” i „plik”. Techniczne nazwy `docum
 pozostają kompatybilne; ta zmiana nazewnictwa nie wymaga migracji danych.
 
 Każdy dysk, folder i plik ma właściciela oraz Workspace.
+W oknie „Nowy dysk” pole „Widoczność” domyślnie wybiera „Prywatny — wybrane
+osoby”. Dostęp do prywatnego dysku ma jego twórca oraz wskazane aktywne osoby
+z tego Workspace. Opcja „Cały Workspace” udostępnia dysk wszystkim aktywnym
+członkom, zgodnie z ich rolą. Foldery i pliki dziedziczą dostęp dysku.
+Dotychczasowe dyski zachowują widoczność „Cały Workspace”. Widoczność i listę
+osób zmienia w „Ustawieniach dysku” twórca, a dla dysków bez zapisanego twórcy
+robi to właściciel Workspace.
 Plik ma UUID, nazwę, opis, oryginalną nazwę pliku, rozmiar,
 osobiste oznaczenia gwiazdką (`favorited_by`) oraz datę przeniesienia do kosza.
 Gwiazdki plików, folderów i Dokumentów są niezależne dla każdego użytkownika,
@@ -278,7 +285,7 @@ wyłącznie oznaczenia zalogowanego konta w dostępnym Workspace.
 - Dyski używają w panelu bocznym wspólnej ilustracji pionowego dysku
   z `drive_icon.html` i `DriveIcon`. Jej płaskie warstwy w stylu Material 3
   korzystają z odcieni zapisanego koloru (domyślnie niebieskiego).
-  Formularze zawierają nazwę, kolor ikony i opis;
+  Formularze zawierają nazwę, opis, widoczność i kolor ikony;
   dodawanie własnego zdjęcia jest wyłączone, a stare zdjęcia nie są wyświetlane.
 - Foldery Dysku i Dokumentów mają własny kolor zaokrąglonej ikony, wybierany przy tworzeniu
   lub edycji pod przyciskiem ołówka. Domyślnie pozostają żółte; kolor obejmuje
@@ -292,8 +299,8 @@ wyłącznie oznaczenia zalogowanego konta w dostępnym Workspace.
   Zwijaniem i mobilną szufladą steruje przycisk w górnym pasku aplikacji.
   Kalendarz z planem dnia pozostaje w pozostałych modułach.
 - Adresy plików obsługują `display=list|grid`. Układ jest zapamiętywany w sesji
-  dla konta i Workspace. Kafelki pokazują typ, rozmiar, datę i lokalizację pliku
-  oraz te same akcje co lista. „Nowy folder” jest bezpośrednią akcją w nagłówku dysku.
+  dla konta i Workspace. Kafelki pokazują typ, rozmiar, datę i lokalizację pliku.
+  „Nowy folder” jest bezpośrednią akcją w nagłówku dysku.
 - Zbiorcze widoki plików Workspace są dostępne przez `view=all|recent|starred|trash`.
 - Listy folderów i plików pokazują „Nazwa”, „Zmodyfikowano” i „Rozmiar”.
   Lista folderów i plików nie powtarza pod nazwą etykiety „Folder” ani rozszerzenia
@@ -304,6 +311,10 @@ wyłącznie oznaczenia zalogowanego konta w dostępnym Workspace.
   Dysk rozróżnia ikoną folder bez plików oraz folder z plikami.
   Liczą się aktywne pliki także w podfolderach i dokumenty 0 B; kosz i obce dane
   są pomijane. Same puste podfoldery zachowują ikonę pustego folderu.
+- Checkboxy zaznaczają wczytane pliki i foldery. Przy jednej zaznaczonej pozycji
+  spoza kosza osoby z prawem zapisu widzą „Edytuj” i „Usuń” tuż za licznikiem.
+  Po odznaczeniu wracają filtry, sortowanie i wyszukiwarka z bieżącymi ustawieniami.
+  Usunięcie wymaga potwierdzenia. Plik trafia do kosza, a pusty folder jest usuwany trwale.
 - Indeks „Dyski” pokazuje wskazówkę „Wybierz dysk” i przycisk otwarcia
   prawego panelu, a pusty Workspace — „Utwórz pierwszy dysk”. Nie powtarza
   centralnej tabeli/kafelków ani kontrolek filtrowania dysków.
@@ -397,6 +408,10 @@ formatów i limitów Dokumentów. Przenoszenie między folderami dotyczy tylko D
   dokumenty” otwiera formularz przesyłania. Skróty są dostępne poza koszem
   dla osób z uprawnieniami do zapisu. Górny pasek pokazuje tytuł „Dokumenty”.
   Pasek narzędzi Dokumentów zawiera filtry, sortowanie i wyszukiwarkę.
+  Przy jednym zaznaczonym pliku spoza kosza osoby z prawem zapisu widzą
+  tuż za licznikiem „Edytuj” i „Usuń” w miejscu dotychczasowych kontrolek.
+  Po odznaczeniu wracają filtry, sortowanie i wyszukiwarka z bieżącymi
+  ustawieniami. Usunięcie przenosi dokument do kosza po potwierdzeniu.
   Dotychczasowe adresy z parametrami `view` i `display` nadal działają.
   Plik powstaje w bieżącym Workspace; typ można jeszcze zmienić w formularzu.
   Wspólny przycisk „Pokaż więcej” rozszerza listę o 20 pozycji i zachowuje
@@ -443,9 +458,8 @@ Tablica działa bez niego. Interfejs i dane są dostępne właścicielowi i czł
 zgodnie z [zasadami zespołu](TEAMWORK.md); nie dodano publicznych linków, OCR ani VBA.
 Ekran historii wersji Dokumentów i Dysku jest usunięty. Katalog Dokumentów zachowuje widok zapisanych
 szablonów, ale menu oznaczania i tworzenia kopii zostało usunięte. Menu wierszy
-i kafelków Dysków/Dokumentów oraz ich kolumny nie są renderowane; nie dodano
-zastępczych wejść do dawnych akcji. Backend nadal obsługuje istniejące operacje
-z ich kontrolą dostępu.
+i kafelków Dysków/Dokumentów oraz ich kolumny nie są renderowane. Backend
+obsługuje istniejące operacje z ich kontrolą dostępu.
 Szczegółowe możliwości, zasady zapisu i uruchomienie opisuje
 [Pełne edytory Dokumentów](OFFICE.md).
 

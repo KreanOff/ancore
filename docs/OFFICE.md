@@ -28,9 +28,9 @@ przewijają się między nagłówkiem a stopką, a czytnik PDF wypełnia obszar 
 
 ## Funkcje
 
-Kafelek tworzenia w katalogu wybiera format pliku. Katalog, kafelki tworzenia
-i panel ostatnich plików używają tych samych ilustracji formatów w stylu
-Material 3. Kolor i ciemny symbol identyfikują format także w małym rozmiarze.
+Kafelek tworzenia w katalogu wybiera format pliku. Skróty „Tworzenie
+dokumentów”, katalog i panel ostatnich plików korzystają z lokalnych
+ilustracji formatów inspirowanych Eksploratorem Windows.
 W kompaktowym oknie
 „Nowy dokument” o szerokości do 560 px wymagane jest tylko pole „Nazwa pliku”.
 Adres formularza zachowuje wybrany format również po błędzie walidacji nazwy.

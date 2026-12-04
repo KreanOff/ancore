@@ -988,7 +988,7 @@ i nie zmienia jego szkicu. Escape zamyka dymek przed oknem formularza.
 - `src/shared/` zawiera klienta API oraz adaptery istniejących ikon,
   dropdownów i custom selectów. Zmiany DOM wykonywane przez wspólne helpery
   są zamknięte w osobnych kontenerach, których wnętrza nie renderuje React.
-  Ikony korzystają z glifu wygenerowanego w odłączonym kontenerze i korzenia
+  Ikony Lucide korzystają z glifu wygenerowanego w odłączonym kontenerze i korzenia
   SVG należącego do Reacta, bez wrappera zmieniającego selektory wspólnego CSS.
   `shared/Emoji` i include `core/emoji.html` wyświetlają dekoracyjne emoji
   Pulpitów wspólną klasą `ancore-emoji` i lokalnymi atlasami Fluent Emoji 3D.

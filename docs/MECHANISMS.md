@@ -366,8 +366,11 @@ DOCX/XLSX/PPTX na Dysku otwierają `/documents/<uuid>/editor/` (także scoped),
 a dawny `preview/` przekierowuje do tego edytora. Wspólne `suite_views.py`
 obsługują edycję, force save, stan i konwersję; parametr routingu wybiera model
 Dysku albo Dokumentów. Sesyjne endpointy sprawdzają właściciela, aktywny Workspace
-i kosz. Podpisane źródło oraz callback Dysku mają osobną przestrzeń URL i podpisu;
-nie korzystają z sesji przeglądarki. Zapis aktualizuje prywatny plik `Document`,
+i kosz, a dla Dysku także widoczność dysku nadrzędnego. Ta sama reguła ogranicza
+listy, liczniki, wyszukiwanie i pobieranie. Podpisane źródło oraz callback Dysku
+mają osobną przestrzeń URL i podpisu. Sprawdzają bieżący dostęp osoby z podpisu
+do dysku pliku. Zmiana widoczności lub listy osób unieważnia klucze edytorów.
+Zapis aktualizuje prywatny plik `Document`,
 jego rozmiar, rewizję i datę. Kosz/przywrócenie zmieniają klucz sesji pod blokadą
 rekordu, a zapis metadanych aktualizuje tylko swoje pola. Szczegóły zabezpieczeń
 i uruchomienia: [OFFICE.md](OFFICE.md). Upload Dysku waliduje także pakiety OOXML.
@@ -386,14 +389,15 @@ pliki przy błędzie. Transakcja bazy sama nie wycofuje plików na dysku.
 Przenoszenie obsługuje [move_views.py](../backend/documents/move_views.py):
 `<uuid>/move/` dla plików i `folders/<pk>/move/` dla folderów Dysku,
 również pod scoped URL. GET renderuje modal, POST wymaga CSRF i waliduje
-cel `folder:<pk>` lub `library:<pk>` wyłącznie w zakresie właściciela
+cel `folder:<pk>` lub `library:<pk>` w zakresie dostępnych dysków właściciela
 i aktywnego Workspace. Dokumenty nie udostępniają tras przenoszenia.
 Nie przyjmuje dowolnego URL docelowego. Usunięte pliki, cykle i kolizje nazw
 folderów (porównanie `casefold`, także polskie litery) są odrzucane.
 Zmiana dysku folderu aktualizuje atomowo całe poddrzewo oraz pliki aktywne
 i w koszu. Niespójne lub obce relacje w tym poddrzewie blokują zmianę dysku.
-Przenoszenie zachowuje PK, prywatny plik i klucz edytora; zmiana
-lokalizacji pliku zwiększa rewizję i datę modyfikacji. Nie zmienia jego treści.
+Przenoszenie zachowuje PK i prywatny plik. Zmiana lokalizacji zwiększa rewizję
+i datę modyfikacji. Przeniesienie między dyskami, z których co najmniej jeden
+jest prywatny, unieważnia klucz edytora.
 
 [location_lock.py](../backend/documents/location_lock.py) serializuje zapisy lokalizacji
 blokadą wiersza Workspace przed blokadami dokumentów. Obejmuje przenoszenie,

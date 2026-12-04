@@ -204,6 +204,7 @@ stronie, przed kontrolkami, pasek listy pokazuje typ i liczbę pozycji,
 np. „Zadania (36)”. Informacje o zakresie wyników pozostają przy kontrolkach.
 Widoczność, wyłączenie i zakres operacji nadal wynikają z uprawnień
 oraz stanu modułu.
+Wariant zaznaczenia Dysku i Dokumentów umieszcza działania tuż za licznikiem.
 **Aktywne filtry, ich usuwanie, informacje o zakresie wyników i operacje
 zaznaczenia pozostają w tym samym pasku.** Nie renderuj pod nim drugiego
 paska po zastosowaniu filtra lub zaznaczeniu wiersza. `app-toolbar__summary`
@@ -2810,8 +2811,8 @@ w `modal-system.css`: kwadrat `--control-height` (32px), zaokrąglenie
 `--dropdown-control-radius` (6px) i ikona `--app-navigation-icon-size` (18px).
 Domyślnie mają przezroczyste tło i kolor `--text-primary`; hover oraz fokus
 klawiatury dodają szare tło `--system-interaction-soft`, bez obrysu.
-Powrót zachowuje strzałkę Flaticon, a zamknięcie używa maski `x-mask.svg`
-z tego samego lokalnego zestawu, generowanej przez `build_flaticon_icons.py`.
+Powrót i zamknięcie korzystają z lokalnych masek Lucide
+`arrow-left.svg` i `x-mask.svg`, generowanych przez `build_lucide_icons.py`.
 Nagłówki przestrzeni i konfiguracji przestrzeni używają tego samego
 `tasks-issue-close`; lokalne style fokusu Przestrzeni nie nadpisują tego przycisku.
 Wspólna reguła obejmuje także puste przyciski zamknięcia doładowywanych
@@ -2928,30 +2929,27 @@ Zwykłe obramowania i geometria kontrolek pozostają bez zmian.
 
 ### Tabele i formularze Dysku
 
-Nawigacja główna i ulubione używają nazwy „Dysk” oraz ikony Flaticon pod nazwą aplikacji `hard-drive`.
+Nawigacja główna i ulubione używają nazwy „Dysk” oraz ikony Lucide o nazwie aplikacji `hard-drive`.
 Indeks nosi tytuł „Dyski”, tworzenie — „Nowy dysk”, edycja — „Ustawienia dysku”.
 Każdy dysk zawiera własne foldery i pliki. Zdjęcia referencyjne ilustrują tę
 organizację i układy lista/kafelki; wygląd zachowuje tokeny oraz komponenty Ancore.
 
 Adresy Dysku i Dokumentów obsługują `display=list|grid`. Serwer renderuje
 jeden układ. Kafelki tworzą semantyczną
-listę w `documents-grid`, z ikoną, nazwą do dwóch linii i pełnym tekstem w linku,
-metadanymi oraz wspólnymi akcjami z tabeli. Układy dotyczą zawartości dysków
+listę w `documents-grid`, z ikoną, nazwą do dwóch linii, pełnym tekstem w linku
+i metadanymi. Układy dotyczą zawartości dysków
 i Dokumentów. Wspólny komponent
 `documents-card` zachowuje proporcje kwadratu (`aspect-ratio: 1`). Pole podglądu
-wypełnia dostępną wysokość, z minimum 100px, bez osobnego tła — ikony są
-na białej powierzchni kafelka. Ikony plików mają 115,5×115,5px.
-Ikony pustych i pełnych folderów mają
-149,68×149,68px — są powiększone o kolejne 5% względem poprzednich 142,55px,
-bez zmiany wymiarów kafelków ani pozostałych ikon.
-W ciasnych kolumnach zawartość kafelka można przewinąć bez zmiany jego proporcji. Rozmiar ikon kafelków nie zmienia ikon
-w tabeli ani panelu bocznym.
+wypełnia dostępną wysokość, z minimum 100 px. Ikony plików oraz pustych
+i pełnych folderów mają wspólny rozmiar 80 × 80 px oraz 72 × 72 px
+do szerokości ekranu 767 px. Ikony są wyśrodkowane na białej powierzchni
+kafelka.
+W ciasnych kolumnach zawartość kafelka można przewinąć w obrębie kwadratu.
 Siatka dopasowuje liczbę kolumn do miejsca z minimalną szerokością kolumny
 248px (lub całą dostępną szerokością, gdy jest węższa), również na telefonie.
 Kafelek zajmuje całą szerokość kolumny, więc odstępy między kafelkami wynikają
 wyłącznie z `gap`: 16px w obu kierunkach, a na ekranach do 767px — 12px.
-Dotyczy folderów, plików i Dokumentów. Kafelki pozostają kwadratowe;
-rozmiary tekstu, ikon oraz przycisków pozostają bez zmian.
+Dotyczy folderów, plików i Dokumentów.
 Stopka kafelka pokazuje datę, bez przycisku menu i jego akcji.
 Kafelki używają tokenów powierzchni, ramek i fontów Ancore. Pasek Dysków nie zawiera
 przycisku „Zarządzaj tabelą”; listy plików pokazują wszystkie kolumny,
@@ -2965,59 +2963,60 @@ delikatne podziały poziome i pionowe z tokenu `--tasks-directory-column-separat
 podświetlenie hover/focus. Wiersze plików mogą być wyższe, aby pomieścić
 drugą linię z lokalizacją. Lista nie wyświetla pod nazwą etykiety „Folder” ani
 typu pliku (np. „PDF”, „JPEG”); bez lokalizacji nie tworzy drugiej linii.
-Lista plików i folderów Dysku (`documents-main`) zachowuje wspólne odstępy
-tabeli. Komórka nazwy zaczyna się od ikony pliku lub folderu, bez menu działań.
-Nie ma osobnej kolumny akcji. Usunięto także menu na kafelkach; nie dodano
-zastępczych przycisków przenoszenia, edycji metadanych, gwiazdki, pobrania
-folderu, usuwania ani przywracania z kosza. Istniejące odnośniki nazw
-oraz obsługa przeciągania pozostają. W zbiorczym widoku gwiazdek folder
+Tabela plików i folderów Dysku (`documents-main`) zaczyna się od kolumny
+zaznaczenia `app-table-control`. Checkbox nagłówka wybiera wczytane wiersze.
+Pojedynczy wybór poza koszem pokazuje osobie z prawem zapisu „Edytuj” i „Usuń”
+tuż za licznikiem, w miejscu kontrolek filtrowania, sortowania i wyszukiwania.
+Odznaczenie przywraca te kontrolki z zachowanymi wartościami, tak jak w Dokumentach.
+Edycja otwiera istniejący formularz pliku lub folderu. Usunięcie wymaga potwierdzenia.
+Komórka nazwy zaczyna się od ikony pliku lub folderu. Odnośniki nazw otwierają
+pozycje i działają obok istniejącej obsługi przeciągania. W zbiorczym widoku gwiazdek folder
 pokazuje nazwę dysku jako link, tak jak lokalizacja pliku.
 Pusty stan gwiazdek obejmuje pliki i foldery.
 Pusty stan zachowuje własne wyśrodkowanie i padding. Nazwy mają
 ellipsis; pełna nazwa pozostaje w tekście linku i jego `title`. Ikony nie mają
 ozdobnych ramek. Foldery na listach i kafelkach Dysku używają
 wspólnego include'a `documents/includes/folder_icon.html` z parametrem `has_files`.
-Pusty folder jest zamknięty, a folder z plikami ma otwartą okładkę i dwie
-widoczne kartki. Oba warianty mają zaokrąglone warstwy oparte na domyślnym
-żółtym `#ffd855` i głębszą pomarańczową zakładkę `#ffb41f`. Własny kolor
-folderu wyznacza odcienie okładki i zakładki w obu wariantach.
+React i Django rysują foldery z tych samych lokalnych masek SVG
+inspirowanych Eksploratorem Windows. Pusty folder ma zamknięty przód,
+a folder z plikami jest otwarty i pokazuje kartki. Oba warianty bazują
+na zapisanym kolorze folderu (domyślnie `#ffd855`).
 Stan uwzględnia aktywne pliki w podfolderach,
 również dokumenty 0 B; pomija kosz. Same puste podfoldery nie zmieniają ikony.
 Wspólny `folder_stats.py` ustala obecność plików niezależnie od ich rozmiaru
 i aktualnych filtrów listy, w zakresie właściciela, Workspace oraz dysku.
-Ikona dekoracyjna ma `aria-hidden` i nie podlega zamianie przez
-`AncoreIcons`. Pliki mają jasną kartkę z zagiętym rogiem i zaokrąglone tonalne pole
-z ciemnym symbolem.
-`documents/includes/file_icon.html` wybiera wariant według rozszerzenia lub
-natywnego typu dokumentu, a `file_icon_shape.html` rysuje wspólny SVG.
-Dokument tekstowy ma niebieskie wiersze tekstu, arkusz zieloną siatkę,
-prezentacja pomarańczowy wykres, a PDF czerwone pole z „PDF”.
-Obrazy, archiwa, audio, wideo, kod, tekst i tablice mają
-własne symbole oraz kolory; nieznany format otrzymuje szarą kartkę.
-Kolory formatów pochodzą z `--documents-file-color` w `documents.css`,
-a jasna kartka miesza tę samą barwę z bielą. Zestaw używa płaskich wypełnień,
-bez gradientów i cieni.
-Te same ikony występują na listach, kafelkach, w formularzu danych pliku
-i zastępczym widoku podglądu. Są dekoracyjne, bez fokusu, zachowują kolory
-po inicjalizacji `AncoreIcons` i podmianie treści. Nie zmieniają obsługi formatów
-ani ikon załączników w innych modułach.
+Wspólna właściwość modeli `icon_variant` wybiera ilustrację pliku według
+formatu lub natywnego typu dokumentu. Ilustracje inspirowane Eksploratorem
+Windows łączą sylwetkę pliku z kolorowym oznaczeniem typu. Dokument jest
+niebieski, arkusz zielony, prezentacja pomarańczowa, a PDF czerwony.
+Obrazy, archiwa, audio, wideo, kod, tekst i tablice mają własne oznaczenia.
+Nieznany format używa neutralnej kartki. React i Django przypisują te same
+lokalne SVG przez `documents.css`, także bez JavaScriptu. Katalog plików
+i skróty tworzenia współdzielą ilustracje dostępnych formatów.
+Ikony są dekoracyjne, z `aria-hidden`. Występują na listach, kafelkach,
+w ostatnio używanych, formularzu danych, zastępczym widoku podglądu oraz
+przy przeciąganiu.
 Ikony plików w tabelach Dysku i Dokumentów oraz folderów Dysku mają 32×32px w polu 32×32px.
-Dyski w prawym panelu i podglądzie koloru mają zaokrągloną ikonę pionowego dysku
-z talerzem i głowicą. `documents/includes/drive_icon.html` i `DriveIcon`
-w React renderują ten sam kształt w trzech odcieniach zapisanej barwy
-(domyślnie `#4285d4`).
-SVG jest dekoracyjne, bez obrysu ani fokusu. Ikona w panelu ma 30×30px
-również na telefonie. Nawigacja i globalne wyszukiwanie używają ikony
-Flaticon `hard-drive`.
+Dyski w prawym panelu mają ilustrację srebrnej obudowy inspirowaną
+Eksploratorem Windows. Maska na przedniej ściance używa koloru zapisanego
+dysku (domyślnie `#4285d4`). React i pierwszy render Django używają tych
+samych lokalnych SVG w polu 30 × 30 px, również na telefonie. Podgląd koloru,
+nawigacja i globalne wyszukiwanie używają symbolu `hard-drive`.
 
-Formularz tworzenia i ustawień dysku zawiera nazwę, kolor ikony i opis.
-Oba okna korzystają z kompaktowego wariantu Dokumentów o szerokości do 560px,
-z odstępem od krawędzi na wąskim ekranie. Pole koloru zajmuje pełny wiersz.
-Ten sam układ stosują React i Django.
+W formularzu tworzenia dysku „Nazwa” i „Widoczność” są w pierwszym wierszu.
+Nazwa zajmuje szerszą lewą część, a widoczność jest po prawej. Na wąskim
+ekranie oba pola są jedno pod drugim. Opis i kolor są poniżej.
+Wspólny wybór „Widoczność” ma ikonę kłódki dla „Prywatny — wybrane osoby”
+i ikonę Workspace dla „Cały Workspace”. W trybie prywatnym pojawia się
+opcjonalny wybór osób. W ustawieniach dysku te same pola dostępu są widoczne
+dla twórcy dysku lub właściciela Workspace w przypadku dysku bez twórcy.
+Formularz z widocznością korzysta ze standardowego panelu i wspólnego
+`app-form-heading`. Ustawienia dysku bez pól dostępu mają kompaktowe okno.
+Pole koloru zajmuje pełny wiersz. Ten sam układ stosują React i Django.
 Tworzenie oraz edycja folderów Dysku zawierają nazwę i kolor.
 Przycisk ołówka ma etykietę „Edytuj folder”. Wspólny include
 `documents/includes/color_field.html` używa natywnego pola `type="color"`
-z własną klasą `documents-color-input`, podglądu SVG 64×64px
+z własną klasą `documents-color-input`, podglądu ikony 64×64px
 i przycisku „Domyślny”. Wybrany kolor widać od razu w podglądzie; zapis
 aktualizuje listy i kafelki folderów oraz panel dysków. Formularz zachowuje kolor
 przy błędzie nazwy. `documents.js` obsługuje pole przez delegację zdarzeń
@@ -3179,8 +3178,13 @@ nawigacji. React zachowuje wybór podczas doładowania; filtr, sortowanie
 lub pełne przeładowanie zaczynają nowy wybór.
 Po kolumnie wyboru występuje nazwa z kolorową ikoną pliku 32×32px.
 Dokumenty mają jeden płaski katalog, bez folderów i ścieżki lokalizacji.
-Menu wierszy i kafelków zostały usunięte wraz z wejściami do gwiazdki,
-edycji metadanych, pobierania i kosza. Link nazwy nadal otwiera dokument.
+Link nazwy otwiera dokument. Zaznaczenie jednego aktywnego dokumentu
+przez osobę z prawem zapisu zastępuje na wspólnym pasku filtrowanie,
+sortowanie i wyszukiwarkę przyciskami „Edytuj” i „Usuń”. Przyciski są tuż
+za licznikiem „Dokumenty”. Po odznaczeniu wracają kontrolki z zachowanymi
+ustawieniami. „Edytuj” otwiera okno „Dane dokumentu” lub edytor
+starszego dokumentu tekstowego. „Usuń” wymaga potwierdzenia przeniesienia
+do kosza. Działania są dostępne w widoku listy w React i szablonie Django.
 Pusty widok gwiazdek dotyczy dokumentów.
 Pusty stan zachowuje własne odstępy i wyśrodkowanie.
 Lista pokazuje trzy kolumny danych: „Nazwa”, „Zmodyfikowano” i „Rozmiar”.
@@ -3243,8 +3247,11 @@ W prawym panelu „Tworzenie dokumentów” zastępuje mini kalendarz i „Plan 
 Sekcja `office-quick-create` pokazuje sześć typów plików (dokument, arkusz
 kalkulacyjny, prezentację, PDF, formularz PDF i tablicę) oraz „Prześlij dokumenty”.
 Kompaktowe kafelki `office-create-card` układają się w przewijaną kolumnę.
-Korzystają z powierzchni `documents-card`, istniejących ikon plików oraz małych
-ikon dodawania lub przesyłania przy nazwie. Uchwyt przy krawędzi otwiera ten sam
+Korzystają z powierzchni `documents-card` i lokalnych ilustracji SVG
+inspirowanych ikonami typów plików Eksploratora Windows. PDF i formularz
+PDF mają odrębne oznaczenia. Kompaktowe ikony mają 30 × 30 px w React
+i w pierwszym renderze Django. Dodawanie i przesyłanie używają Lucide.
+Uchwyt przy krawędzi otwiera ten sam
 panel po zwinięciu i w mobilnej szufladzie. Skróty działają także w pustym
 katalogu, wynikach wyszukiwania i widoku kafelków.
 Pod skrótami sekcja „Ostatnio używane” pokazuje do 10 plików używanych przez
@@ -3643,8 +3650,8 @@ lub podglądy przez lokalne szablony, bez zmiany wartości opcji i walidacji.
 Filtry zadań pokazują awatary/zdjęcia widocznych przestrzeni i wykonawców,
 kolorowe typy zgłoszeń, statusy i priorytety. Podglądy korzystają
 z tych samych include'ów co szczegóły i zachowują kontrolowane adresy obrazów.
-„Brak priorytetu” (`none`) ma neutralną ikonę pustego okręgu `circle` z tej
-samej rodziny UIcons co statusy. Wspólny select używa jej w menu oraz przy
+„Brak priorytetu” (`none`) ma neutralną ikonę pustego okręgu `circle` z tego
+samego zestawu Lucide co statusy. Wspólny select używa jej w menu oraz przy
 wybranej wartości, zgodnie z listami zadań i podglądami z szablonów.
 `UserSelectMultiple` rozszerza podglądy kont o wybór osób w dostępie Pulpitów
 i Filtrów. `SpaceSelect` zachowuje queryset formularza. Brak zdjęcia pokazuje
@@ -3721,15 +3728,17 @@ Strony błędów Django i Nginx korzystają z tych samych zasobów. Kontrolki
 tablicy Excalidraw używają Funnel Sans. Tekst tworzony na płótnie i w edytorach
 ONLYOFFICE zachowuje ustawienia danego dokumentu.
 
-Biblioteka ikon to **Flaticon UIcons Regular Rounded 3.3.1**, z pełną gwiazdką
-`star-filled` z wariantu Solid Rounded tej samej wersji, ładowana lokalnie
-w bazowych szablonach aplikacji i uwierzytelniania. Lokalny adapter
-[flaticon-icons.js](../static/js/flaticon-icons.js) normalizuje nazwy i udostępnia
+Biblioteka ikon to **Lucide**, ładowana lokalnie w bazowych szablonach
+aplikacji i uwierzytelniania. Zaokrąglony obrys o grubości 1,7
+w polu 24 × 24 odpowiada lekkiej typografii Funnel Sans. Pełna gwiazdka
+`star-filled` oznacza aktywny stan ulubionych. Lokalny adapter
+[ancore-icons.js](../static/js/ancore-icons.js) normalizuje nazwy i udostępnia
 `AncoreIcons.render(scope)`, `create`, `html`, `safeName` i `normalize`.
-Nazwy używane przez moduły pozostają stabilne; ich odpowiedniki Flaticon określa
-[mapowanie](../scripts/assets/flaticon-icon-map.json). Nie wymagają migracji danych.
+Nazwy używane przez moduły i zapisane ustawienia pozostają stabilne.
+Ich odpowiedniki Lucide określa
+[mapowanie](../scripts/assets/lucide-icon-map.json).
 `data-icon` jest wspólnym atrybutem placeholdera i wygenerowanego SVG;
-`data-flaticon` wskazuje nazwę źródłową UIcons. Ponowne renderowanie jest idempotentne,
+`data-icon-source` wskazuje glif źródłowy. Ponowne renderowanie jest idempotentne,
 obejmuje również przekazany element główny i działa na `ancore:content-loaded`.
 Nieznane nazwy używają podanego fallbacku lub `circle`.
 
@@ -3738,12 +3747,11 @@ z kierunkiem zwinięcia lub rozwinięcia. Dawne glify `panel-left` i `panel-righ
 pozostają w zestawie ikon, ale przyciski z nimi usunięto z górnego paska.
 React i pierwszy render Django zachowują te same uchwyty krawędziowe.
 
-Kontury SVG dziedziczą `currentColor`, zachowując istniejącą geometrię kontrolek.
-Flaticon używa wypełnionych konturów, dlatego `.ancore-icon` wyłącza obrys `stroke`;
-nie stosuj do nich `stroke-width`. Checkboxy, strzałki selectów i wskaźniki statusu
-korzystają z lokalnych SVG przez tokeny `--icon-*`.
+Kontury ikon Lucide dziedziczą `currentColor`.
+Checkboxy, strzałki selectów, wskaźniki statusu i kontrolki
+powrotu, wyszukiwania oraz zamykania korzystają z lokalnych SVG przez tokeny `--icon-*`.
 Zestaw, licencja i instrukcja odtworzenia znajdują się w
-[static/vendor/flaticon](../static/vendor/flaticon/README.md).
+[static/vendor/lucide](../static/vendor/lucide/README.md).
 Oznaczenie źródła ikon jest widoczne w Ustawieniach.
 
 ```html
@@ -4431,7 +4439,7 @@ wyspy selectów i jawne ukrywanie paneli z `hidden`, których dawny
 CSS był związany z atrybutami starszego JavaScriptu. Wariant
 `tasks-issue-select-wrap` zapewnia kontrolkom zadania ten sam wygląd co wcześniej.
 Modale, pasek „Pokaż więcej”, tabela członków i grupy statusów mają współdzielone
-komponenty React. Biblioteka ikon, tokeny i kolory pozostają istniejące.
+komponenty React. Ikony korzystają ze wspólnego zestawu Lucide.
 
 `shared/Icon` renderuje bezpośredni SVG, pobierając glif przez `AncoreIcons`
 w odłączonym kontenerze. React zachowuje własność korzenia, a helper nie
@@ -4452,8 +4460,9 @@ używają dotychczasowego tekstowego „+”, dopasowanego do szerokości na tel
 Dysk i Dokumenty używają `src/documents/`: zachowane klasy katalogów, ikon SVG,
 paneli filtrów/sortowania, osobnego wyboru liczby wierszy i modali. Adapter CSS
 odwzorowuje rozmiary bezpośrednich ikon SVG oraz desktopowy układ
-etykieta–pole w formularzu. Ikony plików/folderów/dysków mają tę samą geometrię
-co include’y Django. React obsługuje listę/kafelki, zaznaczenia, panel dysków
+etykieta–pole w formularzu. React i include’y Django używają wspólnych
+ilustracji SVG typów plików oraz tych samych ikon folderów i dysków.
+React obsługuje listę/kafelki, zaznaczenia, panel dysków
 z fokusem i Escape, przenoszenie oraz podglądy. Opisy wcześniejszych funkcji
 `documents.js`, `office.js` i `office-suite.js` dotyczą szablonów zgodności;
 te skrypty pomijają korzeń Reacta. Tekstowy edytor treści oraz zewnętrzne

@@ -4815,11 +4815,11 @@ Escape, powrót po częściowej nawigacji oraz desktop i 390px.
 Brak aktywnego fallbacku SQLite: blok SQLite w settings jest komentarzem.
 Nie zastępuj PostgreSQL przy testowaniu funkcji zależnych od jego indeksów/migracji.
 
-Ikony Flaticon UIcons są wersjonowane lokalnie w `static/vendor/flaticon`.
+Ikony Lucide są wersjonowane lokalnie w `static/vendor/lucide`.
 Aplikacja nie wymaga połączenia z CDN ani instalowania npm do ich wyświetlania.
-Jedynie regenerowanie podzbioru ikon wymaga narzędzia `fonttools`; źródło,
-wersję, sumę kontrolną i komendę opisuje
-[instrukcja zestawu](../static/vendor/flaticon/README.md).
+Regenerowanie podzbioru używa standardowej biblioteki Pythona i przypiętego
+archiwum `lucide-static`. Wersję, sumę kontrolną i polecenia opisuje
+[instrukcja zestawu](../static/vendor/lucide/README.md).
 
 ## 2. Konfiguracja środowiska
 
