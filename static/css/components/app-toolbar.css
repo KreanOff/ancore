@@ -105,6 +105,16 @@ body .app-toolbar .app-toolbar__search-toggle {
 }
 body .app-toolbar .app-toolbar__search-toggle::-webkit-details-marker { display: none; }
 body .app-toolbar .app-toolbar__search-toggle > i { display: none; }
+.app-toolbar__search-icon {
+    display: block;
+    width: 15px;
+    height: 15px;
+    background-color: currentColor;
+    -webkit-mask: var(--app-toolbar-search-icon) center / contain no-repeat;
+    mask: var(--app-toolbar-search-icon) center / contain no-repeat;
+}
+.app-toolbar__search-icon.app-toolbar__search-show { --app-toolbar-search-icon: var(--icon-search-mask); }
+.app-toolbar__search-icon.app-toolbar__search-hide { --app-toolbar-search-icon: var(--icon-x-mask); }
 body .app-toolbar .app-toolbar__search-disclosure[open] .app-toolbar__search-show,
 body .app-toolbar .app-toolbar__search-disclosure:not([open]) .app-toolbar__search-hide,
 body .app-toolbar .app-toolbar__search-disclosure:is([open], :not(:has(input[placeholder]:not(:placeholder-shown)))) .app-toolbar__search-active {

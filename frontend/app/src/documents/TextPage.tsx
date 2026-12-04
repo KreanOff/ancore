@@ -18,14 +18,14 @@ interface TextData {
   upgrade_url: string;
 }
 const commands = [
-  ['bold', 'Pogrubienie', 'B'],
-  ['italic', 'Kursywa', 'I'],
-  ['underline', 'Podkreślenie', 'U'],
-  ['insertUnorderedList', 'Lista punktowana', 'list'],
-  ['insertOrderedList', 'Lista numerowana', '1.'],
-  ['removeFormat', 'Usuń formatowanie', 'T×'],
-  ['undo', 'Cofnij', 'rotate-ccw'],
-  ['redo', 'Ponów', 'rotate-ccw'],
+  ['bold', 'Pogrubienie', 'format-bold'],
+  ['italic', 'Kursywa', 'format-italic'],
+  ['underline', 'Podkreślenie', 'format-underlined'],
+  ['insertUnorderedList', 'Lista punktowana', 'format-list-bulleted'],
+  ['insertOrderedList', 'Lista numerowana', 'list-ordered'],
+  ['removeFormat', 'Usuń formatowanie', 'format-clear'],
+  ['undo', 'Cofnij', 'undo'],
+  ['redo', 'Ponów', 'redo'],
 ];
 export default function TextPage({ initial, csrfToken }: PageProps) {
   const data = initial.data as TextData,
@@ -311,17 +311,7 @@ export default function TextPage({ initial, csrfToken }: PageProps) {
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => command(key)}
                   >
-                    {key === 'bold' ? (
-                      <b aria-hidden="true">B</b>
-                    ) : key === 'italic' ? (
-                      <i aria-hidden="true">I</i>
-                    ) : key === 'underline' ? (
-                      <u aria-hidden="true">U</u>
-                    ) : icon.length <= 2 ? (
-                      icon
-                    ) : (
-                      <Icon name={icon} />
-                    )}
+                    <Icon name={icon} />
                   </button>
                 </span>
               ))}

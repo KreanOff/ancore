@@ -84,8 +84,6 @@ body:has([data-app-topbar]):has([data-office-sidebar-unavailable])
 .office-formatbar .form-select { width: 150px; margin-right: 8px; }
 .office-formatbar > .ancore-custom-select { width: 150px; flex: 0 0 150px; margin-right: 8px; }
 .office-formatbar button[aria-pressed="true"] { background: var(--system-interaction-soft); }
-.office-formatbar b { font-weight: 700 !important; }
-.office-formatbar [data-office-command="redo"] svg { transform: scaleX(-1); }
 .office-editor [hidden] { display: none !important; }
 .office-format-separator { height: 20px; border-left: 1px solid var(--border-color); margin-inline: 5px; }
 .office-content { min-height: 560px; padding: 40px 56px; line-height: 1.75; font-size: var(--font-size-base); overflow-wrap: anywhere; }

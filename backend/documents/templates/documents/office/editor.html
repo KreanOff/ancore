@@ -27,16 +27,16 @@
                 <select class="form-select" aria-label="Styl akapitu" data-office-block>
                     <option value="p">Zwykły tekst</option><option value="h1">Nagłówek 1</option><option value="h2">Nagłówek 2</option><option value="h3">Nagłówek 3</option><option value="blockquote">Cytat</option>
                 </select>
-                <button type="button" class="tasks-icon-button" data-office-command="bold" title="Pogrubienie (Ctrl+B)" aria-label="Pogrubienie" aria-pressed="false"><b aria-hidden="true">B</b></button>
-                <button type="button" class="tasks-icon-button" data-office-command="italic" title="Kursywa (Ctrl+I)" aria-label="Kursywa" aria-pressed="false"><i aria-hidden="true">I</i></button>
-                <button type="button" class="tasks-icon-button" data-office-command="underline" title="Podkreślenie (Ctrl+U)" aria-label="Podkreślenie" aria-pressed="false"><u aria-hidden="true">U</u></button>
+                <button type="button" class="tasks-icon-button" data-office-command="bold" title="Pogrubienie (Ctrl+B)" aria-label="Pogrubienie" aria-pressed="false"><i data-icon="format-bold" aria-hidden="true"></i></button>
+                <button type="button" class="tasks-icon-button" data-office-command="italic" title="Kursywa (Ctrl+I)" aria-label="Kursywa" aria-pressed="false"><i data-icon="format-italic" aria-hidden="true"></i></button>
+                <button type="button" class="tasks-icon-button" data-office-command="underline" title="Podkreślenie (Ctrl+U)" aria-label="Podkreślenie" aria-pressed="false"><i data-icon="format-underlined" aria-hidden="true"></i></button>
                 <span class="office-format-separator" aria-hidden="true"></span>
-                <button type="button" class="tasks-icon-button" data-office-command="insertUnorderedList" title="Lista punktowana" aria-label="Lista punktowana" aria-pressed="false"><i data-icon="list" aria-hidden="true"></i></button>
-                <button type="button" class="tasks-icon-button" data-office-command="insertOrderedList" title="Lista numerowana" aria-label="Lista numerowana" aria-pressed="false">1.</button>
-                <button type="button" class="tasks-icon-button" data-office-command="removeFormat" title="Usuń formatowanie" aria-label="Usuń formatowanie">T×</button>
+                <button type="button" class="tasks-icon-button" data-office-command="insertUnorderedList" title="Lista punktowana" aria-label="Lista punktowana" aria-pressed="false"><i data-icon="format-list-bulleted" aria-hidden="true"></i></button>
+                <button type="button" class="tasks-icon-button" data-office-command="insertOrderedList" title="Lista numerowana" aria-label="Lista numerowana" aria-pressed="false"><i data-icon="list-ordered" aria-hidden="true"></i></button>
+                <button type="button" class="tasks-icon-button" data-office-command="removeFormat" title="Usuń formatowanie" aria-label="Usuń formatowanie"><i data-icon="format-clear" aria-hidden="true"></i></button>
                 <span class="office-format-separator" aria-hidden="true"></span>
-                <button type="button" class="tasks-icon-button" data-office-command="undo" title="Cofnij" aria-label="Cofnij"><i data-icon="rotate-ccw" aria-hidden="true"></i></button>
-                <button type="button" class="tasks-icon-button" data-office-command="redo" title="Ponów" aria-label="Ponów"><i data-icon="rotate-ccw" aria-hidden="true"></i></button>
+                <button type="button" class="tasks-icon-button" data-office-command="undo" title="Cofnij" aria-label="Cofnij"><i data-icon="undo" aria-hidden="true"></i></button>
+                <button type="button" class="tasks-icon-button" data-office-command="redo" title="Ponów" aria-label="Ponów"><i data-icon="redo" aria-hidden="true"></i></button>
             </div>
             <label class="u-sr-only" for="{{ form.content.id_for_label }}">Treść dokumentu (HTML)</label>
             {{ form.content }}

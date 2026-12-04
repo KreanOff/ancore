@@ -124,7 +124,7 @@
         edit: 'pencil',
         filearchive: 'file-archive',
         fileimage: 'file-image',
-        filepdf: 'file-text',
+        filepdf: 'file-pdf',
         filetext: 'file-text',
         folderopen: 'folder-open',
         home: 'house',
@@ -137,7 +137,8 @@
         userprofile: 'user-round',
     };
 
-    const catalog = global.AncoreFlaticon;
+    const catalog = global.AncoreIconCatalog;
+    const svgNamespace = 'http://www.w3.org/2000/svg';
     const owns = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 
     function normalizeIconName(name, fallback) {
@@ -156,15 +157,15 @@
         return (owns(ICON_ALIASES, alias) ? ICON_ALIASES[alias] : kebab) || fallback || 'circle';
     }
 
-    function flaticonName(name) {
+    function sourceName(name) {
         return owns(catalog.aliases, name) ? catalog.aliases[name] : name;
     }
 
     function safeIconName(name, fallback) {
         const normalized = normalizeIconName(name, fallback);
-        if (owns(catalog.icons, flaticonName(normalized))) return normalized;
+        if (owns(catalog.icons, sourceName(normalized))) return normalized;
         const defaultName = normalizeIconName(fallback, 'circle');
-        return owns(catalog.icons, flaticonName(defaultName)) ? defaultName : 'circle';
+        return owns(catalog.icons, sourceName(defaultName)) ? defaultName : 'circle';
     }
 
     function createIcon(name, options) {
@@ -192,9 +193,9 @@
         if (scope.matches?.('[data-icon]')) placeholders.unshift(scope);
         placeholders.forEach(icon => {
             const name = safeIconName(icon.getAttribute('data-icon'), icon.getAttribute('data-icon-fallback'));
-            const source = flaticonName(name);
-            if (icon.localName === 'svg' && icon.getAttribute('data-flaticon') === source) return;
-            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            const source = sourceName(name);
+            if (icon.localName === 'svg' && icon.getAttribute('data-icon-source') === source) return;
+            const svg = document.createElementNS(svgNamespace, 'svg');
             Array.from(icon.attributes).forEach(attribute => {
                 if (!['stroke', 'stroke-width', 'fill', 'viewBox', 'data-icon-fallback'].includes(attribute.name)) {
                     svg.setAttribute(attribute.name, attribute.value);
@@ -202,12 +203,10 @@
             });
             svg.classList.add('ancore-icon');
             svg.setAttribute('data-icon', name);
-            svg.setAttribute('data-flaticon', source);
+            svg.setAttribute('data-icon-source', source);
             svg.setAttribute('viewBox', '0 0 24 24');
             svg.setAttribute('width', icon.getAttribute('width') || '24');
             svg.setAttribute('height', icon.getAttribute('height') || '24');
-            svg.setAttribute('fill', 'currentColor');
-            svg.setAttribute('stroke', 'none');
             svg.setAttribute('focusable', 'false');
             if (svg.hasAttribute('aria-label')) {
                 svg.setAttribute('role', 'img');
@@ -219,9 +218,18 @@
                 title.textContent = icon.getAttribute('title');
                 svg.appendChild(title);
             }
-            const path = document.createElementNS(svg.namespaceURI, 'path');
-            path.setAttribute('d', catalog.icons[source]);
-            svg.appendChild(path);
+            const group = document.createElementNS(svgNamespace, 'g');
+            group.setAttribute('fill', source.startsWith('filled:') ? 'currentColor' : 'none');
+            group.setAttribute('stroke', 'currentColor');
+            group.setAttribute('stroke-linecap', 'round');
+            group.setAttribute('stroke-linejoin', 'round');
+            group.style.strokeWidth = `var(--ancore-icon-stroke-width, ${catalog.strokeWidth})`;
+            for (const [tag, attributes] of catalog.icons[source]) {
+                const node = document.createElementNS(svgNamespace, tag);
+                for (const [attribute, value] of Object.entries(attributes)) node.setAttribute(attribute, value);
+                group.appendChild(node);
+            }
+            svg.appendChild(group);
             icon.replaceWith(svg);
         });
     }

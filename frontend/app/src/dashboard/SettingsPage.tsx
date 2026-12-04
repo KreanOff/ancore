@@ -155,9 +155,9 @@ function GeneralSettingsPage({ initial, csrfToken }: PageProps) {
           </div>
         </div>
         <p className="icon-credit">
-          Ikony UIcons:{' '}
-          <a href="https://www.flaticon.com/uicons" target="_blank" rel="noopener noreferrer">
-            Flaticon
+          Ikony:{' '}
+          <a href="https://lucide.dev/icons/" target="_blank" rel="noopener noreferrer">
+            Lucide
           </a>
         </p>
       </div>

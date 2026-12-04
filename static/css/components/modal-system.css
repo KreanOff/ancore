@@ -28,8 +28,7 @@
     --app-modal-control-height: var(--dropdown-control-height);
     --app-modal-field-gap: 16px;
     --app-modal-icon-color: var(--text-primary);
-    --app-modal-icon: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg' fill='none' stroke='white' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='7' width='16' height='13' rx='2'/%3E%3Cpath d='M9 7V5a3 3 0 0 1 6 0v2M4 12h16M9 10v4M15 10v4'/%3E%3C/svg%3E");
-    --app-modal-close-icon: url("../../vendor/flaticon/x-mask.svg");
+    --app-modal-close-icon: var(--icon-x-mask);
     --app-navigation-icon-size: 18px;
 }
 
