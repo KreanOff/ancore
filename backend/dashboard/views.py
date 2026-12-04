@@ -13,7 +13,8 @@ from django.utils.formats import date_format
 from django.views.decorators.http import require_GET, require_POST, require_safe
 
 from accounts.avatar import account_avatar
-from documents.models import Document, DocumentLibrary, Folder, WorkspaceDocument
+from documents.access import visible_libraries
+from documents.models import Document, Folder, WorkspaceDocument
 from planner.models import CalendarEvent
 from spaces.avatars import space_avatar
 from workplaces.services import scoped_workplace_app_path, workplace_settings_url, workplaces_for_user, workspace_owner
@@ -272,6 +273,7 @@ def global_search(request):
 
     documents_url = _workspace_app_url(workplace, 'documents')
     office_url = _workspace_app_url(workplace, 'office')
+    libraries = visible_libraries(workplace, user, request.user)
     groups.extend((
         _global_search_group(
             'office-documents', 'Dokumenty', 'file-text',
@@ -284,7 +286,7 @@ def global_search(request):
         ),
         _global_search_group(
             'document-libraries', 'Dyski', 'hard-drive',
-            DocumentLibrary.objects.filter(owner=user, workplace=workplace).filter(
+            libraries.filter(
                 Q(name__icontains=query) | Q(description__icontains=query)
             ),
             lambda item: _global_search_result(item.name, 'Dysk',
@@ -292,7 +294,7 @@ def global_search(request):
         ),
         _global_search_group(
             'documents', 'Pliki', 'files',
-            Document.objects.filter(owner=user, workplace=workplace, deleted_at__isnull=True).filter(
+            Document.objects.filter(owner=user, workplace=workplace, library__in=libraries, deleted_at__isnull=True).filter(
                 Q(title__icontains=query) | Q(filename__icontains=query)
                 | Q(description__icontains=query)
             ).select_related('folder', 'library').distinct(),
@@ -303,7 +305,7 @@ def global_search(request):
         ),
         _global_search_group(
             'document-folders', 'Foldery', 'folder',
-            Folder.objects.filter(owner=user, workplace=workplace, name__icontains=query).select_related('library'),
+            Folder.objects.filter(owner=user, workplace=workplace, library__in=libraries, name__icontains=query).select_related('library'),
             lambda item: _global_search_result(item.name, 'Folder', _search_url(documents_url, library=item.library_id, folder=item.pk), 'folder', item.library.name),
         ),
     ))

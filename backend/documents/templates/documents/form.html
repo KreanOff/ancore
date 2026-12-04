@@ -16,11 +16,14 @@
                 {% endif %}
                 {% if modal.form.name or modal.form.title %}<div class="app-form-heading">
                     {% if modal.form.name %}{% include 'core/includes/modal_form_field.html' with field=modal.form.name only %}{% else %}{% include 'core/includes/modal_form_field.html' with field=modal.form.title only %}{% endif %}
+                    {% if modal.form.visibility %}{% include 'core/includes/modal_form_field.html' with field=modal.form.visibility only %}{% endif %}
                 </div>{% endif %}
                 {% if modal.form.description %}{% include 'core/includes/modal_form_field.html' with field=modal.form.description only %}{% endif %}
                 {% for field in modal.form %}
                 {% if field.is_hidden %}{{ field }}
-                {% elif field.name == 'name' or field.name == 'title' or field.name == 'description' %}
+                {% elif field.name == 'name' or field.name == 'title' or field.name == 'visibility' or field.name == 'description' %}
+                {% elif field.name == 'shared_with' %}
+                <div class="app-form-wide" data-document-sharing>{% include 'core/includes/modal_form_field.html' with field=field only %}</div>
                 {% elif field.name == 'color' %}{% include 'documents/includes/color_field.html' with form=modal.form field=field only %}
                 {% else %}<div class="documents-field tasks-form-field app-form-field{% if field.name == 'files' %} app-form-wide{% endif %}">
                     <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span aria-hidden="true"> *</span>{% endif %}</label>

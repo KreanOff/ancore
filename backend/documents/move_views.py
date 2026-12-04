@@ -1,4 +1,6 @@
 """Scoped moves for the Drive catalog."""
+import uuid
+
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -10,6 +12,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from .location_lock import location_write
+from .models import DocumentLibrary
 
 
 class MoveForm(forms.Form):
@@ -95,6 +98,9 @@ def move(request, pk, kind='document', drive=False):
         target = targets.get(value)
         library = libraries[target.library_id if target else int(value.split(':')[1])] if drive else None
         changed = value != current
+        changes_drive_access = drive and library.pk != item.library_id and DocumentLibrary.Visibility.PRIVATE in (
+            source_library.visibility, library.visibility,
+        )
         try:
             with transaction.atomic():
                 if kind == 'folder':
@@ -111,7 +117,10 @@ def move(request, pk, kind='document', drive=False):
                             raise forms.ValidationError('Nie można przenieść folderu z niespójną zawartością.')
                         # Only location metadata changes; include trash to preserve its restore location.
                         scope_folders.filter(pk__in=subtree).exclude(pk=item.pk).update(library=library)
-                        documents.filter(folder_id__in=subtree).update(library=library, updated_at=timezone.now(), revision=F('revision') + 1)
+                        updates = {'library': library, 'updated_at': timezone.now(), 'revision': F('revision') + 1}
+                        if changes_drive_access:
+                            updates['office_key'] = uuid.uuid4()
+                        documents.filter(folder_id__in=subtree).update(**updates)
                         item.library = library
                     item.parent = target
                     if changed:
@@ -123,6 +132,9 @@ def move(request, pk, kind='document', drive=False):
                     if drive:
                         item.library = library
                         fields.append('library')
+                    if changes_drive_access:
+                        item.office_key = uuid.uuid4()
+                        fields.append('office_key')
                     item.save(update_fields=fields)
         except (IntegrityError, forms.ValidationError) as error:
             form.add_error('target', error if isinstance(error, forms.ValidationError) else 'Folder o tej nazwie już istnieje w tym miejscu.')

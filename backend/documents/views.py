@@ -22,6 +22,7 @@ from .stars import toggle_star, with_personal_stars
 
 from core.upload_validation import ATTACHMENT_ALLOWED_EXTENSIONS, attachment_download_response
 from workplaces.services import scoped_workplace_app_path
+from .access import visible_libraries
 from .forms import DocumentForm, FolderForm, LibraryForm, UploadForm
 from .folder_exports import folder_archive
 from .folder_stats import set_folder_summaries
@@ -50,15 +51,17 @@ def _url(request, suffix='', **params):
 
 
 def _documents(request):
-    return with_personal_stars(Document.objects.filter(owner=workspace_owner(request), workplace=request.workplace), request.user)
+    scope = Document.objects.filter(owner=workspace_owner(request), workplace=request.workplace, library__in=_libraries(request))
+    return with_personal_stars(scope, request.user)
 
 
 def _folders(request):
-    return with_personal_stars(Folder.objects.filter(owner=workspace_owner(request), workplace=request.workplace), request.user)
+    scope = Folder.objects.filter(owner=workspace_owner(request), workplace=request.workplace, library__in=_libraries(request))
+    return with_personal_stars(scope, request.user)
 
 
 def _libraries(request):
-    return DocumentLibrary.objects.filter(owner=workspace_owner(request), workplace=request.workplace)
+    return visible_libraries(request.workplace, workspace_owner(request), request.user)
 
 
 def _by_id(queryset, value):
@@ -106,7 +109,7 @@ def _sidebar(request, active_view=None, current_library=None):
         starred=Count('pk', filter=Q(deleted_at__isnull=True, is_starred=True)),
         trash=Count('pk', filter=Q(deleted_at__isnull=False)),
     )
-    counts['starred'] += _folders(request).filter(library__in=_libraries(request), is_starred=True).count()
+    counts['starred'] += _folders(request).filter(is_starred=True).count()
     libraries = _libraries(request).only('id', 'name', 'color', 'updated_at').order_by('name', 'pk')
     page = window_page(
         libraries, request,
@@ -245,7 +248,7 @@ def _library_page(request, form_context=None):
         documents = documents.filter(library=selected_library)
     # Workspace-wide file views include folders for stars, without changing "All files".
     show_folders = current_library or current_view == 'starred' or values['starred']
-    folders = _folders(request).filter(library__in=_libraries(request)) if show_folders and current_view in {'all', 'starred'} and not document_only_filter else _folders(request).none()
+    folders = _folders(request) if show_folders and current_view in {'all', 'starred'} and not document_only_filter else _folders(request).none()
     if current_library or selected_library:
         folders = folders.filter(library=current_library or selected_library)
     if not searching and current_library and current_view == 'all':
@@ -331,14 +334,27 @@ def _form_success(request, url):
 
 
 def _save_library(request, instance=None):
+    previous_visibility = instance.visibility if instance else None
     form = LibraryForm(request.POST if request.method == 'POST' else None,
-                       instance=instance, owner=workspace_owner(request), workplace=request.workplace)
+                       instance=instance, owner=workspace_owner(request), workplace=request.workplace,
+                       actor=request.user)
     if request.method == 'POST' and form.is_valid():
         item = form.save(commit=False)
         item.owner, item.workplace = workspace_owner(request), request.workplace
+        if not instance or (not item.created_by_id and request.user.pk == item.owner_id and
+                            item.visibility == DocumentLibrary.Visibility.PRIVATE):
+            item.created_by = request.user
         try:
             with transaction.atomic():
+                changed_access = bool(instance and item.visibility != previous_visibility)
+                if instance and not changed_access and item.visibility == DocumentLibrary.Visibility.PRIVATE and 'shared_with' in form.cleaned_data:
+                    before = set(item.shared_with.values_list('pk', flat=True))
+                    after = {user.pk for user in form.cleaned_data['shared_with']}
+                    changed_access = before != after
                 item.save()
+                form.save_m2m()
+                if changed_access:
+                    item.documents.filter(owner=item.owner, workplace=item.workplace).update(office_key=uuid.uuid4())
         except IntegrityError:
             form.add_error('name', 'Dysk o tej nazwie już istnieje w tym Workspace.')
         else:
@@ -353,12 +369,14 @@ def _save_library(request, instance=None):
 
 @login_required
 @require_http_methods(['GET', 'POST'])
+@location_write
 def library_create(request):
     return _save_library(request)
 
 
 @login_required
 @require_http_methods(['GET', 'POST'])
+@location_write
 def library_edit(request, pk):
     return _save_library(request, get_object_or_404(_libraries(request), pk=pk))
 
@@ -476,7 +494,7 @@ def folder_delete(request, pk):
 @require_POST
 def folder_star(request, pk):
     with transaction.atomic():
-        folder = get_object_or_404(_folders(request).filter(library__in=_libraries(request)).select_for_update(), pk=pk)
+        folder = get_object_or_404(_folders(request).select_for_update(), pk=pk)
         toggle_star(folder, request.user)
     return _return_to_library(request, folder)
 
@@ -484,7 +502,7 @@ def folder_star(request, pk):
 @login_required
 @require_GET
 def folder_download(request, pk):
-    folder = get_object_or_404(_folders(request).filter(library__in=_libraries(request)), pk=pk)
+    folder = get_object_or_404(_folders(request), pk=pk)
     try:
         archive, filename = folder_archive(
             folder, _folders(request).filter(library_id=folder.library_id),

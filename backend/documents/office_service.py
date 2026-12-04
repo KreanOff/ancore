@@ -39,7 +39,9 @@ def capability(document, purpose, actor=None):
 
 def check_capability(document, token, purpose):
     from django.contrib.auth import get_user_model
+    from workplaces.policy import module_enabled
     from workplaces.services import workplace_role
+    from .access import visible_libraries
     try:
         payload = signing.loads(token, salt=f'{_service_scope(document)}.{purpose}', max_age=7 * 86400)
     except signing.BadSignature:
@@ -50,10 +52,15 @@ def check_capability(document, token, purpose):
     if not isinstance(payload, list) or len(payload) != 5 or payload[:4] != expected:
         return False
     actor = get_user_model().objects.filter(pk=payload[4], is_active=True).first()
-    from workplaces.policy import module_enabled
     role = workplace_role(actor, document.workplace) if actor else ''
-    module = 'documents' if document._meta.label_lower == 'documents.document' else 'office'
-    return bool(role and module_enabled(document.workplace, module) and (purpose != 'callback' or role != 'guest'))
+    drive = _service_scope(document) == 'drive-office'
+    module = 'documents' if drive else 'office'
+    if not role or not module_enabled(document.workplace, module) or (purpose == 'callback' and role == 'guest'):
+        return False
+    if not drive:
+        return True
+    owner_id = document.workplace.owner_id
+    return document.owner_id == owner_id and visible_libraries(document.workplace, owner_id, actor).filter(pk=document.library_id).exists()
 
 
 def _service_scope(document):
@@ -195,10 +202,10 @@ def receipt_digest(payload):
 LEGACY_FORMATS = {'DOC': 'docx', 'RTF': 'docx', 'TXT': 'docx', 'XLS': 'xlsx', 'CSV': 'xlsx', 'PPT': 'pptx'}
 
 
-def convert_file(document):
+def convert_file(document, actor=None):
     extension = LEGACY_FORMATS[document.extension]
     payload = {'async': False, 'filetype': document.extension.lower(), 'key': document_key(document) + '-convert',
-               'outputtype': extension, 'title': document.filename, 'url': service_url(document, 'source')}
+               'outputtype': extension, 'title': document.filename, 'url': service_url(document, 'source', actor)}
     body = json.dumps({**payload, 'token': sign(payload)}).encode()
     url = (settings.ONLYOFFICE_INTERNAL_URL or settings.ONLYOFFICE_URL).rstrip('/') + '/ConvertService.ashx'
     with _open(Request(url, data=body, headers={'Content-Type': 'application/json', 'Accept': 'application/json'})) as response:

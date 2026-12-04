@@ -8,6 +8,13 @@ import { errorMessage } from '../shared/api';
 import { type Page, PageError, pageRequest } from '../shared/page';
 import { DriveIcon, FileIcon, FolderIcon } from './Icons';
 import { bytes, type DocumentModal } from './types';
+
+function showDriveSharing(schema: FormSchema | null) {
+  const field = schema?.fields.find((field) => field.name === 'visibility');
+  const value = Array.isArray(field?.value) ? field.value[0] : field?.value;
+  return !!field && value !== 'workspace';
+}
+
 export default function DocumentDialog({
   data,
   api,
@@ -30,12 +37,14 @@ export default function DocumentDialog({
   const [schema, setSchema] = useState(data.form),
     [pending, setPending] = useState(false),
     [dirty, setDirty] = useState(false),
+    [showSharing, setShowSharing] = useState(() => showDriveSharing(data.form)),
     [error, setError] = useState(''),
     [color, setColor] = useState(data.preview_color),
     [selected, setSelected] = useState<File[]>(files),
     [created, setCreated] = useState<{ editor_url: string; redirect: string } | null>(null),
     [imageState, setImageState] = useState('loading');
   const form = useRef<HTMLFormElement>(null),
+    sharing = useRef<HTMLDivElement>(null),
     input = useRef<HTMLInputElement>(null),
     errorTarget = useRef<HTMLDivElement>(null),
     life = useRef(new AbortController()),
@@ -44,7 +53,11 @@ export default function DocumentDialog({
     preview = data.preview;
   useEffect(() => {
     const element = form.current;
-    const change = () => setDirty(true);
+    const change = (event: Event) => {
+      setDirty(true);
+      if (event.target instanceof HTMLSelectElement && event.target.name === 'visibility')
+        setShowSharing(event.target.value === 'private');
+    };
     element?.addEventListener('input', change);
     element?.addEventListener('change', change);
     return () => {
@@ -53,6 +66,9 @@ export default function DocumentDialog({
       element?.removeEventListener('change', change);
     };
   }, []);
+  useEffect(() => {
+    if (showSharing && sharing.current) window.AncoreCustomSelect?.refresh(sharing.current);
+  }, [showSharing]);
   useEffect(() => {
     if (files.length && input.current) {
       const transfer = new DataTransfer();
@@ -141,6 +157,7 @@ export default function DocumentDialog({
         const corrected = (e.data as unknown as Page).data as DocumentModal | undefined;
         if (corrected?.form) {
           setSchema(corrected.form);
+          setShowSharing(showDriveSharing(corrected.form));
           if (corrected.form.fields.some((field) => field.errors.length)) {
             setError('Popraw zaznaczone pola.');
             return;
@@ -494,13 +511,15 @@ export default function DocumentDialog({
                 </div>
               ) : null}
               <fieldset className="resources-react-fieldset" disabled={pending}>
-                {schema?.fields
-                  .filter((field) => ['name', 'title'].includes(field.name))
-                  .map((field) => (
-                    <div key={field.name} className="app-form-heading" hidden={field.hidden}>
-                      <FieldControl field={field} />
-                    </div>
-                  ))}
+                {schema?.fields.some((field) => ['name', 'title'].includes(field.name)) ? (
+                  <div className="app-form-heading">
+                    {schema.fields
+                      .filter((field) => ['name', 'title', 'visibility'].includes(field.name))
+                      .map((field) => (
+                        <FieldControl key={field.name} field={field} />
+                      ))}
+                  </div>
+                ) : null}
                 {schema?.fields
                   .filter((field) => field.name === 'description')
                   .map((field) => (
@@ -509,61 +528,78 @@ export default function DocumentDialog({
                     </div>
                   ))}
                 {schema?.fields
-                  .filter((field) => !['name', 'title', 'description'].includes(field.name))
+                  .filter(
+                    (field) => !['name', 'title', 'visibility', 'description'].includes(field.name),
+                  )
                   .map((field) =>
                     field.name === 'color' ? (
                       <div
                         key={field.name}
-                        className={`documents-field tasks-form-field app-form-field${schema.compact ? ' app-form-wide' : ''}`}
+                        className={
+                          schema.compact || data.color_kind === 'library'
+                            ? 'app-form-wide'
+                            : undefined
+                        }
                       >
-                        <FieldLabel
-                          htmlFor={field.id}
-                          label={field.label}
-                          helpText="Kliknij próbkę, aby wybrać kolor."
-                          helpId={`${field.id}_help`}
-                          helpLabel={field.label}
-                        />
-                        <div className="documents-color-control">
-                          <span className="documents-color-preview" aria-hidden="true">
-                            {data.color_kind === 'library' ? (
-                              <DriveIcon color={color} />
-                            ) : (
-                              <FolderIcon color={color} />
-                            )}
-                          </span>
-                          <input
-                            id={field.id}
-                            type="color"
-                            className="documents-color-input"
-                            name={field.name}
-                            aria-invalid={!!field.errors.length}
-                            aria-describedby={`${field.id}_help${field.errors.length ? ` ${field.id}_error` : ''}`}
-                            value={/^#[0-9a-f]{6}$/i.test(color) ? color : data.default_color}
-                            onChange={(event) => {
-                              setColor(event.target.value);
-                              setDirty(true);
-                            }}
+                        <div className="documents-field tasks-form-field app-form-field">
+                          <FieldLabel
+                            htmlFor={field.id}
+                            label={field.label}
+                            helpText="Kliknij próbkę, aby wybrać kolor."
+                            helpId={`${field.id}_help`}
+                            helpLabel={field.label}
                           />
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            onClick={() => {
-                              setColor(data.default_color);
-                              setDirty(true);
-                            }}
-                          >
-                            Domyślny
-                          </button>
-                        </div>
-                        {field.errors.length ? (
-                          <div
-                            className="tasks-modal__errors"
-                            role="alert"
-                            id={`${field.id}_error`}
-                          >
-                            {field.errors.join(' ')}
+                          <div className="documents-color-control">
+                            <span className="documents-color-preview" aria-hidden="true">
+                              {data.color_kind === 'library' ? (
+                                <DriveIcon color={color} />
+                              ) : (
+                                <FolderIcon color={color} />
+                              )}
+                            </span>
+                            <input
+                              id={field.id}
+                              type="color"
+                              className="documents-color-input"
+                              name={field.name}
+                              aria-invalid={!!field.errors.length}
+                              aria-describedby={`${field.id}_help${field.errors.length ? ` ${field.id}_error` : ''}`}
+                              value={/^#[0-9a-f]{6}$/i.test(color) ? color : data.default_color}
+                              onChange={(event) => {
+                                setColor(event.target.value);
+                                setDirty(true);
+                              }}
+                            />
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => {
+                                setColor(data.default_color);
+                                setDirty(true);
+                              }}
+                            >
+                              Domyślny
+                            </button>
                           </div>
-                        ) : null}
+                          {field.errors.length ? (
+                            <div
+                              className="tasks-modal__errors"
+                              role="alert"
+                              id={`${field.id}_error`}
+                            >
+                              {field.errors.join(' ')}
+                            </div>
+                          ) : null}
+                        </div>
+                      </div>
+                    ) : field.name === 'shared_with' ? (
+                      <div
+                        key={field.name}
+                        className="app-form-wide"
+                        ref={sharing}
+                        hidden={!showSharing}
+                      >
+                        <FieldControl field={field} />
                       </div>
                     ) : field.type === 'file' ? (
                       <div

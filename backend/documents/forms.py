@@ -2,9 +2,12 @@ from pathlib import Path
 
 from django import forms
 
+from accounts.widgets import UserSelectMultiple
 from core.upload_validation import (
     ATTACHMENT_ALLOWED_EXTENSIONS, validate_attachment_upload,
 )
+from core.widgets import VisualSelect
+from workplaces.services import workplace_people
 from .models import Document, DocumentLibrary, Folder, icon_color_validator
 
 
@@ -65,19 +68,60 @@ class IconColorForm(forms.ModelForm):
 class LibraryForm(IconColorForm):
     compact = True
     color_icon_template = 'documents/includes/drive_icon.html'
+    visibility = forms.ChoiceField(
+        label='Widoczność', required=False, choices=DocumentLibrary.Visibility.choices,
+        help_text='Dysk prywatny widzisz Ty i wybrane osoby. Ustawienie obejmuje też jego foldery i pliki.',
+        widget=VisualSelect(attrs={'class': 'form-select'}, visuals={
+            DocumentLibrary.Visibility.PRIVATE: {'icon': 'lock'},
+            DocumentLibrary.Visibility.WORKSPACE: {'icon': 'building-2'},
+        }),
+    )
 
     class Meta:
         model = DocumentLibrary
-        fields = ['name', 'color', 'description']
-        labels = {'name': 'Nazwa dysku'}
+        fields = ['name', 'color', 'description', 'visibility', 'shared_with']
+        labels = {'name': 'Nazwa', 'shared_with': 'Wybrane osoby'}
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-input tasks-inline-input'}),
             'description': forms.Textarea(attrs={'class': 'form-input', 'rows': 3}),
+            'shared_with': UserSelectMultiple(attrs={
+                'class': 'form-select',
+                'data-ancore-custom-select-icon': 'users',
+                'data-ancore-custom-select-empty-label': 'Wybierz osoby',
+            }),
         }
 
-    def __init__(self, *args, owner, workplace, **kwargs):
+    def __init__(self, *args, actor, owner, workplace, **kwargs):
         super().__init__(*args, **kwargs)
         self.owner, self.workplace = owner, workplace
+        if self.instance.pk and actor.pk != (self.instance.created_by_id or owner.pk):
+            self.fields.pop('visibility')
+            self.fields.pop('shared_with')
+            return
+
+        self.compact = False
+        self.fields['shared_with'].required = False
+        self.fields['shared_with'].queryset = workplace_people(workplace, actor).exclude(pk=actor.pk)
+        self.fields['shared_with'].label_from_instance = lambda person: person.get_full_name() or person.email
+        if not self.instance.pk:
+            self.initial['visibility'] = DocumentLibrary.Visibility.PRIVATE
+
+        visibility_name = self.add_prefix('visibility')
+        shared_with_name = self.add_prefix('shared_with')
+        if (self.is_bound and shared_with_name in self.data
+                and self.data.get(visibility_name) != DocumentLibrary.Visibility.PRIVATE):
+            self.data = self.data.copy()
+            self.data.pop(shared_with_name)
+
+    def clean_visibility(self):
+        return self.cleaned_data['visibility'] or self.instance.visibility
+
+    def clean(self):
+        data = super().clean()
+        # Older metadata submissions did not include visibility or sharing.
+        if not self.data.get(self.add_prefix('visibility')):
+            data.pop('shared_with', None)
+        return data
 
     def clean_name(self):
         name = self.cleaned_data['name'].strip()

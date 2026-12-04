@@ -28,7 +28,6 @@ from core.upload_validation import attachment_download_response
 from workplaces.services import scoped_workplace_app_path
 from .editor_forms import DOCUMENT_EXTENSIONS, OfficeDocumentForm, OfficeUploadForm
 from .file_cleanup import delete_replaced_file
-from .frontend import file_variant
 from .location_lock import location_write
 from .models import WorkspaceDocument as Document
 from .previews import build_preview, validate_inline
@@ -81,7 +80,7 @@ def _recent_documents(request):
     active = {str(item.pk): item for item in documents.order_by()}
     items = [active[pk] for pk in ids if pk in active][:RECENT_DOCUMENTS_LIMIT]
     return [
-        {'id': str(item.pk), 'name': item.title, 'variant': file_variant(item),
+        {'id': str(item.pk), 'name': item.title, 'variant': item.icon_variant,
          'url': _document_url(request, item), 'full_editor': item.has_full_editor,
          'preview': item.kind == Document.Kind.FILE and not item.has_full_editor}
         for item in items

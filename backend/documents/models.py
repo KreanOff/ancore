@@ -45,6 +45,10 @@ def library_photo_upload_path(instance, filename):
 
 
 class DocumentLibrary(models.Model):
+    class Visibility(models.TextChoices):
+        PRIVATE = 'private', 'Prywatny — wybrane osoby'
+        WORKSPACE = 'workspace', 'Cały Workspace'
+
     name = models.CharField('Nazwa biblioteki', max_length=120)
     color = models.CharField('Kolor ikony', max_length=7, default='#4285d4', validators=[icon_color_validator])
     description = models.TextField('Opis', blank=True, max_length=2000)
@@ -55,6 +59,10 @@ class DocumentLibrary(models.Model):
     )
     workplace = models.ForeignKey('workplaces.Workplace', on_delete=models.CASCADE, related_name='document_libraries')
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='document_libraries')
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='created_document_libraries')
+    visibility = models.CharField('Widoczność', max_length=9, choices=Visibility.choices, default=Visibility.WORKSPACE)
+    shared_with = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name='shared_document_libraries')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

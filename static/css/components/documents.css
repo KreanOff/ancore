@@ -389,6 +389,23 @@ svg.documents-drive-icon {
 .documents-modal .documents-file-summary small { display: block; margin-top: 5px; font-size: 12px; }
 .documents-modal .documents-field { min-width: 0; }
 .documents-modal .documents-field :is(input, textarea, select) { box-sizing: border-box; min-width: 0; }
+.documents-modal [data-document-sharing] select[multiple]:not(.ancore-custom-select__source) { background-image: none; }
+
+.tasks-modal.app-modal-panel.documents-modal .app-form-heading > .tasks-form-field:nth-child(2) {
+    grid-template-columns: clamp(110px, 32%, 180px) minmax(0, 1fr);
+}
+
+.documents-modal .app-form-heading select[name="visibility"]:not(.ancore-custom-select__source) {
+    --app-modal-input-padding: 0 32px 0 12px;
+    text-overflow: ellipsis;
+}
+
+@media (width > 720px) {
+    .tasks-modal.app-modal-panel.documents-modal .app-form-heading:has(> :nth-child(2)) {
+        grid-template-columns: minmax(0, 1fr) minmax(248px, 28%);
+    }
+}
+
 .documents-modal .documents-icon-button:focus-visible { outline: 2px solid var(--system-interaction); outline-offset: 2px; }
 .documents-modal .documents-modal-error[hidden] { display: none; }
 

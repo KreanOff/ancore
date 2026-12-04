@@ -141,10 +141,11 @@ def board_frame(request, pk):
 @login_required
 @require_POST
 def rename(request, pk, drive=False):
-    model = DriveDocument if drive else Document
+    documents = drive_views._documents(request) if drive else Document.objects.filter(
+        owner=workspace_owner(request), workplace=request.workplace,
+    )
     with transaction.atomic():
-        item = get_object_or_404(model.objects.select_for_update(), pk=pk,
-                                 owner=workspace_owner(request), workplace=request.workplace, deleted_at__isnull=True)
+        item = get_object_or_404(documents.select_for_update(), pk=pk, deleted_at__isnull=True)
         form = OfficeRenameForm(request.POST)
         if not form.is_valid():
             return _private(JsonResponse({'error': form.errors['title'][0]}, status=400))
@@ -314,7 +315,7 @@ def convert(request, pk, drive=False):
     if source.extension not in service.LEGACY_FORMATS or not service.configured():
         raise Http404
     try:
-        extension, content = service.convert_file(source)
+        extension, content = service.convert_file(source, actor=request.user)
         service.validate_ooxml(BytesIO(content), extension)
     except (URLError, OSError, ValueError, KeyError, ValidationError):
         messages.error(request, 'Nie udało się przygotować kopii w edytorze. Sprawdź połączenie i spróbuj ponownie.')

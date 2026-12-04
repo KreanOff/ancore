@@ -107,8 +107,16 @@
             list.hidden = !items.length;
         }
 
+        function updateDriveSharing() {
+            const sharing = modal?.querySelector('[data-document-sharing]');
+            if (!sharing) return;
+            sharing.hidden = modal.querySelector('[name="visibility"]').value === 'workspace';
+            if (!sharing.hidden) window.AncoreCustomSelect?.refresh(sharing);
+        }
+
         host.addEventListener('change', event => {
             if (event.target.matches('[data-document-upload-form] input[type="file"]')) renderUploadFiles();
+            if (event.target.matches('select[name="visibility"]')) updateDriveSharing();
         }, options);
 
         function restoreBackground() {
@@ -119,6 +127,12 @@
 
         function activate() {
             document.body.classList.add('modal-open');
+            // The HTML adapter owns teardown when the shared shell handles Escape.
+            modal.addEventListener('ancore:task-modal-before-close', event => {
+                if (event.target !== modal) return;
+                event.preventDefault();
+                close();
+            }, options);
             // Keep the dialog reachable while excluding the rest of the app from keyboard navigation.
             for (let node = host; node && node !== document.body; node = node.parentElement) {
                 [...node.parentElement.children].forEach(sibling => {
@@ -129,6 +143,7 @@
                 });
             }
             window.AncoreIcons?.render(modal);
+            updateDriveSharing();
             window.AncoreCustomSelect?.refresh(modal);
             renderUploadFiles();
             const media = modal.querySelector('[data-document-preview-media]');
