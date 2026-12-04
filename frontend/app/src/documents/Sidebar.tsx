@@ -120,7 +120,7 @@ export default function Sidebar({
               data-doc-label={item.name}
             >
               <span className="app-sidebar-navigation__icon app-sidebar-navigation__icon--large">
-                <DriveIcon color={item.color} />
+                <DriveIcon color={item.color} illustrated />
               </span>
               <span className="app-sidebar-navigation__label">{item.name}</span>
             </a>

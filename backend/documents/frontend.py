@@ -10,24 +10,9 @@ def dates(value):
     return {'date': date(value, 'd.m.Y'), 'datetime': date(value, 'd.m.Y, H:i')}
 
 
-def file_variant(item):
-    extension = item.extension.lower()
-    groups = {
-        'word': 'doc docx docm dot dotx dotm odt', 'excel': 'xls xlsx xlsm xlsb xlt xltx xltm csv tsv ods',
-        'powerpoint': 'ppt pptx pptm pot potx pps ppsx ppsm odp', 'pdf': 'pdf',
-        'image': 'jpg jpeg png gif webp svg bmp tif tiff heic avif',
-        'archive': 'zip rar 7z tar gz bz2 xz tgz', 'audio': 'mp3 wav ogg flac m4a aac opus',
-        'video': 'mp4 mov avi mkv webm m4v', 'code': 'json xml html css js ts py sql yaml yml',
-        'board': 'board excalidraw', 'text': 'ancore txt rtf md log',
-    }
-    if getattr(item, 'kind', '') == 'board':
-        return 'board'
-    return next((key for key, extensions in groups.items() if extension in extensions.split()), 'text' if getattr(item, 'kind', '') == 'text' else 'generic')
-
-
 def file_payload(item, base):
     result = {'id': str(item.pk), 'kind': getattr(item, 'kind', 'file'), 'name': item.title,
-            'filename': item.filename, 'extension': item.extension, 'variant': file_variant(item),
+            'filename': item.filename, 'extension': item.extension, 'variant': item.icon_variant,
             'size': filesizeformat(item.file_size), **dates(item.updated_at),
             'created': dates(item.created_at)['datetime'], 'deleted': dates(item.deleted_at)['date'] if item.deleted_at else '',
             'starred': item.is_starred, 'template': getattr(item, 'is_template', False),

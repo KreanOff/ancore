@@ -7,14 +7,14 @@ import { FileIcon } from './Icons';
 import type { DirectoryData, RecentDocument } from './types';
 
 const creationOptions = [
-  ['word', 'word', 'Dokument'],
-  ['cell', 'excel', 'Arkusz kalkulacyjny'],
-  ['slide', 'powerpoint', 'Prezentacja'],
-  ['pdf', 'pdf', 'PDF'],
-  ['form', 'pdf', 'Formularz PDF'],
-  ['board', 'board', 'Tablica'],
-  ['upload', '', 'Prześlij dokumenty'],
-];
+  ['word', 'Dokument'],
+  ['cell', 'Arkusz kalkulacyjny'],
+  ['slide', 'Prezentacja'],
+  ['pdf', 'PDF'],
+  ['form', 'Formularz PDF'],
+  ['board', 'Tablica'],
+  ['upload', 'Prześlij dokumenty'],
+] as const;
 
 export default function OfficeSidebar({
   data,
@@ -100,7 +100,7 @@ export default function OfficeSidebar({
                 <h2 id="office-quick-create-title">Tworzenie dokumentów</h2>
               </header>
               <ul className="app-sidebar-navigation__list">
-                {creationOptions.map(([kind, variant, label]) => (
+                {creationOptions.map(([kind, label]) => (
                   <li key={kind}>
                     <button
                       type="button"
@@ -115,7 +115,15 @@ export default function OfficeSidebar({
                         )
                       }
                     >
-                      {variant ? <FileIcon variant={variant} /> : <Icon name="cloud-upload" />}
+                      {kind === 'upload' ? (
+                        <Icon name="cloud-upload" />
+                      ) : (
+                        <span
+                          className="office-create-card-file-icon"
+                          data-office-file-type={kind}
+                          aria-hidden="true"
+                        />
+                      )}
                       <span className="office-create-card-label">{label}</span>
                       <span className="office-create-card-plus" aria-hidden="true">
                         <Icon name={kind === 'upload' ? 'upload' : 'plus'} />

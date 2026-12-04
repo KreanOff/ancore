@@ -13,7 +13,7 @@
 {% for item in sidebar_libraries %}
     <li class="app-sidebar-navigation__row">
         <a class="tasks-rail-link app-sidebar-navigation__link documents-sidebar-library-link{% if current_library.pk == item.pk %} is-active{% endif %}" href="{{ documents_url }}?library={{ item.pk }}" {% if current_library.pk == item.pk %}aria-current="page" {% endif %}title="{{ item.name }}"{% if not frontend_bootstrap.read_only %} data-document-drop="library:{{ item.pk }}" data-document-label="{{ item.name }}"{% endif %}>
-            <span class="app-sidebar-navigation__icon app-sidebar-navigation__icon--large">{% include 'documents/includes/drive_icon.html' with color=item.color only %}</span>
+            <span class="app-sidebar-navigation__icon app-sidebar-navigation__icon--large">{% include 'documents/includes/drive_icon.html' with color=item.color illustrated=True only %}</span>
             <span class="app-sidebar-navigation__label">{{ item.name }}</span>
         </a>
     </li>

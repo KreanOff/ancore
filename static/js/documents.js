@@ -55,13 +55,9 @@
     function initDocumentColors(options) {
         function update(input) {
             const picker = input.closest('[data-document-color-picker]');
-            const icon = picker?.querySelector('[data-document-color-preview] svg');
+            const icon = picker?.querySelector('[data-document-color-preview] :is(svg, .documents-folder-icon)');
             if (!icon || !/^#[0-9a-f]{6}$/i.test(input.value)) return;
             icon.style.setProperty('--documents-icon-color', input.value);
-            if (icon.classList.contains('documents-folder-icon')) {
-                icon.style.setProperty('--documents-folder-tab', input.value.toLowerCase() === picker.dataset.defaultColor
-                    ? '#ffb41f' : `color-mix(in srgb, ${input.value} 82%, #000)`);
-            }
         }
         document.addEventListener('input', event => {
             if (event.target.matches('[data-document-color-input]')) update(event.target);
@@ -413,7 +409,9 @@
             card.className = 'documents-drag-preview__card';
             const icon = document.createElement('span');
             icon.className = 'documents-drag-preview__icon';
-            const originalIcon = row.querySelector('.documents-card-preview svg, .documents-name .documents-file-icon svg');
+            const originalIcon = row.querySelector(
+                ':is(.documents-card-preview, .documents-name .documents-file-icon) > :is(svg, .documents-type-icon, .documents-folder-icon)'
+            );
             if (originalIcon) icon.append(originalIcon.cloneNode(true));
             const copy = document.createElement('div');
             copy.className = 'documents-drag-preview__copy';

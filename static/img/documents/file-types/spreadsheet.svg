@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="badge" x2="1" y2="1">
+      <stop stop-color="#339d75"/>
+      <stop offset="1" stop-color="#126e50"/>
+    </linearGradient>
+  </defs>
+  <path d="M17 7h15l10 10v24a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V11a4 4 0 0 1 4-4Z" fill="#d9eae3"/>
+  <path d="M15 4h15l10 10v25a4 4 0 0 1-4 4H15a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4Z" fill="#f2faf6" stroke="#a7caba" stroke-width="1.25"/>
+  <path d="M30 4v7a3 3 0 0 0 3 3h7Z" fill="#d1ecdf" stroke="#a7caba" stroke-width="1.25" stroke-linejoin="round"/>
+  <path d="M17 19h17v15H17zm0 5h17m-11-5v15m6-15v15" fill="none" stroke="#8ebca8" stroke-width="1.35" stroke-linejoin="round"/>
+  <rect x="4" y="23" width="21" height="19" rx="4" fill="url(#badge)"/>
+  <rect x="9.5" y="28" width="10" height="9" rx="1" fill="none" stroke="#fff" stroke-width="1.45"/>
+  <path d="M9.5 31h10m-5-3v9" fill="none" stroke="#fff" stroke-width="1.45"/>
+</svg>

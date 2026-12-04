@@ -12,6 +12,24 @@ from core.file_storage import private_storage
 
 icon_color_validator = RegexValidator(r'^#[0-9a-fA-F]{6}\Z', 'Podaj kolor w formacie #RRGGBB.')
 
+_FILE_ICON_VARIANTS = {
+    extension.upper(): variant
+    for variant, extensions in {
+        'word': 'doc docx docm dot dotx dotm odt',
+        'excel': 'xls xlsx xlsm xlsb xlt xltx xltm csv tsv ods',
+        'powerpoint': 'ppt pptx pptm pot potx pps ppsx ppsm odp',
+        'pdf': 'pdf',
+        'image': 'jpg jpeg png gif webp svg bmp tif tiff heic avif',
+        'archive': 'zip rar 7z tar gz bz2 xz tgz',
+        'audio': 'mp3 wav ogg flac m4a aac opus',
+        'video': 'mp4 mov avi mkv webm m4v',
+        'code': 'json xml html css js ts py sql yaml yml',
+        'board': 'board excalidraw',
+        'text': 'ancore txt rtf md log',
+    }.items()
+    for extension in extensions.split()
+}
+
 
 def document_storage():
     # Document files and library photos use authenticated views, outside MEDIA_ROOT.
@@ -106,6 +124,10 @@ class Document(models.Model):
         return Path(self.filename).suffix.lstrip('.').upper() or 'PLIK'
 
     @property
+    def icon_variant(self):
+        return _FILE_ICON_VARIANTS.get(self.extension, 'generic')
+
+    @property
     def office_type(self):
         return {'DOCX': 'word', 'XLSX': 'cell', 'PPTX': 'slide', 'PDF': 'pdf'}.get(self.extension, '')
 
@@ -191,6 +213,10 @@ class WorkspaceDocument(models.Model):
         if self.kind == self.Kind.BOARD:
             return 'BOARD'
         return Path(self.filename).suffix.lstrip('.').upper()
+
+    @property
+    def icon_variant(self):
+        return _FILE_ICON_VARIANTS.get(self.extension, 'generic')
 
     @property
     def office_type(self):

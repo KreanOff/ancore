@@ -1,8 +1,16 @@
-import { useLayoutEffect, useRef } from 'react';
+import { type CSSProperties, useLayoutEffect, useRef } from 'react';
 
 // Keep the SVG in the template's position so direct-child CSS still applies.
 // The shared renderer supplies the glyph; React owns the SVG and its lifecycle.
-export function Icon({ name, className }: { name: string; className?: string }) {
+export function Icon({
+  name,
+  className,
+  style,
+}: {
+  name: string;
+  className?: string;
+  style?: CSSProperties;
+}) {
   const ref = useRef<SVGSVGElement>(null);
   useLayoutEffect(() => {
     const host = ref.current;
@@ -19,5 +27,7 @@ export function Icon({ name, className }: { name: string; className?: string }) 
       host.replaceChildren(...svg.childNodes);
     }
   }, [name]);
-  return <svg className={`ancore-icon ${className || ''}`} ref={ref} aria-hidden="true" />;
+  return (
+    <svg className={`ancore-icon ${className || ''}`} style={style} ref={ref} aria-hidden="true" />
+  );
 }

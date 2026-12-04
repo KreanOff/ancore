@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="badge" x2="1" y2="1">
+      <stop stop-color="#9676ce"/>
+      <stop offset="1" stop-color="#613e9b"/>
+    </linearGradient>
+  </defs>
+  <path d="M17 7h15l10 10v24a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V11a4 4 0 0 1 4-4Z" fill="#e5dff2"/>
+  <path d="M15 4h15l10 10v25a4 4 0 0 1-4 4H15a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4Z" fill="#f8f4fd" stroke="#bfaed8" stroke-width="1.25"/>
+  <path d="M30 4v7a3 3 0 0 0 3 3h7Z" fill="#e8ddf6" stroke="#bfaed8" stroke-width="1.25" stroke-linejoin="round"/>
+  <path d="M18 22v3m4-6v10m4-12v14m4-12v10m4-7v3" fill="none" stroke="#bc9ed9" stroke-width="1.7" stroke-linecap="round"/>
+  <rect x="4" y="23" width="21" height="19" rx="4" fill="url(#badge)"/>
+  <path d="M12.5 35v-6l6-1.5v6.2m-6-2.8 6-1.5" fill="none" stroke="#fff" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="10.8" cy="35.6" rx="2.4" ry="1.8" fill="#fff"/>
+  <ellipse cx="16.8" cy="34.2" rx="2.4" ry="1.8" fill="#fff"/>
+</svg>

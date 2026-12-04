@@ -1,16 +1,43 @@
 import tempfile
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
 from django.core.files.storage import FileSystemStorage
-from django.test import Client, TestCase, override_settings
+from django.template import Context, Engine
+from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
 from workplaces.services import scoped_workplace_app_path
 
 from .editor_views import RECENT_DOCUMENTS_SESSION_KEY
+from .models import Document as DriveFile
 from .models import WorkspaceDocument as Document
+
+
+class DocumentIconTemplateTests(SimpleTestCase):
+    def test_file_icons_render_without_a_custom_tag_library(self):
+        engine = Engine(
+            dirs=[settings.BACKEND_DIR / 'documents' / 'templates'],
+            libraries={'static': 'django.templatetags.static'},
+        )
+        template = engine.get_template('documents/includes/file_icon.html')
+        cases = (
+            (Document(kind=Document.Kind.TEXT), 'text'),
+            (Document(kind=Document.Kind.BOARD), 'board'),
+            (DriveFile(filename='Raport.PDF'), 'pdf'),
+            (DriveFile(filename='Dane.tsv'), 'excel'),
+            (DriveFile(filename='Dane.unknown'), 'generic'),
+            (object(), 'generic'),
+        )
+        for document, variant in cases:
+            with self.subTest(variant=variant):
+                icon = template.render(Context({'document': document}))
+                self.assertHTMLEqual(
+                    icon,
+                    f'<span class="documents-type-icon documents-type-icon--{variant}" aria-hidden="true"></span>',
+                )
 
 
 @override_settings(ONLYOFFICE_URL='')

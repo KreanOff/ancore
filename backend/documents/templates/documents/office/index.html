@@ -14,12 +14,12 @@
         <section class="office-quick-create" aria-labelledby="office-quick-create-title">
             <header class="app-sidebar-navigation__header"><h2 id="office-quick-create-title">Tworzenie dokumentów</h2></header>
             <ul class="app-sidebar-navigation__list">
-                {% include 'documents/office/create_card.html' with type='word' variant='word' label='Dokument' %}
-                {% include 'documents/office/create_card.html' with type='cell' variant='excel' label='Arkusz kalkulacyjny' %}
-                {% include 'documents/office/create_card.html' with type='slide' variant='powerpoint' label='Prezentacja' %}
-                {% include 'documents/office/create_card.html' with type='pdf' variant='pdf' label='PDF' %}
-                {% include 'documents/office/create_card.html' with type='form' variant='pdf' label='Formularz PDF' %}
-                {% include 'documents/office/create_card.html' with type='board' variant='board' label='Tablica' %}
+                {% include 'documents/office/create_card.html' with type='word' label='Dokument' %}
+                {% include 'documents/office/create_card.html' with type='cell' label='Arkusz kalkulacyjny' %}
+                {% include 'documents/office/create_card.html' with type='slide' label='Prezentacja' %}
+                {% include 'documents/office/create_card.html' with type='pdf' label='PDF' %}
+                {% include 'documents/office/create_card.html' with type='form' label='Formularz PDF' %}
+                {% include 'documents/office/create_card.html' with type='board' label='Tablica' %}
                 {% include 'documents/office/create_card.html' with action_url=upload_url icon='cloud-upload' action_icon='upload' label='Prześlij dokumenty' %}
             </ul>
         </section>
