@@ -4,6 +4,15 @@
 .documents-topbar .documents-breadcrumbs { padding-left: 0; }
 .documents-topbar .documents-breadcrumbs h1 { margin: 0; }
 .documents-filterbar { flex: 0 0 auto; position: relative; z-index: 30; }
+.documents-page .documents-filterbar:has(> .app-toolbar__actions:not([hidden]) > .app-toolbar__selection)
+    > :is(.app-toolbar__controls, .app-toolbar__search) {
+    display: none;
+}
+.documents-page .documents-filterbar > .app-toolbar__actions:has(> .app-toolbar__selection) {
+    margin-inline: 0;
+    justify-content: flex-start;
+}
+.documents-page .documents-filterbar .app-toolbar__selection { justify-content: flex-start; }
 .documents-library-index .documents-filterbar { padding-inline: var(--documents-index-padding-x); }
 .documents-topbar .tasks-project-menu-button,
 .documents-topbar .tasks-tag-topbar-button { text-decoration: none; }
@@ -48,6 +57,11 @@
 .documents-column-heading { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; }
 .documents-column-heading svg { width: 16px; height: 16px; flex: 0 0 auto; }
 .documents-table :is(th, td):first-child { width: auto; }
+.documents-table.app-data-table--native :is(th, td).app-table-control {
+    width: var(--data-table-control-width);
+    cursor: pointer;
+}
+.documents-table .app-table-control > .tasks-row-checkbox { margin: 0; }
 .documents-page:not(.documents-library-index) .documents-table :is(th, td):first-child:not(.documents-empty) { padding-left: 24px; }
 .documents-table :is(th, td)[data-document-column="date"] { width: 176px; }
 .documents-table :is(th, td)[data-document-column="size"] { width: 100px; text-align: right; font-variant-numeric: tabular-nums; }

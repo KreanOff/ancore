@@ -47,5 +47,8 @@
             </div>
         </details>
     </div>
+    {% if not frontend_bootstrap.read_only and library_view != 'trash' and document_display == 'list' and rows %}
+        {% include 'documents/includes/selection_actions.html' %}
+    {% endif %}
 </div>
 {% endif %}

@@ -487,6 +487,12 @@ def folder_delete(request, pk):
         messages.error(request, 'Folder zawiera podfoldery lub pliki (również w koszu). Najpierw je przenieś.')
     else:
         messages.success(request, 'Usunięto pusty folder.')
+    if 'view' in request.POST:
+        # A filtered catalog can show the folder currently open in its breadcrumbs.
+        return_folder = None
+        if folder.pk is None and request.POST.get('folder') == str(pk):
+            return_folder = parent_id or ''
+        return _return_to_library(request, folder, folder=return_folder)
     return redirect(_url(request, library=library_id, folder=parent_id))
 
 
@@ -589,8 +595,10 @@ def download(request, pk):
     return response
 
 
-def _return_to_library(request, document):
+def _return_to_library(request, document, *, folder=None):
     params = {key: request.POST.get(key, '') for key in dict.fromkeys(('view', 'folder', 'q', 'sort', 'page', 'page_size', 'limit', *FILTER_PARAMETERS))}
+    if folder is not None:
+        params['folder'] = folder
     if request.POST.get('display') in {'list', 'grid'}:
         params['display'] = request.POST['display']
     library_id = None if request.POST.get('scope') == 'workspace' else document.library_id

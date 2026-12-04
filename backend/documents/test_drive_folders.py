@@ -84,6 +84,25 @@ class DriveFolderTests(TestCase):
         response = self.client.post(f'{self.base}folders/{folder.pk}/star/', {**params, 'folder': parent.pk})
         self.assertEqual(parse_qs(urlsplit(response.url).query), {key: [value] for key, value in params.items() if key != 'scope'})
 
+    def test_removing_the_open_folder_from_search_returns_to_parent_with_filters(self):
+        parent = self.folder()
+        folder = self.folder(parent=parent, name='Podfolder')
+        params = {'view': 'all', 'folder': str(folder.pk), 'q': 'Pod', 'name': 'Pod',
+                  'sort': 'name_desc', 'limit': '40', 'display': 'list'}
+
+        response = self.client.post(f'{self.base}folders/{folder.pk}/delete/', params)
+
+        self.assertEqual(response.status_code, 302)
+        target = urlsplit(response.url)
+        self.assertEqual(target.path, self.base)
+        self.assertEqual(parse_qs(target.query), {
+            key: [value] for key, value in {
+                **params, 'library': str(self.library.pk), 'folder': str(parent.pk),
+            }.items()
+        })
+        self.assertEqual(self.client.get(response.url).status_code, 200)
+        self.assertFalse(Folder.objects.filter(pk=folder.pk).exists())
+
     def test_starred_views_filter_across_drives_show_sizes_locations_and_actions(self):
         parent = self.folder()
         child = self.folder(parent=parent, name='Podfolder', is_starred=True)

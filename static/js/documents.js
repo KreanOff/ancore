@@ -20,15 +20,55 @@
         if (!table) return;
         const selectAll = table.querySelector('[data-document-select-all]');
         const inputs = [...table.querySelectorAll('[data-document-select]')];
+        const actions = table.closest('[data-document-dnd]')?.querySelector('[data-document-selection-actions]');
+        const edit = actions?.querySelector('[data-document-selection-edit]');
+        const remove = actions?.querySelector('[data-document-selection-remove]');
+        let selectedItem;
 
         function syncSelection() {
-            const selected = inputs.filter(input => input.checked).length;
+            const checked = inputs.filter(input => input.checked);
+            const selected = checked.length;
+            selectedItem = selected === 1 ? checked[0] : null;
             inputs.forEach(input => {
-                input.closest('.tasks-directory-row').classList.toggle('checked', input.checked);
+                input.closest('.tasks-directory-row, tr').classList.toggle('checked', input.checked);
             });
             selectAll.checked = inputs.length > 0 && selected === inputs.length;
             selectAll.indeterminate = selected > 0 && selected < inputs.length;
             selectAll.disabled = inputs.length === 0;
+            if (actions) {
+                const editUrl = selectedItem?.dataset.documentEditUrl;
+                const removeUrl = selectedItem?.dataset.documentRemoveUrl;
+                actions.hidden = !editUrl || !removeUrl;
+                if (editUrl && removeUrl) {
+                    const modal = selectedItem.hasAttribute('data-document-edit-modal');
+                    edit.href = editUrl;
+                    edit.toggleAttribute('data-document-modal', modal);
+                    if (modal) edit.setAttribute('aria-haspopup', 'dialog');
+                    else edit.removeAttribute('aria-haspopup');
+                    remove.action = removeUrl;
+                }
+            }
+        }
+
+        if (remove?.hasAttribute('data-drive-document-confirm')) {
+            remove.addEventListener('submit', event => {
+                event.preventDefault();
+                if (actions.hidden) return;
+                const item = selectedItem;
+                const { documentRemoveKind, documentRemoveName } = item.dataset;
+                const folder = documentRemoveKind === 'folder';
+                const title = folder ? 'Usuń folder' : 'Przenieś do kosza';
+                window.showConfirmModal({
+                    title,
+                    messageText: folder
+                        ? `Usunąć folder „${documentRemoveName}”? Usunięcie pustego folderu jest trwałe.`
+                        : `Przenieść „${documentRemoveName}” do kosza? Możesz później przywrócić ten plik.`,
+                    confirmText: title,
+                    onConfirm: () => {
+                        if (selectedItem === item && remove.isConnected) HTMLFormElement.prototype.submit.call(remove);
+                    },
+                });
+            }, options);
         }
 
         table.addEventListener('change', event => {
@@ -37,14 +77,14 @@
             } else if (!event.target.matches('[data-document-select]')) return;
             syncSelection();
         }, options);
-        // Match the project directory: the whole selection column is clickable.
+        // The entire selection cell toggles its checkbox in both table layouts.
         table.addEventListener('click', event => {
             if (event.defaultPrevented || event.target.closest('a, input, button, select, textarea')) return;
-            const header = event.target.closest('.tasks-directory-header [data-column="select"]');
+            const cell = event.target.closest('[data-column="select"]');
             const row = event.target.closest('.tasks-directory-row');
-            const input = header ? selectAll : row?.querySelector('[data-document-select]');
+            const input = cell ? cell.querySelector('input') : row?.querySelector('[data-document-select]');
             if (!input || input.disabled) return;
-            if (!header && (event.clientX < row.getBoundingClientRect().left
+            if (!cell && (event.clientX < row.getBoundingClientRect().left
                 || event.clientX >= input.nextElementSibling.getBoundingClientRect().left)) return;
             input.focus({ preventScroll: true });
             input.click();

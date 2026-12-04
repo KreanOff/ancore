@@ -13,16 +13,41 @@
                 {% include 'documents/includes/files_grid.html' %}
             {% else %}
             <div class="documents-table-scroll">
-                <table class="documents-table documents-table--inline-actions app-data-table app-data-table--native">
-                    <thead><tr><th scope="col"><span class="documents-column-heading app-table-heading"><i data-icon="file-text" aria-hidden="true"></i>Nazwa</span></th><th scope="col" data-document-column="date"><span class="documents-column-heading app-table-heading"><i data-icon="calendar-clock" aria-hidden="true"></i>Zmodyfikowano</span></th><th scope="col" data-document-column="size"><span class="documents-column-heading app-table-heading"><i data-icon="hard-drive" aria-hidden="true"></i>Rozmiar</span></th></tr></thead>
+                <table class="documents-table documents-table--inline-actions app-data-table app-data-table--native" data-document-selection aria-label="Lista plików i folderów">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="app-table-control" data-column="select">
+                                <input type="checkbox" class="tasks-row-checkbox" data-document-select-all aria-label="Zaznacz wszystkie pliki i foldery w widocznej liście">
+                            </th>
+                            <th scope="col"><span class="documents-column-heading app-table-heading"><i data-icon="file-text" aria-hidden="true"></i>Nazwa</span></th>
+                            <th scope="col" data-document-column="date"><span class="documents-column-heading app-table-heading"><i data-icon="calendar-clock" aria-hidden="true"></i>Zmodyfikowano</span></th>
+                            <th scope="col" data-document-column="size"><span class="documents-column-heading app-table-heading"><i data-icon="hard-drive" aria-hidden="true"></i>Rozmiar</span></th>
+                        </tr>
+                    </thead>
                     <tbody>{% for row in rows %}{% with item=row.item %}
                     <tr {% include 'documents/includes/drag_attributes.html' %}>
+                        <td class="app-table-control" data-column="select">
+                            {% if row.kind == 'folder' %}
+                            <input type="checkbox" class="tasks-row-checkbox" data-document-select aria-label="Zaznacz folder {{ item.name }}"
+                                {% if not frontend_bootstrap.read_only and library_view != 'trash' %}
+                                data-document-edit-url="{{ documents_url }}folders/{{ item.pk }}/edit/" data-document-edit-modal
+                                data-document-remove-url="{{ documents_url }}folders/{{ item.pk }}/delete/" data-document-remove-kind="folder"
+                                data-document-remove-name="{{ item.name }}"
+                                {% endif %}>
+                            {% else %}
+                            <input type="checkbox" class="tasks-row-checkbox" data-document-select aria-label="Zaznacz plik {{ item.title }}"
+                                {% if not frontend_bootstrap.read_only and library_view != 'trash' %}
+                                data-document-edit-url="{{ documents_url }}{{ item.pk }}/" data-document-edit-modal
+                                data-document-remove-url="{{ documents_url }}{{ item.pk }}/trash/" data-document-remove-name="{{ item.title }}"
+                                {% endif %}>
+                            {% endif %}
+                        </td>
                         <td><div class="documents-name"><span class="documents-file-icon {% if row.kind == 'folder' %}documents-file-icon--folder{% endif %}">{% if row.kind == 'folder' %}{% include 'documents/includes/folder_icon.html' with has_files=item.has_files color=item.color only %}{% else %}{% include 'documents/includes/file_icon.html' with document=item only %}{% endif %}</span><div>{% if library_view == 'trash' %}<span>{{ item.title }}</span>{% else %}<a href="{{ row.url }}" title="{% if row.kind == 'folder' %}{{ item.name }}{% else %}{{ item.title }}{% endif %}" {% if item.office_type %}target="_blank" rel="noopener"{% elif row.kind == 'document' %}data-document-modal{% endif %}>{% if row.kind == 'folder' %}{{ item.name }}{% else %}{{ item.title }}{% endif %}</a>{% endif %}{% if row.kind == 'document' %}{% if item.folder or not current_library %}<small>{% if item.folder %}{{ item.folder.name }}{% endif %}{% if not current_library %}{% if item.folder %} · {% endif %}<a href="{{ documents_url }}?library={{ item.library_id }}">{{ item.library.name }}</a>{% endif %}</small>{% endif %}{% elif not current_library %}<small><a href="{{ documents_url }}?library={{ item.library_id }}">{{ item.library.name }}</a></small>{% endif %}</div></div></td>
                         <td class="documents-date" data-document-column="date"{% if library_view == 'trash' %} title="Usunięto: {{ item.deleted_at|date:'d.m.Y' }}"{% endif %}>{% if row.kind == 'folder' %}{{ item.created_at|date:'d.m.Y' }}{% else %}{{ item.updated_at|date:'d.m.Y' }}{% endif %}</td>
                         <td class="documents-size" data-document-column="size">{% if row.kind == 'folder' %}{{ item.total_size|filesizeformat }}{% else %}{{ item.file_size|filesizeformat }}{% endif %}</td>
                     </tr>
                     {% endwith %}{% empty %}
-                    <tr><td colspan="3" class="documents-empty">{% include 'documents/includes/files_empty.html' %}</td></tr>
+                    <tr><td colspan="4" class="documents-empty">{% include 'documents/includes/files_empty.html' %}</td></tr>
                     {% endfor %}</tbody>
                 </table>
                 {% include 'tasks/includes/directory_pagination_toolbar.html' with window=document_window only %}

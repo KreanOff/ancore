@@ -3,7 +3,7 @@
 {% block title %}Dokumenty | ancore{% endblock %}
 {% block page_container_class %}full-width{% endblock %}
 {% block extra_head %}
-<script src="{% static 'js/documents.js' %}?v=20261121-document-form-focus" defer></script>
+<script src="{% static 'js/documents.js' %}?v=20261202-document-selection" defer></script>
 <script src="{% static 'js/office.js' %}?v=20261016-react-migration" defer></script>
 {% endblock %}
 {% block right_sidebar %}
@@ -73,6 +73,9 @@
                 </div>
             </details>
         </div>
+        {% if not frontend_bootstrap.read_only and office_view != 'trash' and document_display == 'list' and rows %}
+            {% include 'documents/includes/selection_actions.html' with office=True %}
+        {% endif %}
     </div>
     {% if office_view == 'trash' %}<p class="documents-results-hint">Przywróć dokument, aby go otworzyć lub edytować.</p>{% endif %}
     <section class="documents-main" aria-label="Dokumenty" {% if office_view != 'trash' %}data-document-drop="root" data-document-label="Dokumenty"{% endif %}>
@@ -108,7 +111,12 @@
                 <div class="tasks-issue-list tasks-directory-list" role="presentation">
                     {% for row in rows %}{% with item=row.item %}
                     <div class="tasks-issue-row tasks-directory-row tasks-directory-sheet__row tasks-project-sheet__row app-table-row" role="row">
-                        <input type="checkbox" class="tasks-row-checkbox tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select" data-document-select value="{{ item.pk }}" aria-label="Zaznacz dokument {{ item.title }}">
+                        <input type="checkbox" class="tasks-row-checkbox tasks-directory-sheet__cell tasks-project-sheet__cell"
+                            data-column="select" data-document-select value="{{ item.pk }}" aria-label="Zaznacz dokument {{ item.title }}"
+                            {% if not frontend_bootstrap.read_only and office_view != 'trash' %}
+                            data-document-edit-url="{{ documents_url }}{{ item.pk }}/" data-document-remove-url="{{ documents_url }}{{ item.pk }}/trash/"
+                            {% if item.kind != 'text' %}data-document-edit-modal{% endif %}
+                            {% endif %}>
                         <div class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="name" role="cell" title="{{ item.title }}"><div class="documents-name"><span class="documents-file-icon">{% include 'documents/includes/file_icon.html' with document=item only %}</span><div>{% include 'documents/office/name.html' %}</div></div></div>
                         <div class="tasks-project-sheet__date tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="modified" role="cell" title="Zmodyfikowano: {{ item.updated_at|date:'d.m.Y, H:i' }}">{{ item.updated_at|date:'d.m.Y' }}</div>
                         <div class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="size" role="cell">{{ item.file_size|filesizeformat }}</div>

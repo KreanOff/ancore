@@ -1,0 +1,17 @@
+<div class="app-toolbar__actions" data-document-selection-actions hidden>
+    <div class="app-toolbar__selection">
+        <a class="tasks-filter-button" data-document-selection-edit>
+            <i data-icon="pencil" aria-hidden="true"></i>Edytuj
+        </a>
+        <form method="post" data-document-selection-remove
+            {% if office %}data-document-confirm="Przenieść dokument do kosza? Możesz go później przywrócić."{% else %}data-drive-document-confirm{% endif %}>
+            {% csrf_token %}
+            {% if office %}
+                <input type="hidden" name="return_query" value="{{ return_query }}">
+            {% else %}
+                {% include 'documents/return_filters.html' %}
+            {% endif %}
+            <button type="submit" class="tasks-filter-button" aria-haspopup="dialog"><i data-icon="trash-2" aria-hidden="true"></i>Usuń</button>
+        </form>
+    </div>
+</div>

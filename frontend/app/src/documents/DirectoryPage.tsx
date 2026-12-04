@@ -36,6 +36,18 @@ export default function DirectoryPage(props: PageProps) {
     if (all.current)
       all.current.indeterminate = selected.size > 0 && selected.size < data.rows.length;
   }, [selected, data.rows]);
+  const selectedRow =
+    !data.libraries &&
+    data.view !== 'trash' &&
+    data.display === 'list' &&
+    !props.initial.read_only &&
+    selected.size === 1
+      ? data.rows.find((row) => selected.has(row.id))
+      : undefined;
+  const selectedFolder = selectedRow?.row_kind === 'folder';
+  const deleteUrl = selectedFolder ? selectedRow.delete_url : selectedRow?.trash_url;
+  const editText = data.office && selectedRow?.kind === 'text';
+  const confirmDelete = selectedFolder ? 'Usuń folder' : 'Przenieś do kosza';
   useEffect(() => () => read.current?.abort(), []);
   function url(changes: Record<string, string> = {}) {
     const params = new URLSearchParams({
@@ -326,6 +338,45 @@ export default function DirectoryPage(props: PageProps) {
                 </label>
               </form>
             </>
+          }
+          actions={
+            selectedRow?.edit_url && deleteUrl ? (
+              <div className="app-toolbar__selection">
+                <button
+                  type="button"
+                  className="tasks-filter-button"
+                  disabled={reading || actions.busy}
+                  aria-haspopup={editText ? undefined : 'dialog'}
+                  onClick={(event) => {
+                    if (editText) void navigate(selectedRow.edit_url);
+                    else void actions.open(selectedRow.edit_url, [], event.currentTarget);
+                  }}
+                >
+                  <Icon name="pencil" />
+                  Edytuj
+                </button>
+                <button
+                  type="button"
+                  className="tasks-filter-button"
+                  disabled={reading || actions.busy}
+                  aria-haspopup="dialog"
+                  onClick={() =>
+                    window.showConfirmModal({
+                      title: confirmDelete,
+                      messageText: selectedFolder
+                        ? `Usunąć folder „${selectedRow.name}”? Usunięcie pustego folderu jest trwałe.`
+                        : `Przenieść „${selectedRow.name}” do kosza? Możesz później przywrócić ${data.office ? 'ten dokument' : 'ten plik'}.`,
+                      confirmText: confirmDelete,
+                      cancelText: 'Anuluj',
+                      onConfirm: () => void actions.act(deleteUrl, data.return_values),
+                    })
+                  }
+                >
+                  <Icon name="trash-2" />
+                  Usuń
+                </button>
+              </div>
+            ) : null
           }
         />
       ) : null}

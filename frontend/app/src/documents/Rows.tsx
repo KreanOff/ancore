@@ -3,6 +3,14 @@ import type { MouseEvent, ReactNode } from 'react';
 import { Icon } from '../shared/Icon';
 import { DriveIcon, FileIcon, FolderIcon } from './Icons';
 import type { DirectoryData, Row } from './types';
+
+function clickCheckboxCell(event: MouseEvent<HTMLTableCellElement>) {
+  if (event.target !== event.currentTarget) return;
+  const checkbox = event.currentTarget.querySelector('input');
+  checkbox?.focus({ preventScroll: true });
+  checkbox?.click();
+}
+
 export function RowIcon({ row }: { row: Row }) {
   return row.row_kind === 'library' ? (
     <DriveIcon color={row.color} />
@@ -86,7 +94,7 @@ export default function Rows({
       'data-doc-target': row.target,
       'data-doc-label': row.name,
       draggable: !!row.move_url && !data.office && data.view !== 'trash',
-      className: `${dragged === row.id ? 'is-document-dragging' : ''} ${drop === row.target ? 'is-document-drop-target' : ''}`,
+      className: `${selected.has(row.id) ? 'checked' : ''} ${dragged === row.id ? 'is-document-dragging' : ''} ${drop === row.target ? 'is-document-drop-target' : ''}`,
     };
   }
   const empty = (
@@ -247,7 +255,7 @@ export default function Rows({
               <div
                 key={row.id}
                 {...attrs(row)}
-                className={`tasks-issue-row tasks-directory-row tasks-directory-sheet__row tasks-project-sheet__row app-table-row ${selected.has(row.id) ? 'checked' : ''} ${attrs(row).className}`}
+                className={`tasks-issue-row tasks-directory-row tasks-directory-sheet__row tasks-project-sheet__row app-table-row ${attrs(row).className}`}
                 role="row"
               >
                 <span
@@ -318,9 +326,27 @@ export default function Rows({
     );
   return (
     <div className="documents-table-scroll">
-      <table className="documents-table documents-table--inline-actions app-data-table app-data-table--native">
+      <table
+        className="documents-table documents-table--inline-actions app-data-table app-data-table--native"
+        aria-label="Lista plików i folderów"
+      >
         <thead>
           <tr>
+            <th
+              scope="col"
+              className="app-table-control"
+              data-column="select"
+              onClick={clickCheckboxCell}
+            >
+              <input
+                ref={allRef}
+                type="checkbox"
+                className="tasks-row-checkbox"
+                aria-label="Zaznacz wszystkie pliki i foldery w widocznej liście"
+                checked={selected.size === data.rows.length}
+                onChange={(event) => selectAll(event.target.checked)}
+              />
+            </th>
             <th scope="col">
               <span className="documents-column-heading app-table-heading">
                 <Icon name="file-text" />
@@ -344,6 +370,15 @@ export default function Rows({
         <tbody>
           {data.rows.map((row) => (
             <tr key={row.id} {...attrs(row)}>
+              <td className="app-table-control" data-column="select" onClick={clickCheckboxCell}>
+                <input
+                  type="checkbox"
+                  className="tasks-row-checkbox"
+                  aria-label={`Zaznacz ${row.row_kind === 'folder' ? 'folder' : 'plik'} ${row.name}`}
+                  checked={selected.has(row.id)}
+                  onChange={() => toggle(row.id)}
+                />
+              </td>
               <td>
                 <div className="documents-name">
                   <span
