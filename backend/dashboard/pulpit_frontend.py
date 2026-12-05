@@ -3,7 +3,6 @@ from django.templatetags.static import static
 from django.utils.html import strip_tags
 
 from core.frontend import form_payload, pagination_payload
-from .models import DashboardGadget
 from .pulpit_grid import COLUMNS, MAX_HEIGHT, MAX_ROWS, MIN_HEIGHT, MIN_WIDTH
 
 
@@ -26,13 +25,9 @@ def gadget_payload(data, editable=False):
               'edit_url': gadget.edit_url if editable else '', 'delete_url': gadget.delete_url if editable else '',
               'unavailable': data['unavailable']}
     if not data['unavailable']:
-        result['caption'] = data['caption']
-        if gadget.kind == DashboardGadget.Kind.PRIORITIES:
-            result['priorities'] = data['priorities']
-        elif gadget.kind in (DashboardGadget.Kind.UPCOMING, DashboardGadget.Kind.OVERDUE):
-            result['items'] = [item | {'due': item['due'].isoformat()} for item in data['items']]
-        else:
-            result.update({key: data[key] for key in ('count', 'closed_count', 'percent', 'statuses')})
+        fields = ('caption', 'count', 'closed_count', 'percent', 'statuses', 'priorities', 'items', 'metrics',
+                  'series', 'empty', 'unit')
+        result.update({key: data[key] for key in fields if key in data})
     return result
 
 
@@ -60,6 +55,7 @@ def directory_page(request, context):
         'base_url': base, 'query': context['query'], 'settings_directory': context.get('settings_directory', False),
         'visibility': context['visibility_filter'],
         'visibility_choices': context['visibility_choices'], 'create_url': context['create_url'],
+        'sort': context['sort'], 'toolbar': context['directory_toolbar'],
         'list_url': context.get('return_url', request.get_full_path()),
         'results': [dashboard_payload(item) | {
             'description': strip_tags(item.description),

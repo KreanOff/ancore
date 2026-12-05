@@ -457,13 +457,13 @@ class PulpitTests(TestCase):
 
     def test_gadget_cap_and_failed_form_preserve_existing_configuration(self):
         dashboard = self.dashboard()
-        DashboardGadget.objects.bulk_create([DashboardGadget(dashboard=dashboard, kind='progress', position=i) for i in range(24)])
+        DashboardGadget.objects.bulk_create([DashboardGadget(dashboard=dashboard, kind='progress', position=i) for i in range(25)])
         response = self.client.post(self.url(dashboard, 'gadgets/add/'),
                                     {'kind': 'progress', 'title': 'Zachowany szkic', 'assignee': 'all'}, HTTP_X_PULPIT_MODAL='true')
         self.assertEqual(response.status_code, 400)
         self.assertIn('Zachowany szkic', response.json()['html'])
-        self.assertIn('maksymalnie 24', response.json()['html'])
-        self.assertEqual(dashboard.gadgets.count(), 24)
+        self.assertIn('maksymalnie 25', response.json()['html'])
+        self.assertEqual(dashboard.gadgets.count(), 25)
 
     def test_current_catalog_is_available_for_add_and_edit(self):
         dashboard = self.dashboard()
@@ -508,11 +508,12 @@ class PulpitTests(TestCase):
                 self.assertEqual(response.status_code, 302)
                 gadget = dashboard.gadgets.filter(kind=kind).latest('pk')
                 self.assertEqual(gadget.assignee, 'all')
-                legacy = DashboardGadget.objects.create(dashboard=dashboard, kind='progress')
+                legacy = dashboard.gadgets.create(kind='progress')
                 response = self.client.post(self.url(dashboard, f'gadgets/{legacy.pk}/edit/'), {**values, 'kind': kind})
                 self.assertEqual(response.status_code, 302)
                 legacy.refresh_from_db()
                 self.assertEqual(legacy.kind, kind)
+                legacy.delete()
 
     def test_favorite_keeps_catalog_search_without_retired_tab(self):
         dashboard = self.dashboard()

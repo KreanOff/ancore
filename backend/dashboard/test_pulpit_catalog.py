@@ -9,6 +9,15 @@ from workplaces.services import ACTIVE_WORKPLACE_SESSION_KEY, scoped_workplace_a
 from .models import Dashboard, DashboardGadget
 
 
+CATALOG_KINDS = [
+    'progress', 'upcoming', 'overdue', 'priorities',
+    'my_tasks', 'unassigned', 'blocked', 'due_today', 'no_deadline', 'high_priority',
+    'recent_added', 'recent_closed', 'in_progress', 'reopened', 'backlog', 'start_soon',
+    'space_load', 'team_load', 'tag_counts', 'task_types', 'deadline_mix', 'assign_mix',
+    'story_points', 'work_time', 'weekly_flow',
+]
+
+
 class GadgetCatalogTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -50,16 +59,15 @@ class GadgetCatalogTests(TestCase):
             self.assertIn('Zamknięte: 0 z 0', result['html'])
             self.assertIn('dashboard-overview-statuses', result['html'])
         editor = self.client.get(f'/dashboards/{self.dashboard.slug}/gadgets/')
-        kinds = ['progress', 'upcoming', 'overdue', 'priorities']
-        self.assertEqual(DashboardGadget.Kind.values, kinds)
-        self.assertContains(editor, 'data-pulpit-catalog-item', count=len(kinds))
-        for kind in kinds:
+        self.assertEqual(DashboardGadget.Kind.values, CATALOG_KINDS)
+        self.assertContains(editor, 'data-pulpit-catalog-item', count=25)
+        for kind in CATALOG_KINDS:
             self.assertContains(editor, f'data-pulpit-quick-add="{kind}"', count=1)
         for kind in ['assigned', 'results', 'summary', 'statistics', 'activity']:
             self.assertNotContains(editor, f'data-pulpit-quick-add="{kind}"')
             self.assertEqual(self.add(kind, revision=5).status_code, 400)
 
-    def test_quick_add_new_kinds_returns_their_django_cards(self):
+    def test_quick_add_deadlines_and_priorities_returns_their_django_cards(self):
         for revision, (kind, name) in enumerate([
                 ('upcoming', 'Najbliższe terminy'), ('overdue', 'Zaległe zadania'), ('priorities', 'Priorytety zadań')]):
             with self.subTest(kind=kind):
@@ -84,11 +92,11 @@ class GadgetCatalogTests(TestCase):
             self.assertEqual(self.client.post(path, body, content_type='application/json').status_code, 400)
         self.assertEqual(self.add(kind='foreign').status_code, 400)
         self.assertFalse(self.dashboard.gadgets.exists())
-        DashboardGadget.objects.bulk_create([DashboardGadget(dashboard=self.dashboard, kind='progress') for _ in range(24)])
+        DashboardGadget.objects.bulk_create([DashboardGadget(dashboard=self.dashboard, kind='progress') for _ in range(25)])
         response = self.add()
         self.assertEqual(response.status_code, 400)
-        self.assertIn('maksymalnie 24', response.json()['error'])
-        self.assertEqual(self.dashboard.gadgets.count(), 24)
+        self.assertIn('maksymalnie 25', response.json()['error'])
+        self.assertEqual(self.dashboard.gadgets.count(), 25)
         self.dashboard.refresh_from_db()
         self.assertEqual(self.dashboard.revision, 0)
 

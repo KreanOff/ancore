@@ -1,3 +1,4 @@
+import type { ToolbarQueryOptionsData } from '../shared/DirectoryToolbar';
 import type { SummaryWidget } from '../spaces/summaryLayout';
 import type { FormDialogData, FormSchema } from '../forms/FormDialog';
 import type { PaginationData } from '../shared/Pagination';
@@ -39,35 +40,52 @@ export interface Dashboard {
   delete_url: string;
   favorite_url: string;
 }
-export type GadgetKind = 'progress' | 'upcoming' | 'overdue' | 'priorities';
-type GadgetCatalogEntry = NonNullable<FormSchema['gadget_catalog']>[number];
+type GadgetCatalogEntry = NonNullable<FormSchema['gadget_catalog']>[number] & {
+  empty?: string;
+  unit?: string;
+  sample?: GadgetValues;
+};
 export interface GadgetTask {
   key: string;
   title: string;
   space: string;
-  due: string;
+  due?: string;
+  detail?: string;
   url: string;
 }
 export interface GadgetCount {
   key: string;
   label: string;
   count: number;
+  detail?: string;
 }
-export interface Gadget {
-  id: number;
-  kind: GadgetKind;
+interface GadgetDay {
+  key: string;
   label: string;
-  icon: string;
-  edit_url: string;
-  delete_url: string;
-  unavailable: boolean;
+  created: number;
+  closed: number;
+}
+export interface GadgetValues {
   count?: number;
   closed_count?: number;
   percent?: number;
   statuses?: GadgetCount[];
   priorities?: GadgetCount[];
   items?: GadgetTask[];
+  metrics?: GadgetCount[];
+  series?: GadgetDay[];
+}
+export interface Gadget extends GadgetValues {
+  id: number;
+  kind: string;
+  label: string;
+  icon: string;
+  edit_url: string;
+  delete_url: string;
+  unavailable: boolean;
   caption?: string;
+  empty?: string;
+  unit?: string;
 }
 export interface DirectoryData {
   base_url: string;
@@ -75,7 +93,8 @@ export interface DirectoryData {
   list_url: string;
   query: string;
   visibility: string;
-  visibility_choices: [string, string][];
+  sort: string;
+  toolbar: ToolbarQueryOptionsData;
   create_url: string;
   results: Dashboard[];
   pagination: PaginationData;
@@ -96,7 +115,7 @@ export interface DetailData {
   return_url: string;
   list_url: string;
   max_gadgets: number;
-  gadget_catalog: (GadgetCatalogEntry & { kind: GadgetKind })[];
+  gadget_catalog: GadgetCatalogEntry[];
   illustration: string;
   column_illustration: string;
   modal: FormDialogData | null;

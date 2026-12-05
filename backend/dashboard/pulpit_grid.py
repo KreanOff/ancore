@@ -9,7 +9,7 @@ MIN_WIDTH = 4
 MIN_HEIGHT = 5
 MAX_HEIGHT = 16
 DEFAULT_HEIGHT = 8
-MAX_GADGETS = 24
+MAX_GADGETS = 25
 GRID_FIELDS = ('x', 'y', 'w', 'h')
 LAYOUT_WIDTHS = {'single': (12,), 'equal': (6, 6), 'left': (8, 4), 'right': (4, 8), 'three': (4, 4, 4)}
 

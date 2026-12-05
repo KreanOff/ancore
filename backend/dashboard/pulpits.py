@@ -11,32 +11,12 @@ from spaces.access import visible_to
 from spaces.models import SpaceTask
 from workplaces.policy import module_enabled
 from workplaces.services import scoped_workplace_app_path, workplace_settings_url, workspace_owner
+from .gadget_catalog import GADGET_BY_KIND, GADGET_CATALOG, GADGET_ICONS
+from .gadget_metrics import extra_gadget_data
 from .models import Dashboard, DashboardGadget, DashboardMembership
 from .filters import visible_filters
 from .filter_search import QueryError, apply_query
 from .pulpit_grid import MAX_GADGETS, resolved_widgets
-
-AVAILABLE_GADGET_KINDS = tuple(DashboardGadget.Kind)
-GADGET_ICONS = {
-    DashboardGadget.Kind.PROGRESS: 'chart-no-axes-combined',
-    DashboardGadget.Kind.UPCOMING: 'calendar-days',
-    DashboardGadget.Kind.OVERDUE: 'calendar-clock',
-    DashboardGadget.Kind.PRIORITIES: 'flag',
-}
-GADGET_CATALOG = [
-    {'kind': DashboardGadget.Kind.PROGRESS, 'category': 'charts', 'category_label': 'Statystyki',
-     'description': 'Odsetek zamkniętych zadań, pasek postępu i liczby zadań w każdym statusie.'},
-    {'kind': DashboardGadget.Kind.UPCOMING, 'category': 'tasks', 'category_label': 'Zadania',
-     'description': 'Do pięciu niezamkniętych zadań z terminem w ciągu 7 dni, licząc od dziś.'},
-    {'kind': DashboardGadget.Kind.OVERDUE, 'category': 'tasks', 'category_label': 'Zadania',
-     'description': 'Do pięciu niezamkniętych zadań z najstarszymi terminami sprzed dzisiaj.'},
-    {'kind': DashboardGadget.Kind.PRIORITIES, 'category': 'charts', 'category_label': 'Statystyki',
-     'description': 'Liczby niezamkniętych zadań według priorytetu.'},
-]
-for entry in GADGET_CATALOG:
-    entry['name'] = entry['kind'].label
-    entry['icon'] = GADGET_ICONS[entry['kind']]
-
 
 def app_url(request, suffix=''):
     return scoped_workplace_app_path(request.workplace, 'dashboards', suffix) if request.workplace else f'/dashboards/{suffix}'
@@ -86,7 +66,7 @@ def dashboard_url(request, dashboard):
 
 
 def dashboard_directory_filters(request):
-    return {key: request.GET[key] for key in ('q', 'visibility', 'favorite', 'page', 'limit') if request.GET.get(key)}
+    return {key: request.GET[key] for key in ('q', 'visibility', 'favorite', 'sort', 'page', 'limit') if request.GET.get(key)}
 
 
 def dashboard_settings_url(request, dashboard=None, tab=None, *, keep_filters=False):
@@ -169,8 +149,17 @@ def gadget_data(request, gadget, tasks, spaces, scope=None):
         data['priorities'] = [{'key': key, 'label': label, 'count': counts.get(key, 0)}
                               for key, label in reversed(SpaceTask.PRIORITY_CHOICES)]
         return data
-    if gadget.kind in (DashboardGadget.Kind.UPCOMING, DashboardGadget.Kind.OVERDUE):
-        data['items'] = deadline_items(request, tasks.exclude(status='closed'), gadget.kind)
+    entry = GADGET_BY_KIND.get(gadget.kind, {})
+    if presentation := entry.get('presentation'):
+        data.update(presentation=presentation, empty=entry['empty'])
+        if 'unit' in entry:
+            data['unit'] = entry['unit']
+        if gadget.kind in (DashboardGadget.Kind.UPCOMING, DashboardGadget.Kind.OVERDUE):
+            data['items'] = deadline_items(request, tasks.exclude(status='closed'), gadget.kind)
+        else:
+            data.update(extra_gadget_data(request, gadget.kind, tasks))
+        if presentation == 'series':
+            data['series_max'] = max((max(row['created'], row['closed']) for row in data['series']), default=0)
         return data
     counts = dict(tasks.order_by().values('status').annotate(count=Count('pk')).values_list('status', 'count'))
     total = sum(counts.values())

@@ -1,9 +1,9 @@
 import WidgetCatalog from '../shared/WidgetCatalog';
 import GadgetCard from './Gadget';
-import type { DetailData, Gadget, GadgetKind } from './types';
+import type { DetailData, GadgetValues } from './types';
 
 // Catalog samples use the real gadget renderer, with explicit example values.
-const samples: Record<GadgetKind, Partial<Gadget>> = {
+const samples: Partial<Record<string, GadgetValues>> = {
   progress: {
     count: 20,
     closed_count: 8,
@@ -76,7 +76,7 @@ export default function Catalog({
           <div className="dashboard-overview pulpits-page">
             <GadgetCard
               data={{
-                ...samples[entry.kind],
+                ...(entry.sample ?? samples[entry.kind]),
                 id: 0,
                 kind: entry.kind,
                 label: entry.name,
@@ -85,6 +85,8 @@ export default function Catalog({
                 delete_url: '',
                 unavailable: false,
                 caption: 'Zadania we wszystkich przestrzeniach Workspace',
+                empty: entry.empty,
+                unit: entry.unit,
               }}
             />
           </div>

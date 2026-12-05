@@ -68,7 +68,7 @@ class PulpitGridTests(TestCase):
                 self.assertEqual(data['grid']['columns'], 12)
                 self.assertEqual(data['grid']['revision'], 0)
                 self.assertEqual(data['grid']['save_url'], self.path('arrange/', True))
-                self.assertEqual(data['max_gadgets'], 24)
+                self.assertEqual(data['max_gadgets'], 25)
                 self.assertTrue(data['gadget_catalog'])
                 self.assertTrue(data['columns'][0][0]['edit_url'])
         self.first.refresh_from_db()
@@ -149,16 +149,27 @@ class PulpitGridTests(TestCase):
                 self.assertEqual(self.client.post(self.path('arrange/'), body, content_type='application/json').status_code, 400)
         self.assertEqual(self.snapshot(), before)
 
-    def test_grid_bounds_and_twenty_four_gadget_limit(self):
+    def test_grid_bounds_and_all_twenty_five_kinds_save_and_reload(self):
         boundary = [self.rect(self.first.pk, x=8, y=184, w=4, h=16)]
         self.assertEqual(self.save(boundary).status_code, 200)
-        widgets = [self.rect(f'new-{index}', kind='progress', x=index % 3 * 4, y=index // 3 * 5, w=4, h=5)
-                   for index in range(25)]
+        widgets = [self.rect(f'new-{kind}', kind=kind, x=index % 3 * 4, y=index // 3 * 5, w=4, h=5)
+                   for index, kind in enumerate(DashboardGadget.Kind.values)]
+        extra = self.rect('new-extra', kind='progress', x=4, y=40, w=4, h=5)
         before = self.snapshot()
-        self.assertEqual(self.save(widgets, revision=1).status_code, 400)
+        self.assertEqual(self.save([*widgets, extra], revision=1).status_code, 400)
         self.assertEqual(self.snapshot(), before)
-        self.assertEqual(self.save(widgets[:24], revision=1).status_code, 200)
-        self.assertEqual(self.dashboard.gadgets.count(), 24)
+        response = self.save(widgets, revision=1, path=self.api(self.path('arrange/', True)))
+        self.assertEqual(response.status_code, 200)
+        saved = response.json()['page']['data']
+        self.assertEqual(self.dashboard.gadgets.count(), 25)
+        self.assertEqual(len(saved['grid']['widgets']), 25)
+        reloaded = self.client.get(self.api(self.path(scoped=True))).json()['data']
+        self.assertEqual(reloaded['columns'], saved['columns'])
+        self.assertEqual(reloaded['grid'], saved['grid'])
+        self.assertCountEqual(
+            [card['kind'] for column in reloaded['columns'] for card in column],
+            DashboardGadget.Kind.values,
+        )
 
     def test_stale_revision_does_not_apply_any_add_delete_or_movement(self):
         self.assertEqual(self.save([self.rect(self.first.pk)]).status_code, 200)

@@ -1,16 +1,18 @@
-import { DirectoryToolbar, ToolbarFilter } from '../shared/DirectoryToolbar';
+import { DirectoryToolbar, ToolbarQueryOptions } from '../shared/DirectoryToolbar';
 import { LoadMore } from '../shared/LoadMore';
 import { EmptyState } from '../shared/EmptyState';
+import { useDirectorySelection } from '../shared/useDirectorySelection';
 import { useLoadMorePage } from '../shared/useLoadMorePage';
 import { PageHeader } from '../shared/PageHeader';
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import type { FormEvent } from 'react';
+import { SettingsDirectoryActions } from '../dashboard/SettingsDirectoryActions';
 import { FormDialog } from '../forms/FormDialog';
 import { Icon } from '../shared/Icon';
 import { Emoji } from '../shared/Emoji';
-import { Select } from '../shared/Select';
 import { Resize, useTableWidths } from '../shared/table';
 import { type PageProps, navigate } from '../shared/page';
 import { usePageActions } from '../shared/usePageActions';
+import { confirmDelete } from './Actions';
 import type { DirectoryData } from './types';
 const columns = [
   { key: 'select', label: 'Zaznaczenie', width: 40, icon: '' },
@@ -20,7 +22,7 @@ const columns = [
   { key: 'gadgets', label: 'Gadżety', width: 130, icon: 'layout-dashboard' },
   { key: 'description', label: 'Opis', width: 320, icon: 'align-left' },
 ];
-const settingsColumns = columns.slice(1);
+const settingsWidthKeys = columns.slice(1).map((column) => column.key);
 export default function DirectoryPage(props: PageProps) {
   const { initial, csrfToken } = props;
   const { data, loading, error, loadMore } = useLoadMorePage<DirectoryData>(
@@ -28,16 +30,18 @@ export default function DirectoryPage(props: PageProps) {
     (current) => current.pagination.next,
   );
   const actions = usePageActions(props, data.modal);
-  const [selected, setSelected] = useState<Set<number>>(new Set()),
-    [visibility, setVisibility] = useState(data.visibility);
-  const all = useRef<HTMLInputElement>(null);
+  const { selected, count, allRef, allChecked, toggle, toggleAll } = useDirectorySelection(
+    data.results,
+    initial,
+  );
   const settings = data.settings_directory;
-  const tableColumns = settings ? settingsColumns : columns;
-  const sizing = useTableWidths(tableColumns, 'pulpits-directory');
-  useLayoutEffect(() => {
-    if (all.current)
-      all.current.indeterminate = selected.size > 0 && selected.size < data.results.length;
-  }, [selected, data.results.length]);
+  const selectedDashboard =
+    count === 1 && !initial.read_only ? data.results.find(({ id }) => selected.has(id)) : undefined;
+  const sizing = useTableWidths(
+    columns,
+    'pulpits-directory',
+    settings ? settingsWidthKeys : undefined,
+  );
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void navigate(
@@ -83,43 +87,33 @@ export default function DirectoryPage(props: PageProps) {
           onSubmit={search}
           listType="Pulpity"
           listCount={page.count}
-          filters={
-            <ToolbarFilter
-              label="Filtrowanie pulpitów"
-              active={!!data.visibility}
-              searchable
-              className="tasks-project-filter-builder"
-            >
-              {(close) => (
-                <>
-                  <header className="tasks-project-query-panel__header">
-                    <strong>Filtry pulpitów</strong>
-                  </header>
-                  <div className="tasks-project-filter-detail__body">
-                    <Select
-                      name="visibility"
-                      label="Widoczność pulpitu"
-                      options={[['', 'Każda widoczność'], ...data.visibility_choices]}
-                      value={visibility}
-                      onChange={setVisibility}
-                    />
-                    <button className="tasks-filter-button" type="submit" onClick={close}>
-                      <Icon name="list-filter" />
-                      <span>Filtruj</span>
-                    </button>
-                  </div>
-                </>
-              )}
-            </ToolbarFilter>
+          selectionCount={count}
+          switchOnSelection
+          actions={
+            <SettingsDirectoryActions
+              busy={actions.busy || loading}
+              editUrl={selectedDashboard?.manageable ? selectedDashboard.edit_url : undefined}
+              onDelete={
+                selectedDashboard?.deletable
+                  ? () =>
+                      confirmDelete(
+                        'Usuń pulpit',
+                        selectedDashboard.name,
+                        () => void actions.act(selectedDashboard.delete_url, {}),
+                      )
+                  : undefined
+              }
+            />
           }
+          filters={<ToolbarQueryOptions {...data.toolbar} />}
           search={
             <>
-              {settings ? <input type="hidden" name="section" value="pulpits" /> : null}
               <label className="tasks-search-field tasks-project-search">
                 <Icon name="search" />
                 <input
                   name="q"
                   type="search"
+                  key={data.query}
                   defaultValue={data.query}
                   placeholder="Szukaj pulpitu"
                   aria-label="Szukaj pulpitu"
@@ -127,7 +121,11 @@ export default function DirectoryPage(props: PageProps) {
               </label>
             </>
           }
-        />
+        >
+          {settings ? <input type="hidden" name="section" value="pulpits" /> : null}
+          <input type="hidden" name="visibility" value={data.visibility} />
+          <input type="hidden" name="sort" value={data.sort} />
+        </DirectoryToolbar>
         {actions.error ? (
           <div className="tasks-modal__errors pulpit-page-error" role="alert">
             {actions.error}
@@ -135,13 +133,13 @@ export default function DirectoryPage(props: PageProps) {
         ) : null}
         <div className="work-content work-content--directory">
           <div
-            className={`tasks-table-wrap tasks-board app-data-table tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-directory-menu-sheet tasks-spreadsheet-sheet work-space-sheet pulpit-directory-sheet${settings ? ' pulpit-directory-sheet--settings' : ' tasks-project-sheet--selectable'}`}
+            className="tasks-table-wrap tasks-board app-data-table tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-directory-menu-sheet tasks-spreadsheet-sheet work-space-sheet pulpit-directory-sheet tasks-project-sheet--selectable"
             style={sizing.style}
           >
             {data.results.length ? (
               <section className="tasks-directory-group" role="table" aria-label="Lista pulpitów">
                 <div className="app-table-header tasks-directory-header" role="row">
-                  {tableColumns.map((column) => (
+                  {columns.map((column) => (
                     <span
                       key={column.key}
                       className={`tasks-directory-sheet__cell tasks-project-sheet__cell ${column.key === 'select' ? 'tasks-directory-header-select' : ''}`}
@@ -150,18 +148,12 @@ export default function DirectoryPage(props: PageProps) {
                     >
                       {column.key === 'select' ? (
                         <input
-                          ref={all}
+                          ref={allRef}
                           className="tasks-row-checkbox"
                           type="checkbox"
                           aria-label="Zaznacz wszystkie pulpity w widocznej liście"
-                          checked={selected.size === data.results.length}
-                          onChange={(event) =>
-                            setSelected(
-                              event.target.checked
-                                ? new Set(data.results.map((item) => item.id))
-                                : new Set(),
-                            )
-                          }
+                          checked={allChecked}
+                          onChange={(event) => toggleAll(event.currentTarget.checked)}
                         />
                       ) : (
                         <>
@@ -184,29 +176,19 @@ export default function DirectoryPage(props: PageProps) {
                       role="row"
                       key={item.id}
                     >
-                      {settings ? null : (
-                        <span
-                          className="tasks-directory-sheet__cell tasks-project-sheet__cell"
-                          data-column="select"
-                          role="cell"
-                        >
-                          <input
-                            className="tasks-row-checkbox"
-                            type="checkbox"
-                            aria-label={`Zaznacz pulpit ${item.name}`}
-                            checked={selected.has(item.id)}
-                            onChange={(event) =>
-                              setSelected((current) => {
-                                const next = new Set(current);
-                                if (event.target.checked) next.add(item.id);
-                                else next.delete(item.id);
-                                return next;
-                              })
-                            }
-                          />
-                        </span>
-                      )}
-
+                      <span
+                        className="tasks-directory-sheet__cell tasks-project-sheet__cell"
+                        data-column="select"
+                        role="cell"
+                      >
+                        <input
+                          className="tasks-row-checkbox"
+                          type="checkbox"
+                          aria-label={`Zaznacz pulpit ${item.name}`}
+                          checked={selected.has(item.id)}
+                          onChange={(event) => toggle(item.id, event.currentTarget.checked)}
+                        />
+                      </span>
                       <span
                         className="tasks-directory-sheet__cell tasks-directory-name"
                         data-column="name"

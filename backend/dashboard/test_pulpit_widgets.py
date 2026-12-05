@@ -6,7 +6,7 @@ from django.test import TestCase
 from django.utils import timezone
 from django.utils.html import escape
 
-from spaces.models import SpaceTask
+from spaces.models import SpaceTask, SpaceTaskWorkLog
 from spaces.testing import make_space
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
 from workplaces.services import ACTIVE_WORKPLACE_SESSION_KEY, scoped_workplace_app_path
@@ -112,6 +112,55 @@ class PulpitWidgetDataTests(TestCase):
         self.assertCountEqual(cards['priorities']['priorities'],
                               [{'key': key, 'label': label, 'count': expected[key]} for key, label in SpaceTask.PRIORITY_CHOICES])
 
+    def test_new_lists_metrics_and_daily_series_use_only_visible_main_tasks(self):
+        for kind in ('my_tasks', 'due_today', 'space_load', 'weekly_flow'):
+            DashboardGadget.objects.create(dashboard=self.dashboard, kind=kind)
+        public = self.task('Widoczne zadanie na dziś', 0, assignee=self.viewer)
+        self.task('Zamknięte dziś', 0, status='closed', assignee=self.viewer)
+        self.task('Prywatne zadanie na dziś', 0, assignee=self.viewer,
+                  visibility='private', private_owner=self.owner)
+        self.task('Zadanie w prywatnej przestrzeni', 0, assignee=self.viewer, space=self.private)
+        self.task('Zadanie w innym Workspace', 0, assignee=self.viewer, space=self.foreign)
+        self.task('Podzadanie na dziś', 0, assignee=self.viewer, parent=public)
+        self.task('Wczorajsze zadanie', -1, 23, 59, assignee=self.viewer)
+        self.task('Jutrzejsze zadanie', 1, 0)
+
+        cards = self.cards(scoped=True)
+        self.assertEqual([row['key'] for row in cards['due_today']['items']], [public.work_item.key])
+        self.assertEqual(cards['due_today']['items'][0]['url'], self.entry(public)['url'])
+        self.assertEqual(cards['due_today']['items'][0]['due'], self.today.isoformat())
+        self.assertCountEqual([row['title'] for row in cards['my_tasks']['items']],
+                              [public.title, 'Wczorajsze zadanie'])
+        self.assertEqual([(row['label'], row['count']) for row in cards['space_load']['metrics']],
+                         [(self.space.name, 3)])
+        series = cards['weekly_flow']['series']
+        self.assertEqual(len(series), 7)
+        self.assertEqual(sum(row['created'] for row in series), 4)
+        self.assertEqual(sum(row['closed'] for row in series), 1)
+        self.assertEqual((series[-1]['created'], series[-1]['closed']), (4, 1))
+
+    def test_work_time_counts_only_elapsed_minutes_in_the_visible_week(self):
+        DashboardGadget.objects.create(dashboard=self.dashboard, kind='work_time')
+        visible = self.task('Bieżąca praca')
+        closed = self.task('Zakończona praca', status='closed')
+        private = self.task('Prywatna praca', visibility='private', private_owner=self.owner)
+        now = timezone.now()
+        start = timezone.make_aware(datetime.combine(self.today - timedelta(days=6), time.min))
+        logs = [
+            (visible, start - timedelta(minutes=45), start + timedelta(minutes=25)),
+            (visible, start - timedelta(days=1, minutes=45), start - timedelta(days=1)),
+            (closed, now - timedelta(minutes=35), now + timedelta(minutes=45)),
+            (private, now - timedelta(hours=5), now),
+        ]
+        SpaceTaskWorkLog.objects.bulk_create([
+            SpaceTaskWorkLog(task=task, author=self.owner, started_at=started, ended_at=ended, description='Praca testowa')
+            for task, started, ended in logs
+        ])
+
+        card = self.cards(scoped=True)['work_time']
+        self.assertEqual(card['unit'], 'min')
+        self.assertEqual([(row['label'], row['count']) for row in card['metrics']], [(self.space.name, 60)])
+
     def test_filter_scope_and_explicit_private_source_do_not_fall_back(self):
         public = self.task('Wysoki priorytet', 1, priority='high')
         self.task('Poza zapisanym filtrem', 1, priority='low')
@@ -123,15 +172,18 @@ class PulpitWidgetDataTests(TestCase):
         self.dashboard.save(update_fields=['data_scope', 'scope_filter'])
         self.overdue.space = self.private
         self.overdue.save(update_fields=['space'])
+        DashboardGadget.objects.create(dashboard=self.dashboard, kind='space_load')
+        DashboardGadget.objects.create(dashboard=self.dashboard, kind='weekly_flow')
 
         cards = self.cards()
         self.assertEqual(cards['upcoming']['items'], [self.entry(public)])
         self.assertTrue(cards['overdue']['unavailable'])
+        self.assertEqual(sum(row['count'] for row in cards['space_load']['metrics']), 1)
         saved_filter.visibility = 'private'
         saved_filter.save(update_fields=['visibility'])
         for card in self.cards().values():
             self.assertTrue(card['unavailable'])
-            for field in ('items', 'priorities', 'caption'):
+            for field in ('items', 'priorities', 'metrics', 'series', 'caption'):
                 self.assertNotIn(field, card)
         response = self.client.get(self.path())
         self.assertContains(response, 'Nie masz dostępu do źródła danych tego gadżetu.')

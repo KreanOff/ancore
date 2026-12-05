@@ -16,7 +16,7 @@
                 </div>
                 {% else %}
                 <p class="pulpit-gadget-caption">{{ data.caption }}</p>
-                {% if data.gadget.kind == 'upcoming' or data.gadget.kind == 'overdue' %}
+                {% if data.presentation == 'items' %}
                     {% if data.items %}
                     <ul class="pulpit-gadget-tasks">
                         {% for item in data.items %}
@@ -24,13 +24,14 @@
                             <span class="pulpit-gadget-task-copy">
                                 <span class="pulpit-gadget-task-title" title="{{ item.title }}">{{ item.title }}</span>
                                 <span class="pulpit-gadget-task-meta">{{ item.key }} · {{ item.space }}</span>
+                                {% if item.detail %}<span class="pulpit-gadget-task-meta" title="{{ item.detail }}">{{ item.detail }}</span>{% endif %}
                             </span>
-                            <time datetime="{{ item.due|date:'Y-m-d' }}">{{ item.due|date:'d.m.Y' }}</time>
+                            {% if item.due %}<time datetime="{{ item.due|date:'Y-m-d' }}">{{ item.due|date:'d.m.Y' }}</time>{% endif %}
                         </a></li>
                         {% endfor %}
                     </ul>
                     {% else %}
-                    <p class="pulpit-gadget-empty pulpit-gadget-empty-state">{% if data.gadget.kind == 'upcoming' %}Brak zadań z terminem w ciągu najbliższych 7 dni.{% else %}Brak zaległych zadań.{% endif %}</p>
+                    <p class="pulpit-gadget-empty pulpit-gadget-empty-state">{{ data.empty }}</p>
                     {% endif %}
                 {% elif data.gadget.kind == 'priorities' %}
                 <dl class="dashboard-overview-statuses">
@@ -38,6 +39,44 @@
                     <div><dt><span class="tasks-row-priority priority-{{ priority.key }}" aria-hidden="true">{% include 'core/includes/priority_icon.html' with priority=priority.key only %}</span>{{ priority.label }}</dt><dd>{{ priority.count }}</dd></div>
                     {% endfor %}
                 </dl>
+                {% elif data.presentation == 'metrics' %}
+                    {% if data.metrics %}
+                    <dl class="dashboard-overview-statuses">
+                        {% for metric in data.metrics %}
+                        <div>
+                            <dt class="pulpit-gadget-metric-label">{{ metric.label }}{% if metric.detail %}<small>{{ metric.detail }}</small>{% endif %}</dt>
+                            <dd>{{ metric.count }}{% if data.unit %} {{ data.unit }}{% endif %}</dd>
+                        </div>
+                        {% endfor %}
+                    </dl>
+                    {% else %}
+                    <p class="pulpit-gadget-empty pulpit-gadget-empty-state">{{ data.empty }}</p>
+                    {% endif %}
+                {% elif data.presentation == 'series' %}
+                    {% if data.series_max %}
+                    <div class="pulpit-gadget-series">
+                        <div class="pulpit-gadget-series-legend" aria-hidden="true"><span>Utworzone</span><span>Zamknięte</span></div>
+                        <ul class="pulpit-gadget-series-list">
+                            {% for row in data.series %}
+                            <li>
+                                <time datetime="{{ row.key }}">{{ row.label }}</time>
+                                <span class="pulpit-gadget-series-value">
+                                    <span class="u-sr-only">Utworzone: </span>
+                                    <progress class="pulpit-gadget-series-bar" aria-hidden="true" value="{{ row.created }}" max="{{ data.series_max }}"></progress>
+                                    {{ row.created }}
+                                </span>
+                                <span class="pulpit-gadget-series-value">
+                                    <span class="u-sr-only">Zamknięte: </span>
+                                    <progress class="pulpit-gadget-series-bar" aria-hidden="true" value="{{ row.closed }}" max="{{ data.series_max }}"></progress>
+                                    {{ row.closed }}
+                                </span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% else %}
+                    <p class="pulpit-gadget-empty pulpit-gadget-empty-state">{{ data.empty }}</p>
+                    {% endif %}
                 {% else %}
                 {% include 'dashboard/includes/work_progress.html' with percent=data.percent closed=data.closed_count total=data.count statuses=data.statuses only %}
                 {% endif %}

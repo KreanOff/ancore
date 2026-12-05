@@ -5,9 +5,9 @@ from core.widgets import EmojiPickerInput, VisualSelect
 from spaces.services import visible_spaces
 from spaces.widgets import SpaceSelect, SpaceSelectMultiple
 from workplaces.services import workplace_people
+from .gadget_catalog import GADGET_CATALOG, GADGET_ICONS
 from .models import Dashboard, DashboardGadget
 from .filters import visible_filters
-from .pulpits import AVAILABLE_GADGET_KINDS, GADGET_CATALOG, GADGET_ICONS
 
 
 def style_fields(form):
@@ -168,7 +168,7 @@ class GadgetForm(forms.ModelForm):
 
     def __init__(self, *args, request, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['kind'].choices = [('', '---------'), *[(kind, kind.label) for kind in AVAILABLE_GADGET_KINDS]]
+        self.fields['kind'].choices = [('', '---------'), *DashboardGadget.Kind.choices]
         self.catalog = GADGET_CATALOG
         self.fields['space'].queryset = visible_spaces(request)
         self.fields['space'].empty_label = 'Zakres danych pulpitu'

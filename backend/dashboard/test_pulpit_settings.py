@@ -3,9 +3,11 @@ from html.parser import HTMLParser
 from urllib.parse import urlencode
 
 from django.test import TestCase
+from django.utils.html import escape
 
 from workplaces.models import WorkplaceMembership
 from workplaces.services import scoped_workplace_app_path, workplace_settings_url
+from .models import Dashboard
 from .test_pulpit_sharing import PulpitSharingFixture
 
 
@@ -35,6 +37,43 @@ class PulpitSettingsPageTests(PulpitSharingFixture, TestCase):
     def navigation(self, target, scoped=True):
         endpoint = self.api(scoped).replace('/page/', '/navigation/')
         return self.client.get(endpoint, {'url': target}, follow=True)
+
+    def test_settings_directory_delete_returns_to_filtered_list(self):
+        for use_api in (False, True):
+            with self.subTest(use_api=use_api):
+                dashboard = Dashboard.objects.create(owner=self.owner, workplace=self.workspace,
+                    created_by=self.creator, name='Pulpit & plan', visibility='private')
+                target = self.settings_url(q=dashboard.name, visibility='private', limit=40)
+                directory = self.client.get(target)
+                row, = self.navigation(target).json()['page']['data']['results']
+                self.assertEqual(row['id'], dashboard.pk)
+                self.assertContains(directory, f'data-settings-directory-delete-url="{escape(row["delete_url"])}"')
+                if use_api:
+                    endpoint = self.api() + '?' + urlencode({'url': row['delete_url']})
+                    response = self.client.post(endpoint)
+                    self.assertEqual(response.status_code, 200)
+                    self.assertEqual(response.json()['redirect'], target)
+                    self.assertIn(self.url('', dashboard=dashboard), response.json()['invalidated_return_paths'])
+                else:
+                    self.assertRedirects(self.client.post(row['delete_url']), target)
+                self.assertFalse(Dashboard.objects.filter(pk=dashboard.pk).exists())
+
+    def test_settings_directory_protects_admin_and_default_rows_from_delete(self):
+        self.dashboard.memberships.create(user=self.recipient, role='admin')
+        personal = Dashboard.objects.create(owner=self.owner, workplace=self.workspace,
+            created_by=self.recipient, name='Pulpit domyślny', visibility='private', is_default=True)
+        self.login(self.recipient)
+        target = self.settings_url(q='Pulpit')
+        directory = self.client.get(target)
+        rows = self.navigation(target).json()['page']['data']['results']
+        self.assertEqual({row['id'] for row in rows}, {self.dashboard.pk, personal.pk})
+        self.assertTrue(all(row['manageable'] and not row['deletable'] for row in rows))
+        self.assertEqual(directory.content.decode().count('data-settings-directory-edit-url='), 2)
+        self.assertNotContains(directory, 'data-settings-directory-delete-url=')
+        for dashboard in (self.dashboard, personal):
+            response = self.client.post(self.url('delete/', dashboard=dashboard) + '?return_to=settings')
+            self.assertEqual(response.status_code, 403)
+            self.assertTrue(Dashboard.objects.filter(pk=dashboard.pk).exists())
 
     def test_native_settings_and_sharing_are_pages_with_the_matching_sidebar(self):
         for scoped in (False, True):
@@ -68,6 +107,11 @@ class PulpitSettingsPageTests(PulpitSharingFixture, TestCase):
                     else:
                         self.assertContains(response, 'aria-label="Osoby z dostępem do pulpitu"')
                         self.assertContains(response, self.reader.email)
+                        access_html = response.content.decode().split('member-access-toolbar', 1)[1]
+                        toolbar = access_html.split('data-settings-member-table', 1)[0]
+                        self.assertNotIn('>Zapisz</button>', toolbar)
+                        self.assertNotIn('>Anuluj</button>', toolbar)
+                        self.assertContains(response, 'Zmień osoby z dostępem</summary>')
 
     def test_numeric_and_management_settings_links_preserve_filters_and_return_path(self):
         for scoped in (False, True):

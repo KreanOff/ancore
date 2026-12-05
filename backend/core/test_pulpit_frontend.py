@@ -150,7 +150,7 @@ class ReactPulpitTests(TestCase):
         gadget = gadget_page['modal']
         fields = {row['name']: row for row in gadget['form']['fields']}
         self.assertNotIn(str(self.hidden.pk), [row['value'] for row in fields['space']['choices']])
-        kinds = ['progress', 'upcoming', 'overdue', 'priorities']
+        kinds = DashboardGadget.Kind.values
         self.assertEqual([row['value'] for row in fields['kind']['choices']], ['', *kinds])
         self.assertEqual([row['kind'] for row in gadget['form']['gadget_catalog']], kinds)
         self.assertEqual(self.post(prefix + 'access/', {'visibility': 'selected'}).status_code, 400)
@@ -247,9 +247,9 @@ class ReactPulpitTests(TestCase):
         self.assertEqual(self.post(path, {'kind': 'progress', 'space': self.space.pk, 'assignee': 'me', 'title': 'Dla mnie'}).status_code, 200)
         self.gadget.refresh_from_db()
         self.assertEqual((self.gadget.title, self.gadget.space_id, self.gadget.assignee), ('Dla mnie', self.space.pk, 'me'))
-        DashboardGadget.objects.bulk_create([DashboardGadget(dashboard=self.dashboard, kind='progress') for _ in range(22)])
+        DashboardGadget.objects.bulk_create([DashboardGadget(dashboard=self.dashboard, kind='progress') for _ in range(23)])
         self.assertEqual(self.operation('gadgets/quick-add', {'kind': 'progress', 'revision': 1}).status_code, 400)
-        self.assertEqual(self.dashboard.gadgets.count(), 24)
+        self.assertEqual(self.dashboard.gadgets.count(), 25)
 
     def test_favorite_redirect_delete_invalidates_all_saved_return_paths(self):
         target = self.path('manage/') + '?q=Wspólny&favorite=unstarred'

@@ -18,13 +18,15 @@ from workplaces.services import workplace_role, workspace_owner
 from spaces.services import visible_spaces
 from spaces.access import visible_to
 from spaces.models import SpaceTask
+from .gadget_catalog import GADGET_CATALOG
 from .models import Dashboard, DashboardGadget, DashboardMembership
 from .pulpit_forms import DashboardAccessForm, DashboardForm, DashboardSettingsForm, GadgetForm
-from .pulpits import (GADGET_CATALOG, MAX_GADGETS, app_url, decorate_dashboard, decorate_gadget,
+from .pulpits import (app_url, decorate_dashboard, decorate_gadget,
                       can_edit_dashboard, can_manage_dashboard, dashboard_directory_filters, dashboard_settings_url,
                       dashboard_url, default_dashboard, detail_context, gadget_data, visible_dashboards)
 from .recent import remember_view
-from .pulpit_grid import GRID_FIELDS, legacy_widgets, place_new_gadget, validate_widgets
+from .directory_toolbar import DIRECTORY_SORTS, directory_toolbar
+from .pulpit_grid import GRID_FIELDS, MAX_GADGETS, legacy_widgets, place_new_gadget, validate_widgets
 
 
 def get_dashboard(request, pk, edit=False, lock=False, manage=False, creator=False):
@@ -48,9 +50,13 @@ def get_dashboard(request, pk, edit=False, lock=False, manage=False, creator=Fal
 def index_context(request, *, settings_directory=False):
     query = request.GET.get('q', '').strip()[:120]
     visibility = request.GET.get('visibility', '')
+    sort = request.GET.get('sort', 'name')
+    if sort not in DIRECTORY_SORTS:
+        sort = 'name'
+    readonly = read_only(request)
     queryset = visible_dashboards(request).select_related('created_by').annotate(gadget_count=Count('gadgets', distinct=True))
     if settings_directory:
-        queryset = queryset.none() if read_only(request) else queryset.filter(
+        queryset = queryset.none() if readonly else queryset.filter(
             Q(created_by=request.user)
             | Q(visibility=Dashboard.Visibility.SELECTED, _viewer_role=DashboardMembership.Role.ADMIN),
         )
@@ -60,15 +66,30 @@ def index_context(request, *, settings_directory=False):
         queryset = queryset.filter(visibility=visibility)
     else:
         visibility = ''
-    page = window_page(queryset.order_by('name', 'pk'), request)
+    page = window_page(queryset.order_by(*DIRECTORY_SORTS[sort][1]), request)
     rows = [decorate_dashboard(request, row) for row in page]
+    directory_filters = {key: value for key, value in {
+        'q': query, 'visibility': visibility, 'sort': sort if request.GET.get('sort') else '',
+    }.items() if value}
+    for row in rows:
+        if not row.can_delete:
+            continue
+        if settings_directory:
+            row.delete_url = _settings_form_action(request, row, 'delete/', from_settings=True)
+        elif directory_filters:
+            row.delete_url += '?' + urlencode({'return_to': 'directory', **directory_filters})
     base = request.path if settings_directory else app_url(request)
     context = {'dashboards': rows, 'page': page, 'pulpits_directory_mode': True, 'query': query, 'dashboards_url': base,
+            'directory_read_only': readonly, 'sort': sort,
             'visibility_filter': visibility, 'visibility_choices': Dashboard.Visibility.choices,
             'create_url': '' if settings_directory else app_url(request, 'create/'),
             'previous_url': '', 'next_url': window_url(request, page, base)}
     if settings_directory:
         context.update(settings_directory=True, sidebar_mode='settings', settings_category='pulpits')
+    params = {'q': query} | ({'section': 'pulpits'} if settings_directory else {})
+    context['directory_toolbar'] = directory_toolbar(
+        base, params, visibility, Dashboard.Visibility.choices, sort, 'Widoczność pulpitów', 'Sortowanie pulpitów',
+    )
     return context
 
 
@@ -334,8 +355,14 @@ def delete(request, pk, management=False):
         for base in ['/dashboards/', app_url(request)] for prefix in ['', 'manage/']
         for identifier in [dashboard_pk, dashboard.slug]
     ))
-    return saved_response(request, management_url(request) if management else app_url(request),
-                          invalidated_return_paths=invalidated_paths)
+    if request.GET.get('return_to') == 'settings':
+        target = dashboard_settings_url(request, keep_filters=True)
+    elif request.GET.get('return_to') == 'directory':
+        filters = dashboard_directory_filters(request)
+        target = app_url(request) + ('?' + urlencode(filters) if filters else '')
+    else:
+        target = management_url(request) if management else app_url(request)
+    return saved_response(request, target, invalidated_return_paths=invalidated_paths)
 
 
 @login_required

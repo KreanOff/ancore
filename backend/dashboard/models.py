@@ -177,9 +177,30 @@ class DashboardGadget(models.Model):
         UPCOMING = 'upcoming', 'Najbliższe terminy'
         OVERDUE = 'overdue', 'Zaległe zadania'
         PRIORITIES = 'priorities', 'Priorytety zadań'
+        MY_TASKS = 'my_tasks', 'Moje zadania'
+        UNASSIGNED = 'unassigned', 'Zadania bez wykonawcy'
+        BLOCKED = 'blocked', 'Zablokowane zadania'
+        DUE_TODAY = 'due_today', 'Terminy na dziś'
+        NO_DEADLINE = 'no_deadline', 'Zadania bez terminu'
+        HIGH_PRIORITY = 'high_priority', 'Pilne i ważne zadania'
+        RECENT_ADDED = 'recent_added', 'Ostatnio utworzone zadania'
+        RECENT_CLOSED = 'recent_closed', 'Ostatnio zamknięte zadania'
+        IN_PROGRESS = 'in_progress', 'Zadania w realizacji'
+        REOPENED = 'reopened', 'Ponownie otwarte zadania'
+        BACKLOG = 'backlog', 'Zadania w backlogu'
+        START_SOON = 'start_soon', 'Planowane rozpoczęcia'
+        SPACE_LOAD = 'space_load', 'Obciążenie Przestrzeni'
+        TEAM_LOAD = 'team_load', 'Obciążenie wykonawców'
+        TAG_COUNTS = 'tag_counts', 'Najczęstsze tagi'
+        TASK_TYPES = 'task_types', 'Typy zgłoszeń'
+        DEADLINE_MIX = 'deadline_mix', 'Rozkład terminów'
+        ASSIGN_MIX = 'assign_mix', 'Rozkład przypisań'
+        STORY_POINTS = 'story_points', 'Punkty estymacji'
+        WORK_TIME = 'work_time', 'Zarejestrowany czas pracy'
+        WEEKLY_FLOW = 'weekly_flow', 'Tygodniowy przepływ zadań'
 
     dashboard = models.ForeignKey(Dashboard, on_delete=models.CASCADE, related_name='gadgets')
-    kind = models.CharField('Gadżet', max_length=12, choices=Kind.choices, default=Kind.PROGRESS)
+    kind = models.CharField('Gadżet', max_length=16, choices=Kind.choices, default=Kind.PROGRESS)
     title = models.CharField('Tytuł', max_length=150, blank=True)
     space = models.ForeignKey('spaces.Space', on_delete=models.CASCADE, null=True, blank=True, verbose_name='Przestrzeń')
     assignee = models.CharField('Przypisanie', max_length=10, default='all')

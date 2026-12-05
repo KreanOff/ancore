@@ -10,9 +10,6 @@
 .tasks-directory-board.work-space-sheet.pulpit-directory-sheet {
     --tasks-directory-grid: var(--tasks-directory-select-width) 320px 220px 190px 130px 320px;
 }
-.tasks-directory-board.work-space-sheet.pulpit-directory-sheet--settings {
-    --tasks-directory-grid: 320px 220px 190px 130px 320px;
-}
 .pulpit-directory-sheet .pulpit-directory-icon { width: 24px; height: 24px; flex-shrink: 0; }
 .pulpit-directory-empty-state .tasks-filter-button { text-decoration: none; }
 .pulpit-topbar .tasks-titlebar-left { min-width: 0; gap: 8px; }
@@ -181,6 +178,15 @@
     font-variant-numeric: tabular-nums;
     text-align: center;
 }
+.pulpit-gadget .dashboard-overview-statuses .pulpit-gadget-metric-label {
+    display: grid;
+    gap: 2px;
+}
+.pulpit-gadget-metric-label small {
+    --app-text-color: var(--pulpit-gadget-muted);
+    font-size: var(--font-size-sm);
+}
+.pulpit-gadget-metric-label + dd { flex-shrink: 0; white-space: nowrap; }
 .pulpit-gadget-tasks { display: grid; gap: 3px; list-style: none; margin: 0; padding: 0; }
 .pulpit-gadget-tasks a {
     display: grid;
@@ -209,6 +215,57 @@
 .pulpit-gadget-task-meta { --app-text-color: var(--pulpit-gadget-muted); }
 .pulpit-gadget-tasks time { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pulpit-gadget--overdue .pulpit-gadget-tasks time { --app-text-color: var(--pulpit-overdue-ink); }
+.pulpit-gadget-series {
+    --pulpit-series-columns: 2.7rem repeat(2, minmax(0, 1fr));
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--pulpit-gadget-item);
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+}
+.pulpit-gadget-series-legend,
+.pulpit-gadget-series-list > li {
+    display: grid;
+    grid-template-columns: var(--pulpit-series-columns);
+    align-items: center;
+    gap: 8px;
+}
+.pulpit-gadget-series-legend { padding-block: 4px; overflow-wrap: anywhere; }
+.pulpit-gadget-series-legend > :first-child { grid-column: 2; }
+.pulpit-gadget-series-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.pulpit-gadget-series-value {
+    --pulpit-series-ink: var(--system-accent);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+}
+.pulpit-gadget-series-value:last-child { --pulpit-series-ink: var(--accent-green); }
+.pulpit-gadget .pulpit-gadget-series-bar {
+    width: 100%;
+    height: 5px;
+    appearance: none;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--refract-radius-pill);
+    background: var(--border-color);
+    accent-color: var(--pulpit-series-ink);
+}
+.pulpit-gadget .pulpit-gadget-series-bar::-webkit-progress-bar { background: var(--border-color); }
+.pulpit-gadget .pulpit-gadget-series-bar::-webkit-progress-value {
+    border-radius: inherit;
+    background: var(--pulpit-series-ink);
+}
+.pulpit-gadget .pulpit-gadget-series-bar::-moz-progress-bar {
+    border-radius: inherit;
+    background: var(--pulpit-series-ink);
+}
+@media (forced-colors: active) {
+    .pulpit-gadget-series-value { --pulpit-series-ink: Highlight; }
+    .pulpit-gadget-series-value:last-child { --pulpit-series-ink: CanvasText; }
+    .pulpit-gadget .pulpit-gadget-series-bar { forced-color-adjust: none; }
+}
 .pulpit-form { display: flex; flex-direction: column; gap: 16px; }
 .pulpit-form select[multiple] { min-height: 100px; }
 .pulpit-form [hidden], .pulpits-page [hidden] { display: none !important; }
@@ -350,7 +407,6 @@
 .pulpits-page .is-editing .work-summary-widget-body { border-start-start-radius: 0; border-start-end-radius: 0; }
 .pulpits-page .work-summary-resize-handle { border-end-end-radius: var(--pulpit-gadget-radius); }
 .pulpit-grid-page .work-summary-toolbar:has(.work-summary-toolbar-actions:empty) { display: none; }
-.pulpit-grid-page .work-summary-dashboard > .tasks-empty-state { min-height: min(620px, 70vh); }
 
 #app-right-sidebar-content:has(> .widget-catalog-sidebar) { height: 100%; }
 #app-right-sidebar-content:has(> .widget-catalog-sidebar) > .today-sidebar { display: none; }
