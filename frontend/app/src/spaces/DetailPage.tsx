@@ -367,6 +367,21 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
   };
   const tableView = ['list', 'board', 'backlog', 'timeline'].includes(data.view),
     filtered = Object.values(data.filters).some(Boolean);
+  const selectableView = data.view === 'list' || data.view === 'backlog';
+  const selectedItem =
+    selectableView && selected.size === 1
+      ? data.items.find((item) => item.editable && selected.has(item.id))
+      : undefined;
+
+  function confirmDelete(item: Item) {
+    window.showConfirmModal({
+      title: 'Usuń zadanie',
+      messageText: `Usunąć zadanie „${item.title}” razem z jego podzadaniami?`,
+      confirmText: 'Usuń',
+      cancelText: 'Anuluj',
+      onConfirm: () => void act(item.url, { action: 'delete' }),
+    });
+  }
   function row(item: Item) {
     return (
       <ItemRow
@@ -608,56 +623,81 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
             <ItemToolbar
               data={data}
               url={currentUrl.current}
+              selectionCount={selectableView ? selected.size : 0}
+              switchOnSelection={selectableView}
               actions={
-                data.view === 'backlog' && data.can_edit && selected.size ? (
-                  <form
-                    className="app-toolbar__selection"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      bulk();
-                    }}
-                  >
-                    <span role="status">Zaznaczono: {selected.size}</span>
-                    <div className="app-toolbar__selection">
-                      <Select
-                        hideLabel
-                        label="Miejsce docelowe zaznaczonych zadań"
-                        value={destination}
-                        options={
-                          data.space.template === 'scrum'
-                            ? [
-                                ['', 'Backlog'],
-                                ...data.sprints
-                                  .filter((sprint) => sprint.state !== 'closed')
-                                  .map(
-                                    (sprint) =>
-                                      [
-                                        String(sprint.id),
-                                        `${sprint.name} · ${sprint.state_label}`,
-                                      ] as [string, string],
-                                  ),
-                              ]
-                            : [
-                                ['', 'Backlog'],
-                                ['board', 'Tablica'],
-                              ]
-                        }
-                        onChange={setDestination}
-                      />
-                      <button type="submit" className="tasks-filter-button" disabled={busy}>
-                        <Icon name="arrow-right" />
-                        Przenieś zaznaczone
+                <>
+                  {selectedItem ? (
+                    <>
+                      <button
+                        type="button"
+                        className="tasks-filter-button"
+                        disabled={busy}
+                        aria-haspopup="dialog"
+                        onClick={() => void openForm(selectedItem.edit_url)}
+                      >
+                        <Icon name="pencil" /> Edytuj
                       </button>
                       <button
                         type="button"
                         className="tasks-filter-button"
-                        onClick={() => setSelected(new Set())}
+                        disabled={busy}
+                        aria-haspopup="dialog"
+                        onClick={() => confirmDelete(selectedItem)}
                       >
-                        Odznacz
+                        <Icon name="trash-2" /> Usuń
                       </button>
-                    </div>
-                  </form>
-                ) : null
+                    </>
+                  ) : null}
+                  {data.view === 'backlog' && data.can_edit && selected.size ? (
+                    <form
+                      className="app-toolbar__selection"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        bulk();
+                      }}
+                    >
+                      <div className="app-toolbar__selection">
+                        <Select
+                          hideLabel
+                          label="Miejsce docelowe zaznaczonych zadań"
+                          value={destination}
+                          options={
+                            data.space.template === 'scrum'
+                              ? [
+                                  ['', 'Backlog'],
+                                  ...data.sprints
+                                    .filter((sprint) => sprint.state !== 'closed')
+                                    .map(
+                                      (sprint) =>
+                                        [
+                                          String(sprint.id),
+                                          `${sprint.name} · ${sprint.state_label}`,
+                                        ] as [string, string],
+                                    ),
+                                ]
+                              : [
+                                  ['', 'Backlog'],
+                                  ['board', 'Tablica'],
+                                ]
+                          }
+                          onChange={setDestination}
+                        />
+                        <button type="submit" className="tasks-filter-button" disabled={busy}>
+                          <Icon name="arrow-right" />
+                          Przenieś zaznaczone
+                        </button>
+                        <button
+                          type="button"
+                          className="tasks-filter-button"
+                          onClick={() => setSelected(new Set())}
+                        >
+                          Odznacz
+                        </button>
+                      </div>
+                    </form>
+                  ) : null}
+                </>
               }
             />
           ) : null}

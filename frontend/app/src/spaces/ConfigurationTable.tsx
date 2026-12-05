@@ -2,6 +2,8 @@ import { useState, type CSSProperties } from 'react';
 import { LocalDirectoryTable } from '../shared/LocalDirectoryTable';
 import type { Field } from '../forms/FormDialog';
 import { Icon } from '../shared/Icon';
+import { issueTypeBadgeStyle } from '../shared/issue-type-color';
+import { statusColorStyle } from '../shared/status-color';
 import type { ConfigurationGroup } from './ConfigurationPage';
 import { configurationFieldName as fieldName } from './configuration-form';
 import { configurationBadgeClass, configurationColor } from './configuration-appearance';
@@ -19,11 +21,31 @@ const columnIcons: Record<string, string> = {
   required: 'check',
 };
 const labels = {
-  types: { add: 'Dodaj typ', empty: 'Brak typów zgłoszeń.' },
-  statuses: { add: 'Dodaj stan', empty: 'Brak stanów.' },
-  fields: { add: 'Dodaj pole', empty: 'Brak pól dodatkowych.' },
-  categories: { add: 'Dodaj kategorię', empty: 'Brak kategorii.' },
-  groups: { add: 'Dodaj grupę', empty: 'Brak grup.' },
+  types: {
+    add: 'Dodaj typ',
+    empty: 'Brak typów zgłoszeń.',
+    description: 'Typy pozwalają odróżniać zgłoszenia o różnym przeznaczeniu.',
+  },
+  statuses: {
+    add: 'Dodaj stan',
+    empty: 'Brak stanów.',
+    description: 'Stany pokazują, na jakim etapie znajduje się zadanie.',
+  },
+  fields: {
+    add: 'Dodaj pole',
+    empty: 'Brak pól dodatkowych.',
+    description: 'Pola dodatkowe pozwalają zapisywać informacje potrzebne w tej przestrzeni.',
+  },
+  categories: {
+    add: 'Dodaj kategorię',
+    empty: 'Brak kategorii.',
+    description: 'Kategorie porządkują zadania według ich tematu.',
+  },
+  groups: {
+    add: 'Dodaj grupę',
+    empty: 'Brak grup.',
+    description: 'Grupy pomagają powiązać zadania ze wspólnym obszarem pracy.',
+  },
 };
 
 function displayValue(field: Field) {
@@ -75,10 +97,43 @@ export default function ConfigurationTable({
     columns.sort((left, right) => order.indexOf(fieldName(left)) - order.indexOf(fieldName(right)));
   }
   const copy = labels[group.key];
+  const isIssueType = group.key === 'types';
+  const isStatus = group.key === 'statuses';
+  const badgeClass = isIssueType
+    ? 'tasks-issue-type'
+    : isStatus
+      ? 'tasks-status-badge'
+      : configurationBadgeClass;
   const maxForms = group.management.fields.find((field) => field.name.endsWith('-MAX_NUM_FORMS'));
   const canAdd = rows.length < Number(maxForms?.value || 30);
   const selectedRows = rows.filter((row) => selected.has(row.index));
   const selectedCount = selectedRows.length;
+  const saveActions =
+    actions && group.key !== 'statuses' ? (
+      <div className="member-access-save-actions">
+        <button
+          type="button"
+          className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary"
+          disabled={pending || !actions.dirty || actions.saveDisabled}
+          onClick={actions.onSave}
+        >
+          <Icon name="check" />
+          {pending ? 'Zapisywanie…' : 'Zapisz'}
+        </button>
+        <button
+          type="button"
+          className="tasks-filter-button app-action-pill"
+          disabled={pending || (actions.cancelDisabled ?? (!actions.dirty && !selectedCount))}
+          onClick={() => {
+            if (pending) return;
+            setSelected(new Set());
+            actions.onCancel();
+          }}
+        >
+          Anuluj
+        </button>
+      </div>
+    ) : null;
 
   return (
     <>
@@ -98,6 +153,7 @@ export default function ConfigurationTable({
                   : 'Szukaj pól'
         }
         emptyLabel={copy.empty}
+        emptyDescription={copy.description}
         busy={pending}
         selected={selected}
         onSelect={setSelected}
@@ -133,6 +189,12 @@ export default function ConfigurationTable({
           const iconChoice = fields.icon?.choices?.find(
             (option) => option.value === (selectedIcon || ''),
           );
+          const color = configurationColor(fields.color);
+          const badgeStyle = isIssueType
+            ? issueTypeBadgeStyle(color)
+            : isStatus
+              ? statusColorStyle(color)
+              : ({ '--tag-color': color } as CSSProperties);
           return {
             id: index,
             label: name,
@@ -153,10 +215,7 @@ export default function ConfigurationTable({
                     {group.key === 'categories' || group.key === 'groups' ? (
                       <span className="work-configuration-badge-label">{name}</span>
                     ) : (
-                      <span
-                        className={configurationBadgeClass}
-                        style={{ '--tag-color': configurationColor(fields.color) } as CSSProperties}
-                      >
+                      <span className={badgeClass} style={badgeStyle}>
                         {fields.icon ? <Icon name={iconChoice?.icon || 'shapes'} /> : null}
                         <span className="work-configuration-badge-label">{name}</span>
                       </span>
@@ -167,94 +226,76 @@ export default function ConfigurationTable({
             },
           };
         })}
-      >
-        <div className="app-toolbar__selection">
-          <button
-            type="button"
-            className="tasks-filter-button"
-            disabled={pending || selectedCount !== 1}
-            onClick={() => {
-              if (!pending && selectedRows.length === 1) onEdit(selectedRows[0].index);
-            }}
-            aria-haspopup="dialog"
-          >
-            <Icon name="pencil" />
-            Edytuj
-          </button>
-          <button
-            type="button"
-            className="tasks-filter-button"
-            disabled={pending || !selectedCount}
-            onClick={() => {
-              if (pending || !selectedRows.length) return;
-              onRemove(selectedRows.map((row) => row.index));
-              setSelected(new Set());
-            }}
-          >
-            <Icon name="trash-2" />
-            Usuń
-          </button>
-          <button
-            type="button"
-            className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary"
-            disabled={pending || !canAdd}
-            onClick={onAdd}
-            aria-haspopup="dialog"
-          >
-            <Icon name="plus" />
-            {copy.add}
-          </button>
-          {onMove
-            ? ([-1, 1] as const).map((direction) => (
-                <button
-                  type="button"
-                  className="tasks-filter-button"
-                  key={direction}
-                  disabled={
-                    pending ||
-                    selectedCount !== 1 ||
-                    rows.findIndex((row) => row.index === selectedRows[0]?.index) ===
-                      (direction === -1 ? 0 : rows.length - 1)
-                  }
-                  onClick={() => {
-                    if (pending || selectedRows.length !== 1) return;
-                    const position = rows.findIndex((row) => row.index === selectedRows[0].index);
-                    onMove(selectedRows[0].index, direction);
-                    setSelected(new Set([rows[position + direction].index]));
-                  }}
-                >
-                  <Icon name={direction === -1 ? 'arrow-left' : 'arrow-right'} />
-                  {direction === -1 ? 'W lewo' : 'W prawo'}
-                </button>
-              ))
-            : null}
-          {actions && group.key !== 'statuses' ? (
-            <div className="member-access-save-actions">
-              <button
-                type="button"
-                className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary"
-                disabled={pending || !actions.dirty || actions.saveDisabled}
-                onClick={actions.onSave}
-              >
-                <Icon name="check" />
-                {pending ? 'Zapisywanie…' : 'Zapisz'}
-              </button>
-              <button
-                type="button"
-                className="tasks-filter-button app-action-pill"
-                disabled={pending || (actions.cancelDisabled ?? (!actions.dirty && !selectedCount))}
-                onClick={() => {
-                  if (pending) return;
-                  setSelected(new Set());
-                  actions.onCancel();
-                }}
-              >
-                Anuluj
-              </button>
-            </div>
-          ) : null}
-        </div>
-      </LocalDirectoryTable>
+        actions={
+          <>
+            <button
+              type="button"
+              className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary"
+              disabled={pending || !canAdd}
+              onClick={onAdd}
+              aria-haspopup="dialog"
+            >
+              <Icon name="plus" />
+              {copy.add}
+            </button>
+            {saveActions}
+          </>
+        }
+        selectionActions={
+          <>
+            <button
+              type="button"
+              className="tasks-filter-button"
+              disabled={pending || selectedCount !== 1}
+              onClick={() => {
+                if (!pending && selectedRows.length === 1) onEdit(selectedRows[0].index);
+              }}
+              aria-haspopup="dialog"
+            >
+              <Icon name="pencil" />
+              Edytuj
+            </button>
+            <button
+              type="button"
+              className="tasks-filter-button"
+              disabled={pending || !selectedCount}
+              onClick={() => {
+                if (pending || !selectedRows.length) return;
+                onRemove(selectedRows.map((row) => row.index));
+                setSelected(new Set());
+              }}
+            >
+              <Icon name="trash-2" />
+              Usuń
+            </button>
+            {onMove
+              ? ([-1, 1] as const).map((direction) => (
+                  <button
+                    type="button"
+                    className="tasks-filter-button"
+                    key={direction}
+                    disabled={
+                      pending ||
+                      selectedCount !== 1 ||
+                      rows.findIndex((row) => row.index === selectedRows[0]?.index) ===
+                        (direction === -1 ? 0 : rows.length - 1)
+                    }
+                    onClick={() => {
+                      if (pending || selectedRows.length !== 1) return;
+                      const position = rows.findIndex((row) => row.index === selectedRows[0].index);
+                      onMove(selectedRows[0].index, direction);
+                      setSelected(new Set([rows[position + direction].index]));
+                    }}
+                  >
+                    <Icon name={direction === -1 ? 'arrow-left' : 'arrow-right'} />
+                    {direction === -1 ? 'W lewo' : 'W prawo'}
+                  </button>
+                ))
+              : null}
+            {saveActions}
+          </>
+        }
+      />
     </>
   );
 }

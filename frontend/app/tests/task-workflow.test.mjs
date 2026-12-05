@@ -9,9 +9,8 @@ const bundle = await build({
     contents: `import React from 'react';
       import { renderToStaticMarkup } from 'react-dom/server';
       import { TaskWorkflowActions, TaskWorkflowStatus } from './src/tasks/TaskWorkflow';
-      export const render = props => renderToStaticMarkup(React.createElement(React.Fragment, null,
-        React.createElement(TaskWorkflowActions, props),
-        React.createElement(TaskWorkflowStatus, {item: props.item})));`,
+      export const render = item => renderToStaticMarkup(React.createElement(TaskWorkflowStatus, {item}));
+      export const renderActions = props => renderToStaticMarkup(React.createElement(TaskWorkflowActions, props));`,
     resolveDir: new URL('..', import.meta.url).pathname,
   },
   bundle: true,
@@ -34,45 +33,38 @@ vm.runInNewContext(bundle.outputFiles[0].text, {
   clearTimeout,
   setImmediate,
 });
-const item = {
-  status: 'new',
-  status_label: 'Do zrobienia',
-  category: 'new',
-  transitions: [{ key: 'in_progress', label: 'W toku', category: 'in_progress', color: '#c18a34' }],
-};
-const render = (values = {}) =>
-  module.exports.render({
-    item,
-    canEdit: true,
-    disabled: false,
-    pending: false,
-    requestedStatus: '',
-    onTransition() {},
-    ...values,
+test('the confirmed stage stays a read-only value separate from the transition buttons', () => {
+  const html = module.exports.render({
+    status: 'new',
+    status_label: 'Do zrobienia',
+    category: 'new',
+    status_color: '#c18a34',
+    status_icon: 'circle-dashed',
+    transitions: [{ key: 'in_progress', label: 'W toku', category: 'in_progress' }],
   });
-
-test('task workflow exposes the confirmed stage and only available transition buttons', () => {
-  const html = render();
   assert.match(html, /Bieżący etap: Do zrobienia/);
+  assert.match(html, /class="tasks-status-badge"[^>]*--tasks-status-color:#c18a34/);
+  assert.doesNotMatch(html, /<button|<select|Dostępne przejścia|W toku/);
+});
+
+test('the task preview offers the configured transition in its status color and shows progress', () => {
+  const item = {
+    transitions: [
+      {
+        key: 'in_progress',
+        label: 'W toku',
+        category: 'in_progress',
+        color: '#c18a34',
+        icon: 'clock',
+      },
+    ],
+  };
+  const html = module.exports.renderActions({ item, disabled: true, pendingStatus: 'in_progress' });
   assert.match(
     html,
-    /<button[^>]*style="--tasks-status-color:#c18a34;[^>]*aria-label="Przejdź do: W toku"/,
+    /task-workflow__transition tasks-status-badge[^>]*--tasks-status-color:#c18a34/,
   );
+  assert.match(html, /disabled=""[^>]*aria-label="Przejdź do: W toku"/);
+  assert.match(html, /Zapisywanie zmiany etapu na W toku/);
   assert.equal((html.match(/<button/g) || []).length, 1);
-  assert.doesNotMatch(html, /<select|role="combobox"|Gotowe/);
-});
-
-test('read-only tasks show their current stage without mutation controls', () => {
-  const html = render({ canEdit: false });
-  assert.match(html, /Bieżący etap: Do zrobienia/);
-  assert.doesNotMatch(html, /<button|Dostępne przejścia/);
-});
-
-test('a final stage displays an empty transition state and a saving stage stays confirmed', () => {
-  assert.match(render({ item: { ...item, transitions: [] } }), /Brak dalszych przejść/);
-  const html = render({ pending: true, disabled: true, requestedStatus: 'in_progress' });
-  assert.match(html, /aria-busy="true"/);
-  assert.match(html, /disabled=""/);
-  assert.match(html, /Bieżący etap: Do zrobienia/);
-  assert.match(html, /Zapisywanie przejścia: W toku/);
 });

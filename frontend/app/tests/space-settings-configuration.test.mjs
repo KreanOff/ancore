@@ -80,7 +80,7 @@ function row(group, index, key, extra = []) {
   ]);
 }
 
-test('type table renders the configured and default icons from Django single-select arrays', () => {
+test('type table renders an issue type badge with its configured color and selected or default icon', () => {
   const choices = [
     { value: '', label: 'Domyślna dla typu', icon: 'square-check' },
     { value: 'rocket', label: 'Wdrożenie', icon: 'rocket' },
@@ -113,12 +113,46 @@ test('type table renders the configured and default icons from Django single-sel
     );
     assert.equal(directory.props.rows.length, 1);
     const name = directory.props.rows[0].cells.label.props.children;
-    assert.equal(name.props.children.props.style['--tag-color'], '#a153cc');
-    const [icon, label] = name.props.children.props.children;
+    const badge = name.props.children;
+    assert.equal(badge.props.className, 'tasks-issue-type');
+    assert.equal(badge.props.style.backgroundColor, 'color-mix(in srgb, #a153cc 16%, #ffffff)');
+    const [icon, label] = badge.props.children;
     assert.equal(icon.props.name, expected);
     assert.equal(name.type, 'button');
     assert.equal(label.props.children, 'Nazwa task');
   }
+});
+test('stage table renders the configured status color and icon together in its badge', () => {
+  const table = ConfigurationTable({
+    group: {
+      key: 'statuses',
+      title: 'Proces pracy',
+      management: fixture().sets[0].management,
+      forms: [
+        row('statuses', 0, 'review', [
+          [
+            'icon',
+            'shield-check',
+            { type: 'select', choices: [{ value: 'shield-check', icon: 'shield-check' }] },
+          ],
+          ['color', '#a153cc'],
+        ]),
+      ],
+    },
+    pending: false,
+  });
+  const directory = nodes(table).find((element) => element?.props?.rows);
+  const name = directory.props.rows[0].cells.label.props.children;
+  const badge = name.props.children;
+  assert.equal(badge.props.className, 'tasks-status-badge');
+  assert.equal(badge.props.style['--tasks-status-color'], '#a153cc');
+  assert.equal(
+    badge.props.style['--tasks-status-background'],
+    'color-mix(in srgb, #a153cc 16%, var(--card-bg))',
+  );
+  const [icon, label] = badge.props.children;
+  assert.equal(icon.props.name, 'shield-check');
+  assert.equal(label.props.children, 'Nazwa review');
 });
 function fixture() {
   const groups = {

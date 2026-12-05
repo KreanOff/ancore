@@ -1,0 +1,7 @@
+<div class="tasks-empty-state tasks-empty-state--illustrated" role="status"{% if activity_empty %} data-activity-empty-initial{% endif %}>
+    <span class="tasks-empty-state__illustration tasks-empty-state__illustration--{{ illustration }}" aria-hidden="true"></span>
+    <div class="tasks-empty-state__copy">
+        <h2>{{ title }}</h2>
+        <p>{{ description }}</p>
+    </div>
+</div>

@@ -3,223 +3,283 @@
     window.ancoreWorkLoaded = true;
     let controller, boardArrival;
 
-    function initTaskDetail(page, signal) {
-        const form = page.querySelector('#space-task-form');
+    function syncToolbarCount(toolbar, count) {
+        const label = toolbar.querySelector('[data-toolbar-selection-count]');
+        label.querySelector('[data-toolbar-list-count-value]').textContent = count;
+        label.hidden = count === 0;
+    }
+
+    function setSelectionLink(link, url) {
+        if (!link) return;
+        if (url) link.href = url;
+        else link.removeAttribute('href');
+        link.hidden = !url;
+    }
+
+    function initListSelection(page, toolbar, signal) {
+        if (!toolbar) return;
+        const edit = toolbar.querySelector('[data-space-selection-edit]');
+        const remove = toolbar.querySelector('[data-space-selection-delete]');
+        const removeForm = toolbar.querySelector('[data-space-selection-delete-form]');
+        const all = page.querySelector('[data-space-selection-all]');
+        const rows = [...page.querySelectorAll('[data-space-selection-edit-url]')]
+            .map(row => ({ row, box: row.querySelector('.tasks-row-checkbox') }));
+        const available = ({ row, box }) => box && !box.disabled && !row.hidden;
+        let current;
+
+        function sync() {
+            const visible = rows.filter(available);
+            const selected = visible.filter(({ box }) => box.checked);
+            rows.forEach(({ row, box }) => row.classList.toggle('checked', available({ row, box }) && box.checked));
+            if (all) {
+                all.checked = selected.length > 0 && selected.length === visible.length;
+                all.indeterminate = selected.length > 0 && selected.length < visible.length;
+                all.disabled = visible.length === 0;
+            }
+            current = selected.length === 1 ? selected[0].row : null;
+            const deleteUrl = current?.dataset.spaceSelectionDeleteUrl;
+            syncToolbarCount(toolbar, selected.length);
+            setSelectionLink(edit, current?.dataset.spaceSelectionEditUrl);
+            setSelectionLink(remove, deleteUrl);
+            if (removeForm) {
+                removeForm.hidden = !deleteUrl;
+                if (deleteUrl) removeForm.action = deleteUrl;
+                else removeForm.removeAttribute('action');
+            }
+        }
+
+        all?.addEventListener('change', () => rows.filter(available).forEach(({ box }) => { box.checked = all.checked; }), { signal });
+        page.addEventListener('change', sync, { signal });
+        removeForm?.addEventListener('submit', event => {
+            event.preventDefault();
+            const url = current?.dataset.spaceSelectionDeleteUrl;
+            if (!url) return;
+            window.showConfirmModal({
+                title: 'Usuń zadanie',
+                messageText: `Usunąć zadanie „${current.dataset.spaceSelectionName}” razem z jego podzadaniami?`,
+                confirmText: 'Usuń',
+                cancelText: 'Anuluj',
+                onConfirm: () => {
+                    if (signal.aborted) return;
+                    removeForm.action = url;
+                    removeForm.submit();
+                },
+            });
+        }, { signal });
+        sync();
+        return sync;
+    }
+
+    function initConfigurationList(page, signal) {
+        const toolbar = page.querySelector('[data-space-configuration-toolbar]');
+        if (!toolbar) return;
+        const section = toolbar.closest('[data-configuration-section]');
+        const syncSelection = initListSelection(section, toolbar, signal);
+        const list = section.querySelector('[data-space-configuration-rows]');
+        const rows = [...list.querySelectorAll('[data-space-selection-edit-url]')];
+        const boxes = rows.map(row => row.querySelector('.tasks-row-checkbox'));
+        const empty = section.querySelector('[data-space-configuration-empty]');
+        const filter = toolbar.querySelector('[data-space-configuration-filter]');
+        const fields = [...filter.querySelectorAll('[data-space-configuration-filter-key]')];
+        const search = toolbar.querySelector('[data-space-configuration-search]');
+        const sort = toolbar.querySelector('[data-space-configuration-sort]');
+        const options = [...sort.querySelectorAll('[data-space-configuration-order]')];
+        const cellValue = (row, key) => row.querySelector(`[data-column="${key}"]`)?.title || '';
+        const matches = (text, query) => text.toLocaleLowerCase('pl').includes(query);
+
+        function filterRows() {
+            const query = search.value.trim().toLocaleLowerCase('pl');
+            const active = fields.filter(field => field.value);
+            rows.forEach((row, index) => {
+                row.hidden = !matches(row.textContent, query) || !active.every(field =>
+                    cellValue(row, field.dataset.spaceConfigurationFilterKey) === field.value);
+                boxes[index].checked = false;
+            });
+            const count = rows.filter(row => !row.hidden).length;
+            toolbar.querySelector('.app-toolbar__list-count [data-toolbar-list-count-value]').textContent = count;
+            empty.hidden = count > 0 || rows.length === 0;
+            filter.querySelector('summary').classList.toggle('is-active', active.length > 0);
+            syncSelection();
+        }
+
+        const fallback = section.querySelector('.space-settings-table-fallback');
+        if (fallback) fallback.hidden = true;
+        filter.addEventListener('change', filterRows, { signal });
+        search.addEventListener('input', filterRows, { signal });
+        sort.addEventListener('click', event => {
+            const option = event.target.closest('[data-space-configuration-order]');
+            if (!option) return;
+            const { spaceConfigurationOrder: key, spaceConfigurationDirection: direction } = option.dataset;
+            const ordered = key ? [...rows].sort((a, b) => Number(direction) *
+                cellValue(a, key).localeCompare(cellValue(b, key), 'pl', { numeric: true })) : rows;
+            list.append(...ordered);
+            options.forEach(button => {
+                button.classList.toggle('is-active', button === option);
+                button.setAttribute('aria-pressed', String(button === option));
+            });
+            sort.querySelector('.tasks-project-sort-current').textContent = option.textContent.trim();
+            sort.open = false;
+            sort.querySelector('summary').focus();
+        }, { signal });
+    }
+
+    function initTaskAttachmentUpload(page, signal) {
+        const form = page.querySelector('[data-space-task-attachment-form]');
         if (!form) return;
-        const canAutosave = form.hasAttribute('data-space-task-autosave');
-        const retry = page.querySelector('[data-space-task-retry]');
-        const upload = page.querySelector('[data-space-task-upload]');
-        const list = page.querySelector('[data-space-task-upload-list]');
-        const errorBox = page.querySelector('[data-space-task-save-error]');
-        const errorMessage = page.querySelector('[data-space-task-save-message]');
-        const feedback = page.querySelector('[data-space-task-save-status]');
-        const saveUrl = form.getAttribute('action') || window.location.href;
-        const values = data => {
-            const result = new Map();
-            for (const [name, value] of data) {
-                if (['csrfmiddlewaretoken', 'action', 'task_pk', 'source_status', 'source_in_backlog'].includes(name) || (value instanceof File && !value.name)) continue;
-                const entries = result.get(name) || [];
-                entries.push(value instanceof File ? [value.name, value.size, value.lastModified] : value);
-                result.set(name, entries);
-            }
-            return result;
-        };
-        let saved = values(new FormData(form)), pending = null, timer, composing = false;
-        let initialErrors = Boolean(errorBox && !errorBox.hidden);
-        const changedFields = current => [...new Set([...saved.keys(), ...current.keys()])].filter(name =>
-            initialErrors || JSON.stringify(saved.get(name) || []) !== JSON.stringify(current.get(name) || []));
-        const dirty = () => changedFields(values(new FormData(form))).length > 0;
-        function setState(state) {
-            if (!canAutosave) return;
-            const labels = { idle: 'Zapis automatyczny', dirty: 'Oczekiwanie...', saving: 'Zapisywanie...', saved: 'Zapisano', error: 'Spróbuj ponownie' };
-            form.dataset.saveState = state;
-            if (retry) { retry.hidden = state !== 'error'; retry.disabled = state !== 'error'; }
-            if (feedback) feedback.textContent = labels[state];
-        }
-        function syncSave() {
-            if (!pending) setState(dirty() ? 'dirty' : 'idle');
-        }
-        function clearErrors() {
-            if (errorBox) errorBox.hidden = true;
-            if (errorMessage) errorMessage.textContent = '';
-            page.querySelectorAll('[data-space-task-field-error]').forEach(node => node.remove());
-            [...form.elements].forEach(field => field.removeAttribute('aria-invalid'));
-        }
-        function showError(message, errors = {}) {
-            clearErrors();
-            if (errorMessage) errorMessage.textContent = message;
-            if (errorBox) errorBox.hidden = false;
-            for (const [name, messages] of Object.entries(errors)) {
-                const field = [...form.elements].find(element => element.name === name);
-                if (!field) continue;
-                field.setAttribute('aria-invalid', 'true');
-                const list = document.createElement('ul');
-                list.className = 'errorlist'; list.dataset.spaceTaskFieldError = '';
-                messages.forEach(error => { const item = document.createElement('li'); item.textContent = error.message; list.append(item); });
-                field.insertAdjacentElement('afterend', list);
-            }
-            setState('error');
-        }
-        function scheduleSave(delay = 700) {
-            if (!canAutosave || composing) return;
-            clearTimeout(timer);
-            syncSave();
-            if (dirty()) timer = setTimeout(saveChanges, delay);
-            else if (!pending) clearErrors();
-        }
-        async function saveChanges() {
-            clearTimeout(timer);
-            if (!canAutosave || signal.aborted) return false;
-            if (pending) return pending;
-            if (!dirty()) return true;
-            if (composing) return false;
-            if (!form.checkValidity()) {
-                showError('Uzupełnij poprawnie wymagane pola. Zmiany nie zostały zapisane.');
-                return false;
-            }
-            const body = new FormData(form), sent = values(body);
-            const changed = changedFields(sent);
-            body.set('autosave_fields', JSON.stringify(changed));
-            if (changed.includes('status') || changed.includes('in_backlog') || changed.includes('sprint')) {
-                body.set('source_status', saved.get('status')?.[0] || '');
-                body.set('source_in_backlog', String(['on', 'true', '1'].includes(String(saved.get('in_backlog')?.[0]).toLowerCase())));
-            }
-            const sentFiles = [...(upload?.files || [])];
-            setState('saving');
+        const upload = form.elements.files;
+        const choose = form.querySelector('[data-space-task-choose-files]');
+        const status = form.querySelector('[data-space-task-upload-status]');
+        const errorBox = page.querySelector('[data-space-task-upload-error]');
+        const errorMessage = errorBox.querySelector('[data-space-task-upload-message]');
+        const retry = errorBox.querySelector('[data-space-task-retry-upload]');
+        const attachments = page.querySelector('[data-space-task-attachments]');
+        let pending;
+
+        upload.hidden = true;
+        form.querySelector('[data-space-task-submit-files]').hidden = true;
+        choose.hidden = false;
+        choose.addEventListener('click', () => upload.click(), { signal });
+
+        async function send() {
+            if (pending || !upload.files.length) return;
+            errorBox.hidden = true;
+            choose.disabled = true;
+            status.textContent = 'Dodawanie załączników…';
             pending = (async () => {
                 try {
-                    const response = await fetch(saveUrl, { method: 'POST', body, credentials: 'same-origin',
+                    const response = await fetch(window.location.href, {
+                        method: 'POST',
+                        body: new FormData(form),
+                        credentials: 'same-origin',
                         signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
-                        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } });
-                    if (response.redirected) {
-                        showError('Sesja wygasła. Zaloguj się ponownie, aby zapisać zmiany.');
-                        return false;
-                    }
+                        headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+                    });
                     const payload = await response.json();
                     if (!response.ok || payload.status !== 'success') {
-                        showError(payload.message || 'Nie udało się zapisać zmian.', payload.errors);
-                        return false;
+                        throw new Error(payload.message || 'Nie udało się dodać załączników.');
                     }
-                    if (signal.aborted) return false;
-                    saved = sent; saved.delete('files'); initialErrors = false;
-                    clearErrors();
-                    if (upload && sentFiles.length) {
-                        const remaining = new DataTransfer();
-                        [...upload.files].filter(file => !sentFiles.includes(file)).forEach(file => remaining.items.add(file));
-                        upload.files = remaining.files; renderFiles();
+                    if (signal.aborted) return;
+                    form.reset();
+                    attachments.innerHTML = payload.attachments_html;
+                    window.AncoreIcons?.render(attachments);
+                    if (payload.activity_html) {
+                        page.dispatchEvent(new CustomEvent('ancore:task-history-added', { detail: payload.activity_html }));
                     }
-                    if (payload.attachments_html !== null) {
-                        const attachments = page.querySelector('[data-space-task-attachments]');
-                        attachments.innerHTML = payload.attachments_html;
-                        window.AncoreIcons?.render(attachments);
-                    }
-                    const title = page.querySelector('[data-space-task-title-current]');
-                    if (title) title.textContent = form.elements.title.value.trim() || payload.task.title;
-                    const completion = page.querySelector('[data-space-task-completion-date]');
-                    if (completion) completion.textContent = payload.task.completion_date || 'Nie zamknięto';
-                    if (payload.activity_html) page.dispatchEvent(new CustomEvent('ancore:task-history-added', { detail: payload.activity_html }));
-                    if (payload.team) page.querySelector('[data-space-task-team]').dispatchEvent(new CustomEvent('ancore:task-team-updated', { detail: payload.team }));
-                    setState(dirty() ? 'dirty' : 'saved');
-                    return true;
+                    status.textContent = 'Dodano załączniki.';
                 } catch (error) {
-                    if (!signal.aborted) showError('Nie udało się zapisać zmian. Sprawdź połączenie i spróbuj ponownie.');
-                    return false;
+                    if (signal.aborted) return;
+                    status.textContent = '';
+                    errorMessage.textContent = error instanceof SyntaxError
+                        ? 'Nie udało się dodać załączników.'
+                        : error.message;
+                    errorBox.hidden = false;
                 } finally {
-                    pending = null;
+                    choose.disabled = false;
+                    pending = undefined;
                 }
             })();
-            const success = await pending;
-            if (success && dirty()) scheduleSave(0);
-            return success;
         }
-        async function flushSave() {
-            while (!signal.aborted && (pending || dirty())) {
-                if (!await saveChanges()) return false;
-            }
-            return !signal.aborted;
-        }
-        function renderFiles() {
-            if (!upload || !list) return;
-            list.replaceChildren();
-            [...upload.files].forEach((file, index) => {
-                const card = document.createElement('div');
-                card.className = 'tasks-attachment-card tasks-attachment-card--pending';
-                const info = document.createElement('div'); info.className = 'tasks-attachment-info';
-                const extension = file.name.includes('.') ? file.name.slice(file.name.lastIndexOf('.')).toLowerCase() : '';
-                info.append(window.AttachmentIcons.createIconElement(window.AttachmentIcons.extensionToTypeClass(extension), 'md'));
-                const details = document.createElement('span'); details.className = 'tasks-attachment-details';
-                const name = document.createElement('span');
-                name.className = 'tasks-attachment-name';
-                name.textContent = file.name;
-                const size = document.createElement('span'); size.className = 'tasks-attachment-size';
-                const unit = file.size ? Math.min(3, Math.floor(Math.log(file.size) / Math.log(1024))) : 0;
-                size.textContent = `${parseFloat((file.size / 1024 ** unit).toFixed(1))} ${['B', 'KB', 'MB', 'GB'][unit]}`;
-                details.append(name, size); info.append(details);
-                const remove = document.createElement('button');
-                remove.type = 'button'; remove.className = 'tasks-delete-attach-btn';
-                remove.dataset.spaceTaskRemoveUpload = String(index);
-                remove.setAttribute('aria-label', `Usuń wybrany plik ${file.name}`);
-                remove.append(window.AncoreIcons.create('trash-2'));
-                card.append(info, remove); list.append(card);
-            });
-            window.AncoreIcons.render(list);
-        }
-        const isTaskField = target => target.form === form || target.closest('.tasks-description-editor')?.previousElementSibling?.form === form;
-        page.addEventListener('input', event => { if (isTaskField(event.target)) scheduleSave(); }, { signal });
-        page.addEventListener('compositionstart', event => { if (isTaskField(event.target)) { composing = true; clearTimeout(timer); } }, { signal });
-        page.addEventListener('compositionend', event => { if (isTaskField(event.target)) { composing = false; scheduleSave(); } }, { signal });
-        page.addEventListener('change', event => {
-            if (event.target === upload) renderFiles();
-            if (event.target.matches('.tasks-subtasks-board .tasks-row-checkbox')) event.target.closest('.tasks-issue-row').classList.toggle('checked', event.target.checked);
-            if (isTaskField(event.target)) scheduleSave(0);
-        }, { signal });
-        form.addEventListener('submit', event => {
-            event.preventDefault();
-            saveChanges();
-        }, { signal });
-        const transitionForm = page.querySelector('[data-space-task-transition]');
-        let transitionPending = false;
-        transitionForm?.addEventListener('submit', async event => {
-            event.preventDefault();
-            const target = event.submitter?.value;
-            if (!canAutosave || transitionPending || !target) return;
-            transitionPending = true;
-            const buttons = [...transitionForm.querySelectorAll('button')];
-            buttons.forEach(button => { button.disabled = true; });
-            if (!await flushSave()) {
-                transitionPending = false;
-                buttons.forEach(button => { button.disabled = false; });
-                return;
-            }
-            transitionForm.elements.source_status.value = saved.get('status')?.[0] || '';
-            transitionForm.elements.source_in_backlog.value = String(['on', 'true', '1'].includes(String(saved.get('in_backlog')?.[0]).toLowerCase()));
-            const status = document.createElement('input');
-            status.type = 'hidden'; status.name = 'status'; status.value = target;
-            transitionForm.append(status);
-            HTMLFormElement.prototype.submit.call(transitionForm);
-        }, { signal });
+
+        upload.addEventListener('change', send, { signal });
+        retry.addEventListener('click', send, { signal });
         document.addEventListener('ancore:before-navigate', event => {
-            if (canAutosave && (pending || dirty())) event.detail.waitUntil(flushSave());
+            if (pending) event.detail.waitUntil(pending);
         }, { signal });
         window.addEventListener('beforeunload', event => {
-            if (canAutosave && (pending || dirty())) { event.preventDefault(); event.returnValue = ''; }
+            if (pending) event.preventDefault();
         }, { signal });
-        window.addEventListener('online', () => { if (dirty()) scheduleSave(0); }, { signal });
-        signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
-        page.addEventListener('click', async event => {
-            if (event.target.closest('[data-space-task-choose-files]')) upload?.click();
-            const remove = event.target.closest('[data-space-task-remove-upload]');
-            if (remove && upload) {
-                const transfer = new DataTransfer();
-                [...upload.files].forEach((file, index) => { if (index !== Number(remove.dataset.spaceTaskRemoveUpload)) transfer.items.add(file); });
-                upload.files = transfer.files; renderFiles(); scheduleSave();
+    }
+
+    function initTaskDetail(page, signal) {
+        if (!page.matches('.work-task-page')) return;
+        initTaskAttachmentUpload(page, signal);
+        const toolbar = page.querySelector('.tasks-subtasks-toolbar');
+        if (!toolbar) return;
+        const selectionActions = toolbar.querySelector('[data-space-subtasks-selection-actions]');
+        const editSubtask = toolbar.querySelector('[data-space-subtasks-edit]');
+        const filter = toolbar.querySelector('[data-space-subtasks-filter]');
+        const search = toolbar.querySelector('[data-space-subtasks-search]');
+        const empty = page.querySelector('[data-space-subtasks-empty]');
+        const sort = toolbar.querySelector('[data-space-subtasks-sort]');
+        const lists = [...page.querySelectorAll('.tasks-subtasks-board .tasks-issue-list')];
+        const originalRows = lists.map(list => [...list.children]);
+        const sortOptions = sort?.querySelectorAll('[data-space-subtasks-order]');
+        const checkedSubtasks = () => [...page.querySelectorAll('.tasks-subtasks-board .tasks-row-checkbox:checked:enabled')];
+
+        function updateSubtaskSelection() {
+            if (!selectionActions) return;
+            const checked = checkedSubtasks();
+            const count = checked.length;
+            const editUrl = count === 1
+                ? checked[0].closest('.tasks-issue-row').querySelector('.tasks-row-title[data-work-open]')?.getAttribute('href')
+                : null;
+            setSelectionLink(editSubtask, editUrl);
+            syncToolbarCount(toolbar, count);
+            selectionActions.hidden = count === 0;
+        }
+        function filterSubtasks() {
+            const query = search.value.trim().toLocaleLowerCase('pl');
+            let count = 0;
+            lists.forEach((list, index) => {
+                const group = list.closest('[data-space-subtasks-status]');
+                const matchesStatus = !filter.value || group.dataset.spaceSubtasksStatus === filter.value;
+                let groupCount = 0;
+                originalRows[index].forEach(row => {
+                    const checkbox = row.querySelector('.tasks-row-checkbox');
+                    const key = row.querySelector('.work-item-key').textContent.trim();
+                    const title = row.querySelector('.tasks-row-title-text').textContent.trim();
+                    row.hidden = !matchesStatus || !`${key} ${title}`.toLocaleLowerCase('pl').includes(query);
+                    checkbox.checked = false;
+                    row.classList.remove('checked');
+                    if (!row.hidden) groupCount += 1;
+                });
+                group.hidden = groupCount === 0;
+                group.querySelector('.tasks-rail-count').textContent = groupCount;
+                count += groupCount;
+            });
+            toolbar.querySelector('.app-toolbar__list-count [data-toolbar-list-count-value]').textContent = count;
+            empty.hidden = count > 0 || lists.length === 0;
+            filter.closest('details').querySelector('summary').classList.toggle('is-active', Boolean(filter.value));
+            updateSubtaskSelection();
+        }
+        filter?.addEventListener('change', filterSubtasks, { signal });
+        search?.addEventListener('input', filterSubtasks, { signal });
+        page.addEventListener('change', event => {
+            if (event.target.matches('.tasks-subtasks-board .tasks-row-checkbox')) {
+                event.target.closest('.tasks-issue-row').classList.toggle('checked', event.target.checked);
+                updateSubtaskSelection();
             }
+        }, { signal });
+        updateSubtaskSelection();
+        sort?.addEventListener('click', event => {
+            const option = event.target.closest('[data-space-subtasks-order]');
+            if (!option) return;
+            const order = option.dataset.spaceSubtasksOrder;
+            lists.forEach((list, index) => {
+                const initial = originalRows[index];
+                const rows = order === 'default' ? initial : [...initial].sort((a, b) => {
+                    const titleA = a.querySelector('.tasks-row-title').textContent.trim();
+                    const titleB = b.querySelector('.tasks-row-title').textContent.trim();
+                    return (order === 'asc' ? 1 : -1) * titleA.localeCompare(titleB, 'pl', { numeric: true });
+                });
+                list.append(...rows);
+            });
+            sortOptions.forEach(button => {
+                button.classList.toggle('is-active', button === option);
+                button.setAttribute('aria-pressed', String(button === option));
+            });
+            sort.querySelector('.tasks-project-sort-current').textContent = option.textContent.trim();
+            sort.open = false;
+            sort.querySelector('summary').focus();
+        }, { signal });
+        document.querySelector('.work-task-sidebar')?.addEventListener('click', async event => {
             const copy = event.target.closest('[data-space-task-copy]');
-            if (copy) {
-                try {
-                    await navigator.clipboard.writeText(copy.dataset.spaceTaskCopy);
-                    window.showNotification?.('Skopiowano ID zadania.', 'success');
-                } catch (error) { window.showNotification?.('Nie udało się skopiować ID zadania.', 'error'); }
+            if (!copy) return;
+            try {
+                await navigator.clipboard.writeText(copy.dataset.spaceTaskCopy);
+                window.showNotification?.('Skopiowano ID zadania.', 'success');
+            } catch (error) {
+                window.showNotification?.('Nie udało się skopiować ID zadania.', 'error');
             }
         }, { signal });
         page.addEventListener('ancore:task-history-added', event => {
@@ -243,42 +303,42 @@
         signal.addEventListener('abort', restoreBackground, { once: true });
         page.addEventListener('click', event => {
             if (event.target.closest('[data-space-subtask-open]')) openSubtask();
-            const sort = event.target.closest('[data-space-subtasks-sort]');
-            if (sort) {
-                const descending = sort.dataset.direction !== 'desc';
-                sort.dataset.direction = descending ? 'desc' : 'asc';
-                page.querySelectorAll('.tasks-subtasks-board .tasks-issue-list').forEach(list => {
-                    [...list.children].sort((a, b) => (descending ? -1 : 1) * a.querySelector('.tasks-row-title').textContent.trim().localeCompare(b.querySelector('.tasks-row-title').textContent.trim(), 'pl', { numeric: true })).forEach(row => list.append(row));
-                });
-                window.showNotification?.(descending ? 'Podzadania posortowane malejąco.' : 'Podzadania posortowane rosnąco.', 'success');
-            }
             if (event.target.closest('[data-space-subtasks-delete]')) {
-                const selected = [...page.querySelectorAll('.tasks-subtasks-board .tasks-row-checkbox:checked')].map(input => input.value);
-                if (!selected.length) { window.showNotification?.('Zaznacz podzadania do usunięcia.', 'info'); return; }
+                const selected = checkedSubtasks().map(input => input.value);
+                if (!selected.length) return;
                 window.showConfirmModal({ title: 'Usuń podzadania', message: `Czy na pewno chcesz usunąć zaznaczone podzadania (${selected.length})?`, confirmText: 'Usuń', onConfirm: () => {
                     const post = document.createElement('form'); post.method = 'post';
-                    const params = [['csrfmiddlewaretoken', form.elements.csrfmiddlewaretoken.value], ['action', 'delete_subtasks'], ...selected.map(id => ['subtask_ids', id])];
+                    const params = [['csrfmiddlewaretoken', subtaskModal.querySelector('[name=csrfmiddlewaretoken]').value], ['action', 'delete_subtasks'], ...selected.map(id => ['subtask_ids', id])];
                     params.forEach(([name, value]) => { const input = document.createElement('input'); input.type = 'hidden'; input.name = name; input.value = value; post.append(input); });
                     document.body.append(post); post.submit();
                 } });
             }
         }, { signal });
         if (subtaskModal?.classList.contains('is-open')) openSubtask();
-        if (initialErrors) setState('error');
-        else syncSave();
     }
 
     function init() {
         controller?.abort();
         if (boardArrival && boardArrival.url !== window.location.href) boardArrival = null;
         controller = new AbortController();
-        const { signal } = controller;
-        if (document.querySelector('[data-react-root="page"]')) return;
+        const active = controller;
+        const { signal } = active;
         const page = document.querySelector('[data-work-page]');
+        if (!page) return;
+        const reactHost = page.closest('[data-react-root="page"]');
+        if (reactHost) {
+            const mount = new MutationObserver(() => { if (!page.isConnected) active.abort(); });
+            mount.observe(reactHost, { childList: true });
+            mount.observe(reactHost.parentNode, { childList: true });
+            signal.addEventListener('abort', () => mount.disconnect(), { once: true });
+        }
+        initConfigurationList(page, signal);
         const host = document.querySelector('[data-work-modal-host]');
-        if (!page || !host) return;
+        if (!host) return;
         initTaskDetail(page, signal);
+        const syncListSelection = initListSelection(page, page.querySelector('[data-space-directory-toolbar], [data-space-list-toolbar]'), signal);
         let pending = false, discard = false, initial = '', previousFocus, background = [], previewUrl;
+        let manuallyEditedKey = false;
         const modal = () => host.querySelector('[data-work-modal]');
         const values = () => JSON.stringify([...new FormData(host.querySelector('form'))].map(([key, value]) => [key, value instanceof File ? (value.name ? [value.name, value.size, value.lastModified] : null) : value]));
         const dirty = () => modal() && values() !== initial;
@@ -301,7 +361,7 @@
         async function navigate(url) {
             if (!await window.AncoreApp?.navigate(url, { replace: true })) window.location.href = url;
         }
-        function configureWizard() {
+        function configureWizard(preserve) {
             const wizard = host.querySelector('[data-space-wizard]');
             if (!wizard) return;
             const kind = wizard.querySelector('[name=kind]'), template = wizard.querySelector('[name=template]');
@@ -310,13 +370,34 @@
             const fields = wizard.querySelector('[data-space-fields]');
             const submit = wizard.querySelector('[data-space-create]');
             const cards = [...picker.querySelectorAll('[data-space-template]')];
+            const name = fields.querySelector('[name=name]'), key = fields.querySelector('[name=key]');
+            function suggestedKey() {
+                if (!name.value.trim()) return '';
+                const suggestion = name.value.replaceAll('Ł', 'L').replaceAll('ł', 'l')
+                    .normalize('NFKD').replace(/\p{M}/gu, '').toUpperCase()
+                    .replace(/[^A-Z0-9]/g, '').replace(/^[0-9]+/, '').slice(0, key.maxLength);
+                return suggestion.length === 1 ? `${suggestion}1` : suggestion || 'SP';
+            }
+            if (!preserve) manuallyEditedKey = Boolean(key.value && key.value !== suggestedKey());
+            const syncKey = () => { if (!manuallyEditedKey) key.value = suggestedKey(); };
+            name.addEventListener('input', syncKey, { signal });
+            key.addEventListener('input', () => {
+                const { value, selectionStart, selectionEnd, selectionDirection } = key;
+                const uppercase = value.toUpperCase();
+                manuallyEditedKey = Boolean(uppercase.trim());
+                if (value === uppercase) return;
+                key.value = uppercase;
+                key.setSelectionRange(value.slice(0, selectionStart).toUpperCase().length,
+                    value.slice(0, selectionEnd).toUpperCase().length, selectionDirection);
+            }, { signal });
+            syncKey();
             function showDetails(show, focus = false) {
                 picker.hidden = show; details.hidden = !show;
                 fields.disabled = !show; submit.hidden = !show;
                 window.AncoreCustomSelect?.refresh(host);
                 if (focus) {
                     wizard.querySelector('.tasks-modal__body').scrollTop = 0;
-                    (show ? fields.querySelector('[name=name]') : cards.find(card => card.dataset.spaceTemplate === template.value) || cards[0])?.focus();
+                    (show ? name : cards.find(card => card.dataset.spaceTemplate === template.value) || cards[0])?.focus();
                 }
             }
             function selectTemplate(card, focus = false) {
@@ -398,7 +479,7 @@
             if (!modal()) throw new Error('Brak formularza.');
             const newFile = host.querySelector('[data-space-avatar-file]');
             if (oldFile?.files.length && newFile) newFile.files = oldFile.files;
-            configureWizard();
+            configureWizard(preserve);
             configureAvatarPicker();
             if (!preserve) initial = values();
             window.AncoreIcons?.render(host);
@@ -667,7 +748,6 @@
                 if (bulk) {
                     const wasHidden = bulk.hidden;
                     bulk.hidden = !checked.length;
-                    bulk.querySelector('[data-backlog-selection-count]').textContent = checked.length ? `Zaznaczono: ${checked.length}` : '';
                     if (wasHidden && checked.length) window.AncoreCustomSelect?.refresh(bulk);
                 }
             }
@@ -675,7 +755,7 @@
             bulk?.querySelector('[data-backlog-clear-selection]').addEventListener('click', () => {
                 const focus = selected()[0] || boxes()[0];
                 boxes().forEach(box => { box.checked = false; });
-                syncSelection(); focus?.focus();
+                syncSelection(); syncListSelection?.(); focus?.focus();
             }, { signal });
             bulk?.addEventListener('submit', async event => {
                 event.preventDefault();

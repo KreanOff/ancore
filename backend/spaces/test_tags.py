@@ -57,7 +57,10 @@ class SpaceTagTests(TestCase):
             self.assertEqual(response.status_code, 200)
             self.assertContains(response, 'Tag produktu')
             self.assertContains(response, 'Dodaj tag')
+            self.assertContains(response, 'id="edit-selected-tag-menu-btn"')
             self.assertContains(response, 'aria-current="page"><i data-icon="tag"', html=False)
+            for column in ('action', 'info', 'notes'):
+                self.assertNotContains(response, f'data-column="{column}"')
             for value in ('Poufny tag', 'Poufny dział', 'Obcy tag', 'Stary tag'):
                 self.assertNotContains(response, value)
         self.assertEqual(self.client.get(f'/workplaces/{self.workspace.slug}/tasks/?view=tags').status_code, 404)

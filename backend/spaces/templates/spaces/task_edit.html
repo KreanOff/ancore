@@ -1,0 +1,25 @@
+{% extends 'spaces/base.html' %}
+
+{% block work_title %}{{ edit_title }}{% endblock %}
+{% block work_page_class %} space-settings-page work-task-edit-page{% endblock %}
+{% block work_heading %}
+    <a class="tasks-issue-close" href="{{ return_url }}" aria-label="Wróć do zadania" title="Wróć do zadania"><i data-icon="arrow-left" aria-hidden="true"></i></a>
+    <h1 class="tasks-topbar-title">{{ edit_title }}</h1>
+{% endblock %}
+{% block work_content_class %} space-settings-panel{% endblock %}
+{% block work_content %}
+    <form method="post" action="{{ action }}" class="tasks-modal__form">
+        {% csrf_token %}
+        <div class="tasks-filterbar tasks-filterbar--directory app-toolbar workplace-edit-modal__team-toolbar member-access-toolbar work-flow-toolbar">
+            <div class="member-access-save-actions app-toolbar__actions">
+                <button type="submit" class="tasks-filter-button app-action-pill app-action-primary"><i data-icon="check" aria-hidden="true"></i>Zapisz</button>
+                <a href="{{ return_url }}" class="tasks-filter-button app-action-pill">Anuluj</a>
+            </div>
+        </div>
+        <div class="tasks-modal__body documents-form resources-form app-form-layout">
+            {% if error %}<div class="tasks-modal__errors app-form-wide" role="alert">{{ error }}</div>{% endif %}
+            {% include 'core/includes/modal_form_fields.html' with form=form only %}
+        </div>
+    </form>
+{% endblock %}
+{% block right_sidebar %}{% endblock %}

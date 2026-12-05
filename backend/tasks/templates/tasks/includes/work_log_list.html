@@ -1,14 +1,30 @@
 {% load account_avatar %}
-<div class="tasks-work-log-summary tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--embedded" data-work-log-page="{{ work_log_page.number }}" data-work-log-limit="{{ work_log_page.limit }}">
-    {% include 'core/includes/toolbar_list_count.html' with list_type='Wpisy' list_count=work_log_page.paginator.count only %}
-    <div class="app-toolbar__actions"><span>Łącznie: <strong>{{ work_log_total_minutes }} min</strong> ({{ work_log_total_label }})</span></div>
-</div>
+<form method="get" action="{{ work_log_search_url }}" class="tasks-work-log-summary tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--embedded app-toolbar--switch-on-selection" role="group" aria-label="Narzędzia dziennika pracy" data-work-log-page="{{ work_log_page.number }}" data-work-log-limit="{{ work_log_page.limit }}">
+    {% for name, value in work_log_search_params %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    {% include 'core/includes/toolbar_list_count.html' with list_type='Wpisy' list_count=work_log_page.paginator.count selectable=can_edit_task only %}
+    <div class="tasks-filterbar-left app-toolbar__controls">
+        {% include 'core/includes/toolbar_query_options.html' with filter=work_log_toolbar.filter sort=work_log_toolbar.sort only %}
+        <div class="app-toolbar__summary"><span>Łącznie: <strong>{{ work_log_total_minutes }} min</strong> ({{ work_log_total_label }})</span></div>
+    </div>
+    <div class="tasks-filterbar-right app-toolbar__search"><details class="app-toolbar__search-disclosure">
+        {% include 'core/includes/toolbar_search_toggle.html' %}
+        <div class="app-toolbar__search-body"><label class="tasks-search-field"><i data-icon="search" aria-hidden="true"></i><input type="search" name="work_log_q" value="{{ work_log_query }}" maxlength="120" aria-label="Szukaj wpisów czasu" placeholder="Szukaj wpisów czasu"><button type="submit" class="tasks-filter-button" aria-label="Szukaj wpisów"><i data-icon="arrow-right" aria-hidden="true"></i></button></label></div>
+    </details></div>
+    {% if can_edit_task %}<div class="app-toolbar__actions" data-toolbar-normal-actions>
+        <button type="button" class="tasks-filter-button app-action-pill app-action-primary" data-open-work-log data-add-work-log aria-haspopup="dialog" aria-controls="task-work-log-modal"><i data-icon="plus" aria-hidden="true"></i>Dodaj czas</button>
+    </div><div class="app-toolbar__actions" data-toolbar-selection-actions>
+        <div class="app-toolbar__selection" data-work-log-selection-actions>
+            <button type="button" class="tasks-filter-button" data-open-work-log data-edit-work-log aria-haspopup="dialog" aria-controls="task-work-log-modal" disabled><i data-icon="pencil" aria-hidden="true"></i>Edytuj</button>
+            <button type="button" class="tasks-filter-button" data-delete-work-log aria-label="Usuń zaznaczone wpisy" aria-haspopup="dialog">{% include 'core/includes/trash_icon.html' %}Usuń</button>
+        </div>
+    </div>{% endif %}
+</form>
 {% if work_log_page.object_list %}
 <div class="tasks-table-wrap tasks-board app-data-table tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable tasks-work-log-sheet{% if not can_edit_task %} tasks-work-log-sheet--readonly{% endif %}" data-directory-resize="false">
     <section class="tasks-directory-group" role="table" aria-label="Wpisy dziennika pracy">
         <div class="app-table-header tasks-directory-header" role="row">
             <span class="tasks-directory-header-select tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select" role="columnheader">
-                <input type="checkbox" class="tasks-row-checkbox tasks-select-all-checkbox tasks-directory-select-all" aria-label="Zaznacz wszystkie wpisy na tej stronie" title="Zaznacz wszystkie wpisy na tej stronie" data-work-log-select-all>
+                <input type="checkbox" class="tasks-row-checkbox tasks-select-all-checkbox tasks-directory-select-all" aria-label="Zaznacz wszystkie wpisy w widocznej liście" data-work-log-select-all{% if not can_edit_task %} disabled{% endif %}>
             </span>
 
             <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="author" role="columnheader"><i data-icon="user-round" aria-hidden="true"></i>Kto dodał czas</span>
@@ -20,8 +36,8 @@
         <div class="tasks-issue-list tasks-directory-list" role="rowgroup">
         {% for entry in work_log_page %}
         {% firstof entry.author.get_full_name entry.author.username 'Usunięte konto' as author_label %}
-        <article class="tasks-issue-row app-table-row tasks-directory-row" role="row" data-work-log-id="{{ entry.pk }}">
-            <input type="checkbox" class="tasks-row-checkbox tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select" data-work-log-select value="{{ entry.pk }}" aria-label="Zaznacz wpis z {{ entry.started_at|date:'d.m.Y H:i' }} — {{ author_label }}">
+        <article class="tasks-issue-row app-table-row tasks-directory-row" role="row" data-work-log-id="{{ entry.pk }}"{% if can_edit_task %} data-work-log-values="{{ entry.form_values }}"{% endif %}>
+            <input type="checkbox" class="tasks-row-checkbox tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select" data-work-log-select value="{{ entry.pk }}" aria-label="Zaznacz wpis z {{ entry.started_at|date:'d.m.Y H:i' }} — {{ author_label }}"{% if not can_edit_task %} disabled{% endif %}>
 
             <div class="tasks-directory-sheet__cell tasks-project-sheet__cell tasks-directory-assignee" data-column="author" role="cell">
                 {% user_avatar entry.author as entry_avatar %}
@@ -39,5 +55,5 @@
     {% include 'core/includes/load_more.html' with next_url=work_log_next_url loaded=work_log_page.end_index total=work_log_page.paginator.count only %}
 </div>
 {% else %}
-<div class="documents-empty tasks-work-log-empty"><h3>Brak wpisów w dzienniku pracy</h3><p>Dodaj czas, aby zapisać pracę wykonaną nad tym zadaniem.</p></div>
+{% if work_log_query or work_log_toolbar.filter.active %}{% include 'tasks/includes/detail_empty_state.html' with illustration='work' title='Brak pasujących wpisów.' description='Zmień lub wyczyść filtry i wyszukiwanie.' only %}{% else %}{% include 'tasks/includes/detail_empty_state.html' with illustration='work' title='Brak wpisów w dzienniku pracy' description='Dodaj czas, aby zapisać pracę wykonaną nad tym zadaniem.' only %}{% endif %}
 {% endif %}

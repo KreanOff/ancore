@@ -21,6 +21,19 @@ function find(node, predicate) {
   return predicate(node) ? node : find(node.props.children, predicate);
 }
 
+class FormInput {
+  constructor(name) {
+    this.name = name;
+    this.value = '';
+  }
+
+  setSelectionRange(start, end, direction) {
+    this.selectionStart = start;
+    this.selectionEnd = end;
+    this.selectionDirection = direction;
+  }
+}
+
 // Execute the real request/error callback and then its scheduled focus after React commits.
 function harness(invalid = [], formOptions = {}) {
   const hooks = [];
@@ -66,6 +79,7 @@ function harness(invalid = [], formOptions = {}) {
     AbortSignal,
     URL,
     FormData: class {},
+    HTMLInputElement: FormInput,
     location: { origin: 'https://ancore.test' },
     fetch: async () => {
       requests++;
@@ -160,6 +174,48 @@ test('changing the space template returns focus to the selected card without ena
   );
   await picker.props.onSubmit({ preventDefault() {} });
   assert.equal(app.requests, 0);
+});
+
+test('the space wizard generates an uppercase key until the user overrides it', () => {
+  const app = harness([], {
+    templates: [
+      { key: 'scrum', label: 'Scrum', kind: 'software' },
+      { key: 'kanban', label: 'Kanban', kind: 'software' },
+    ],
+  });
+  const name = new FormInput('name');
+  const key = new FormInput('key');
+  const fields = { querySelector: (selector) => (selector === 'input[name="key"]' ? key : null) };
+  const chooseTemplate = (value) =>
+    find(app.render().tree, (node) => node.props['data-space-template'] === value).props.onClick();
+  const typeValue = (target, value) => {
+    target.value = value;
+    const fieldset = find(app.render().tree, (node) => node.type === 'fieldset');
+    fieldset.props.onInput({ target, currentTarget: fields });
+  };
+
+  chooseTemplate('scrum');
+  typeValue(name, '24 Żółć Łódź 7');
+  assert.equal(key.value, 'ZOLCLODZ7');
+  typeValue(name, 'Długa nazwa przestrzeni');
+  assert.equal(key.value, 'DLUGANAZWAPR');
+
+  key.setSelectionRange(2, 2, 'none');
+  typeValue(key, 'nß2');
+  assert.equal(key.value, 'NSS2');
+  assert.equal(key.selectionStart, 3);
+  find(app.render().tree, (node) => node.props.children === 'Zmień szablon').props.onClick();
+  chooseTemplate('kanban');
+  typeValue(name, 'Nowa nazwa');
+  assert.equal(key.value, 'NSS2');
+
+  typeValue(key, '');
+  typeValue(name, 'A');
+  assert.equal(key.value, 'A1');
+  typeValue(name, '24');
+  assert.equal(key.value, 'SP');
+  typeValue(name, '');
+  assert.equal(key.value, '');
 });
 
 test('a failed save without a field error moves focus to the visible error message', async () => {

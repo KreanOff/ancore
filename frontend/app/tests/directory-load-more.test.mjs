@@ -96,7 +96,7 @@ function logHarness() {
   const requests = [],
     locations = [];
   const data = {
-    item: { title: 'Unsaved local title' },
+    item: { title: 'Displayed task title' },
     work_log: {
       next: '/tasks/T-1/?tab=work-log&work_log_limit=40',
       count: 50,
@@ -110,7 +110,6 @@ function logHarness() {
     csrfToken: 'csrf',
     logRequest: { current: undefined },
     actionPending: { current: false },
-    auto: { pending: false },
     life: { current: new AbortController() },
     workLogURL: { current: '/tasks/T-1/' },
     logSelected: new Set([1]),
@@ -125,7 +124,7 @@ function logHarness() {
   return { context, requests, locations, ...execute(workLog, context) };
 }
 
-test('documents accept cumulative results without duplication and retain selected rows', async () => {
+test('drive index preserves the separately loaded sidebar during queries and load more', async () => {
   const app = documentHarness();
   app.context.response = {
     type: 'document-directory',
@@ -186,7 +185,7 @@ test('documents do not start overlapping load-more requests or publish data afte
   await pending;
   assert.equal(app.context.data.rows.length, 1);
 });
-test('worklog loading updates only its window and preserves task draft, selected rows and active tab', async () => {
+test('worklog loading updates only its window and preserves task details, selected rows and active tab', async () => {
   const app = logHarness();
   app.context.response = {
     type: 'space-task',
@@ -196,7 +195,7 @@ test('worklog loading updates only its window and preserves task draft, selected
     },
   };
   await app.loadWorkLog();
-  assert.equal(app.context.data.item.title, 'Unsaved local title');
+  assert.equal(app.context.data.item.title, 'Displayed task title');
   assert.equal(app.context.data.work_log.results.length, 2);
   assert.deepEqual([...app.context.logSelected], [1]);
   assert.equal(app.context.workLogURL.current, '/tasks/T-1/?tab=work-log&work_log_limit=40');

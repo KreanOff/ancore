@@ -13,7 +13,7 @@
 @import 'components/dialogs.css?v=20260822-confirm-modal-white-no-footer-border';
 @import 'components/modals.css?v=20260829-pc-tablet-layout-v4';
 @import 'components/tables.css?v=20260829-pc-tablet-layout-v4';
-@import 'components/tasks.css?v=20261202-lucide';
+@import 'components/tasks.css?v=20261205-status-badge';
 @import 'components/shared-controls.css?v=20261112-event-color';
 @import 'components/notifications.css?v=20261204-neutral-border';
 @import 'components/attachments.css?v=20260822-monochrome-borderless-icons';
@@ -34,7 +34,7 @@
 @import 'components/data-table.css?v=20261205-full-width-tables';
 @import 'components/load-more.css?v=20261105-load-more';
 @import 'components/app-toolbar.css?v=20261205-list-modes';
-@import 'layout/panels.css?v=20261201-topbar-spacing';
+@import 'layout/panels.css?v=20261204-task-preview';
 
 /* App-wide text palette: #40444C and #FFFFFF. */
 body :where(
@@ -2252,6 +2252,11 @@ body:not(.sidebar-collapsed) .sidebar-collapsed-flyout {
         transition:
             margin-left 0.36s cubic-bezier(0.22, 1, 0.36, 1),
             width 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Task panels change width together when a task screen mounts. */
+    html:not(.sidebar-transitioning) body:has(.work-task-page, .work-task-edit-page) > .main-content {
+        transition-property: margin-left;
     }
 
     html.app-shell-booting .sidebar,

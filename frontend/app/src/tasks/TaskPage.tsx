@@ -1,66 +1,85 @@
-import { Toolbar } from '../shared/DirectoryToolbar';
+import {
+  DirectoryToolbar,
+  Toolbar,
+  ToolbarChoiceFilter,
+  ToolbarQueryOptions,
+  ToolbarSort,
+} from '../shared/DirectoryToolbar';
+import { EmptyState } from '../shared/EmptyState';
 import { LoadMore } from '../shared/LoadMore';
 import { PageHeader } from '../shared/PageHeader';
 import { PageTabs } from '../shared/PageTabs';
 import { RightSidebarContent } from '../shared/RightSidebarContent';
 import { statusColorStyle } from '../shared/status-color';
-import { setPageLocation } from '../shared/page';
-import { useEffect, useRef, useState } from 'react';
-import { FieldControl, FormDialog, type Field, type FormDialogData } from '../forms/FormDialog';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { FormDialog, type FormDialogData } from '../forms/FormDialog';
 import { Avatar } from '../shared/Avatar';
 import { Icon } from '../shared/Icon';
 import { Members } from '../shared/Members';
+import SharingDialog from '../shared/SharingDialog';
 import { StatusGroup } from '../shared/StatusGroup';
-import { type Page, type PageProps, navigate, pageRequest } from '../shared/page';
+import {
+  type Page,
+  type PageProps,
+  PageError,
+  navigate,
+  pageRequest,
+  setPageLocation,
+} from '../shared/page';
 import { errorMessage } from '../shared/api';
 import { copyText } from '../shared/clipboard';
 import { Priority, ItemType } from '../spaces/Item';
 import { dateLabel, type Item } from '../spaces/types';
 import { ActivityItem, Attachments } from './Activity';
 import CommentComposer from './CommentComposer';
-import { Description } from './Description';
 import SchemaDialog, { type DialogData } from './SchemaDialog';
-import { useTaskSave } from './useTaskSave';
 import { TaskWorkflowActions, TaskWorkflowStatus } from './TaskWorkflow';
-import type { TaskData } from './types';
-const SIDE = [
-  'visibility',
-  'priority',
-  'tags',
-  'work_type',
-  'task_type',
-  'task_group',
-  'assignee',
-  'start_at',
-  'due_at',
-  'reminder_at',
-];
-const taskField = (field: Field) => ({
-  ...field,
-  errors: [],
-  attrs: { ...field.attrs, form: 'space-task-form' },
-});
-export default function TaskPage(props: PageProps) {
-  const { initial, csrfToken } = props;
-  const [data, setData] = useState(initial.data as TaskData),
-    [schema, setSchema] = useState(() => ({
-      ...(initial.data as TaskData).form,
-      fields: (initial.data as TaskData).form.fields.map(taskField),
-    })),
-    [tab, setTab] = useState((initial.data as TaskData).tab),
+import type { Log, Member, TaskData, Team } from './types';
+
+const subtaskSortOptions = [
+  { value: 'default', label: 'Domyślnie', icon: 'arrow-up-down' },
+  { value: 'asc', label: 'Tytuł A–Z', icon: 'arrow-up-narrow-wide' },
+  { value: 'desc', label: 'Tytuł Z–A', icon: 'arrow-down-wide-narrow' },
+] as const;
+
+function Property({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="tasks-issue-field">
+      <span className="tasks-issue-field-label">{label}</span>
+      <div className="tasks-issue-value">{children}</div>
+    </div>
+  );
+}
+
+function DateValue({ value, empty }: { value: string | null; empty: string }) {
+  return value ? <time dateTime={value}>{dateLabel(value, true)}</time> : empty;
+}
+
+export default function TaskPage({ initial, csrfToken }: PageProps) {
+  const initialData = initial.data as TaskData;
+  const [data, setData] = useState(initialData),
+    [tab, setTab] = useState(initialData.tab),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState(''),
+    [pendingStatus, setPendingStatus] = useState(''),
+    [error, setError] = useState(initialData.error),
     [logLoading, setLogLoading] = useState(false),
     [logError, setLogError] = useState(''),
     [refreshFailed, setRefreshFailed] = useState(false),
     [dialog, setDialog] = useState<DialogData | null>(null),
     [childEditor, setChildEditor] = useState<FormDialogData | null>(null),
     [selected, setSelected] = useState<Set<number>>(new Set()),
-    [sort, setSort] = useState(false),
+    [sort, setSort] = useState<(typeof subtaskSortOptions)[number]>(subtaskSortOptions[0]),
+    [childStatus, setChildStatus] = useState(''),
+    [childQuery, setChildQuery] = useState(''),
     [logSelected, setLogSelected] = useState<Set<number>>(new Set()),
+    [memberSelected, setMemberSelected] = useState<Set<number | string>>(new Set()),
+    [memberRole, setMemberRole] = useState(''),
+    [memberQuery, setMemberQuery] = useState(''),
+    [memberSort, setMemberSort] = useState('default'),
+    [roleMember, setRoleMember] = useState<Member | null>(null),
     [uploads, setUploads] = useState<File[]>([]);
-  const form = useRef<HTMLFormElement>(null),
-    dialogReturnFocus = useRef<HTMLElement | null>(null),
+  const dialogReturnFocus = useRef<HTMLElement | null>(null),
+    shareButton = useRef<HTMLButtonElement>(null),
     files = useRef<HTMLInputElement>(null),
     life = useRef(new AbortController()),
     workLogURL = useRef(initial.url),
@@ -68,24 +87,6 @@ export default function TaskPage(props: PageProps) {
     latest = useRef(data),
     actionPending = useRef(false);
   latest.current = data;
-  const saveProps = { ...props, initial: { ...initial, url: workLogURL.current } };
-  const auto = useTaskSave(form, saveProps, setData, (validation) => {
-    // New configuration fields may appear while this editor has an unsaved draft.
-    // Keep existing control objects stable so their values and focus survive errors.
-    setSchema((current) => {
-      const names = new Set(current.fields.map((field) => field.name));
-      const added = validation.fields.filter((field) => !names.has(field.name));
-      return added.length
-        ? {
-            ...current,
-            fields: [...current.fields, ...added.map(taskField)],
-          }
-        : current;
-    });
-  });
-  useEffect(() => {
-    if (!auto.dirty && !auto.pending) setUploads([]);
-  }, [auto.dirty, auto.pending]);
   useEffect(
     () => () => {
       life.current.abort();
@@ -103,14 +104,12 @@ export default function TaskPage(props: PageProps) {
       csrfToken,
       life.current.signal,
     );
-    const next = page.data as TaskData;
-    auto.synchronize(next);
-    setData(next);
+    setData(page.data as TaskData);
     setRefreshFailed(false);
     setError('');
   }
   async function loadWorkLog() {
-    if (!data.work_log.next || logRequest.current || actionPending.current || auto.pending) return;
+    if (!data.work_log.next || logRequest.current || actionPending.current) return;
     const controller = new AbortController();
     logRequest.current = controller;
     const previous = data.work_log;
@@ -170,15 +169,14 @@ export default function TaskPage(props: PageProps) {
   }
   async function act(values: Record<string, string> | FormData, url = initial.url) {
     if (actionPending.current) return false;
+    const body = values instanceof FormData ? values : new FormData();
+    if (!(values instanceof FormData))
+      Object.entries(values).forEach(([key, value]) => body.set(key, value));
     actionPending.current = true;
     setBusy(true);
     setError('');
     setRefreshFailed(false);
     try {
-      if (!(await auto.save())) return false;
-      const body = values instanceof FormData ? values : new FormData();
-      if (!(values instanceof FormData))
-        Object.entries(values).forEach(([key, value]) => body.set(key, value));
       const result = await pageRequest<{ redirect?: string }>(
         initial.api_url,
         url,
@@ -198,37 +196,75 @@ export default function TaskPage(props: PageProps) {
       }
       return true;
     } catch (exception) {
-      if (!life.current.signal.aborted) setError(errorMessage(exception));
+      if (!life.current.signal.aborted) {
+        if (
+          body.get('action') === 'status' &&
+          exception instanceof PageError &&
+          exception.data.type === initial.type
+        ) {
+          setData(exception.data.data as TaskData);
+        }
+        setError(errorMessage(exception));
+      }
       return false;
     } finally {
       actionPending.current = false;
       setBusy(false);
     }
   }
-  function confirm(title: string, message: string, action: () => void) {
+  async function changeStatus(status: string) {
+    const { item } = data;
+    if (
+      !data.can_edit ||
+      actionPending.current ||
+      refreshFailed ||
+      !item.transitions.some((transition) => transition.key === status)
+    )
+      return;
+    setPendingStatus(status);
+    try {
+      await act(
+        {
+          action: 'status',
+          status,
+          source_status: item.status,
+          source_in_backlog: String(item.in_backlog),
+        },
+        location.pathname + location.search,
+      );
+    } finally {
+      setPendingStatus('');
+    }
+  }
+  async function uploadAttachments(selection: File[]) {
+    if (!selection.length || actionPending.current) return;
+    setUploads(selection);
+    const body = new FormData();
+    body.set('action', 'attachment');
+    selection.forEach((file) => body.append('files', file));
+    if (await act(body)) setUploads([]);
+  }
+  function confirm(title: string, message: string, action: () => void, confirmText = 'Usuń') {
     window.showConfirmModal({
       title,
       message: window.escapeHtmlForModal(message),
-      confirmText: 'Usuń',
+      confirmText,
       cancelText: 'Anuluj',
       onConfirm: action,
     });
   }
-  async function openDialog(value: DialogData) {
-    if (busy) return;
-    dialogReturnFocus.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    if (await auto.save()) setDialog(value);
+  function openDialog(value: DialogData, trigger = document.activeElement) {
+    if (actionPending.current) return;
+    dialogReturnFocus.current = trigger instanceof HTMLElement ? trigger : null;
+    setDialog(value);
   }
-  async function editChild(item: Item) {
+  async function editChild(item: Item, trigger: HTMLElement) {
     if (!item.editable || actionPending.current) return;
-    dialogReturnFocus.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dialogReturnFocus.current = trigger;
     actionPending.current = true;
     setBusy(true);
     setError('');
     try {
-      if (!(await auto.save())) return;
       const page = await pageRequest<Page>(
         initial.api_url,
         item.edit_url,
@@ -252,14 +288,18 @@ export default function TaskPage(props: PageProps) {
     setChildEditor(null);
     await retryRefresh();
   }
-  function openLog() {
-    void openDialog({
-      kind: 'log',
-      title: 'Dodaj czas',
-      schema: data.log_form,
-      action: 'add_work_log',
-      url: initial.url,
-    });
+  function openLog(trigger: HTMLElement, entry?: Log) {
+    openDialog(
+      {
+        kind: 'log',
+        title: entry ? 'Edytuj wpis czasu' : 'Dodaj czas',
+        schema: data.log_form,
+        action: entry ? 'edit_work_log' : 'add_work_log',
+        values: entry?.form_values,
+        url: workLogURL.current,
+      },
+      trigger,
+    );
   }
   function switchTab(key: string) {
     setTab(key);
@@ -275,71 +315,107 @@ export default function TaskPage(props: PageProps) {
       return next;
     });
   }
+  const childSearch = childQuery.trim().toLocaleLowerCase('pl');
+  const shownChildren = data.children.filter(
+    (child) =>
+      (!childStatus || child.status === childStatus) &&
+      (!childSearch || `${child.key} ${child.title}`.toLocaleLowerCase('pl').includes(childSearch)),
+  );
+  const selectedChildren = data.can_edit
+    ? shownChildren.filter((child) => child.editable && selected.has(child.task_id))
+    : [];
+  const childToEdit = selectedChildren.length === 1 ? selectedChildren[0] : null;
+  const hasSubtaskSelection = selectedChildren.length > 0;
   function removeChildren() {
-    if (!selected.size) return;
-    confirm('Usuń podzadania', `Usunąć zaznaczone podzadania (${selected.size})?`, () => {
+    if (!hasSubtaskSelection) return;
+    confirm('Usuń podzadania', `Usunąć zaznaczone podzadania (${selectedChildren.length})?`, () => {
       const values = new FormData();
       values.set('action', 'delete_subtasks');
-      selected.forEach((id) => values.append('subtask_ids', String(id)));
+      selectedChildren.forEach((child) => values.append('subtask_ids', String(child.task_id)));
       void act(values).then((ok) => {
         if (ok) setSelected(new Set());
       });
     });
   }
-  const title = schema.fields.find((field) => field.name === 'title')!,
-    description = schema.fields.find((field) => field.name === 'description')!,
-    planningFields = schema.fields.filter(
-      (field) => !['title', 'description', ...SIDE].includes(field.name),
+  const selectedLogs = data.can_edit
+    ? data.work_log.results.filter((entry) => logSelected.has(entry.id))
+    : [];
+  const hasLogSelection = selectedLogs.length > 0;
+  const allLogsSelected = hasLogSelection && selectedLogs.length === data.work_log.results.length;
+  const logToEdit = selectedLogs.length === 1 ? selectedLogs[0] : null;
+  function removeLogs() {
+    if (!hasLogSelection) return;
+    confirm('Usuń wpisy czasu', `Usunąć zaznaczone wpisy (${selectedLogs.length})?`, () => {
+      void act(
+        { action: 'delete_work_log', work_log_ids: selectedLogs.map(({ id }) => id).join(',') },
+        workLogURL.current,
+      ).then((ok) => {
+        if (ok) setLogSelected(new Set());
+      });
+    });
+  }
+  const canManageSharing = data.visibility === 'private' && data.team.can_manage;
+  const memberSearch = memberQuery.trim().toLocaleLowerCase('pl');
+  const memberRoles = [...new Set(data.team.members.map(({ role_label }) => role_label))];
+  const shownMembers = data.team.members.filter(
+    (member) =>
+      (!memberRole || member.role_label === memberRole) &&
+      (!memberSearch ||
+        `${member.name} ${member.email}`.toLocaleLowerCase('pl').includes(memberSearch)),
+  );
+  if (memberSort !== 'default')
+    shownMembers.sort(
+      (a, b) => a.name.localeCompare(b.name, 'pl') * (memberSort === 'asc' ? 1 : -1),
     );
-  const visiblePlanningField = (value: Field) =>
-    value.name.startsWith('custom_') || !!auto.errors[value.name]?.length;
-  function field(name: string) {
-    const value = schema.fields.find((field) => field.name === name);
-    if (!value) return null;
-    return (
-      <div className="tasks-issue-field">
-        <span className="tasks-issue-field-label">
-          <label htmlFor={value.id}>{value.label}</label>
-        </span>
-        <FieldControl field={value} bare />
-        {auto.errors[name]?.map((message, index) => (
-          <span className="tasks-modal__errors" role="alert" key={index}>
-            {message}
-          </span>
-        ))}
-      </div>
+  const selectedMembers = canManageSharing
+    ? shownMembers.filter((member) => member.can_change && memberSelected.has(member.id))
+    : [];
+  const memberToEdit = selectedMembers.length === 1 ? selectedMembers[0] : null;
+  function revokeTaskAccess() {
+    if (!selectedMembers.length) return;
+    confirm(
+      'Odbierz dostęp do zadania',
+      selectedMembers.length === 1
+        ? `Odebrać dostęp do zadania osobie „${selectedMembers[0].name}”?`
+        : `Odebrać dostęp do zadania zaznaczonym osobom (${selectedMembers.length})?`,
+      () => {
+        void act(
+          { action: 'remove', member_ids: selectedMembers.map(({ id }) => id).join(',') },
+          data.team_url,
+        ).then((ok) => {
+          if (!ok) return;
+          setMemberSelected(new Set());
+          requestAnimationFrame(() => {
+            const button = shareButton.current;
+            if (button && !button.closest('[hidden]')) button.focus({ preventScroll: true });
+          });
+        });
+      },
+      'Odbierz dostęp',
     );
   }
-  const errorBanner =
-    error || auto.error ? (
-      <div className="tasks-error-banner" role="alert">
-        <span>{error || auto.error}</span>
-        {error && refreshFailed ? (
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={busy}
-            onClick={() => void retryRefresh()}
-          >
-            Odśwież zadanie
-          </button>
-        ) : auto.error ? (
-          <button
-            type="button"
-            className="btn btn-secondary app-action-pill app-action-primary"
-            disabled={auto.pending}
-            onClick={() => void auto.save()}
-          >
-            Spróbuj ponownie
-          </button>
-        ) : null}
-      </div>
-    ) : null;
+  async function roleSaved(team: Team) {
+    setData((current) => ({ ...current, team }));
+    await retryRefresh();
+    setRoleMember(null);
+  }
+  const errorBanner = error ? (
+    <div className="tasks-error-banner" role="alert">
+      <span>{error}</span>
+      {refreshFailed ? (
+        <button
+          type="button"
+          className="btn btn-secondary"
+          disabled={busy}
+          onClick={() => void retryRefresh()}
+        >
+          Odśwież zadanie
+        </button>
+      ) : null}
+    </div>
+  ) : null;
   return (
-    <div
-      className={`tasks-page tasks-issue-page work-task-page ${data.can_edit ? '' : 'tasks-issue-form--readonly'}`}
-      data-react-screen="space-task"
-    >
+    <div className="tasks-page tasks-issue-page work-task-page" data-react-screen="space-task">
       <div className="tasks-issue-shell">
         <PageHeader
           groupClassName="work-space-header"
@@ -357,19 +433,17 @@ export default function TaskPage(props: PageProps) {
             </>
           }
           actions={
-            <>
-              {tab === 'work-log' && data.can_edit ? (
-                <button
-                  type="button"
-                  className="tasks-filter-button tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill"
-                  disabled={busy}
-                  onClick={() => openLog()}
-                >
-                  <Icon name="plus" />
-                  <span>Dodaj czas</span>
-                </button>
-              ) : null}
-            </>
+            data.can_edit && data.edit_page_url ? (
+              <a
+                className="tasks-filter-button tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill"
+                href={busy ? undefined : data.edit_page_url.split('?')[0] + location.search}
+                role={busy ? 'link' : undefined}
+                aria-disabled={busy || undefined}
+              >
+                <Icon name="pencil" />
+                <span>Edytuj</span>
+              </a>
+            ) : null
           }
           navigation={
             <PageTabs className="work-tabs--views" role="tablist" label="Widok zadania">
@@ -405,19 +479,8 @@ export default function TaskPage(props: PageProps) {
             </PageTabs>
           }
         />
-        <span className="u-sr-only" role="status" aria-live="polite">
-          {auto.notice}
-        </span>
         {errorBanner}
-        <form
-          ref={form}
-          id="space-task-form"
-          className="react-task-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void auto.save();
-          }}
-        >
+        <div className="react-task-preview">
           <div className="tasks-issue-main">
             <main className="tasks-issue-primary">
               <div className="tasks-issue-primary-body">
@@ -426,28 +489,16 @@ export default function TaskPage(props: PageProps) {
                   aria-label="Temat i opis zadania"
                   hidden={tab !== 'main'}
                 >
-                  <div className="tasks-issue-title-field">
-                    <label className="u-sr-only" htmlFor={title.id}>
-                      Tytuł
-                    </label>
-                    <FieldControl field={title} bare />
-                    {auto.errors.title?.map((message) => (
-                      <p className="tasks-modal__errors" role="alert" key={message}>
-                        {message}
-                      </p>
-                    ))}
-                  </div>
-                  <div className="tasks-issue-description-field">
-                    <label className="u-sr-only" htmlFor={description.id}>
-                      Opis zadania
-                    </label>
-                    <Description field={description} />
-                    {auto.errors.description?.map((message) => (
-                      <p className="tasks-modal__errors" role="alert" key={message}>
-                        {message}
-                      </p>
-                    ))}
-                  </div>
+                  <h2 className="tasks-issue-title">{data.item.title}</h2>
+                  {data.description_html ? (
+                    // This field contains the server's allowlisted, escaped description markup.
+                    <div
+                      className="tasks-issue-description"
+                      dangerouslySetInnerHTML={{ __html: data.description_html }}
+                    />
+                  ) : (
+                    <p className="tasks-issue-description tasks-issue-muted">Brak opisu</p>
+                  )}
                 </section>
                 <section
                   id="task-main"
@@ -477,7 +528,11 @@ export default function TaskPage(props: PageProps) {
                         multiple
                         hidden
                         disabled={busy}
-                        onChange={(event) => setUploads([...(event.target.files || [])])}
+                        onChange={(event) => {
+                          const selection = Array.from(event.currentTarget.files ?? []);
+                          event.currentTarget.value = '';
+                          void uploadAttachments(selection);
+                        }}
                       />
                     </>
                   ) : null}
@@ -489,21 +544,27 @@ export default function TaskPage(props: PageProps) {
                           <button
                             type="button"
                             className="tasks-delete-attach-btn"
-                            disabled={auto.pending}
+                            disabled={busy}
                             aria-label={`Usuń oczekujący plik ${file.name}`}
                             onClick={() => {
-                              const remaining = uploads.filter((_, position) => position !== index);
-                              const transfer = new DataTransfer();
-                              remaining.forEach((file) => transfer.items.add(file));
-                              files.current!.files = transfer.files;
-                              setUploads(remaining);
-                              files.current!.dispatchEvent(new Event('change', { bubbles: true }));
+                              setUploads((current) =>
+                                current.filter((_, position) => position !== index),
+                              );
                             }}
                           >
                             <Icon name="x" />
                           </button>
                         </span>
                       ))}
+                      {!busy ? (
+                        <button
+                          type="button"
+                          className="tasks-filter-button app-action-pill"
+                          onClick={() => void uploadAttachments(uploads)}
+                        >
+                          Ponów wysyłanie
+                        </button>
+                      ) : null}
                     </div>
                   ) : null}
                   <Attachments
@@ -531,7 +592,11 @@ export default function TaskPage(props: PageProps) {
                       {data.comments.length ? (
                         data.comments.map((item) => <ActivityItem key={item.id} item={item} />)
                       ) : (
-                        <p className="tasks-issue-empty-feed">Brak komentarzy w zadaniu.</p>
+                        <EmptyState
+                          illustration="comments"
+                          title="Brak komentarzy w zadaniu."
+                          description="Tutaj pojawią się komentarze dotyczące tego zadania."
+                        />
                       )}
                     </div>
                   </section>
@@ -546,56 +611,123 @@ export default function TaskPage(props: PageProps) {
                 >
                   <Toolbar
                     className="tasks-subtasks-toolbar app-toolbar--embedded"
+                    role="group"
                     aria-label="Narzędzia podzadań"
                     listType="Podzadania"
-                    listCount={data.children.length}
+                    listCount={shownChildren.length}
+                    selectionCount={selectedChildren.length}
                     filters={
-                      <button
-                        type="button"
-                        className="tasks-filter-button tasks-issue-tool"
-                        aria-label="Sortuj podzadania"
-                        onClick={() => setSort(!sort)}
-                      >
-                        <Icon name="arrow-down-wide-narrow" />
-                      </button>
+                      <>
+                        <ToolbarChoiceFilter
+                          label="Filtruj podzadania według statusu"
+                          value={childStatus}
+                          options={[
+                            { value: '', label: 'Wszystkie statusy' },
+                            ...data.statuses.map(({ key, label }) => ({ value: key, label })),
+                          ]}
+                          onChange={(value) => {
+                            setChildStatus(value);
+                            setSelected(new Set());
+                          }}
+                        />
+                        <ToolbarSort
+                          label="Sortuj podzadania"
+                          current={sort.label}
+                          searchable={false}
+                          menuClass="tasks-sort-menu"
+                        >
+                          {(close) =>
+                            subtaskSortOptions.map((option) => (
+                              <button
+                                type="button"
+                                role="menuitemradio"
+                                key={option.value}
+                                aria-checked={sort === option}
+                                className={sort === option ? 'is-active' : ''}
+                                onClick={() => {
+                                  setSort(option);
+                                  close();
+                                }}
+                              >
+                                <Icon name={option.icon} />
+                                <span>{option.label}</span>
+                              </button>
+                            ))
+                          }
+                        </ToolbarSort>
+                      </>
                     }
-                    actions={
+                    search={
+                      <label className="tasks-search-field">
+                        <Icon name="search" />
+                        <input
+                          type="search"
+                          aria-label="Szukaj podzadań"
+                          placeholder="Szukaj podzadań"
+                          value={childQuery}
+                          onChange={(event) => {
+                            setChildQuery(event.target.value);
+                            setSelected(new Set());
+                          }}
+                        />
+                      </label>
+                    }
+                    selectionActions={
                       data.can_edit ? (
-                        <div className="tasks-subtasks-actions">
+                        <div className="app-toolbar__selection">
                           <button
                             type="button"
-                            className="tasks-filter-button tasks-issue-tool"
+                            className="tasks-filter-button"
+                            aria-haspopup="dialog"
+                            disabled={busy || !childToEdit}
+                            onClick={(event) =>
+                              childToEdit && void editChild(childToEdit, event.currentTarget)
+                            }
+                          >
+                            <Icon name="pencil" />
+                            Edytuj
+                          </button>
+                          <button
+                            type="button"
+                            className="tasks-filter-button"
                             aria-label="Usuń zaznaczone podzadania"
+                            aria-haspopup="dialog"
                             disabled={busy}
                             onClick={removeChildren}
                           >
                             <Icon name="trash-2" />
-                          </button>
-                          <button
-                            type="button"
-                            className="tasks-filter-button tasks-issue-tool app-action-pill app-action-primary"
-                            aria-label="Dodaj podzadanie"
-                            disabled={busy}
-                            onClick={() =>
-                              void openDialog({
-                                kind: 'subtask',
-                                title: 'Dodaj podzadanie',
-                                schema: data.subtask_form,
-                                action: 'create_subtask_modal',
-                                url: initial.url,
-                              })
-                            }
-                          >
-                            <Icon name="plus" />
+                            Usuń
                           </button>
                         </div>
                       ) : null
                     }
+                    actions={
+                      data.can_edit ? (
+                        <button
+                          type="button"
+                          className="tasks-filter-button app-action-pill app-action-primary"
+                          aria-haspopup="dialog"
+                          disabled={busy}
+                          onClick={() =>
+                            openDialog({
+                              kind: 'subtask',
+                              title: 'Dodaj podzadanie',
+                              schema: data.subtask_form,
+                              action: 'create_subtask_modal',
+                              url: initial.url,
+                            })
+                          }
+                        >
+                          <Icon name="plus" />
+                          Dodaj podzadanie
+                        </button>
+                      ) : null
+                    }
                   />
-                  {data.children.length ? (
+                  {shownChildren.length ? (
                     <div className="tasks-table-wrap tasks-board tasks-subtasks-board">
                       {data.statuses.map((status) => {
-                        const children = data.children.filter((item) => item.status === status.key);
+                        const children = shownChildren.filter((item) => item.status === status.key);
                         return children.length ? (
                           <StatusGroup
                             key={status.key}
@@ -605,19 +737,26 @@ export default function TaskPage(props: PageProps) {
                             count={children.length}
                           >
                             <div className="tasks-issue-list">
-                              {(sort
-                                ? [...children].sort((a, b) => a.title.localeCompare(b.title, 'pl'))
-                                : children
+                              {(sort.value === 'default'
+                                ? children
+                                : [...children].sort(
+                                    (a, b) =>
+                                      (sort.value === 'asc' ? 1 : -1) *
+                                      a.title.localeCompare(b.title, 'pl', { numeric: true }),
+                                  )
                               ).map((item) => (
                                 <article
-                                  className={`tasks-issue-row work-issue-row ${item.category === 'closed' ? 'completed' : ''} ${selected.has(item.task_id) ? 'checked' : ''}`}
+                                  className={`tasks-issue-row work-issue-row ${item.category === 'closed' ? 'completed' : ''} ${data.can_edit && item.editable && selected.has(item.task_id) ? 'checked' : ''}`}
                                   key={item.id}
                                 >
                                   <input
                                     type="checkbox"
                                     className="tasks-row-checkbox"
                                     aria-label={`Zaznacz ${item.key} · ${item.title}`}
-                                    checked={selected.has(item.task_id)}
+                                    checked={
+                                      data.can_edit && item.editable && selected.has(item.task_id)
+                                    }
+                                    disabled={busy || !data.can_edit || !item.editable}
                                     onChange={(event) => choose(item, event.target.checked)}
                                   />
                                   <Priority value={item.priority} label={item.priority_label} />
@@ -631,7 +770,7 @@ export default function TaskPage(props: PageProps) {
                                     }
                                     onClick={(event) => {
                                       event.preventDefault();
-                                      void editChild(item);
+                                      void editChild(item, event.currentTarget);
                                     }}
                                   >
                                     {item.key}
@@ -651,7 +790,7 @@ export default function TaskPage(props: PageProps) {
                                     }
                                     onClick={(event) => {
                                       event.preventDefault();
-                                      void editChild(item);
+                                      void editChild(item, event.currentTarget);
                                     }}
                                   >
                                     <span className="tasks-row-title-content">
@@ -691,7 +830,17 @@ export default function TaskPage(props: PageProps) {
                       })}
                     </div>
                   ) : (
-                    <p className="tasks-issue-empty-feed">Brak podzadań.</p>
+                    <EmptyState
+                      illustration="tasks"
+                      title={
+                        childStatus || childSearch ? 'Brak pasujących podzadań.' : 'Brak podzadań.'
+                      }
+                      description={
+                        childStatus || childSearch
+                          ? 'Zmień lub wyczyść filtry i wyszukiwanie.'
+                          : 'Podzadania pomagają podzielić pracę na mniejsze kroki.'
+                      }
+                    />
                   )}
                 </section>
                 <section
@@ -702,17 +851,106 @@ export default function TaskPage(props: PageProps) {
                   tabIndex={0}
                   hidden={tab !== 'work-log'}
                 >
-                  <Toolbar
+                  <DirectoryToolbar
                     className="tasks-work-log-summary app-toolbar--embedded"
+                    role="group"
+                    aria-label="Narzędzia dziennika pracy"
+                    method="get"
+                    action={data.work_log.search_url}
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      const form = event.currentTarget;
+                      const url = new URL(form.action);
+                      url.search = new URLSearchParams(
+                        Array.from(new FormData(form), ([key, value]) => [key, String(value)]),
+                      ).toString();
+                      void navigate(url.pathname + url.search);
+                    }}
                     listType="Wpisy"
                     listCount={data.work_log.count}
-                    actions={
-                      <span>
-                        Łącznie: <strong>{data.work_log.total_minutes} min</strong> (
-                        {data.work_log.total_label})
-                      </span>
+                    selectionCount={selectedLogs.length}
+                    filters={
+                      <>
+                        {data.work_log.toolbar ? (
+                          <ToolbarQueryOptions {...data.work_log.toolbar} />
+                        ) : null}
+                        <div className="app-toolbar__summary">
+                          <span>
+                            Łącznie: <strong>{data.work_log.total_minutes} min</strong> (
+                            {data.work_log.total_label})
+                          </span>
+                        </div>
+                      </>
                     }
-                  />
+                    search={
+                      <label className="tasks-search-field">
+                        <Icon name="search" />
+                        <input
+                          key={data.work_log.query}
+                          type="search"
+                          name="work_log_q"
+                          maxLength={120}
+                          defaultValue={data.work_log.query || ''}
+                          aria-label="Szukaj wpisów czasu"
+                          placeholder="Szukaj wpisów czasu"
+                        />
+                        <button
+                          type="submit"
+                          className="tasks-filter-button"
+                          aria-label="Szukaj wpisów"
+                        >
+                          <Icon name="arrow-right" />
+                        </button>
+                      </label>
+                    }
+                    selectionActions={
+                      data.can_edit ? (
+                        <div className="app-toolbar__selection">
+                          <button
+                            type="button"
+                            className="tasks-filter-button"
+                            aria-haspopup="dialog"
+                            disabled={busy || !logToEdit}
+                            onClick={(event) =>
+                              logToEdit && openLog(event.currentTarget, logToEdit)
+                            }
+                          >
+                            <Icon name="pencil" />
+                            Edytuj
+                          </button>
+                          <button
+                            type="button"
+                            className="tasks-filter-button"
+                            aria-label="Usuń zaznaczone wpisy"
+                            aria-haspopup="dialog"
+                            disabled={busy}
+                            onClick={removeLogs}
+                          >
+                            <Icon name="trash-2" />
+                            Usuń
+                          </button>
+                        </div>
+                      ) : null
+                    }
+                    actions={
+                      data.can_edit ? (
+                        <button
+                          type="button"
+                          className="tasks-filter-button app-action-pill app-action-primary"
+                          aria-haspopup="dialog"
+                          disabled={busy}
+                          onClick={(event) => openLog(event.currentTarget)}
+                        >
+                          <Icon name="plus" />
+                          Dodaj czas
+                        </button>
+                      ) : null
+                    }
+                  >
+                    {data.work_log.search_params?.map(([name, value], index) => (
+                      <input key={`${name}-${index}`} type="hidden" name={name} value={value} />
+                    ))}
+                  </DirectoryToolbar>
                   {data.work_log.results.length ? (
                     <div
                       className={`tasks-table-wrap tasks-board app-data-table tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable tasks-work-log-sheet ${data.can_edit ? '' : 'tasks-work-log-sheet--readonly'}`}
@@ -732,9 +970,12 @@ export default function TaskPage(props: PageProps) {
                               type="checkbox"
                               className="tasks-row-checkbox"
                               aria-label="Zaznacz wszystkie wpisy w widocznej liście"
-                              checked={data.work_log.results.every((log) =>
-                                logSelected.has(log.id),
-                              )}
+                              checked={allLogsSelected}
+                              disabled={busy || !data.can_edit}
+                              ref={(input) => {
+                                if (input)
+                                  input.indeterminate = hasLogSelection && !allLogsSelected;
+                              }}
                               onChange={(event) =>
                                 setLogSelected(
                                   event.target.checked
@@ -766,7 +1007,7 @@ export default function TaskPage(props: PageProps) {
                         <div className="tasks-issue-list tasks-directory-list" role="rowgroup">
                           {data.work_log.results.map((log) => (
                             <article
-                              className={`tasks-issue-row app-table-row tasks-directory-row ${logSelected.has(log.id) ? 'checked' : ''}`}
+                              className={`tasks-issue-row app-table-row tasks-directory-row ${data.can_edit && logSelected.has(log.id) ? 'checked' : ''}`}
                               role="row"
                               key={log.id}
                             >
@@ -779,7 +1020,8 @@ export default function TaskPage(props: PageProps) {
                                   type="checkbox"
                                   className="tasks-row-checkbox"
                                   aria-label={`Zaznacz wpis z ${dateLabel(log.started_at, true)} — ${log.author}`}
-                                  checked={logSelected.has(log.id)}
+                                  checked={data.can_edit && logSelected.has(log.id)}
+                                  disabled={busy || !data.can_edit}
                                   onChange={(event) =>
                                     setLogSelected((current) => {
                                       const next = new Set(current);
@@ -837,17 +1079,26 @@ export default function TaskPage(props: PageProps) {
                       </section>
                     </div>
                   ) : (
-                    <div className="documents-empty tasks-work-log-empty">
-                      <h3>Brak wpisów w dzienniku pracy</h3>
-                      <p>Dodaj czas, aby zapisać pracę wykonaną nad tym zadaniem.</p>
-                    </div>
+                    <EmptyState
+                      illustration="work"
+                      title={
+                        data.work_log.query || data.work_log.toolbar?.filter.active
+                          ? 'Brak pasujących wpisów.'
+                          : 'Brak wpisów w dzienniku pracy'
+                      }
+                      description={
+                        data.work_log.query || data.work_log.toolbar?.filter.active
+                          ? 'Zmień lub wyczyść filtry i wyszukiwanie.'
+                          : 'Dodaj czas, aby zapisać pracę wykonaną nad tym zadaniem.'
+                      }
+                    />
                   )}
                   <LoadMore
                     loaded={data.work_log.results.length}
                     total={data.work_log.count}
                     hasMore={!!data.work_log.next}
                     loading={logLoading}
-                    disabled={busy || auto.pending}
+                    disabled={busy}
                     error={logError}
                     onLoad={() => void loadWorkLog()}
                     label="wpisy"
@@ -862,22 +1113,123 @@ export default function TaskPage(props: PageProps) {
                 >
                   <Toolbar
                     className="workplace-edit-modal__team-toolbar app-toolbar--embedded"
+                    role="group"
+                    aria-label="Narzędzia udostępniania zadania"
                     listType="Członkowie"
-                    listCount={data.team.members.length}
+                    listCount={shownMembers.length}
+                    selectionCount={selectedMembers.length}
+                    filters={
+                      <>
+                        <ToolbarChoiceFilter
+                          label="Filtruj członków według roli"
+                          value={memberRole}
+                          options={[
+                            { value: '', label: 'Wszystkie role' },
+                            ...memberRoles.map((label) => ({ value: label, label })),
+                          ]}
+                          onChange={(value) => {
+                            setMemberRole(value);
+                            setMemberSelected(new Set());
+                          }}
+                        />
+                        <ToolbarSort
+                          label="Sortowanie członków"
+                          current={
+                            memberSort === 'default'
+                              ? 'Domyślnie'
+                              : memberSort === 'asc'
+                                ? 'Nazwa A–Z'
+                                : 'Nazwa Z–A'
+                          }
+                          searchable={false}
+                        >
+                          {(close) =>
+                            [
+                              ['default', 'Domyślnie'],
+                              ['asc', 'Nazwa A–Z'],
+                              ['desc', 'Nazwa Z–A'],
+                            ].map(([value, label]) => (
+                              <button
+                                key={value}
+                                type="button"
+                                role="menuitemradio"
+                                aria-checked={memberSort === value}
+                                className={memberSort === value ? 'is-active' : undefined}
+                                onClick={() => {
+                                  setMemberSort(value);
+                                  close();
+                                }}
+                              >
+                                {label}
+                              </button>
+                            ))
+                          }
+                        </ToolbarSort>
+                      </>
+                    }
+                    search={
+                      <label className="tasks-search-field">
+                        <Icon name="search" />
+                        <input
+                          type="search"
+                          aria-label="Szukaj członków"
+                          placeholder="Szukaj członków"
+                          value={memberQuery}
+                          onChange={(event) => {
+                            setMemberQuery(event.target.value);
+                            setMemberSelected(new Set());
+                          }}
+                        />
+                      </label>
+                    }
+                    selectionActions={
+                      canManageSharing ? (
+                        <div className="app-toolbar__selection">
+                          <button
+                            type="button"
+                            className="tasks-filter-button"
+                            aria-haspopup="dialog"
+                            disabled={busy || !memberToEdit}
+                            onClick={(event) => {
+                              dialogReturnFocus.current = event.currentTarget;
+                              setRoleMember(memberToEdit);
+                            }}
+                          >
+                            <Icon name="pencil" />
+                            Edytuj
+                          </button>
+                          <button
+                            type="button"
+                            className="tasks-filter-button"
+                            aria-haspopup="dialog"
+                            disabled={busy}
+                            onClick={revokeTaskAccess}
+                          >
+                            <Icon name="trash-2" />
+                            Usuń
+                          </button>
+                        </div>
+                      ) : null
+                    }
                     actions={
-                      data.team.can_manage ? (
+                      canManageSharing ? (
                         <button
                           type="button"
-                          className="tasks-filter-button"
-                          disabled={busy || data.visibility === 'public'}
-                          onClick={() =>
-                            void openDialog({
-                              kind: 'share',
-                              title: 'Udostępnij zadanie',
-                              schema: data.team.share_form,
-                              action: 'share',
-                              url: data.team_url,
-                            })
+                          className="tasks-filter-button app-action-pill app-action-primary"
+                          ref={shareButton}
+                          aria-haspopup="dialog"
+                          disabled={busy}
+                          onClick={(event) =>
+                            openDialog(
+                              {
+                                kind: 'share',
+                                title: 'Udostępnij zadanie',
+                                schema: data.team.share_form,
+                                action: 'share',
+                                url: data.team_url,
+                              },
+                              event.currentTarget,
+                            )
                           }
                         >
                           <Icon name="plus" />
@@ -889,10 +1241,29 @@ export default function TaskPage(props: PageProps) {
                   {data.visibility === 'public' ? (
                     <p className="workplace-team__hint">
                       Zadanie publiczne dziedziczy dostęp z przestrzeni i zadania nadrzędnego. Aby
-                      udostępniać wybranym osobom, zapisz widoczność „Prywatne” w prawym panelu.
+                      udostępniać wybranym osobom, ustaw widoczność „Prywatne” w edycji zadania.
                     </p>
                   ) : null}
-                  <Members members={data.team.members} busy={busy} />
+                  {shownMembers.length ? (
+                    <Members
+                      members={shownMembers}
+                      busy={busy || !canManageSharing}
+                      changeableOnly
+                      selection={{ selected: memberSelected, onChange: setMemberSelected }}
+                    />
+                  ) : (
+                    <EmptyState
+                      illustration="people"
+                      title={
+                        memberRole || memberSearch ? 'Brak pasujących członków.' : 'Brak członków.'
+                      }
+                      description={
+                        memberRole || memberSearch
+                          ? 'Zmień lub wyczyść filtry i wyszukiwanie.'
+                          : 'Tutaj pojawią się osoby, którym przyznano dostęp bezpośrednio.'
+                      }
+                    />
+                  )}
                 </section>
                 <section
                   id="task-history"
@@ -913,48 +1284,73 @@ export default function TaskPage(props: PageProps) {
               </div>
             </main>
             <RightSidebarContent>
-              <div
-                className={`work-task-sidebar ${data.can_edit ? '' : 'tasks-issue-form--readonly'}`}
-              >
+              <div className="work-task-sidebar">
                 <aside className="tasks-issue-sidebar" aria-label="Szczegóły zadania">
                   <div className="work-task-sidebar__feedback">{errorBanner}</div>
-                  <TaskWorkflowActions
-                    item={data.item}
-                    canEdit={data.can_edit}
-                    disabled={busy || auto.pending || auto.refreshRequired}
-                    pending={auto.pending && !!auto.requestedStatus}
-                    requestedStatus={auto.requestedStatus}
-                    onTransition={(status) => void auto.changeStatus(status)}
-                    errors={auto.errors.status}
-                  />
+                  {data.can_edit ? (
+                    <TaskWorkflowActions
+                      item={data.item}
+                      disabled={busy || refreshFailed}
+                      pendingStatus={pendingStatus}
+                      onTransition={(status) => void changeStatus(status)}
+                    />
+                  ) : null}
                   <section className="tasks-issue-side-section" aria-label="Widoczność zadania">
-                    {field('visibility')}
+                    <Property label="Widoczność">
+                      <Icon name={data.visibility === 'private' ? 'lock' : 'users'} />
+                      <span>
+                        {data.visibility === 'private'
+                          ? 'Prywatne — wybrane osoby'
+                          : 'Publiczne — dostęp odziedziczony'}
+                      </span>
+                    </Property>
                   </section>
                   <section className="tasks-issue-side-section" aria-label="Właściwości zadania">
                     <TaskWorkflowStatus item={data.item} />
-                    {['priority', 'assignee', 'work_type', 'task_type', 'task_group', 'tags'].map(
-                      (name) => (
-                        <div key={name} className="react-field-slot">
-                          {field(name)}
-                        </div>
-                      ),
-                    )}
+                    <Property label="Priorytet">
+                      <Priority value={data.item.priority} label={data.item.priority_label} />
+                      <span>{data.item.priority_label}</span>
+                    </Property>
+                    <Property label="Przypisane do">
+                      {data.item.assignee ? (
+                        <Avatar
+                          data={data.item.assignee.avatar}
+                          className="tasks-issue-mini-avatar"
+                        />
+                      ) : (
+                        <Icon name="user-round" />
+                      )}
+                      <span>{data.item.assignee?.label ?? 'Brak osoby'}</span>
+                    </Property>
+                    <Property label="Typ zgłoszenia">
+                      <ItemType item={data.item} />
+                    </Property>
+                    <Property label="Kategoria">{data.item.task_type_label || '—'}</Property>
+                    <Property label="Grupa">{data.item.task_group_label || 'Brak grupy'}</Property>
+                    <Property label="Tagi">
+                      <Icon name="tag" />
+                      <span>{data.tags.join(', ') || 'Brak tagów'}</span>
+                    </Property>
                   </section>
-                  <section
-                    className="tasks-issue-side-section"
-                    aria-label="Pola dodatkowe i planowanie"
-                    hidden={!planningFields.some(visiblePlanningField)}
-                  >
-                    {planningFields.map((value) => (
-                      <div hidden={!visiblePlanningField(value)} key={value.name}>
-                        {field(value.name)}
-                      </div>
-                    ))}
-                  </section>
+                  {data.planning_fields.length ? (
+                    <section className="tasks-issue-side-section" aria-label="Pola dodatkowe">
+                      {data.planning_fields.map((field) => (
+                        <Property label={field.label} key={field.name}>
+                          {field.value || '—'}
+                        </Property>
+                      ))}
+                    </section>
+                  ) : null}
                   <section className="tasks-issue-side-section" aria-label="Terminy zadania">
-                    {field('start_at')}
-                    {field('due_at')}
-                    {field('reminder_at')}
+                    <Property label="Data rozpoczęcia">
+                      <DateValue value={data.item.start_at} empty="Brak daty" />
+                    </Property>
+                    <Property label="Termin zakończenia">
+                      <DateValue value={data.item.due_at} empty="Brak terminu" />
+                    </Property>
+                    <Property label="Przypomnienie">
+                      <DateValue value={data.reminder_at} empty="Brak przypomnienia" />
+                    </Property>
                   </section>
                   <section className="tasks-issue-side-section" aria-label="Informacje o zadaniu">
                     <div className="tasks-issue-field">
@@ -1010,7 +1406,7 @@ export default function TaskPage(props: PageProps) {
               </div>
             </RightSidebarContent>
           </div>
-        </form>
+        </div>
       </div>
       {dialog ? (
         <SchemaDialog
@@ -1032,6 +1428,19 @@ export default function TaskPage(props: PageProps) {
           csrfToken={csrfToken}
           onClose={() => setChildEditor(null)}
           onSaved={childSaved}
+        />
+      ) : null}
+      {roleMember ? (
+        <SharingDialog<Team>
+          name={data.item.title}
+          person={roleMember}
+          schema={data.team.share_form}
+          api={initial.api_url}
+          url={data.team_url}
+          csrfToken={csrfToken}
+          returnFocus={dialogReturnFocus.current}
+          onClose={() => setRoleMember(null)}
+          onSaved={roleSaved}
         />
       ) : null}
     </div>

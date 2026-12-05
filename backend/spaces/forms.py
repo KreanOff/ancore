@@ -17,10 +17,11 @@ from .models import SpaceTask, SpaceTaskWorkLog
 from workplaces.services import can_manage_team, workplace_people, workspace_owner
 from .defaults import FLOW_STAGES, KINDS, MANAGEMENT, TEMPLATES, ISSUE_TYPE_ICON_CHOICES, STATUS_ICON_CHOICES, classification_options, configuration_name_color, issue_type_icon, status_flow_stage, status_icon
 from .avatars import AVATARS, AVATAR_CHOICES, preset_avatar, space_avatar
+from .identifiers import SPACE_KEY_MAX_LENGTH, space_key_from_name
 from .models import Space, SpaceConfiguration, Sprint, WorkItem
 from .services import transition_allowed, visible_items
 from .schedule import ScheduleDateTimeField, validate_range
-from .widgets import IssueTypeSelect, TaskVisibilitySelect
+from .widgets import IssueTypeSelect, TaskStatusSelect, TaskVisibilitySelect
 
 
 class StyledForm(forms.Form):
@@ -78,10 +79,24 @@ class SpaceAvatarForm(StyledForm):
         return data
 
 
+class SpaceKeyField(forms.RegexField):
+    def to_python(self, value):
+        return super().to_python(value).upper()
+
+    def bound_data(self, data, initial):
+        value = super().bound_data(data, initial)
+        return value.upper() if isinstance(value, str) else value
+
+
 class SpaceForm(SpaceAvatarForm):
     compact = False
     name = forms.CharField(label='Nazwa przestrzeni', max_length=120)
-    key = forms.RegexField(label='Klucz przestrzeni', regex=r'^[A-Z][A-Z0-9]{1,11}$', max_length=12, help_text='2–12 wielkich liter lub cyfr, np. ANC. Oznaczenia zadań: ANC-1, ANC-2.')
+    key = SpaceKeyField(
+        label='Klucz przestrzeni', regex=r'^[A-Z][A-Z0-9]{1,11}$', max_length=SPACE_KEY_MAX_LENGTH,
+        required=False, strip=True, widget=forms.TextInput(attrs={'autocapitalize': 'characters', 'spellcheck': 'false'}),
+        help_text='Klucz jest częścią oznaczenia zadania, np. ANC-1.',
+        error_messages={'invalid': 'Wpisz 2–12 znaków (wielkie litery A–Z lub cyfry), zaczynając od litery.'},
+    )
     description = forms.CharField(label='Opis', required=False, widget=forms.Textarea(attrs={'rows': 3}))
     kind = forms.ChoiceField(label='Rodzaj przestrzeni', choices=KINDS)
     template = forms.ChoiceField(label='Szablon', choices=[(k, v['label']) for k, v in TEMPLATES.items()])
@@ -95,6 +110,10 @@ class SpaceForm(SpaceAvatarForm):
             kwargs['initial'] = {'name': space.name, 'description': space.description, 'key': space.key, 'kind': space.kind, 'template': space.template, 'management': space.management, 'configuration': space.configuration_id if space.configuration.shared else None, 'visibility': space.visibility}
         super().__init__(*args, space=space, **kwargs)
         if not space:
+            self.fields['key'].help_text = (
+                'Podpowiadany z nazwy przestrzeni. Możesz wpisać własny klucz, np. ANC. '
+                'Użyj 2–12 znaków (wielkie litery A–Z lub cyfry), zaczynając od litery.'
+            )
             self.template_options = [
                 {'key': key, **template, 'kind_label': dict(KINDS)[template['kind']]}
                 for key, template in TEMPLATES.items()
@@ -128,6 +147,8 @@ class SpaceForm(SpaceAvatarForm):
         if self.space:
             return data
         key = data.get('key')
+        if key == '' and data.get('name'):
+            data['key'] = key = space_key_from_name(data['name'])
         if key and Space.objects.filter(workplace=self.request.workplace, key=key).exists():
             self.add_error('key', 'Ten klucz jest już używany w tym Workspace.')
         if data.get('template') in TEMPLATES and data.get('kind') != TEMPLATES[data['template']]['kind']:
@@ -199,10 +220,8 @@ class ItemForm(StyledForm):
                 self.initial[name] = value
         if not item and initial_status is not None:
             choices = [(status['key'], status['label']) for status in space.statuses]
-            self.fields['status'] = forms.ChoiceField(label='Status', choices=choices, widget=VisualSelect(visuals={
-                status['key']: {'template': 'core/includes/select_status.html', 'context': {'category': status['category'], 'color': configuration_name_color('statuses', status)}}
-                for status in space.statuses
-            }))
+            self.fields['status'] = forms.ChoiceField(label='Status', choices=choices,
+                                                     widget=TaskStatusSelect(statuses=space.statuses, choices=choices))
             default_status = next((status['key'] for status in space.statuses if status_flow_stage(status) == 'queue'), space.statuses[0]['key'])
             self.initial['status'] = initial_status if initial_status in dict(choices) else default_status
             self.order_fields(['title', 'description', 'status'])
@@ -268,9 +287,10 @@ class ItemForm(StyledForm):
         return data
 
 
-class DetailForm(ItemForm):
-    """Issue properties and schedule with unchanged planning values preserved."""
+class TaskEditForm(ItemForm):
+    """Editable properties, allowed stages and unchanged planning values."""
     editable_subtask_status = False
+    status = forms.ChoiceField(label='Etap zadania')
     visibility = forms.ChoiceField(label='Widoczność', required=False, choices=[('private', 'Prywatne — wybrane osoby'), ('public', 'Publiczne — dostęp odziedziczony')], widget=TaskVisibilitySelect)
 
     def __init__(self, *args, changed_fields=None, **kwargs):
@@ -280,14 +300,24 @@ class DetailForm(ItemForm):
         self.initial['visibility'] = task.visibility
         owner = task.private_owner_id == self.request.user.pk if task.visibility == 'private' else manage_space(self.request, self.space)
         self.fields['visibility'].disabled = not owner
-        # Values omitted by autosave come from the locked task, never from POST.
+        # Unedited values come from the locked task.
         # They may no longer be selectable (e.g. a former assignee or private epic).
         self.unchanged_relations = {
             name: self.initial.get(name) for name, field in self.fields.items()
             if changed_fields is not None and name not in changed_fields
             and isinstance(field, forms.ModelChoiceField)
         }
+        statuses = [status for status in self.space.statuses if transition_allowed(self.item, status['key'])]
+        choices = [(status['key'], status['label']) for status in statuses]
+        self.fields['status'].choices = choices
+        self.fields['status'].widget = TaskStatusSelect(statuses=statuses, choices=choices)
+        self.initial['status'] = self.item.status
+        for name, label in (('sprint', 'Brak sprintu'), ('epic', 'Brak epika')):
+            if name in self.fields:
+                self.fields[name].empty_label = label
+        self.order_fields(['title', 'visibility', 'description', 'status'])
         self.complete_fields = self.fields
+        self.style()
 
     def full_clean(self):
         self.fields = {name: field for name, field in self.complete_fields.items()
@@ -305,6 +335,7 @@ class DetailForm(ItemForm):
 
     def clean_visibility(self):
         return self.cleaned_data.get('visibility') or self.item.task.visibility
+
 
 class SubtaskForm(ItemForm):
     """Shared subtask properties, independent of the space's planning template."""
@@ -331,14 +362,11 @@ class SubtaskForm(ItemForm):
                 self.data = self.data.copy()
                 for name in ('priority', 'work_type'):
                     self.data.setdefault(self.add_prefix(name), self.fields[name].initial)
-        visuals = {
-            'status': {status['key']: {'template': 'core/includes/select_status.html', 'context': {'category': status['category'], 'color': configuration_name_color('statuses', status)}}
-                       for status in space.statuses},
-            'priority': {key: {'template': 'core/includes/select_priority.html', 'context': {'priority': key}}
-                         for key, _ in SpaceTask.PRIORITY_CHOICES},
-        }
-        for name, options in visuals.items():
-            self.fields[name].widget = VisualSelect(choices=self.fields[name].choices, visuals=options)
+        self.fields['status'].widget = TaskStatusSelect(statuses=space.statuses, choices=self.fields['status'].choices)
+        self.fields['priority'].widget = VisualSelect(choices=self.fields['priority'].choices, visuals={
+            key: {'template': 'core/includes/select_priority.html', 'context': {'priority': key}}
+            for key, _ in SpaceTask.PRIORITY_CHOICES
+        })
         self.fields['assignee'].widget.attrs['data-ancore-custom-select-icon'] = 'user-round'
         self.style()
 

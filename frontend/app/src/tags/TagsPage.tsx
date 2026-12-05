@@ -11,22 +11,18 @@ import { Dropdown } from '../shared/Dropdown';
 import { Icon } from '../shared/Icon';
 import { EmptyState } from '../shared/EmptyState';
 import { LoadMore } from '../shared/LoadMore';
-import { Modal } from '../shared/Modal';
 import { type Page, type PageProps, navigate, pageRequest, setPageLocation } from '../shared/page';
 import { errorMessage } from '../shared/api';
 import { Resize, useTableWidths } from '../shared/table';
 import { FormDialog, type FormDialogData } from '../forms/FormDialog';
 import { dateLabel } from '../spaces/types';
 import { SpaceHeader } from '../spaces/SpaceHeader';
-import { ViewToolbar } from '../spaces/ViewToolbar';
-import NotesDialog from './NotesDialog';
+import { Toolbar } from '../shared/DirectoryToolbar';
+import { usePageActions } from '../shared/usePageActions';
 import type { Tag, TagsData } from './types';
 
 const columns = [
   { key: 'select', label: 'Zaznaczenie', icon: '', width: 40 },
-  { key: 'action', label: 'Edytuj', icon: '', width: 40 },
-  { key: 'info', label: 'Informacje', icon: '', width: 40 },
-  { key: 'notes', label: 'Notatki', icon: '', width: 40 },
   { key: 'tag_name', label: 'Nazwa tagu', icon: 'tag', width: 250 },
   { key: 'tag_code', label: 'Kod tagu', icon: 'hash', width: 250 },
   { key: 'tag_type', label: 'Typ', icon: 'shapes', width: 140 },
@@ -43,6 +39,14 @@ const columns = [
   { key: 'created_at', label: 'Data utworzenia', icon: 'calendar-days', width: 130 },
   { key: 'spacer', label: '', icon: '', width: 0 },
 ];
+// Reuse saved widths from the table before the row actions were removed.
+const widthStorageColumns = [
+  'select',
+  'action',
+  'info',
+  'notes',
+  ...columns.slice(1).map(({ key }) => key),
+];
 const filters = [
   ['status', 'statuses', 'Status', 'circle-dot'],
   ['category', 'categories', 'Typ', 'layers-3'],
@@ -55,8 +59,6 @@ export default function TagsPage(props: PageProps) {
   const [data, setData] = useState(initial.data as TagsData),
     [selected, setSelected] = useState<Set<number>>(new Set()),
     [modal, setModal] = useState<FormDialogData | null>((initial.data as TagsData).modal),
-    [info, setInfo] = useState<Tag | null>(null),
-    [notes, setNotes] = useState<number | null>(null),
     [query, setQuery] = useState(data.query),
     [loading, setLoading] = useState(false),
     [listError, setListError] = useState(''),
@@ -67,13 +69,16 @@ export default function TagsPage(props: PageProps) {
     table = useRef<HTMLDivElement>(null),
     scroll = useRef<{ top: number; left: number } | null>(null);
   const currentProps = { ...props, initial: { ...initial, url: currentUrl.current } };
-  const busy = loading,
+  const actions = usePageActions(currentProps);
+  const returnFocus = useRef<HTMLElement | null>(null);
+  const busy = loading || actions.busy,
     all = useRef<HTMLInputElement>(null),
     aggregate = useRef<HTMLDetailsElement>(null),
     timer = useRef<ReturnType<typeof setTimeout>>();
   const sizing = useTableWidths(
     columns,
     location.pathname.startsWith('/workplaces/') ? 'workplaces' : 'tasks',
+    widthStorageColumns,
   );
   useLayoutEffect(() => {
     if (all.current)
@@ -165,6 +170,8 @@ export default function TagsPage(props: PageProps) {
   }
   function edit(tag?: Tag) {
     if (!data.form || busy || pending.current) return;
+    returnFocus.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const form = {
       ...data.form,
       submit_label: tag ? 'Zapisz zmiany' : 'Utwórz tag',
@@ -188,9 +195,6 @@ export default function TagsPage(props: PageProps) {
       form,
     });
   }
-  function openNotes(tag: Tag) {
-    if (!busy && !pending.current) setNotes(tag.id);
-  }
   function cell(tag: Tag, key: string): ReactNode {
     if (key === 'select')
       return (
@@ -210,19 +214,6 @@ export default function TagsPage(props: PageProps) {
             })
           }
         />
-      );
-    if (['action', 'info', 'notes'].includes(key))
-      return key === 'action' && !data.can_edit ? null : (
-        <button
-          className="tasks-project-sheet__edit-button"
-          disabled={key !== 'info' && busy}
-          aria-label={`${key === 'action' ? 'Edytuj tag' : key === 'info' ? 'Informacje o tagu' : 'Notatki tagu'} ${tag.name}`}
-          onClick={() =>
-            key === 'action' ? edit(tag) : key === 'info' ? setInfo(tag) : openNotes(tag)
-          }
-        >
-          <Icon name={key === 'action' ? 'pencil' : key === 'info' ? 'info' : 'file-text'} />
-        </button>
       );
     if (key === 'tag_name') return tag.name;
     if (key === 'tag_code') return tag.code;
@@ -281,7 +272,24 @@ export default function TagsPage(props: PageProps) {
   }
   const activeFilters = Object.values(data.filters).some(Boolean),
     sort = data.sort_options.find((option) => option.value === data.sort)!;
-  const noteTag = data.tags.find((tag) => tag.id === notes);
+  const selectedTag =
+    selected.size === 1 ? data.tags.find((tag) => selected.has(tag.id)) : undefined;
+  function removeTags() {
+    if (!data.can_edit || busy || selected.size === 0) return;
+    window.showConfirmModal({
+      title: selectedTag ? 'Usuń tag' : 'Usuń tagi',
+      messageText: selectedTag
+        ? `Usunąć tag „${selectedTag.name}”? Zostanie odpięty od zadań.`
+        : `Usunąć zaznaczone tagi (${selected.size})? Zostaną odpięte od zadań.`,
+      confirmText: 'Usuń',
+      cancelText: 'Anuluj',
+      onConfirm: () =>
+        void actions.act(currentUrl.current, {
+          action: 'delete_tag',
+          tag_ids: [...selected].map(String),
+        }),
+    });
+  }
   return (
     <div className="tasks-page tasks-list-page work-page" data-react-screen="space-tags">
       <section className="tasks-workspace" aria-busy={busy}>
@@ -308,9 +316,32 @@ export default function TagsPage(props: PageProps) {
             ) : null
           }
         />
-        <ViewToolbar
+        <Toolbar
+          className="work-view-toolbar"
           listType="Tagi"
           listCount={data.window.total_tags}
+          selectionCount={selected.size}
+          switchOnSelection
+          actions={
+            <>
+              <button
+                type="button"
+                className="tasks-filter-button"
+                disabled={!data.can_edit || !selectedTag || busy}
+                onClick={() => edit(selectedTag)}
+              >
+                <Icon name="pencil" /> Edytuj
+              </button>
+              <button
+                type="button"
+                className="tasks-filter-button"
+                disabled={!data.can_edit || !selected.size || busy}
+                onClick={removeTags}
+              >
+                <Icon name="trash-2" /> Usuń
+              </button>
+            </>
+          }
           search={
             <form
               className="tasks-search-field work-view-toolbar-search"
@@ -339,83 +370,93 @@ export default function TagsPage(props: PageProps) {
               </button>
             </form>
           }
-        >
-          <details
-            ref={aggregate}
-            className={`tasks-project-filter-builder tasks-directory-filter-aggregate ${activeFilters ? 'is-active' : ''}`}
-          >
-            <summary
-              className="tasks-filter-button tasks-project-query-trigger"
-              aria-label="Filtrowanie tagów"
-            >
-              <Icon name="list-filter" />
-              <span>Filtruj</span>
-              <Icon name="chevron-down" className="tasks-project-query-trigger__chevron" />
-            </summary>
-            <div
-              className="tasks-project-query-panel tasks-directory-filter-aggregate__panel"
-              aria-label="Filtry listy"
-            >
-              <header className="tasks-project-query-panel__header tasks-project-query-panel__header--main">
-                <Icon name="list-filter" />
-                <strong>Filtry</strong>
-              </header>
-              <div className="tasks-directory-filter-aggregate__controls">
-                {filters.map(([key, optionKey, label, icon]) => (
-                  <TagFilter
-                    key={key}
-                    label={label}
-                    icon={icon}
-                    value={data.filters[key]}
-                    options={data.filter_options[optionKey]}
-                    change={(value) => change({ [key]: value })}
-                  />
-                ))}
-                {activeFilters ? (
-                  <button
-                    className="tasks-filter-button"
-                    onClick={() => change(Object.fromEntries(filters.map(([key]) => [key, ''])))}
-                  >
-                    Wyczyść filtry
-                  </button>
-                ) : null}
-              </div>
-            </div>
-          </details>
-          <Dropdown
-            label={`Sortowanie: ${sort.label}`}
-            className="tasks-sort-dropdown"
-            menuClass="tasks-sort-menu"
-            triggerClassName="tasks-filter-button tasks-project-query-trigger"
-            trigger={
-              <>
-                <Icon name="arrow-up-down" />
-                <span>Sortuj</span>
-                <span className="tasks-project-sort-current">{sort.label}</span>
-                <Icon name="chevron-down" className="tasks-project-query-trigger__chevron" />
-              </>
-            }
-          >
-            {(close) =>
-              data.sort_options.map((option) => (
-                <button
-                  type="button"
-                  role="menuitemradio"
-                  key={option.value}
-                  aria-checked={data.sort === option.value}
-                  className={data.sort === option.value ? 'is-active' : ''}
-                  onClick={() => {
-                    close();
-                    change({ sort: option.value });
-                  }}
+          filters={
+            <>
+              <details
+                ref={aggregate}
+                className={`tasks-project-filter-builder tasks-directory-filter-aggregate ${activeFilters ? 'is-active' : ''}`}
+              >
+                <summary
+                  className="tasks-filter-button tasks-project-query-trigger"
+                  aria-label="Filtrowanie tagów"
                 >
-                  <Icon name={option.icon} />
-                  <span>{option.label}</span>
-                </button>
-              ))
-            }
-          </Dropdown>
-        </ViewToolbar>
+                  <Icon name="list-filter" />
+                  <span>Filtruj</span>
+                  <Icon name="chevron-down" className="tasks-project-query-trigger__chevron" />
+                </summary>
+                <div
+                  className="tasks-project-query-panel tasks-directory-filter-aggregate__panel"
+                  aria-label="Filtry listy"
+                >
+                  <header className="tasks-project-query-panel__header tasks-project-query-panel__header--main">
+                    <Icon name="list-filter" />
+                    <strong>Filtry</strong>
+                  </header>
+                  <div className="tasks-directory-filter-aggregate__controls">
+                    {filters.map(([key, optionKey, label, icon]) => (
+                      <TagFilter
+                        key={key}
+                        label={label}
+                        icon={icon}
+                        value={data.filters[key]}
+                        options={data.filter_options[optionKey]}
+                        change={(value) => change({ [key]: value })}
+                      />
+                    ))}
+                    {activeFilters ? (
+                      <button
+                        className="tasks-filter-button"
+                        onClick={() =>
+                          change(Object.fromEntries(filters.map(([key]) => [key, ''])))
+                        }
+                      >
+                        Wyczyść filtry
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              </details>
+              <Dropdown
+                label={`Sortowanie: ${sort.label}`}
+                className="tasks-sort-dropdown"
+                menuClass="tasks-sort-menu"
+                triggerClassName="tasks-filter-button tasks-project-query-trigger"
+                trigger={
+                  <>
+                    <Icon name="arrow-up-down" />
+                    <span>Sortuj</span>
+                    <span className="tasks-project-sort-current">{sort.label}</span>
+                    <Icon name="chevron-down" className="tasks-project-query-trigger__chevron" />
+                  </>
+                }
+              >
+                {(close) =>
+                  data.sort_options.map((option) => (
+                    <button
+                      type="button"
+                      role="menuitemradio"
+                      key={option.value}
+                      aria-checked={data.sort === option.value}
+                      className={data.sort === option.value ? 'is-active' : ''}
+                      onClick={() => {
+                        close();
+                        change({ sort: option.value });
+                      }}
+                    >
+                      <Icon name={option.icon} />
+                      <span>{option.label}</span>
+                    </button>
+                  ))
+                }
+              </Dropdown>
+            </>
+          }
+        />
+        {actions.error ? (
+          <p className="work-alert" role="alert">
+            {actions.error}
+          </p>
+        ) : null}
         <div className="u-sr-only" role="status" aria-live="polite">
           {notice}
         </div>
@@ -538,18 +579,9 @@ export default function TagsPage(props: PageProps) {
           data={modal}
           api={initial.api_url}
           csrfToken={csrfToken}
+          returnFocus={returnFocus.current}
           onClose={() => setModal(null)}
           onSaved={navigate}
-        />
-      ) : null}
-      {info ? <InfoDialog tag={info} close={() => setInfo(null)} /> : null}
-      {noteTag ? (
-        <NotesDialog
-          {...currentProps}
-          tag={noteTag}
-          canEdit={data.can_edit}
-          close={() => setNotes(null)}
-          updated={setData}
         />
       ) : null}
     </div>
@@ -618,47 +650,5 @@ function TagFilter({
         </>
       )}
     </Dropdown>
-  );
-}
-function InfoDialog({ tag, close }: { tag: Tag; close: () => void }) {
-  return (
-    <Modal
-      title="Informacje o tagu"
-      className="tasks-project-modal tasks-project-info-modal"
-      onClose={close}
-    >
-      <div className="tasks-modal__body tasks-project-info-modal__body tasks-issue-modal__body">
-        <section className="tasks-project-info-summary">
-          <h3>{tag.name}</h3>
-          <p>{tag.description || 'Brak opisu'}</p>
-        </section>
-        <dl className="tasks-project-info-list">
-          {[
-            ['Kod', tag.code],
-            ['Zadania', `${tag.task_count} zadań`],
-            ['Typ tagu', tag.labels.category],
-            ['Kolor / ikona', `${tag.color} / ${tag.labels.icon}`],
-            ['Zakres', tag.labels.scope],
-            ['Właściciel / dział', tag.owner_label || 'Brak właściciela'],
-            ['Opis użycia', tag.usage_notes || 'Brak opisu użycia'],
-            ['Reguły automatyczne', tag.automation_rules || 'Brak reguł'],
-            ['Powiązane tagi', tag.related_label],
-            ['Status', tag.labels.status],
-            ['Priorytet', tag.labels.priority],
-            ['Utworzono', dateLabel(tag.created_at)],
-          ].map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-      <footer className="tasks-modal__footer">
-        <button type="button" className="btn btn-secondary" data-close-modal>
-          Zamknij
-        </button>
-      </footer>
-    </Modal>
   );
 }

@@ -128,13 +128,14 @@ class SubtaskNavigationTests(TestCase):
         self.assertTrue(self.child.is_completed)
         self.assertIsNotNone(self.child.completion_date)
         self.assertTrue(self.child.activities.filter(action='status_changed', actor=self.owner).exists())
-        response = self.client.post(self.child_url(), {
-            'action': 'save', 'autosave_fields': json.dumps(['title']), 'title': 'Stary zapis podzadania',
-        }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        target = self.child_url(suffix='edit/page/')
+        response = self.client.post(self.api() + '?' + urlencode({'url': target}), {
+            'autosave_fields': json.dumps(['title']), 'title': 'Zapis podzadania',
+        })
         self.assertEqual(response.status_code, 200)
         self.child.refresh_from_db()
         self.task.refresh_from_db()
-        self.assertEqual(self.child.title, 'Stary zapis podzadania')
+        self.assertEqual(self.child.title, 'Zapis podzadania')
         self.assertEqual(self.task.title, 'Praca w przestrzeni')
         self.assertFalse(self.task.is_completed)
 

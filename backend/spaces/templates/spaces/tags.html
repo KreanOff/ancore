@@ -15,8 +15,8 @@
     <input type="hidden" name="priority" value="{{ tag_priority_filter }}" data-project-filter-input="priority">
     <input type="hidden" name="sort" value="{{ tag_sort_param }}" data-project-sort-input>
 </form>
-<div class="tasks-filterbar tasks-filterbar--directory app-toolbar work-view-toolbar">
-    {% include 'core/includes/toolbar_list_count.html' with list_type='Tagi' list_count=tag_window.total_tags only %}
+<div class="tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--switch-on-selection work-view-toolbar" data-tag-list-toolbar>
+    {% include 'core/includes/toolbar_list_count.html' with list_type='Tagi' list_count=tag_window.total_tags selectable=True only %}
     <div class="app-toolbar__controls tasks-filterbar-left work-view-toolbar-controls">
         {% include 'tasks/includes/directory_filter_aggregate.html' with toolbar_label='Filtruj' has_active_filters=tag_status_filter|default:tag_priority_filter|default:tag_category_filter|default:tag_scope_filter|default:tag_owner_filter only %}
         {% include 'tasks/includes/tag_sort.html' with toolbar_label='Sortuj' %}
@@ -34,6 +34,10 @@
             </div>
         </details>
     </div>
+    <div class="app-toolbar__actions">
+        <button type="button" class="tasks-filter-button"{% if can_edit_tags %} id="edit-selected-tag-menu-btn"{% endif %} disabled><i data-icon="pencil" aria-hidden="true"></i>Edytuj</button>
+        <button type="button" class="tasks-filter-button"{% if can_edit_tags %} id="delete-selected-tag-menu-btn"{% endif %} disabled><i data-icon="trash-2" aria-hidden="true"></i>Usuń</button>
+    </div>
 </div>
 {% endblock %}
 {% block work_content_class %} work-content--tasks{% endblock %}
@@ -41,6 +45,4 @@
 {% block page_modals %}
 {{ block.super }}
 {% if can_edit_tags %}{% include 'tasks/includes/tag_modal.html' %}{% endif %}
-{% include 'tasks/includes/tag_notes_modal.html' %}
-{% include 'tasks/includes/project_info_modal.html' %}
 {% endblock %}

@@ -88,13 +88,12 @@ class TaskClassificationTests(TestCase):
 
     def values(self, **overrides):
         return {'title': 'Zadanie po zmianie', 'description': 'Opis zadania', 'priority': 'high',
-                'work_type': 'task', 'task_type': 'billing', 'task_group': 'support', **overrides}
+                'work_type': 'task', 'status': 'new', 'task_type': 'billing', 'task_group': 'support', **overrides}
 
-    def autosave(self, fields, scoped=True, use_api=False, **values):
-        target = self.task_target(scoped=scoped)
+    def save_task(self, fields, scoped=True, use_api=False, **values):
+        target = self.task_target(suffix='edit/page/', scoped=scoped)
         return self.client.post(self.api(target, scoped) if use_api else target,
-                                {'action': 'save', 'autosave_fields': json.dumps(fields), **values},
-                                HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+                                {'autosave_fields': json.dumps(fields), **values})
 
     def test_existing_configuration_uses_original_categories_and_empty_groups(self):
         config = self.space.configuration
@@ -102,7 +101,8 @@ class TaskClassificationTests(TestCase):
         config.settings.pop('groups', None)
         config.save(update_fields=['settings'])
         for scoped in (False, True):
-            data = self.client.get(self.api(self.task_target(scoped=scoped), scoped)).json()['data']
+            target = self.task_target(suffix='edit/page/', scoped=scoped)
+            data = self.client.get(self.api(target, scoped)).json()['data']
             fields = {field['field_name']: field for field in data['form']['fields']}
             self.assertEqual(fields['task_type']['label'], 'Kategoria')
             self.assertEqual(fields['task_group']['label'], 'Grupa')
@@ -110,9 +110,10 @@ class TaskClassificationTests(TestCase):
                              dict(SpaceTask.TASK_TYPE_CHOICES))
             self.assertEqual([choice['value'] for choice in fields['task_group']['choices']], [''])
             self.assertFalse(fields['task_group']['required'])
-            self.assertEqual(data['item']['task_type_label'], 'Ogólne')
-            self.assertEqual(data['item']['task_group'], '')
-            native = self.client.get(self.task_target(scoped=scoped))
+            preview = self.client.get(self.api(self.task_target(scoped=scoped), scoped)).json()['data']
+            self.assertEqual(preview['item']['task_type_label'], 'Ogólne')
+            self.assertEqual(preview['item']['task_group'], '')
+            native = self.client.get(target)
             self.assertContains(native, 'name="task_type"', count=1)
             self.assertContains(native, 'name="task_group"', count=1)
         config.refresh_from_db()
@@ -198,22 +199,23 @@ class TaskClassificationTests(TestCase):
                     self.assertEqual(task.activities.get(action='updated').actor, self.member)
                     data = self.client.get(self.api(self.task_target(task, scoped=scoped), scoped)).json()['data']
                     self.assertEqual((data['item']['task_type_label'], data['item']['task_group_label']), ('Ogólne', 'Sprzedaż'))
-                    fields = {field['field_name']: field for field in data['form']['fields']}
+                    editor = self.client.get(self.api(self.task_target(task, 'edit/page/', scoped), scoped)).json()['data']
+                    fields = {field['field_name']: field for field in editor['form']['fields']}
                     category = next(choice for choice in fields['task_type']['choices'] if choice['value'] == 'billing')
                     group = next(choice for choice in fields['task_group']['choices'] if choice['value'] == 'support')
                     for choice in (category, group):
                         self.assertNotIn('type_color', choice)
                         self.assertNotIn('icon', choice)
 
-    def test_autosave_history_uses_configured_labels_and_preserves_unsent_properties(self):
+    def test_edit_history_uses_configured_labels_and_preserves_unsent_properties(self):
         self.configure()
         self.login(self.member)
         for scoped, use_api in ((False, False), (True, True)):
             self.task.task_type, self.task.task_group = 'general', ''
             self.task.save(update_fields=['task_type', 'task_group'])
-            response = self.autosave(['task_type', 'task_group'], scoped, use_api,
+            response = self.save_task(['task_type', 'task_group'], scoped, use_api,
                                      task_type='billing', task_group='support', title='Nie zapisuj')
-            self.assertEqual(response.status_code, 200, response.content)
+            self.assertEqual(response.status_code, 200 if use_api else 302, response.content)
             self.task.refresh_from_db()
             self.assertEqual((self.task.task_type, self.task.task_group, self.task.title), ('billing', 'support', 'Zadanie'))
             activity = self.task.activities.filter(action='updated').latest('pk')
@@ -223,10 +225,10 @@ class TaskClassificationTests(TestCase):
                 {'field': 'grupa', 'from_label': 'Brak grupy', 'to_label': 'Wsparcie'},
             ])
             count = self.task.activities.count()
-            self.assertEqual(self.autosave(['task_type', 'task_group'], scoped, use_api,
-                                          task_type='billing', task_group='support').status_code, 200)
+            self.assertEqual(self.save_task(['task_type', 'task_group'], scoped, use_api,
+                                          task_type='billing', task_group='support').status_code, 200 if use_api else 302)
             self.assertEqual(self.task.activities.count(), count)
-            self.assertEqual(self.autosave(['task_group'], scoped, use_api, task_group='').status_code, 200)
+            self.assertEqual(self.save_task(['task_group'], scoped, use_api, task_group='').status_code, 200 if use_api else 302)
             self.task.refresh_from_db()
             self.assertEqual((self.task.task_type, self.task.task_group), ('billing', ''))
             self.assertEqual(self.task.activities.latest('pk').metadata['changes'], [
@@ -238,7 +240,7 @@ class TaskClassificationTests(TestCase):
         self.task.task_type, self.task.task_group = 'billing', 'support'
         self.task.save(update_fields=['task_type', 'task_group'])
         for scoped in (False, True):
-            for suffix in ('', 'edit/'):
+            for suffix in ('edit/page/', 'edit/'):
                 values = self.values(title='Starszy formularz')
                 del values['task_type']
                 del values['task_group']
@@ -257,7 +259,7 @@ class TaskClassificationTests(TestCase):
             for value in ('unknown', 'external'):
                 for scoped in (False, True):
                     with self.subTest(field=field, value=value, scoped=scoped):
-                        response = self.autosave(['title', field], scoped, True,
+                        response = self.save_task(['title', field], scoped, True,
                                                  title='Nie zapisuj', **{field: value})
                         self.assertEqual(response.status_code, 400)
                         self.task.refresh_from_db()
@@ -383,12 +385,12 @@ class TaskClassificationTests(TestCase):
             for section in ('categories', 'groups'):
                 self.assertEqual(self.client.get(self.api(self.configuration_target(section))).status_code, 403)
         for scoped in (False, True):
-            self.assertEqual(self.autosave(['task_group'], scoped, True, task_group='support').status_code, 403)
+            self.assertEqual(self.save_task(['task_group'], scoped, True, task_group='support').status_code, 403)
         self.login(self.owner)
         for section in ('categories', 'groups'):
             target = self.target('configuration/?section=' + section, workspace=self.other_workspace)
             self.assertEqual(self.client.get(self.api(target, workspace=self.other_workspace)).status_code, 404)
-        target = self.task_target(workspace=self.other_workspace)
+        target = self.task_target(suffix='edit/page/', workspace=self.other_workspace)
         self.assertEqual(self.client.post(self.api(target, workspace=self.other_workspace),
                                          {'action': 'save', 'autosave_fields': '["task_group"]',
                                           'task_group': 'support'}).status_code, 404)

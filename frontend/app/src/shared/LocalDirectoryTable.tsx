@@ -51,7 +51,7 @@ export function LocalDirectoryTable<K extends string | number>({
   listType?: string;
   searchLabel: string;
   emptyLabel: string;
-  emptyDescription?: string;
+  emptyDescription: string;
   selected: Set<K>;
   onSelect: (next: Set<K>) => void;
   busy: boolean;

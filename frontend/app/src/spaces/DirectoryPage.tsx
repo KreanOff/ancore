@@ -1,9 +1,9 @@
 import { LoadMore } from '../shared/LoadMore';
 import { EmptyState } from '../shared/EmptyState';
 import { useLoadMorePage } from '../shared/useLoadMorePage';
-import { PageTabs } from '../shared/PageTabs';
+import { useDirectorySelection } from '../shared/useDirectorySelection';
 import { PageHeader } from '../shared/PageHeader';
-import { DirectoryToolbar, ToolbarFilter } from '../shared/DirectoryToolbar';
+import { DirectoryToolbar, ToolbarFilter, ToolbarSort } from '../shared/DirectoryToolbar';
 import { setPageLocation } from '../shared/page';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Avatar, type AvatarData } from '../shared/Avatar';
@@ -27,10 +27,13 @@ export interface Space {
   management: string;
   management_label: string;
   visibility: string;
+  visibility_label: string;
   avatar: AvatarData;
   url: string;
   settings_url: string;
   edit_url: string;
+  directory_edit_url?: string;
+  directory_delete_url?: string;
   favorite_url: string;
   configuration_url: string;
   favorite: boolean;
@@ -40,11 +43,13 @@ export interface Space {
 interface Data {
   results: Space[];
   base_url: string;
-  spaces_url: string;
   create_url: string;
   query: string;
   tab: string;
   kind: string;
+  sort: string;
+  sort_label: string;
+  sort_options: { value: string; label: string }[];
   pagination: PaginationData;
   illustration: string;
   modal: FormDialogData | null;
@@ -53,19 +58,14 @@ export default function DirectoryPage(props: PageProps) {
   const { initial, csrfToken } = props;
   const more = useLoadMorePage<Data>(props, (value) => value.pagination.next);
   const { data } = more;
+  const selection = useDirectorySelection(data.results, initial);
   const [kind, setKind] = useState(data.kind),
-    [selected, setSelected] = useState<Set<number>>(new Set()),
     [modal, setModal] = useState<FormDialogData | null>(data.modal),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
-  const all = useRef<HTMLInputElement>(null),
-    modalReturnFocus = useRef<HTMLElement | null>(null),
+  const modalReturnFocus = useRef<HTMLElement | null>(null),
     life = useRef(new AbortController()),
     pending = useRef(false);
-  useLayoutEffect(() => {
-    if (all.current)
-      all.current.indeterminate = selected.size > 0 && selected.size < data.results.length;
-  }, [selected, data.results.length]);
   useLayoutEffect(() => () => life.current.abort(), []);
   async function openForm(url: string) {
     if (pending.current) return;
@@ -91,20 +91,29 @@ export default function DirectoryPage(props: PageProps) {
     if (data.modal) setPageLocation(data.modal.return_url);
   }
   const filtered = !!(data.query || data.kind);
+  const selectedSpace =
+    selection.count === 1
+      ? data.results.find((space) => selection.selected.has(space.id))
+      : undefined;
+  const editUrl = selectedSpace?.directory_edit_url;
+  const deleteUrl = selectedSpace?.directory_delete_url;
   const headings = [
     ['select', 'Zaznaczenie', ''],
     ['key', 'KLUCZ', 'hash'],
     ['name', 'PRZESTRZEŃ', 'layers'],
+    ['visibility', 'WIDOCZNOŚĆ', 'lock'],
     ['kind', 'RODZAJ', 'shapes'],
     ['template', 'SZABLON', 'layout-dashboard'],
     ['description', 'OPIS', 'align-left'],
     ['tasks_count', 'ZADANIA', 'list-checks'],
   ];
-  const widths = [40, 150, 320, 190, 220, 320, 130];
+  const widths = [40, 150, 320, 150, 190, 220, 320, 130];
   const columns = headings.map(([key, label], index) => ({ key, label, width: widths[index] }));
   const sizing = useTableWidths(
     columns,
     location.pathname.split('/').filter(Boolean)[0] || 'spaces',
+    // Keep widths saved before the visibility column was added.
+    columns.filter(({ key }) => key !== 'visibility').map(({ key }) => key),
   );
   return (
     <div className="tasks-page tasks-list-page work-page" data-react-screen="space-directory">
@@ -123,52 +132,86 @@ export default function DirectoryPage(props: PageProps) {
               Utwórz przestrzeń
             </button>
           }
-          navigation={
-            <PageTabs label="Katalog przestrzeni">
-              {[
-                ['all', 'Wszystkie', 'layers'],
-                ['favorites', 'Ulubione', 'star'],
-                ['private', 'Prywatne', 'lock'],
-              ].map(([key, label, icon]) => (
-                <a
-                  key={key}
-                  href={data.spaces_url + (key === 'all' ? '' : `?tab=${key}`)}
-                  aria-current={data.tab === key ? 'page' : undefined}
-                >
-                  <Icon name={icon} />
-                  {label}
-                </a>
-              ))}
-            </PageTabs>
-          }
         />
         <DirectoryToolbar
           method="get"
           action={data.base_url}
           listType="Przestrzenie"
           listCount={data.pagination.count}
+          selectionCount={selection.count}
+          switchOnSelection
           filters={
-            <ToolbarFilter label="Filtrowanie przestrzeni" active={!!data.kind}>
-              {(close) => (
-                <>
-                  <header className="tasks-project-query-panel__header">
-                    <strong>Filtry przestrzeni</strong>
-                  </header>
-                  <div className="tasks-project-filter-detail__body">
-                    <Select
-                      label="Rodzaj przestrzeni"
-                      value={kind}
-                      options={KINDS}
-                      onChange={setKind}
-                    />
-                    <button type="submit" className="tasks-filter-button" onClick={close}>
-                      <Icon name="list-filter" />
-                      <span>Zastosuj filtry</span>
-                    </button>
-                  </div>
-                </>
-              )}
-            </ToolbarFilter>
+            <>
+              <ToolbarFilter label="Filtrowanie przestrzeni" active={!!data.kind}>
+                {(close) => (
+                  <>
+                    <header className="tasks-project-query-panel__header">
+                      <strong>Filtry przestrzeni</strong>
+                    </header>
+                    <div className="tasks-project-filter-detail__body">
+                      <Select
+                        label="Rodzaj przestrzeni"
+                        value={kind}
+                        options={KINDS}
+                        onChange={setKind}
+                      />
+                      <button type="submit" className="tasks-filter-button" onClick={close}>
+                        <Icon name="list-filter" />
+                        <span>Zastosuj filtry</span>
+                      </button>
+                    </div>
+                  </>
+                )}
+              </ToolbarFilter>
+              <ToolbarSort
+                label="Sortowanie przestrzeni"
+                current={data.sort_label}
+                searchable={false}
+              >
+                {data.sort_options?.map(({ value, label }) => {
+                  const params = new URLSearchParams({ tab: data.tab, sort: value });
+                  if (data.kind) params.set('kind', data.kind);
+                  if (data.query) params.set('q', data.query);
+                  return (
+                    <a
+                      key={value}
+                      href={`${data.base_url}?${params}`}
+                      role="menuitemradio"
+                      aria-checked={value === data.sort}
+                      className={value === data.sort ? 'is-active' : undefined}
+                    >
+                      {label}
+                    </a>
+                  );
+                })}
+              </ToolbarSort>
+            </>
+          }
+          actions={
+            <>
+              {editUrl ? (
+                <button
+                  type="button"
+                  className="tasks-filter-button"
+                  disabled={busy}
+                  aria-haspopup="dialog"
+                  onClick={() => void openForm(editUrl)}
+                >
+                  <Icon name="pencil" /> Edytuj
+                </button>
+              ) : null}
+              {deleteUrl ? (
+                <button
+                  type="button"
+                  className="tasks-filter-button"
+                  disabled={busy}
+                  aria-haspopup="dialog"
+                  onClick={() => void openForm(deleteUrl)}
+                >
+                  <Icon name="trash-2" /> Usuń
+                </button>
+              ) : null}
+            </>
           }
           search={
             <label className="tasks-search-field tasks-project-search">
@@ -186,6 +229,7 @@ export default function DirectoryPage(props: PageProps) {
         >
           <input type="hidden" name="tab" value={data.tab} />
           <input type="hidden" name="kind" value={kind} />
+          <input type="hidden" name="sort" value={data.sort} />
         </DirectoryToolbar>
         {error ? (
           <p className="tasks-modal__errors" role="alert">
@@ -194,7 +238,7 @@ export default function DirectoryPage(props: PageProps) {
         ) : null}
         <div className="work-content work-content--directory">
           <div
-            className="tasks-table-wrap tasks-board app-data-table tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable tasks-directory-menu-sheet tasks-spreadsheet-sheet work-space-sheet"
+            className="tasks-table-wrap tasks-board app-data-table tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable tasks-directory-menu-sheet tasks-spreadsheet-sheet work-space-sheet work-space-sheet--directory"
             data-directory-resize="false"
             style={sizing.style}
           >
@@ -214,18 +258,12 @@ export default function DirectoryPage(props: PageProps) {
                     >
                       {key === 'select' ? (
                         <input
-                          ref={all}
+                          ref={selection.allRef}
                           type="checkbox"
                           className="tasks-row-checkbox"
                           aria-label="Zaznacz wszystkie wczytane przestrzenie"
-                          checked={selected.size === data.results.length}
-                          onChange={(event) =>
-                            setSelected(
-                              event.target.checked
-                                ? new Set(data.results.map((space) => space.id))
-                                : new Set(),
-                            )
-                          }
+                          checked={selection.allChecked}
+                          onChange={(event) => selection.toggleAll(event.target.checked)}
                         />
                       ) : (
                         <>
@@ -246,7 +284,7 @@ export default function DirectoryPage(props: PageProps) {
                     <article
                       key={space.id}
                       role="row"
-                      className={`tasks-issue-row app-table-row tasks-directory-row work-space-row ${selected.has(space.id) ? 'checked' : ''}`}
+                      className={`tasks-issue-row app-table-row tasks-directory-row work-space-row ${selection.selected.has(space.id) ? 'checked' : ''}`}
                     >
                       <span
                         className="tasks-directory-sheet__cell tasks-project-sheet__cell"
@@ -257,15 +295,8 @@ export default function DirectoryPage(props: PageProps) {
                           type="checkbox"
                           className="tasks-row-checkbox"
                           aria-label={`Zaznacz przestrzeń ${space.name}`}
-                          checked={selected.has(space.id)}
-                          onChange={(event) =>
-                            setSelected((current) => {
-                              const next = new Set(current);
-                              if (event.target.checked) next.add(space.id);
-                              else next.delete(space.id);
-                              return next;
-                            })
-                          }
+                          checked={selection.selected.has(space.id)}
+                          onChange={(event) => selection.toggle(space.id, event.target.checked)}
                         />
                       </span>
 
@@ -286,6 +317,14 @@ export default function DirectoryPage(props: PageProps) {
                         <a href={space.url} title={space.name}>
                           {space.name}
                         </a>
+                      </span>
+                      <span
+                        className="tasks-directory-sheet__cell"
+                        data-column="visibility"
+                        role="cell"
+                        title={space.visibility_label}
+                      >
+                        {space.visibility_label}
                       </span>
                       <span className="tasks-directory-sheet__cell" data-column="kind" role="cell">
                         {space.kind_label}

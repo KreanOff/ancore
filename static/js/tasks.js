@@ -158,6 +158,11 @@ function initTasksPage() {
     const spaceCheckboxes = document.querySelectorAll('.work-space-row .tasks-row-checkbox[data-space-id]');
     const pulpitCheckboxes = document.querySelectorAll('.pulpit-directory-row .tasks-row-checkbox[data-pulpit-id]');
     const filterCheckboxes = document.querySelectorAll('[data-filter-directory-row] .tasks-row-checkbox');
+    const driveCheckboxes = document.querySelectorAll('[data-settings-drive-row] .tasks-row-checkbox');
+    const directoryCheckboxes = [...pulpitCheckboxes, ...filterCheckboxes, ...driveCheckboxes];
+    const settingsDirectoryEdit = document.querySelector('[data-settings-directory-edit]');
+    const settingsDirectoryDelete = document.querySelector('[data-settings-directory-delete]');
+    const settingsDirectoryDeleteForm = document.querySelector('[data-settings-directory-delete-form]');
     const tagCheckboxes = document.querySelectorAll('.tasks-row-checkbox[data-tag-id]');
     const contactCheckboxes = document.querySelectorAll('.tasks-row-checkbox[data-contact-id]');
     const companyCheckboxes = document.querySelectorAll('.tasks-row-checkbox[data-company-id]');
@@ -180,9 +185,6 @@ function initTasksPage() {
     const projectNodes = document.querySelectorAll('[data-project-node]');
     const openProjectButtons = document.querySelectorAll('[data-open-project]');
     const openTagButtons = document.querySelectorAll('[data-open-tag]');
-    const openTagEditButtons = document.querySelectorAll('[data-open-tag-edit]');
-    const openTagInfoButtons = document.querySelectorAll('[data-open-tag-info]');
-    const openTagNotesButtons = document.querySelectorAll('[data-open-tag-notes]');
     const openProjectRenameButtons = document.querySelectorAll('[data-open-project-rename]');
     const openProjectInfoButtons = document.querySelectorAll('[data-open-project-info]');
     const openProjectNotesButtons = document.querySelectorAll('[data-open-project-notes]');
@@ -266,7 +268,6 @@ function initTasksPage() {
     const projectRenameForm = document.getElementById('project-rename-form');
     const projectNotesForm = document.getElementById('project-notes-form');
     const sectionNotesForm = document.getElementById('section-notes-form');
-    const tagNotesForm = document.getElementById('tag-notes-form');
     const sectionCreateForm = document.getElementById('section-create-form');
     const sectionRenameForm = document.getElementById('section-rename-form');
     const issueForm = document.getElementById('issue-create-form');
@@ -297,10 +298,6 @@ function initTasksPage() {
     const sectionNotesNameInput = sectionNotesModal ? sectionNotesModal.querySelector('[data-section-notes-name]') : null;
     const sectionNotesMessageInput = sectionNotesForm ? sectionNotesForm.querySelector('[data-section-notes-message]') : null;
     const sectionNotesThreads = sectionNotesModal ? sectionNotesModal.querySelectorAll('[data-section-notes-thread]') : [];
-    const tagNotesIdInput = tagNotesForm ? tagNotesForm.querySelector('[data-tag-notes-id]') : null;
-    const tagNotesNameInput = tagNotesModal ? tagNotesModal.querySelector('[data-tag-notes-name]') : null;
-    const tagNotesMessageInput = tagNotesForm ? tagNotesForm.querySelector('[data-tag-notes-message]') : null;
-    const tagNotesThreads = tagNotesModal ? tagNotesModal.querySelectorAll('[data-tag-notes-thread]') : [];
     const projectRenameCompanyInput = projectRenameForm ? projectRenameForm.querySelector('[name="company"]') : null;
     const projectRenameResponsibleInput = projectRenameForm ? projectRenameForm.querySelector('[name="responsible_user"]') : null;
     const projectRenameStatusInput = projectRenameForm ? projectRenameForm.querySelector('[name="status"]') : null;
@@ -3672,13 +3669,6 @@ function initTasksPage() {
         });
     });
 
-    openTagInfoButtons.forEach(button => {
-        button.addEventListener('click', event => {
-            event.stopPropagation();
-            openProjectInfoPanel(button);
-        });
-    });
-
     function setFieldValue(input, value) {
         if (!input) return;
         if ('value' in input) {
@@ -4077,30 +4067,6 @@ function initTasksPage() {
             if (input) input.value = input.defaultValue || '';
             form.hidden = true;
             item?.classList.remove('is-editing');
-        });
-    });
-
-    function openTagNotesModal(button) {
-        if (!tagNotesModal || !button) return;
-
-        const row = button.closest('.tasks-tag-sheet__row') || button.closest('.tasks-directory-row');
-        const tagId = button.dataset.tagId || row?.dataset.tagId || '';
-        const tagName = button.dataset.tagName || row?.dataset.tagName || '';
-        if (tagNotesIdInput) tagNotesIdInput.value = tagId;
-        if (tagNotesNameInput) tagNotesNameInput.textContent = tagName || 'Tag';
-        if (tagNotesMessageInput) tagNotesMessageInput.value = '';
-        tagNotesThreads.forEach(thread => {
-            thread.hidden = thread.dataset.tagId !== tagId;
-        });
-        closeProjectActionMenus();
-        openModal(tagNotesModal, tagNotesMessageInput);
-    }
-
-    openTagNotesButtons.forEach(button => {
-        button.addEventListener('click', event => {
-            event.preventDefault();
-            event.stopPropagation();
-            openTagNotesModal(button);
         });
     });
 
@@ -4973,7 +4939,7 @@ function initTasksPage() {
     }
 
     function checkboxRow(checkbox) {
-        return checkbox.closest('.task-row, .tasks-project-row, .tasks-section-row, .tasks-all-groups-row, .contacts-directory-row, .work-space-row, .pulpit-directory-row, [data-filter-directory-row]');
+        return checkbox.closest('.task-row, .tasks-project-row, .tasks-section-row, .tasks-all-groups-row, .contacts-directory-row, .work-space-row, .pulpit-directory-row, [data-filter-directory-row], [data-settings-drive-row]');
     }
 
     function taskCheckboxCanEdit(checkbox) {
@@ -5003,6 +4969,8 @@ function initTasksPage() {
             targetCheckboxes = Array.from(pulpitCheckboxes);
         } else if (target === 'filters') {
             targetCheckboxes = Array.from(filterCheckboxes);
+        } else if (target === 'drives') {
+            targetCheckboxes = Array.from(driveCheckboxes);
         } else if (target === 'sections') {
             targetCheckboxes = Array.from(sectionCheckboxes);
         } else if (target === 'tags') {
@@ -5111,6 +5079,11 @@ function initTasksPage() {
         );
 
         const selectedTagCheckboxes = getSelectedTagCheckboxes();
+        const selectedTagCount = document.querySelector('[data-tag-list-toolbar] > [data-toolbar-selection-count]');
+        if (selectedTagCount) {
+            selectedTagCount.querySelector('[data-toolbar-list-count-value]').textContent = selectedTagCheckboxes.length;
+            selectedTagCount.hidden = selectedTagCheckboxes.length === 0;
+        }
         const selectedTagCheckbox = selectedTagCheckboxes.length === 1 ? selectedTagCheckboxes[0] : null;
         const tagDataset = {
             tagId: selectedTagCheckbox?.dataset.tagId || '',
@@ -5219,11 +5192,8 @@ function initTasksPage() {
             cb.closest('.work-space-row')?.classList.toggle('checked', cb.checked);
         });
 
-        pulpitCheckboxes.forEach(cb => {
-            cb.closest('.pulpit-directory-row')?.classList.toggle('checked', cb.checked);
-        });
-        filterCheckboxes.forEach(cb => {
-            cb.closest('[data-filter-directory-row]')?.classList.toggle('checked', cb.checked);
+        directoryCheckboxes.forEach(cb => {
+            checkboxRow(cb)?.classList.toggle('checked', cb.checked);
         });
 
         tagCheckboxes.forEach(cb => {
@@ -5245,6 +5215,23 @@ function initTasksPage() {
             selectAllCheckbox.checked = targetCheckboxes.length > 0 && selectedTargetCheckboxes.length === targetCheckboxes.length;
             selectAllCheckbox.indeterminate = selectedTargetCheckboxes.length > 0 && selectedTargetCheckboxes.length < targetCheckboxes.length;
             selectAllCheckbox.disabled = targetCheckboxes.length === 0;
+            if (['pulpits', 'filters', 'drives'].includes(selectAllCheckbox.dataset.selectAllTarget)) {
+                const directory = selectAllCheckbox.closest('.tasks-workspace, [data-settings-drives-directory]');
+                const selectionCount = directory?.querySelector('.app-toolbar > [data-toolbar-selection-count]');
+                if (selectionCount) {
+                    selectionCount.querySelector('[data-toolbar-list-count-value]').textContent = selectedTargetCheckboxes.length;
+                    selectionCount.hidden = selectedTargetCheckboxes.length === 0;
+                    const row = selectedTargetCheckboxes.length === 1 ? checkboxRow(selectedTargetCheckboxes[0]) : null;
+                    const editUrl = row?.dataset.settingsDirectoryEditUrl;
+                    const deleteUrl = row?.dataset.settingsDirectoryDeleteUrl;
+                    setMenuButtonState(settingsDirectoryEdit, Boolean(editUrl), { url: editUrl });
+                    setMenuButtonState(settingsDirectoryDelete, Boolean(deleteUrl), {
+                        url: deleteUrl,
+                        name: row?.dataset.settingsDirectoryName,
+                        target: selectAllCheckbox.dataset.selectAllTarget,
+                    });
+                }
+            }
         });
     }
 
@@ -5285,18 +5272,34 @@ function initTasksPage() {
         });
     });
 
-    pulpitCheckboxes.forEach(cb => {
+    directoryCheckboxes.forEach(cb => {
         cb.addEventListener('change', function(e) {
             e.stopPropagation();
             updateSelection();
         }, pageListenerOptions);
     });
-    filterCheckboxes.forEach(cb => {
-        cb.addEventListener('change', function(e) {
-            e.stopPropagation();
-            updateSelection();
-        }, pageListenerOptions);
-    });
+
+    settingsDirectoryEdit?.addEventListener('click', () => {
+        const { url } = settingsDirectoryEdit.dataset;
+        if (url) navigateWithinApp(url);
+    }, pageListenerOptions);
+
+    settingsDirectoryDelete?.addEventListener('click', () => {
+        const { url, name, target } = settingsDirectoryDelete.dataset;
+        if (!url || !settingsDirectoryDeleteForm) return;
+        const titles = { drives: 'Usuń dysk', pulpits: 'Usuń pulpit', filters: 'Usuń filtr' };
+        window.showConfirmModal({
+            title: titles[target],
+            messageText: `Usunąć „${name}”?${target === 'drives' ? ' Można usunąć tylko pusty dysk.' : ''}`,
+            confirmText: 'Usuń',
+            cancelText: 'Anuluj',
+            onConfirm: () => {
+                if (pageListenersController?.signal.aborted) return;
+                settingsDirectoryDeleteForm.action = url;
+                settingsDirectoryDeleteForm.requestSubmit();
+            },
+        });
+    }, pageListenerOptions);
 
     tagCheckboxes.forEach(cb => {
         cb.addEventListener('change', function(e) {
@@ -5789,13 +5792,6 @@ function initTasksPage() {
             editSelectedTag();
         });
     }
-
-    openTagEditButtons.forEach(button => {
-        button.addEventListener('click', function(e) {
-            e.preventDefault();
-            openTagEditFromDataset(this.dataset);
-        });
-    });
 
     if (deleteSelectedTaskMenuBtn) {
         deleteSelectedTaskMenuBtn.addEventListener('click', function(e) {
@@ -7486,10 +7482,15 @@ function initTasksPage() {
 
         function getDirectoryStorageColumns(cells) {
             const columns = cells.map(cell => getDirectoryStorageColumn(cell.dataset.column));
-            // The filter favorite column was removed, but its saved width keys still apply.
-            if (cells[0]?.closest('.task-filter-directory')) columns.unshift('select');
-            // Match the React Tags width key, which includes the trailing spacer.
-            if (isTagDirectoryCell(cells[0]) && columns.includes('tag_name')) columns.push('spacer');
+            // Both filter catalog views share the settings table's saved widths.
+            if (cells[0]?.closest('.task-filter-directory') && !columns.includes('select')) columns.unshift('select');
+            // Pulpit settings stored column widths before it had a fixed selection column.
+            if (cells[0]?.closest('[data-pulpit-settings-directory]')) return columns.filter(column => column !== 'select');
+            // Match the React Tags width key and keep widths saved before the row actions were removed.
+            if (isTagDirectoryCell(cells[0]) && columns.includes('tag_name')) {
+                columns.splice(columns.indexOf('select') + 1, 0, 'action', 'info', 'notes');
+                columns.push('spacer');
+            }
             return columns;
         }
 

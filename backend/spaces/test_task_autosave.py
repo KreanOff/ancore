@@ -1,4 +1,4 @@
-"""Autosave uses the existing task form, live values, ACL and file transaction."""
+"""Task editing preserves live values, access and file collaboration."""
 import json
 from datetime import date, datetime, timedelta
 from tempfile import TemporaryDirectory
@@ -18,7 +18,7 @@ from . import test_independent_tasks as fixtures
 from .models import SpaceTask, SpaceTaskFile, SpaceTaskMembership, Sprint
 
 
-class TaskAutosaveTests(TestCase):
+class TaskEditTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         fixtures.IndependentTaskTests.setUpTestData.__func__(cls)
@@ -30,19 +30,24 @@ class TaskAutosaveTests(TestCase):
     def setUp(self):
         self.login(self.owner)
 
+    def endpoint(self, target):
+        api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/')
+        return api + '?' + urlencode({'url': target})
+
     def save(self, fields, url=None, **data):
-        return self.client.post(url or self.task_url('?view=backlog&tab=history'),
-            {'action': 'save', 'autosave_fields': json.dumps(fields), **data},
-            HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        target = url or self.task_url('edit/page/?view=backlog&tab=history')
+        return self.client.post(self.endpoint(target), {'autosave_fields': json.dumps(fields), **data})
+
+    def field_errors(self, response):
+        return {field['name']: field['errors'] for field in response.json()['data']['form']['fields'] if field['errors']}
 
     def test_json_save_updates_history_author_and_keeps_unsent_values(self):
         self.login(self.member)
         response = self.save(['title'], title='Nowy tytuł')
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()['status'], 'success')
-        self.assertEqual(response.json()['task']['title'], 'Nowy tytuł')
-        self.assertIn('zaktualizował zadanie', response.json()['activity_html'])
+        self.assertEqual(response.json()['redirect'], self.task_url('?view=backlog&tab=history'))
         self.task.refresh_from_db()
+        self.assertEqual(self.task.title, 'Nowy tytuł')
         self.assertEqual(self.task.priority, 'medium')
         activity = self.task.activities.get(action='updated')
         self.assertEqual(activity.actor, self.member)
@@ -79,16 +84,17 @@ class TaskAutosaveTests(TestCase):
             self.assertEqual(self.save(['status'], status=target).status_code, 200)
         response = self.save(['status'], status='closed')
         self.assertEqual(response.status_code, 200)
-        self.assertTrue(response.json()['task']['completion_date'])
         self.task.refresh_from_db()
         self.assertTrue(self.task.is_completed)
+        self.assertIsNotNone(self.task.completion_date)
         count = self.task.activities.count()
         response = self.save(['status'], status='closed')
-        self.assertEqual(response.json()['activity_html'], '')
+        self.assertEqual(response.status_code, 200)
         self.assertEqual(self.task.activities.count(), count)
         response = self.save(['status'], status='reopened')
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()['task']['completion_date'], '')
+        self.task.refresh_from_db()
+        self.assertIsNone(self.task.completion_date)
         self.assertEqual(self.task.activities.filter(action='status_changed', actor=self.owner).count(), 4)
 
     @override_settings(TIME_ZONE='Europe/Warsaw')
@@ -102,7 +108,7 @@ class TaskAutosaveTests(TestCase):
             item.save(update_fields=['start_at'])
             for target in (self.task_url(), f'/space/{self.space.slug}/tasks/{self.key}/'):
                 with self.subTest(start=start, target=target):
-                    response = self.client.get(api, {'url': target})
+                    response = self.client.get(api, {'url': target + 'edit/page/'})
                     self.assertEqual(response.status_code, 200)
                     data = response.json()['data']
                     fields = {field['name']: field for field in data['form']['fields']}
@@ -112,20 +118,20 @@ class TaskAutosaveTests(TestCase):
                     self.assertFalse(fields['start_at']['hidden'])
                     self.assertEqual(fields['due_at']['label'], 'Termin zakończenia')
                     self.assertEqual(fields['due_at']['value'], '2026-11-08T16:37')
-                    self.assertEqual(data['item']['start_on'], start.date().isoformat() if start else None)
-                    self.assertEqual(data['item']['end_on'], '2026-11-08')
-                    html = self.client.get(target, follow=True)
+                    preview = self.client.get(api, {'url': target}).json()['data']
+                    self.assertEqual(preview['item']['start_on'], start.date().isoformat() if start else None)
+                    self.assertEqual(preview['item']['end_on'], '2026-11-08')
+                    html = self.client.get(target + 'edit/page/', follow=True)
                     self.assertContains(html, 'name="start_at"', count=1)
                     self.assertContains(html, '<label for="id_start_at">Data rozpoczęcia</label>')
                     self.assertContains(html, '<label for="id_due_at">Termin zakończenia</label>')
         self.login(self.observer)
-        data = self.client.get(api, {'url': self.task_url()}).json()['data']
-        fields = {field['name']: field for field in data['form']['fields']}
-        self.assertTrue(fields['start_at']['disabled'])
-        self.assertTrue(fields['due_at']['disabled'])
+        preview = self.client.get(api, {'url': self.task_url()}).json()['data']
+        self.assertNotIn('form', preview)
+        self.assertEqual(self.client.get(api, {'url': self.task_url('edit/page/')}).status_code, 403)
 
     @override_settings(TIME_ZONE='Europe/Warsaw')
-    def test_schedule_autosave_records_date_values_actor_and_noop(self):
+    def test_schedule_edit_records_date_values_actor_and_noop(self):
         self.login(self.member)
         values = {'start_at': '2026-10-29T09:15', 'due_at': '2026-11-08T18:45'}
         response = self.save(['start_at', 'due_at'], **values)
@@ -186,7 +192,7 @@ class TaskAutosaveTests(TestCase):
             with self.subTest(field=field, value=value):
                 response = self.save(['title', field], title='Nie zapisuj', **{field: value})
                 self.assertEqual(response.status_code, 400)
-                self.assertIn(error_field, response.json()['errors'])
+                self.assertIn(error_field, self.field_errors(response))
                 self.task.refresh_from_db()
                 item.refresh_from_db()
                 self.assertEqual(self.task.title, 'Praca w przestrzeni')
@@ -201,7 +207,7 @@ class TaskAutosaveTests(TestCase):
         for base in (self.url(), f'/space/{self.space.slug}/'):
             with self.subTest(base=base):
                 target = base + f'tasks/{self.key}/'
-                response = self.client.post(api + '?' + urlencode({'url': target}), {
+                response = self.client.post(api + '?' + urlencode({'url': target + 'edit/page/'}), {
                     'action': 'save', 'autosave_fields': '["start_at", "due_at"]',
                     'start_at': '2026-10-29T09:15', 'due_at': '2026-11-08T18:45',
                 })
@@ -214,11 +220,12 @@ class TaskAutosaveTests(TestCase):
                     'source_start_at': row['start_at'], 'source_due_at': row['due_at'],
                 })
                 self.assertEqual(response.status_code, 200, response.content)
-                page = self.client.get(api, {'url': target}).json()['data']
+                page = self.client.get(api, {'url': target + 'edit/page/'}).json()['data']
                 fields = {field['name']: field for field in page['form']['fields']}
                 self.assertEqual(fields['start_at']['value'], '2026-10-30T09:15')
                 self.assertEqual(fields['due_at']['value'], '2026-11-09T18:45')
-                self.assertEqual((page['item']['start_on'], page['item']['end_on']), ('2026-10-30', '2026-11-09'))
+                preview = self.client.get(api, {'url': target}).json()['data']
+                self.assertEqual((preview['item']['start_on'], preview['item']['end_on']), ('2026-10-30', '2026-11-09'))
         self.task.refresh_from_db()
         self.assertEqual(self.task.status, 'new')
         self.assertIsNone(self.task.completion_date)
@@ -241,7 +248,7 @@ class TaskAutosaveTests(TestCase):
         self.assertEqual(self.save(['start_at', 'due_at'], start_at='2026-10-29T09:00', due_at='2026-10-29T17:00').status_code, 200)
 
     @override_settings(TIME_ZONE='Europe/Warsaw')
-    def test_autosave_other_property_preserves_exact_repeated_hour_instants(self):
+    def test_edit_other_property_preserves_exact_repeated_hour_instants(self):
         zone = ZoneInfo('Europe/Warsaw')
         item = self.task.work_item
         item.start_at = datetime(2026, 10, 25, 2, 45, 12, 345678, tzinfo=zone, fold=0)
@@ -283,7 +290,7 @@ class TaskAutosaveTests(TestCase):
         self.task.assignee = self.member
         self.task.save()
         WorkplaceMembership.objects.get(workplace=self.workspace, user=self.member).delete()
-        for url in (self.task_url(), f'/space/{self.space.slug}/tasks/{self.key}/'):
+        for url in (self.task_url('edit/page/'), f'/space/{self.space.slug}/tasks/{self.key}/edit/page/'):
             with self.subTest(url=url):
                 response = self.save(['title'], url=url, title='Zachowane przypisanie', assignee=self.observer.pk)
                 self.assertEqual(response.status_code, 200, response.content)
@@ -291,7 +298,7 @@ class TaskAutosaveTests(TestCase):
                 self.assertEqual((self.task.title, self.task.assignee_id), ('Zachowane przypisanie', self.member.pk))
         response = self.save(['title', 'assignee'], title='Niedozwolona zmiana', assignee=self.member.pk)
         self.assertEqual(response.status_code, 400)
-        self.assertIn('assignee', response.json()['errors'])
+        self.assertIn('assignee', self.field_errors(response))
         self.task.refresh_from_db()
         self.assertEqual(self.task.title, 'Zachowane przypisanie')
         self.assertEqual(self.save(['assignee'], assignee='').status_code, 200)
@@ -310,7 +317,7 @@ class TaskAutosaveTests(TestCase):
         item.epic = epic_item
         item.save()
         self.login(self.member)
-        target = self.task_url('?view=list')
+        target = self.task_url('edit/page/?view=list')
         api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/') + '?url=' + quote(target, safe='')
         response = self.client.post(api, {'action': 'save', 'autosave_fields': '["title"]',
                                           'title': 'Dostępne zadanie', 'epic': ''})
@@ -324,7 +331,7 @@ class TaskAutosaveTests(TestCase):
         self.assertNotIn('Poufny epik', response.content.decode())
         response = self.save(['epic'], epic=epic_item.pk)
         self.assertEqual(response.status_code, 400)
-        self.assertIn('epic', response.json()['errors'])
+        self.assertIn('epic', self.field_errors(response))
         self.assertEqual(self.save(['epic'], epic='').status_code, 200)
         item.refresh_from_db()
         self.assertIsNone(item.epic_id)
@@ -339,7 +346,7 @@ class TaskAutosaveTests(TestCase):
         item.save()
         response = self.save(['work_type'], work_type='epic')
         self.assertEqual(response.status_code, 400)
-        self.assertIn('epic', response.json()['errors'])
+        self.assertIn('epic', self.field_errors(response))
         item.refresh_from_db()
         self.assertEqual(item.work_type, 'task')
 
@@ -366,19 +373,19 @@ class TaskAutosaveTests(TestCase):
                              (['title', 'due_at'], {'title': 'Szkic', 'due_at': 'bad'})]:
             response = self.save(fields, **data)
             self.assertEqual(response.status_code, 400)
-            self.assertEqual(response.json()['status'], 'error')
+            self.assertEqual(response.json()['type'], 'space-task-edit')
             self.task.refresh_from_db()
             self.assertEqual(self.task.title, 'Praca w przestrzeni')
             self.assertEqual(self.task.status, 'new')
-        self.assertIn('due_at', response.json()['errors'])
+        self.assertIn('due_at', self.field_errors(response))
         self.assertFalse(self.task.activities.filter(action='updated').exists())
 
-    def test_required_custom_field_can_be_completed_with_pending_autosave_fields(self):
+    def test_required_custom_field_can_be_completed_on_retry(self):
         from urllib.parse import urlencode
         from workplaces.services import scoped_workplace_app_path
         self.config.settings['fields'] = [{'key': 'cost', 'label': 'Koszt', 'type': 'number', 'required': True}]
         self.config.save()
-        api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/') + '?' + urlencode({'url': self.task_url()})
+        api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/') + '?' + urlencode({'url': self.task_url('edit/page/')})
         response = self.client.post(api, {'action': 'save', 'autosave_fields': '["title"]', 'title': 'Szkic tytułu'})
         self.assertEqual(response.status_code, 400)
         fields = {field['name']: field for field in response.json()['data']['form']['fields']}
@@ -393,20 +400,24 @@ class TaskAutosaveTests(TestCase):
         self.assertEqual(self.task.title, 'Szkic tytułu')
         self.assertEqual(self.task.work_item.custom_values, {'cost': '0'})
         self.login(self.observer)
-        payload = self.client.get(api).json()['data']
-        self.assertTrue(next(field for field in payload['form']['fields'] if field['name'] == 'custom_cost')['disabled'])
+        self.assertEqual(self.client.get(api).status_code, 403)
+        preview = self.client.get(self.endpoint(self.task_url())).json()['data']
+        self.assertEqual(preview['planning_fields'], [{'name': 'custom_cost', 'label': 'Koszt', 'value': '0'}])
         self.assertEqual(self.client.post(api, {'action': 'save', 'autosave_fields': '["custom_cost"]', 'custom_cost': '1'}).status_code, 403)
 
     def test_attachments_return_saved_cards_and_invalid_upload_rolls_back(self):
         with TemporaryDirectory() as root, patch.object(SpaceTaskFile._meta.get_field('file'), 'storage', FileSystemStorage(location=root)):
-            response = self.save(['title', 'files'], title='Szkic', files=SimpleUploadedFile('blocked.exe', b'bad'))
+            response = self.client.post(self.task_url(), {'action': 'attachment',
+                'files': SimpleUploadedFile('blocked.exe', b'bad')}, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
             self.assertEqual(response.status_code, 400)
             self.task.refresh_from_db()
             self.assertEqual(self.task.title, 'Praca w przestrzeni')
             self.assertFalse(self.task.attachments.exists())
-            response = self.save(['files'], files=SimpleUploadedFile('notatka.txt', b'Zalacznik'))
+            response = self.client.post(self.task_url(), {'action': 'attachment',
+                'files': SimpleUploadedFile('notatka.txt', b'Zalacznik')}, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
             self.assertEqual(response.status_code, 200)
             self.assertIn('notatka.txt', response.json()['attachments_html'])
+            self.assertIn('dodał załączniki', response.json()['activity_html'])
             self.assertIn('tasks/' + self.key + '/files/', response.json()['attachments_html'])
             self.assertEqual(self.task.attachments.count(), 1)
             self.assertEqual(self.client.get(self.task_url(f'files/{self.task.attachments.get().pk}/')).status_code, 200)
@@ -420,7 +431,9 @@ class TaskAutosaveTests(TestCase):
         self.assertEqual(self.save(['title'], title='Niedostępne').status_code, 404)
         self.login(self.owner)
         other = create_workplace_for_user(self.owner, 'Inny Workspace')
-        self.assertEqual(self.save(['title'], url=f'/workplaces/{other.slug}/space/{self.space.slug}/tasks/{self.key}/', title='Obce').status_code, 404)
+        target = f'/workplaces/{other.slug}/space/{self.space.slug}/tasks/{self.key}/edit/page/'
+        self.assertEqual(self.save(['title'], url=target, title='Obce').status_code, 403)
+        self.assertEqual(self.client.post(target, {'title': 'Obce'}).status_code, 404)
 
     def test_visibility_updates_member_panel_and_clears_private_memberships(self):
         self.assertEqual(self.save(['visibility'], visibility='private').status_code, 200)
@@ -428,7 +441,8 @@ class TaskAutosaveTests(TestCase):
         SpaceTaskMembership.objects.create(task=self.task, user=self.member)
         response = self.save(['visibility'], visibility='public')
         self.assertEqual(response.status_code, 200)
-        self.assertIn('members', response.json()['team'])
+        preview = self.client.get(self.endpoint(response.json()['redirect'])).json()['data']
+        self.assertIn('members', preview['team'])
         self.assertFalse(self.task.memberships.exists())
 
     def test_malformed_field_list_is_rejected_and_csrf_is_required(self):
@@ -436,13 +450,13 @@ class TaskAutosaveTests(TestCase):
             self.assertEqual(self.save(fields, title='Bad').status_code, 400)
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.owner)
-        self.assertEqual(client.post(self.task_url(), {'action': 'save', 'autosave_fields': '["title"]', 'title': 'CSRF'}, HTTP_X_REQUESTED_WITH='XMLHttpRequest').status_code, 403)
+        self.assertEqual(client.post(self.task_url('edit/page/'), {'autosave_fields': '["title"]', 'title': 'CSRF'}, HTTP_X_REQUESTED_WITH='XMLHttpRequest').status_code, 403)
 
     def test_plain_and_scoped_addresses_and_regular_post_fallback(self):
-        for url in [self.task_url(), f'/space/{self.space.slug}/tasks/{self.key}/']:
+        for url in [self.task_url('edit/page/'), f'/space/{self.space.slug}/tasks/{self.key}/edit/page/']:
             response = self.save(['title'], url=url, title='Zapis adresu')
             self.assertEqual(response.status_code, 200)
-        response = self.client.post(self.task_url(), {'action': 'save', 'title': 'Zwykły zapis', 'priority': 'medium', 'work_type': 'task'})
+        response = self.client.post(self.task_url('edit/page/'), {'title': 'Zwykły zapis', 'priority': 'medium', 'work_type': 'task', 'status': 'new'})
         self.assertEqual(response.status_code, 302)
         self.task.refresh_from_db()
         self.assertEqual(self.task.title, 'Zwykły zapis')

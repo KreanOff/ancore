@@ -9,6 +9,7 @@ const loaders: Record<string, () => Promise<{ default: React.ComponentType<PageP
   'space-detail': () => import('./spaces/DetailPage'),
   'space-configuration': () => import('./spaces/ConfigurationPage'),
   'space-task': () => import('./tasks/TaskPage'),
+  'space-task-edit': () => import('./tasks/EditPage'),
   'space-tags': () => import('./tags/TagsPage'),
   'filter-directory': () => import('./filters/DirectoryPage'),
   'filter-search': () => import('./filters/SearchPage'),

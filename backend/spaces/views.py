@@ -27,7 +27,7 @@ from .access import editable_to, require_editable, visible_to
 from .models import SpaceTask, SpaceMembership
 from workplaces.models import Workplace
 from workplaces.policy import module_enabled, read_only
-from workplaces.services import workplace_people, workplace_settings_url, workspace_owner
+from workplaces.services import workplace_people, workspace_owner
 from .avatars import save_space_avatar
 from .backlog import bulk_plan_items, move_backlog_item
 from .backlog_window import backlog_more_url, backlog_window
@@ -54,6 +54,12 @@ def base_context(request):
 
 CONFIGURATION_SECTIONS = ('types', 'categories', 'groups', 'statuses')
 
+DIRECTORY_SORTS = {
+    'name_asc': ('Nazwa A–Z', 'name'),
+    'name_desc': ('Nazwa Z–A', '-name'),
+    'key_asc': ('Klucz A–Z', 'key'),
+    'key_desc': ('Klucz Z–A', '-key'),
+}
 
 def settings_context(request, space, tab='main'):
     base = space_settings_url(request, space)
@@ -94,7 +100,12 @@ def decorate_items(request, items):
         item.status_label = status['label']
         item.status_color = configuration_name_color('statuses', status)
         item.type_label = item.get_work_type_display()
-        item.transitions = [status_appearance(s) for s in settings['statuses'] if s['key'] != item.status and item.space_id and transition_allowed(item, s['key'])]
+        item.status_icon = status_icon(status)
+        item.transitions = [
+            {**status_appearance(stage), 'icon': status_icon(stage)}
+            for stage in settings['statuses']
+            if stage['key'] != item.status and item.space_id and transition_allowed(item, stage['key'])
+        ]
         item.status_order = next((n for n, s in enumerate(settings['statuses']) if s['key'] == item.status), 0)
         item.tags_count = counts[item.task_id]['tags_total']
         item.attachments_count = counts[item.task_id]['attachments_total']
@@ -123,16 +134,35 @@ def index_context(request):
         spaces = spaces.filter(favorited_by=request.user)
     elif tab == 'private':
         spaces = spaces.filter(visibility='private')
-    kind = request.GET.get('kind')
-    if kind in {'software', 'business', 'service'}:
+    kind = request.GET.get('kind', '')
+    if kind not in {'software', 'business', 'service'}:
+        kind = ''
+    if kind:
         spaces = spaces.filter(kind=kind)
-    page = window_page(spaces.order_by('name', 'pk'), request)
+    sort = request.GET.get('sort', 'name_asc')
+    if sort not in DIRECTORY_SORTS:
+        sort = 'name_asc'
+    page = window_page(spaces.order_by(DIRECTORY_SORTS[sort][1], 'pk'), request)
     page.object_list = decorate_directory_spaces(request, page.object_list)
-    return {**base_context(request), 'page': page, 'query': query, 'tab': tab, 'kind': kind, 'create_url': app_url(request, 'create/'), 'templates': TEMPLATES}
+    action_query = urlencode({**directory_filters(request), 'return_to': 'directory'})
+    writable = not read_only(request)
+    for space in page.object_list:
+        space.directory_edit_url = space.directory_delete_url = ''
+        if space.can_manage and writable:
+            space.directory_edit_url = space_url(request, space, 'edit/') + '?' + action_query
+            space.directory_delete_url = space_url(request, space, 'delete/') + '?' + action_query
+    return {**base_context(request), 'page': page, 'query': query, 'tab': tab, 'kind': kind,
+            'sort': sort, 'sort_label': DIRECTORY_SORTS[sort][0],
+            'sort_options': [{'value': key, 'label': label} for key, (label, _) in DIRECTORY_SORTS.items()],
+            'create_url': app_url(request, 'create/'), 'templates': TEMPLATES}
+
+
+def directory_filters(request):
+    return {key: request.GET[key] for key in ('q', 'kind', 'tab', 'sort', 'page', 'limit') if request.GET.get(key)}
 
 
 def directory_url(request):
-    filters = {key: request.GET[key] for key in ['q', 'kind', 'tab', 'page', 'limit'] if request.GET.get(key)}
+    filters = directory_filters(request)
     return app_url(request) + ('?' + urlencode(filters) if filters else '')
 
 
@@ -528,7 +558,7 @@ def edit(request, pk=None, management=False):
         raise PermissionDenied
     form = SpaceForm(request.POST if request.method == 'POST' else None, request.FILES or None, request=request, space=space)
     url = (space_settings_url(request) if from_settings else
-           directory_url(request) if management else space_settings_url(request, space) if pk else app_url(request))
+           directory_url(request) if from_directory else space_settings_url(request, space) if pk else app_url(request))
     if request.method == 'POST' and form.is_valid():
         data = form.cleaned_data
         saved_file = None
@@ -538,6 +568,8 @@ def edit(request, pk=None, management=False):
                     Workplace.objects.select_for_update().get(pk=request.workplace.pk)
                 if space is None:
                     config = data.get('configuration') or SpaceConfiguration.objects.create(
+    directory_entry = request.GET.get('return_to') == 'directory'
+    from_directory = management or directory_entry
                         workplace=request.workplace, name=data['name'], shared=data['management'] == 'company', settings=template_settings(data['template']))
                     space = Space(user=workspace_owner(request), workplace=request.workplace, responsible_user=request.user, configuration=config)
                     for name in ('name', 'description', 'key', 'kind', 'template', 'management', 'visibility'):
@@ -559,7 +591,7 @@ def edit(request, pk=None, management=False):
                     if visibility_changed:
                         space.memberships.all().delete()
                 url = (space_settings_url(request, space) if from_settings else
-                       directory_url(request) if management else space_url(request, space))
+                       directory_url(request) if from_directory else space_url(request, space))
         except ValidationError as error:
             form.add_error('avatar_photo', error)
         except Exception as error:
@@ -570,7 +602,9 @@ def edit(request, pk=None, management=False):
             form.add_error('key', 'Ten klucz został właśnie zajęty. Wybierz inny.')
         else:
             return dialog_response(request, form, '', url, saved=True)
-    return dialog_response(request, form, 'Ustawienia przestrzeni' if pk else 'Utwórz przestrzeń', url, directory=(pk is None or management) and not from_settings, settings_space=space if pk else None)
+    return dialog_response(request, form, 'Ustawienia przestrzeni' if pk else 'Utwórz przestrzeń', url,
+                           directory=(pk is None or from_directory) and not from_settings,
+                           settings_space=space if pk and not directory_entry else None)
 
 
 @login_required
@@ -582,7 +616,8 @@ def delete(request, pk):
     if not manage_space(request, space):
         raise PermissionDenied
     form = SpaceDeleteForm(request.POST if request.method == 'POST' else None, space=space)
-    return_url = workplace_settings_url(request.workplace, 'section=spaces')
+    from_directory = request.GET.get('return_to') == 'directory'
+    return_url = directory_url(request) if from_directory else space_settings_url(request)
     if request.method == 'POST' and form.is_valid():
         with transaction.atomic():
             request.workplace = get_object_or_404(Workplace.objects.select_for_update(), pk=request.workplace.pk)
@@ -1016,6 +1051,7 @@ def _configuration(request, space, *, requested_section):
     if read_only(request) or not manage_configuration(request, space):
         raise PermissionDenied
     config = space.configuration
+        Workplace.objects.select_for_update().get(pk=request.workplace.pk)
     section = requested_section if requested_section in CONFIGURATION_SECTIONS else 'types'
     workflow_view = 'map' if request.GET.get('workflow_view') == 'map' else 'states'
     workflow_query = f'&workflow_view={workflow_view}'
@@ -1206,7 +1242,13 @@ def _configuration(request, space, *, requested_section):
         _, add_label, edit_label, remove_label, _ = labels[editor['section']]
         editor_title = remove_label if editor['remove'] else (edit_label if editor['index'] < len(editor_group['rows']) else add_label)
         if editor['section'] == 'statuses' and not editor['remove'] and editor['index'] >= len(editor_group['rows']):
+        filter_options = [
+            {**header, 'values': sorted({str(cell['value']) for row in rows for cell in row['cells']
+                                         if cell['key'] == header['key']}, key=str.casefold)}
+            for header in headers if header['key'] in {'key', 'category', 'flow_stage', 'type', 'required'}
+        ]
             editor_title = 'Dodaj etap'
+                       'filter_options': filter_options,
     configuration_url = space_url(request, space, f'configuration/?section={section}')
     if section == 'statuses':
         configuration_url += workflow_query

@@ -31,9 +31,10 @@ export interface Item {
   status: string;
   status_label: string;
   status_color?: string;
+  status_icon: string;
   category: string;
   status_order: number;
-  transitions: Status[];
+  transitions: (Status & { icon: string })[];
   priority: string;
   priority_label: string;
   work_type: string;

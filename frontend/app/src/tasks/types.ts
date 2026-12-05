@@ -1,4 +1,5 @@
 import type { AvatarData } from '../shared/Avatar';
+import type { ToolbarQueryOptionsData } from '../shared/DirectoryToolbar';
 import type { FormSchema } from '../forms/FormDialog';
 import type { Item, Status } from '../spaces/types';
 export interface FileData {
@@ -60,7 +61,10 @@ export interface Team {
 export interface TaskData {
   item: Item;
   space: { id: number; name: string; template: string; url: string };
-  form: FormSchema;
+  description_html: string;
+  tags: string[];
+  reminder_at: string | null;
+  planning_fields: { name: string; label: string; value: string }[];
   error: string;
   can_edit: boolean;
   can_manage: boolean;
@@ -69,6 +73,7 @@ export interface TaskData {
   tabs: { key: string; label: string; icon: string; url: string }[];
   tab: string;
   edit_url: string;
+  edit_page_url: string;
   member_url: string;
   team_url: string;
   status: string;
@@ -84,6 +89,10 @@ export interface TaskData {
   log_form: FormSchema;
   subtask_form: FormSchema;
   work_log: {
+    query?: string;
+    search_url?: string;
+    search_params?: [string, string][];
+    toolbar?: ToolbarQueryOptionsData;
     total_minutes: number;
     total_label: string;
     count: number;

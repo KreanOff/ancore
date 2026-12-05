@@ -1,77 +1,104 @@
 {% extends 'spaces/base.html' %}
 {% load account_avatar static space_ui %}
 {% block extra_head %}{{ block.super }}
-<script src="{% static 'js/workplace-team.js' %}?v=20261025-existing-members-copy" defer></script>
-<script src="{% static 'js/project-team.js' %}?v=20261010-task-parity" defer></script>
-<script src="{% static 'js/task-work-log.js' %}?v=20261105-load-more" defer></script>
+<script src="{% static 'js/workplace-team.js' %}?v=20261205-settings-members" defer></script>
+<script src="{% static 'js/project-team.js' %}?v=20261205-task-team-toolbar" defer></script>
+<script src="{% static 'js/task-work-log.js' %}?v=20261205-work-log-toolbar" defer></script>
 {% endblock %}
 {% block work_title %}{{ item.key }} · {{ task.title }}{% endblock %}
 {% block content %}
-<div class="tasks-page tasks-issue-page work-task-page{% if not can_edit_task %} tasks-issue-form--readonly{% endif %}" data-work-page>
+<div class="tasks-page tasks-issue-page work-task-page" data-work-page>
     <div class="tasks-issue-shell" data-space-task-team data-task-team-url="{{ team_url }}">
         <header class="app-page-header-group work-space-header">
             <div class="tasks-topbar tasks-topbar--directory tasks-topbar--project-directory app-page-header">
                 <div class="tasks-titlebar-left">
                     <a class="tasks-issue-close" href="{{ back_url }}" aria-label="Wróć do przestrzeni" title="Wróć do przestrzeni"><i data-icon="arrow-left" aria-hidden="true"></i></a>
-                    <h1 class="tasks-topbar-title work-space-title" data-space-task-title-current>{{ task.title }}</h1>
+                    <h1 class="tasks-topbar-title work-space-title">{{ task.title }}</h1>
                 </div>
                 <div class="tasks-titlebar-actions">
-                    {% if can_edit_task %}<button type="button" class="tasks-filter-button tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary" data-open-work-log data-task-log-action aria-haspopup="dialog" aria-controls="task-work-log-modal"{% if task_tab != 'work-log' %} hidden{% endif %}><i data-icon="plus" aria-hidden="true"></i><span>Dodaj czas</span></button>{% endif %}
+                    {% if can_edit_task %}<a href="{{ task_edit_page_url }}" class="tasks-filter-button tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary"><i data-icon="pencil" aria-hidden="true"></i><span>Edytuj</span></a>{% endif %}
                 </div>
             </div>
             <nav class="notifications-tabs work-tabs app-page-tabs work-tabs--views" role="tablist" aria-label="Widok zadania">
                 {% for nav in task_tabs %}<button type="button" role="tab" id="task-tab-{{ nav.key }}" aria-controls="task-{{ nav.key }}" aria-selected="{% if task_tab == nav.key %}true{% else %}false{% endif %}" tabindex="{% if task_tab == nav.key %}0{% else %}-1{% endif %}" data-task-tab="{{ nav.key }}"><i data-icon="{{ nav.icon }}" aria-hidden="true"></i>{{ nav.label }}</button>{% endfor %}
             </nav>
         </header>
-        {% if can_edit_task %}<span class="u-sr-only" role="status" aria-live="polite" data-space-task-save-status></span>{% endif %}
-        <div class="tasks-error-banner" role="alert" data-space-task-save-error{% if not error %} hidden{% endif %}>
-            <span data-space-task-save-message>{{ error }}{{ form.non_field_errors }}</span>
-            {% if can_edit_task %}<button type="submit" form="space-task-form" class="btn btn-secondary app-action-pill app-action-primary" data-space-task-retry{% if not error %} hidden{% endif %}>Spróbuj ponownie</button>{% endif %}
-        </div>
-        {% if planning_has_errors %}<div class="tasks-modal__errors" role="alert">{% for field in form %}{% if field.errors and field.name != 'title' and field.name != 'description' and field.name != 'priority' and field.name != 'tags' and field.name != 'work_type' and field.name != 'task_type' and field.name != 'task_group' and field.name != 'reminder_at' and field.name != 'visibility' and field.name != 'assignee' and field.name != 'due_at' and field.name != 'start_at' %}<div class="tasks-form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}</div>{% endif %}
-        <form id="space-task-form" method="post" enctype="multipart/form-data"{% if can_edit_task %} data-space-task-autosave{% endif %}>
-            {% csrf_token %}<input type="hidden" name="action" value="save"><input type="hidden" name="task_pk" value="{{ task.pk }}"><input type="hidden" name="status" value="{{ item.status }}">
-            {% for field in form %}{% if not field.errors and field.name != 'visibility' and field.name != 'title' and field.name != 'description' and field.name != 'priority' and field.name != 'tags' and field.name != 'work_type' and field.name != 'task_type' and field.name != 'task_group' and field.name != 'reminder_at' and field.name != 'assignee' and field.name != 'due_at' and field.name != 'start_at' %}{{ field.as_hidden }}{% endif %}{% endfor %}
-            {% if can_edit_task %}<noscript><button type="submit" class="tasks-issue-save">Zapisz</button></noscript>{% endif %}
-        </form>
+        {% if error %}<div class="tasks-error-banner" role="alert">{{ error }}</div>{% endif %}
         <div class="tasks-issue-main">
             <main class="tasks-issue-primary">
                 <div class="tasks-issue-primary-body">
                     <section class="tasks-issue-content tasks-issue-overview" aria-label="Temat i opis zadania" data-task-overview{% if task_tab != 'main' %} hidden{% endif %}>
-                        <div class="tasks-issue-title-field"><label class="u-sr-only" for="id_title">Tytuł</label>{{ form.title }}{{ form.title.errors }}</div>
-                        <div class="tasks-issue-description-field"><label class="u-sr-only" for="id_description">Opis zadania</label>{{ form.description }}{{ form.description.errors }}</div>
+                        <h2 class="tasks-issue-title">{{ task.title }}</h2>
+                        <div class="tasks-issue-description{% if not task_description_html %} tasks-issue-muted{% endif %}">{{ task_description_html|default:'Brak opisu' }}</div>
                     </section>
                     <section id="task-main" class="tasks-issue-content" role="tabpanel" aria-labelledby="task-tab-main" data-task-tab-panel="main"{% if task_tab != 'main' %} hidden{% endif %}>
                         {% if can_edit_task %}
-                        <div class="tasks-issue-tool-row" aria-label="Narzędzia zadania">
-                            <button type="button" class="tasks-issue-tool tasks-issue-tool--labelled" data-space-task-choose-files><i data-icon="paperclip" aria-hidden="true"></i><span>Dodaj załącznik</span></button>
+                        <form method="post" enctype="multipart/form-data" class="tasks-issue-tool-row" aria-label="Dodaj załącznik" data-space-task-attachment-form>
+                            {% csrf_token %}<input type="hidden" name="action" value="attachment">
+                            <input type="file" name="files" accept="{{ comment_attachment_accept }}" multiple required aria-label="Załączniki do dodania">
+                            <button type="submit" class="tasks-issue-tool tasks-issue-tool--labelled" data-space-task-submit-files><i data-icon="paperclip" aria-hidden="true"></i><span>Dodaj załącznik</span></button>
+                            <button type="button" class="tasks-issue-tool tasks-issue-tool--labelled" data-space-task-choose-files hidden><i data-icon="paperclip" aria-hidden="true"></i><span>Dodaj załącznik</span></button>
+                            <span class="u-sr-only" role="status" data-space-task-upload-status></span>
+                        </form>
+                        <div class="tasks-error-banner" role="alert" data-space-task-upload-error hidden>
+                            <span data-space-task-upload-message></span>
+                            <button type="button" class="btn btn-secondary" data-space-task-retry-upload>Spróbuj ponownie</button>
                         </div>
-                        <input id="space-task-files" type="file" name="files" form="space-task-form" accept="{{ comment_attachment_accept }}" multiple hidden data-space-task-upload>
                         {% endif %}
                         <div data-space-task-attachments>{% include 'spaces/task_attachments.html' %}</div>
-                        {% if can_edit_task %}<div class="tasks-file-list" data-space-task-upload-list aria-live="polite"></div>{% endif %}
                         <section class="tasks-issue-activity" aria-label="Czat zadania">
                             <div class="tasks-issue-activity-head"><h2><i data-icon="messages-square" aria-hidden="true"></i>Czat</h2></div>
                             {% if can_edit_task %}<form id="activity-comment-form" method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="action" value="comment"><input type="hidden" name="activity_mentions" value="[]" data-mention-values></form>{% include 'tasks/includes/comment_composer.html' %}{% endif %}
-                            <div class="tasks-issue-feed" data-activity-feed="comment" tabindex="0" aria-label="Czat zadania">{% for comment in comments %}{% include 'spaces/task_comment.html' %}{% empty %}<p class="tasks-issue-empty-feed" data-activity-empty-initial>Brak komentarzy w zadaniu.</p>{% endfor %}</div>
+                            <div class="tasks-issue-feed" data-activity-feed="comment" tabindex="0" aria-label="Czat zadania">
+                                {% for comment in comments %}{% include 'spaces/task_comment.html' %}{% empty %}
+                                    {% include 'tasks/includes/detail_empty_state.html' with illustration='comments' title='Brak komentarzy w zadaniu.' description='Tutaj pojawią się komentarze dotyczące tego zadania.' activity_empty=True only %}
+                                {% endfor %}
+                            </div>
                         </section>
                     </section>
                     <section id="task-subtasks" class="tasks-issue-content tasks-issue-subtasks" role="tabpanel" aria-labelledby="task-tab-subtasks" tabindex="0" data-task-tab-panel="subtasks"{% if task_tab != 'subtasks' %} hidden{% endif %}>
-                        <div class="tasks-subtasks-toolbar tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--embedded" aria-label="Narzędzia podzadań">
-                            {% include 'core/includes/toolbar_list_count.html' with list_type='Podzadania' list_count=subtask_count only %}
+                        <div class="tasks-subtasks-toolbar tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--embedded app-toolbar--switch-on-selection" role="group" aria-label="Narzędzia podzadań">
+                            {% include 'core/includes/toolbar_list_count.html' with list_type='Podzadania' list_count=subtask_count selectable=can_edit_task only %}
                             <div class="tasks-filterbar-left app-toolbar__controls">
-                                <button type="button" class="tasks-filter-button tasks-issue-tool" title="Sortuj podzadania" aria-label="Sortuj podzadania" data-space-subtasks-sort><i data-icon="arrow-down-wide-narrow" aria-hidden="true"></i></button>
+                                <details class="tasks-directory-filter-aggregate tasks-project-filter-builder" data-directory-filter-aggregate>
+                                    <summary class="tasks-filter-button tasks-project-query-trigger" aria-label="Filtruj podzadania"><i data-icon="list-filter" aria-hidden="true"></i><span>Filtruj</span><i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
+                                    <div class="tasks-project-query-panel tasks-directory-filter-aggregate__panel">
+                                        <div class="tasks-project-filter-detail__body">
+                                            <select class="tasks-inline-select" aria-label="Status podzadania" data-space-subtasks-filter>
+                                                <option value="">Wszystkie statusy</option>
+                                                {% for group in subtask_status_groups %}<option value="{{ group.appearance.key }}">{{ group.label }}</option>{% endfor %}
+                                            </select>
+                                        </div>
+                                    </div>
+                                </details>
+                                <details class="tasks-directory-filter-aggregate tasks-project-sort-builder" data-directory-filter-aggregate data-space-subtasks-sort>
+                                    <summary class="tasks-filter-button tasks-project-query-trigger" aria-label="Sortuj podzadania"><i data-icon="arrow-up-down" aria-hidden="true"></i><span>Sortuj</span><span class="tasks-project-sort-current">Domyślnie</span><i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
+                                    <div class="tasks-filter-menu tasks-sort-menu tasks-directory-filter-aggregate__panel" role="group" aria-label="Sortowanie podzadań">
+                                        <button type="button" class="is-active" aria-pressed="true" data-space-subtasks-order="default"><i data-icon="arrow-up-down" aria-hidden="true"></i><span>Domyślnie</span></button>
+                                        <button type="button" aria-pressed="false" data-space-subtasks-order="asc"><i data-icon="arrow-up-narrow-wide" aria-hidden="true"></i><span>Tytuł A–Z</span></button>
+                                        <button type="button" aria-pressed="false" data-space-subtasks-order="desc"><i data-icon="arrow-down-wide-narrow" aria-hidden="true"></i><span>Tytuł Z–A</span></button>
+                                    </div>
+                                </details>
                             </div>
-                            <div class="tasks-subtasks-actions app-toolbar__actions">
-                                {% if can_edit_task %}<button type="button" class="tasks-filter-button tasks-issue-tool" title="Usuń zaznaczone" aria-label="Usuń zaznaczone podzadania" data-space-subtasks-delete>{% include 'core/includes/trash_icon.html' %}</button><button type="button" class="tasks-filter-button tasks-issue-tool app-action-pill app-action-primary" title="Dodaj podzadanie" aria-label="Dodaj podzadanie" data-space-subtask-open aria-haspopup="dialog" aria-controls="space-subtask-modal"><i data-icon="plus" aria-hidden="true"></i></button>{% endif %}
-                            </div>
+                            <div class="tasks-filterbar-right app-toolbar__search"><details class="app-toolbar__search-disclosure">
+                                {% include 'core/includes/toolbar_search_toggle.html' %}
+                                <div class="app-toolbar__search-body"><label class="tasks-search-field"><i data-icon="search" aria-hidden="true"></i><input type="search" data-space-subtasks-search aria-label="Szukaj podzadań" placeholder="Szukaj podzadań" autocomplete="off"></label></div>
+                            </details></div>
+                            {% if can_edit_task %}
+                                <div class="app-toolbar__actions" data-toolbar-selection-actions data-space-subtasks-selection-actions hidden>
+                                    <a class="tasks-filter-button" data-work-open data-space-subtasks-edit aria-haspopup="dialog" hidden><i data-icon="pencil" aria-hidden="true"></i>Edytuj</a>
+                                    <button type="button" class="tasks-filter-button" aria-label="Usuń zaznaczone podzadania" aria-haspopup="dialog" data-space-subtasks-delete>{% include 'core/includes/trash_icon.html' %}Usuń</button>
+                                </div>
+                                <div class="app-toolbar__actions" data-toolbar-normal-actions><button type="button" class="tasks-filter-button app-action-pill app-action-primary" data-space-subtask-open aria-haspopup="dialog" aria-controls="space-subtask-modal"><i data-icon="plus" aria-hidden="true"></i>Dodaj podzadanie</button></div>
+                            {% endif %}
                         </div>
                         {% if subtask_count %}<div class="tasks-table-wrap tasks-board tasks-subtasks-board">
-                            {% for group in subtask_status_groups %}{% if group.tasks %}<section class="tasks-issue-group tasks-status-block">
+                            {% for group in subtask_status_groups %}{% if group.tasks %}<section class="tasks-issue-group tasks-status-block" data-space-subtasks-status="{{ group.appearance.key }}">
                                 <header class="tasks-issue-group-header tasks-status-block-header tasks-status-block-header--{{ group.status }}" style="{{ group.appearance|status_style }} border-color: var(--tasks-status-border);"><span class="status-indicator status-{{ group.status }}">{{ group.label }}</span><span class="tasks-rail-count">{{ group.tasks|length }}</span></header>
                                 <div class="tasks-issue-list">{% for item in group.tasks %}{% include 'spaces/row.html' with view='subtasks' %}{% endfor %}</div>
                             </section>{% endif %}{% endfor %}
-                        </div>{% else %}<p class="tasks-issue-empty-feed">Brak podzadań.</p>{% endif %}
+                        </div>{% else %}{% include 'tasks/includes/detail_empty_state.html' with illustration='tasks' title='Brak podzadań.' description='Podzadania pomagają podzielić pracę na mniejsze kroki.' only %}{% endif %}
+                        <p class="work-alert" data-space-subtasks-empty role="status" hidden>Brak pasujących podzadań.</p>
                     </section>
                     <section id="task-work-log" class="tasks-work-log tasks-issue-content" role="tabpanel" aria-labelledby="task-tab-work-log" tabindex="0" data-task-tab-panel="work-log"{% if task_tab != 'work-log' %} hidden{% endif %}>{% include 'tasks/includes/work_log_list.html' %}</section>
                     <section id="task-members" class="tasks-issue-content" role="tabpanel" aria-labelledby="task-tab-members" data-task-tab-panel="members"{% if task_tab != 'members' %} hidden{% endif %}>
@@ -89,7 +116,7 @@
 {% endblock %}
 
 {% block right_sidebar %}
-<div class="work-task-sidebar{% if not can_edit_task %} tasks-issue-form--readonly{% endif %}">
+<div class="work-task-sidebar">
     {% include 'spaces/task_sidebar.html' %}
 </div>
 {% endblock %}

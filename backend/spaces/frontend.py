@@ -15,9 +15,12 @@ def space_payload(space):
             'description': strip_tags(space.description), 'kind': space.kind, 'kind_label': space.get_kind_display(),
             'template': space.template, 'template_label': space.get_template_display(),
             'management': space.management, 'management_label': space.get_management_display(),
-            'visibility': space.visibility, 'avatar': space_avatar(space),
+            'visibility': space.visibility, 'visibility_label': space.get_visibility_display(),
+            'avatar': space_avatar(space),
             'url': base, 'settings_url': getattr(space, 'settings_url', ''),
             'edit_url': getattr(space, 'edit_url', base + 'edit/'),
+            'directory_edit_url': getattr(space, 'directory_edit_url', ''),
+            'directory_delete_url': getattr(space, 'directory_delete_url', ''),
             'favorite_url': getattr(space, 'favorite_url', base + 'favorite/'),
             'configuration_url': getattr(space, 'configuration_url', ''),
             'favorite': getattr(space, 'favorite', False), 'can_manage': getattr(space, 'can_manage', False),
@@ -39,6 +42,7 @@ def directory_page(request, context):
         'results': [space_payload(space) for space in context['page']],
         'base_url': base, 'spaces_url': context['spaces_url'], 'create_url': context['create_url'],
         'query': context['query'], 'tab': context['tab'], 'kind': context.get('kind') or '',
+        'sort': context['sort'], 'sort_label': context['sort_label'], 'sort_options': context['sort_options'],
         'pagination': pagination_payload(request, context['page'], base),
         'illustration': static('img/empty-states/spaces-empty.webp'),
         'modal': modal_payload(context['modal']) if context.get('modal') else None,
@@ -55,6 +59,7 @@ def item_payload(item):
         'update_dates_url': item.update_dates_url,
         'editable': item.editable, 'rank': item.rank, 'sprint_id': item.sprint_id,
         'status': item.status, 'status_label': item.status_label, 'status_color': item.status_color,
+        'status_icon': item.status_icon,
         'category': task.status, 'status_order': item.status_order, 'transitions': item.transitions,
         'priority': task.priority, 'priority_label': task.get_priority_display(),
         'task_type': task.task_type, 'task_type_label': classification_label(item.space.configuration.settings, 'categories', task.task_type),
@@ -182,21 +187,26 @@ def activity_payload(activity):
             'files': [file_payload(file) for file in activity.images.all()] if activity.kind == 'comment' else []}
 
 
+def task_edit_page(request, context):
+    title = context['edit_title']
+    return {'type': 'space-task-edit', 'title': title, 'message': context['error'], 'data': {
+        'title': title, 'action': context['action'], 'return_url': context['return_url'],
+        'form': form_payload(context['form']),
+    }}
+
+
 def task_page(request, context):
     from accounts.avatar import account_avatar
-    from .views import decorate_items
-    from .workflow import block_responsible_people
     task, item = context['task'], context['item']
-    decorate_items(request, [item])
-    return {'type': 'space-task', 'title': f'{item.key} · {task.title}', 'data': {
+    return {'type': 'space-task', 'title': f'{item.key} · {task.title}', 'message': context['error'], 'data': {
         'item': item_payload(item), 'space': {'id': item.space_id, 'name': item.space.name, 'template': item.space.template, 'url': context['space_url']},
-        'form': form_payload(context['form']), 'error': context['error'], 'can_edit': context['can_edit_task'],
+        'description_html': context['task_description_html'], 'tags': context['task_tags'], 'reminder_at': task.reminder_at,
+        'planning_fields': context['task_planning_fields'], 'error': context['error'], 'can_edit': context['can_edit_task'],
         'can_manage': context['can_manage_task'], 'favorite': context['is_favorite'],
-        'block_responsible_options': [{'id': person.pk, 'label': person.get_full_name() or person.email}
-            for person in block_responsible_people(task)] if context['can_edit_task'] else [],
         'back_url': context['back_url'], 'tabs': context['task_tabs'], 'tab': context['task_tab'],
-        'edit_url': context['task_edit_url'], 'member_url': context['member_edit_url'], 'team_url': context['team_url'],
-        'status': context['detail_status'], 'statuses': [status_appearance(s) for s in context['space'].statuses],
+        'edit_url': context['task_edit_url'], 'edit_page_url': context['task_edit_page_url'],
+        'member_url': context['member_edit_url'], 'team_url': context['team_url'],
+        'status': item.status, 'statuses': [status_appearance(s) for s in context['space'].statuses],
         'created_at': task.created_at, 'completion_date': task.completion_date,
         'created_by': {'name': task.created_by.get_full_name() or task.created_by.email, 'avatar': account_avatar(task.created_by)} if task.created_by else None,
         'visibility': task.visibility, 'comments': [activity_payload(activity) for activity in context['comments']],
@@ -208,6 +218,8 @@ def task_page(request, context):
             'count': context['work_log_page'].paginator.count, 'page': context['work_log_page'].number,
             'pages': context['work_log_page'].paginator.num_pages, 'previous': context['work_log_previous_url'], 'next': context['work_log_next_url'],
             'end': context['work_log_page'].end_index(),
+            'query': context['work_log_query'], 'search_url': context['work_log_search_url'],
+            'search_params': context['work_log_search_params'], 'toolbar': context['work_log_toolbar'],
             'results': [{'id': entry.pk, 'author': (entry.author.get_full_name() or entry.author.username) if entry.author else 'Usunięte konto',
                 'avatar': account_avatar(entry.author), 'duration_minutes': entry.duration_minutes,
                 'started_at': entry.started_at, 'ended_at': entry.ended_at, 'description': entry.description,

@@ -56,9 +56,10 @@ class KanbanWorkflowTests(TestCase):
                                 {'action': action, **data}, HTTP_X_WORK_ACTION='true')
 
     def save(self, fields, item=None, **data):
-        return self.client.post(self.url(f'tasks/{(item or self.item).key}/'),
-                                {'action': 'save', 'autosave_fields': json.dumps(fields), **data},
-                                HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        target = self.url(f'tasks/{(item or self.item).key}/edit/page/')
+        api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/')
+        return self.client.post(f'{api}?{urlencode({"url": target})}',
+                                {'autosave_fields': json.dumps(fields), **data})
 
     def test_directional_process_rejects_skips_and_keeps_completion_and_history(self):
         self.assertEqual(self.action('status', status='closed').status_code, 400)
@@ -161,6 +162,18 @@ class KanbanWorkflowTests(TestCase):
         self.assertEqual(self.item.status, 'new')
         self.assertFalse(self.item.task.activities.filter(action='status_changed').exists())
 
+    def test_preview_status_respects_wip_without_disclosing_hidden_task(self):
+        hidden = self.create('Tajny tytuł', 'in_progress', private=True)
+        self.limit()
+        target = self.url(f'tasks/{self.item.key}/', view='board', tab='history')
+        values = {'action': 'status', 'status': 'in_progress', 'source_status': 'new', 'source_in_backlog': 'false'}
+        response = self.client.post(target, values)
+        self.assertContains(response, 'osiągnięto limit WIP', status_code=400)
+        self.assertNotContains(response, hidden.task.title, status_code=400)
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.status, 'new')
+        self.assertFalse(self.item.task.activities.filter(action='status_changed').exists())
+
     def test_wip_ignores_filters_and_backlog_and_done(self):
         self.create('Backlog', 'in_progress', backlog=True)
         self.create('Zakończone', 'closed')
@@ -196,7 +209,7 @@ class KanbanWorkflowTests(TestCase):
         self.space.refresh_from_db()
         self.assertEqual(self.space.next_number, number)
 
-    def test_wip_rejects_autosave_and_regular_edit_when_moving_from_backlog(self):
+    def test_wip_rejects_page_and_modal_edits_when_moving_from_backlog(self):
         backlog = self.create('Backlog', 'in_progress', backlog=True)
         self.create('Zajęte', 'in_progress')
         self.limit()

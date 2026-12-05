@@ -35,12 +35,18 @@ export function ItemToolbar({
   children,
   actions,
   search,
+  selectionCount,
+  selectionActions,
+  switchOnSelection,
 }: {
   data: DetailData;
   url: string;
   children?: ReactNode;
   actions?: ReactNode;
   search?: ReactNode;
+  selectionCount?: number;
+  selectionActions?: ReactNode;
+  switchOnSelection?: boolean;
 }) {
   const [sortQuery, setSortQuery] = useState('');
   const sortFields = data.sort.fields.filter(({ label }) => matches(label, sortQuery));
@@ -52,8 +58,38 @@ export function ItemToolbar({
       className="work-item-toolbar app-toolbar--embedded"
       listType="Zadania"
       listCount={data.item_count}
+      selectionCount={selectionCount}
       actions={actions}
-      search={search}
+      selectionActions={selectionActions}
+      switchOnSelection={switchOnSelection}
+      search={
+        search ?? (
+          <form
+            className="tasks-search-field work-view-toolbar-search"
+            role="search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const query = new FormData(event.currentTarget).get('q');
+              change({ q: typeof query === 'string' ? query.trim() : '' });
+            }}
+          >
+            <Icon name="search" />
+            <input
+              key={data.filters.q}
+              type="search"
+              name="q"
+              defaultValue={data.filters.q}
+              placeholder="Szukaj zadań"
+              aria-label="Szukaj zadań"
+              autoComplete="off"
+              maxLength={120}
+            />
+            <button type="submit" className="tasks-filter-button" aria-label="Szukaj zadań">
+              <Icon name="arrow-right" />
+            </button>
+          </form>
+        )
+      }
     >
       <ItemFiltering data={data} url={url} />
       <ToolbarSort

@@ -79,6 +79,28 @@ class SpaceTaskWorkLogTests(TestCase):
         self.assertIn('Brak wpisów', response.json()['work_log_html'])
         self.assertEqual(self.task.activities.get(action='work_log_deleted').actor, self.owner)
 
+    def test_bulk_delete_validates_all_entries_and_records_each_removal(self):
+        self.post()
+        self.post()
+        entries = list(self.task.work_logs.values_list('pk', flat=True))
+        other_task = make_task(user=self.owner, workplace=self.team, title='Inne zadanie')
+        self.post(task=other_task)
+        foreign_id = other_task.work_logs.get().pk
+
+        response = self.post('delete_work_log', work_log_ids=f'{entries[0]},{foreign_id}')
+        self.assertEqual(response.status_code, 404)
+        self.assertCountEqual(self.task.work_logs.values_list('pk', flat=True), entries)
+        self.assertFalse(self.task.activities.filter(action='work_log_deleted').exists())
+
+        response = self.post('delete_work_log', work_log_ids=','.join(map(str, entries)))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(self.task.work_logs.exists())
+        self.assertTrue(other_task.work_logs.filter(pk=foreign_id).exists())
+        history = self.task.activities.filter(action='work_log_deleted')
+        self.assertCountEqual(history.values_list('actor_id', 'metadata__work_log_id'),
+                              [(self.member.pk, entry) for entry in entries])
+        self.assertEqual(response.json()['activity_html'].count('usunął wpis czasu'), 2)
+
     def test_invalid_data_preserves_entry_and_returns_field_errors(self):
         invalid = [
             {'worklog-started_at': ''}, {'worklog-ended_at': ''},
@@ -291,6 +313,29 @@ class SpaceTaskWorkLogTests(TestCase):
         self.assertContains(response, 'Wszystkie wyniki')
         self.assertContains(response, '(26 / 26)')
         self.assertNotContains(response, 'Strona 2 z 2')
+
+    def test_toolbar_filters_and_orders_before_windowing(self):
+        started = datetime(2026, 9, 24, 7, tzinfo=UTC)
+        short = SpaceTaskWorkLog.objects.create(
+            task=self.task, author=self.member, started_at=started, ended_at=started.replace(hour=8),
+            description='Przegląd planu',
+        )
+        long = SpaceTaskWorkLog.objects.create(
+            task=self.task, author=self.member, started_at=started, ended_at=started.replace(hour=10),
+            description='Przygotowanie planu',
+        )
+        SpaceTaskWorkLog.objects.create(
+            task=self.task, author=self.owner, started_at=started, ended_at=started.replace(hour=11),
+            description='Publikacja planu',
+        )
+        response = self.client.get(self.url(), {
+            'tab': 'work-log', 'work_log_q': 'planu', 'work_log_author': self.member.pk,
+            'work_log_sort': 'longest',
+        })
+        self.assertEqual(list(response.context['work_log_page']), [long, short])
+        self.assertEqual(response.context['work_log_total_minutes'], 240)
+        self.assertContains(response, 'Szukaj wpisów czasu')
+        self.assertNotContains(response, 'Publikacja planu')
 
     def test_history_failure_rolls_back_create_edit_and_delete(self):
         with patch('spaces.task_views.record', side_effect=RuntimeError('Unavailable')):

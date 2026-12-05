@@ -2,8 +2,9 @@
 from django.contrib.auth.decorators import login_required
 import json
 from datetime import datetime, timedelta
-from core.list_window import window_page, window_url
-from django.db.models import F, Sum
+from core.list_window import directory_query_choices, window_page, window_url
+from django.db.models import F, Q, Sum, Value
+from django.db.models.functions import Concat
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.http import Http404, JsonResponse
@@ -20,10 +21,17 @@ from dashboard.collaboration import comment_mention_metadata, mention_choices
 from workplaces.models import Workplace
 from workplaces.services import workplace_people
 from .access import editable_to, require_editable, visible_to, tree_ids, task_people
-from .forms import DetailForm, SubtaskForm, MemberForm, WorkLogForm
+from .description import task_description_html
+from .forms import SubtaskForm, MemberForm, TaskEditForm, WorkLogForm
 from .models import Space, SpaceTask, SpaceTaskFile, SpaceTaskMembership, SpaceTaskWorkLog
 from .services import manage_space, record, set_status, space_url, task_subtasks_url, task_url, visible_items
 from .views import detail_context, dialog_response, space_object
+from .workflow import assert_snapshot
+
+
+TASK_TABS = [('main', 'Główna', 'file-text'), ('subtasks', 'Podzadania', 'list-checks'),
+             ('work-log', 'Dziennik pracy', 'clock'), ('members', 'Udostępnienia', 'users'),
+             ('history', 'Historia', 'rotate-ccw')]
 
 
 def task_item(request, space_pk, key):
@@ -53,7 +61,10 @@ def attach_files(task, files, activity, saved_files):
 
 
 def posted_id(request, name):
-    value = str(request.POST.get(name, ''))
+    return _positive_id(str(request.POST.get(name, '')))
+
+
+def _positive_id(value):
     if not value.isdecimal() or len(value) > 18 or int(value) < 1:
         raise Http404
     return int(value)
@@ -77,16 +88,13 @@ def property_changes(before, after):
     return [{'field': key, 'from_label': before[key] or '—', 'to_label': after[key] or '—'} for key in before if before[key] != after[key]]
 
 
-def detail_post_data(request, current_form):
-    """Merge autosaved fields with live values, including unchanged planning."""
-    posted = request.POST.copy()
-    if 'autosave_fields' not in posted:
-        return posted, set(current_form.fields) | {'status', 'files'}
+def merge_edit_fields(posted, current_form):
+    """Merge edited fields with live values, including unchanged planning."""
     try:
         fields = json.loads(posted['autosave_fields'])
     except (ValueError, TypeError):
         raise ValidationError('Nieprawidłowe pola zapisu zadania.')
-    allowed = set(current_form.fields) | {'status', 'files'}
+    allowed = current_form.fields
     if not isinstance(fields, list) or any(not isinstance(name, str) or name not in allowed for name in fields):
         raise ValidationError('Nieprawidłowe pola zapisu zadania.')
     for name, field in current_form.fields.items():
@@ -96,19 +104,85 @@ def detail_post_data(request, current_form):
             # DST hour) when autosave did not edit this datetime.
             value = value.isoformat() if isinstance(value, datetime) else field.widget.format_value(field.prepare_value(value))
             posted.setlist(name, value if isinstance(value, list) else [value] if value is not None else [])
-    if 'status' not in fields:
-        posted['status'] = current_form.item.status
     return posted, set(fields)
+
+
+def form_display_value(form, name):
+    field = form[name]
+    return field.field.widget.format_value(field.value()) or ''
+
+
+def task_edit_post_data(request, form):
+    posted = request.POST.copy()
+    if 'autosave_fields' not in posted:
+        # A regular HTML form sends every visible control. Keep exact stored
+        # timestamps when their minute-precision controls were left alone.
+        fields = {name for name, field in form.fields.items() if not field.disabled and not field.widget.is_hidden}
+        fields -= {name for name in ('start_at', 'due_at', 'reminder_at')
+                   if posted.get(name, '') == form_display_value(form, name)}
+        # An inaccessible former relation is rendered as the empty choice.
+        for name in fields & {'assignee', 'epic', 'sprint'}:
+            initial = form.initial.get(name)
+            if initial and not posted.get(name) and not form.fields[name].queryset.filter(pk=initial.pk).exists():
+                fields.remove(name)
+        posted['autosave_fields'] = json.dumps(sorted(fields))
+    return merge_edit_fields(posted, form)
+
+
+def task_edit_return_url(request, task):
+    if task.parent_id:
+        return task_subtasks_url(request, task)
+    url = task_url(request, task)
+    tab = request.GET.get('tab')
+    return f'{url}&tab={tab}' if any(key == tab for key, _, _ in TASK_TABS) else url
+
+
+def task_edit_response(request, item, form, error=''):
+    return render(request, 'spaces/task_edit.html', {
+        'form': form,
+        'space': item.space,
+        'edit_title': f'Edytuj zadanie {item.key}',
+        'action': request.get_full_path(),
+        'return_url': task_edit_return_url(request, item.task),
+        'error': error,
+        'show_today_sidebar': False,
+    }, status=400 if error else 200)
 
 
 def work_log_context(request, task):
     entries = task.work_logs.select_related('author')
-    duration = entries.aggregate(total=Sum(F('ended_at') - F('started_at')))['total'] or timedelta()
-    total = int(duration.total_seconds() // 60)
     params = request.GET.copy()
     for name in ('work_log_page', 'work_log_limit'):
         if request.POST.get(name):
             params[name] = request.POST[name]
+    query = params.get('work_log_q', '').strip()[:120]
+    authors = list(entries.order_by('author__first_name', 'author__last_name', 'author_id').values_list(
+        'author_id', 'author__first_name', 'author__last_name', 'author__username',
+    ).distinct())
+    author_options = [('', 'Wszyscy autorzy')]
+    author_options.extend(
+        (str(pk), f'{first} {last}'.strip() or username) if pk else ('deleted', 'Usunięte konto')
+        for pk, first, last, username in authors
+    )
+    author = params.get('work_log_author', '')
+    author = author if author in dict(author_options) else ''
+    sorts = {
+        'latest': ('Najnowsze', ('-started_at', '-pk')),
+        'oldest': ('Najstarsze', ('started_at', 'pk')),
+        'longest': ('Najdłuższe', ((F('ended_at') - F('started_at')).desc(), '-pk')),
+    }
+    sort = params.get('work_log_sort', '')
+    sort = sort if sort in sorts else 'latest'
+    sort_label, order = sorts[sort]
+    if query:
+        entries = entries.alias(author_name=Concat('author__first_name', Value(' '), 'author__last_name')).filter(
+            Q(description__icontains=query) | Q(author_name__icontains=query) | Q(author__username__icontains=query),
+        )
+    if author:
+        entries = entries.filter(author_id=None if author == 'deleted' else int(author))
+    duration = entries.aggregate(total=Sum(F('ended_at') - F('started_at')))['total'] or timedelta()
+    total = int(duration.total_seconds() // 60)
+    entries = entries.order_by(*order)
     page = window_page(entries, request, limit_parameter='work_log_limit', page_parameter='work_log_page', parameters=params)
     for entry in page:
         hours, minutes = divmod(entry.duration_minutes, 60)
@@ -116,10 +190,108 @@ def work_log_context(request, task):
             'hours': hours, 'minutes': minutes,
             'started_at': timezone.localtime(entry.started_at).strftime('%Y-%m-%dT%H:%M'),
             'ended_at': timezone.localtime(entry.ended_at).strftime('%Y-%m-%dT%H:%M'), 'description': entry.description})
+    toolbar_params = params.copy()
+    for key in ('work_log_limit', 'work_log_page', 'work_log_q', 'work_log_author', 'work_log_sort'):
+        toolbar_params.pop(key, None)
+    toolbar_params['tab'] = 'work-log'
+    if author:
+        toolbar_params['work_log_author'] = author
+    if sort != 'latest':
+        toolbar_params['work_log_sort'] = sort
+
+    def option_url(key, value):
+        options = toolbar_params.copy()
+        options['work_log_q'] = query
+        options[key] = value
+        return request.path + '?' + options.urlencode()
+
     return {'work_log_page': page, 'work_log_total_minutes': total, 'work_log_total_label': f'{total // 60} godz. {total % 60:02d} min',
+            'work_log_query': query, 'work_log_search_url': request.path,
+            'work_log_search_params': [(key, value) for key, values in toolbar_params.lists() for value in values],
+            'work_log_toolbar': {
+                'filter': {'label': 'Filtruj wpisy według autora', 'active': bool(author), 'choices': directory_query_choices(
+                    author_options, author, lambda value: option_url('work_log_author', value),
+                )},
+                'sort': {'label': 'Sortowanie wpisów', 'current': sort_label, 'choices': directory_query_choices(
+                    [(key, choice[0]) for key, choice in sorts.items()], sort, lambda value: option_url('work_log_sort', value),
+                )},
+            },
             'work_log_previous_url': '',
             'work_log_next_url': window_url(request, page, extra={'tab': 'work-log'})}
 
+
+
+@login_required
+@require_http_methods(['GET', 'POST'])
+def edit_page(request, space_pk, key):
+    item = task_item(request, space_pk, key)
+    task, space = item.task, item.space
+    require_editable(SpaceTask.objects.filter(pk=task.pk), request.user)
+    form = TaskEditForm(request=request, space=space, item=item)
+    if request.method == 'GET':
+        return task_edit_response(request, item, form)
+
+    try:
+        with transaction.atomic():
+            Workplace.objects.select_for_update().get(pk=request.workplace.pk)
+            Space.objects.select_for_update().get(pk=space.pk)
+            space = space_object(request, space.pk)
+            task = SpaceTask.objects.select_for_update().get(pk=task.pk)
+            require_editable(SpaceTask.objects.filter(pk=task.pk), request.user)
+            item = task_item(request, space_pk, key)
+            current_form = TaskEditForm(request=request, space=space, item=item)
+            posted, changed_fields = task_edit_post_data(request, current_form)
+            form = TaskEditForm(posted, request=request, space=space, item=item, changed_fields=changed_fields)
+            if not form.is_valid():
+                raise ValidationError('Popraw oznaczone pola.')
+            data = form.cleaned_data
+            old = property_snapshot(task, item)
+            old_relations_dates = (task.assignee_id, task.due_at, task.reminder_at)
+            planning_fields = ('work_type', 'sprint_id', 'epic_id', 'points', 'start_at', 'in_backlog', 'custom_values')
+            old_planning = [getattr(item, name) for name in planning_fields]
+            previous = {'title': task.title, 'priority': task.priority, 'work_type': item.work_type}
+            target = data['status']
+            if changed_fields & {'status', 'in_backlog', 'sprint'}:
+                assert_snapshot(item, request.POST)
+            planning_backlog = data.get('in_backlog') if changed_fields & {'in_backlog', 'sprint'} else None
+            if target != item.status and next((status for status in space.statuses if status['key'] == target), {}).get('category') == 'closed':
+                data['in_backlog'] = False
+                planning_backlog = False
+            set_status(request, item, target, in_backlog=planning_backlog)
+            task.refresh_from_db()
+            for name in ('title', 'description', 'priority', 'assignee', 'due_at', 'task_type', 'task_group', 'reminder_at'):
+                if name in changed_fields:
+                    setattr(task, name, data[name])
+            if 'visibility' in changed_fields:
+                task.visibility = data['visibility']
+            task.private_owner = (task.private_owner or request.user) if task.visibility == 'private' else None
+            task.save()
+            if task.visibility == 'public':
+                task.memberships.all().delete()
+            if 'tags' in changed_fields:
+                task.tags.set(data['tags'])
+            item.refresh_from_db()
+            for name in ('work_type', 'sprint', 'epic', 'points', 'start_at', 'in_backlog'):
+                if name in data and (name in changed_fields or name == 'in_backlog' and 'sprint' in changed_fields):
+                    setattr(item, name, data[name])
+            custom_values = {f['key']: str(data['custom_' + f['key']]) if data.get('custom_' + f['key']) is not None else ''
+                             for f in space.configuration.settings.get('fields', []) if 'custom_' + f['key'] in changed_fields}
+            item.custom_values = {**item.custom_values, **custom_values}
+            item.save()
+            changes = property_changes(old, property_snapshot(task, item))
+            if (changes or old_relations_dates != (task.assignee_id, task.due_at, task.reminder_at)
+                    or old_planning != [getattr(item, name) for name in planning_fields]):
+                record(item, request.user, 'updated', 'zaktualizował zadanie', {'before': previous, 'changes': changes})
+    except ValidationError as exc:
+        if form.is_bound:
+            # Render unchanged dates as local controls after validating the exact stored instants.
+            for name in {'start_at', 'due_at', 'reminder_at'} - changed_fields:
+                form.data[name] = form_display_value(current_form, name)
+            for name in ('source_status', 'source_in_backlog'):
+                if name in request.POST:
+                    form.data[name] = request.POST[name]
+        return task_edit_response(request, item, form, ' '.join(exc.messages))
+    return redirect(task_edit_return_url(request, task))
 
 
 @login_required
@@ -141,23 +313,25 @@ def detail(request, space_pk, key):
         remember_view(request, task)
         return redirect(task_subtasks_url(request, task))
     can_edit = editable_to(SpaceTask.objects.filter(pk=task.pk), request.user).exists()
-    if request.method == 'POST' and request.POST.get('action') == 'favorite':
+    action = request.POST.get('action') if request.method == 'POST' else None
+    if action == 'favorite':
         if task.favorited_by.filter(pk=request.user.pk).exists():
             task.favorited_by.remove(request.user)
         else:
             task.favorited_by.add(request.user)
         return redirect(request.get_full_path())
-    form = DetailForm(request=request, space=space, item=item)
     log_form = WorkLogForm(prefix="worklog")
     subtask_form = SubtaskForm(request=request, space=space, prefix="subtask")
     error = ''
     tab = request.GET.get('tab', 'main')
-    if tab not in {'main', 'subtasks', 'work-log', 'members', 'history'}:
+    if not any(key == tab for key, _, _ in TASK_TABS):
         tab = 'main'
     saved_files = []
     if request.method == 'POST':
         if not can_edit:
             raise PermissionDenied
+        if action in {None, 'save'}:
+            raise Http404
         try:
             with transaction.atomic():
                 Workplace.objects.select_for_update().get(pk=request.workplace.pk)
@@ -166,68 +340,19 @@ def detail(request, space_pk, key):
                 task = SpaceTask.objects.select_for_update().get(pk=task.pk)
                 require_editable(SpaceTask.objects.filter(pk=task.pk), request.user)
                 item = task_item(request, space_pk, key)
-                action = request.POST.get('action', 'save')
-                if action == 'save':
-                    history_after = task.activities.order_by('-pk').values_list('pk', flat=True).first() or 0
-                    files = request.FILES.getlist('files')
-                    current_form = DetailForm(request=request, space=space, item=item)
-                    posted, changed_fields = detail_post_data(request, current_form)
-                    form = DetailForm(posted, request=request, space=space, item=item,
-                                      changed_fields=changed_fields if 'autosave_fields' in posted else None)
-                    validate_comment_attachments(files)
-                    if form.is_valid():
-                        data = form.cleaned_data
-                        old = property_snapshot(task, item)
-                        old_relations_dates = (task.assignee_id, task.due_at, task.reminder_at)
-                        planning_fields = ('work_type', 'sprint_id', 'epic_id', 'points', 'start_at', 'in_backlog', 'custom_values')
-                        old_planning = [getattr(item, name) for name in planning_fields]
-                        previous = {'title': task.title, 'priority': task.priority, 'work_type': item.work_type}
-                        target = form.data.get('status', item.status)
-                        from .workflow import assert_snapshot
-                        if changed_fields & {'status', 'in_backlog', 'sprint'}:
-                            assert_snapshot(item, request.POST)
-                        planning_backlog = data.get('in_backlog') if changed_fields & {'in_backlog', 'sprint'} else None
-                        if target != item.status and next((status for status in space.statuses if status['key'] == target), {}).get('category') == 'closed':
-                            data['in_backlog'] = False
-                            planning_backlog = False
-                        set_status(request, item, target, in_backlog=planning_backlog)
-                        task.refresh_from_db()
-                        for name in ('title', 'description', 'priority', 'assignee', 'due_at', 'task_type', 'task_group', 'reminder_at'):
-                            if name in changed_fields:
-                                setattr(task, name, data[name])
-                        if 'visibility' in changed_fields:
-                            task.visibility = data['visibility']
-                        task.private_owner = (task.private_owner or request.user) if task.visibility == 'private' else None
-                        task.save()
-                        if task.visibility == 'public':
-                            task.memberships.all().delete()
-                        if 'tags' in changed_fields:
-                            task.tags.set(data['tags'])
-                        item.refresh_from_db()
-                        for name in ('work_type', 'sprint', 'epic', 'points', 'start_at', 'in_backlog'):
-                            if name in data and (name in changed_fields or name == 'in_backlog' and 'sprint' in changed_fields):
-                                setattr(item, name, data[name])
-                        custom_values = {f['key']: str(data['custom_' + f['key']]) if data.get('custom_' + f['key']) is not None else ''
-                                         for f in space.configuration.settings.get('fields', []) if 'custom_' + f['key'] in changed_fields}
-                        item.custom_values = {**item.custom_values, **custom_values} if 'autosave_fields' in posted else custom_values
-                        item.save()
-                        changes = property_changes(old, property_snapshot(task, item))
-                        if (changes or old_relations_dates != (task.assignee_id, task.due_at, task.reminder_at)
-                                or old_planning != [getattr(item, name) for name in planning_fields]):
-                            record(item, request.user, 'updated', 'zaktualizował zadanie', {'before': previous, 'changes': changes})
-                        if files:
-                            attach_files(task, files, None, saved_files)
-                            record(item, request.user, 'attachments_added', 'dodał załączniki')
-                        saved_history = list(task.activities.filter(pk__gt=history_after, kind='system').select_related('actor'))
-                    else:
-                        raise ValidationError('Popraw oznaczone pola.')
+                if action == 'status':
+                    assert_snapshot(item, request.POST)
+                    set_status(request, item, request.POST.get('status'))
                 elif action in {'comment', 'attachment'}:
-                    files = request.FILES.getlist('files') + request.FILES.getlist('comment_attachments')
+                    files = request.FILES.getlist('files')
+                    raw_text = ''
+                    if action == 'comment':
+                        files += request.FILES.getlist('comment_attachments')
+                        raw_text = request.POST.get('message') or request.POST.get('activity_comment') or ''
                     validate_comment_attachments(files)
-                    raw_text = request.POST.get('message') or request.POST.get('activity_comment') or ''
                     text = raw_text.replace('\r\n', '\n').strip()
                     if not text and not files:
-                        raise ValidationError('Wpisz treść komentarza lub dodaj plik.')
+                        raise ValidationError('Wpisz treść komentarza lub dodaj plik.' if action == 'comment' else 'Dodaj załącznik.')
                     activity = record(item, request.user, 'commented' if action == 'comment' else 'attachments_added', text or 'dodał załączniki', comment_mention_metadata(task, raw_text, request.POST.get('activity_mentions')) if action == 'comment' else {})
                     if action == 'comment':
                         activity.kind = 'comment'
@@ -279,13 +404,27 @@ def detail(request, space_pk, key):
                     descendants.delete()
                     record(item, request.user, 'subtasks_deleted', 'usunął podzadania', {'count': len(ids)})
                 elif action in {'work-log', 'add_work_log', 'edit_work_log', 'delete_work_log'}:
-                    entry = None if action in {'work-log', 'add_work_log'} else get_object_or_404(task.work_logs.select_for_update(), pk=posted_id(request, 'work_log_id'))
-                    log_form = WorkLogForm(request.POST, instance=entry, prefix='worklog' if action != 'work-log' else None)
                     if action == 'delete_work_log':
-                        minutes, entry_id = entry.duration_minutes, entry.pk
-                        entry.delete()
-                        activity_action, message = 'work_log_deleted', 'usunął wpis czasu'
+                        submitted_ids = request.POST.get('work_log_ids', request.POST.get('work_log_id', ''))
+                        ids = {_positive_id(value) for value in submitted_ids.split(',')}
+                        queryset = task.work_logs.filter(pk__in=ids)
+                        entries = list(queryset.select_for_update())
+                        if len(entries) != len(ids):
+                            raise Http404
+                        queryset.delete()
+                        activities = [
+                            record(item, request.user, 'work_log_deleted',
+                                   f'usunął wpis czasu ({entry.duration_minutes} min)',
+                                   {'work_log_id': entry.pk, 'minutes': entry.duration_minutes})
+                            for entry in entries
+                        ]
+                        message = 'Usunięto wpis.' if len(entries) == 1 else 'Usunięto zaznaczone wpisy.'
                     else:
+                        entry = (
+                            get_object_or_404(task.work_logs.select_for_update(), pk=posted_id(request, 'work_log_id'))
+                            if action == 'edit_work_log' else None
+                        )
+                        log_form = WorkLogForm(request.POST, instance=entry, prefix='worklog' if action != 'work-log' else None)
                         if not log_form.is_valid():
                             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                                 return JsonResponse({'status': 'error', 'message': 'Sprawdź dane wpisu.', 'form_html': render_to_string('tasks/includes/work_log_fields.html', {'work_log_form': log_form}, request=request)}, status=400)
@@ -294,13 +433,19 @@ def detail(request, space_pk, key):
                         if not entry.pk:
                             entry.task, entry.author = task, request.user
                         entry.save()
-                        minutes, entry_id = entry.duration_minutes, entry.pk
-                        activity_action, message = ('work_log_added', 'dodał wpis czasu') if action in {'work-log', 'add_work_log'} else ('work_log_updated', 'zmienił wpis czasu')
-                    activity = record(item, request.user, activity_action, f'{message} ({minutes} min)', {'work_log_id': entry_id, 'minutes': minutes})
+                        minutes = entry.duration_minutes
+                        activity_action, description = (
+                            ('work_log_updated', 'zmienił wpis czasu') if action == 'edit_work_log'
+                            else ('work_log_added', 'dodał wpis czasu')
+                        )
+                        activities = [record(item, request.user, activity_action, f'{description} ({minutes} min)',
+                                             {'work_log_id': entry.pk, 'minutes': minutes})]
+                        message = 'Zapisano wpis.'
                     if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                        return JsonResponse({'status': 'success', 'message': 'Usunięto wpis.' if action == 'delete_work_log' else 'Zapisano wpis.',
+                        return JsonResponse({'status': 'success', 'message': message,
                             'work_log_html': render_to_string('tasks/includes/work_log_list.html', {'can_edit_task': True, **work_log_context(request, task)}, request=request),
-                            'activity_html': render_to_string('tasks/includes/task_activity_item.html', {'item': activity}, request=request)})
+                            'activity_html': ''.join(render_to_string('tasks/includes/task_activity_item.html', {'item': activity}, request=request)
+                                                     for activity in reversed(activities))})
                 elif action == 'delete':
                     descendants = SpaceTask.objects.filter(pk__in=tree_ids(SpaceTask.objects.filter(pk=task.pk)))
                     require_editable(descendants, request.user)
@@ -308,16 +453,14 @@ def detail(request, space_pk, key):
                     return redirect(return_url(request, space))
                 else:
                     raise Http404
-            if action == 'save' and request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                # Only activities created by this transaction are returned to the open feed.
-                payload = {'status': 'success', 'task': {'title': task.title,
-                    'completion_date': date_format(timezone.localtime(task.completion_date), 'd.m.Y, H:i') if task.completion_date else ''},
-                    'activity_html': ''.join(render_to_string('tasks/includes/task_activity_item.html', {'item': activity}, request=request) for activity in saved_history),
-                    'attachments_html': render_to_string('spaces/task_attachments.html', {'files': task.attachments.filter(activity__isnull=True), 'space_url': space_url(request, space), 'item': item, 'can_edit_task': can_edit}, request=request) if files else None}
-                if old['widoczność'] != property_snapshot(task, item)['widoczność']:
-                    from .task_team import payload as team_payload
-                    payload['team'] = team_payload(request, task)
-                return JsonResponse(payload)
+            if action == 'attachment' and request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({'status': 'success',
+                    'attachments_html': render_to_string('spaces/task_attachments.html', {
+                        'files': task.attachments.filter(activity__isnull=True), 'space_url': space_url(request, space),
+                        'item': item, 'can_edit_task': can_edit,
+                    }, request=request),
+                    'activity_html': render_to_string('tasks/includes/task_activity_item.html', {'item': activity}, request=request),
+                })
             if action == 'comment' and request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                 return JsonResponse({'status': 'success', 'activity_html': render_to_string('spaces/task_comment.html', {'comment': activity, 'item': item, 'space_url': space_url(request, space)}, request=request)})
             return redirect(request.get_full_path())
@@ -326,30 +469,32 @@ def detail(request, space_pk, key):
                 file.storage.delete(file.name)
             error = ' '.join(exc.messages)
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                return JsonResponse({'status': 'error', 'message': error, 'errors': form.errors.get_json_data()}, status=400)
+                return JsonResponse({'status': 'error', 'message': error}, status=400)
         except Exception:
             for file in saved_files:
                 file.storage.delete(file.name)
             raise
-    for field in form.fields.values():
-        field.widget.attrs['form'] = 'space-task-form'
-    form.fields['description'].widget.attrs['placeholder'] = 'Wprowadź opis zadania...'
-    form.fields['assignee'].label = 'Przypisane do'
-    form.fields['tags'].widget.attrs.update({'data-ancore-custom-select-empty-label': 'Tagi', 'data-ancore-custom-select-icon': 'tag'})
-    if not can_edit:
-        for field in form.fields.values():
-            field.disabled = True
     # The task uses the shared issue shell while its URL and return keep space context.
     context = detail_context(request, space, request.GET.get('view', 'list'))
     tabs = []
-    for value, label, icon in [('main', 'Główna', 'file-text'), ('subtasks', 'Podzadania', 'list-checks'), ('work-log', 'Dziennik pracy', 'clock'), ('members', 'Udostępnienia', 'users'), ('history', 'Historia', 'rotate-ccw')]:
+    for value, label, icon in TASK_TABS:
         params = request.GET.copy()
         params['tab'] = value
         tabs.append({'key': value, 'label': label, 'icon': icon, 'url': request.path + '?' + params.urlencode()})
-    context.update(item=item, task=task, form=form, error=error, can_edit_task=can_edit,
+    custom_fields = []
+    for field in space.configuration.settings.get('fields', []):
+        value = item.custom_values.get(field['key'])
+        custom_fields.append({'name': 'custom_' + field['key'], 'label': field['label'],
+                              'value': '' if value is None else str(value)})
+    context.update(item=item, task=task, error=error, can_edit_task=can_edit,
+                   task_description_html=task_description_html(task.description),
+                   task_tags=list(task.tags.order_by('name').values_list('name', flat=True)),
+                   task_planning_fields=custom_fields,
                    back_url=return_url(request, space), task_tab=tab, task_tabs=tabs, log_form=log_form, work_log_form=log_form, subtask_form=subtask_form,
                    work_log_url=request.get_full_path(), work_log_modal_open=bool(log_form.errors), subtask_modal_open=bool(subtask_form.errors),
                    task_edit_url=space_url(request, space, f'tasks/{key}/edit/'),
+                   task_edit_page_url=space_url(request, space, f'tasks/{key}/edit/page/') + (
+                       '?' + request.GET.urlencode() if request.GET else '') if can_edit else '',
                    member_edit_url=space_url(request, space, f'tasks/{key}/members/'),
                    can_manage_task=can_edit and manages_task(request, task),
                    subtasks=visible_items(request).filter(task_id__in=tree_ids(task.subtasks.all())),
@@ -358,18 +503,16 @@ def detail(request, space_pk, key):
                    files=task.attachments.filter(activity__isnull=True), logs=task.work_logs.select_related('author'),
                    task_members=task.memberships.filter(user__in=workplace_people(request.workplace)).select_related('user'))
     context['is_favorite'] = task.favorited_by.filter(pk=request.user.pk).exists()
-    context['detail_status'] = request.POST.get('status', item.status) if error else item.status
     context.update(work_log_context(request, task))
     from .task_team import team_context
     context.update(team_context(request, task))
     from .views import decorate_items
-    children = decorate_items(request, list(context['subtasks']))
+    _, *children = decorate_items(request, [item, *context['subtasks']])
     for child in children:
         child.url = task_url(request, child.task)
         child.status_label = next((status['label'] for status in space.statuses if status['key'] == child.status), child.status)
     context['subtask_status_groups'] = [{'status': status['category'], 'appearance': status, 'label': status['label'], 'tasks': [child for child in children if child.status == status['key']]} for status in space.statuses]
     context['subtask_count'] = len(children)
-    context['planning_has_errors'] = any(field.errors for field in form if field.name not in {'title', 'description', 'priority', 'tags', 'work_type', 'assignee', 'start_at', 'due_at', 'task_type', 'task_group', 'reminder_at', 'visibility'})
     context.update(mention_people=mention_choices(task), comment_placeholder='Napisz komentarz; wpisz @ i imię osoby...', comment_image_limit=MAX_COMMENT_ATTACHMENTS,
                    comment_image_max_size=DEFAULT_ATTACHMENT_MAX_SIZE, comment_attachment_accept=','.join(sorted(ATTACHMENT_ALLOWED_EXTENSIONS)),
                    comment_draft=request.POST.get('message') or request.POST.get('activity_comment', ''))

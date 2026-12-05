@@ -1,5 +1,6 @@
 from .testing import make_space
 from datetime import date, datetime
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from django.contrib.auth import get_user_model
 from django.utils import timezone
@@ -52,14 +53,48 @@ class SpaceTests(TestCase):
         return scoped_workplace_app_path(self.workspace, 'space', f'{self.space.slug}/{suffix}')
 
     def test_directory_plain_and_scoped_and_privacy(self):
+        public = make_space(name='Otwarta przestrzeń', user=self.owner, workplace=self.workspace)
         self.client.force_login(self.member)
         for url in ['/spaces/', self.url()]:
             response = self.client.get(url, follow=True)
             self.assertEqual(response.status_code, 200)
             self.assertContains(response, 'Produkt')
+            self.assertContains(response, 'data-column="visibility" role="columnheader">WIDOCZNOŚĆ')
+            for label in ('Prywatna', 'Publiczna'):
+                self.assertContains(response, f'data-column="visibility" role="cell" title="{label}">{label}</span>')
+            rows = response.context['frontend_bootstrap']['data']['results']
+            self.assertEqual({row['id']: row['visibility_label'] for row in rows}, {
+                self.space.pk: 'Prywatna',
+                public.pk: 'Publiczna',
+            })
             self.assertNotContains(response, 'Poufna przestrzeń')
             self.assertNotContains(response, 'Obca przestrzeń')
             self.assertNotContains(response, 'Zespoły')
+
+    def test_directory_sort_and_selection_actions_keep_query_and_space_permissions(self):
+        second = make_space(name='Produkt Alfa', kind='software', user=self.owner, workplace=self.workspace)
+        filters = {'q': 'Produkt', 'kind': 'software', 'sort': 'name_desc'}
+        for path in ['/spaces/', self.url()]:
+            with self.subTest(path=path):
+                response = self.client.get(path, filters, follow=True)
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, 'app-toolbar--switch-on-selection')
+                data = response.context['frontend_bootstrap']['data']
+                self.assertEqual([space['id'] for space in data['results']], [second.pk, self.space.pk])
+                self.assertEqual(data['sort_label'], 'Nazwa Z–A')
+                for url in (data['results'][0]['directory_edit_url'], data['results'][0]['directory_delete_url']):
+                    self.assertEqual(parse_qs(urlsplit(url).query), {
+                        **{key: [value] for key, value in filters.items()}, 'return_to': ['directory'],
+                    })
+                    dialog = self.client.get(self.url('v1/page/', app='api'), {'url': url}).json()
+                    back = urlsplit(dialog['data']['return_url'])
+                    self.assertEqual(back.path, self.url())
+                    self.assertEqual(back.query, urlencode(filters))
+
+        self.client.force_login(self.member)
+        data = self.client.get(self.url(), filters).context['frontend_bootstrap']['data']
+        self.assertTrue(data['results'])
+        self.assertTrue(all(not row['directory_edit_url'] and not row['directory_delete_url'] for row in data['results']))
 
     def test_all_space_views_render(self):
         for view in ('overview', 'list', 'board', 'backlog', 'timeline', 'reports', 'settings'):
@@ -114,6 +149,21 @@ class SpaceTests(TestCase):
         self.assertEqual(self.client.post(self.url('create/'), payload, HTTP_X_WORK_MODAL='true').status_code, 400)
         payload.update(key='BAD', kind='business')
         self.assertEqual(self.client.post(self.url('create/'), payload, HTTP_X_WORK_MODAL='true').status_code, 400)
+
+    def test_create_space_generates_a_key_when_empty_or_omitted(self):
+        defaults = {'kind': 'software', 'template': 'kanban', 'management': 'team', 'visibility': 'private'}
+        for path, fields, expected in (
+            ('/spaces/create/', {'name': '2026 · Żółć & Łąka 42'}, 'ZOLCLAKA42'),
+            (self.url('create/'), {'name': 'Rozwój aplikacji', 'key': ' '}, 'ROZWOJAPLIKA'),
+            (self.url('create/'), {'name': 'Ł'}, 'L1'),
+            (self.url('create/'), {'name': '2026'}, 'SP'),
+        ):
+            with self.subTest(path=path, name=fields['name']):
+                response = self.client.post(path, {**defaults, **fields}, HTTP_X_WORK_MODAL='true')
+                self.assertEqual(response.status_code, 200)
+                self.assertTrue(response.json()['saved'])
+                space = Space.objects.get(workplace=self.workspace, name=fields['name'])
+                self.assertEqual(space.key, expected)
 
     def test_create_page_keeps_visible_directory_behind_modal(self):
         self.client.force_login(self.member)

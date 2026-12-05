@@ -16,6 +16,7 @@ urlpatterns = [
     path('space/<slug:pk>/', views.detail, name='detail'),
     path('space/<slug:pk>/dashboard/layout/', dashboard.save_layout, name='dashboard_layout'),
     path('space/<slug:space_pk>/tasks/<slug:key>/', task_views.detail, name='task_detail'),
+    path('space/<slug:space_pk>/tasks/<slug:key>/edit/page/', task_views.edit_page, name='task_edit_page'),
     path('space/<slug:space_pk>/tasks/<slug:key>/edit/', views.item_edit, name='task_edit'),
     path('space/<slug:space_pk>/tasks/<slug:key>/action/', views.item_action, name='task_action'),
     path('space/<slug:space_pk>/tasks/<slug:key>/dates/', timeline.update_dates, name='task_dates'),

@@ -2,7 +2,7 @@
 import tempfile
 from datetime import date
 from unittest.mock import patch
-from urllib.parse import urlencode
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
@@ -241,8 +241,19 @@ class SpaceSettingsActionTests(TestCase):
         self.assertEqual(rows[self.space.pk]['delete_url'], '')
         response = self.client.get(target)
         html = response.content.decode()
-        positions = [html.index(hook) for hook in ('data-settings-spaces-create', 'data-settings-spaces-search', 'data-settings-spaces-edit', 'data-settings-spaces-delete')]
+        sections = ('<span>Filtruj</span>', '<span>Sortuj</span>', 'data-settings-spaces-search',
+                    'data-settings-spaces-edit', 'data-settings-spaces-delete')
+        start = html.index('settings-spaces-toolbar')
+        positions = [html.index('data-settings-spaces-create'), *(html.index(hook, start) for hook in sections)]
         self.assertEqual(positions, sorted(positions))
+        criteria = {'q': self.managed.name, 'kind': self.managed.kind, 'sort': 'key_desc'}
+        data = self.api(target + '&' + urlencode(criteria)).json()['data']
+        self.assertEqual([row['id'] for row in data['spaces']], [self.managed.pk])
+        delete_url = data['spaces'][0]['delete_url']
+        expected = {name: [value] for name, value in criteria.items()}
+        self.assertEqual(parse_qs(urlsplit(delete_url).query), {'return_to': ['settings'], **expected})
+        confirmation = self.api(delete_url).json()['data']
+        self.assertEqual(parse_qs(urlsplit(confirmation['return_url']).query), {'section': ['spaces'], **expected})
         self.client.force_login(self.guest)
         self.activate(self.client)
         data = self.api(target).json()['data']

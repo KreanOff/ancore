@@ -47,7 +47,7 @@ class IndependentTaskTests(TestCase):
         return self.url(f'tasks/{self.key}/{suffix}')
 
     def data(self, **extra):
-        return {'title': self.task.title, 'description': 'Nowy opis', 'priority': 'high', 'work_type': 'task', **extra}
+        return {'title': self.task.title, 'description': 'Nowy opis', 'priority': 'high', 'work_type': 'task', 'status': 'new', **extra}
 
     def test_list_links_and_all_views_keep_the_space(self):
         for view in ['list', 'backlog', 'board', 'timeline', 'reports', 'overview', 'settings', 'tags']:
@@ -73,54 +73,45 @@ class IndependentTaskTests(TestCase):
 
     def test_save_status_completion_history_and_reopen(self):
         for target in ('in_progress', 'resolved'):
-            self.assertEqual(self.client.post(self.task_url('?view=list'), self.data(status=target)).status_code, 302)
-        response = self.client.post(self.task_url('?view=list'), self.data(status='closed'))
+            self.assertEqual(self.client.post(self.task_url('edit/page/?view=list'), self.data(status=target)).status_code, 302)
+        response = self.client.post(self.task_url('edit/page/?view=list'), self.data(status='closed'))
         self.assertEqual(response.status_code, 302)
         self.task.refresh_from_db()
         self.assertEqual(self.task.status, 'closed')
         self.assertTrue(self.task.is_completed)
         self.assertIsNotNone(self.task.completion_date)
         self.assertTrue(SpaceTaskActivity.objects.filter(task=self.task, action='status_changed', actor=self.owner).exists())
-        response = self.client.post(self.task_url('?view=list'), self.data(status='reopened'))
+        response = self.client.post(self.task_url('edit/page/?view=list'), self.data(status='reopened'))
         self.assertEqual(response.status_code, 302)
         self.task.refresh_from_db()
         self.assertIsNone(self.task.completion_date)
 
-    def test_detail_save_keeps_planning_and_uploads_in_the_independent_task(self):
+    def test_editor_keeps_planning_and_preview_uploads_in_the_independent_task(self):
+        response = self.client.post(self.task_url('edit/page/?view=backlog'), self.data(
+            title='Tytuł z załącznikiem', status='in_progress', points=8, in_backlog='on',
+        ))
+        self.assertEqual(response.status_code, 302)
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.title, 'Tytuł z załącznikiem')
+        self.assertEqual(self.task.work_item.points, 8)
+        self.assertTrue(self.task.work_item.in_backlog)
         with TemporaryDirectory() as root, override_settings(PRIVATE_DOCUMENT_ROOT=root), patch.object(SpaceTaskFile._meta.get_field('file'), 'storage', FileSystemStorage(location=root)):
-            response = self.client.post(self.task_url('?view=backlog'), self.data(
-                title='Tytuł z załącznikiem', status='in_progress', points=8, in_backlog='on',
-                files=SimpleUploadedFile('opis.txt', b'Opis pracy', content_type='text/plain'),
-            ))
+            response = self.client.post(self.task_url('?view=backlog'), {
+                'action': 'attachment',
+                'files': SimpleUploadedFile('opis.txt', b'Opis pracy', content_type='text/plain'),
+            })
             self.assertEqual(response.status_code, 302)
-            self.task.refresh_from_db()
-            self.assertEqual(self.task.title, 'Tytuł z załącznikiem')
-            self.assertEqual(self.task.work_item.points, 8)
-            self.assertTrue(self.task.work_item.in_backlog)
             file = self.task.attachments.get(activity__isnull=True)
             response = self.client.get(self.task_url(f'files/{file.pk}/'))
             self.assertEqual(b''.join(response.streaming_content), b'Opis pracy')
             self.assertTrue(self.task.activities.filter(action='attachments_added', actor=self.owner).exists())
-
-    def test_invalid_detail_upload_and_fields_do_not_partially_save(self):
-        with TemporaryDirectory() as root, override_settings(PRIVATE_DOCUMENT_ROOT=root), patch.object(SpaceTaskFile._meta.get_field('file'), 'storage', FileSystemStorage(location=root)):
-            for title, filename in [('Nie zapisuj', 'skrypt.exe'), ('', 'opis.txt')]:
-                response = self.client.post(self.task_url(), self.data(
-                    title=title, status='closed', files=SimpleUploadedFile(filename, b'plik'),
-                ))
-                self.assertEqual(response.status_code, 400)
-                self.assertEqual(response.context['form']['title'].value(), title)
-                self.task.refresh_from_db()
-                self.assertEqual(self.task.title, 'Praca w przestrzeni')
-                self.assertEqual(self.task.status, 'new')
-                self.assertFalse(self.task.attachments.exists())
 
     def test_invalid_transition_does_not_save_other_changes(self):
         settings = self.config.settings
         settings['statuses'][0]['transitions'] = []
         self.config.settings = settings
         self.config.save()
-        response = self.client.post(self.task_url(), self.data(title='Nie zapisuj', status='closed'))
+        response = self.client.post(self.task_url('edit/page/'), self.data(title='Nie zapisuj', status='closed'))
         self.assertEqual(response.status_code, 400)
         self.task.refresh_from_db()
         self.assertEqual(self.task.title, 'Praca w przestrzeni')
@@ -251,7 +242,7 @@ class IndependentTaskTests(TestCase):
     def test_foreign_tags_and_epics_cannot_be_saved(self):
         second = Space.objects.create(user=self.owner, workplace=self.workspace, name='Inna', key='IN', configuration=self.config)
         tag = TaskTag.objects.create(user=self.owner, workplace=self.workspace, space=second, name='Obcy')
-        response = self.client.post(self.task_url(), self.data(tags=[tag.pk]))
+        response = self.client.post(self.task_url('edit/page/'), self.data(tags=[tag.pk]))
         self.assertEqual(response.status_code, 400)
         self.assertFalse(self.task.tags.exists())
 

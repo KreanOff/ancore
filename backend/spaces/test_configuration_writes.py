@@ -37,8 +37,8 @@ class ConfigurationWriteTests(TransactionTestCase):
                                 configuration=self.config, visibility='private', private_owner=self.member)
         self.task = SpaceTask.objects.create(space=self.other, title='Shared workflow task', created_by=self.member)
 
-    def request(self, data=None, *, user=None):
-        path = f'/space/{self.space.slug}/configuration/'
+    def request(self, data=None, *, user=None, path=None):
+        path = path or f'/space/{self.space.slug}/configuration/'
         request = RequestFactory().get(path) if data is None else RequestFactory().post(path, data)
         request.user, request.workplace = user or self.owner, self.workplace
         request.session = {}
@@ -121,7 +121,7 @@ class ConfigurationWriteTests(TransactionTestCase):
         self.assert_waits_for_writer(write, payload, 'Nie można usunąć typu używanego przez zadania.')
         self.assertIn('temporary', {row['key'] for row in self.config.settings['types']})
 
-    def remove_before_task_lock(self, request):
+    def remove_before_task_lock(self, request, view, key):
         original, changed = QuerySet.select_for_update, False
 
         def update_configuration():
@@ -140,23 +140,29 @@ class ConfigurationWriteTests(TransactionTestCase):
             return original(queryset, *args, **kwargs)
 
         with patch.object(QuerySet, 'select_for_update', before_lock):
-            return task_views.detail(request, self.space.slug, request.task_key)
+            return view(request, self.space.slug, key)
 
     def test_task_forms_reload_workflow_after_waiting_for_lock(self):
         task = SpaceTask.objects.create(space=self.space, title='Stale form', created_by=self.owner)
         original = deepcopy(self.config.settings)
         original['types'].append({'key': 'temporary', 'label': 'Temporary'})
-        for action, values in [
-            ('save', {'autosave_fields': json.dumps(['work_type']), 'work_type': 'temporary'}),
-            ('create_subtask_modal', {'subtask-title': 'Stale child', 'subtask-status': 'temporary',
-                                      'subtask-visibility': 'public'}),
+        key = task.work_item.key
+        task_path = f'/space/{self.space.slug}/tasks/{key}/'
+        for view, path, values in [
+            (task_views.edit_page, task_path + 'edit/page/', {
+                'autosave_fields': json.dumps(['work_type']), 'work_type': 'temporary',
+            }),
+            (task_views.detail, task_path, {
+                'action': 'create_subtask_modal', 'subtask-title': 'Stale child',
+                'subtask-status': 'temporary', 'subtask-visibility': 'public',
+            }),
         ]:
-            with self.subTest(action=action):
+            with self.subTest(path=path):
                 self.config.settings = deepcopy(original)
                 self.config.save()
-                request = self.request({'action': action, **values})
-                request._react_api, request.task_key = True, task.work_item.key
-                response = self.remove_before_task_lock(request)
+                request = self.request(values, path=path)
+                request._react_api = True
+                response = self.remove_before_task_lock(request, view, key)
                 self.assertEqual(response.status_code, 400)
                 self.assertFalse(task.subtasks.exists())
                 self.assertEqual(SpaceTask.objects.get(pk=task.pk).work_item.work_type, 'task')

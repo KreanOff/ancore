@@ -5,8 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Q
-from django.http import JsonResponse
-from django.shortcuts import get_object_or_404
+from django.http import Http404, JsonResponse
 from django.template.loader import render_to_string
 from django.views.decorators.http import require_GET, require_http_methods
 from workplaces.models import Workplace
@@ -68,8 +67,12 @@ def team_context(request, task):
         members = [SimpleNamespace(user=person, user_id=person.pk, pk=person.pk, can_change=False,
                    get_role_display='Właściciel' if person.pk == (task.space.private_owner_id or task.space.user_id) else dict(SpaceTaskMembership._meta.get_field('role').choices).get(roles.get(person.pk), 'Dostęp odziedziczony'),
                    created_at=task.created_at if person.pk == task.space.user_id else None) for person in people]
+    roles_for_filter = {member.get_role_display() if callable(member.get_role_display) else member.get_role_display
+                        for member in members}
     return {'project': task, 'team_app': 'spaces', 'team_name': task.title, 'team_kind': 'task', 'team_prefix': f'space-task-{task.pk}-',
             'members': members, 'can_manage_team': manager, 'is_team_owner': owner,
+            'member_role_options': sorted(roles_for_filter),
+            'can_select_team_members': any(member.can_change for member in members),
             'share_form': ShareForm(task=task, actor=request.user), 'team_url': space_url(request, task.space, f'tasks/{task.work_item.key}/team/')}
 
 
@@ -85,7 +88,7 @@ def payload(request, task):
 @login_required
 @require_http_methods(['GET', 'POST'])
 def team(request, space_pk, key):
-    from .task_views import task_item, manages_task, posted_id
+    from .task_views import task_item, manages_task, posted_id, _positive_id
     item = task_item(request, space_pk, key)
     if request.method == 'GET':
         return JsonResponse(payload(request, item.task))
@@ -104,12 +107,23 @@ def team(request, space_pk, key):
                 return JsonResponse({'errors': form.errors.get_json_data()}, status=400)
             SpaceTaskMembership.objects.create(task=task, user=form.recipient, role=form.cleaned_data['role'])
         elif action in {'role', 'remove'}:
-            member = get_object_or_404(task.memberships, pk=posted_id(request, 'member_id'))
-            if member.user_id == task.private_owner_id or (not owner and member.role == 'admin'):
+            if action == 'remove':
+                submitted_ids = request.POST.get('member_ids', request.POST.get('member_id', ''))
+                ids = {_positive_id(value) for value in submitted_ids.split(',')}
+            else:
+                ids = {posted_id(request, 'member_id')}
+            if task.visibility != 'private':
+                raise PermissionDenied
+            selected = task.memberships.filter(pk__in=ids, user__in=task_people(task))
+            members = list(selected.select_for_update())
+            if len(members) != len(ids):
+                raise Http404
+            if any(member.user_id == task.private_owner_id or (not owner and member.role == 'admin') for member in members):
                 raise PermissionDenied
             if action == 'remove':
-                member.delete()
+                selected.delete()
             elif request.POST.get('role') in ({'admin', 'member', 'observer'} if owner else {'member', 'observer'}):
+                member = members[0]
                 member.role = request.POST['role']
                 member.save(update_fields=['role'])
             else:

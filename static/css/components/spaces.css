@@ -1,15 +1,40 @@
 /* Spaces reuse Ancore's directory, tab, form, modal and status components. */
-.work-task-page .tasks-issue-title-field .form-input { font-size: 20px; }
-.work-task-page .work-task-visibility { text-decoration: none; }
-.work-task-visibility > [data-icon] { flex-shrink: 0; }
-.work-task-visibility > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:is(.work-task-page, .work-task-sidebar) .tasks-issue-field > .errorlist { grid-column: 2; margin: 0; }
+.work-task-page .tasks-issue-title { margin: 0; padding-block: 0.6rem; font-size: 24px; line-height: 1.25; overflow-wrap: anywhere; }
+.work-task-page .tasks-issue-description { margin: 0.75rem 0 0; min-height: 64px; font-size: var(--font-size-lg); line-height: 1.5; overflow-wrap: anywhere; }
+.work-task-page .tasks-issue-description > :first-child { margin-top: 0; }
+.work-task-page .tasks-issue-description > :last-child { margin-bottom: 0; }
+.work-task-page form.tasks-issue-tool-row input[type="file"] { max-width: 100%; }
+[data-space-task-attachment-form] [hidden] { display: none; }
+.tasks-subtasks-board :is([data-space-subtasks-status], .tasks-issue-row)[hidden] { display: none; }
+.work-task-page .tasks-titlebar-actions > a { text-decoration: none; }
 .work-task-page .tasks-issue-primary { --tasks-issue-content-padding-x: var(--app-page-padding-x); }
 .work-task-page .tasks-issue-overview { --tasks-issue-content-padding-x: 50px; }
+.work-task-page .tasks-issue-primary-body:has(> .tasks-issue-content:not([hidden]) .tasks-empty-state--illustrated),
+.work-task-page .tasks-issue-content:not([hidden]):has(.tasks-empty-state--illustrated),
+.work-task-page :is(.tasks-issue-activity, [data-project-team-members]):has(.tasks-empty-state--illustrated) {
+    display: flex;
+    flex-direction: column;
+}
+.work-task-page .tasks-issue-primary-body:has(> .tasks-issue-content:not([hidden]) .tasks-empty-state--illustrated) { flex: 1; }
+.work-task-page .tasks-issue-primary-body > .tasks-issue-content:not([hidden]):has(.tasks-empty-state--illustrated) {
+    flex: 1 0 auto;
+    padding-block-end: 0;
+}
+.work-task-page :is(.tasks-issue-activity, [data-project-team-members], .tasks-issue-feed):has(.tasks-empty-state--illustrated) { flex: 1 0 auto; }
+.work-task-page .tasks-issue-feed:has(> .tasks-empty-state--illustrated) {
+    max-height: none;
+    overflow: visible;
+    padding-inline-end: 0;
+    scrollbar-gutter: auto;
+}
 @media (min-width: 1025px) {
     .work-task-page .tasks-issue-primary-body > .tasks-issue-content { padding-inline-end: var(--tasks-issue-content-padding-x); }
 }
-/* Keep task properties aligned, including React field wrappers and validation. */
+@media (max-width: 1100px) {
+    /* Leave room for the right drawer toggle above the header. */
+    .work-task-page .tasks-topbar.app-page-header { padding-inline-end: calc(var(--app-page-padding-x) + 12px); }
+}
+/* Align the read-only task properties in both renderers. */
 :is(.work-task-page, .work-task-sidebar) .tasks-issue-sidebar .tasks-issue-side-section {
     display: grid;
     gap: 0.25rem;
@@ -22,33 +47,19 @@
     margin-top: 0;
 }
 :is(.work-task-page, .work-task-sidebar) .tasks-issue-sidebar .tasks-issue-field > * { min-width: 0; }
-:is(.work-task-page, .work-task-sidebar) .tasks-issue-sidebar .tasks-issue-field-label,
-:is(.work-task-page, .work-task-sidebar) .tasks-issue-sidebar .tasks-issue-field-label label {
+:is(.work-task-page, .work-task-sidebar) .tasks-issue-sidebar .tasks-issue-field-label {
     white-space: normal;
     overflow-wrap: anywhere;
 }
-:is(.work-task-page, .work-task-sidebar) .tasks-issue-sidebar .tasks-issue-field > strong {
+:is(.work-task-page, .work-task-sidebar) .tasks-issue-sidebar .tasks-issue-field > :is(.tasks-issue-value, strong) {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
     padding-inline: calc(0.75rem + 1px);
     white-space: normal;
     overflow-wrap: anywhere;
 }
-:is(.work-task-page, .work-task-sidebar) .tasks-issue-sidebar .ancore-custom-select__button {
-    height: auto;
-    min-height: var(--tasks-detail-control-height);
-    padding-block: 0.4rem;
-}
-:is(.work-task-page, .work-task-sidebar) .tasks-issue-sidebar .ancore-custom-select__label {
-    white-space: normal;
-    overflow-wrap: anywhere;
-}
-:is(.work-task-page, .work-task-sidebar) .tasks-issue-sidebar .ancore-custom-select__source { min-width: 0; }
-:is(.work-task-page, .work-task-sidebar) .tasks-issue-sidebar .tasks-issue-field > :is(.tasks-modal__errors, .errorlist) {
-    grid-column: 1 / -1;
-    white-space: normal;
-    overflow: visible;
-    overflow-wrap: anywhere;
-    margin: 0;
-}
+.work-task-sidebar .tasks-issue-value > [data-icon] { width: 16px; height: 16px; flex-shrink: 0; }
 @media (max-width: 360px) {
     :is(.work-task-page, .work-task-sidebar) .tasks-issue-sidebar .tasks-issue-field { grid-template-columns: minmax(0, 1fr); }
     :is(.work-task-page, .work-task-sidebar) .tasks-issue-sidebar .tasks-issue-field-label { padding-top: 0.5rem; }
@@ -338,6 +349,21 @@
 /* Let the tag sheet own scrolling across the full remaining panel height. */
 .work-content--tasks:has(> .tasks-tag-sheet) { display: flex; flex-direction: column; overflow: hidden; }
 .work-page .work-content--directory { padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+.work-page .work-content--directory:has(.tasks-empty-state--illustrated) { overflow: auto; }
+.work-content:has(> .work-timeline > .tasks-empty-state--illustrated),
+.work-content:has(> .work-summary > .work-summary-dashboard > .tasks-empty-state--illustrated),
+.work-content:has(> .work-reports > .work-reports-empty),
+.work-summary:has(> .work-summary-dashboard > .tasks-empty-state--illustrated),
+.work-summary-dashboard:has(> .tasks-empty-state--illustrated),
+.work-reports:has(> .work-reports-empty) {
+    display: flex;
+    flex-direction: column;
+}
+.work-summary:has(> .work-summary-dashboard > .tasks-empty-state--illustrated),
+.work-summary > .work-summary-dashboard:has(> .tasks-empty-state--illustrated),
+.dashboard-main > .work-summary-dashboard:has(> .tasks-empty-state--illustrated),
+.work-reports:has(> .work-reports-empty),
+.work-reports-empty { flex: 1 0 auto; }
 .tasks-directory-board.work-space-sheet {
     --tasks-directory-grid: 150px 320px 190px 220px 320px 130px;
     flex: 1;
@@ -345,6 +371,9 @@
 }
 .tasks-directory-board.work-space-sheet.tasks-project-sheet--selectable {
     --tasks-directory-grid: var(--tasks-directory-select-width) 150px 320px 190px 220px 320px 130px;
+}
+.tasks-directory-board.work-space-sheet--directory.tasks-project-sheet--selectable {
+    --tasks-directory-grid: var(--tasks-directory-select-width) 150px 320px 150px 190px 220px 320px 130px;
 }
 .tasks-directory-board.work-space-sheet--compact.tasks-project-sheet--selectable {
     --tasks-directory-grid: var(--tasks-directory-select-width) 320px 150px 320px;
@@ -390,6 +419,7 @@
 .tasks-issue-row.work-issue-row:is(:hover, :focus-visible, :has(:focus-visible), :has(> .tasks-row-checkbox:checked))::after { opacity: 1; }
 .work-issue-row .tasks-row-title { text-decoration: none; min-width: 0; }
 .work-issue-row .tasks-row-title:hover { text-decoration: none; }
+.work-task-page .tasks-subtasks-board { padding-top: 0; }
 .work-task-page .tasks-subtasks-board .tasks-issue-list { overflow-x: auto; }
 .work-task-page .tasks-subtasks-board .work-issue-row { min-width: 520px; }
 .work-item-key { color: var(--text-secondary); font-size: var(--font-size-sm); flex-shrink: 0; }
@@ -687,9 +717,8 @@
     width: 100%; min-width: var(--work-configuration-min-width); padding-inline: 0;
 }
 .work-configuration-sheet .tasks-directory-header > [data-column] { grid-area: auto; }
-/* Type settings use the same inset sheet and toolbar as sharing. */
+/* Type settings use the same sheet and toolbar as sharing. */
 .tasks-directory-board.work-configuration-sheet--toolbar {
-    margin-inline: var(--app-page-padding-x);
     width: auto;
 }
 .tasks-directory-board.work-configuration-sheet--types.work-configuration-sheet--toolbar {
@@ -704,7 +733,7 @@
 .work-configuration-name { min-width: 0; max-width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .work-configuration-name:hover:not(:disabled) { text-decoration: underline; }
 .work-configuration-name:focus-visible { outline: 2px solid var(--system-interaction); outline-offset: 2px; }
-.work-configuration-name > .tasks-project-value-badge { max-width: 100%; vertical-align: middle; }
+.work-configuration-name > :is(.tasks-project-value-badge, .tasks-issue-type, .tasks-status-badge) { max-width: 100%; vertical-align: middle; }
 .work-configuration-badge-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .tasks-project-filter-choice > .tasks-issue-type { max-width: 100%; justify-self: start; }
 .work-configuration .errorlist { color: var(--text-primary); padding-left: 16px; }
@@ -740,6 +769,8 @@
 .space-settings-page .space-settings-panel > .tasks-modal__form > .member-access-toolbar { margin: 0; }
 .space-settings-page .space-settings-panel > .tasks-modal__body,
 .space-settings-page .space-settings-panel > .tasks-modal__form > .tasks-modal__body { flex: 1; min-height: 0; min-width: 0; max-height: none; overflow: auto; padding: var(--app-modal-padding-y) var(--app-page-padding-x); margin: 0; scrollbar-gutter: stable; }
+.work-task-edit-page .tasks-modal__body { align-content: start; }
+.work-task-edit-page .documents-field .tasks-row-checkbox { width: var(--checkbox-size); }
 .space-settings-page .space-settings-panel > .tasks-modal__footer,
 .space-settings-page .space-settings-panel > .tasks-modal__form > .tasks-modal__footer { display: flex; flex-shrink: 0; justify-content: flex-start; gap: 8px; min-height: 68px; padding: 12px var(--app-page-padding-x); margin: 0; border-top: 1px solid var(--border-color); background: var(--card-bg); }
 .space-settings-page .work-member > .profile-avatar { width: 30px; height: 30px; flex: 0 0 30px; min-width: 0; }
@@ -762,6 +793,8 @@
     flex: 1;
     min-height: 0;
 }
+.space-settings-table-body:has(> .tasks-empty-state--illustrated),
+.space-settings-table-body > .workplaces-management__team:has(> .tasks-empty-state--illustrated) { overflow: auto; }
 .space-settings-table-body .workplace-edit-modal__team-toolbar {
     flex-shrink: 0;
     margin: 0;
@@ -780,7 +813,6 @@
 .space-settings-page .work-configuration-section > .member-access-toolbar:not(.app-toolbar) { justify-content: flex-end; }
 .tasks-directory-board.settings-directory-sheet {
     width: auto;
-    margin-inline: var(--app-page-padding-x);
 }
 /* The first Django render uses the same default widths as the React sheet. */
 .tasks-directory-board.settings-directory-sheet--types,
@@ -922,6 +954,12 @@
 
 /* Timeline uses the shared controls, status colors and modal shell. */
 .work-page .work-content.work-content--timeline { overflow: hidden; }
+.work-timeline-results.work-panel:has(> .table-container) {
+    margin-inline: calc(-1 * var(--work-space-inline-padding, var(--app-page-padding-x)));
+    padding-inline: 0;
+    border-inline: 0;
+    border-radius: 0;
+}
 .work-timeline { --timeline-grid-color: color-mix(in srgb, var(--border-color) 55%, transparent); --timeline-row-height: 40px; display: flex; flex: 1; flex-direction: column; min-height: 0; min-width: 0; gap: 8px; }
 .work-timeline-navigation { margin-left: auto; }
 .work-timeline-scales { flex-wrap: nowrap; background: var(--secondary-menu-bg); border: 1px solid var(--border-color); border-radius: var(--dropdown-control-radius); }
@@ -1034,7 +1072,11 @@
 .work-reports :is(a, button, summary, [tabindex="0"]):focus-visible { outline: 2px solid var(--system-accent) !important; outline-offset: 2px; }
 .work-reports-section-heading { flex-wrap: wrap; margin-bottom: -6px; }
 .work-reports h3 { margin: 0; font-size: var(--font-size-base); line-height: 1.5; }
-.work-reports .work-panel { padding: 16px; min-width: 0; }
+.work-reports .work-panel {
+    --work-reports-panel-padding: 16px;
+    min-width: 0;
+    padding: var(--work-reports-panel-padding);
+}
 .work-reports-panel-heading { margin-bottom: 16px; align-items: flex-start; }
 .work-reports-panel-heading > :first-child { min-width: 0; }
 .work-reports-panel-heading > .ancore-icon { width: 20px; height: 20px; opacity: .6; flex-shrink: 0; }
@@ -1085,7 +1127,7 @@
 .work-reports-meter::-moz-progress-bar { border-radius: var(--radius); background: var(--report-bar-color, var(--system-accent)); }
 .work-reports-badge { display: inline-flex; align-items: center; padding: 2px 7px; background: var(--panel-bg); border: 1px solid var(--border-color); border-radius: var(--radius); font-size: 11px; white-space: nowrap; }
 .work-reports-badge.is-active { background: color-mix(in srgb, var(--system-accent) 10%, var(--card-bg)); border-color: color-mix(in srgb, var(--system-accent) 30%, var(--border-color)); }
-.work-reports-table-wrap { max-width: 100%; overflow: auto; border: 1px solid var(--border-color); border-radius: var(--radius); }
+.work-reports-table-wrap { margin-inline: calc(-1 * var(--work-reports-panel-padding)); overflow: auto; }
 .work-reports-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
 .work-reports-table :is(th, td) { padding: 10px 12px; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
 .work-reports-table th { font-weight: 400; }
@@ -1115,8 +1157,7 @@
 .work-reports-inline-empty { min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px; }
 .work-reports-inline-empty > .ancore-icon { width: 24px; height: 24px; opacity: .7; }
 .work-reports-inline-empty p { margin: 12px 0 4px; }
-.work-reports-empty { display: flex; flex-direction: column; align-items: center; padding-bottom: 32px !important; }
-.work-reports-empty .tasks-empty-state { padding-block: 36px 24px; }
+.work-reports-empty { display: flex; flex-direction: column; align-items: center; }
 .work-reports-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0; }
 .work-reports-sprints { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
 .work-reports-sprint { display: block; padding: 14px; text-decoration: none; border: 1px solid var(--border-color); border-radius: var(--radius); }
@@ -1139,7 +1180,7 @@
 @media (max-width: 650px) {
     .work-reports { --work-content-gap: 12px; }
     .work-reports-header { align-items: flex-start; }
-    .work-reports .work-panel { padding: 12px; }
+    .work-reports .work-panel { --work-reports-panel-padding: 12px; }
     .work-reports-kpis { gap: 8px; }
     .work-reports-kpi { gap: 10px; }
     .work-reports-kpi > span { font-size: 11px; gap: 6px; }

@@ -127,6 +127,20 @@ interface FormSaveResult {
 // Django prefixes belong to submitted names; layout uses the original field name.
 const layoutFieldName = (field: Field) => field.field_name ?? field.name;
 
+function spaceKeyFromName(name: string) {
+  if (!name.trim()) return '';
+  const key = name
+    .replaceAll('Ł', 'L')
+    .replaceAll('ł', 'l')
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .replace(/^[0-9]+/, '')
+    .slice(0, 12);
+  return key.length === 1 ? `${key}1` : key || 'SP';
+}
+
 export function focusFormError(form: HTMLFormElement | null, summary: HTMLElement | null) {
   const inputs = form?.querySelectorAll<HTMLElement>('[aria-invalid="true"]') || [];
   for (const input of inputs) {
@@ -520,11 +534,15 @@ export function EmbeddedForm({
   revisionChange,
   onCancel,
   actionsPosition = 'footer',
+  embeddedToolbar = true,
   renderFilterField = (field) => <FieldControl field={field} />,
+  renderFields,
+  bodyClassName,
   prepareSubmit,
 }: {
   onCancel?: () => void;
   actionsPosition?: 'footer' | 'toolbar';
+  embeddedToolbar?: boolean;
   openAvatar?: boolean;
   data: FormDialogData;
   api: string;
@@ -533,6 +551,8 @@ export function EmbeddedForm({
   onStateChange: (dirty: boolean, pending: boolean) => void;
   revisionChange?: { previous: number; current: number };
   renderFilterField?: (field: Field, schema: FormSchema, markDirty: () => void) => ReactNode;
+  renderFields?: (schema: FormSchema, visibility: string, markDirty: () => void) => ReactNode;
+  bodyClassName?: string;
   prepareSubmit?: (values: FormData, schema: FormSchema) => boolean;
 }) {
   const [schema, setSchema] = useState(data.form),
@@ -554,6 +574,7 @@ export function EmbeddedForm({
   );
   const [choosingTemplate, setChoosingTemplate] = useState(!template);
   const templateId = useId();
+  const manuallyEditedSpaceKey = useRef<boolean>();
   const [avatar, setAvatar] = useState(() =>
     String(schema.fields.find((field) => field.name === 'avatar')?.value || 'auto'),
   );
@@ -606,6 +627,34 @@ export function EmbeddedForm({
     if (openAvatar)
       form.current?.querySelector<HTMLButtonElement>('[data-workplace-avatar-open]')?.click();
   }, [openAvatar]);
+  function syncSpaceKey(event: FormEvent<HTMLFieldSetElement>) {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement)) return;
+    if (input.name === 'key') {
+      const { value, selectionStart, selectionEnd, selectionDirection } = input;
+      const uppercase = value.toUpperCase();
+      manuallyEditedSpaceKey.current = !!uppercase.trim();
+      if (value !== uppercase) {
+        input.value = uppercase;
+        if (selectionStart !== null && selectionEnd !== null) {
+          input.setSelectionRange(
+            value.slice(0, selectionStart).toUpperCase().length,
+            value.slice(0, selectionEnd).toUpperCase().length,
+            selectionDirection ?? undefined,
+          );
+        }
+      }
+    } else if (input.name === 'name') {
+      const key = event.currentTarget.querySelector<HTMLInputElement>('input[name="key"]');
+      if (!key) return;
+      if (manuallyEditedSpaceKey.current === undefined) {
+        const loadedName = schema.fields.find((field) => field.name === 'name')?.value;
+        manuallyEditedSpaceKey.current =
+          !!key.value && key.value !== spaceKeyFromName(String(loadedName || ''));
+      }
+      if (!manuallyEditedSpaceKey.current) key.value = spaceKeyFromName(input.value);
+    }
+  }
   async function save(event: FormEvent) {
     event.preventDefault();
     if (sending.current || (schema.templates && choosingTemplate)) return;
@@ -684,7 +733,9 @@ export function EmbeddedForm({
         <input type="hidden" key={name} name={name} value={value} />
       ))}
       {actionsPosition === 'toolbar' ? (
-        <div className="tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--embedded workplace-edit-modal__team-toolbar member-access-toolbar work-flow-toolbar">
+        <div
+          className={`tasks-filterbar tasks-filterbar--directory app-toolbar${embeddedToolbar ? ' app-toolbar--embedded' : ''} workplace-edit-modal__team-toolbar member-access-toolbar work-flow-toolbar`}
+        >
           <div className="member-access-save-actions app-toolbar__actions">
             <button
               type="submit"
@@ -706,7 +757,7 @@ export function EmbeddedForm({
         </div>
       ) : null}
       <div
-        className={`tasks-modal__body ${schema.inline_avatar || pulpitAvatar ? 'profile-edit-body space-settings-main app-form-avatar-layout' : schema.layout === 'tag' ? 'tasks-project-modal__body tasks-project-edit-modal__body tasks-issue-modal__body' : schema.layout === 'filter' ? 'documents-form task-filter-form' : schema.layout === 'pulpit' ? 'documents-form pulpit-form' : 'documents-form resources-form'}${pulpitAvatar ? ' pulpit-profile-form' : ''}${filterSettings ? ' space-settings-main filter-settings-main' : ''}`}
+        className={`tasks-modal__body ${bodyClassName ?? (schema.inline_avatar || pulpitAvatar ? 'profile-edit-body space-settings-main app-form-avatar-layout' : schema.layout === 'tag' ? 'tasks-project-modal__body tasks-project-edit-modal__body tasks-issue-modal__body' : schema.layout === 'filter' ? 'documents-form task-filter-form' : schema.layout === 'pulpit' ? 'documents-form pulpit-form' : 'documents-form resources-form')}${pulpitAvatar ? ' pulpit-profile-form' : ''}${filterSettings ? ' space-settings-main filter-settings-main' : ''}`}
       >
         {error ? (
           <div
@@ -896,6 +947,7 @@ export function EmbeddedForm({
               <fieldset
                 className="documents-form resources-form tasks-project-heading-fields work-space-fields"
                 disabled={choosingTemplate || pending}
+                onInput={syncSpaceKey}
               >
                 <legend className="u-sr-only">Dane nowej przestrzeni</legend>
                 <FormFields schema={schema} exclude={['template', 'kind']} layout />
@@ -1011,7 +1063,9 @@ export function EmbeddedForm({
           </div>
         ) : (
           <fieldset className="resources-react-fieldset" disabled={pending}>
-            <FormFields schema={schema} layout />
+            {renderFields?.(schema, visibility, () => setDirty(true)) ?? (
+              <FormFields schema={schema} layout />
+            )}
           </fieldset>
         )}
       </div>

@@ -1,6 +1,9 @@
 """Behavior behind the shared issue UI, scoped entirely to SpaceTask."""
 import json
 from datetime import timedelta
+from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
 from dashboard.notification_service import notification_filters, notification_page, notification_sources, change_notification_state
@@ -40,7 +43,7 @@ class DetailParityTests(TestCase):
 
     def test_category_reminder_and_history_save_in_own_domain(self):
         reminder = timezone.now().replace(second=0, microsecond=0) + timedelta(hours=1)
-        response = self.client.post(self.task_url('?tab=history'), self.data(task_type='meeting', reminder_at=reminder.isoformat()))
+        response = self.client.post(self.task_url('edit/page/?tab=history'), self.data(task_type='meeting', reminder_at=reminder.isoformat()))
         self.assertEqual(response.status_code, 302)
         self.task.refresh_from_db()
         self.assertEqual(self.task.task_type, 'meeting')
@@ -51,19 +54,19 @@ class DetailParityTests(TestCase):
         self.assertEqual(reminder_change['from_label'], '—')
         self.assertEqual(reminder_change['to_label'], timezone.localtime(reminder).strftime('%d.%m.%Y %H:%M'))
 
-    def test_inline_visibility_uses_owner_permissions_and_preserves_private_children(self):
+    def test_editor_visibility_uses_owner_permissions_and_preserves_private_children(self):
         child = SpaceTask.objects.create(space=self.space, parent=self.task, title='Private child', created_by=self.owner, visibility='private', private_owner=self.owner)
         SpaceTaskMembership.objects.create(task=child, user=self.member)
-        self.assertEqual(self.client.post(self.task_url(), self.data(visibility='private')).status_code, 302)
+        self.assertEqual(self.client.post(self.task_url('edit/page/'), self.data(visibility='private')).status_code, 302)
         self.task.refresh_from_db()
         self.assertEqual(self.task.private_owner, self.owner)
         SpaceTaskMembership.objects.create(task=self.task, user=self.member, role='admin')
         self.login(self.member)
-        self.assertEqual(self.client.post(self.task_url(), self.data(visibility='public')).status_code, 302)
+        self.assertEqual(self.client.post(self.task_url('edit/page/'), self.data(visibility='public')).status_code, 302)
         self.task.refresh_from_db()
         self.assertEqual(self.task.visibility, 'private')
         self.login(self.owner)
-        self.assertEqual(self.client.post(self.task_url(), self.data(visibility='public')).status_code, 302)
+        self.assertEqual(self.client.post(self.task_url('edit/page/'), self.data(visibility='public')).status_code, 302)
         self.assertFalse(self.task.memberships.exists())
         self.assertTrue(child.memberships.filter(user=self.member).exists())
 
@@ -167,6 +170,58 @@ class DetailParityTests(TestCase):
         self.assertEqual(self.client.post(self.task_url('team/'), {'action': 'share', 'email': self.member.email, 'role': 'member'}).status_code, 403)
         self.assertEqual(self.client.get(self.task_url('team/candidates/?q=member')).status_code, 403)
 
+    def test_public_team_cannot_change_or_remove_explicit_memberships(self):
+        member = self.task.memberships.create(user=self.member, role='observer')
+        url = self.task_url('team/')
+        for data in (
+            {'action': 'role', 'member_id': member.pk, 'role': 'member'},
+            {'action': 'remove', 'member_id': member.pk},
+            {'action': 'remove', 'member_ids': member.pk},
+        ):
+            with self.subTest(data=data):
+                self.assertEqual(self.client.post(url, data).status_code, 403)
+        member.refresh_from_db()
+        self.assertEqual(member.role, 'observer')
+
+    def test_bulk_task_member_removal_rejects_mixed_invalid_memberships(self):
+        self.task.visibility, self.task.private_owner = 'private', self.owner
+        self.task.save()
+        member = self.task.memberships.create(user=self.member)
+        protected = self.task.memberships.create(user=self.owner)
+        outsider = get_user_model().objects.create_user(username='task-team-outsider', email='task-team-outsider@example.test')
+        ineligible = self.task.memberships.create(user=outsider)
+        other_task = SpaceTask.objects.create(space=self.space, title='Inne zadanie', created_by=self.owner)
+        foreign = other_task.memberships.create(user=self.observer)
+        url = self.task_url('team/')
+        for invalid, status in (('invalid', 404), (foreign.pk, 404), (ineligible.pk, 404), (protected.pk, 403)):
+            with self.subTest(member_id=invalid):
+                response = self.client.post(url, {'action': 'remove', 'member_ids': f'{member.pk},{invalid}'})
+                self.assertEqual(response.status_code, status)
+        self.assertTrue(self.task.memberships.filter(pk=member.pk).exists())
+        self.assertFalse(self.task.activities.filter(message='zmienił dostęp do zadania').exists())
+
+    def test_bulk_task_member_removal_and_history_are_atomic(self):
+        self.task.visibility, self.task.private_owner = 'private', self.owner
+        self.task.save()
+        member = self.task.memberships.create(user=self.member, role='admin')
+        observer = self.task.memberships.create(user=self.observer, role='observer')
+        child = SpaceTask.objects.create(space=self.space, parent=self.task, title='Prywatne podzadanie',
+                                         visibility='private', private_owner=self.owner, created_by=self.owner)
+        child.memberships.create(user=self.observer)
+        url = self.task_url('team/')
+        data = {'action': 'remove', 'member_ids': f'{member.pk},{observer.pk}'}
+        with patch('spaces.task_team.record', side_effect=RuntimeError('Historia niedostępna')):
+            with self.assertRaises(RuntimeError):
+                self.client.post(url, data)
+        self.assertEqual(self.task.memberships.count(), 2)
+        self.assertTrue(child.memberships.filter(user=self.observer).exists())
+        response = self.client.post(url, data)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(self.task.memberships.exists())
+        self.assertFalse(child.memberships.filter(user=self.observer).exists())
+        activity = self.task.activities.get(message='zmienił dostęp do zadania')
+        self.assertEqual(activity.actor, self.owner)
+
     def test_admin_cannot_change_or_remove_another_admin(self):
         self.task.visibility, self.task.private_owner = 'private', self.owner
         self.task.save()
@@ -175,6 +230,8 @@ class DetailParityTests(TestCase):
         self.assertEqual(self.client.post(self.task_url('team/'), {'action': 'role', 'member_id': admin.pk, 'role': 'member'}).status_code, 403)
         self.assertEqual(self.client.post(self.task_url('team/'), {'action': 'remove', 'member_id': admin.pk}).status_code, 403)
         ordinary = SpaceTaskMembership.objects.create(task=self.task, user=self.observer, role='member')
+        response = self.client.post(self.task_url('team/'), {'action': 'remove', 'member_ids': f'{ordinary.pk},{admin.pk}'})
+        self.assertEqual(response.status_code, 403)
         self.assertEqual(self.client.post(self.task_url('team/'), {'action': 'role', 'member_id': ordinary.pk, 'role': 'observer'}).status_code, 200)
         ordinary.refresh_from_db()
         self.assertEqual(ordinary.role, 'observer')

@@ -33,7 +33,7 @@
         const selectedEntryIds = new Set([...panel.querySelectorAll('[data-work-log-select]:checked')].map(input => input.value));
 
         function syncSelection() {
-            const inputs = [...panel.querySelectorAll('[data-work-log-select]')];
+            const inputs = [...panel.querySelectorAll('[data-work-log-select]:enabled')];
             const visibleIds = new Set(inputs.map(input => input.value));
             selectedEntryIds.forEach(id => { if (!visibleIds.has(id)) selectedEntryIds.delete(id); });
             inputs.forEach(input => {
@@ -46,12 +46,22 @@
                 selectAll.indeterminate = selectedEntryIds.size > 0 && selectedEntryIds.size < inputs.length;
                 selectAll.disabled = inputs.length === 0;
             }
+            const actions = panel.querySelector('[data-work-log-selection-actions]');
+            if (!actions) return;
+            const count = selectedEntryIds.size;
+            const selectedCount = panel.querySelector('[data-toolbar-selection-count]');
+            const edit = actions.querySelector('[data-edit-work-log]');
+            const entry = count === 1 ? inputs.find(input => input.checked).closest('[data-work-log-id]') : null;
+            edit.dataset.workLogValues = entry?.dataset.workLogValues || '';
+            edit.disabled = !entry;
+            selectedCount.querySelector('[data-toolbar-list-count-value]').textContent = count;
+            selectedCount.hidden = count === 0;
         }
         panel.addEventListener('change', event => {
             const input = event.target;
             if (input.matches('[data-work-log-select-all]')) {
                 selectedEntryIds.clear();
-                if (input.checked) panel.querySelectorAll('[data-work-log-select]').forEach(item => selectedEntryIds.add(item.value));
+                if (input.checked) panel.querySelectorAll('[data-work-log-select]:enabled').forEach(item => selectedEntryIds.add(item.value));
             } else if (input.matches('[data-work-log-select]')) {
                 if (input.checked) selectedEntryIds.add(input.value);
                 else selectedEntryIds.delete(input.value);
@@ -72,7 +82,6 @@
         const form = modal?.querySelector('[data-work-log-form]');
         let pending = false;
         let inertElements = [];
-        let returnEntryId = '';
 
         function selectTab(name, focus = false, updateUrl = true) {
             if (!tabs.some(tab => tab.dataset.taskTab === name)) name = 'main';
@@ -84,7 +93,6 @@
             });
             page.querySelectorAll('[data-task-tab-panel]').forEach(item => { item.hidden = item.dataset.taskTabPanel !== name; });
             page.querySelectorAll('[data-task-overview]').forEach(item => { item.hidden = name !== 'main'; });
-            page.querySelectorAll('[data-task-log-action]').forEach(item => { item.hidden = name !== 'work-log'; });
             if (updateUrl) {
                 const url = new URL(window.location.href);
                 if (name === 'main') url.searchParams.delete('tab');
@@ -168,7 +176,6 @@
             const open = event.target.closest('[data-open-work-log]');
             if (open && !pending) {
                 const values = open.dataset.workLogValues ? JSON.parse(open.dataset.workLogValues) : {};
-                returnEntryId = String(values.id || '');
                 form.reset();
                 form.elements.action.value = values.id ? 'edit_work_log' : 'add_work_log';
                 form.elements.work_log_id.value = values.id || '';
@@ -186,18 +193,18 @@
                     form.elements['worklog-hours'].value = Math.floor(values.duration_minutes / 60);
                     form.elements['worklog-minutes'].value = values.duration_minutes % 60;
                 } else updateDuration();
-                window.AncoreTaskModals.open(modal, form.elements['worklog-hours']);
+                window.AncoreTaskModals.open(modal, form.elements['worklog-hours'], undefined, open);
             }
             const remove = event.target.closest('[data-delete-work-log]');
-            if (remove && !pending) {
-                const id = remove.dataset.deleteWorkLog;
+            if (remove && !pending && selectedEntryIds.size) {
+                const ids = [...selectedEntryIds];
                 window.showConfirmModal({
-                    title: 'Usuń wpis czasu', message: 'Czy na pewno chcesz usunąć ten wpis z dziennika pracy?',
+                    title: 'Usuń wpisy czasu', message: `Usunąć zaznaczone wpisy (${ids.length})?`,
                     confirmText: 'Usuń', cancelText: 'Anuluj',
                     onConfirm: () => {
                         const data = new FormData(form);
                         data.set('action', 'delete_work_log');
-                        data.set('work_log_id', id);
+                        data.set('work_log_ids', ids.join(','));
                         send(data);
                     },
                 });
@@ -239,8 +246,8 @@
                 else window.prependTaskDetailActivityItems?.(payload.activity_html);
                 pending = false;
                 window.AncoreTaskModals.close(modal);
-                const returnTarget = returnEntryId && panel.querySelector(`[data-work-log-id="${returnEntryId}"] [data-row-actions-toggle]`);
-                (returnTarget || page.querySelector('[data-open-work-log]'))?.focus({ preventScroll: true });
+                const returnTarget = [...panel.querySelectorAll('[data-edit-work-log]:enabled, [data-add-work-log], [data-delete-work-log]')].find(button => button.getClientRects().length);
+                (returnTarget || panel).focus({ preventScroll: true });
                 window.showNotification?.(payload.message, 'success');
                 const url = new URL(window.location.href);
                 url.searchParams.delete('work_log_page');

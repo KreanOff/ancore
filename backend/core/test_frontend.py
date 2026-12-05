@@ -176,12 +176,15 @@ class ReactPageApiTests(TestCase):
         self.assertEqual(len(schema['templates']), 6)
         fields = {field['name']: field for field in schema['fields']}
         self.assertTrue(fields['template']['hidden'])
+        self.assertEqual(fields['key']['attrs']['autocapitalize'], 'characters')
         self.assertNotIn('user', fields)
-        values = {'name': 'Nowa React', 'key': self.space.key, 'kind': 'business', 'template': 'tasks', 'management': 'team', 'visibility': 'public'}
+        values = {'name': 'Nowa React', 'key': self.space.key.lower(), 'kind': 'business', 'template': 'tasks', 'management': 'team', 'visibility': 'public'}
         invalid = self.client.post(self.api(), values, QUERY_STRING='url=' + target)
         self.assertEqual(invalid.status_code, 400)
-        self.assertTrue(next(field for field in invalid.json()['data']['form']['fields'] if field['name'] == 'key')['errors'])
-        saved = self.client.post(self.api(), {**values, 'key': 'NEWREACT'}, QUERY_STRING='url=' + target)
+        invalid_key = next(field for field in invalid.json()['data']['form']['fields'] if field['name'] == 'key')
+        self.assertTrue(invalid_key['errors'])
+        self.assertEqual(invalid_key['value'], self.space.key)
+        saved = self.client.post(self.api(), {**values, 'key': 'newReact'}, QUERY_STRING='url=' + target)
         self.assertEqual(saved.status_code, 200)
         from spaces.models import Space
         created = Space.objects.get(key='NEWREACT', workplace=self.workspace)
@@ -231,26 +234,27 @@ class ReactPageApiTests(TestCase):
         self.assertEqual(data['data']['item']['key'], self.task.work_item.key)
         self.assertEqual(len(data['data']['tabs']), 5)
         self.assertEqual(data['data']['team']['members'][0]['avatar'].keys(), data['data']['created_by']['avatar'].keys())
-        self.assertNotIn('html', json.dumps(data))
+        self.assertNotIn('form', data['data'])
+        self.assertNotIn('html', data['data'])
         self.assertContains(self.client.get(self.task_path()), 'data-react-root="page"')
         hidden = self.path('space', f'{self.private.slug}/tasks/{self.hidden.work_item.key}/')
         self.assertEqual(self.client.get(self.api(), {'url': hidden}).status_code, 404)
 
-    def test_task_autosave_api_merges_live_planning_and_records_actor(self):
+    def test_task_editor_api_merges_live_planning_and_records_actor(self):
         from spaces.models import WorkItem
         item = self.task.work_item
         item.points = 8
         item.save()
-        response = self.client.post(self.api(), {'action': 'save', 'title': 'Tytuł z React', 'autosave_fields': '["title"]'}, QUERY_STRING='url=' + self.task_path())
+        response = self.client.post(self.api(), {'action': 'save', 'title': 'Tytuł z React', 'autosave_fields': '["title"]'}, QUERY_STRING='url=' + self.task_path() + 'edit/page/')
         self.assertEqual(response.status_code, 200)
         self.task.refresh_from_db()
         self.assertEqual(self.task.title, 'Tytuł z React')
         self.assertEqual(self.task.assignee, self.member)
         self.assertEqual(WorkItem.objects.get(pk=item.pk).points, 8)
         self.assertTrue(self.task.activities.filter(actor=self.member, action='updated').exists())
-        invalid = self.client.post(self.api(), {'action': 'save', 'title': '', 'autosave_fields': '["title"]'}, QUERY_STRING='url=' + self.task_path())
+        invalid = self.client.post(self.api(), {'action': 'save', 'title': '', 'autosave_fields': '["title"]'}, QUERY_STRING='url=' + self.task_path() + 'edit/page/')
         self.assertEqual(invalid.status_code, 400)
-        self.assertEqual(invalid.json()['type'], 'space-task')
+        self.assertEqual(invalid.json()['type'], 'space-task-edit')
         self.assertTrue(next(field for field in invalid.json()['data']['form']['fields'] if field['name'] == 'title')['errors'])
         self.task.refresh_from_db()
         self.assertEqual(self.task.title, 'Tytuł z React')
@@ -272,7 +276,7 @@ class ReactPageApiTests(TestCase):
         self.assertEqual(page['comments'][-1]['message'], 'Wiadomość React')
         self.assertEqual(page['children'][0]['key'], child.work_item.key)
         self.assertEqual(page['work_log']['total_minutes'], 60)
-        self.assertNotIn('html', json.dumps(page))
+        self.assertNotIn('activity_html', page)
 
     def test_task_team_api_keeps_inheritance_and_observer_readonly(self):
         from spaces.models import SpaceTaskMembership
@@ -282,8 +286,10 @@ class ReactPageApiTests(TestCase):
         response = self.client.get(self.api(), {'url': self.task_path()})
         self.assertEqual(response.status_code, 200)
         self.assertFalse(response.json()['data']['can_edit'])
-        self.assertTrue(all(field['disabled'] for field in response.json()['data']['form']['fields']))
-        for values in [{'action': 'save', 'title':'Obca zmiana'}, {'action':'comment','message':'Obcy komentarz'}, {'action':'delete'}]:
+        self.assertNotIn('form', response.json()['data'])
+        edit = self.client.get(self.api(), {'url': self.task_path() + 'edit/page/'})
+        self.assertEqual(edit.status_code, 403)
+        for values in [ {'action':'comment','message':'Obcy komentarz'}, {'action':'delete'}]:
             self.assertEqual(self.client.post(self.api(), values, QUERY_STRING='url=' + self.task_path()).status_code, 403)
         self.task.refresh_from_db()
         self.assertEqual(self.task.title, 'Widoczne zadanie')
@@ -318,7 +324,7 @@ class ReactPageApiTests(TestCase):
         self.assertTrue(stale.json()['data']['errors'])
 
     def test_legacy_ajax_headers_cannot_switch_api_back_to_html_fragments(self):
-        target = self.task_path()
+        target = self.task_path() + 'edit/page/'
         response = self.client.post(self.api(), {'action':'save','title':'Zapis JSON','autosave_fields':'["title"]'}, QUERY_STRING='url=' + target, HTTP_X_REQUESTED_WITH='XMLHttpRequest', HTTP_X_WORK_MODAL='true')
         self.assertEqual(response.status_code, 200)
         self.assertIn('redirect', response.json())

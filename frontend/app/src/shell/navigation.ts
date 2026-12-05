@@ -61,7 +61,7 @@ export function canNavigate(href: string) {
     /^\/workplaces\/?$/,
     /^\/(calendar|for-you|documents|office)\/?$/,
     /^\/spaces\/(?:create\/|manage\/(?:create\/|\d+\/edit\/)?)?$/,
-    /^\/space\/[-a-zA-Z0-9_]+\/(?:configuration\/|tasks\/[^/]+\/)?$/,
+    /^\/space\/[-a-zA-Z0-9_]+\/(?:configuration\/|tasks\/[^/]+\/(?:edit\/page\/)?)?$/,
     /^\/filters\/(?:search\/|new\/|\d+\/(?:edit\/)?|manage\/(?:new\/|\d+\/edit\/)?)?$/,
     /^\/dashboards\/(?:[-a-zA-Z0-9_]+\/)?(?:create\/|edit\/|access\/|gadgets\/(?:add\/|\d+\/edit\/)?)?$/,
     /^\/dashboards\/manage\/(?:create\/|[-a-zA-Z0-9_]+\/(?:(?:edit|access)\/|gadgets\/(?:add\/|\d+\/edit\/)?))?$/,

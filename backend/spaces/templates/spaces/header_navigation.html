@@ -1,0 +1,5 @@
+<nav class="notifications-tabs work-tabs app-page-tabs work-tabs--views" aria-label="Widoki przestrzeni">
+    {% for nav in navigation %}
+    <a href="{{ nav.url }}"{% if view == nav.key %} aria-current="page"{% endif %}><i data-icon="{{ nav.icon }}" aria-hidden="true"></i>{{ nav.label }}</a>
+    {% endfor %}
+</nav>

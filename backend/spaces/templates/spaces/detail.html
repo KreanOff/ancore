@@ -1,12 +1,11 @@
 {% extends 'spaces/base.html' %}
+{% load static %}
 {% block work_title %}{% if view == 'settings' %}Ustawienia przestrzeni · {% endif %}{{ space.name }}{% endblock %}
+{% block extra_head %}{{ block.super }}{% if settings_team %}<script src="{% static 'js/workplace-team.js' %}?v=20261205-settings-members" defer></script>{% endif %}{% endblock %}
 {% block work_page_class %}{% if view == 'settings' %} space-settings-page{% endif %}{% endblock %}
 {% block work_heading %}
-    {% if view != 'settings' %}
-        {% if can_manage %}<a class="space-avatar-trigger" href="{{ space_url }}avatar/" data-work-open aria-haspopup="dialog" aria-label="Zmień awatar przestrzeni {{ space.name }}" title="Zmień awatar">{% include 'spaces/avatar.html' with avatar_class='space-avatar--heading' %}</a>
-        {% else %}{% include 'spaces/avatar.html' with avatar_class='space-avatar--heading' %}{% endif %}
-    {% endif %}
-    <h1 class="tasks-topbar-title work-space-title">{% if view == 'settings' %}Ustawienia przestrzeni · {% endif %}{{ space.name }}</h1>
+    {% if view == 'settings' %}<h1 class="tasks-topbar-title work-space-title">Ustawienia przestrzeni · {{ space.name }}</h1>
+    {% else %}{% include 'spaces/header_heading.html' %}{% endif %}
 {% endblock %}
 {% block work_actions %}
 {% if view != 'settings' %}
@@ -15,13 +14,7 @@
 {% endif %}
 {% endblock %}
 {% block work_navigation %}
-{% if view != 'settings' %}
-<nav class="notifications-tabs work-tabs app-page-tabs work-tabs--views" aria-label="Widoki przestrzeni">
-    {% for nav in navigation %}
-    <a href="{{ nav.url }}"{% if view == nav.key %} aria-current="page"{% endif %}><i data-icon="{{ nav.icon }}" aria-hidden="true"></i>{{ nav.label }}</a>
-    {% endfor %}
-</nav>
-{% endif %}
+{% if view != 'settings' %}{% include 'spaces/header_navigation.html' %}{% endif %}
 {% endblock %}
 {% block work_content_class %}{% if view == 'overview' or view == 'list' or view == 'board' or view == 'backlog' or view == 'timeline' or view == 'reports' %} work-content--items{% endif %}{% if view == 'list' or view == 'board' or view == 'backlog' %} work-content--tasks{% endif %}{% if view == 'settings' %} space-settings-panel{% endif %}{% endblock %}
 {% block work_pagination %}{% endblock %}

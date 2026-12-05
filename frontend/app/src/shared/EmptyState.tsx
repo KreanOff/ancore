@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-type Illustration = 'spaces' | 'tasks' | 'people' | 'work' | 'drives';
+type Illustration = 'spaces' | 'tasks' | 'people' | 'work' | 'drives' | 'comments';
 
 export function EmptyState({
   title,

@@ -1,4 +1,4 @@
-{% if can_manage_team %}
+{% if can_manage_team and project.visibility == 'private' %}
 <div class="tasks-modal tasks-form-modal app-modal-panel app-modal-panel--compact{% if share_form.errors %} is-open{% endif %}" id="{{ team_kind }}-share-modal" role="dialog" aria-modal="true" aria-labelledby="{{ team_kind }}-team-invite-title" aria-describedby="{{ team_kind }}-team-invite-description" aria-hidden="{% if share_form.errors %}false{% else %}true{% endif %}" data-project-team-modal>
     <div class="tasks-modal__dialog"><form method="post" action="{{ team_url }}" class="tasks-modal__form" data-project-team-form>
         {% csrf_token %}<input type="hidden" name="action" value="share">
@@ -23,13 +23,22 @@
         <footer class="tasks-modal__footer"><button type="button" class="btn btn-secondary app-action-pill" data-close-modal>Anuluj</button><button type="submit" class="tasks-modal__submit">Udostępnij</button></footer>
     </form></div>
 </div>
-{% endif %}
-{% if is_team_owner %}
 <div class="tasks-modal tasks-form-modal app-modal-panel app-modal-panel--compact" id="{{ team_kind }}-role-modal" role="dialog" aria-modal="true" aria-labelledby="{{ team_kind }}-team-role-title" aria-hidden="true" data-project-team-modal>
     <div class="tasks-modal__dialog"><form method="post" class="tasks-modal__form" data-project-team-form>
         {% csrf_token %}<input type="hidden" name="action" value="role"><input type="hidden" name="member_id">
         <header class="tasks-modal__header"><h2 id="{{ team_kind }}-team-role-title">Zmień rolę</h2><button type="button" class="tasks-modal__close" data-close-modal aria-label="Zamknij"></button></header>
-        <div class="tasks-modal__body"><div class="tasks-modal__errors" role="alert" data-project-team-errors hidden></div><p class="workplace-team__hint" data-team-role-person></p><div class="tasks-form-field"><label for="{{ team_kind }}-team-member-role">Rola</label><select id="{{ team_kind }}-team-member-role" name="role" class="form-select"><option value="member" data-ancore-option-icon="user-round">Członek</option><option value="admin" data-ancore-option-icon="shield-check">Administrator</option><option value="observer" data-ancore-option-icon="eye">Obserwator</option></select></div></div>
+        <div class="tasks-modal__body">
+            <div class="tasks-modal__errors" role="alert" data-project-team-errors hidden></div>
+            <p class="workplace-team__hint" data-team-role-person></p>
+            <div class="tasks-form-field">
+                <label for="{{ team_kind }}-team-member-role">Rola</label>
+                <select id="{{ team_kind }}-team-member-role" name="role" class="form-select">
+                    {% for value, label in share_form.role.field.choices %}
+                    <option value="{{ value }}" data-ancore-option-icon="{% if value == 'admin' %}shield-check{% elif value == 'observer' %}eye{% else %}user-round{% endif %}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
         <footer class="tasks-modal__footer"><button type="button" class="btn btn-secondary app-action-pill" data-close-modal>Anuluj</button><button type="submit" class="tasks-modal__submit">Zapisz rolę</button></footer>
     </form></div>
 </div>

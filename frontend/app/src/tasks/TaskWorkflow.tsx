@@ -1,3 +1,4 @@
+import { Icon } from '../shared/Icon';
 import { statusColorStyle } from '../shared/status-color';
 import type { Item } from '../spaces/types';
 
@@ -7,13 +8,19 @@ export function TaskWorkflowStatus({ item }: { item: Item }) {
       <span className="tasks-issue-field-label" id="task-workflow-label">
         Etap zadania
       </span>
-      <div className="task-workflow__current" aria-label={`Bieżący etap: ${item.status_label}`}>
+      <div
+        className="tasks-issue-value task-workflow__current"
+        aria-label={`Bieżący etap: ${item.status_label}`}
+        aria-live="polite"
+      >
         <span
-          className={`status-indicator status-${item.category}`}
+          className="tasks-status-badge"
           style={statusColorStyle(item.status_color)}
-          aria-hidden="true"
-        />
-        <span>{item.status_label}</span>
+          title={item.status_label}
+        >
+          <Icon name={item.status_icon} />
+          <span>{item.status_label}</span>
+        </span>
       </div>
     </div>
   );
@@ -21,29 +28,22 @@ export function TaskWorkflowStatus({ item }: { item: Item }) {
 
 export function TaskWorkflowActions({
   item,
-  canEdit,
   disabled,
-  pending,
-  requestedStatus,
+  pendingStatus,
   onTransition,
-  errors = [],
 }: {
   item: Item;
-  canEdit: boolean;
   disabled: boolean;
-  pending: boolean;
-  requestedStatus: string;
+  pendingStatus: string;
   onTransition: (status: string) => void;
-  errors?: string[];
 }) {
   const transitions = item.transitions ?? [];
-  const requested = transitions.find((status) => status.key === requestedStatus);
-  if (!canEdit) return null;
+  const requested = transitions.find((status) => status.key === pendingStatus);
   return (
     <section
       className="tasks-issue-side-section task-workflow-actions"
       aria-label="Zmiana etapu zadania"
-      aria-busy={pending}
+      aria-busy={!!requested}
     >
       {transitions.length ? (
         <div className="task-workflow__transitions" role="group" aria-label="Dostępne przejścia">
@@ -51,14 +51,14 @@ export function TaskWorkflowActions({
             <button
               key={status.key}
               type="button"
-              className="tasks-tag-topbar-button task-workflow__transition"
+              className="tasks-tag-topbar-button task-workflow__transition tasks-status-badge"
               style={statusColorStyle(status.color)}
               disabled={disabled}
               aria-label={`Przejdź do: ${status.label}`}
               title={status.policy || `Przejdź do: ${status.label}`}
               onClick={() => onTransition(status.key)}
             >
-              <span className={`status-indicator status-${status.category}`} aria-hidden="true" />
+              <Icon name={status.icon} />
               <span>{status.label}</span>
             </button>
           ))}
@@ -68,14 +68,9 @@ export function TaskWorkflowActions({
       )}
       {requested ? (
         <p className="task-workflow__hint" role="status">
-          {pending ? 'Zapisywanie przejścia' : 'Wybrane przejście'}: {requested.label}
+          Zapisywanie zmiany etapu na {requested.label}
         </p>
       ) : null}
-      {errors.map((message) => (
-        <p role="alert" className="tasks-modal__errors" key={message}>
-          {message}
-        </p>
-      ))}
     </section>
   );
 }

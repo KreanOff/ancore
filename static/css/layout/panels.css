@@ -765,3 +765,12 @@ body.right-sidebar-resizing .sidebar {
         grid-row: 2;
     }
 }
+
+body:has([data-app-topbar]):has(.work-task-edit-page) {
+    --app-shell-right: var(--app-shell-gap);
+}
+
+body:has([data-app-topbar]):has(.work-task-edit-page)
+    :is(.app-right-sidebar, .right-sidebar-edge-toggle, .right-sidebar-resizer, .right-sidebar-backdrop) {
+    display: none;
+}

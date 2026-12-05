@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import { build, transform } from 'esbuild';
 import ts from 'typescript';
 
-// Execute TaskPage's real action callback with only autosave and HTTP controlled.
+// Execute TaskPage's real action callbacks with HTTP controlled.
 const bundle = await build({
   stdin: {
     contents: `import React from 'react';
@@ -15,7 +15,7 @@ const bundle = await build({
       import CommentComposer from './src/tasks/CommentComposer';
       export function capture(props) {
         renderToStaticMarkup(React.createElement(TaskPage, props));
-        return { composer: globalThis.taskComposer, retryRefresh: globalThis.taskRetryRefresh };
+        return { composer: globalThis.taskComposer, retryRefresh: globalThis.taskRetryRefresh, upload: globalThis.taskUpload, changeStatus: globalThis.taskChangeStatus };
       }
       export const renderComposer = props => renderToStaticMarkup(React.createElement(CommentComposer, props));`,
     resolveDir: new URL('..', import.meta.url).pathname,
@@ -26,22 +26,17 @@ const bundle = await build({
       setup(builder) {
         builder.onLoad({ filter: /\/tasks\/TaskPage\.tsx$/ }, async (args) => ({
           contents: (await readFile(args.path, 'utf8')).replace(
-            'const title = schema.fields',
-            'globalThis.taskRetryRefresh = retryRefresh; const title = schema.fields',
+            'const errorBanner',
+            'globalThis.taskRetryRefresh = retryRefresh; globalThis.taskUpload = uploadAttachments; globalThis.taskChangeStatus = changeStatus; const errorBanner',
           ),
           loader: 'tsx',
         }));
-        builder.onResolve({ filter: /^\.\/(useTaskSave|CommentComposer)$/ }, (args) => {
+        builder.onResolve({ filter: /^\.\/CommentComposer$/ }, (args) => {
           if (!args.importer.endsWith('/tasks/TaskPage.tsx')) return;
           return { path: args.path, namespace: 'task-action-boundary' };
         });
-        builder.onLoad({ filter: /.*/, namespace: 'task-action-boundary' }, (args) => ({
-          contents: args.path.endsWith('useTaskSave')
-            ? `export const useTaskSave = () => ({
-                save: globalThis.taskControls.save, dirty: false, pending: false,
-                errors: {}, error: '', notice: '', synchronize() {}
-              });`
-            : `export default function Composer(props) { globalThis.taskComposer = props; return null; }`,
+        builder.onLoad({ filter: /.*/, namespace: 'task-action-boundary' }, () => ({
+          contents: `export default function Composer(props) { globalThis.taskComposer = props; return null; }`,
         }));
       },
     },
@@ -73,17 +68,23 @@ const submitBundle = await transform(`${submit}\nexport { submit };`, {
   format: 'cjs',
 });
 
-function field(name) {
-  return { name, id: name, label: name, type: 'text', value: '', errors: [], attrs: {} };
-}
 function page() {
   return {
     type: 'space-task',
     url: '/space/test/tasks/TS-1/',
     api_url: '/api/v1/page/',
     data: {
-      item: { id: 1, key: 'TS-1', title: 'Zadanie' },
-      form: { fields: [field('title'), field('description')], errors: [] },
+      item: {
+        id: 1,
+        key: 'TS-1',
+        title: 'Zadanie',
+        status: 'new',
+        in_backlog: true,
+        transitions: [{ key: 'in_progress', label: 'W toku', category: 'in_progress' }],
+      },
+      description_html: '',
+      tags: [],
+      planning_fields: [],
       can_edit: true,
       error: '',
       tab: 'main',
@@ -114,17 +115,16 @@ function deferred() {
   });
   return { promise, resolve, reject };
 }
-function harness(save) {
+function harness() {
   const initial = page(),
     posts = [],
     requests = [],
-    controls = { save, failPost: false, failRefresh: false };
+    controls = { failPost: false, failRefresh: false };
   const module = { exports: {} };
   const context = {
     module,
     exports: module.exports,
     require: createRequire(import.meta.url),
-    taskControls: controls,
     AbortController,
     AbortSignal,
     FormData,
@@ -137,11 +137,16 @@ function harness(save) {
     setTimeout,
     clearTimeout,
     setImmediate,
-    location: { origin: 'http://ancore.test' },
-    fetch: async (_url, options) => {
+    location: new URL('/space/test/tasks/TS-1/?view=list&tab=history', 'http://ancore.test'),
+    fetch: async (url, options) => {
       const post = options.method === 'POST';
       requests.push(options.method);
-      if (post) posts.push(options.body);
+      if (post) {
+        posts.push(options.body);
+        controls.postTarget = new URL(url, context.location.origin).searchParams.get('url');
+        if (controls.postWait) await controls.postWait;
+        if (controls.postError) throw controls.postError;
+      }
       return {
         ok: post ? !controls.failPost : !controls.failRefresh,
         status: post ? (controls.failPost ? 500 : 200) : controls.failRefresh ? 503 : 200,
@@ -151,10 +156,15 @@ function harness(save) {
     },
   };
   vm.runInNewContext(bundle.outputFiles[0].text, context);
-  const { composer, retryRefresh } = module.exports.capture({ initial, csrfToken: 'token' });
+  const { composer, retryRefresh, upload, changeStatus } = module.exports.capture({
+    initial,
+    csrfToken: 'token',
+  });
   return {
     composer,
     retryRefresh,
+    upload,
+    changeStatus,
     controls,
     posts,
     requests,
@@ -184,29 +194,24 @@ function draft(send) {
   return { state: context, submit: module.exports.submit };
 }
 
-test('a second task action cannot submit while the first awaits autosave', async () => {
+test('a second task action cannot submit while the first POST is pending', async () => {
   const saving = deferred(),
-    app = harness(() => saving.promise);
+    app = harness();
+  app.controls.postWait = saving.promise;
   const first = app.composer.send({ action: 'comment', message: 'Pierwszy' });
   assert.equal(await app.composer.send({ action: 'comment', message: 'Drugi' }), false);
-  assert.equal(app.posts.length, 0);
-  saving.resolve(true);
+  assert.equal(app.posts.length, 1);
+  saving.resolve();
   assert.equal(await first, true);
   assert.equal(app.posts.length, 1);
   assert.equal(app.posts[0].get('message'), 'Pierwszy');
 });
 
-test('failed autosave and HTTP failure preserve the comment draft and allow a retry', async () => {
-  let saves = 0;
-  const app = harness(async () => ++saves > 1),
+test('HTTP failure preserves the comment draft and permits a retry', async () => {
+  const app = harness(),
     composer = draft(app.composer.send),
     attachment = composer.state.files[0],
     mentions = composer.state.mentions;
-  await composer.submit();
-  assert.equal(app.posts.length, 0);
-  assert.equal(composer.state.text, 'Szkic komentarza');
-  assert.equal(composer.state.files[0], attachment);
-  assert.equal(composer.state.mentions, mentions);
   app.controls.failPost = true;
   await composer.submit();
   assert.equal(app.posts.length, 1);
@@ -224,20 +229,54 @@ test('failed autosave and HTTP failure preserve the comment draft and allow a re
   assert.equal(composer.state.query, null);
 });
 
-test('an unexpected autosave error releases the action lock for the next attempt', async () => {
-  let saves = 0;
-  const app = harness(async () => {
-    if (++saves === 1) throw new Error('Zapis niedostępny');
-    return true;
-  });
+test('an interrupted request releases the action lock for a retry', async () => {
+  const app = harness();
+  app.controls.postError = new Error('Zapis niedostępny');
   assert.equal(await app.composer.send({ action: 'comment', message: 'Szkic' }), false);
-  assert.equal(app.posts.length, 0);
-  assert.equal(await app.composer.send({ action: 'comment', message: 'Szkic' }), true);
   assert.equal(app.posts.length, 1);
+  app.controls.postError = null;
+  assert.equal(await app.composer.send({ action: 'comment', message: 'Szkic' }), true);
+  assert.equal(app.posts.length, 2);
+});
+
+test('preview upload submits attachments without task properties and retries only a failed read', async () => {
+  const app = harness();
+  const file = new File(['Treść'], 'notatka.txt', { type: 'text/plain' });
+  app.controls.failRefresh = true;
+  await app.upload([file]);
+  assert.deepEqual(app.requests, ['POST', 'GET']);
+  assert.deepEqual([...app.posts[0].keys()], ['action', 'files']);
+  assert.equal(app.posts[0].get('action'), 'attachment');
+  assert.equal(app.posts[0].get('files').name, file.name);
+  app.controls.failRefresh = false;
+  await app.retryRefresh();
+  assert.deepEqual(app.requests, ['POST', 'GET', 'GET']);
+});
+
+test('preview status changes submit only the allowed transition and source snapshot', async () => {
+  const app = harness();
+  await app.changeStatus('closed');
+  assert.equal(app.posts.length, 0);
+
+  const saving = deferred();
+  app.controls.postWait = saving.promise;
+  const first = app.changeStatus('in_progress');
+  await app.changeStatus('in_progress');
+  assert.deepEqual(app.requests, ['POST']);
+  assert.deepEqual(Object.fromEntries(app.posts[0]), {
+    action: 'status',
+    status: 'in_progress',
+    source_status: 'new',
+    source_in_backlog: 'true',
+  });
+  assert.equal(app.controls.postTarget, '/space/test/tasks/TS-1/?view=list&tab=history');
+  saving.resolve();
+  await first;
+  assert.deepEqual(app.requests, ['POST', 'GET']);
 });
 
 test('a committed comment clears its draft when refresh fails and retries only the read', async () => {
-  const app = harness(async () => true),
+  const app = harness(),
     composer = draft(app.composer.send);
   app.controls.failRefresh = true;
   await composer.submit();
@@ -254,7 +293,7 @@ test('a committed comment clears its draft when refresh fails and retries only t
 });
 
 test('a pending task action disables editing and submitting the comment draft', () => {
-  const app = harness(async () => true);
+  const app = harness();
   const html = app.renderComposer({ data: app.initial.data, pending: true, send: () => {} });
   assert.match(html, /<textarea[^>]*disabled=""[^>]*>Szkic komentarza<\/textarea>/);
   assert.match(html, /<input[^>]*type="file"[^>]*disabled=""/);

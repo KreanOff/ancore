@@ -33,6 +33,7 @@ SCREENS = {
     'spaces/detail.html': ('spaces.frontend', 'detail_page'),
     'spaces/configuration.html': ('spaces.frontend', 'configuration_page'),
     'spaces/task_detail.html': ('spaces.frontend', 'task_page'),
+    'spaces/task_edit.html': ('spaces.frontend', 'task_edit_page'),
     'spaces/tags.html': ('spaces.tag_frontend', 'tags_page'),
     'dashboard/filters/index.html': ('dashboard.filter_frontend', 'catalog_page'),
     'dashboard/filters/search.html': ('dashboard.filter_frontend', 'search_page'),
@@ -62,7 +63,7 @@ VIEWS = {
     'dashboard.pulpit_views': {'index', 'search', 'manage', 'detail', 'default', 'gadgets', 'edit', 'access', 'delete', 'favorite', 'gadget_edit', 'gadget_delete', 'gadget_quick_add', 'arrange'},
     'dashboard.pulpit_sharing': {'team', 'candidates'},
     'spaces.views': {'index', 'search', 'manage', 'detail', 'configuration', 'edit', 'delete', 'avatar_edit', 'favorite', 'members', 'remove_member', 'item_edit', 'item_action', 'backlog_plan', 'sprint_create', 'sprint_plan', 'sprint_action'},
-    'spaces.task_views': {'detail', 'members'},
+    'spaces.task_views': {'detail', 'edit_page', 'members'},
     'spaces.task_team': {'team', 'candidates'},
     'spaces.space_team': {'team', 'candidates'},
     'spaces.dashboard': {'save_layout'},
@@ -122,7 +123,7 @@ def form_payload(form):
             'type': 'textarea' if isinstance(widget, forms.Textarea) else getattr(widget, 'input_type', 'text'),
             'attrs': {
                 key: str(val) for key, val in {**widget.attrs, **field.widget_attrs(widget)}.items()
-                if (key in {'placeholder', 'min', 'max', 'step', 'rows', 'accept', 'title', 'pattern', 'readonly'}
+                if (key in {'placeholder', 'min', 'max', 'step', 'rows', 'accept', 'title', 'pattern', 'readonly', 'autocapitalize', 'spellcheck'}
                     or key.startswith('data-ancore-custom-select-')) and (key != 'readonly' or val)
             },
         }

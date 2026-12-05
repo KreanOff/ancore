@@ -1,14 +1,15 @@
 from django import forms
 
 from core.widgets import VisualSelect
-from .defaults import configuration_name_color, issue_type_icon
+from .defaults import configuration_name_color, issue_type_icon, status_icon
 
 
 class IssueTypeSelect(VisualSelect):
-    """Reuse the shared select's option icons, including custom type fallbacks."""
+    """Use a type badge in the shared select and icons in the option menu."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.attrs['data-ancore-custom-select-issue-type'] = 'true'
         self.type_icons = {}
         self.type_colors = {}
 
@@ -19,6 +20,19 @@ class IssueTypeSelect(VisualSelect):
         color = configuration_name_color('types', {'key': str(value), 'color': self.type_colors.get(str(value))})
         return {'icon': icon, 'template': 'spaces/type_option.html',
                 'context': {'icon': icon, 'type_color': color}}
+
+
+class TaskStatusSelect(VisualSelect):
+    def __init__(self, *, statuses, choices):
+        super().__init__(
+            attrs={'data-ancore-custom-select-status': 'true'},
+            choices=choices,
+            visuals={status['key']: {
+                'icon': status_icon(status),
+                'template': 'core/includes/select_status.html',
+                'context': {'category': status['category'], 'color': configuration_name_color('statuses', status)},
+            } for status in statuses},
+        )
 
 
 class TaskVisibilitySelect(forms.Select):

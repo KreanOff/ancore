@@ -1,36 +1,34 @@
 {% load space_ui %}
 {% load account_avatar %}
 {% if not toolbar_controls_only %}
-{% if view == 'backlog' %}
-<div class="tasks-filterbar tasks-filterbar--directory app-toolbar work-view-toolbar work-item-toolbar{% if extra_class %} {{ extra_class }}{% endif %}">
-    {% include 'core/includes/toolbar_list_count.html' with list_type='Zadania' list_count=item_count only %}
-    <form class="app-toolbar__controls" method="get">
-{% else %}
-<form class="tasks-filterbar tasks-filterbar--directory app-toolbar work-view-toolbar work-item-toolbar{% if extra_class %} {{ extra_class }}{% endif %}" method="get">
-    {% include 'core/includes/toolbar_list_count.html' with list_type='Zadania' list_count=item_count only %}
-{% endif %}
+<form id="space-item-filters" method="get" hidden>
     {% if view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
     {% if not filters_only %}<input type="hidden" name="sort" value="{{ item_sort.value }}">{% endif %}
-    {% if query and view != 'timeline' %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+    {% if filters_only and query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
     {% if summary_filter %}<input type="hidden" name="summary" value="{{ summary_filter }}">{% endif %}
-    <div class="app-toolbar__controls tasks-filterbar-left work-view-toolbar-controls">{% endif %}
+</form>
+<div class="tasks-filterbar tasks-filterbar--directory app-toolbar work-view-toolbar work-item-toolbar{% if view == 'list' or view == 'backlog' %} app-toolbar--switch-on-selection{% endif %}{% if extra_class %} {{ extra_class }}{% endif %}"{% if view == 'list' or view == 'backlog' %} data-space-list-toolbar{% endif %}>
+    {% if view == 'list' or view == 'backlog' %}{% include 'core/includes/toolbar_list_count.html' with list_type='Zadania' list_count=item_count selectable=True only %}
+    {% else %}{% include 'core/includes/toolbar_list_count.html' with list_type='Zadania' list_count=item_count only %}{% endif %}
+    <div class="app-toolbar__controls tasks-filterbar-left work-view-toolbar-controls">
+{% endif %}
         <details class="tasks-directory-filter-aggregate tasks-project-filter-builder" data-directory-filter-aggregate>
             <summary class="tasks-filter-button tasks-project-query-trigger{% if item_filter_count %} is-active{% endif %}"><i data-icon="list-filter" aria-hidden="true"></i><span>Filtruj</span>{% if item_filter_count %}<span class="tasks-project-query-count">{{ item_filter_count }}</span>{% endif %}<i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
             <div class="tasks-project-query-panel tasks-directory-filter-aggregate__panel">
                 <header class="tasks-project-query-panel__header tasks-project-query-panel__header--main"><i data-icon="list-filter" aria-hidden="true"></i><strong>Filtrowanie zadań</strong><a class="tasks-project-query-panel__clear" href="{% querystring item_query_params work_type=None assignee=None status=None priority=None summary=None blocked=None page=None %}">Wyczyść</a></header>
                 <div class="tasks-project-filter-detail__body">
-        <select class="tasks-inline-select" name="work_type" aria-label="Typ zgłoszenia"><option value="">Wszystkie typy</option>{% for type in type_options %}<option value="{{ type.key }}" data-ancore-option-icon="{{ type.icon }}" data-ancore-option-preview="work-filter-type-{{ forloop.counter }}"{% if type_filter == type.key %} selected{% endif %}>{{ type.label }}</option>{% endfor %}</select>
+        <select class="tasks-inline-select"{% if not toolbar_controls_only %} form="space-item-filters"{% endif %} name="work_type" aria-label="Typ zgłoszenia"><option value="">Wszystkie typy</option>{% for type in type_options %}<option value="{{ type.key }}" data-ancore-option-icon="{{ type.icon }}" data-ancore-option-preview="work-filter-type-{{ forloop.counter }}"{% if type_filter == type.key %} selected{% endif %}>{{ type.label }}</option>{% endfor %}</select>
         {% for type in type_options %}<template id="work-filter-type-{{ forloop.counter }}">{% include 'spaces/type_option.html' with icon=type.icon type_color=type.color only %}</template>{% endfor %}
-        {% if not hide_assignee %}<select class="tasks-inline-select" name="assignee" aria-label="Wykonawca"><option value="">Wszyscy wykonawcy</option><option value="me" data-ancore-option-preview="work-filter-current-user"{% if assignee_filter == 'me' %} selected{% endif %}>Przypisane do mnie</option>{% if space %}<option value="unassigned"{% if assignee_filter == 'unassigned' %} selected{% endif %}>Nieprzypisane</option>{% for person in assignee_options %}<option value="{{ person.pk }}" data-ancore-option-preview="work-filter-user-{{ person.pk }}"{% if assignee_filter == person.pk|stringformat:'s' %} selected{% endif %}>{{ person.get_full_name|default:person.email }}</option>{% endfor %}{% endif %}</select>
+        {% if not hide_assignee %}<select class="tasks-inline-select"{% if not toolbar_controls_only %} form="space-item-filters"{% endif %} name="assignee" aria-label="Wykonawca"><option value="">Wszyscy wykonawcy</option><option value="me" data-ancore-option-preview="work-filter-current-user"{% if assignee_filter == 'me' %} selected{% endif %}>Przypisane do mnie</option>{% if space %}<option value="unassigned"{% if assignee_filter == 'unassigned' %} selected{% endif %}>Nieprzypisane</option>{% for person in assignee_options %}<option value="{{ person.pk }}" data-ancore-option-preview="work-filter-user-{{ person.pk }}"{% if assignee_filter == person.pk|stringformat:'s' %} selected{% endif %}>{{ person.get_full_name|default:person.email }}</option>{% endfor %}{% endif %}</select>
         {% user_avatar request.user as current_avatar %}<template id="work-filter-current-user">{% include 'accounts/includes/user_avatar.html' with avatar=current_avatar avatar_class='tasks-issue-mini-avatar' only %}</template>
         {% for person in assignee_options %}{% user_avatar person as person_avatar %}<template id="work-filter-user-{{ person.pk }}">{% include 'accounts/includes/user_avatar.html' with avatar=person_avatar avatar_class='tasks-issue-mini-avatar' only %}</template>{% endfor %}{% endif %}
         {% if space %}
-        <select class="tasks-inline-select" name="status" aria-label="Status"><option value="">Wszystkie statusy</option>{% for status in space.statuses %}<option value="{{ status.key }}" data-ancore-option-preview="work-filter-status-{{ forloop.counter }}"{% if status_filter == status.key %} selected{% endif %}>{{ status.label }}</option>{% endfor %}</select>
+        <select class="tasks-inline-select"{% if not toolbar_controls_only %} form="space-item-filters"{% endif %} name="status" aria-label="Status"><option value="">Wszystkie statusy</option>{% for status in space.statuses %}<option value="{{ status.key }}" data-ancore-option-preview="work-filter-status-{{ forloop.counter }}"{% if status_filter == status.key %} selected{% endif %}>{{ status.label }}</option>{% endfor %}</select>
         {% for status in space.statuses %}<template id="work-filter-status-{{ forloop.counter }}">{% include 'core/includes/select_status.html' with category=status.category status=status only %}</template>{% endfor %}
-        <select class="tasks-inline-select" name="priority" aria-label="Priorytet"><option value="">Wszystkie priorytety</option>{% for key, label in priority_options %}<option value="{{ key }}"{% if priority_filter == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-        <select class="tasks-inline-select" name="blocked" aria-label="Blokada"><option value="">Wszystkie zadania</option><option value="yes"{% if request.GET.blocked == 'yes' %} selected{% endif %}>Zablokowane</option><option value="no"{% if request.GET.blocked == 'no' %} selected{% endif %}>Bez blokady</option></select>
+        <select class="tasks-inline-select"{% if not toolbar_controls_only %} form="space-item-filters"{% endif %} name="priority" aria-label="Priorytet"><option value="">Wszystkie priorytety</option>{% for key, label in priority_options %}<option value="{{ key }}"{% if priority_filter == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        <select class="tasks-inline-select"{% if not toolbar_controls_only %} form="space-item-filters"{% endif %} name="blocked" aria-label="Blokada"><option value="">Wszystkie zadania</option><option value="yes"{% if request.GET.blocked == 'yes' %} selected{% endif %}>Zablokowane</option><option value="no"{% if request.GET.blocked == 'no' %} selected{% endif %}>Bez blokady</option></select>
         {% endif %}
-                    <button class="tasks-filter-button" type="submit">Zastosuj filtry</button>
+                    <button class="tasks-filter-button" type="submit"{% if not toolbar_controls_only %} form="space-item-filters"{% endif %}>Zastosuj filtry</button>
                 </div>
             </div>
         </details>
@@ -49,29 +47,32 @@
         {% if summary_filter %}<div class="app-toolbar__summary" role="status"><span>{{ summary_filter_label }}</span><a class="tasks-filter-button" href="{% querystring item_query_params summary=None page=None %}" aria-label="Usuń filtr: {{ summary_filter_label }}"><i data-icon="x" aria-hidden="true"></i>Usuń filtr</a></div>{% endif %}
     {% if not toolbar_controls_only %}
     </div>
-    {% if view == 'timeline' %}
+    {% if not filters_only %}
     <div class="tasks-filterbar-right app-toolbar__search">
         <details class="app-toolbar__search-disclosure">
             {% include 'core/includes/toolbar_search_toggle.html' %}
             <div class="app-toolbar__search-body">
-                <label class="tasks-search-field work-view-toolbar-search"><i data-icon="search" aria-hidden="true"></i><input type="search" name="q" value="{{ query }}" placeholder="Szukaj na osi czasu" aria-label="Szukaj na osi czasu"><button type="submit" class="tasks-filter-button" aria-label="Szukaj zadań"><i data-icon="arrow-right" aria-hidden="true"></i></button></label>
+                <label class="tasks-search-field work-view-toolbar-search"><i data-icon="search" aria-hidden="true"></i><input type="search" form="space-item-filters" name="q" value="{{ query }}" placeholder="{% if view == 'timeline' %}Szukaj na osi czasu{% else %}Szukaj zadań{% endif %}" aria-label="{% if view == 'timeline' %}Szukaj na osi czasu{% else %}Szukaj zadań{% endif %}" maxlength="120" autocomplete="off"><button type="submit" form="space-item-filters" class="tasks-filter-button" aria-label="Szukaj zadań"><i data-icon="arrow-right" aria-hidden="true"></i></button></label>
             </div>
         </details>
     </div>
     {% endif %}
-</form>
-{% if view == 'backlog' %}
-{% if can_edit %}
-<form class="app-toolbar__actions app-toolbar__selection" method="post" action="{{ bulk_plan_url }}" data-backlog-bulk hidden>
-    {% csrf_token %}
-    <span data-backlog-selection-count role="status" aria-live="polite"></span>
-    <div class="app-toolbar__selection">
-        <select name="destination" class="tasks-inline-select" aria-label="Miejsce docelowe zaznaczonych zadań"><option value="">Backlog</option>{% if space.template == 'scrum' %}{% for destination in sprints %}<option value="{{ destination.pk }}">{{ destination.name }} · {{ destination.get_state_display }}</option>{% endfor %}{% else %}<option value="board">Tablica</option>{% endif %}</select>
-        <button type="submit" class="tasks-filter-button"><i data-icon="arrow-right" aria-hidden="true"></i>Przenieś zaznaczone</button>
-        <button type="button" class="tasks-filter-button" data-backlog-clear-selection>Odznacz</button>
+    {% if view == 'list' or view == 'backlog' %}
+    <div class="app-toolbar__actions">
+        <a class="tasks-filter-button" data-work-open data-space-selection-edit aria-haspopup="dialog" hidden><i data-icon="pencil" aria-hidden="true"></i>Edytuj</a>
+        <form method="post" data-space-selection-delete-form hidden>
+            {% csrf_token %}<input type="hidden" name="action" value="delete">
+            <button type="submit" class="tasks-filter-button" aria-haspopup="dialog"><i data-icon="trash-2" aria-hidden="true"></i>Usuń</button>
+        </form>
+        {% if view == 'backlog' and can_edit %}
+        <form class="app-toolbar__selection" method="post" action="{{ bulk_plan_url }}" data-backlog-bulk hidden>
+            {% csrf_token %}
+            <select name="destination" class="tasks-inline-select" aria-label="Miejsce docelowe zaznaczonych zadań"><option value="">Backlog</option>{% if space.template == 'scrum' %}{% for destination in sprints %}<option value="{{ destination.pk }}">{{ destination.name }} · {{ destination.get_state_display }}</option>{% endfor %}{% else %}<option value="board">Tablica</option>{% endif %}</select>
+            <button type="submit" class="tasks-filter-button"><i data-icon="arrow-right" aria-hidden="true"></i>Przenieś zaznaczone</button>
+            <button type="button" class="tasks-filter-button" data-backlog-clear-selection>Odznacz</button>
+        </form>
+        {% endif %}
     </div>
-</form>
-{% endif %}
+    {% endif %}
 </div>
-{% endif %}
 {% endif %}

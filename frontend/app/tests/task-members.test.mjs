@@ -25,6 +25,7 @@ vm.runInNewContext(bundle.outputFiles[0].text, {
   exports: module.exports,
   require: createRequire(import.meta.url),
   AbortController,
+  location: { search: '' },
   TextEncoder,
   TextDecoder,
   Buffer,
@@ -67,13 +68,28 @@ function page(viewer) {
       url: '/space/test/tasks/TS-1/?tab=members',
       api_url: '/api/v1/page/',
       data: {
-        item: { id: 1, key: 'TS-1', title: 'Zadanie testowe' },
-        form: { ...schema, fields: [field('title'), field('description', 'textarea')] },
+        item: {
+          id: 1,
+          key: 'TS-1',
+          title: 'Zadanie testowe',
+          status_label: 'Do zrobienia',
+          category: 'new',
+          transitions: [{ key: 'in_progress', label: 'W toku', category: 'in_progress' }],
+          priority: 'medium',
+          priority_label: 'Średni',
+          type_label: 'Zadanie',
+          type_icon: 'square-check',
+          task_type_label: 'Ogólne',
+        },
+        description_html: '<p>Opis <strong>zadania</strong></p>',
+        tags: ['Zgłoszenie'],
+        planning_fields: [{ name: 'custom_client', label: 'Klient', value: 'Firma' }],
         can_edit: viewer !== 'observer',
         error: '',
         tab: 'members',
         tabs: [{ key: 'members', label: 'Członkowie', icon: 'users' }],
         back_url: '/space/test/',
+        edit_page_url: '/space/test/tasks/TS-1/edit/page/',
         visibility: 'private',
         statuses: [{ key: 'new', label: 'Nowe', category: 'new' }],
         status: 'new',
@@ -98,12 +114,48 @@ function page(viewer) {
   };
 }
 
+test('task properties render as text and authorized users can open the separate editor', () => {
+  const props = page('owner');
+  props.initial.data.tab = 'main';
+  const html = module.exports.render(props);
+  assert.match(html, /<h2 class="tasks-issue-title">Zadanie testowe<\/h2>/);
+  assert.match(html, /<p>Opis <strong>zadania<\/strong><\/p>/);
+  for (const text of ['Klient', 'Firma', 'Średni', 'Ogólne', 'Zgłoszenie', 'Brak terminu'])
+    assert.ok(html.includes(text));
+  assert.match(html, /href="\/space\/test\/tasks\/TS-1\/edit\/page\/"/);
+  assert.match(html, /<button[^>]+aria-label="Przejdź do: W toku"/);
+  assert.doesNotMatch(
+    html,
+    /contenteditable|<select|name="(?:title|description|priority|due_at)"/i,
+  );
+  assert.doesNotMatch(module.exports.render(page('observer')), /\/edit\/page\/|Przejdź do: W toku/);
+});
+
 for (const viewer of ['owner', 'admin', 'member', 'observer']) {
   test(`${viewer} sees the member directory and sharing only with management permission`, () => {
     const html = module.exports.render(page(viewer));
     for (const role of ['owner', 'admin', 'member', 'observer']) {
       assert.ok(html.includes(`${role}@example.test`));
+      const checkbox = html.match(
+        new RegExp(`<input[^>]+aria-label="Zaznacz członka ${role}"[^>]*>`),
+      );
+      assert.ok(checkbox);
+      const canChange =
+        ['owner', 'admin'].includes(viewer) &&
+        role !== 'owner' &&
+        (viewer === 'owner' || role !== 'admin');
+      assert.equal(checkbox[0].includes('disabled'), !canChange);
     }
     assert.equal(html.includes('>Udostępnij</span>'), ['owner', 'admin'].includes(viewer));
   });
 }
+
+test('a public task renders inherited access without sharing or row selection', () => {
+  const props = page('owner');
+  props.initial.data.visibility = 'public';
+  const html = module.exports.render(props);
+  assert.match(html, /Zadanie publiczne dziedziczy dostęp/);
+  assert.doesNotMatch(html, />Udostępnij<\/span>/);
+  assert.match(html, /<input[^>]+aria-label="Zaznacz wszystkich członków"[^>]+disabled/);
+  assert.match(html, /<input[^>]+aria-label="Zaznacz członka member"[^>]+disabled/);
+});

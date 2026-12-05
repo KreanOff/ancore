@@ -25,7 +25,9 @@ function nodes(element) {
   if (Array.isArray(element)) return element.flatMap(nodes);
   if (!element.props) return [];
   const children = Object.values(element.props).flatMap(nodes);
-  if (['FieldErrors', 'ModuleFields', 'ColorControl'].includes(element.type?.name))
+  if (
+    ['FieldErrors', 'ModuleFields', 'ColorControl', 'IconColorField'].includes(element.type?.name)
+  )
     children.push(...nodes(element.type(element.props)));
   return [element, ...children];
 }

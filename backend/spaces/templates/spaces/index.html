@@ -1,23 +1,23 @@
 {% extends 'spaces/base.html' %}
 {% block work_actions %}<a href="{{ create_url }}" class="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary" data-work-open aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i>Utwórz przestrzeń</a>{% endblock %}
-{% block work_navigation %}
-<nav class="notifications-tabs work-tabs app-page-tabs" aria-label="Katalog przestrzeni">
-    <a href="{{ spaces_url }}"{% if tab == 'all' %} aria-current="page"{% endif %}><i data-icon="layers" aria-hidden="true"></i>Wszystkie</a>
-    <a href="{{ spaces_url }}?tab=favorites"{% if tab == 'favorites' %} aria-current="page"{% endif %}><i data-icon="star" aria-hidden="true"></i>Ulubione</a>
-    <a href="{{ spaces_url }}?tab=private"{% if tab == 'private' %} aria-current="page"{% endif %}><i data-icon="lock" aria-hidden="true"></i>Prywatne</a>
-</nav>
-{% endblock %}
 {% block work_toolbar %}
-<form class="tasks-filterbar tasks-filterbar--directory app-toolbar work-item-toolbar" method="get">
+<form class="tasks-filterbar tasks-filterbar--directory app-toolbar work-item-toolbar app-toolbar--switch-on-selection" method="get" action="{{ spaces_url }}" data-space-directory-toolbar>
     <input type="hidden" name="tab" value="{{ tab }}">
-    {% include 'core/includes/toolbar_list_count.html' with list_type='Przestrzenie' list_count=page.paginator.count only %}
+    <input type="hidden" name="sort" value="{{ sort }}">
+    {% include 'core/includes/toolbar_list_count.html' with list_type='Przestrzenie' list_count=page.paginator.count selectable=True only %}
     <div class="app-toolbar__controls tasks-filterbar-left">
         <details class="tasks-directory-filter-aggregate tasks-project-filter-builder" data-directory-filter-aggregate>
-            <summary class="tasks-filter-button tasks-project-query-trigger"><i data-icon="list-filter" aria-hidden="true"></i><span>Filtruj</span><i data-icon="chevron-down" aria-hidden="true"></i></summary>
+            <summary class="tasks-filter-button tasks-project-query-trigger{% if kind %} is-active{% endif %}"><i data-icon="list-filter" aria-hidden="true"></i><span>Filtruj</span><i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
             <div class="tasks-project-query-panel tasks-directory-filter-aggregate__panel"><div class="tasks-project-filter-detail__body">
         <select name="kind" class="tasks-inline-select" aria-label="Rodzaj przestrzeni"><option value="">Wszystkie rodzaje</option><option value="software"{% if kind == 'software' %} selected{% endif %}>Programistyczne</option><option value="business"{% if kind == 'business' %} selected{% endif %}>Biznesowe</option><option value="service"{% if kind == 'service' %} selected{% endif %}>Obsługowe</option></select>
                 <button class="tasks-filter-button" type="submit">Zastosuj filtry</button>
             </div></div>
+        </details>
+        <details class="tasks-directory-filter-aggregate tasks-project-sort-builder" data-directory-filter-aggregate>
+            <summary class="tasks-filter-button tasks-project-query-trigger" aria-label="Sortowanie przestrzeni"><i data-icon="arrow-up-down" aria-hidden="true"></i><span>Sortuj</span><span class="tasks-project-sort-current">{{ sort_label }}</span><i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
+            <div class="tasks-filter-menu tasks-sort-menu tasks-directory-filter-aggregate__panel" role="group" aria-label="Sortowanie przestrzeni">
+                {% for option in sort_options %}<a href="{{ spaces_url }}{% querystring sort=option.value page=None limit=None return_to=None %}"{% if option.value == sort %} class="is-active" aria-current="true"{% endif %}>{{ option.label }}</a>{% endfor %}
+            </div>
         </details>
     </div>
     <div class="app-toolbar__search tasks-filterbar-right">
@@ -27,6 +27,10 @@
                 <label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" name="q" value="{{ query }}" placeholder="Szukaj przestrzeni" aria-label="Szukaj przestrzeni"></label>
             </div>
         </details>
+    </div>
+    <div class="app-toolbar__actions">
+        <a class="tasks-filter-button" data-work-open data-space-selection-edit aria-haspopup="dialog" hidden><i data-icon="pencil" aria-hidden="true"></i>Edytuj</a>
+        <a class="tasks-filter-button" data-work-open data-space-selection-delete aria-haspopup="dialog" hidden><i data-icon="trash-2" aria-hidden="true"></i>Usuń</a>
     </div>
 </form>
 {% endblock %}

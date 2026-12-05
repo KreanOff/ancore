@@ -83,16 +83,16 @@ class IssueTypeTests(TestCase):
 
     def test_detail_edit_and_reopen_keep_type_and_history(self):
         for scoped, work_type in ((False, 'bug'), (True, 'campaign')):
-            response = self.client.post(self.detail_url(scoped), self.detail_data(work_type), HTTP_X_REQUESTED_WITH='XMLHttpRequest')
-            self.assertEqual(response.status_code, 200)
-            self.assertEqual(response.json()['status'], 'success')
+            response = self.client.post(self.detail_url(scoped) + 'edit/page/', self.detail_data(work_type), HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+            self.assertEqual(response.status_code, 302)
             self.assertEqual(WorkItem.objects.get(pk=self.item.pk).work_type, work_type)
             activity = self.task.activities.filter(action='updated').latest('id')
             self.assertEqual(activity.actor, self.member)
             self.assertEqual(activity.metadata['before']['work_type'], 'task' if scoped is False else 'bug')
             response = self.client.get(self.detail_url(scoped))
             self.assertContains(response, 'Typ zgłoszenia')
-            field = response.context['form']['work_type']
+            editor = self.client.get(self.detail_url(scoped) + 'edit/page/', follow=True)
+            field = editor.context['form']['work_type']
             self.assertEqual(field.value(), work_type)
             self.assertIn(work_type, {value for value, label in field.field.widget.choices})
         self.assertEqual(self.task.activities.filter(action='updated').count(), 2)
@@ -102,9 +102,8 @@ class IssueTypeTests(TestCase):
         self.item.save()
         data = self.detail_data()
         data['work_type'] = 'campaign'
-        response = self.client.post(self.detail_url(), data, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()['status'], 'success')
+        response = self.client.post(self.detail_url() + 'edit/page/', data, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(response.status_code, 302)
         self.assertEqual(WorkItem.objects.get(pk=self.item.pk).work_type, 'campaign')
         self.assertEqual(self.task.activities.latest('pk').actor, self.member)
 
@@ -114,7 +113,7 @@ class IssueTypeTests(TestCase):
         config.save()
         for work_type in ('unknown', 'bug'):
             for url, data, headers in (
-                (self.detail_url(), self.detail_data(work_type), {'HTTP_X_REQUESTED_WITH': 'XMLHttpRequest'}),
+                (self.detail_url() + 'edit/page/', self.detail_data(work_type), {'HTTP_X_REQUESTED_WITH': 'XMLHttpRequest'}),
                 (self.url(f'items/{self.item.pk}/edit/'), {'title': 'Zmiana', 'priority': 'medium', 'work_type': work_type}, {'HTTP_X_WORK_MODAL': 'true'}),
             ):
                 response = self.client.post(url, data, **headers)
@@ -127,7 +126,7 @@ class IssueTypeTests(TestCase):
         for user in (self.observer, self.other):
             self.client.force_login(user)
             for scoped in (False, True):
-                response = self.client.post(self.detail_url(scoped), self.detail_data(), HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+                response = self.client.post(self.detail_url(scoped) + 'edit/page/', self.detail_data(), HTTP_X_REQUESTED_WITH='XMLHttpRequest')
                 self.assertIn(response.status_code, (302, 403, 404))
                 response = self.client.post(self.url(f'items/{self.item.pk}/edit/', scoped=scoped),
                                             {'title': self.task.title, 'priority': 'medium', 'work_type': 'bug'}, HTTP_X_WORK_MODAL='true')
@@ -159,18 +158,18 @@ class IssueTypeTests(TestCase):
         self.item.save()
         child = SpaceTask.objects.create(created_by=self.owner, space=self.section, title='Część epika')
         WorkItem.objects.filter(task=child).update(epic=self.item)
-        response = self.client.post(self.detail_url(), self.detail_data('bug'), HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        response = self.client.post(self.detail_url() + 'edit/page/', self.detail_data('bug'), HTTP_X_REQUESTED_WITH='XMLHttpRequest')
         self.assertEqual(response.status_code, 400)
         self.assertEqual(WorkItem.objects.get(pk=self.item.pk).work_type, 'epic')
         self.item.work_type, self.item.epic = 'task', child.work_item
         self.item.save()
-        response = self.client.post(self.detail_url(), self.detail_data('epic'), HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        response = self.client.post(self.detail_url() + 'edit/page/', self.detail_data('epic'), HTTP_X_REQUESTED_WITH='XMLHttpRequest')
         self.assertEqual(response.status_code, 400)
 
     def test_history_failure_rolls_back_type(self):
         with patch('spaces.task_views.record', side_effect=RuntimeError('History failure')):
             with self.assertRaises(RuntimeError):
-                self.client.post(self.detail_url(), self.detail_data(), HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+                self.client.post(self.detail_url() + 'edit/page/', self.detail_data(), HTTP_X_REQUESTED_WITH='XMLHttpRequest')
         self.assertEqual(WorkItem.objects.get(pk=self.item.pk).work_type, 'task')
 
     def test_configured_icons_reach_tasks_filters_forms_summary_and_search(self):
@@ -193,13 +192,14 @@ class IssueTypeTests(TestCase):
                 summary = self.client.get(api, {'url': base}).json()['data']['summary']
                 self.assertEqual(next(row for row in summary['types'] if row['key'] == 'review')['icon'], 'shield-check')
                 detail = self.client.get(self.detail_url(scoped))
-                fields = form_payload(detail.context['form'])['fields']
+                editor = self.client.get(self.detail_url(scoped) + 'edit/page/', follow=True)
+                fields = form_payload(editor.context['form'])['fields']
                 work_type = next(field for field in fields if field['field_name'] == 'work_type')
                 self.assertEqual(next(choice for choice in work_type['choices'] if choice['value'] == 'review')['icon'], 'shield-check')
                 filter_form = BasicTaskSearchForm(request=detail.wsgi_request)
                 type_field = next(field for field in form_payload(filter_form)['fields'] if field['field_name'] == 'type')
                 self.assertEqual(next(choice for choice in type_field['choices'] if choice['value'] == 'review')['icon'], 'shield-check')
-                self.assertContains(detail, 'data-ancore-option-icon="shield-check"')
+                self.assertContains(editor, 'data-ancore-option-icon="shield-check"')
         search = self.client.get(reverse('global_search'), {'q': self.task.title}).json()
         results = [row for group in search['groups'] for row in group['results']]
         self.assertEqual(next(row for row in results if row['title'] == self.task.title)['icon'], 'shield-check')
@@ -237,8 +237,12 @@ class IssueTypeTests(TestCase):
                         self.assertContains(self.client.get(base + '?view=' + view), 'background-color: color-mix(in srgb, #ee33cc 16%, #ffffff)')
             detail = self.client.get(api, {'url': self.detail_url(scoped)}, follow=True).json()['data']
             self.assertEqual(detail['item']['type_color'], '#ee33cc')
-            choices = next(f['choices'] for f in detail['form']['fields'] if f['field_name'] == 'work_type')
-            self.assertEqual(next(c['type_color'] for c in choices if c['value'] == 'review'), '#ee33cc')
+            for form_url in (base + 'items/create/', self.detail_url(scoped) + 'edit/page/'):
+                editor = self.client.get(api, {'url': form_url}, follow=True).json()['data']
+                field = next(f for f in editor['form']['fields'] if f['field_name'] == 'work_type')
+                self.assertEqual(field['attrs']['data-ancore-custom-select-issue-type'], 'true')
+                self.assertEqual(next(c['type_color'] for c in field['choices'] if c['value'] == 'review'), '#ee33cc')
+                self.assertContains(self.client.get(form_url, follow=True), 'data-ancore-custom-select-issue-type="true"')
             response = self.client.get(self.detail_url(scoped))
             self.assertContains(response, '--tasks-type-icon-color: #ee33cc')
             filter_form = BasicTaskSearchForm(request=response.wsgi_request)
