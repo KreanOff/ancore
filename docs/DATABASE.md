@@ -29,6 +29,12 @@ wymaga kopii bazy sprzed migracji.
 
 ## Pozostałe migracje przyrostowe
 
+`documents.0005_space_drive` dodaje opcjonalne powiązanie jeden do jednego
+`DocumentLibrary.space`. Unikalność nazwy w obrębie Workspace obejmuje dyski
+samodzielne. `documents.0006_backfill_space_drives` dodaje dyski istniejącym
+Przestrzeniom. Cofnięcie zachowuje ochronę zawartości: dysk zawierający pliki
+lub foldery blokuje usunięcie rekordu.
+
 `accounts.0005_registration_settings` tworzy tabelę z jednym globalnym
 ustawieniem dostępności rejestracji. Migracja zapisuje domyślnie włączoną
 rejestrację. Cofnięcie migracji usuwa tabelę wraz z ustawieniem.

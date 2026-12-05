@@ -21,7 +21,7 @@ Licznik przy „Filtruj” pokazuje liczbę aktywnych pól, a liczba wyników je
 w tym samym pasku.
 
 W zapisanym filtrze pasek zaczyna się od licznika zadań i widoczności,
-a dalej są „Sortuj” i „Szukaj zadań”.
+a dalej są filtr statusu, „Sortuj” i „Szukaj zadań”.
 Wyszukiwanie zawęża wynik zapisanych warunków, również przy złożonej definicji.
 Sortowanie zmienia kolejność w bieżącym widoku. Opcja „Domyślnie” przywraca
 kolejność z definicji. Warunki zmienia się na stronie otwieranej przez „⋯” → „Edytuj filtr”.
@@ -37,12 +37,14 @@ zwijanych grup statusów i wierszy z checkboxem, priorytetem, statusem,
 kluczem, tytułem, typem oraz licznikami tagów i załączników. Dotyczy to
 także zapisanych filtrów. Grupy i ich liczniki obejmują wczytane okno;
 sortowanie ustala kolejność zadań wewnątrz grup. „Pokaż więcej” rozszerza
-całe wyszukiwanie o 20 zadań, zachowując wcześniejsze wiersze. Checkboxy
-zaznaczają wiersze lokalnie, także po doładowaniu.
+całe wyszukiwanie o 20 zadań, zachowując wcześniejsze wiersze i zaznaczenia.
+Zaznaczenie przełącza pasek na licznik i akcje edycji oraz usunięcia.
+Akcje działają dla jednego zadania, które użytkownik może edytować.
 
 Gdy warunki niezapisanego wyszukiwania wykraczają poza możliwości menu
-„Filtruj”, widok pokazuje wyniki i „Wyczyść filtry” obok licznika zadań. Akcja
-otwiera listę z pustymi kryteriami. Zmiana warunków, frazy lub sortowania
+„Filtruj”, widok zachowuje wyrażenie i pozwala zawęzić jego wyniki według statusu
+lub frazy. „Wyczyść filtry” otwiera listę z pustymi kryteriami.
+Zmiana warunków, frazy lub sortowania
 resetuje limit do pierwszych 20 wyników. Błędne
 warunki pokazują komunikat oraz pusty wynik i blokują zapis definicji.
 
@@ -83,20 +85,23 @@ a opuszczenie strony z niezapisanymi zmianami wymaga potwierdzenia.
 „Wróć” i „Anuluj” prowadzą do kategorii Filtry w centrum Ustawień. Wejście
 z przefiltrowanego katalogu ustawień zachowuje wyszukiwanie i zakres wyników.
 
-Katalog „Filtry” zawiera zakładki Ulubione, Moje filtry, Udostępnione
-i Wszystkie, wyszukiwanie nazw/opisów i doładowywanie po 20 definicji.
+Katalog „Filtry” domyślnie pokazuje wszystkie dostępne filtry na jednej liście
+z filtrem widoczności, sortowaniem, wyszukiwaniem nazw i opisów oraz
+doładowywaniem po 20 definicji.
 Osobistą gwiazdkę można zmienić w menu bocznym.
-Stare zwykłe i scoped adresy `/filters/manage/` przekierowują do zakładki „Moje filtry”
-w zwykłym katalogu. Poprawna jawna zakładka, wyszukiwanie i numer strony pozostają
-zachowane; dawne filtry widoczności/gwiazdki są ignorowane. API strony
-oraz nawigacji zwracają ten sam docelowy adres.
+Stare linki z `?tab=favorites`, `?tab=mine` lub `?tab=shared` nadal zawężają wyniki.
+Stare zwykłe i scoped adresy `/filters/manage/` przekierowują do katalogu z
+`?tab=mine`. Zachowują prawidłowy parametr `tab`, wyszukiwanie i numer strony.
+Dawne parametry widoczności i gwiazdki są ignorowane. Bieżący filtr widoczności
+używa `filter_visibility`. API strony oraz nawigacji
+zwracają ten sam docelowy adres.
 Starszy `manage/new/` nadal otwiera formularz tworzenia. Bezpośrednie wejścia
 na starsze adresy edycji kierują do centrum Ustawień z kontrolą roli i Workspace.
 Adres `return_to`
 prowadzący do wycofanego katalogu jest normalizowany również przy gwiazdce
 oraz usuwaniu. Pozostałe zabezpieczenia lokalnego przekierowania są zachowane.
-Katalog nie zawiera hamburgera ani jego kolumny; nie dodano zastępczego
-wejścia do usuwania filtra. Katalog pokazuje nazwę, twórcę, widoczność i opis.
+Katalog pokazuje nazwę, twórcę, widoczność i opis. Zaznaczenie wiersza
+udostępnia edycję i usunięcie zgodnie z uprawnieniami.
 Nazwa otwiera wyniki, a menu „⋯” w ich nagłówku udostępnia akcję „Edytuj filtr”.
 Menu boczne ma nagłówek z plusem, sekcje „Oznaczone gwiazdką” i „Ostatnie”
 oraz panel „Więcej filtrów”.

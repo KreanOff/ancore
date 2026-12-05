@@ -1,11 +1,12 @@
 # Ilustracje pustych stanów
 
-Pełne puste strony współdzielą pole ilustracji 440 × 330 px
-(`tasks-empty-state--illustrated`). `EmptyState.tsx` używa
+Ilustrowane puste widoki współdzielą pole do 440 × 330 px
+(`tasks-empty-state--illustrated`). Pod ilustracją mają duży nagłówek i mniejszy
+opis. `EmptyState.tsx` używa
 `spaces-empty.webp` dla katalogów, zawartości Dysku i Dokumentów,
 `for-you-tasks-empty.webp` dla list zadań i tagów,
 `for-you-assigned-empty.webp` dla list osób oraz `for-you-worked-empty.webp`
-dla osi czasu. Kompaktowe sekcje zachowują mniejsze obrazy.
+dla osi czasu.
 
 ## Aktualny zestaw Material Design 3
 
@@ -33,10 +34,10 @@ Temat dodany do wspólnego promptu dla każdego pliku
 - `for-you-worked-empty.webp` — Subject: recent work. One large round sky-blue clock showing simple hands and tiny cardinal marks, overlapping a small pale blue notebook with a couple of short blank lines; one cobalt pencil tucked across the right corner. No lettering or digits. Clock dominates.
 - `for-you-viewed-empty.webp` — Subject: recently viewed work. Two overlapping pale blue document sheets with short blank blue graphic lines; one prominent sea-blue circular badge with a clean pale eye shape and medium-blue iris, overlapped at the lower right. The eye is the dominant motif. No magnifying glass.
 
-## Wybór dysku
+## Pusty indeks Dysków
 
-`drives-empty.webp` jest dekoracyjną ilustracją indeksu Dysków dla stanów
-„Wybierz dysk” i „Utwórz pierwszy dysk”. Ma rozmiar 880 × 660 px i przezroczyste
+`drives-empty.webp` jest ilustracją stanu „Utwórz pierwszy dysk” na indeksie
+Dysków. Ma rozmiar 880 × 660 px i przezroczyste
 tło. Po wygenerowaniu wbudowanym narzędziem imagegen dopasowano przezroczyste
 marginesy do wspólnego pola ilustracji i zapisano obraz jako WebP (quality=90).
 
@@ -44,6 +45,17 @@ Prompt użyty do wygenerowania
 
 ```text
 Use case: illustration-story. Create one standalone decorative empty-state illustration for the Polish Ancore web app screen called “Wybierz dysk” (choose a storage drive). Asset only. Subject: a small friendly physical data drive in the foreground with a single partly open file folder tucked just behind it, making storage and files immediately legible. Original Material Design 3-inspired illustration, clean flat vector-like construction, softly rounded geometric shapes, one restrained subtle layer of visual elevation, three-quarter angle kept subtle. Drive is a rounded light icy-blue elongated rectangle with a slightly darker side and one small blue status light. The folder is pale sky blue with a medium blue accent, deep slate blue only in small details. A few exceptionally restrained tonal details, graphic hierarchy readable at 150 pixels wide; no decorative sparkles, no dots outside the silhouette, no lettering or marks, no captions or UI, no logo. Center the paired objects as a single tightly composed compact cluster, landscape silhouette about 1.65:1, straight and balanced, filling most of the canvas width. Real transparent background, no solid backdrop, no scene or material outside the two objects except a very faint small contact shadow if needed. No card or circular backdrop, no white border or matte. Pixel-crisp edges, calm practical enterprise-product feel.
+```
+
+## Pusty czat zadania
+
+`task-comments-empty.webp` przedstawia dwa dymki rozmowy w odcieniach błękitu.
+W ImageGen użyto grafik podzadań (`for-you-tasks-empty.webp`) i dziennika pracy
+(`for-you-worked-empty.webp`) jako referencji stylu. Ilustrację zapisano
+jako WebP 720 × 540 px z kanałem alfa.
+
+```text
+Use case: style-transfer. Rework image 1, the chat empty-state asset, using images 2 and 3 as the authoritative style references. Preserve only the concept of two overlapping speech bubbles. Match the references' exact icy-blue, sky-blue and cobalt palette and clean vector-like construction. Build the two speech bubbles as slightly angled, flat-faced rounded geometric panels with narrow darker blue side faces, crisp edges, restrained two-tone depth and almost flat color on the broad faces. Main bubble a pale icy-blue front with three flat medium-blue dot marks. Smaller overlapping bubble a saturated reference blue with two short flat icy-blue bars. Keep both recognizable pointed speech tails. Ground the pair at approximately the same baseline as the clock and clipboard with a small restrained blue contact shadow. On a landscape 4:3 canvas, the pair should span about 66 percent of the canvas width and 65 percent of its height, centered horizontally. Use the same transparent top and bottom breathing room as the style references. True transparent alpha. Avoid puffy clay, inflated or pillowy faces, glossy bevels, strong gradients, raised dots, cream, lavender, green, floating accents, background, text, interface, and checkerboard. Output the illustration asset alone.
 ```
 
 ## Poprzedni zestaw ilustracji

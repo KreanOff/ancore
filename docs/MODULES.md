@@ -16,8 +16,9 @@ Przestrzenie mają własne modele `Space`, `SpaceTask`, członkostwa, historię,
 pliki i dziennik pracy. Szczegóły zadań są pod `/space/<slug>/tasks/<klucz>/`,
 bez przejścia do starszych projektów, grup lub zadań. Nowe rekordy nie tworzą
 rekordów w innym module. Schemat dawnych systemów został usunięty.
-Szczegóły automatycznie zapisują pola i załączniki bez przeładowania;
-błąd zachowuje szkic i udostępnia ponowienie. Komentarze są wysyłane osobno.
+W szczegółach przyciski w prawym panelu zapisują dozwolone przejścia między
+etapami. „Edytuj” otwiera formularz zapisu właściwości zadania. Komentarze
+oraz załączniki wysyła się ze szczegółów jako osobne operacje.
 [Zasady zapisu](SPACES.md#pozostałe-funkcje).
 
 Główne menu używa Przestrzeni i Wszystkich zadań. Starsze systemy
@@ -108,8 +109,8 @@ i tworzyć Workspace.
 [middleware](../backend/workplaces/middleware.py), [widoki](../backend/workplaces/views.py),
 [nawigacja](../backend/workplaces/navigation.py).
 
-**Funkcje:** katalog Workspace oraz zakładki „Główna”, „Członkowie”
-i „Linki do dołączenia” w oknie edycji miejsca pracy. Członków dodaje się
+**Funkcje:** katalog Workspace oraz sekcje „Ustawienia”, „Udostępnienia”
+i „Linki do dołączenia” na stronie ustawień Workspace. Członków dodaje się
 ręcznie przez wybór istniejącego konta albo przez potwierdzenie linku. Utworzenie, edycja, usunięcie i przełączenie;
 nazwa, opis i awatar; stały losowy kod oraz ulubione miejsca w nawigacji i ich kolejność.
 Nazwy mogą się powtarzać. Kod `w_` + 26 małych liter/cyfr jest globalnie unikatowy,
@@ -272,6 +273,13 @@ członkom, zgodnie z ich rolą. Foldery i pliki dziedziczą dostęp dysku.
 Dotychczasowe dyski zachowują widoczność „Cały Workspace”. Widoczność i listę
 osób zmienia w „Ustawieniach dysku” twórca, a dla dysków bez zapisanego twórcy
 robi to właściciel Workspace.
+
+Każda Przestrzeń ma własny dysk o tej samej nazwie. Jest on dostępny w zakładce
+„Dokumenty” Przestrzeni i w panelu „Dyski”. Zawartość jest wspólna dla obu wejść.
+Dostęp i prawo zapisu wynikają z uprawnień Przestrzeni i aktywnego Workspace.
+Nazwa zmienia się razem z nazwą Przestrzeni. Pusty dysk jest usuwany przy usunięciu
+Przestrzeni. Foldery lub pliki, także w koszu, blokują usunięcie Przestrzeni.
+
 Plik ma UUID, nazwę, opis, oryginalną nazwę pliku, rozmiar,
 osobiste oznaczenia gwiazdką (`favorited_by`) oraz datę przeniesienia do kosza.
 Gwiazdki plików, folderów i Dokumentów są niezależne dla każdego użytkownika,
@@ -280,8 +288,11 @@ wyłącznie oznaczenia zalogowanego konta w dostępnym Workspace.
 
 **Ekrany i funkcje:**
 
-- Ekran wyboru dysku z listą wyłącznie w prawym panelu. Tworzenie, zmiana nazwy,
-  koloru ikony i opisu oraz usunięcie pustego dysku zachowują istniejące formularze.
+- Tabela dostępnych dysków z nazwą, ikoną, datą modyfikacji i opisem.
+  Nazwa otwiera zawartość dysku. „Edytuj” na liście oraz „Ustawienia dysku”
+  w menu otwartego dysku prowadzą do pełnej strony edycji.
+  „Ustawienia Ancore → Dyski” pokazuje samodzielne dyski dostępne do edycji
+  w bieżącym Workspace. Nazwa dysku w tym katalogu otwiera jego ustawienia.
 - Dyski używają w panelu bocznym wspólnej ilustracji pionowego dysku
   z `drive_icon.html` i `DriveIcon`. Jej płaskie warstwy w stylu Material 3
   korzystają z odcieni zapisanego koloru (domyślnie niebieskiego).
@@ -294,8 +305,10 @@ wyłącznie oznaczenia zalogowanego konta w dostępnym Workspace.
   w zakresie właściciela i Workspace, bez dziedziczenia przez podfoldery.
 - Zawartość dysku/folderu i ścieżka nawigacyjna.
 - Wspólny prawy panel modułu Dysk pokazuje listę dostępnych dysków Workspace
-  na indeksie i w widokach plików/folderów. Zawiera kolory ikon, zaznaczenie
-  aktywnego dysku i „Pokaż więcej” po 20 wyników; kliknięcie otwiera zawartość.
+  na indeksie i w widokach plików/folderów. „Wszystkie dyski” prowadzi do
+  tabeli w głównej części ekranu. Pozycje poszczególnych dysków mają kolorowe
+  ikony i otwierają ich zawartość. Panel wyróżnia aktywną pozycję i doładowuje
+  dyski po 20 przez „Pokaż więcej”.
   Zwijaniem i mobilną szufladą steruje przycisk w górnym pasku aplikacji.
   Kalendarz z planem dnia pozostaje w pozostałych modułach.
 - Adresy plików obsługują `display=list|grid`. Układ jest zapamiętywany w sesji
@@ -311,19 +324,25 @@ wyłącznie oznaczenia zalogowanego konta w dostępnym Workspace.
   Dysk rozróżnia ikoną folder bez plików oraz folder z plikami.
   Liczą się aktywne pliki także w podfolderach i dokumenty 0 B; kosz i obce dane
   są pomijane. Same puste podfoldery zachowują ikonę pustego folderu.
-- Checkboxy zaznaczają wczytane pliki i foldery. Przy jednej zaznaczonej pozycji
-  spoza kosza osoby z prawem zapisu widzą „Edytuj” i „Usuń” tuż za licznikiem.
+- Checkboxy zaznaczają wczytane pliki i foldery. Pasek pokazuje licznik
+  zaznaczenia oraz „Edytuj” i „Usuń”. Akcje są dostępne dla jednej pozycji
+  spoza kosza z prawem zapisu.
   Po odznaczeniu wracają filtry, sortowanie i wyszukiwarka z bieżącymi ustawieniami.
   Usunięcie wymaga potwierdzenia. Plik trafia do kosza, a pusty folder jest usuwany trwale.
-- Indeks „Dyski” pokazuje wskazówkę „Wybierz dysk” i przycisk otwarcia
-  prawego panelu, a pusty Workspace — „Utwórz pierwszy dysk”. Nie powtarza
-  centralnej tabeli/kafelków ani kontrolek filtrowania dysków.
+- Indeks „Dyski” doładowuje tabelę po 20 wyników niezależnie od prawego
+  panelu. Pasek wyszukuje według nazwy i opisu, filtruje po nazwie, opisie
+  i dacie modyfikacji oraz sortuje tabelę. Po zaznaczeniu zastępuje kontrolki
+  licznikiem „Zaznaczono” i działaniami dostępnymi dla jednego dysku.
+  Samodzielny dysk można edytować i, gdy jest pusty, usunąć po potwierdzeniu.
+  Dla dysku Przestrzeni „Edytuj” prowadzi do jej ustawień zgodnie z jej
+  uprawnieniami, a „Usuń” jest wyłączone. Na pustym Workspace indeks
+  pokazuje „Utwórz pierwszy dysk”.
 - Wyszukiwanie, sortowanie, filtry i doładowywanie plików po 20 pozycji.
   Listy pokazują wszystkie kolumny; brak przycisku „Zarządzaj tabelą”.
   Filtry plików obejmują nazwę, nazwę oryginalną, opis, dysk (widok Workspace),
   rozszerzenie, rozmiar, gwiazdkę i datę zmiany/usunięcia. Sortowanie zachowuje
-  oba kierunki dla dostępnych pól. Dawne parametry filtrów indeksu dysków
-  nie zmieniają ekranu wyboru ani zakresu listy w prawym panelu.
+  oba kierunki dla dostępnych pól. Tabela na indeksie domyślnie jest
+  uporządkowana według nazw i używa parametru `limit`.
 - Upload wielu plików, pobieranie po autoryzacji i edycja metadanych.
   Pliki z komputera można upuszczać na folder,
   bieżący katalog lub link dysku w panelu bocznym. Upuszczenie w katalogu
@@ -408,8 +427,8 @@ formatów i limitów Dokumentów. Przenoszenie między folderami dotyczy tylko D
   dokumenty” otwiera formularz przesyłania. Skróty są dostępne poza koszem
   dla osób z uprawnieniami do zapisu. Górny pasek pokazuje tytuł „Dokumenty”.
   Pasek narzędzi Dokumentów zawiera filtry, sortowanie i wyszukiwarkę.
-  Przy jednym zaznaczonym pliku spoza kosza osoby z prawem zapisu widzą
-  tuż za licznikiem „Edytuj” i „Usuń” w miejscu dotychczasowych kontrolek.
+  Po zaznaczeniu pokazuje licznik i akcje „Edytuj” oraz „Usuń”, dostępne
+  dla jednego pliku spoza kosza z prawem zapisu.
   Po odznaczeniu wracają filtry, sortowanie i wyszukiwarka z bieżącymi
   ustawieniami. Usunięcie przenosi dokument do kosza po potwierdzeniu.
   Dotychczasowe adresy z parametrami `view` i `display` nadal działają.
@@ -581,9 +600,9 @@ Szczegółowe możliwości, zasady zapisu i uruchomienie opisuje
   Błąd lub konflikt rewizji zachowuje szkic i umożliwia wczytanie aktualnej
   wersji po potwierdzeniu. Dostęp do edycji mają właściciel, administrator
   i członek Pulpitu; każda operacja ponownie weryfikuje rolę.
-  Katalog oferuje wyszukiwanie oraz „Postęp pracy”, „Najbliższe terminy”,
-  „Zaległe zadania” i „Priorytety zadań”. Każdy wiersz ma przycisk dodania
-  i rozwijany podgląd przykładowej karty. Nowa karta trafia w pierwsze
+  Katalog zawiera 25 rodzajów gadżetów. Wyszukiwarka obejmuje ich nazwy i opisy.
+  Każdy wiersz ma przycisk dodania i rozwijany podgląd przykładowej karty.
+  Nowa karta trafia w pierwsze
   wolne miejsce i otrzymuje dane po zapisie. Backend zachowuje formularze
   konfiguracji źródła, tytułu i filtrów, mimo usunięcia wejścia z menu gadżetu.
   Na telefonie kafelki są ułożone pionowo; istniejący uchwyt obsługuje kolejność
@@ -595,16 +614,25 @@ Szczegółowe możliwości, zasady zapisu i uruchomienie opisuje
   „Najbliższe terminy” pokazują do pięciu zadań od dzisiaj do szóstego kolejnego dnia
   według lokalnej daty. „Zaległe zadania” pokazują do pięciu zadań z terminem przed
   dzisiaj, zaczynając od najstarszego. Obie listy prowadzą bezpośrednio do zadań.
-  „Priorytety zadań” pokazują liczby od pilnego do braku priorytetu. Wszystkie karty
-  uwzględniają dostępne zadania główne. Nowe karty pomijają zadania o statusie `closed`
-  i są niedostępne po wyłączeniu modułu Przestrzenie i zadania w Workspace.
-  Na pulpicie można zapisać do 24 kart i wielokrotnie użyć tego samego rodzaju.
+  „Priorytety zadań” pokazują liczby od pilnego do braku priorytetu.
+  Dodatkowe listy pokazują moje zadania, zadania bez wykonawcy, zablokowane,
+  z terminem na dziś, bez terminu, pilne i ważne, ostatnio utworzone, ostatnio
+  zamknięte, w realizacji, ponownie otwarte, w backlogu i zaplanowane do rozpoczęcia.
+  Zestawienia obejmują obciążenie Przestrzeni i wykonawców, najczęstsze tagi, typy
+  zgłoszeń, rozkłady terminów i przypisań, punkty estymacji, zarejestrowany czas
+  pracy oraz wykres utworzonych i zamkniętych zadań z ostatnich 7 dni.
+  Wszystkie karty uwzględniają dostępne zadania główne. Liczniki stanu pracy
+  i listy robocze obejmują niezamknięte zadania, a karty okresowe stosują zakres
+  dat wskazany w opisie. Po wyłączeniu modułu Przestrzenie i zadania dane
+  pozostają dostępne w „Postępie pracy”.
+  Na pulpicie można zapisać do 25 kart i wielokrotnie użyć tego samego rodzaju.
   Automatyczne odświeżanie może być wyłączone
   lub działać co 1, 5 albo 15 minut w widocznym podglądzie. Edycja, otwarte
   okno, ukryta karta i trwające żądanie wstrzymują odczyty. Nie ma zewnętrznych gadżetów;
   „Odśwież” w menu z wielokropkiem pobiera aktualne dane także dla obserwatora.
   Szczegóły implementacji:
-  [pulpits.py](../backend/dashboard/pulpits.py), [widoki](../backend/dashboard/pulpit_views.py)
+  [pulpits.py](../backend/dashboard/pulpits.py), [katalog](../backend/dashboard/gadget_catalog.py),
+  [zestawienia](../backend/dashboard/gadget_metrics.py), [widoki](../backend/dashboard/pulpit_views.py)
   i [routing](../backend/dashboard/pulpit_urls.py). Inspiracja funkcjonalna:
   [pulpity Jira](https://support.atlassian.com/jira-software-cloud/docs/create-and-edit-dashboards/).
 

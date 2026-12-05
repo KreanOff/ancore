@@ -5652,17 +5652,12 @@ Testy wycofania kopiowania w `dashboard.test_pulpits`
 sprawdzają 404 dawnych adresów GET/POST (zwykłe/scoped, katalog/zarządzanie)
 dla twórcy i członka, zachowanie konfiguracji, gadżetów, dostępu i gwiazdek,
 brak akcji kopiowania w menu oraz brak pustego menu w przeglądzie odbiorcy.
-Katalog `GADGET_CATALOG` i `AVAILABLE_GADGET_KINDS` w `backend/dashboard/pulpits.py`
-obejmują wyłącznie „Postęp pracy”. Migracja `dashboard.0010_work_progress_gadget`
-zastępuje stare gadżety jedną kartą na niepusty pulpit, w miejscu pierwszej starej
-karty; resetuje jej tytuł/źródło/przypisanie i usuwa pozostałe stare karty.
-Zachowuje puste pulpity, istniejące karty `progress`, układ, dostępy i gwiazdki.
-Usuwa nieużywane pola status/group_by/limit oraz zwiększa rewizję zmienionych
-pulpitów. Przed zastosowaniem wykonaj backup bazy i `manage.py migrate`.
-Cofnięcie migracji odtwarza pola, ale nie odzyskuje dawnych konfiguracji;
-przywrócenie starszej wersji wymaga backupu.
-`dashboard.test_work_progress_migration` sprawdza zastąpienie, dwa Workspace,
-pusty pulpit, istniejący postęp, idempotencję i zachowanie danych zadań.
+Katalog 25 rodzajów znajduje się w `backend/dashboard/gadget_catalog.py`.
+Migracja `dashboard.0010_expand_gadget_catalog` zmienia wybory i długość
+kolumny `kind`, zachowując zapisane karty.
+`dashboard.test_pulpit_grid` obejmuje zapis wszystkich rodzajów w jednym
+układzie i limit 25 kart. `dashboard.test_pulpit_widgets` sprawdza dane kart
+w zakresie aktualnego oglądającego i układu.
 Testy gadżetu obejmują puste dane, pięć statusów, ponowne otwarcie,
 pełne agregacje ponad 24 zadania, wykluczenie podzadań, filtry źródła/przypisania
 i prywatność projektu/grupy/zadania. Testy sprawdzają też
@@ -5754,7 +5749,7 @@ fokus wyszukiwarki po użyciu „Dodaj gadżet” oraz Escape z szuflady. Rozwi�
 kolejno dwa podglądy i zmień zapytanie. Sprawdź, czy drugi podgląd zamyka
 pierwszy, a wyszukiwanie zwija otwarty podgląd. Kilka kolejnych dodań
 „Postępu pracy” powinno trafić do szkicu i pokazać komunikat pod listą.
-Sprawdź przewijanie listy, przeciąganie kafelków, limit 24, błąd zapisu
+Sprawdź przewijanie listy, przeciąganie kafelków, limit 25, błąd zapisu
 i ponowienie, konflikt dwóch okien oraz układ po zapisie i anulowaniu.
 Usuń zapisaną i nowo dodaną kartę w edytorze. Sprawdź przywrócenie
 zapisanej karty po anulowaniu i zapis pustego układu po usunięciu ostatniej.

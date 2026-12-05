@@ -22,13 +22,14 @@ zachowują zakończenie i autora historii.
 Prywatne pliki zadań są usuwane dopiero po ostatnim odwołaniu
 i zatwierdzeniu transakcji. [Modele, adresy, migracja i granice](SPACES.md).
 
-Automatyczny zapis szczegółów wykonuje kolejno żądania AJAX `action=save`.
-`DetailForm` waliduje zmienione pola wskazane w `autosave_fields`, uzupełniając
-pozostałe bieżącymi wartościami pod blokadą Workspace/przestrzeni/zadania.
-Zapis, status, historia i pliki pozostają jedną transakcją; autor to
-`request.user`. Odpowiedź JSON aktualizuje otwarty widok bez zastępowania
-edytowanych pól. Niepowodzenie zachowuje szkic; dopiero powodzenie przesuwa
-snapshot zapisu. Żądanie bez `autosave_fields` zachowuje pełny formularz.
+Strona `edit/page/` przyjmuje zapis właściwości i etapu zadania. `TaskEditForm`
+waliduje zmienione pola wskazane w `autosave_fields`, uzupełniając pozostałe
+bieżącymi wartościami pod blokadą Workspace, Przestrzeni i zadania. Właściwości,
+etap i historia są zapisywane w jednej transakcji z `request.user` jako autorem.
+Błąd zachowuje szkic formularza, a sukces otwiera szczegóły. Zwykły formularz
+HTML działa przez POST. Przegląd przyjmuje również `action=status`, które
+sprawdza etap źródłowy i położenie w backlogu pod blokadą i używa `set_status`.
+Pliki dodaje osobne żądanie z `action=attachment`.
 Niezmieniane relacje (wykonawca, sprint, epik) zachowują bieżące
 wartości także po utracie możliwości ich wyboru. Nie są ponownie walidowane
 jako nowe przypisania; nadal uczestniczą w walidacji zależności pól.
@@ -237,6 +238,10 @@ Dawne modele udostępniania i ich sygnały usunięto. [Role](TEAMWORK.md).
 
 ## 5. Identyfikatory i numeracja
 
+Formularz tworzenia przestrzeni podpowiada klucz z nazwy i pozwala go nadpisać.
+Django zamienia podany klucz na wielkie litery przed walidacją i generuje klucz,
+jeśli pole jest puste. Unikalność `Space.key` obowiązuje w obrębie Workspace.
+
 `pk` jest technicznym kluczem rekordu. Trwały klucz zadania, np. `PRO-7`,
 przechowuje `WorkItem.key`; licznik `Space.next_number` jest zwiększany
 pod blokadą przestrzeni w transakcji. Usunięcie nie renumeruje pozostałych zadań
@@ -260,11 +265,12 @@ Zmiana zbiorcza używa tych samych reguł zakończenia i historii.
 
 ### Dziennik pracy zadania
 
-`SpaceTaskWorkLog` należy do zadania i autora. `SpaceTaskWorkLogForm` waliduje
-przedział oraz czas; baza wymaga dodatniej liczby sekund. Czas wynika z chwil UTC,
-a formularz i wyświetlanie korzystają z lokalnej strefy. Edycja i usunięcie
-ponownie sprawdzają widoczność oraz autora. Operacje czasu i wpis historii
-należą do tej samej transakcji. Szczegóły oraz automatyczny zapis opisuje [SPACES.md](SPACES.md).
+`SpaceTaskWorkLog` należy do zadania i autora. `WorkLogForm` waliduje przedział
+oraz czas, a baza wymaga dodatniej długości przedziału. Czas wynika z chwil UTC,
+a formularz i wyświetlanie korzystają z lokalnej strefy. Edycja i usuwanie
+wymagają prawa edycji zadania i sprawdzają przynależność wszystkich wpisów
+do tego zadania. Usunięcie zaznaczenia i zapis historii każdego wpisu tworzą
+jedną transakcję. Historia wskazuje faktycznego wykonawcę operacji. [Szczegóły i zapis zadania](SPACES.md).
 
 ## 7. Katalogi, filtry i wydajność
 
@@ -626,8 +632,8 @@ użytkownika i pozostają domyślnie nieprzeczytane również dla właściciela.
    konta/Workspace i pełne edytory mają własne przepływy.
 2. `ancore:before-navigate` może zatrzymać wyjście. `waitUntil(promise)` czeka
    na zapis; odrzucenie lub `false` zatrzymuje przejście. Przy kolejnych próbach
-   obowiązuje ostatni cel. Działa to również dla automatycznego zapisu zadania
-   oraz oczekujących zmian menu i Favorites.
+   obowiązuje ostatni cel. Mechanizm obsługuje oczekujące zmiany menu i Favorites.
+   Edytor zadania używa wspólnego ostrzeżenia o niezapisanym szkicu.
 3. Scoped `api/v1/navigation/` pobiera dane ekranu i powłoki przez istniejące
    widoki, formularze i ACL Django. Anulowanie/wersja żądania chroni przed starą
    odpowiedzią. `main.tsx` ładuje route chunk i style przed usunięciem treści.
@@ -808,7 +814,7 @@ pulpitu z odpowiedzi JSON, odświeżając nazwę, adresy i aktywną pozycję.
 Źródło powrotu edytora przechowuje również wcześniejsze źródło katalogu;
 powrót oraz zwykły POST przywracają odpowiedni poziom zarządzania.
 
-Gadżet „Postęp pracy” ponownie stosuje `spaces.access.visible_to` do `SpaceTask` oglądającego,
+Gadżety Pulpitu stosują `spaces.access.visible_to` do `SpaceTask` oglądającego,
 w zakresie właściciela i aktywnego Workspace. Filtr przestrzeni sprawdza
 `visible_spaces`; utrata dostępu daje komunikat bez jej nazwy, liczników ani
 poszerzania zakresu. Usunięcie źródłowej przestrzeni usuwa jej filtrowane gadżety
@@ -820,12 +826,15 @@ jest zaokrąglany do całego procentu, a pusty zakres daje zero. `resolved` oraz
 a przypisanie „me” dotyczy faktycznego oglądającego. Szablon
 `dashboard/includes/work_progress.html` współdzieli wygląd z Dashboardem.
 
-Migracja `dashboard.0010_work_progress_gadget` zastępuje starsze rodzaje jedną
-kartą na niepusty pulpit, w miejscu pierwszego gadżetu. Czyści tytuł i filtry
-zastępowanej karty, usuwa pozostałe stare karty oraz pola status/group_by/limit.
-Zachowuje konfigurację pulpitu, jego dostępy i gwiazdki; zwiększa rewizję
-zmienionych pulpitów, aby stare okno edytora nie nadpisało nowej listy kart.
-Puste pulpity i istniejące karty `progress` pozostają zachowane.
+`gadget_metrics.py` odczytuje dodatkowe dane z tego samego zakresu zadań
+głównych po zastosowaniu filtrów pulpitu i gadżetu. Listy pobierają do pięciu
+pozycji, a rankingi do ośmiu wierszy. Okresy dzienne stosują lokalną strefę
+czasową. Tygodniowy wykres porównuje datę utworzenia i datę zamknięcia zadań
+obecnie zamkniętych. Zarejestrowany czas sumuje część wpisów przypadającą
+na ostatnie siedem dni kalendarzowych, do chwili odczytu.
+
+Migracja `dashboard.0010_expand_gadget_catalog` wydłuża pole `kind` i dodaje
+21 typów, zachowując istniejące gadżety oraz konfigurację.
 
 Zapisy konfiguracji i układu blokują wiersz pulpitu w transakcji. Endpoint
 `arrange/` wymaga pełnej, nieduplikowanej listy gadżetów tego pulpitu w 1–3

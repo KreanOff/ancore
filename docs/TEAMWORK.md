@@ -94,10 +94,10 @@ Ekran `/workplaces/` jest katalogiem otwieranym bezpośrednio przez kategorię
 „Ogólne”, „Konto i dostęp”, aktywną „Workspace” oraz kategoriami włączonych
 modułów, także przy wejściu ze zmieniacza Workspace i bezpośrednim otwarciu adresu.
 Wybrany Workspace ma osobną stronę ustawień, zgodną z ustawieniami Przestrzeni.
-Menu po lewej zawiera „Ustawienia” (`main`), „Członkowie” (`members`)
+Menu po lewej zawiera „Ustawienia” (`main`), „Udostępnienia” (`members`)
 i — dla właściciela oraz administratora — „Linki do dołączenia” (`links`).
 Nazwa i ikona ustawień otwierają „Ustawienia”; liczba członków oraz stare linki
-`?workspace=<pk>` / `?view=members&workspace=<pk>` otwierają „Członkowie”.
+`?workspace=<pk>` / `?view=members&workspace=<pk>` otwierają „Udostępnienia”.
 Zarządzanie wybranym Workspace nie przełącza aktywnego kontekstu. Znacznik
 „Bieżący” wskazuje aktualne środowisko, a strzałka otwiera jego „Dla ciebie”.
 Członek i gość odczytują ustawienia oraz skład bez operacji zarządzania.
@@ -106,7 +106,7 @@ Strzałka w nagłówku wraca do katalogu Workspace i wspólnego menu Ustawień.
 „Dodaj osobę” od razu nadaje dostęp istniejącemu, aktywnemu kontu Ancore.
 Picker wyszukuje od 2 znaków imienia, drugiego imienia, nazwiska, ID konta lub
 e-maila; pokazuje do 10 wyników z awatarem, nazwą i adresem. POST przekazuje
-`user_id` wybranego konta. Bez JavaScriptu w zakładce „Członkowie” dostępny
+`user_id` wybranego konta. Bez JavaScriptu w zakładce „Udostępnienia” dostępny
 jest zwykły formularz przyjmujący dokładne ID Ancore, np. `@jan.nowak`.
 Sam adres e-mail nie tworzy członkostwa ani zaproszenia dla przyszłego konta.
 Podpowiedzi pomijają właściciela, nieaktywne konta i aktywnych członków.
@@ -120,8 +120,8 @@ Właściciel dodaje konta oraz zmienia ich role na `admin`, `member` lub `guest`
 Administrator dodaje wyłącznie członków i gości oraz może odbierać im dostęp;
 nie zmienia ról ani nie zarządza administratorem, także nieaktywnym.
 Właściciel pozostaje chroniony. GET `/workplaces/<pk>/team/` przekierowuje do
-katalogu, a POST dodaje osobę; sukces wraca do „Członkowie”, błąd zachowuje
-formularz. Menu wiersza oraz jego osobna kolumna zostały usunięte. Nie dodano
+katalogu, a POST dodaje osobę. Po zapisie otwiera się sekcja „Udostępnienia”.
+Błąd zachowuje formularz. Menu wiersza oraz jego osobna kolumna zostały usunięte. Nie dodano
 zastępczych wejść do zmiany roli i odebrania dostępu; opisane uprawnienia
 i istniejące endpointy tych operacji pozostają aktywne.
 Operacje wymagają sesji i CSRF. Odebranie dostępu zachowuje treści Workspace,
@@ -132,8 +132,11 @@ lub członka na gościa także unieważnia sesje Dysku i Dokumentów, w tym podp
 gościa przez wspólną sesję innej osoby. Przejścia administrator ↔ członek,
 podniesienie roli gościa i ponowny wybór roli gościa zachowują bieżące sesje.
 
-Jedynymi zaproszeniami są linki `WorkplaceInviteLink`. Właściciel lub
-administrator wybiera rolę `member` albo `guest`, ważność 1–30 dni i limit
+Jedynymi zaproszeniami są linki `WorkplaceInviteLink`. Zakładka „Linki do
+dołączenia” pokazuje w tabeli adres, rolę, wykorzystanie limitu i termin
+ważności. Po zaznaczeniu jednego wiersza właściciel lub administrator może
+skopiować lub unieważnić link na pasku nad tabelą. W formularzu tworzenia
+wybiera rolę `member` albo `guest`, ważność 1–30 dni i limit
 1–1000 użyć. Link pokazuje nazwę Workspace oraz rolę; jego posiadacz loguje
 się lub rejestruje i potwierdza dołączenie przez POST. GET nie nadaje dostępu.
 Nie ma ograniczenia domeny e-mail. Unieważnienie, wygaśnięcie lub wyczerpanie
@@ -210,12 +213,13 @@ projektów, grup i zadań nie sterują jego bieżącymi uprawnieniami.
 i całe drzewo rodziców. Obserwator dowolnego poziomu ma wyłącznie odczyt.
 Udostępnienie zadania nie udostępnia przestrzeni ani rodziców.
 
-Właściciel prywatnego zadania zmienia widoczność i administratorów;
-administrator zadania zarządza zwykłymi członkami i obserwatorami.
-Zakładka „Członkowie” zadania pokazuje „Zmień rolę” i „Odbierz dostęp”
-w dozwolonych wierszach zarówno właścicielowi, jak i administratorowi.
-Administrator nie ma tych działań wobec właściciela ani innych administratorów;
-członek i obserwator widzą tabelę bez operacji zarządzania.
+Właściciel prywatnego zadania zmienia widoczność i zarządza administratorami.
+Administrator zadania zarządza zwykłymi członkami i obserwatorami.
+W zakładce „Udostępnienia” właściciel i administrator mogą zaznaczać osoby,
+którymi mają prawo zarządzać. Pasek umożliwia zmianę roli jednej osoby
+oraz odebranie dostępu zaznaczonym osobom po potwierdzeniu. Serwer sprawdza
+wszystkie zaznaczone członkostwa przed zapisem i wykonuje operację w jednej
+transakcji. Inni uczestnicy widzą tabelę w trybie odczytu.
 Właściciel nie może otrzymać dodatkowego zwykłego członkostwa przez formularz
 `members/` ani API. Serwer chroni go również przy zmianie i usuwaniu dawniej
 utworzonego nadmiarowego rekordu. Usunięcie takiego rekordu nie odbiera

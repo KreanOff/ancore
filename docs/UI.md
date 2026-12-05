@@ -5,7 +5,7 @@
 Ancore ma jeden interfejs. Nowy ekran składaj z aktualnych komponentów
 i poniższych układów. Nazwa modułu nie uzasadnia osobnego nagłówka, przycisku,
 formularza ani okna. Wzorcami są nagłówek **otwartej Przestrzeni** (nazwa, akcje
-i zakładki), dolny pasek narzędzi **listy zadań Przestrzeni**, tabela
+i zakładki), dwustanowy pasek narzędzi **listy Dysków**, tabela
 **Tagów** oraz wspólne `Modal` i `FormDialog`. Opisy
 wycofanych Projektów, Grup i Kanbana dalej w tym pliku stanowią wyłącznie
 kontekst historyczny. Nie kopiuj ich dawnych ekranów.
@@ -65,7 +65,7 @@ Schemat formularza:
 | --- | --- |
 | Nagłówek strony | [`shared/PageHeader.tsx`](../frontend/app/src/shared/PageHeader.tsx): `heading`, `actions`, `navigation`; te same klasy w pierwszym renderze Django |
 | Zakładki strony | [`shared/PageTabs.tsx`](../frontend/app/src/shared/PageTabs.tsx) w `PageHeader.navigation`; linki/przyciski z istniejącymi ikonami i aktywnym stanem ARIA |
-| Dolny pasek narzędzi | [`shared/DirectoryToolbar.tsx`](../frontend/app/src/shared/DirectoryToolbar.tsx): `Toolbar` lub formularz `DirectoryToolbar`, z `filters` i `search` po lewej oraz `actions` po prawej; wzorzec [`spaces/ItemToolbar.tsx`](../frontend/app/src/spaces/ItemToolbar.tsx) |
+| Dolny pasek narzędzi | [`shared/DirectoryToolbar.tsx`](../frontend/app/src/shared/DirectoryToolbar.tsx): `Toolbar` lub formularz `DirectoryToolbar`, z `filters` i `search` po lewej oraz `actions` i `selectionActions` po prawej; wzorzec [`dashboard/DrivesSettingsDirectory.tsx`](../frontend/app/src/dashboard/DrivesSettingsDirectory.tsx) |
 | Filtruj i Sortuj | `ToolbarFilter` i `ToolbarSort` z `shared/DirectoryToolbar.tsx`; istniejące pola i opcje modułu we wspólnej powłoce |
 | Strona referencyjna | [`spaces/SpaceHeader.tsx`](../frontend/app/src/spaces/SpaceHeader.tsx), [`spaces/base.html`](../backend/spaces/templates/spaces/base.html) |
 | Tabela danych | [`components/data-table.css`](../static/css/components/data-table.css), wzorzec [`tags/TagsPage.tsx`](../frontend/app/src/tags/TagsPage.tsx); te same klasy w React i Django |
@@ -87,11 +87,16 @@ jeśli występuje, zawiera dotychczasowe widoki strony. Nie dodawaj fikcyjnych
 zakładek do ekranu, który ich nie potrzebuje. Nawigacja wewnętrznego panelu
 (np. „Twoja praca”) pozostaje przy tym panelu.
 
-W centrum Ustawień oraz w ustawieniach Przestrzeni, Workspace, Pulpitu i Filtra
+W centrum Ustawień oraz w ustawieniach Przestrzeni, Workspace, Pulpitu, Filtra i Dysku
 link „Wróć” ze strzałką jest pierwszą pozycją w lewym menu, nad listą sekcji.
 W centrum Ustawień znajduje się tuż pod nagłówkiem „Ustawienia Ancore”.
 Na wąskim ekranie menu otwiera wspólny uchwyt po lewej. Pierwszy render bez
 JavaScriptu na wąskim ekranie pokazuje menu nad główną treścią.
+
+Ustawienia samodzielnego dysku używają układu ustawień Przestrzeni. Nagłówek
+„Ustawienia dysku · nazwa” ma pod sobą pasek „Zapisz” i „Anuluj”, a „Wróć”
+prowadzi do kategorii „Dyski” w centrum Ustawień. Formularz ma podgląd ikony
+oraz pola Dysku dostępne dla danej roli. Prawy panel pokazuje mini kalendarz.
 
 Oba wiersze tworzą jedną białą powierzchnię `app-page-header-group`,
 z linią wyłącznie pod całym nagłówkiem. Tytuł używa tokenów 17px/700,
@@ -204,13 +209,19 @@ stronie, przed kontrolkami, pasek listy pokazuje typ i liczbę pozycji,
 np. „Zadania (36)”. Informacje o zakresie wyników pozostają przy kontrolkach.
 Widoczność, wyłączenie i zakres operacji nadal wynikają z uprawnień
 oraz stanu modułu.
-Wariant zaznaczenia Dysku i Dokumentów umieszcza działania tuż za licznikiem.
+Pasek listy w zwykłym stanie zawiera licznik wyników, „Filtruj”, „Sortuj”
+i wyszukiwarkę. Po zaznaczeniu wierszy wspólna powłoka pokazuje po lewej
+„Zaznaczono (n)”, a po prawej edycję, usuwanie i dostępne operacje zbiorcze.
+Edycja jednej pozycji i operacje zbiorcze sprawdzają uprawnienia oraz liczbę
+zaznaczeń. Odznaczenie przywraca licznik oraz kontrolki z zachowanymi wartościami.
 **Aktywne filtry, ich usuwanie, informacje o zakresie wyników i operacje
 zaznaczenia pozostają w tym samym pasku.** Nie renderuj pod nim drugiego
 paska po zastosowaniu filtra lub zaznaczeniu wiersza. `app-toolbar__summary`
 umieszcza etykiety i usuwanie filtrów w `filters`, bez własnej ramki,
-paddingu ani wymuszonej pełnej szerokości. `app-toolbar__selection` grupuje
-operacje zaznaczenia w `actions`. Długie etykiety mogą zawijać się wewnątrz
+paddingu ani wymuszonej pełnej szerokości. `selectionActions` przyjmuje
+operacje na zaznaczeniu, gdy `actions` zawiera działania zwykłego stanu.
+Gdy pasek ma same operacje zaznaczenia, `switchOnSelection` udostępnia slot
+`actions` po wyborze wierszy. Długie etykiety mogą zawijać się wewnątrz
 paska bez obcinania tekstu i poziomego przewijania strony.
 Dotyczy to widoków Przestrzeni (w tym Raportów i Backlogu) oraz
 informacji o wynikach Dysku/Dokumentów, w React i pierwszym renderze Django.
@@ -223,6 +234,14 @@ atrybuty formularza. Oba eksportuje
 [`shared/DirectoryToolbar.tsx`](../frontend/app/src/shared/DirectoryToolbar.tsx).
 Licznik przyjmuje `listType` i `listCount`. W pierwszym renderze Django
 używaj `core/includes/toolbar_list_count.html` z `list_type` i `list_count`.
+Paski z akcjami zaznaczenia przekazują aktualne `selectionCount` w React.
+W Django `selectable=True` dodaje licznik zaznaczenia, który aktualizuje
+i odsłania istniejący adapter po zmianie wyboru. `app-toolbar--switch-on-selection`
+przełącza widoczność kontrolek i slotów działań. Atrybut `data-toolbar-normal-actions`
+oznacza slot zwykłego stanu, a `data-toolbar-selection-actions` slot zaznaczenia.
+Paski z prostą listą możliwości mogą współdzielić `ToolbarQueryOptions`
+i `core/includes/toolbar_query_options.html` z adresami zawierającymi aktualne
+kryteria i rozpoczynającymi okno wyników od początku.
 Licz wszystkie dostępne wyniki pasujące do bieżących filtrów i wyszukiwania
 przed ograniczeniem „Pokaż więcej”. Dla pustej listy wyświetlaj 0.
 Sloty w DOM mają kolejność `app-toolbar__list-count`, `app-toolbar__controls`,
@@ -335,6 +354,9 @@ Workspace, udostępnienia, konfigurację Przestrzeni, Dyski/Dokumenty,
 dziennik pracy, raporty i listę plików archiwum. Zawartość importowanych
 arkuszy, grupowane listy zadań bez nagłówków kolumn oraz specjalistyczne
 osie czasu, kalendarze, tablice i karty zachowują własną strukturę.
+Tabele sięgają bocznych krawędzi panelu, karty lub treści okna również
+na telefonie. Odstępy nagłówków, pasków narzędzi i komórek są niezależne
+od szerokości tabeli.
 
 ```text
 ┌──────┬─────────────────────┬──────────────────┬─────────────────┐
@@ -785,6 +807,10 @@ zachowują tę samą kolejność. Kolory, ikony i metadane pozostają wspólne.
 
 ## Wspólny pasek widoków Przestrzeni
 
+Zakładka „Dokumenty” zachowuje nagłówek i zakładki Przestrzeni oraz używa
+listy, kafelków, paska narzędzi i okien Dysku. „Prześlij pliki” i „Nowy folder”
+są w nagłówku, a ścieżka zagnieżdżonego folderu jest przy pasku narzędzi.
+
 Podsumowanie, Lista zadań, Tablica, Backlog, Oś czasu, Raporty i Tagi
 korzystają z `spaces/ViewToolbar.tsx`, adaptera wspólnego `Toolbar`.
 Pierwszy render Django używa tych samych klas `app-toolbar` i slotów.
@@ -910,22 +936,29 @@ wykonawców z linkiem edycji; interaktywny kalendarz wymaga Reacta.
 
 ## Wspólny wzorzec pustej strony
 
-Puste strony używają wyglądu pustego pulpitu. Wspólny wariant
+Ilustrowane puste widoki używają układu pustych Dokumentów. Wspólny wariant
 `tasks-empty-state--illustrated` w `components/tasks.css` określa ilustrację
 w polu 440×330px, odstęp 20px przed tekstem, nagłówek 28px/700 (24px do 767px),
 opis 16px z interlinią 1.6 oraz odstępy 16px w bloku tekstu o maksymalnej
 szerokości 640px. Całość jest wyśrodkowana w dostępnej treści, z paddingiem
 24px; obraz maleje do szerokości kontenera, a niskie widoki pozwalają przewijać
-cały komunikat. Typografia pulpitu pochodzi z tego samego wariantu.
+cały komunikat. Na stronie z jednym pustym wynikiem blok wypełnia miejsce
+pod nagłówkiem i paskiem narzędzi. Gdy strona zawiera kilka sekcji, każda
+ilustracja jest wyśrodkowana w swojej sekcji.
 
-`frontend/app/src/shared/EmptyState.tsx` udostępnia nagłówek i opis,
+`frontend/app/src/shared/EmptyState.tsx` wymaga dużego nagłówka i mniejszego opisu,
 z dekoracyjnym obrazem `src` lub istniejącą ilustracją wskazaną wariantem
-CSS (`spaces`, `tasks`, `people`, `work`, `drives`). Ilustracje w stylu Material
+CSS (`spaces`, `tasks`, `people`, `work`, `drives`, `comments`). Ilustracje w stylu Material
 Design 3 łączą zaokrąglone bryły w kilku odcieniach błękitu z motywem danego
 ekranu. Mają przezroczyste tło, są pomijane przez czytnik ekranu i zachowują
 kontener z `role="status"`. [Pliki i prompty](../static/img/empty-states/README.md).
 Adresy grafik w CSS pozostają względne wobec arkusza zasobów statycznych.
 Szablony Django zachowują ten sam kontrakt klas i grafik.
+
+Podzadania, dziennik pracy i czat w szczegółach zadania korzystają z tych samych
+wymiarów i typografii. Pusty czat wyświetla się pod formularzem komentarza
+i przewija razem z zakładką. Te same grafiki i komunikaty pojawiają się w React
+oraz w szablonie Django `tasks/includes/detail_empty_state.html`.
 
 Katalogi Przestrzeni, Pulpitów i Filtrów przekazują do `EmptyState` własną
 ilustrację oraz tekst odpowiedni do aktywnej zakładki i filtrów. Wzorzec obejmuje
@@ -946,8 +979,8 @@ wyników, a skróty tworzenia mają osobny obszar przewijania w prawym panelu.
 ## Filtry zadań
 
 Szablony dashboard/filters rozszerzają spaces/base i core/base.
-Katalog używa wspólnych zakładek notifications-tabs/work-tabs
-oraz tabeli tasks-directory-sheet bez hamburgera i jego kolumny. Wariant
+Katalog pokazuje jedną listę ze wspólnym nagłówkiem strony, paskiem wyszukiwania
+i tabelą tasks-directory-sheet. Wariant
 task-filter-directory określa kolumny katalogu; ich szerokości mają
 osobny klucz ustawień w tasks.js. Wyniki w „Wszystkie zadania” i zapisanych
 filtrach korzystają z spaces/item_list.html i spaces/row.html: kolorowych
@@ -956,14 +989,15 @@ statusem, tytułem, typem, licznikami tagów/załączników i oznaczeniem termin
 Grupy obejmują wczytane okno wyników, a sortowanie zachowuje kolejność
 zadań wewnątrz grup. Wyniki nie używają tabeli z nagłówkami kolumn.
 
-Stare zwykłe i scoped adresy `filters/manage/` prowadzą do zakładki „Moje filtry” w katalogu; zachowują
-poprawną zakładkę, wyszukiwanie i numer strony. Katalog ma jeden wariant
+Stare zwykłe i scoped adresy `filters/manage/` prowadzą do katalogu z `?tab=mine`.
+Zachowują prawidłowy parametr `tab`, wyszukiwanie i numer strony. Katalog ma jeden wariant
 `task-filter-directory` z kolumnami Filtr, Twórca, Widoczność i Opis.
 Nazwa filtra otwiera wyniki. Szerokości używają klucza `task-filters-directory`.
 Kategoria Filtry w centrum Ustawień używa tej samej tabeli dla filtrów
-dostępnych do zarządzania. Nazwa otwiera ustawienia filtra. Kategoria ma
-wyszukiwarkę i „Pokaż więcej”. Starszy adres tworzenia otwiera modal nad
-katalogiem wyników. Starsze adresy edycji kierują do centrum Ustawień.
+dostępnych do zarządzania i dodaje kolumnę zaznaczenia. Nazwa otwiera
+ustawienia filtra. Kategoria ma wyszukiwarkę i „Pokaż więcej”. Starszy adres
+tworzenia otwiera modal nad katalogiem wyników. Starsze adresy edycji kierują
+do centrum Ustawień.
 
 Pusty katalog Filtrów, również przy braku pasujących wyników,
 używają wspólnego wariantu `tasks-empty-state--illustrated` z dekoracyjną
@@ -971,8 +1005,8 @@ ilustracją `static/img/empty-states/filters-empty.webp` z błękitnym lejkiem
 i kartami reguł. Obraz ma przezroczyste tło,
 pole 440×330px i skaluje się do szerokości kontenera. Cały pusty stan jest
 wyśrodkowany w dostępnej treści. React otrzymuje adres przez Django `static`,
-a szablon zgodności korzysta z tej samej ilustracji. Teksty zależne
-od zakładki lub kryteriów pozostają zachowane; akcje są poza pustym stanem.
+a szablon zgodności korzysta z tej samej ilustracji. Tekst zależy od zakresu
+wyników i kryteriów wyszukiwania. Akcje są poza pustym stanem.
 
 Pola filtrowania korzystają z AncoreCustomSelect, tekstowego wyszukiwania
 i istniejących przycisków. Nagłówek niezapisanego wyszukiwania udostępnia
@@ -1052,14 +1086,13 @@ aktywnych ekranów ani endpointów. Obecne tablice Przestrzeni używają `spaces
 
 ## Przestrzenie
 
-Nazwy typów i etapów w tabelach ustawień oraz nazwy etapów na mapie używają
-`tasks-project-value-badge--tag-visual`: pastelowego tła o 16% udziału
-wybranego koloru i ciemnego tekstu, jak kolumna „Kolor / ikona” Tagów.
-Ikona i nazwa są we wspólnej etykiecie; długie nazwy skraca wielokropek.
-Bezpośrednia ikona SVG etykiety `tasks-project-value-badge--tag-visual`
-ma 16×16px i stały udział 16px w układzie flex również poza komórką Tagów.
-Dzięki temu nazwy typów i etapów mają tę samą wysokość co etykiety Tagów;
-nie dziedziczą domyślnej ikony 24px.
+Typy zgłoszeń w tabeli ustawień i wybrana wartość w formularzu zadania
+używają tej samej zaokrąglonej etykiety `tasks-issue-type` co lista zadań.
+Na liście „Stany”, w wybranej wartości pola etapu i w szczegółach zadania
+`tasks-status-badge` ma ten sam kształt i wysokość co etykieta typu.
+Etykiety zawierają skonfigurowaną ikonę i nazwę na tle o 16% udziału koloru.
+Długie nazwy skraca wielokropek. Nazwy na mapie procesu korzystają z
+`tasks-project-value-badge--tag-visual` z ikoną 16×16px.
 `work-configuration-badge-label` i ograniczenie szerokości w `spaces.css`
 chronią układ tabeli. Pole „Kolor nazwy” wykorzystuje `documents-color-control`
 i `documents-color-input`, kod HEX, przycisk „Domyślny” oraz podgląd.
@@ -1070,7 +1103,7 @@ Kolor etapu w ustawieniach jest źródłem wyglądu w całej Przestrzeni.
 `shared/status-color.ts` oraz filtr Django `status_style` przekazują wspólne
 zmienne `--tasks-status-color`, `--tasks-status-background` (16% koloru)
 i `--tasks-status-border` (30% koloru). Lista i tablica mają takie samo tło
-nagłówka jak etykieta ustawień; ikony zadań i przejść używają pełnego koloru.
+nagłówka jak etykieta ustawień. Wskaźniki stanu w wierszach używają pełnego koloru.
 Oś czasu i wykresy korzystają z tych samych zmiennych, zachowując swoje
 istniejące proporcje mieszania. Nagłówki sprintów nadal określają stan sprintu.
 
@@ -1153,16 +1186,14 @@ na mapie; usuwanie stanów jest dostępne na liście „Stany”. Kontrolki zapi
 zawijają się na telefonie.
 Ikony ostrzeżeń przy etapach nadal sygnalizują problemy grafu; nie blokują edycji.
 
-W szczegółach zadania `TaskWorkflowStatus` zastępuje selektor statusu bieżącym
-etapem, a `TaskWorkflowActions` pokazuje dozwolone przejścia. Wariant `task-workflow-*` w
-`react.css` używa dotychczasowych ikon i przycisków. Bieżący etap ma wcięcie,
-wysokość i tekst zgodne z sąsiednimi właściwościami, bez osobnego tła.
+W szczegółach zadania `TaskWorkflowStatus` pokazuje etykietę bieżącego etapu,
+a `TaskWorkflowActions` udostępnia dozwolone przejścia. `TaskStatusSelect`
+w formularzach z polem etapu buduje taką samą etykietę z wybranej opcji.
 Przejścia zajmują osobną sekcję na górze prawego panelu, przed widocznością.
-Przyciski są ułożone pionowo na całą szerokość. Tło przycisku ma odcień
-etykiety etapu na liście „Stany” w ustawieniach przepływu, z uwzględnieniem
-własnego koloru etapu. Ciemny tekst pokazuje nazwę celu, a `status-indicator`
-pokazuje ikonę według kategorii stanu. Pełną akcję „Przejdź do…” opisuje
-etykieta dostępności.
+Przyciski są ułożone pionowo i wypełniają dostępną szerokość panelu.
+Używają `tasks-status-badge` z ikoną i kolorem etapu docelowego, jak na
+liście „Stany”. Długie nazwy skracają się do szerokości panelu. Etykieta
+dostępności „Przejdź do…” zawiera pełną nazwę celu.
 Komunikaty zapisu i błędy statusu są przy akcjach. Zapis wyłącza przyciski;
 błąd nie zmienia potwierdzonego etapu. Brak przejść i odczyt obserwatora
 mają osobne stany. Pierwszy render Django zachowuje przyciski, a konfiguracja
@@ -1225,8 +1256,8 @@ a brak wyników używa wspólnego `EmptyState`. Pierwszy render Django ma
 te same domyślne szerokości; kontrolki tabeli są dostępne po uruchomieniu Reacta.
 
 Tabela „Udostępnienia” korzysta z tego samego `shared/AccessEditor` co Pulpity.
-Ma po bokach `--app-page-padding-x`, pięć kolumn bez menu wiersza oraz
-pasek widoczności i akcji nad tabelą. Pole widoczności znajduje się po lewej,
+Wypełnia szerokość panelu. Ma pięć kolumn bez menu wiersza oraz pasek
+widoczności i akcji nad tabelą. Pole widoczności znajduje się po lewej,
 a „Zmień rolę”, „Odbierz dostęp” i „Udostępnij” po prawej.
 Pasek nie ma „Zapisz” ani „Anuluj”.
 Zmiany osób i ról zapisuje zatwierdzenie formularza; zmiana widoczności
@@ -1238,14 +1269,12 @@ Wariant `space-settings-table-body` oddaje tabeli pozostałą wysokość oraz
 przewijanie w obu kierunkach. Pierwszy render Django zachowuje ten sam układ,
 a rozwijany formularz zgodności pozwala nadal korzystać ze starszych operacji.
 „Typy zgłoszeń” zachowują ten sam układ co „Udostępnienia”: wspólny pasek
-działań, tabelę odsuniętą od boków o `--app-page-padding-x` i brak dolnej
+działań, tabelę na pełną szerokość panelu i brak dolnej
 stopki. Wariant `settings-directory-sheet` korzysta z siatki i ról
 tabeli Tagów. Ma checkboxy oraz kolumny klucza,
 nazwy i opisu typu zgłoszenia, bez osobnej kolumny menu wiersza.
-Ikona znajduje się w komórce nazwy, po jej lewej stronie,
-z odstępem 8px jak na liście Przestrzeni.
-Ikona używa wspólnego `tasks-issue-type`, z tymi samymi symbolami i kolorami
-co zadania. Formularze dodawania i edycji typu mają strukturę ustawień
+Komórka nazwy zawiera etykietę `tasks-issue-type` z ikoną i kolorem typu.
+Formularze dodawania i edycji typu mają strukturę ustawień
 Przestrzeni: po lewej podgląd ikony 100px i „Zmień”, po prawej nazwa u góry,
 opis na całą szerokość oraz klucz poniżej. Wariant `work-type-form` korzysta
 z `app-form-avatar-layout`, `app-form-heading` i `app-form-description`;
@@ -1336,15 +1365,14 @@ członkostwa Przestrzeni nie zapisuje daty dołączenia; brak daty pokazuje „�
 `SharingDialog` obsługuje picker Workspace i zbiorczą zmianę roli.
 „Udostępnij” i „Zapisz rolę” w oknie od razu zapisują operację.
 Widoczność i „Odbierz dostęp” mają oddzielne potwierdzenie; „Anuluj” w oknie
-odrzuca niezapisaną operację. Błąd pozostawia okno do poprawy lub ponowienia,
-a konflikt blokuje zapis do wczytania aktualnego dostępu przez anulowanie.
-Nawigacja chroni niezapisane zmiany.
-Wyszukiwanie `draft=1` obejmuje aktywnych członków Workspace, także osoby
-usunięte ze szkicu; dodanie obecnej osoby pokazuje błąd. Publiczna Przestrzeń
-pokazuje „Dostęp z Workspace” i wyłącza indywidualne akcje. Zmiana na prywatną
-przygotowuje wiersz nowego właściciela według reguł Przestrzeni.
-Okna zachowują wspólny fokus, Escape, `inert` i ochronę szkicu; style tabeli
-i pickera pochodzą z `workplace-team.css`.
+odrzuca niezapisaną operację. Tabela przyjmuje dane po pomyślnym zapisie.
+Błąd pozostawia okno do poprawy lub ponowienia. Po konflikcie zamknięcie
+okna uruchamia wczytanie aktualnego dostępu. Nawigacja chroni niezapisane
+ustawienia, a okna zachowują wspólny fokus, Escape i `inert`.
+Wyszukiwanie obejmuje aktywnych członków Workspace spoza tabeli dostępu.
+Publiczna Przestrzeń pokazuje „Dostęp z Workspace” i wyłącza indywidualne
+akcje. Zmiana na prywatną ustawia nowego właściciela według reguł Przestrzeni.
+Style tabeli i pickera pochodzą z `workplace-team.css`.
 
 Pasek zadań Listy, Tablicy, Backlogu i Osi czasu ma dwa menu:
 „Sortowanie” i „Filtrowanie”. Lista, Tablica i Backlog nie mają osobnego pola wyszukiwania zadań; Oś czasu dodaje wyszukiwanie opisane poniżej.
@@ -1384,58 +1412,45 @@ kontrolki i współdzielone include'y dawnego ekranu Tasks przez
 `spaces/base.html` oraz `core/base.html`. Nagłówek współdzieli z Przestrzenią
 `work-space-header`, `tasks-topbar--directory` i `work-tabs`: strzałka powrotu
 i tytuł 17px/700 są w pierwszym wierszu, zakładki w drugim, ponad obiema
-kolumnami zadania. „Dodaj czas” jest po prawej stronie pierwszego wiersza
-przy aktywnym Dzienniku pracy i prawie edycji. Jedna dolna ramka oddziela
+kolumnami zadania. Jedna dolna ramka oddziela
 cały nagłówek od treści, bez separatora między wierszami. Długie tytuły
 zawijają się; zakładki przewijają się poziomo. React i pierwszy render Django
 zachowują ten sam układ. Adres i nawigacja zachowują przestrzeń, a powrót `view`
-i filtry. Panel po prawej zaczyna się osobną sekcją widoczności. Właściwości
+i filtry. Prawy panel pokazuje dozwolone przejścia przy prawie edycji,
+a dalej osobną sekcję widoczności. Właściwości
 zadania mają kolejność: status, priorytet, przypisane do, typ zgłoszenia,
 kategoria zadania i tagi. Następna sekcja zawiera terminy: datę rozpoczęcia,
 termin zakończenia i przypomnienie. Ostatnia sekcja informacji o zadaniu
 zawiera trwały klucz z kopiowaniem, autora, datę utworzenia i datę zamknięcia.
 Sekcje mają odpowiednio nazwy dostępności „Widoczność zadania”, „Właściwości
 zadania”, „Terminy zadania” i „Informacje o zadaniu”.
-„Data rozpoczęcia” i „Termin zakończenia” są zawsze widoczne w sekcji terminów,
-także bez wartości, i korzystają ze wspólnych pól oraz automatycznego zapisu.
-Oba pola wskazują datę i godzinę, tak jak formularz na osi czasu.
-Zmiana w szczegółach i na osi czasu dotyczy tych samych
-danych. Obserwator widzi wyłączone pola. Pierwszy render Django zachowuje
-ten sam układ i nie powiela pola rozpoczęcia w ukrytym planowaniu.
-Pola dodatkowe konfiguracji są widoczne w osobnej sekcji tego samego panelu,
-z istniejącymi klasami `tasks-issue-side-section` i `tasks-issue-field`.
-Błąd ukrytego pola planowania odsłania jego kontrolkę i komunikat w tej sekcji.
-Widoczność jest polem tego samego formularza; właściciel prywatnego zadania
-zarządza jego widocznością. Pozostałe planowanie jest dostępne przez dotychczasową
-edycję w przestrzeni; jego wartości są zachowane przy zapisie szczegółów.
-Na wąskim ekranie panel przechodzi pod treść, a zakładki przewijają się.
+„Data rozpoczęcia” i „Termin zakończenia” pokazują zapisane daty i godziny
+albo informację o braku wartości. Panel pokazuje również bieżący etap,
+widoczność, grupę i pola dodatkowe konfiguracji. Na wąskim ekranie
+powłoka otwiera panel jako szufladę, a zakładki przewijają się poziomo.
 
 Wariant panelu właściwości w `spaces.css` ogranicza kolumnę etykiet do 128px
-i 36% szerokości wiersza, pozostawiając więcej miejsca na wartości i daty.
-Sekcje mają równy odstęp `0.25rem` między polami, również z kontenerami Reacta.
-Statyczne wartości mają takie samo wcięcie jak kontrolki. Etykiety, wybrane
-wartości i nazwa autora mogą się zawijać; błędy zajmują pełny wiersz pod polem.
-Do 360px etykieta znajduje się nad wartością, aby natywne pola daty i godziny
-mieściły się w panelu. Wariant obejmuje tylko szczegóły zadań głównych,
-także pierwszy render Django; panel profilu zachowuje własny układ.
+i 36% szerokości wiersza. Sekcje mają odstęp `0.25rem` między wierszami.
+Etykiety i wartości mogą się zawijać, a do 360px etykieta znajduje się nad
+wartością. Pierwszy render Django używa tych samych klas co React.
 
-Nagłówek nie wyświetla statusu ani przycisku zapisu. Automatyczny zapis
-uruchamia atrybut `data-space-task-autosave` formularza, niezależnie od
-widocznych kontrolek. Stan jest zapisany w `data-save-state`, a komunikat
-`role=status` ogłasza go wyłącznie czytnikom ekranu. Błędy korzystają z
-istniejącego banera i `errorlist`; przycisk „Spróbuj ponownie” pojawia się
-tylko w banerze błędu. Bez JavaScript formularz ma przycisk „Zapisz” w
-`noscript`. Edycja tekstu ma 700 ms opóźnienia,
-pozostałe pola zapisują się od razu. Kolejkowanie zachowuje nowszy szkic,
-fokus, otwartą zakładkę i komentarz. Inicjalizacja `spaces.js` działa również
-po `ancore:content-loaded`, a abort usuwa listenery i timer poprzedniej strony.
+„Edytuj” w nagłówku szczegółów otwiera stronę edycji z własnymi działaniami
+„Zapisz” i „Anuluj”. Formularze komentarza i załącznika należą do zakładki
+„Główna”. Adapter `spaces.js` inicjalizuje przesyłanie załączników także po
+`ancore:content-loaded` i sprząta listenery po opuszczeniu strony.
 
 Wszystkie pięć paneli jest renderowane razem. Wspólny `task-work-log.js`
 przełącza przyciski zakładek, URL `tab`, ARIA i fokus klawiatury, zachowując
-szkic tytułu, opisu i pól. Podzadania mają standardowy toolbar, grupy statusów,
-zaznaczanie, sortowanie, usuwanie i modal tworzenia. Podzadania nie mają osobnej
-pełnej strony. Kliknięcie tytułu z prawem edycji otwiera istniejący `FormDialog`
-nad zakładką rodzica; obserwator widzi sam tytuł. Tworzenie i edycja mają
+szkic tytułu, opisu i pól. W zakładce „Podzadania” wspólny `Toolbar` pokazuje
+licznik, filtr statusu, sortowanie, wyszukiwarkę i „Dodaj podzadanie” dla osób z prawem
+edycji. Zaznaczenie podzadań dostępnych do edycji przełącza ten sam pasek na
+licznik „Zaznaczono” i przycisk „Usuń”. Przy zaznaczeniu jednego podzadania
+przycisk „Edytuj” otwiera jego formularz nad listą. Odznaczenie ostatniej
+pozycji przywraca widok listy z wybranym sortowaniem. Sortowanie działa
+wewnątrz grup statusów i pozwala przywrócić domyślną kolejność lub uporządkować
+tytuły od A do Z albo od Z do A. Podzadania nie mają osobnej pełnej strony.
+Kliknięcie tytułu z prawem edycji otwiera istniejący `FormDialog` nad zakładką
+rodzica. Obserwator widzi tytuł jako tekst. Tworzenie i edycja mają
 dziewięć pól: Tytuł, Opis, Status, Priorytet, Wykonawca, Typ zgłoszenia,
 Data rozpoczęcia, Termin zakończenia i Estymacja (punkty), również poza Scrumem.
 Tytuł i opis zajmują pełne wiersze; pozostałe pola korzystają ze wspólnych
@@ -1454,29 +1469,32 @@ Stare adresy podzadań prowadzą po kontroli dostępu do „Podzadań” zadania
 głównego. Istniejące dalsze poziomy są widoczne w tej samej płaskiej liście.
 Dziennik pracy korzysta
 z `tasks/includes/work_log_list.html`, `work_log_modal.html` i wspólnego
-`core.work_logs.TimeLogForm`: suma minut, „Pokaż więcej”, awatary i dodawanie
-przez modal. Wejścia do edycji i usuwania z menu wiersza zostały usunięte. Zakładka „Udostępnienia” używa `project_members_panel.html`, wspólnej tabeli
-Workspace oraz modali udostępniania i ról; publiczne zadanie pokazuje osoby
-z dostępem odziedziczonym. Endpointy tabeli i pickera należą do przestrzeni.
+`core.work_logs.TimeLogForm`. Pasek filtruje wpisy według autora, sortuje według
+daty lub czasu trwania i wyszukuje według autora lub opisu przed doładowaniem.
+Dodawanie i edycja otwierają formularz nad listą. Zakładka „Udostępnienia”
+używa `project_members_panel.html`, wspólnej tabeli Workspace oraz modali
+udostępniania i ról. Bez zaznaczenia pasek pokazuje „Członkowie (n)”, filtr roli,
+sortowanie, wyszukiwarkę, a osobie
+zarządzającej zadaniem prywatnym także „Udostępnij”. Zaznaczenie dozwolonych
+osób przełącza pasek na „Zaznaczono (n)”, „Edytuj” i „Usuń”. „Edytuj” otwiera
+formularz roli jednej osoby, a „Usuń” potwierdzenie odebrania dostępu.
+Zadanie publiczne pokazuje dostęp odziedziczony.
+Endpointy tabeli i pickera należą do Przestrzeni.
 Historia i komentarze współdzielą `task_activity_item.html`, z awatarami,
 datami, zmianami pól i kartami/miniaturami załączników.
 
-Pola `DetailForm` należą do `space-task-form` przez atrybut `form`.
-`spaces.js` porównuje stan formularza i zapisuje zmianę pola lub wybór pliku.
-Wybrane załączniki można usunąć przed zapisem. Czat używa
-wspólnego composera, pickera wzmianek, uploadu i błędów AJAX. Pliki mają
-chronione adresy przestrzeni. Inicjalizacja działa również po
-`ancore:content-loaded`, z usuwaniem poprzednich listenerów.
-`AncoreCustomSelect` wspiera opcjonalne etykiety pustego wyboru i ikony;
-picker tagów używa „Tagi”. Nie wprowadzono osobnego systemu kontrolek.
+Załączniki zadania przesyła osobny formularz. Czat używa wspólnego composera,
+pickera wzmianek i własnych załączników. Pliki mają chronione adresy
+Przestrzeni. Inicjalizacja działa również po `ancore:content-loaded`,
+z usuwaniem poprzednich listenerów.
 
 
 `spaces/base.html` rozszerza `core/base.html` i wspólny kontener katalogu.
-Katalog i zarządzanie przestrzeniami współdzielą `spaces/directory.html`
-z listą `tasks-directory-sheet`, `tasks-project-sheet`
-i `tasks-spreadsheet-sheet`, tak jak projekty i grupy. Wariant `work-space-sheet`
-określa kolumny: zaznaczenie, klucz, nazwa, rodzaj, szablon, opis
-i liczba zadań. Kolumna zaznaczenia ma 40px.
+Pierwszy render katalogu korzysta z `spaces/directory.html` i klas
+`tasks-directory-sheet`, `tasks-project-sheet`
+oraz `tasks-spreadsheet-sheet`. Wariant `work-space-sheet`
+określa kolumny katalogu: zaznaczenie, klucz, nazwa, widoczność, rodzaj,
+szablon, opis i liczba zadań. Kolumna zaznaczenia ma 40px.
 Checkboxy `tasks-row-checkbox` są stale widoczne dzięki
 `tasks-project-sheet--selectable`; zaznaczenie podświetla wiersz wspólnym stylem.
 Checkbox może być wewnątrz komórki `data-column="select"` z rolą `cell`.
@@ -1486,7 +1504,7 @@ wiersza ani jego kolumny. Nazwa nadal otwiera przestrzeń; menu boczne zachowuje
 istniejące wejścia do gwiazdki i ustawień.
 Wysokości wierszy, separatory, zmiana szerokości kolumn, poziome przewijanie
 oraz pasek filtrów, wyszukiwania i „Pokaż więcej” pod listą pozostają wspólne.
-Pusty wynik ukrywa nagłówki i pokazuje komunikat zależny od filtrów/zakładki.
+Pusty wynik ukrywa nagłówki i pokazuje komunikat zależny od filtrów.
 Pusty katalog przestrzeni używa wariantu `work-space-empty-state`
 wspólnego `tasks-empty-state` z ilustracją Material Design 3
 `static/img/empty-states/spaces-empty.webp`, tekstu `tasks-empty-state__copy`
@@ -1519,8 +1537,8 @@ dla listy otwartej przestrzeni;
 pozostali odbiorcy `row.html` (Filtry, Dla ciebie i podzadania)
 zachowują dotychczasowy wariant.
 Nie ma osobnego nagłówka „Planowanie sprintów” ani stałego paska zaznaczania.
-Grupa `app-toolbar__selection` w działaniach istniejącego paska pojawia się
-po zaznaczeniu checkboxu; pokazuje liczbę zadań, przyciski i `AncoreCustomSelect`.
+Po zaznaczeniu zadań Backlog pokazuje licznik „Zaznaczono (n)” po lewej.
+Grupa `app-toolbar__selection` zawiera przyciski oraz `AncoreCustomSelect`.
 Pierwszy render Django zachowuje formularz `data-backlog-bulk` jako sąsiada
 formularza filtrów we wspólnej powłoce. Odznaczenie ostatniego zadania lub
 „Odznacz” ukrywa grupę działań, zachowując pasek filtrów; fokus adaptera JS wraca
@@ -1636,14 +1654,13 @@ powiększenie i animacje ruchu; pozostawia czytelny podgląd i obrys celu.
 
 Zakładka „Tagi” zachowuje nagłówek i nawigację otwartej przestrzeni.
 `spaces/tags.html` korzysta ze wspólnych include'ów `tag_directory`,
-`tag_sort`, `tag_filters`, `tag_modal` i `tag_notes_modal`. Przycisk „Dodaj tag”,
-edycję, informacje, notatki i wybór kolumn obsługuje `frontend/app/src/tags`,
-z tymi samymi klasami CSS i powłoką modali. Tagi nie pokazują menu „…”
-w nagłówku ani kolumny menu wiersza z trzema kreskami. Opcjonalne kolumny
-„Edytuj”, „Informacje” i „Notatki” pozostają w menedżerze kolumn tabeli.
+`tag_sort`, `tag_filters` i `tag_modal`. Katalog w `frontend/app/src/tags`
+korzysta z tych samych klas CSS i wspólnej powłoki formularza. W tabeli
+po polu zaznaczenia znajduje się „Nazwa tagu”. Przycisk „Dodaj tag” jest w
+nagłówku, a „Edytuj” i „Usuń” pojawiają się na pasku po zaznaczeniu.
 `tasks.js` zachowuje obsługę szablonów zgodności i pomija korzeń Reacta.
-Inicjalizacja działa również po `ancore:content-loaded`. Obserwator widzi
-informacje i notatki bez przycisków zapisu; modal edycji jest niedostępny.
+Inicjalizacja działa również po `ancore:content-loaded`. Obserwator ma dostęp
+do odczytu tabeli.
 Katalog wczytuje po 20 tagów. Pod wierszami jest wspólny pasek `work-list-more`
 „Pokaż więcej (20 / 45)”, ze stanami „Wczytywanie…” i „Wszystkie tagi (45 / 45)”.
 Lista mieszcząca się w pierwszych 20 wierszach nie pokazuje paska.
@@ -1652,8 +1669,8 @@ przewijaniu na telefonie. Błąd pozwala ponowić odczyt bez utraty wierszy,
 a sukces zachowuje zaznaczenia i przewinięcie. Wyszukiwanie, filtry i sortowanie
 resetują zakres do 20. Toolbar nie ma strzałek stron ani wyboru „/ stronę”.
 Pierwszy render Django zachowuje ten sam pasek jako zwykły link.
-Tabela ma po bokach odstęp `--app-page-padding-x` (15px), jak Udostępnienia. Kontener tabeli tagów
-wypełnia pozostałą wysokość panelu i obsługuje przewijanie w obu kierunkach.
+Kontener tabeli tagów wypełnia szerokość i pozostałą wysokość panelu
+oraz obsługuje przewijanie w obu kierunkach.
 Poziomy pasek jest przy dolnej krawędzi panelu także przy krótkiej liście;
 nagłówek przestrzeni i pasek filtrów pozostają poza przewijaną treścią.
 Reguła obejmuje React i pierwszy render Django. W formularzu zadania
@@ -1666,10 +1683,11 @@ są filtrowane przez widoczność projektów; etykiety trafiają do DOM jako tek
 Osobny ekran „Zarządzaj przestrzeniami” jest usunięty wraz z jego menu bocznym,
 wejściem w nagłówku Przestrzeni i wierszem w Ustawieniach. Stare zwykłe/scoped
 `spaces/manage/` otwierają katalog „Przestrzenie”, z zachowaniem wyszukiwania,
-rodzaju, zakładki i numeru strony. Katalog ma jeden wariant listy; stary filtr
-sposobu zarządzania i klucz szerokości `spaces-management` są wycofane.
-Zachowane są zakładki Wszystkie, Ulubione i Prywatne, wspólna tabela,
-wyszukiwanie, filtr rodzaju i pasek „Pokaż więcej”. Menu konkretnej przestrzeni pozostaje
+rodzaju, parametru `tab` i numeru strony. Katalog ma jeden wariant listy.
+Stary filtr sposobu zarządzania i klucz szerokości `spaces-management` są wycofane.
+Nagłówek katalogu zawiera tytuł i „Utwórz przestrzeń”. Bezpośrednio pod nim
+znajduje się pasek narzędzi z filtrem rodzaju i wyszukiwarką. Lista korzysta
+ze wspólnej tabeli i paska „Pokaż więcej”. Menu konkretnej przestrzeni pozostaje
 wyłącznie w istniejącej nawigacji bocznej.
 Formularz tworzenia zachowuje powłokę modalną nad katalogiem oraz zwykłą
 nawigację Workspace. Edycja, dostęp i konfiguracja zadań korzystają z osobnej
@@ -1679,7 +1697,7 @@ Katalog Workspace korzysta z menu Ustawień z aktywną kategorią „Workspace�
 Centrum „Ustawienia” (`/workplaces/<slug>/settings/`) jest osobną stroną z własnym
 wariantem głównego paska bocznego (`core/includes/settings_sidebar.html`). Zastępuje
 menu Workspace kategoriami Ogólne, Konto i dostęp, Workspace, Przestrzenie,
-Pulpity i Filtry.
+Dyski, Pulpity i Filtry.
 Ustawienia konta prowadzą do profilu i wylogowania; nie zawierają
 „Kont w sesji” ani „Dodaj konto”.
 Kategoria Workspace otwiera bezpośrednio katalog `/workplaces/`: nagłówek
@@ -1697,8 +1715,8 @@ kompaktowej tabeli `app-data-table`, tak jak katalog Workspace.
 Kolumny obejmują zaznaczenie, nazwę z awatarem, klucz, opis, rodzaj, szablon
 i liczbę zadań. Awatary korzystają ze wspólnego `Avatar`. Checkbox nagłówka
 zaznacza wczytane wiersze; zaznaczenie nie wykonuje operacji zbiorczych.
-„Utwórz przestrzeń” znajduje się w nagłówku. Po prawej stronie
-`DirectoryToolbar` są „Edytuj” i „Usuń”, z wyszukiwarką po lewej. Te dwa działania
+„Utwórz przestrzeń” znajduje się w nagłówku. Po zaznaczeniu po prawej stronie
+`DirectoryToolbar` pojawiają się „Edytuj” i „Usuń”. Te dwa działania
 wymagają dokładnie jednej zaznaczonej przestrzeni oraz uprawnienia do
 zarządzania nią. Edycja otwiera dotychczasową stronę ustawień, tworzenie
 dotychczasowy kreator we wspólnym `FormDialog`, a usuwanie kompaktowe okno
@@ -1710,20 +1728,34 @@ pokazuje w nim nazwę oraz zakres trwałego usunięcia. React i pierwszy render
 Django wyświetlają ten sam tekst bez otwierania tooltipa; pozostałe formularze
 nie wymagają tego pola.
 Anulowanie kreatora wraca do katalogu ustawień, a utworzenie przestrzeni
-otwiera jej ustawienia. Zatwierdzone usunięcie wraca do katalogu bez filtra
-wyszukiwania i bez zaznaczeń.
+otwiera jej ustawienia. Zatwierdzone usunięcie wraca do katalogu z bieżącymi
+kryteriami i czyści zaznaczenie.
 Kliknięcie nazwy lub wiersza, również Enter i Spacja na wierszu, prowadzi
 do istniejących ustawień wybranej przestrzeni. Checkboxy, pozostałe kontrolki
 i zaznaczanie tekstu zachowują własne działanie. Wszystkie operacje są
 ponownie autoryzowane przez Django.
-Wyszukiwanie po nazwie, kluczu i opisie odbywa się po stronie serwera przed
-oknem wyników. Nowe wyszukiwanie rozpoczyna okno od 20; kolejne wyniki odsłania
+Filtr rodzaju, sortowanie oraz wyszukiwanie po nazwie, kluczu i opisie działają
+po stronie serwera przed oknem wyników. Zmiana kryteriów rozpoczyna okno od 20. Kolejne wyniki odsłania
 wspólne „Pokaż więcej”, zachowując dotychczasowe wiersze i zaznaczenia.
 Brak przestrzeni oraz brak dopasowań mają odrębne komunikaty.
 Katalog nie jest powielany w widoku Ogólne; pozostaje tam tylko skrót.
 Wyłączenie modułu Przestrzeni ukrywa tę pozycję menu i skrót w Ogólnych;
 bezpośredni adres nie ujawnia wtedy katalogu.
 Prawo zarządzania i konfigurowania jest sprawdzane na stronie wybranej przestrzeni.
+W katalogach Dyski, Pulpity i Filtry pierwsza kolumna służy do zaznaczania
+wierszy. Checkbox nagłówka obejmuje wszystkie wczytane wyniki i pokazuje
+stan częściowy, gdy zaznaczono tylko część. Bez zaznaczenia pasek pokazuje
+liczbę wyników, filtr widoczności, sortowanie i wyszukiwarkę. Po zaznaczeniu
+pasek pokazuje „Zaznaczono (n)” po lewej i „Edytuj” oraz „Usuń” po prawej.
+Wariant `app-toolbar--switch-on-selection` ukrywa kontrolki listy w stanie
+zaznaczenia, zachowując ich wartości po powrocie do zwykłego stanu.
+Działania są aktywne dla jednej pozycji zgodnie z jej uprawnieniami. „Edytuj” otwiera
+ustawienia pozycji. „Usuń” wymaga potwierdzenia i wraca do tej samej
+kategorii Ustawień z bieżącym wyszukiwaniem. Można usunąć pusty dysk,
+własny pulpit inny niż domyślny albo własny filtr.
+W React „Pokaż więcej” zachowuje dotychczasowe zaznaczenia,
+a nowe wyszukiwanie lub ponowne wejście zaczyna od pustego zaznaczenia.
+Nazwa wiersza prowadzi do ustawień wybranej pozycji.
 Kategoria „Filtry” otwiera `?section=filters`. Wyłączenie modułu Filtrów
 ukrywa pozycję i skrót oraz blokuje bezpośrednie wejście do kategorii.
 Lewe menu centrum pokazuje „Wróć” nad kategoriami.
@@ -1760,11 +1792,10 @@ Ten sam nagłówek obowiązuje we wszystkich jej zakładkach.
 Tytuł „Przestrzenie” w katalogu również ma rozmiar 17px i grubość 700.
 Nagłówek otwartej przestrzeni, pasek zakładek i treść podsumowania mają po 15px
 odstępu z lewej i prawej strony, również na telefonie. Wspólna zmienna
-`--work-space-inline-padding` obejmuje też katalog Przestrzeni: jego nagłówek,
-zakładki i filtry. Tabele katalogów w `work-content--directory`
-mają po bokach odstęp 15px, jak Udostępnienia, również
-na telefonie. Lista zadań i tablica wewnątrz przestrzeni nadal korzystają
-z pełnej szerokości.
+`--work-space-inline-padding` obejmuje też nagłówek, zakładki i filtry katalogu
+Przestrzeni. Tabele katalogów w `work-content--directory` sięgają krawędzi
+panelu również na telefonie. Lista zadań i tablica wewnątrz przestrzeni
+korzystają z pełnej szerokości.
 Awatar ma 32px w nagłówku, 24px w katalogu, 20px w codziennym menu bocznym
 i 21px w panelu zwiniętego paska.
 Przycisk zmiany awatara (`space-avatar-trigger`) nie dodaje natywnej ramki,
@@ -1797,12 +1828,11 @@ Zachowują stabilne identyfikatory wcześniejszych ikon. W pickerze mają 56px
 (40px na telefonie); pozostałe rozmiary awatarów pozostają bez zmian.
 Zestaw jest współdzielony z Workspace, a ikony kontrolek nadal używają
 `AncoreIcons`. Wybór ilustracji czyści niezapisany plik, a zamknięcie zwalnia jego podgląd.
-Zakładki katalogu i widoków przestrzeni używają
+Zakładki widoków otwartej przestrzeni używają
 wspólnego `work-tabs`: tekst 13,5px/400 również na telefonie, tę samą wysokość
 i odstępy z `notifications-tabs`. Dekoracyjne ikony z `AncoreIcons` mają we
-wspólnym pasku 18px i odstęp 8px od etykiety. Katalog przestrzeni używa `layers`
-przy „Wszystkie”, `star` przy „Ulubione” i `lock` przy „Prywatne”; widoki
-przestrzeni (`work-tabs--views`) zachowują ikony odpowiadające widokom. Wszystkie paski zachowują
+wspólnym pasku 18px i odstęp 8px od etykiety. Widoki przestrzeni
+(`work-tabs--views`) mają własne ikony. Wszystkie paski zachowują
 wspólne podkreślenie aktywnej zakładki i przewijanie poziome na wąskim ekranie.
 Najechanie na nieaktywną zakładkę pokazuje szare
 podkreślenie (`--system-interaction`), tak jak w katalogu Zadań; po odsunięciu
@@ -1930,6 +1960,9 @@ Pola danych pozostają ukryte i wyłączone przed wyborem; przycisk tworzenia
 jest widoczny tylko w drugim kroku. Podsumowanie na błękitnej powierzchni
 pokazuje ilustrację, szablon i rodzaj. „Zmień szablon” wraca do kafelków bez
 kasowania danych, podświetla wybrany kafelek i przywraca mu fokus.
+Pole „Klucz przestrzeni” podpowiada wartość podczas wpisywania nazwy.
+Ręczny wpis pojawia się wielkimi literami i zostaje w formularzu przy zmianie
+nazwy lub szablonu. Po wyczyszczeniu klucza kolejna zmiana nazwy aktualizuje podpowiedź.
 Błędy zapisu zachowują drugi krok, wybór i szkic. Nieznany szablon przywraca
 pierwszy krok z komunikatem błędu. Edycja istniejącej
 przestrzeni oraz inne formularze nadal używają dotychczasowego układu.
@@ -1948,31 +1981,32 @@ po lewej i przejście 0,12s, tak samo jak w „Dla ciebie”. Link nazwy nie ma
 podkreślenia przy najechaniu. Wzorzec obejmuje też backlog i sprinty;
 zaznaczenie checkboxa utrzymuje to samo błękitne tło i pasek również po
 odsunięciu kursora i utracie fokusu, tak jak zaznaczenie w katalogu Projektów.
-Include `spaces/issue_type.html` dodaje wspólne oznaczenie `tasks-issue-type`:
-ikonę z lokalnego `AncoreIcons` i nazwę typu zgłoszenia na pastelowym tle
-o 16% udziału koloru z konfiguracji, takim jak etykieta w ustawieniach.
-Ikona etykiety ma neutralny kolor tekstu; geometria wiersza i karty pozostaje wspólna.
+Include `spaces/issue_type.html` i komponenty React używają `tasks-issue-type`
+do wyświetlenia ikony z `AncoreIcons` i nazwy na pastelowym tle o 16% udziału
+koloru z konfiguracji. Etykieta z nazwą ma wysokość, zaokrąglenie i odstępy
+liczników tagów i załączników. Ikona ma neutralny kolor tekstu.
 Oznaczenie jest widoczne po prawej stronie wiersza, bezpośrednio przed licznikiem
 tagów, oraz w metadanych karty; długą nazwę skraca wielokropek, a pełną udostępnia
 `title` i etykieta dostępności. Wspólny wiersz `work-issue-row` ma osobną kolumnę
 typu również w backlogu i sprintach; „Dla ciebie” zachowuje ten układ bez checkboxa.
 Kolumna klucza i tytułu może się zwężać, zachowując wielokropek i jedną linię metadanych.
-`IssueTypeSelect` używa istniejących ikon opcji `AncoreCustomSelect` w formularzu
-przestrzeni i szczegółach zadania. Kolor typu jest rozwiązywany przez `configuration_name_color('types', ...)`,
+`IssueTypeSelect` pokazuje wybraną wartość jako etykietę `tasks-issue-type`
+w `AncoreCustomSelect` w formularzach dodawania i edycji zadania. Po wyborze
+innej opcji kontrolka od razu aktualizuje nazwę, ikonę i tło etykiety.
+Kolor typu jest rozwiązywany przez `configuration_name_color('types', ...)`,
 nie przez symbol ikony. Domyślne Zadanie jest niebieskie, Błąd czerwony,
 Historyjka zielona, a Epik fioletowy; własny kolor nadpisuje tę paletę.
 Etykiety używają `issueTypeBadgeStyle` w React i filtra `type_badge_style`
 w Django. Zmienna `--tasks-type-icon-color` pozwala zachować ciemną ikonę
 etykiety i pełny kolor typu w opcjach formularzy oraz podsumowaniu.
-Wariant podglądu opcji `tasks-type-option` zachowuje dotychczasowe 16×16px
-ikony, także po wybraniu wartości oraz w pierwszym renderze Django.
+Lista opcji używa ikon 16×16px z `tasks-type-option`. Natywne pole wyboru
+przechowuje wartość wysyłaną z formularzem.
 Picker ikon nadal pokazuje dotychczasową paletę symboli; ich wybór nie zmienia
 koloru zapisanego typu. Bez metadanych koloru wspólny komponent zachowuje
 wygląd domyślny. Filtr typu w Przestrzeni korzysta z jej konfiguracji.
 Toolbar zawiera filtr „Typ zgłoszenia”;
-dotychczasowe pole biznesowe w szczegółach ma etykietę „Kategoria”, a obok
-niego znajduje się opcjonalna „Grupa” z pustą opcją „Brak grupy”. Oba pola
-korzystają ze wspólnego selektora i automatycznego zapisu. Ich listy
+szczegóły pokazują „Kategorię” i opcjonalną „Grupę”. Formularz edycji udostępnia
+oba pola we wspólnych selektorach. Ich listy
 w ustawieniach Przestrzeni używają tabeli i modali Typów zgłoszeń:
 wyszukiwania, zaznaczeń oraz edycji nazwy, klucza i opisu. Nazwy kategorii
 i grup są zwykłym tekstem, bez ikon i tła etykiety, również w selektorach
@@ -2242,18 +2276,17 @@ widoczność, uprawnienia oraz URL zespołu. Menu obserwatora udostępnia „Pod
 z wyłączonymi polami i listą członków. Obsługa błędów, szkicu, fokusu, Escape
 i ponownego wejścia po częściowej nawigacji pozostaje wspólna.
 
-W szczegółach zadania „Widoczność” jest pierwszą sekcją bocznego panelu.
+W szczegółach zadania „Widoczność” znajduje się przed sekcją właściwości.
 Zakładka „Udostępnienia” korzysta z istniejącego systemu zakładek `task-work-log.js`
-i wspólnej tabeli zespołu. `project-team.js` obsługuje `task-detail-form` oraz
-osobny host modali `data-project-team-modal-host="task"`; zachowuje szkic pól,
-błędy, fokus, Escape i inicjalizację po `ancore:content-loaded`. Po zapisaniu
-widoczności przez AJAX zdarzenie `ancore:task-team-updated` odświeża członków.
+i wspólnej tabeli zespołu. `project-team.js` używa hosta modali
+`data-project-team-modal-host="task"` i adresu zespołu ze szczegółów zadania.
+Modale zachowują błędy, fokus, Escape i inicjalizację po `ancore:content-loaded`.
 Bieżący formularz podzadania używa pełnego wiersza tytułu i ukrytej
 widoczności, domyślnie prywatnej, zgodnie z opisem Przestrzeni powyżej.
 Historyczny wzorzec tworzenia zadania używa wiersza tytułu z widocznością,
 domyślnie „Prywatne — wybrane osoby”. Publiczne zadanie pokazuje dostęp
-odziedziczony, bez osobnego przycisku udostępnienia. Prywatne udostępnia się
-od razu przez „Udostępnienia” → „Udostępnij”, bez wysłanych zaproszeń.
+odziedziczony. „Udostępnienia” → „Udostępnij” przyznaje dostęp do prywatnego
+zadania od razu po wyborze osoby i zapisaniu formularza.
 
 ## 2. Powłoka aplikacji
 
@@ -2264,7 +2297,7 @@ Pulpitów, Dla ciebie, Ustawień i siatek Dysku/Dokumentów. Zmienne modułów
 `--work-space-inline-padding`, `--dashboard-inline-padding` i
 `--documents-index-padding-x` odwołują się do tego tokenu. Reguła obowiązuje
 także na telefonie; nagłówki rezerwują dodatkowe miejsce na przycisk menu.
-Tabele katalogów korzystają z tego samego odstępu, jak Udostępnienia.
+Tabele danych sięgają krawędzi swoich paneli.
 Tablice oraz wewnętrzne odstępy kart, modali i szczegółów zadania zachowują
 własną geometrię.
 
@@ -2288,18 +2321,13 @@ Ulubione nadal decydują o kolejności. Siatka ma 4, 2 lub 1 kolumnę zależnie 
 szerokości. Brak skrótów pokazuje wspólny `EmptyState` bez obramowania
 (`for-you-spaces-empty`): ilustrację 440×330px, nagłówek „Brak rekomendowanych
 przestrzeni” i opis, z typografią i odstępami pustego pulpitu, bez przycisków.
-Gdy rekomendacje i aktywna zakładka są jednocześnie puste, React i szablon
-dodają `for-you-page--empty`. Dwa panele dzielą dostępną wysokość treści
-na równe wiersze; ilustracje maleją do wolnego miejsca (maksymalnie 320px
-szerokości i 200px wysokości, z limitem zależnym od wysokości kontenera).
-Nagłówki mają wtedy 24px (20px na telefonie), opisy 14px, a odstępy są
-mniejsze. Całe komunikaty mieszczą się bez przewijania przy typowych wysokościach
-okna. Widoki z rzeczywistymi rekomendacjami lub wynikami zachowują swój układ
-i przewijanie list; pozostałe puste strony używają standardowego rozmiaru.
+Gdy rekomendacje i aktywna zakładka są jednocześnie puste, oba komunikaty
+zachowują wspólny rozmiar ilustracji, nagłówka i opisu. Panele rosną w ramach
+dostępnej wysokości, a w krótszym oknie całą treść przewija wspólny obszar strony.
 Pięć zakładek jest linkami z `aria-current`; adresy zachowują kategorię,
-Workspace oraz parametry wyszukiwania i przestrzeni z istniejących adresów.
+Workspace oraz aktualne wyszukiwanie, przestrzeń i sortowanie.
 „Polecane”, „Przypisane do mnie”, „Ulubione” i „Ostatnia praca” pokazują
-tylko 20 najnowszych pozycji łącznie we wszystkich grupach, bez dolnego licznika
+20 pozycji łącznie we wszystkich grupach, domyślnie najnowszych, bez dolnego licznika
 wyników i strzałek paginacji. Wybór opiera się na dacie utworzenia, a w ostatniej
 pracy — na czasie aktywności zalogowanej osoby. „Ostatnio oglądane” pokazuje
 pierwsze 20 pozycji z ostatnich 7 dni i wspólny pasek „Pokaż więcej” pod listą,
@@ -2310,8 +2338,9 @@ Ikony zakładek to `sparkles`, `user-round-check`, `star`, `clock` i `eye`.
 Licznik przypisanych zachowuje szare tło; nieaktywne zakładki pokazują szare
 podkreślenie przy najechaniu, a aktywna — błękitne. Wewnętrzny odstęp paska
 wynosi 15px również na telefonie, zgodnie z Przestrzeniami.
-Lista zaczyna się bezpośrednio pod zakładkami, bez paska filtrów/wyszukiwarki
-i paska opisu aktywnej zakładki. Brak wyników dla parametrów w adresie ma osobny
+Pod zakładkami pasek listy pozwala filtrować według dostępnej Przestrzeni,
+wybrać kolejność według daty i szukać po nazwie lub kluczu zadania.
+Brak wyników dla parametrów w adresie ma osobny
 pusty stan z podpowiedzią o wyczyszczeniu filtrów. Linki poza pustym stanem korzystają ze wspólnej nawigacji
 `AncoreApp`, także przy Wstecz/Dalej i ponownym wejściu.
 Panel „Twoja praca” używa wariantu `for-you-work-panel` bez zewnętrznego
@@ -2772,32 +2801,22 @@ Referencje pokazują bieżące wzorce kodu, a nie polecenie skopiowania całych
 ekranów. Szablony mają wymagany kontekst i kontrakt z JS. Przy użyciu include'a
 sprawdź wszystkie jego zmienne oraz miejsca wywołania.
 
-### Tabele katalogów według Udostępnień
+### Pełna szerokość tabel
 
 Pełne listy Przestrzeni, Pulpitów, Filtrów, Tagów, Workspace,
-Dysków i Dokumentów oraz lista plików na Dysku zachowują wspólny boczny
-odstęp `--app-page-padding-x` (15px), jak tabela Udostępnień. Pasek filtrów
-tych katalogów nie dodaje dolnej linii nad nagłówkiem tabeli.
-Wspólne reguły w `components/tasks.css` obejmują React i pierwszy render Django.
-Kontener ma szerokość automatyczną uwzględniającą oba marginesy, bez dodatkowego
-paddingu; szeroka tabela przewija się wewnątrz niego również na telefonie.
-Kolumny, zaznaczanie i zmiana szerokości zachowują dotychczasowe mechanizmy;
-kolejne wyniki udostępnia wspólny pasek „Pokaż więcej”. Udostępnienia i Typy zgłoszeń mają już ten sam
-układ. Tabele osadzone w modalach, dziennik pracy i skrót „Dla ciebie”
-korzystają z odstępów własnego rodzica, bez dodawania kolejnego marginesu.
+Dysków i Dokumentów oraz lista plików na Dysku sięgają bocznych krawędzi
+panelu. Dotyczy to również katalogów Przestrzeni i Dysków w centrum Ustawień.
+Ten sam układ obejmuje tabele udostępnień i konfiguracji, dziennik pracy,
+skrót „Dla ciebie”, raporty i podglądy plików. Wspólne style tabel oraz reguły
+kontenerów obejmują React i pierwszy render Django. Szeroka tabela przewija się
+wewnątrz kontenera również na telefonie. Kolejne wyniki udostępnia wspólny
+pasek „Pokaż więcej”.
 
-### Ikony notatek i zachowane skróty
+### Zaznaczenie w tabeli Tagów
 
-Kolumny edycji, informacji i notatek w Tagach pozostają dostępne zgodnie
-z dotychczasowym wyborem kolumn i uprawnieniami. Ich nagłówki są wizualnie
-puste i zachowują etykiety dostępności. Usunięcie hamburgerów nie usuwa tych
-skrótów ani checkboxów. Tabela nadal przewija się poziomo na wąskim ekranie.
-
-Przycisk notatek używa wspólnego stanu
-`.tasks-project-sheet__notes-button.has-notes`. Gdy istnieje wpis, ikona ma
-żółty kolor `#d4a000`; tło i stany interakcji przycisku pozostają standardowe.
-Pusty stan zachowuje szarą ikonę kartki z plusem. Stan wynika z zapisanych
-notatek, także po ponownym wejściu.
+Pole zaznaczenia bezpośrednio poprzedza nazwę tagu. Stała szerokość pola
+oraz zapisane szerokości pozostałych kolumn obowiązują również po ponownym
+wejściu. Tabela przewija się poziomo na wąskim ekranie.
 
 Dawne osobne katalogi Projektów, Grup, Kontaktów i Kanbana są wycofane.
 Ich historyczne kolumny menu oraz dawne układy skrótów nie stanowią wzorca
@@ -2856,11 +2875,9 @@ Wspólny stos ma szerokość 280–420px na komputerze. Do 767px odsuwa się
 o co najmniej 1rem od krawędzi i zajmuje dostępną szerokość do 420px.
 Długi tekst, również bez spacji, zawija się obok przycisku zamknięcia.
 
-Wszystkie typy mają białą powierzchnię `--card-bg`, ramkę `--border-color`,
-zaokrąglenie `--radius`, cień `--shadow-md` i tekst 14px/400 z `--text-primary`.
-Typ rozróżnia wyłącznie lewa ramka 3px: błękit `--system-accent` dla sukcesu
-i informacji, dotychczasowy czerwony `#c94f45` dla błędu, bursztynowy `#c18a34`
-dla ostrzeżenia, szary `--system-interaction` dla komunikatu bez typu.
+Wszystkie typy mają białą powierzchnię `--card-bg`, jednolitą ramkę 1px
+`--border-color` na wszystkich krawędziach, zaokrąglenie `--radius`,
+cień `--shadow-md` i tekst 14px/400 z `--text-primary`.
 Komunikat domyślnie znika po 5 s. Odliczanie zatrzymuje się po najechaniu
 wskaźnikiem lub ustawieniu fokusu na przycisku „Zamknij powiadomienie”.
 Przycisk korzysta z tej samej ikony co wspólne okna. Tekst otrzymuje
@@ -2965,8 +2982,9 @@ drugą linię z lokalizacją. Lista nie wyświetla pod nazwą etykiety „Folder
 typu pliku (np. „PDF”, „JPEG”); bez lokalizacji nie tworzy drugiej linii.
 Tabela plików i folderów Dysku (`documents-main`) zaczyna się od kolumny
 zaznaczenia `app-table-control`. Checkbox nagłówka wybiera wczytane wiersze.
-Pojedynczy wybór poza koszem pokazuje osobie z prawem zapisu „Edytuj” i „Usuń”
-tuż za licznikiem, w miejscu kontrolek filtrowania, sortowania i wyszukiwania.
+Wybór pokazuje „Zaznaczono (n)” po lewej oraz „Edytuj” i „Usuń” po prawej.
+Przyciski włączają się dla jednej pozycji poza koszem, jeśli użytkownik może
+ją zmienić. Filtry, sortowanie i wyszukiwarka są wtedy ukryte.
 Odznaczenie przywraca te kontrolki z zachowanymi wartościami, tak jak w Dokumentach.
 Edycja otwiera istniejący formularz pliku lub folderu. Usunięcie wymaga potwierdzenia.
 Komórka nazwy zaczyna się od ikony pliku lub folderu. Odnośniki nazw otwierają
@@ -3010,9 +3028,10 @@ Wspólny wybór „Widoczność” ma ikonę kłódki dla „Prywatny — wybran
 i ikonę Workspace dla „Cały Workspace”. W trybie prywatnym pojawia się
 opcjonalny wybór osób. W ustawieniach dysku te same pola dostępu są widoczne
 dla twórcy dysku lub właściciela Workspace w przypadku dysku bez twórcy.
-Formularz z widocznością korzysta ze standardowego panelu i wspólnego
-`app-form-heading`. Ustawienia dysku bez pól dostępu mają kompaktowe okno.
-Pole koloru zajmuje pełny wiersz. Ten sam układ stosują React i Django.
+Formularz tworzenia korzysta ze standardowego okna i wspólnego
+`app-form-heading`, a pole koloru zajmuje w nim pełny wiersz. Na stronie
+ustawień podgląd i wybór koloru zajmują miejsce awatara z ustawień
+Przestrzeni. React i Django stosują ten sam układ pól.
 Tworzenie oraz edycja folderów Dysku zawierają nazwę i kolor.
 Przycisk ołówka ma etykietę „Edytuj folder”. Wspólny include
 `documents/includes/color_field.html` używa natywnego pola `type="color"`
@@ -3025,18 +3044,30 @@ Nazwy pozostają widoczne niezależnie od koloru.
 Nie udostępnia wyboru zdjęcia ani kadrowania. Wcześniej zapisane zdjęcia
 nie są wyświetlane; panel dysków zawsze używa wspólnej ikony.
 
-Indeks „Dyski” jest ekranem wyboru. Lista dysków występuje wyłącznie
-w prawym panelu; środek nie pokazuje tabeli ani kafelków dysków, ich
-checkboxów, filtrów, wyszukiwania ani przełącznika układu. Zachowuje nagłówek
-z „Nowy dysk” oraz wspólny `EmptyState`: „Wybierz dysk” z opisem
-„Otwórz dysk z prawego panelu, aby zobaczyć foldery i pliki.”. Wariant `drives`
-pokazuje błękitną ilustrację dysku i folderu w stylu Material Design, także
-w stanie „Utwórz pierwszy dysk”.
-Przycisk „Wybierz dysk” otwiera prawy panel przez `openRightSidebar`, również
+Indeks „Dyski” pokazuje w głównej części semantyczną tabelę `app-data-table`
+z licznikiem oraz kolumnami „Dysk”, „Zmodyfikowano” i „Opis”. Nazwa i kolorowa
+ikona tworzą link do zawartości dysku. Tabela korzysta z tych samych stylów
+wierszy i nagłówków co katalog Przestrzeni. Na wąskim ekranie przewija się
+poziomo we własnym obszarze. „Pokaż więcej” doładowuje po 20 dysków.
+Pole w pierwszej kolumnie zaznacza dysk, a pole w nagłówku przełącza
+zaznaczenie wszystkich wczytanych dysków. Przy częściowym zaznaczeniu pole
+w nagłówku wskazuje stan mieszany. Bez zaznaczenia pasek pokazuje „Dyski (n)”
+oraz „Filtruj”, „Sortuj” i wyszukiwarkę. Kontrolki dotyczą tabeli w głównej
+części ekranu. Po zaznaczeniu tabela przełącza pasek na „Zaznaczono (n)”
+i ukrywa kontrolki wyszukiwania, filtrowania i sortowania. Po prawej
+„Edytuj” i „Usuń” włączają się przy wyborze jednego samodzielnego dysku
+z prawem do zarządzania. „Edytuj” otwiera pełną stronę w centrum Ustawień. Usunięcie pustego
+dysku wymaga potwierdzenia. Dla dysku Przestrzeni
+pasek wyjaśnia powiązanie, wyłącza „Usuń”, a osobie z prawem zarządzania
+udostępnia „Edytuj” prowadzące do ustawień Przestrzeni. Zaznaczenie pozostaje
+po doładowaniu wierszy.
+Nagłówek udostępnia „Nowy dysk” zgodnie z uprawnieniami.
+Przycisk „Wybierz dysk” w nagłówku otwiera prawy panel przez `openRightSidebar`, również
 na telefonie i po zwinięciu panelu. Pierwszy render używa tego samego wzorca
 oraz `data-document-open-sidebar` w adapterze JS.
-Jeżeli Workspace nie ma dysków, pozostaje istniejący stan „Utwórz pierwszy dysk”.
-Stare parametry indeksu, np. `display=grid` i `q`, nie przywracają centralnej listy.
+Pusty Workspace pokazuje „Utwórz pierwszy dysk” z ilustracją dysku i folderu
+we wspólnym `EmptyState` w wariancie `drives`. Pusty wynik wyszukiwania
+lub filtrowania pokazuje „Brak pasujących dysków”.
 
 Pasek zawartości dysku, folderu i zbiorczych widoków plików zawiera filtry,
 sortowanie i wyszukiwarkę. Nazwa dysku lub folderu jest w ścieżce nawigacyjnej
@@ -3053,7 +3084,9 @@ Jest dostępna na stronie wszystkich dysków, w listach/kafelkach plików,
 wewnątrz dysku i folderu oraz w widokach ostatnich plików, gwiazdek i kosza.
 Zastępuje tam kalendarz i „Plan na dziś”; nie tworzy drugiego panelu w treści.
 Panel ma białe tło `--bg-main`, nagłówek „Dyski”, dodawanie dysku (zgodnie
-z uprawnieniami) oraz autoryzowaną listę Workspace. Nie zawiera skrótu „Wszystkie dyski”.
+z uprawnieniami) oraz autoryzowaną listę Workspace. Pierwsza pozycja
+„Wszystkie dyski” prowadzi do indeksu z tabelą i jest na nim wyróżniona.
+Licznik i doładowanie obejmują pozycje poszczególnych dysków.
 Aktywny dysk jest wyróżniony także w podfolderze. Lista doładowuje się po 20
 przez „Pokaż więcej”, niezależnie od tabeli i jej zaznaczeń; wejście do
 późniejszego dysku odsłania część listy obejmującą jego aktywny wiersz.
@@ -3179,9 +3212,9 @@ lub pełne przeładowanie zaczynają nowy wybór.
 Po kolumnie wyboru występuje nazwa z kolorową ikoną pliku 32×32px.
 Dokumenty mają jeden płaski katalog, bez folderów i ścieżki lokalizacji.
 Link nazwy otwiera dokument. Zaznaczenie jednego aktywnego dokumentu
-przez osobę z prawem zapisu zastępuje na wspólnym pasku filtrowanie,
-sortowanie i wyszukiwarkę przyciskami „Edytuj” i „Usuń”. Przyciski są tuż
-za licznikiem „Dokumenty”. Po odznaczeniu wracają kontrolki z zachowanymi
+przez osobę z prawem zapisu ukrywa filtrowanie, sortowanie i wyszukiwarkę.
+Pasek pokazuje licznik „Zaznaczono (1)” po lewej oraz „Edytuj” i „Usuń”
+po prawej. Po odznaczeniu wracają kontrolki z zachowanymi
 ustawieniami. „Edytuj” otwiera okno „Dane dokumentu” lub edytor
 starszego dokumentu tekstowego. „Usuń” wymaga potwierdzenia przeniesienia
 do kosza. Działania są dostępne w widoku listy w React i szablonie Django.
@@ -3198,7 +3231,7 @@ starszym edytorze tekstu. Aktywne filtry pozostałych pól mają nad listą akcj
 czyszczenia i pozostają przy wyszukiwaniu, sortowaniu, doładowaniu i zmianie
 układu oraz akcjach gwiazdki/kosza.
 
-Oba katalogi korzystają z jednego odstępu bocznego siatki
+Siatki kafelków w obu katalogach mają wspólny odstęp boczny
 (`--documents-index-padding-x` na `.documents-page`). Nagłówki tabel plików Dysku
 są tekstowe, bez ikon. Lista Dokumentów nie pokazuje historycznej lokalizacji w folderach.
 Kafelki Dokumentów mają tę samą powierzchnię podglądu,
@@ -3336,21 +3369,19 @@ przy „Główna”, listę przy „Podzadania”, zegar przy „Dziennik pracy�
 przy „Udostępnienia” i strzałkę historii przy „Historia”. Mają 18px i odstęp 8px
 od etykiety, tak jak zakładki Przestrzeni; dziedziczą kolor tekstu. Pasek
 zachowuje przewijanie poziome na telefonie i obsługę klawiatury.
-Edytowalny tytuł w treści tych widoków ma 20px,
-także na telefonie, zgodnie z rozmiarem nagłówków standardowych modali.
+Na wszystkich szerokościach tytuł w treści ma 24px, a opis i komunikat
+„Brak opisu” mają 15px (`--font-size-lg`).
 Pod paskiem zakładek jest wspólna dolna ramka nagłówka na całą szerokość.
 Temat i opis (`tasks-issue-overview`) są widoczne tylko w „Głównej”,
 przed załącznikami i czatem. „Dziennik pracy” zaczyna się od podsumowania
 i listy wpisów, również przy bezpośrednim wejściu z `tab=work-log`.
-Pola pozostają w formularzu, a przełączanie zakładek zachowuje ich niezapisane
-zmiany. Wspólny obszar `tasks-issue-primary-body` przewija zawartość wybranej
+Tytuł i opis są treścią do odczytu. Wspólny obszar `tasks-issue-primary-body` przewija zawartość wybranej
 zakładki. Lista w „Historii” nie ma limitu wysokości ani własnego przewijania:
 wypełnia dostępną wysokość treścią, a dłuższą historię przewija wspólny obszar
 zakładki (na wąskich ekranach główny obszar szczegółów). Czat zachowuje własny
-limit wysokości. Zapis wpisu czasu odświeża tylko tabelę i historię, zachowując wartości
-tematu i opisu. Dotyczy to zadań i podzadań.
+limit wysokości. Zapis wpisu czasu odświeża dane dziennika i historii.
 Panel szczegółów jest wspólny dla wszystkich zakładek otwartego zadania.
-`TaskPage` renderuje istniejące pola przez `shared/RightSidebarContent` do
+`TaskPage` renderuje zapisane wartości przez `shared/RightSidebarContent` do
 trwałego `#app-right-sidebar-content`, poza korzeniami strony i powłoki React.
 Pierwszy render korzysta z bloku `right_sidebar` oraz
 `spaces/task_sidebar.html`. Podczas montowania strony usuwana jest tylko
@@ -3358,23 +3389,20 @@ zawartość `[data-right-sidebar-fallback]`; portal jest usuwany razem z ekranem
 więc następna strona nie pokazuje danych poprzedniego zadania.
 
 Panel ma obrys i promień wspólnego prawego paska, bez drugiej karty wewnątrz.
-Sekcje i kontrolki zachowują istniejący wygląd. Ma szerokość 370px i własne
-przewijanie, a na wąskim ekranie otwiera się jako szuflada. W tej szufladzie
-błąd zapisu i przycisk ponowienia są dostępne nad właściwościami. Zwijanie
-zachowuje szkic pól oraz preferencję powłoki. Pola portalu wskazują natywny
-formularz `space-task-form`; autosave nasłuchuje dokumentu i sprawdza
-`input.form`, zachowując jeden `FormData`, kolejność zapisu, walidację i ACL.
-Podzadania nadal otwierają się przez zakładkę rodzica oraz istniejący modal;
-przeniesienie panelu nie zmienia tego przepływu.
+Panel ma szerokość 370px i własne przewijanie, a na wąskim ekranie otwiera
+się jako szuflada. U góry panelu osoby z prawem edycji widzą przyciski
+dozwolonych przejść, z ikonami i kolorami etapów docelowych. Wybranie przycisku
+zapisuje status i aktualizuje bieżący „Etap zadania” oraz Historię.
+Pozostałe właściwości są wyświetlane jako tekst i ikony. Numer zadania można kopiować.
+Podzadania są dostępne przez zakładkę rodzica i istniejące okno edycji.
 
-Automatyczny zapis obejmuje pola treści i prawego paska na każdej zakładce.
-„Dodaj czas” pojawia się
-po prawej stronie górnego wiersza nagłówka w Dzienniku pracy
-i zapisuje wpisy przez osobny formularz modala.
-Prawy panel zachowuje widoczność, etap zadania, priorytet, wykonawcę, typ
-zgłoszenia, kategorię, grupę i tagi, a także pola dodatkowe, daty i metadane.
-Dostępność kontrolek i przejść nadal wynika z odpowiedzi serwera; konto tylko
-do odczytu widzi wartości bez możliwości zapisu.
+„Edytuj” jest działaniem w nagłówku szczegółów dostępnym dla osób z prawem
+edycji. Otwiera pełną stronę z `PageHeader`, wspólnym układem pól i akcjami
+„Zapisz” oraz „Anuluj” po prawej. Formularz wykorzystuje miejsce prawego panelu
+i przechodzi do jednej kolumny na wąskim ekranie. Błędy są widoczne w formularzu
+z wpisanymi danymi. Po zapisie lub anulowaniu wraca bieżąca zakładka szczegółów
+zadania.
+
 ARIA tablist/tab/tabpanel, strzałki, Home i End obsługują klawiaturę.
 Wybrany widok jest zapisywany w parametrze `tab=subtasks`, `tab=work-log` lub `tab=history`, bez przeładowania.
 „Podzadania” są dostępne dla zadania głównego, także przy pustej liście.
@@ -3401,21 +3429,21 @@ oraz podzadań, pod zwykłymi i scoped adresami. Kanban zachowuje własną Aktyw
 `tasks-work-log` wykorzystuje wariant `tasks-work-log-sheet` wspólnej tabeli
 katalogu projektów: wiersze 35px,
 nagłówki z ikonami, separatory oraz błękitne podświetlenie z paskiem po lewej.
-Cały dziennik korzysta z `tasks-issue-content`: tabela, podsumowanie, pusty stan
-i pasek „Pokaż więcej” mają tę samą pełną szerokość i boczne odstępy 50px
-co temat i opis, również na telefonie. Podsumowanie i pasek nie dodają
-własnego poziomego wcięcia. Tabela zachowuje poziome przewijanie kolumn.
+Cały dziennik korzysta z `tasks-issue-content`. Pasek narzędzi, tabela, pusty
+stan i „Pokaż więcej” mają szerokość panelu. Osadzony pasek używa odstępów
+zapewnianych przez panel. Tabela zachowuje poziome przewijanie kolumn.
 Pierwsza kolumna 40px zawiera wspólne checkboxy katalogu projektów, zawsze
-widoczne. Checkbox w nagłówku zaznacza/odznacza wczytane wiersze i pokazuje
+widoczne. Osoby z prawem edycji mogą zaznaczać wpisy. Checkbox w nagłówku
+zaznacza lub odznacza wczytane wiersze i pokazuje
 stan częściowego zaznaczenia. Kliknięcie pustego miejsca w kolumnie wyboru
 również przełącza wpis. Zaznaczenie utrzymuje podświetlenie wiersza oraz
 pozostaje po edycji i odświeżeniu fragmentu; usunięte i niewidoczne wpisy
 wypadają z wyboru. Doładowanie zachowuje wybór; pełne przeładowanie zaczyna nowy wybór.
 Delegacja w `task-work-log.js` obsługuje także nowe wiersze po zapisie i
 ponowną inicjalizację, bez wpływu na checkboxy pozostałych modułów.
-Tabela dziennika pracy nie ma menu wiersza ani jego kolumny 40px.
-W nagłówku pozostaje „Dodaj czas”. Zaznaczenie jest lokalne; nie dodano
-zastępczych wejść do edycji i usuwania pojedynczego wpisu.
+Bez zaznaczenia pasek pokazuje „Wpisy”, łączny czas i „Dodaj czas”.
+Zaznaczenie przełącza go na licznik „Zaznaczono” i „Usuń”. „Edytuj” pojawia
+się przy jednym wybranym wpisie. Usunięcie zaznaczonych wpisów wymaga potwierdzenia.
 Autor korzysta ze wspólnego avatara katalogów. Wąskie ekrany zachowują wszystkie
 kolumny w przewijanym poziomo obszarze, a opis wypełnia wolną szerokość.
 Wariant ma `data-directory-resize="false"`: szerokości ustala CSS, a wspólny
@@ -3434,7 +3462,7 @@ określa kierunek obliczeń; nie ma dodatkowego przełącznika.
 `task-work-log.js` obsługuje inicjalizację i `ancore:content-loaded`, sprząta
 listenery i żądania, ustawia `inert` na tle i blokuje ponowny zapis oraz
 zamknięcie w trakcie żądania. Błędy serwera pozostają w formularzu z wpisanymi
-danymi. Zapis odświeża dziennik i Historię bez nadpisywania głównego formularza.
+danymi. Zapis odświeża dziennik i Historię.
 
 `modal-system.css` dostarcza wspólną powłokę Material Design 3 dla dużych
 i małych okien, potwierdzeń, edycji profilu i kadrowania zdjęć. Powłoka odpowiada
@@ -3640,11 +3668,13 @@ Ponowne otwarcie czyści zapytanie. Istniejące wyszukiwarki firm/osób i źród
 zachowują własną obsługę wyszukiwania oraz dodawania wartości.
 Listy wielokrotnego wyboru i zwykłe selecty z ponad ośmioma opcjami mają
 wyszukiwarkę również poza modalami; wyszukiwanie pomija polskie znaki.
-`AncoreCustomSelect` zachowuje podglądy `data-ancore-option-preview`
-i ikony `data-ancore-option-icon`, a pozostałym opcjom dobiera ikonę pola.
-Pola klasyfikacji zadania `task_type` i `task_group` wyświetla wyłącznie
-tekstowo, pomijając również wcześniejsze metadane wyglądu.
-Wspólna warstwa uzupełnia ikony prostych filtrów i sortowania.
+`AncoreCustomSelect` zachowuje podglądy `data-ancore-option-preview`, ikony
+`data-ancore-option-icon` i oznaczenia właściwe dla konkretnych wartości,
+np. priorytetów. Pozostałe opcje wyświetla tekstowo. Atrybut
+`data-ancore-custom-select-icon` przypisuje ikonę wyłącznie przyciskowi pola,
+gdy wybrana wartość nie ma własnego oznaczenia. Pola klasyfikacji zadania
+`task_type` i `task_group` wyświetla tekstowo. W menu filtrów i sortowania
+ikony wynikają z definicji poszczególnych opcji.
 `core.widgets.VisualSelect/VisualSelectMultiple` przekazują serwerowe ikony
 lub podglądy przez lokalne szablony, bez zmiany wartości opcji i walidacji.
 Filtry zadań pokazują awatary/zdjęcia widocznych przestrzeni i wykonawców,
@@ -3703,8 +3733,8 @@ wysokości viewportu. Treść wypełnia miejsce między nagłówkiem a stałą s
 nie ma limitu szerokości 1100px ani wysokości treści 650px.
 Nagłówek pokazuje nazwę dokumentu. Pod nim zaczyna się zawartość podglądu;
 nie ma dodatkowego paska metadanych ani stałego komunikatu nad czytnikiem PDF.
-Czytnik PDF wypełnia obszar treści bez wewnętrznych odstępów na komputerze
-i telefonie; tekst, tabele i komunikaty zachowują standardowy padding.
+Czytnik PDF i tabele sięgają bocznych krawędzi treści okna na komputerze
+i telefonie. Tekst i komunikaty mają standardowy padding.
 Przewijana treść mieści obraz/PDF, tekst, tabele arkuszy albo listę archiwum;
 stopka zawiera „Edytuj dane”, „Pobierz” i „Zamknij”. Nagłówek i stopka mają
 po 50px wysokości CSS i po 4px paddingu pionowego. Stopka zachowuje jeden rząd
@@ -3835,7 +3865,7 @@ Katalog `/workplaces/` jest stroną kategorii „Workspace” we wspólnym menu
 Menu zawiera „Ogólne”, „Konto i dostęp”, aktywną pozycję „Workspace”, „Przestrzenie” oraz
 powrót do przestrzeni. Treść katalogu zajmuje środkowy panel aplikacji.
 Wybranie Workspace otwiera pełną stronę ustawień z trybem
-`workspace-settings`: główne menu zastępują sekcje „Ustawienia”, „Członkowie”
+`workspace-settings`: główne menu zastępują sekcje „Ustawienia”, „Udostępnienia”
 i dostępne zarządzającym „Linki do dołączenia”. Pierwszy render używa
 `core/includes/workspace_settings_sidebar.html`, a React `shell/Sidebar`.
 `render_workplaces` utrzymuje wybraną sekcję także po walidacji formularza.
@@ -3912,7 +3942,7 @@ możliwości zarządzania innym Workspace, którego użytkownik jest właścicie
 Nie ma zbiorczej edycji ani usuwania; „Dodaj Workspace” pozostaje w nagłówku.
 
 Nazwa Workspace otwiera główną sekcję strony ustawień, liczba członków —
-„Członkowie”. Tabela nie zawiera hamburgera ani kolumny jego menu.
+sekcję „Udostępnienia”. Tabela nie zawiera hamburgera ani kolumny jego menu.
 Znacznik „Bieżący” oraz przycisk przełączenia zachowują oddzielne działanie.
 Kliknięcie reszty wiersza, Enter i Spacja otwierają ustawienia; zaznaczenie tekstu,
 checkboxy i pozostałe linki zachowują własne akcje. Hover i fokus ikon
@@ -3921,13 +3951,14 @@ wypełniają komórkę istniejącym akcentem bez zmiany siatki tabeli.
 Strona ustawień Workspace korzysta z układu ustawień Przestrzeni.
 `PageHeader` zawiera tytuł „Ustawienia Workspace · <nazwa>”. Menu po lewej
 zaczyna się od powrotu do katalogu, a następnie pokazuje „Ustawienia” (`main`),
-„Członkowie” (`members`) i — tylko dla
-zarządzających — „Linki do dołączenia” (`links`). Aktywna sekcja ma
+„Udostępnienia” (`members`) i — tylko dla zarządzających — „Linki do dołączenia”
+(`links`). Aktywna sekcja ma
 `aria-current="page"` i ten sam styl co menu ustawień Przestrzeni.
 Menu zaczyna wizytę rozwinięte; na telefonie korzysta ze wspólnej szuflady.
 „Zapisz” i „Anuluj” są po prawej we wspólnym `Toolbar` nad formularzem,
-a „Dodaj osobę” nad tabelą członków. Awatar, nazwa, opis, niezmienny kod
-i włączone moduły zachowują dotychczasowe kontrolki. Formularz chroni
+a „Dodaj osobę” i licznik „Udostępnienia (n)” na pasku nad tabelą członków.
+Awatar, nazwa, opis, niezmienny kod i włączone moduły zachowują dotychczasowe
+kontrolki. Formularz chroni
 niezapisane zmiany przy nawigacji. Członek i gość odczytują ustawienia
 oraz członków bez przycisków zarządzania. Błąd zachowuje formularz;
 tworzenie Workspace i dodawanie osoby nadal korzystają ze wspólnych modali.
@@ -3966,16 +3997,25 @@ Właściciel wybiera `admin`, `member` lub `guest`, administrator tylko
 `member` lub `guest`; podpowiedzi i zapis blokują mu także nieaktywnych
 administratorów. Lista zachowuje combobox/listbox/option, strzałki, Enter,
 Escape, anulowanie starszych pobrań i stan błędu. Bez JavaScriptu zakładka
-„Członkowie” zawiera natywny formularz z dokładnym ID Ancore (`@username`)
+„Udostępnienia” zawiera natywny formularz z dokładnym ID Ancore (`@username`)
 i rolą. Zapis wymaga POST i CSRF; błąd zachowuje dane i punkt powrotu fokusu.
 
-„Linki do dołączenia” pokazuje adres do skopiowania, rolę, wykorzystanie
-limitu, ważność i „Unieważnij link”. Formularz „Utwórz link do dołączenia”
-wybiera `member` lub `guest`, 1–30 dni i 1–1000 użyć. Nie ma pola domeny e-mail.
+„Linki do dołączenia” używa tabeli `app-data-table app-data-table--native`
+z kolumną zaznaczenia oraz kolumnami „Adres linku”, „Rola”, „Użycia”,
+„Ważny do”. Checkbox nagłówka obejmuje widoczne wiersze
+i pokazuje zaznaczenie częściowe. Po zaznaczeniu wspólny pasek pokazuje
+licznik „Zaznaczono” oraz działania „Kopiuj link” i „Unieważnij link”
+włączone dla jednego wybranego wiersza. Odznaczenie przywraca filtry,
+sortowanie, wyszukiwarkę i przycisk „Utwórz link do dołączenia” po prawej.
+Adres ma wygląd tekstu w komórce i można go zaznaczyć oraz skopiować.
+Fokus klawiatury wyróżnia adres. Nagłówki są widoczne również w pustym
+stanie, a na telefonie tabela przewija się we własnym kontenerze.
+Przycisk tworzenia otwiera kompaktowy formularz React, a w renderze
+Django rozwija natywny formularz. Formularz pozwala wybrać rolę
+`member` lub `guest`, 1–30 dni ważności i 1–1000 użyć.
 Posiadacz linku loguje się lub rejestruje i potwierdza dołączenie przez POST.
 Wygasły, unieważniony lub wykorzystany do limitu link pokazuje niedostępność;
-nie ma dopasowywania do adresu odbiorcy. `workplace-invite-links` oraz
-`workplace-invite-link` zachowują zawijanie adresu i akcji na telefonie.
+nie ma dopasowywania do adresu odbiorcy.
 
 Nie ma zakładek otrzymanych/wysłanych zaproszeń, formularza wysyłki e-mail,
 okna przyjęcia/odrzucenia e-maila ani licznika takich zaproszeń pod dzwonkiem.
@@ -4173,6 +4213,11 @@ pokazują segmentowaną listę z tytułem, kluczem zadania, nazwą Przestrzeni i
 Cały segment otwiera zadanie. Pusta lista wyświetla komunikat wewnątrz karty.
 „Priorytety zadań” używają tego samego układu liczników co „Postęp pracy”
 i istniejących ikon priorytetów zadań.
+Nowe listy stosują te same segmenty i opcjonalnie pokazują datę lub szczegół,
+taki jak wysoki priorytet albo planowane rozpoczęcie. Zestawienia
+używają układu liczników, z jednostką przy punktach i minutach. „Tygodniowy
+przepływ zadań” pokazuje parę pasków i liczby utworzonych oraz zamkniętych
+zadań na każdy dzień. Karta bez wyników zawiera komunikat właściwy dla danego rodzaju.
 Menu z wielokropkiem w nagłówku przeglądu zaczyna się od „Odśwież” dostępnego
 dla wszystkich oglądających. Następne pozycje to „Edytuj pulpit” i „Ustawienia”,
 zgodnie z uprawnieniami. „Usuń pulpit” znajduje się na końcu, pod separatorem.
@@ -4281,7 +4326,7 @@ Nie ma osobnej pozycji „Dostępy”; udostępnieniami zarządza się w zakład
 „Udostępnienia” strony ustawień.
 
 „Pulpity” w centrum Ustawień otwierają tabelę zarządzanych pulpitów.
-Tabela korzysta z układu katalogu Pulpitów, filtra widoczności, wyszukiwarki
+Tabela korzysta z układu katalogu Pulpitów, filtra widoczności, sortowania, wyszukiwarki
 i „Pokaż więcej”. Nazwa prowadzi do ustawień wybranego pulpitu.
 Formularz renderuje `src/pulpits/SettingsPage.tsx`. Wspólne klasy
 `space-settings-page` i `space-settings-panel` zapewniają nagłówek, przewijaną
@@ -4298,19 +4343,16 @@ Szablony Django również pokazują pełną stronę i zachowują formularze POST
 
 „Ustawienia” zawierają nazwę, opis, ikonę, zakres danych, automatyczne
 odświeżanie i widoczność („Prywatny — wybrane osoby” albo „Cały Workspace”).
-„Udostępnienia” używają tych samych `shared/Members`, `shared/SharingDialog`
-i pickera osób Workspace co Przestrzenie: tabela z chronionym wierszem twórcy,
-przycisk „Udostępnij”, wyszukiwanie osoby oraz szkic zmian dostępu.
-Tabela ma po bokach odstępy `--app-page-padding-x` (15 px), wyrównane do
-nagłówka i paska przycisków, oraz wypełnia pozostałą wysokość panelu.
+„Udostępnienia” używają tych samych `shared/MemberDirectory`, `shared/SharingDialog`
+i pickera osób Workspace co Przestrzenie. Tabela zawiera chroniony wiersz
+twórcy, a pasek narzędzi udostępnia przycisk „Udostępnij” i wyszukiwarkę osób.
+Tabela wypełnia szerokość i pozostałą wysokość panelu.
 Wspólny `space-settings-table-body` zapewnia własne przewijanie tabeli,
-a zwarty pasek `tasks-filterbar--directory` zawiera po lewej „Widoczność:
-Publiczna/Prywatna”, a po prawej „Zmień rolę”, „Odbierz dostęp”, „Udostępnij”
-oraz „Zapisz” i „Anuluj”, we wspólnej grupie `member-access-save-actions`.
-Wariant `member-access-toolbar` zawija kontrolki na wąskim ekranie i nie ma
-dolnej linii oddzielającej przyciski od nagłówka tabeli. Tabela
-`workplace-members-sheet--toolbar` pomija kolumnę i menu trzech pasków;
-checkboxy pozwalają zaznaczyć każdy wiersz, także właściciela i nagłówek
+a pasek zawiera widoczność, filtr roli, sortowanie i wyszukiwarkę oraz
+akcję „Udostępnij”. Po zaznaczeniu „Edytuj” otwiera okno zmiany roli,
+a „Usuń” prosi o potwierdzenie odebrania dostępu. Pasek zawija kontrolki na
+wąskim ekranie.
+Checkboxy pozwalają zaznaczyć każdy wiersz, także właściciela i nagłówek
 na liście zawierającej wyłącznie właściciela. Sam wybór nie zmienia uprawnień.
 Przyciski roli i odebrania dostępu są wyłączone bez zaznaczenia edytowalnej
 osoby. Przy mieszanym zaznaczeniu operują wyłącznie na dozwolonych osobach.
@@ -4320,23 +4362,19 @@ wygląd oraz działanie; wariant dotyczy akcji w paskach dostępu Pulpitów i Pr
 Właściciel, dostęp odziedziczony i niedozwolone dla administratora wiersze
 pozostają chronione przy wykonywaniu akcji.
 Publiczna widoczność oznacza cały Workspace; prywatna — wybrane osoby.
-Widoczność, role, dodawanie i odbieranie dostępu tworzą wspólny szkic.
-„Zapisz” zatwierdza go w jednej operacji; „Anuluj” przywraca zapisany stan
-i usuwa zaznaczenie. Modal roli używa „Zastosuj”, a udostępnienia „Dodaj”;
-oba wyjaśniają, że zmiany czekają na główny zapis. Odebranie dostępu usuwa
-wiersz ze szkicu; można je cofnąć przed zapisem. Nie ma dolnej stopki „Zamknij”.
-Wyjście chroni potwierdzenie niezapisanych zmian, a błędy zachowują szkic.
-Pod paskiem nie ma komunikatu o niezapisanych zmianach, opisu dostępu całego
-Workspace ani potwierdzenia zapisu, anulowania lub ponownego wczytania dostępu.
-Stan szkicu wskazują przyciski zapisu i anulowania; komunikaty błędów pozostają widoczne.
-Konflikt z innym zapisem wymaga „Anuluj”, które odrzuca szkic i pobiera aktualny dostęp.
+Przyciski „Udostępnij” i „Zapisz rolę” zapisują operację w jej oknie. Zmiana
+widoczności i odebranie dostępu zapisują się po potwierdzeniu w osobnych
+oknach. Tabela pokazuje nowy dostęp po pomyślnej odpowiedzi serwera. Błąd
+pozostawia okno otwarte do ponowienia operacji. Po konflikcie z innym zapisem
+zamknięcie okna uruchamia wczytanie aktualnego dostępu. Ekran umożliwia
+ponowienie nieudanego odczytu.
 Przy szkicu ustawień kontrolka widoczności wymaga najpierw zapisania
 ustawień, a wskazówka wyjaśnia blokadę. Po zapisaniu zmiany widoczności czysty
 formularz ustawień pobiera aktualne dane przy kolejnym wejściu.
 Układ obejmuje React i pierwszy render Django (przyciski aktywuje React);
 formularz zgodności pod tabelą zachowuje własny przewijany obszar.
-Szkic dostępu zachowuje się podczas zmiany sekcji. Udostępnienie i „Zmień rolę”
-używają ról „Administrator”, „Członek” i „Obserwator”, z domyślnym członkiem.
+Udostępnienie i „Zmień rolę” używają ról „Administrator”, „Członek”
+i „Obserwator”, z domyślnym członkiem.
 Właściciel wybiera wszystkie role; administrator tylko członka i obserwatora,
 bez możliwości zmiany innych administratorów i właściciela. Ustawienia są dostępne
 właścicielowi i administratorowi; pole widoczności jest wyłączone dla administratora.
@@ -4426,7 +4464,8 @@ przywracają fokus przyciskowi otwarcia.
 
 Wyszukiwanie ignoruje wielkość liter i polskie znaki. Podglądy skalują się
 przez `ResizeObserver` i wyłączają interakcje przez `inert` i `aria-hidden`.
-W Pulpitach wybrany rodzaj można dodać wielokrotnie do limitu 24 kart.
+Katalog Pulpitu zawiera 25 rodzajów. Wybrany rodzaj można dodać wielokrotnie,
+do limitu 25 kart na pulpit.
 Pierwszy render Django pokazuje zapisane pozycje, a `catalog.html`
 i kolumnowy kontroler obsługują starsze wejścia.
 
@@ -4496,6 +4535,6 @@ tokenów. Wyłączony moduł ma tło `--panel-bg` oraz przygaszoną ikonę i tek
 Włączenie natychmiast przywraca pełne krycie. Zmiany zapisuje przycisk formularza;
 dane modułu pozostają zachowane. React oraz widget `WorkplaceModuleSelect`
 pierwszego renderu Django współdzielą opisy i ikony z `MODULE_DETAILS`.
-`workplace-invite-links` i `workplace-invite-link` układają
-link, opis i istniejące przyciski w zawijanym wierszu; pole adresu może się
-zwężać na telefonie, a modal zachowuje własne przewijanie.
+Tabela linków do dołączenia korzysta z tych samych klas w React i w pierwszym
+renderze Django. Kontener `workplace-invite-links__scroll` przewija tabelę
+poziomo, a formularz tworzenia linku znajduje się pod tabelą.

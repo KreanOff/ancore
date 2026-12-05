@@ -183,16 +183,19 @@ nie zapisuje konfiguracji raportu ani kopii danych na serwerze.
 
 ## Strona ustawień przestrzeni
 
-Nazwy typów zgłoszeń i etapów w ustawieniach mają kolorowe etykiety jak Tagi.
+Typy zgłoszeń i stany w tabelach ustawień mają zaokrąglone etykiety z ikoną
+i kolorem z konfiguracji. Wybrany etap w formularzach i bieżący etap
+w szczegółach zadania korzystają z tego samego wyglądu co tabela „Stany”.
 W edytorze „Kolor nazwy” pozwala wybrać kolor z palety, wpisać kod HEX lub
 przywrócić „Domyślny”. Kolor etapu jest wspólny dla ustawień, mapy procesu, nagłówków Listy zadań
 i Tablicy, ikon zadań i przejść, formularzy wyboru statusu, osi czasu,
 podsumowania oraz raportów. Etapy z tą samą kategorią stanu mogą mieć różne
 kolory. Zapis konfiguracji jest odczytywany przy następnym pobraniu widoku;
 nie wymaga aktualizacji rekordów zadań.
-Kolor typu również pochodzi z konfiguracji Przestrzeni: etykiety w wierszach,
-kartach, backlogu, podzadaniach, Filtrach i Dla ciebie mają to samo
-pastelowe tło co w ustawieniach. Ikony opcji formularzy oraz podsumowania
+Kolor typu pochodzi z konfiguracji Przestrzeni. Etykieta wybranej wartości
+w formularzach dodawania i edycji używa tego samego pastelowego tła co
+ustawienia, wiersze zadań, karty, backlog, podzadania, Filtry i Dla ciebie.
+Ikony opcji formularzy oraz podsumowania
 używają pełnego koloru typu, niezależnie od wybranego symbolu.
 Typ zapisuje się przy zatwierdzeniu formularza; etap pozostaje częścią szkicu
 procesu zapisywanego w zakładce „Mapa”. Zmiana koloru nie zmienia stanu zadania,
@@ -254,7 +257,7 @@ w edycji profilu. Konfiguracja i operacje członkostwa zachowują istniejące
 uprawnienia. Osoby bez prawa zarządzania widzą podgląd i członków; publiczna
 przestrzeń pokazuje informację o dostępie przez Workspace.
 
-Zmiana sekcji zachowuje szkice ustawień, udostępnień i typów. „Zapisz” zapisuje
+Zmiana sekcji zachowuje szkice ustawień i typów. „Zapisz” zapisuje
 główne ustawienia i pozostawia użytkownika na stronie; zmieniona nazwa odświeża
 nagłówek i tytuł strony. Przyciski głównych ustawień są nad formularzem po prawej,
 w kolejności „Zapisz” (z ikoną) i „Anuluj”, jak na mapie Procesu pracy.
@@ -271,11 +274,12 @@ nieudanego zapisu przywraca szkic sprzed otwarcia okna. Nie ma dolnej stopki. An
 formularza wymaga potwierdzenia odrzucenia zmian. Nawigacja i przeładowanie
 chronią wszystkie szkice. Zmiana widoczności wymaga zapisania lub odrzucenia
 szkicu typów, aby utrata prawa konfiguracji go nie usunęła.
-Udostępnienie i zmiana roli używają standardowych kompaktowych okien
-i odświeżają listę członków bez
-utraty szkiców. Wiersze pokazują odbieranie dostępu tylko osobom, wobec których
-bieżący użytkownik ma takie uprawnienie. Picker awatara i kadrowanie również
-pozostają osobnymi oknami nad stroną. „Wróć” oraz „Anuluj” głównych ustawień
+Udostępnienie i zmiana roli zapisują się w swoich kompaktowych oknach.
+Zmiana widoczności i odebranie dostępu zapisują się po potwierdzeniu.
+Tabela odświeża się po pomyślnej odpowiedzi i zachowuje szkice ustawień
+oraz typów. Akcja odebrania dostępu obejmuje osoby, wobec których bieżący
+użytkownik ma takie uprawnienie. Picker awatara i kadrowanie również pozostają
+osobnymi oknami nad stroną. „Wróć” oraz „Anuluj” głównych ustawień
 otwartych z katalogu wracają do kategorii „Przestrzenie”, zachowując wyszukiwanie
 i liczbę wczytanych wyników. Formularz awatara otwarty z nagłówka przestrzeni
 zachowuje powrót do przestrzeni.
@@ -324,6 +328,9 @@ Menu, katalog, wyszukiwanie, podsumowanie, zakładki i powroty po zapisie
 używają nazwy w adresie. Akcje przestrzeni mają ten sam prefiks `space/<slug>/`.
 Katalog i zarządzanie pozostają pod `/spaces/`. Szczegóły zadania i jego akcje
 są pod `/space/<slug>/tasks/<klucz>/`, również w adresie scoped.
+Przycisk „Edytuj” w szczegółach otwiera stronę `edit/page/` pod tym samym
+adresem zadania. Zapis i anulowanie wracają do szczegółów z bieżącą zakładką
+i kontekstem widoku Przestrzeni. Adres `edit/` obsługuje formularze modalne.
 Parametr `view=list|backlog|board|timeline` zachowuje miejsce powrotu;
 zakładkę szczegółów wybiera `tab`. Stare numeryczne endpointy operacji
 `/spaces/items/<pk>/` pozostają dla zgodności.
@@ -336,13 +343,16 @@ Częściowa nawigacja obsługuje oba prefiksy także w scoped adresach.
 
 ## Katalog i zarządzanie przestrzeniami
 
-„Przestrzenie” (`/spaces/` i scoped odpowiednik) jest katalogiem do codziennej
-pracy: wszystkie dostępne przestrzenie, ulubione, prywatne, rodzaj, wyszukiwanie
-i liczba widocznych zadań. Nazwa otwiera podsumowanie przestrzeni.
+Katalog „Przestrzenie” (`/spaces/` i scoped odpowiednik) domyślnie pokazuje
+wszystkie dostępne przestrzenie na jednej liście. Pasek narzędzi zawiera filtr
+rodzaju i wyszukiwarkę. Starsze linki z `?tab=favorites` lub `?tab=private`
+nadal zawężają wyniki. Nazwa otwiera podsumowanie przestrzeni.
+Kolumna „Widoczność” obok nazwy pokazuje „Prywatna” lub „Publiczna”.
 Tabela zaczyna się od kolumny checkboxów 40px, zgodnie ze wspólnym stylem
 Tagów. Lista wczytuje pierwsze 20 przestrzeni; „Pokaż więcej” rozszerza
-widoczny zakres o kolejne 20. Checkbox nagłówka zaznacza widoczne wiersze;
-zaznaczenie jest lokalne i zachowywane przy doładowaniu, a resetuje się po zmianie widoku. Hamburger i jego kolumna zostały usunięte
+widoczny zakres o kolejne 20. Checkbox nagłówka zaznacza widoczne wiersze.
+Zaznaczenie jest lokalne, zachowuje się przy doładowaniu i resetuje po zmianie
+filtrów. Hamburger i jego kolumna zostały usunięte
 bez zastępowania inną kontrolką. Nazwa nadal otwiera przestrzeń; istniejące
 menu boczne zachowuje gwiazdkę i ustawienia.
 Podmenu głównej nawigacji pokazuje do sześciu dostępnych przestrzeni w blokach
@@ -378,8 +388,8 @@ aktualizuje oba miejsca po zapisie, zachowując bieżący widok.
 Osobny ekran „Zarządzaj przestrzeniami” jest usunięty wraz z wejściami
 w menu i Ustawieniach Ancore. Zwykłe oraz scoped `/spaces/manage/` przekierowują
 do katalogu „Przestrzenie”. API strony i nawigacji zwraca to samo przekierowanie.
-Zachowane są wyszukiwanie, rodzaj, zakładka i numer strony; dawny filtr sposobu
-zarządzania jest ignorowany. Katalog pokazuje dostępne przestrzenie przez
+Przekierowanie zachowuje wyszukiwanie, rodzaj, parametr `tab` i numer strony.
+Katalog pokazuje dostępne przestrzenie przez
 `visible_spaces`; uprawnienia do zmiany każdej przestrzeni określa `manage_space`.
 Ustawienia, osoby i konfiguracja zadań pozostają przy konkretnej przestrzeni.
 
@@ -405,6 +415,12 @@ Marketing, Rekrutacja i Obsługa zgłoszeń. Wybranie kafelka otwiera drugi krok
 z nazwą, kluczem, opisem, sposobem zarządzania, wspólną konfiguracją
 i widocznością. Rodzaj przestrzeni jest automatycznie ustalany na podstawie
 szablonu; oba identyfikatory pozostają walidowanymi polami formularza.
+Podczas wpisywania nazwy kreator podpowiada klucz, np. `ZOLCLAKA` dla „Żółć Łąka”.
+Klucz zaczyna się od litery i składa się z 2–12 wielkich liter A–Z lub cyfr.
+Ręcznie wpisany klucz jest zamieniany na wielkie litery i zachowywany przy zmianie
+nazwy lub szablonu. Wyczyszczenie pola pozwala ponownie wygenerować klucz z nazwy.
+Przy pustym kluczu Django generuje go podczas zapisu. Klucz zajęty w tym Workspace
+powoduje błąd pola i można wpisać inny.
 „Zmień szablon” zachowuje wpisane dane. Błąd formularza także zachowuje wybór
 i drugi krok, a nieznany szablon ponownie pokazuje kafelki z komunikatem.
 Przejście pomiędzy krokami nie zapisuje niczego w bazie. Dopiero końcowe
@@ -584,9 +600,8 @@ numeryczne warianty adresów. Nie wymagają nowych modeli ani migracji.
 
 ### Pozostałe funkcje
 
-- Katalog przestrzeni: lista w stylu projektów i grup, wyszukiwanie, rodzaj,
-  ulubione, prywatne i doładowywanie po 20. Kolumny pokazują klucz, nazwę, rodzaj,
-  szablon, opis i liczbę dostępnych zadań.
+- Katalog przestrzeni ma wyszukiwanie, filtr rodzaju i doładowywanie po 20.
+  Kolumny pokazują klucz, nazwę, rodzaj, szablon, opis i liczbę dostępnych zadań.
 - Kreator: nazwa, klucz, opis, rodzaj, szablon, zarządzanie i widoczność.
   Bezpośrednie wejście pod `/spaces/create/` (również scoped) wyświetla ten sam
   modal nad pełnym katalogiem przestrzeni. Zamknięcie, anulowanie lub Escape
@@ -597,7 +612,7 @@ numeryczne warianty adresów. Nie wymagają nowych modeli ani migracji.
 - Rodzaje: programistyczny, biznesowy, obsługowy.
 - Szablony: Kanban, Scrum, zarządzanie zadaniami, marketing, rekrutacja,
   obsługa zgłoszeń. Szablon określa początkowe statusy, typy i pola.
-- Widoki przestrzeni: podsumowanie, lista, tablica, oś czasu, raporty, tagi i ustawienia.
+- Widoki przestrzeni: podsumowanie, lista, tablica, oś czasu, raporty, tagi, dokumenty i ustawienia.
   Lista i wszystkie tablice współdzielą kolorowe, zwijane nagłówki statusów
   oraz styl zadań. Tak jak backlog pokazują punkty w Scrum i awatar wykonawcy.
   Lista, Backlog, sprinty i karty Tablicy nie pokazują hamburgera ani jego
@@ -693,6 +708,12 @@ numeryczne warianty adresów. Nie wymagają nowych modeli ani migracji.
   priorytetu. Osobne uchwyty i ich kolumna nie są wyświetlane.
 - Kanban: kolejka backlogu oddzielona od zadań na tablicy i zmiana kolejności,
   wyświetlana w tej samej zwijanej sekcji Zadań.
+
+- „Dokumenty” (`?view=documents`) pokazują własny dysk Przestrzeni. Można tworzyć
+  foldery i podfoldery, przesyłać pliki, przeszukiwać zawartość, otwierać podgląd
+  i pobierać pliki. To te same foldery i pliki, które widać pod nazwą Przestrzeni
+  w panelu „Dyski”. Oba wejścia stosują bieżące uprawnienia Przestrzeni i Workspace.
+  Zakładka jest dostępna, gdy w Workspace włączono Dysk.
 
 - Oś czasu: przypięte kompaktowe wiersze obok wspólnego kalendarza.
   Lista tworzy pływający panel z zaokrąglonymi rogami, obrysem i delikatnym
@@ -801,50 +822,36 @@ usunięte lub niedostępne podzadanie nie ujawnia adresu rodzica. Dane i operacj
 podzadań pozostają w dotychczasowych modelach. Wspólna powłoka
 zadania pokazuje strzałkę powrotu i tytuł oraz zakładki w jednym nagłówku
 na całą szerokość, zgodnym z paskiem Przestrzeni. Pod nim treść jest po lewej,
-a właściwości po prawej. „Dodaj czas” w Dzienniku pracy zajmuje miejsce akcji
-w górnym wierszu nagłówka. Powrót
-zachowuje widok i filtry. Wszystkie pięć zakładek używa układu starszego ekranu
-Zadań i wspólnych tabel, modali oraz strumienia historii. Kategoria i
-przypomnienie są polami `SpaceTask`; pozostałe planowanie pozostaje w istniejącej edycji
-przestrzeni i jest zachowane przy zapisie szczegółów.
-Pola dodatkowe konfiguracji są dostępne w panelu właściwości zadania.
+a właściwości po prawej. Powrót zachowuje widok i filtry.
+Wszystkie pięć zakładek używa układu starszego ekranu
+Zadań i wspólnych tabel, modali oraz strumienia historii. U góry panelu
+właściwości osoby z prawem edycji mogą wybrać przejście do innego etapu.
+Panel pokazuje także zapisane dane, w tym kategorię, przypomnienie i pola
+dodatkowe konfiguracji.
 Sekcja dat pokazuje „Datę rozpoczęcia” (`WorkItem.start_at`) i „Termin
 zakończenia” (`SpaceTask.due_at`), także gdy nie są ustawione. Są to te same
 daty co na osi czasu; oba pola zawierają dzień i godzinę.
-Korzystają z autosave, walidacji kolejności pełnych dat z godzinami i historii
-zmian. Migracja `spaces.0004_workitem_start_at` zachowuje dotychczasowe dni
-rozpoczęcia z godziną 00:00 w strefie aplikacji.
-Wymagane pole można uzupełnić po błędzie autosave bez opuszczania szczegółów
-i utraty wcześniejszego szkicu. Odpowiedź walidacji może dodać nowe pola
-konfiguracji do już otwartego formularza. Obserwator zachowuje tylko odczyt.
-Szczegóły automatycznie zapisują tytuł i opis po 700 ms przerwy w pisaniu;
-zmiana pola wyboru, daty lub dodanie załącznika uruchamia zapis od razu.
-Żądania do tego samego endpointu `action=save` są wykonywane kolejno, bez
-przeładowania strony. Zmiany wpisane podczas zapisu trafiają do następnego
-żądania. Lista `autosave_fields` określa zmienione pola; pozostałe wartości,
-w tym planowanie, pochodzą z aktualnego rekordu pod blokadą. Powtórzenie
-niezmienionych danych nie dopisuje historii. Nagłówek, data zamknięcia,
-historia, członkowie po zmianie widoczności i zapisane załączniki odświeżają
-się w otwartym widoku. Komentarze wymagają użycia przycisku wysyłania.
-Błąd zapisu zachowuje szkic oraz wybrane pliki; „Spróbuj ponownie” w banerze
-błędu ponawia zapis. Jeśli POST już się powiódł, a zawiódł dopiero GET,
-komunikat potwierdza zapis, a ponowienie wykonuje sam odczyt. Wysłany
-komentarz jest wtedy czyszczony, bez ponownego dodawania treści i plików.
-Zapisane podzadanie lub wpis czasu pozostają w zablokowanym formularzu,
-z opcją odświeżenia albo zamknięcia. Częściowa nawigacja czeka na
-zapis i pozostaje na zadaniu przy błędzie zapisu. Pełne wyjście lub przeładowanie
-z niezapisanymi zmianami chroni `beforeunload`; szkic nie jest utrwalany poza
-otwartą stroną. Bez JavaScript pozostaje zwykły przycisk „Zapisz” i POST.
-Załączniki wybrane przy „Dodaj załącznik” zapisują się razem z danymi zadania,
-z walidacją i wycofaniem całej operacji przy błędzie. „Główna”, „Podzadania”, „Dziennik pracy”,
+Edycja waliduje kolejność dat wraz z godzinami i zapisuje historię zmian.
+Migracja `spaces.0004_workitem_start_at` zachowuje dotychczasowe dni
+rozpoczęcia z godziną 00:00 w strefie aplikacji. „Zapisz” wysyła formularz
+ze strony edycji. Lista `autosave_fields` wskazuje zmienione pola, a pozostałe
+wartości pochodzą z aktualnego rekordu pod blokadą. Błąd walidacji zachowuje
+szkic na stronie edycji. Bez JavaScript działa zwykły formularz POST.
+
+„Dodaj załącznik” przesyła pliki osobną operacją, a komentarze wymagają
+przycisku wysłania. Błąd wysłania zachowuje szkic lub wybrane pliki w React.
+Jeśli zapis się powiódł, a zawiódł odczyt, „Odśwież zadanie” ponawia wyłącznie
+GET. „Główna”, „Podzadania”, „Dziennik pracy”,
 „Udostępnienia” i „Historia” mają własne operacje w `backend/spaces/task_views.py`.
 Pliki są walidowane i pobierane po ponownej kontroli dostępu. Usunięcie
 zadania wymaga prawa edycji wszystkich kaskadowo usuwanych potomków.
 
 Dziennik pracy pokazuje pierwsze 20 wpisów. „Pokaż więcej” zwiększa
-`work_log_limit` o 20, zachowując wcześniejsze wpisy, zaznaczenie i szkic
-zadania. Suma czasu oraz liczba wpisów dotyczą całego dostępnego dziennika.
+`work_log_limit` o 20, zachowując wcześniejsze wpisy i zaznaczenie.
+Suma czasu oraz liczba wpisów dotyczą całego dostępnego dziennika.
 Błąd odczytu pozostawia wczytane dane i pozwala ponowić doładowanie.
+Osoba z prawem edycji zadania może dodać czas z paska dziennika, edytować
+jeden zaznaczony wpis lub usunąć zaznaczone wpisy po potwierdzeniu.
 
 Dane otwarcia edycji dziennika pracy zawierają zarówno `duration_minutes`,
 jak i wyliczone `hours`/`minutes`. Modal Reacta pokazuje zapisany czas od razu;
@@ -854,14 +861,13 @@ przedział po stronie serwera, bez osobnych kolumn czasu w bazie.
 ## Tagi przestrzeni
 
 Zakładka „Tagi” pod `/space/<slug>/?view=tags` (także scoped) korzysta z istniejącego
-modelu `tasks.TaskTag`, tabeli, filtrów, sortowania, modali, informacji
-i notatek starszego katalogu. Każdy tag wskazuje dokładnie jedną przestrzeń;
-nazwa może powtarzać się w innych przestrzeniach. Osoby z prawem edycji przestrzeni
-tworzą i edytują tagi oraz dodają notatki. Backend zachowuje uprawnienie
-usuwania, także zbiorczego; katalog nie pokazuje już menu „…” ani menu
-wierszy. Przyciski edycji, informacji i notatek znajdują się w stałych
-kolumnach tabeli. Obserwator ma odczyt; edycja/usunięcie notatki dodatkowo
-wymaga bycia jej autorem.
+modelu `tasks.TaskTag`, tabeli, filtrów, sortowania i okna formularza.
+Każdy tag wskazuje dokładnie jedną przestrzeń, a nazwa może powtarzać się
+w innych przestrzeniach. Tabela zaczyna się od pola zaznaczenia i nazwy tagu.
+Osoby z prawem edycji tworzą tag przyciskiem „Dodaj tag”, edytują jeden
+zaznaczony tag i usuwają zaznaczone tagi z paska narzędzi. Obserwator ma odczyt.
+Zapisane notatki tagów są przechowywane przez `TaskTagNote`, a operacje API
+na notatkach nadal podlegają kontroli dostępu i autorstwa.
 Liczba zadań zachowuje zasadę starszego katalogu: dostępne zadania główne,
 bez podzadań i bez ujawniania prywatnych zadań.
 
@@ -895,22 +901,21 @@ wyłącznie właściciel zmienia widoczność i role administratorów. Przestrze
 publiczną zarządza właściciel/administrator Workspace lub osoba odpowiedzialna.
 Udostępnianie przestrzeni działa od razu przez `SpaceMembership`,
 bez zaproszeń. Role Workspace pozostają niezależne.
-`space_team.py` udostępnia odczyt tabeli i atomowy zapis całego szkicu przez
-`action=save` pod `space/<slug>/team/`, także w scoped Workspace i przez
-JSON API stron. Osoby i role zapisuje zatwierdzenie okna udostępniania lub
-zmiany roli. Widoczność i odebranie dostępu mają okna potwierdzenia.
-Nie ma „Zapisz” / „Anuluj” na pasku sekcji; anulowanie w oknie odrzuca
-niezapisaną operację, a przy konflikcie pobiera aktualny dostęp. Rewizja hashuje aktualny
-stan dostępu bez nowego pola modelu. Nieaktualny szkic zwraca 409, a błędna
-pozycja nie zapisuje żadnej części listy. Publiczna widoczność czyści
+`space_team.py` udostępnia odczyt tabeli i atomowy zapis widoczności i listy
+osób przez `action=save` pod `space/<slug>/team/`, także w scoped Workspace
+i przez JSON API stron. Każde zatwierdzenie w oknie udostępniania, roli,
+widoczności lub odebrania dostępu wysyła nowy stan wraz z bieżącą rewizją.
+Rewizja hashuje aktualny stan dostępu bez nowego pola modelu. Zapis ze starszą
+rewizją zwraca 409, a zamknięcie okna po konflikcie rozpoczyna odczyt
+aktualnego dostępu. Błędna pozycja powoduje odrzucenie całego zapisu.
+Publiczna widoczność czyści
 indywidualne członkostwa. Zmiana na prywatną ustawia wykonującego jako
 `private_owner`, zgodnie z istniejącym formularzem głównym.
 Właściciel nadaje wszystkie trzy role; administrator zarządza członkami
 i obserwatorami, bez nadawania roli administratora ani operacji na innych
-administratorach. Wyszukiwanie `team/candidates/` domyślnie pomija właściciela
-i obecnych uczestników; `draft=1` dopuszcza obecnych uczestników, aby przywracać
-ich po usunięciu ze szkicu, oraz przygotowanie prywatnego dostępu przed
-zapisem publicznej Przestrzeni. Zapis ponownie sprawdza bieżące członkostwo
+administratorach. Edytor wyszukuje przez `team/candidates/`, pomijając
+właściciela i obecnych uczestników. Parametr `draft=1` jest dostępny dla
+dotychczasowych klientów API. Zapis ponownie sprawdza bieżące członkostwo
 Workspace, uprawnienia i odbiorców pod blokadą transakcyjną; zachowuje
 czyszczenie udostępnień zadań przy odebraniu dostępu.
 Starsze akcje `share`/`role`/`remove` i adres `members/` zachowują zgodność.
@@ -1003,11 +1008,19 @@ indeksu kodu i `git diff --check` przeszły.
 
 ## Pełne szczegóły niezależnego zadania
 
+Przyciski statusu w przeglądzie zapisują przejście według procesu Przestrzeni.
+Po zapisie szczegóły pokazują bieżący etap, datę zamknięcia oraz wpis historii.
+Osobna strona edycji zbiera tytuł, opis, właściwości, terminy i pola planowania
+w jednym formularzu. Dostęp sprawdza ta sama reguła edycji co w szczegółach.
+Pole widoczności zależy od uprawnień użytkownika. Pole „Etap zadania” pokazuje
+bieżący etap i przejścia dopuszczone przez proces Przestrzeni. „Zapisz” zatwierdza
+zmiany i zapisuje historię. Kliknięcie tytułu na liście podzadań otwiera formularz
+modalny.
+
 „Kategoria” rozwija dotychczasowe `SpaceTask.task_type`, zachowując istniejące
 klucze i przypisania. „Grupa” jest opcjonalną klasyfikacją `SpaceTask.task_group`;
-nie nadaje uprawnień. Oba wybory są dostępne
-w formularzu zadania i bocznym panelu szczegółów, z automatycznym zapisem
-oraz historią zmian. Ustawienia Przestrzeni udostępniają osobne listy
+nie nadaje uprawnień. Oba pola wybiera się w formularzu edycji, a zapisane
+wartości są widoczne w panelu szczegółów i historii zmian. Ustawienia Przestrzeni udostępniają osobne listy
 „Kategorie” i „Grupy”, z nazwą, kluczem i opisem. Nazwy na listach i w polach
 zadania są zwykłym tekstem, bez ikon oraz kolorowego tła. Formularze tych
 słowników nie zawierają wyboru ikony ani koloru; wcześniejsze metadane
@@ -1023,7 +1036,7 @@ zapisanej kategorii ani grupy.
 `backend/spaces/task_views.py` obsługuje właściwości, podzadania, wpisy czasu,
 pliki i komentarze, a `backend/spaces/task_team.py` tabelę członków, kandydatów,
 udostępnianie, zmianę roli i odbieranie dostępu. Wszystkie operacje zapisują
-własne modele przestrzeni. Zakładki zachowują szkic formularza. Statusy
+własne modele przestrzeni. Statusy
 pochodzą z konfiguracji przestrzeni, numer to trwały klucz `WorkItem`.
 Członkostwo zadania nadal zawęża dostęp przestrzeni oraz wszystkich rodziców;
 rola administratora nie pozwala zmieniać widoczności prywatnego zadania

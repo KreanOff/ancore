@@ -9,11 +9,11 @@ Interfejs aktywnej aplikacji korzysta z Reacta i TypeScriptu. Przeniesione ekran
 - **Przestrzenie:** katalog, kreator szablonu, formularze, awatary,
   podsumowanie, lista zadań, tablica, backlog, sprinty, oś czasu, raporty,
   ustawienia dostępu i konfiguracja statusów/typów/pól.
-- **Szczegóły zadania Przestrzeni:** właściwości z automatycznym zapisem,
+- **Zadanie Przestrzeni:** przegląd właściwości i osobna strona edycji,
   komentarze ze wzmiankami i plikami, załączniki, podzadania, dziennik pracy,
   członkowie/role oraz historia.
 - **Tagi Przestrzeni:** katalog, wyszukiwanie, filtry, sortowanie, doładowywanie po 20,
-  szerokości kolumn, tworzenie/edycja, informacje i notatki.
+  szerokości kolumn, tworzenie oraz edycja i usuwanie z paska zaznaczenia.
 - **Filtry zadań:** wyszukiwanie, katalog, edytor warunków, tworzenie i edycja
   definicji, osobiste gwiazdki i udostępnianie.
 - **Pulpity:** katalog, pulpit domyślny, przegląd, ustawienia,
@@ -170,14 +170,12 @@ edytor nie udostępnia przycisku automatycznego układu ani listy diagnostyki.
 `workflowIssues` nadal steruje ikonami ostrzeżeń przy etapach. Serwer waliduje
 wymagane etapy, używane statusy, limity WIP, uprawnienia i rewizję konfiguracji.
 
-`tasks/TaskWorkflow.tsx` renderuje bieżący etap i akcje z `item.transitions`.
-`useTaskSave.changeStatus` zapisuje konkretny cel z bieżącym szkicem pól,
-`autosave_fields` i snapshotem położenia. UI zmienia potwierdzony etap po
-odczycie serwera. Błąd POST zachowuje cel do ponowienia; po zatwierdzonym POST
-i błędzie GET kolejne przejścia są wyłączone do odświeżenia, które nie powtarza
-mutacji. Odświeżenie po komentarzu lub podzadaniu również synchronizuje
-snapshot i dostępne przejścia hooka. Natywny fallback wysyła pojedynczy cel
-przyciskiem; adapter czeka na zapis innych pól przed wysłaniem formularza.
+`tasks/TaskWorkflow.tsx` pokazuje bieżący etap i przyciski dozwolonych
+przejść z `item.transitions`. Akcja `status` przesyła etap docelowy oraz
+snapshot bieżącego statusu i backlogu. Wspólny zapis sprawdza aktualny proces
+i uprawnienia pod blokadą. React odczytuje potwierdzony etap i historię,
+zachowując otwartą zakładkę i szkic komentarza. Pierwszy render Django
+wysyła te same wartości przez formularz POST.
 
 Kolumny Page API udostępniają `flow_stage`, `wip_limit`, `wip_count`,
 `wip_full` oraz `policy`. Licznik obejmuje dostępne karty przed filtrowaniem,
@@ -247,8 +245,8 @@ Dokumenty zachowują własne wyszukiwanie z opóźnieniem i anulowaniem.
 Po zmianie zapytania wcześniejsza odpowiedź jest pomijana. Dopiero sukces zapisuje
 limit w URL. Zmiana filtra lub sortowania zaczyna od pierwszych 20 pozycji.
 Workspace rozszerza prefiks lokalnie, bo API przekazuje już dostępną listę.
-Dziennik pracy podmienia tylko `work_log`, zachowując szkic zadania i aktywną
-zakładkę; kolejne odświeżenia i autosave zachowują wczytany limit.
+Dziennik pracy podmienia tylko `work_log`, zachowując aktywną zakładkę.
+Kolejne odświeżenia zachowują wczytany limit.
 Pierwszy render Django udostępnia równoważny link do większego prefiksu.
 
 ## Doładowywanie listy zadań Przestrzeni
@@ -336,10 +334,13 @@ jawnie puste usuwa nadpisanie. Pierwszy render Django pokazuje te same
 etykiety, a formularz bez JavaScriptu pozwala wpisać HEX. Migracja nie jest potrzebna.
 
 `status_appearance` rozwiązuje kolor etapu przez `configuration_name_color`
-bez zmieniania zapisanej konfiguracji. Payload zadań zawiera `status_color`,
-a kolumny, przejścia, statusy podsumowania i raportów — rozwiązane `color`.
-Opcje formularza przekazują `status_color` obok `status_category`. Wspólny
-helper React `shared/status-color.ts` i filtr Django `status_style` nadpisują
+bez zmieniania zapisanej konfiguracji. Payload zadań zawiera `status_color`
+i `status_icon`, a dozwolone przejścia zawierają rozwiązane `color` i `icon`
+etapu docelowego. Kolumny oraz statusy podsumowania i raportów przekazują `color`.
+`TaskStatusSelect` przekazuje kolor, ikonę i kategorię opcji. Atrybut
+`data-ancore-custom-select-status` włącza etykietę `tasks-status-badge`
+wybranej wartości w React i Django. Wspólny helper `shared/status-color.ts`
+i filtr Django `status_style` nadpisują
 kolory kategorii na konkretnych elementach. Optymistyczne przeniesienie karty
 na Tablicy aktualizuje również jej kolor. Grupy zadań w Filtrach uwzględniają kolor w kluczu, aby nie łączyć różnie oznaczonych etapów.
 Ikony statusu w `ForYouTaskRow`, używanym przez Dla ciebie i Filtry,
@@ -349,8 +350,9 @@ Odczytowa właściwość `WorkItem.type_color` rozwiązuje kolor typu w konfigur
 jego Przestrzeni. Payload zadania i Dla ciebie przekazuje `type_color`,
 filtry Przestrzeni — `type_colors`, a podsumowanie — `types[].color`.
 `IssueTypeSelect` rozszerza `VisualSelect` o podgląd `spaces/type_option.html`;
-`form_payload` przekazuje `type_color` obok ikony opcji. Adapter formularza
-React używa tego samego podglądu przez `AncoreCustomSelect`. Helper
+`form_payload` przekazuje `type_color` i ikonę opcji oraz atrybut
+`data-ancore-custom-select-issue-type`. `AncoreCustomSelect` używa ikony
+i koloru podglądu do złożenia etykiety wybranej wartości w React i Django. Helper
 `shared/issue-type-color.ts` i filtr Django `type_badge_style` zachowują
 kolor etykiety zgodny z ustawieniami również po zmianie typu lub doładowaniu
 zadań. To wyłącznie dane prezentacji; nie ma nowych pól ani migracji.
@@ -375,9 +377,8 @@ wiersz; błąd zachowuje szkic, a usuwanie wymaga potwierdzenia we wspólnym mod
 Ich schemat zawiera wyłącznie nazwę, klucz i opis. Tabela renderuje nazwy
 bez ikon i tła etykiety, a modal używa zwykłego układu formularza bez kolumny
 awatara. Zachowane w starszej konfiguracji ikony i kolory są pomijane w UI.
-`TaskPage` renderuje pola `task_type` i `task_group` ze schematu Django,
-przez dotychczasowy `FieldControl` i `useTaskSave`. Opcje pochodzą wyłącznie
-z konfiguracji bieżącej Przestrzeni i mają postać zwykłego tekstu.
+`TaskPage` wyświetla zapisane etykiety kategorii i grupy. Opcje dla formularza
+edycji pochodzą z konfiguracji bieżącej Przestrzeni i mają postać zwykłego tekstu.
 `useShellLayout` utrzymuje osobne zwinięcie menu ustawień podczas wizyty:
 na desktopie początkowo pokazuje nazwy sekcji i nie nadpisuje preferencji
 `ancoreSidebarCollapsed` zwykłego menu. Wyjście przywraca tę preferencję,
@@ -440,7 +441,7 @@ formularza i członkostw; `edit_open` wybiera stronę ustawień zamiast katalogu
 Powłoka używa trybu `workspace-settings` i obiektu `workspace_settings`
 z nazwą, aktywnym `tab` oraz autoryzowanymi adresami w `links` (`main`,
 `members`, opcjonalnie `links`). `shell/Sidebar` pokazuje „Ustawienia”,
-„Członkowie” i dostępne zarządzającym „Linki do dołączenia”. Zwykłe linki
+„Udostępnienia” i dostępne zarządzającym „Linki do dołączenia”. Zwykłe linki
 zachowują bezpośrednie wejście i historię przeglądarki; formularz chroni
 niezapisane zmiany przy opuszczaniu sekcji. Menu zaczyna wizytę rozwinięte,
 tak jak w ustawieniach Przestrzeni, bez nadpisywania preferencji zwykłego menu.
@@ -571,23 +572,21 @@ kompaktowy `SharingDialog`, a lista członków zawiera serwerowe `can_remove`,
 odpowiadające regułom właściciela i administratora Przestrzeni.
 
 Sekcja udostępnień współdzieli `shared/AccessEditor` z Pulpitami, z parametrem
-`publicVisibility="public"` i `saveOnAction`. W Przestrzeniach nie ma prawej
-pary przycisków na pasku. `SharingDialog.saveOnStage` zatwierdza rolę/osobę
-bezpośrednio, a widoczność i odebranie dostępu używają kompaktowego `Modal`.
-Nieudany zapis pozostawia okno do ponowienia; anulowanie odrzuca operację,
-a przy konflikcie najpierw pobiera aktualny dostęp. Pulpity zachowują domyślny
-wariant szkicu z przyciskami na pasku. Payload `space_team.py` zawiera nazwę, widoczność,
+`publicVisibility="public"`. `SharingDialog` zapisuje rolę lub dostęp osoby,
+a widoczność i odebranie dostępu używają kompaktowego `Modal`. Tabela przyjmuje
+dane z pomyślnej odpowiedzi. Nieudany zapis pozostawia okno do ponowienia.
+Po konflikcie zamknięcie okna uruchamia odczyt aktualnego dostępu. Ponowienie
+nieudanego odczytu jest dostępne w sekcji udostępnień.
+Payload `space_team.py` zawiera nazwę, widoczność,
 rewizję dostępu, `can_change_visibility`, `can_configure` i opcjonalny wiersz
 `private_owner` dla osoby prywatyzującej publiczną Przestrzeń.
-`action=save` wysyła cały szkic `visibility=private|public` oraz JSON
+`action=save` wysyła oczekiwany stan `visibility=private|public` oraz JSON
 `members=[{user_id,role}]`, bez właściciela. Rewizja jest hashem bieżącego
-stanu dostępu; konflikt zwraca 409. Zapis jest atomowy, z walidacją ról,
+stanu dostępu. Konflikt zwraca 409. Zapis jest atomowy, z walidacją ról,
 Workspace i aktywnych odbiorców przed zmianami. Starsze operacje pozostają zgodne.
-`team/candidates/?draft=1` zwraca ID osób i pozwala ponownie dodać osobę
-usuniętą ze szkicu. Nowe wiersze mają oddzielne identyfikatory `draft:<user_id>`,
-żeby nie kolidowały z kluczami członkostw.
-Szkic udostępnień uczestniczy w `useDirtyGuard`, przetrwa zmianę sekcji i
-nie zastępuje niezapisanych ustawień. Zmiana widoczności wymaga czystych
+`team/candidates/` zwraca aktywne osoby Workspace spoza tabeli dostępu.
+`useDirtyGuard` chroni niezapisane ustawienia i blokuje przejście do innego
+ekranu w trakcie zapisu dostępu. Zmiana widoczności wymaga czystych
 ustawień i typów; po zapisie unieważnia cache głównego formularza.
 Główny formularz również blokuje zmianę widoczności przy szkicu typów,
 ale pozwala zapisać pozostałe pola bez zmiany widoczności.
@@ -799,6 +798,13 @@ Pierwszy render Django używa `app-toolbar` oraz slotów w kolejności DOM
 obok dotychczasowych klas i atrybutów JS. Ta sama kolejność w React odpowiada
 kolejności klawiatury, bez dodatkowej powłoki grup. Wyszukiwarka zaczyna się
 za kontrolkami, a działania są odsuwane do prawej przez `margin-left: auto`.
+`Toolbar` i `DirectoryToolbar` przełączają stany listy według `selectionCount`.
+`selectionActions` umieszcza działania dla zaznaczenia obok zwykłych `actions`.
+Klasę `app-toolbar--switch-on-selection` i atrybuty slotów współdzieli pierwszy
+render Django. Kontrolki pozostają zamontowane, więc odznaczenie odtwarza stan
+wyszukiwarki. `ToolbarQueryOptions` i `toolbar_query_options.html` konsumują
+ten sam zestaw opcji adresowanych przez serwer. Nawigacja resetuje okno wyników,
+a „Pokaż więcej” zachowuje kryteria i bieżące zaznaczenie.
 Slot `search` opakowuje istniejące pola i formularze w `details`. Zwinięcie
 ukrywa pole, które zachowuje wartość i powiązanie z formularzem. Wspólny
 `static/js/toolbar-search.js` obsługuje fokus i klawisz Escape. Gdy wyszukiwanie
@@ -922,9 +928,8 @@ i nie zmienia jego szkicu. Escape zamyka dymek przed oknem formularza.
   `shared/RightSidebarContent` przekazuje do niego właściwości zadania
   bez utraty stanu przy montowaniu Shell. Pierwszy render
   Django umieszcza tę zawartość w bloku `right_sidebar`; montowanie strony
-  usuwa `[data-right-sidebar-fallback]`. `TaskPage` używa natywnego
-  `form="space-task-form"`; `useTaskSave` odbiera zdarzenia tylko kontrolek
-  tego formularza, również spoza głównej treści. Opuszczenie strony usuwa portal.
+  usuwa `[data-right-sidebar-fallback]`. `TaskPage` pokazuje w portalu wartości
+  do odczytu. Opuszczenie strony usuwa portal.
   `CalendarPage` utrzymuje wybór dnia i widoku niezależnie od widoczności
   panelu. Zwijaniem steruje wyłącznie powłoka. „+N więcej” otwiera dany dzień
   w głównym kalendarzu, udostępniając wszystkie pozycje; adapter `calendar.js`
@@ -1061,31 +1066,26 @@ Pliki są wysyłane jako
 `FormData`, bez ręcznego nagłówka multipart. Pobieranie pozostaje pod
 kontrolowanymi adresami domenowymi, z dotychczasowym prywatnym storage.
 
-Automatyczny zapis zadania wysyła `autosave_fields`, łączy je po stronie
-Django z aktualnymi pozostałymi wartościami i szereguje kolejne zapisy.
-Pola tekstowe i textarea pomijają powtórne `change` z tą samą wartością po
-`input`, aby opuszczenie pola po debounce nie wysyłało ponownie zapisanego tekstu.
-Nawigacja aplikacji czeka na zakończenie zapisu; błąd zachowuje wpisane dane.
-Operacje zadania, w tym wysłanie komentarza, ustawiają blokadę przed
-oczekiwaniem na autosave. Przez całe oczekiwanie pola komentarza i wysyłka
-są wyłączone; ponowne kliknięcie nie tworzy drugiego żądania. Błąd autosave
-zwalnia blokadę i zachowuje szkic do ponowienia.
-Udany POST i następujący po nim odczyt strony mają osobne wyniki. Błąd
-odświeżenia po zapisaniu komentarza usuwa już wysłany szkic i udostępnia
-„Odśwież zadanie”, które ponawia wyłącznie GET. Podzadanie lub wpis czasu
-pozostają po takim błędzie w zablokowanym formularzu z potwierdzeniem zapisu;
-ponowienie odświeża dane bez ponownego tworzenia rekordu. Autosave pamięta
-zaległe odświeżenie również po wyczyszczeniu listy zapisanych pól i plików,
-więc „Spróbuj ponownie” może wykonać sam GET. Błąd samego POST nadal
-zachowuje niezapisany szkic do ponowienia.
-`TaskPage` pokazuje `start_at` i `due_at` razem w sekcji dat, z etykietami
-„Data rozpoczęcia” i „Termin zakończenia” z `DetailForm`. Rozpoczęcie nie jest
-ukrytym polem planowania. To te same wartości co na osi czasu; szczegóły
-edytują datę i godzinę obu końców. Autosave waliduje pełny zakres przez istniejący
-formularz, a historia zapisuje także zmianę lub usunięcie rozpoczęcia.
+Strona `space-task-edit` otwiera `TaskEditForm`, wariant `DetailForm` z wyborem
+etapu, w ramach wspólnej nawigacji, również pod adresem scoped. Formularz
+wysyła zmienione pola po wybraniu „Zapisz”. Django używa wspólnego zapisu
+właściwości zadania i zwraca schemat z błędami walidacji albo przekierowanie
+do szczegółów po sukcesie.
+Pierwszy render Django zawiera działający formularz POST.
+
+`space-task` przekazuje zapisane dane i bezpieczny HTML opisu do przeglądu.
+Opis zachowuje akapity i podstawowe formatowanie. Formularze współpracy
+używają jawnych operacji szczegółów, np. `comment` i `attachment`.
+Po udanym POST błąd kolejnego GET udostępnia „Odśwież zadanie”, które
+ponawia odczyt. Wysłany komentarz i zapisane pliki są usuwane ze szkicu.
+Formularz zapisanego podzadania lub wpisu czasu blokuje kolejną wysyłkę
+i potwierdza zapis. Błąd POST zachowuje niezapisany szkic do ponowienia.
+`TaskPage` pokazuje `start_at` i `due_at` razem w sekcji dat. Formularz
+edycji waliduje zakres dat razem z godzinami i zapisuje zmianę rozpoczęcia
+w historii. Oś czasu używa tych samych wartości.
 Podzadanie nie montuje własnego `TaskPage`: jego adres zwraca przekierowanie
 do `tab=subtasks` zadania głównego po kontroli dostępu. Tytuł na liście rodzica
-otwiera istniejący `FormDialog` przez `edit_url`, po zapisaniu szkicu rodzica.
+otwiera istniejący `FormDialog` przez `edit_url`.
 Zapis okna odświeża dane rodzica bez nawigacji. Błąd samego odczytu po zapisie
 pokazuje „Odśwież zadanie” i nie powtarza mutacji. Obserwator widzi tytuł bez
 linku edycji. Formularz podzadania ma osobne identyfikatory kontrolek, także
@@ -1097,11 +1097,8 @@ z istniejącego `FormLayout` oraz tych samych kontrolek; punkty pozostają
 dostępne również poza Scrumem. Ukryta widoczność tworzenia zachowuje domyślną
 prywatność i zgodność wcześniejszych żądań. Zapis edycji zmienia tylko pola
 schematu, zachowując wcześniejsze powiązania i pozostałe dane planowania.
-Pola dodatkowe zadania są edytowalne w panelu właściwości. Błędy pozostałych
-pól planowania odsłaniają odpowiednią kontrolkę w tym panelu. Jeśli konfiguracja
-doda pole podczas edycji, odpowiedź walidacji uzupełnia schemat bez odtwarzania
-istniejących kontrolek i kasowania szkicu. Uzupełnienie pola ponawia również
-wcześniej odrzucone zmiany.
+Pola dodatkowe zadania są widoczne w panelu właściwości. Strona „Edytuj zadanie”
+udostępnia ich kontrolki i pokazuje błędy walidacji.
 Niezmieniane relacje zachowują wartości również po odebraniu dostępu do epika
 lub usunięciu wykonawcy z Workspace, bez dodawania ich do dostępnych wyborów.
 Niewysłany tekst komentarza albo wybrane pliki uruchamiają wspólne ostrzeżenie
@@ -1119,13 +1116,10 @@ jest w `data.modal`, z autoryzowanym schematem pól i dodatkowymi wartościami
 akcji/powrotu. Nieprawidłowy zapis zwraca HTTP 400 z tym samym modalem;
 React pokazuje błędy bez zamykania okna. Puste notatki w API zwracają HTTP 400.
 Endpoint zbiorczego usuwania tagów przyjmuje wielokrotny `tag_ids` w FormData
-i zachowuje atomową kontrolę wszystkich identyfikatorów. Katalog nie pokazuje
-menu „…” ani menu wierszy; kolumnę „Działania” usunięto również z menedżera
-kolumn. Opcjonalne skróty edycji, informacji i notatek pozostają dostępne
-w konfiguracji tabeli. Edycja notatki wymaga jej autorstwa.
-Po udanym zapisie notatki tagu szkic jest czyszczony przed odświeżeniem.
-Awaria odczytu udostępnia „Odśwież notatki” i wstrzymuje dalsze operacje
-na nieaktualnej liście do udanego GET, bez powtarzania zapisanego POST.
+i zachowuje atomową kontrolę wszystkich identyfikatorów. Katalog otwiera
+formularz edycji z paska narzędzi po zaznaczeniu jednego wiersza. Wiersze
+zawierają pole zaznaczenia i dane tagu. API notatek nadal wymaga autorstwa
+przy edycji wpisu.
 Wyniki Filtrów zawsze przechodzą przez bieżące ACL zadań; udostępnienie definicji
 nie rozszerza dostępu. Rewizje i blokady nadal obsługują oryginalne widoki.
 W niezapisanym wyszukiwaniu `basic_available` pokazuje „Filtruj”, gdy pasek
@@ -1198,42 +1192,37 @@ sekcje używają `#settings` i `#access` pod adresem
 `settings/?section=pulpits&pulpit=<slug>`. Linki pierwszego renderu używają
 `tab=access` dla udostępnień.
 Zmiana fragmentu i zdarzenie `ancore:pulpit-settings-tab` synchronizują boczne
-menu z historią Wstecz/Dalej, bez odmontowania szkicu. `useDirtyGuard` chroni
-niezapisane zmiany przy wyjściu. Zapis pozostaje na stronie i odświeża nagłówek,
+menu z historią Wstecz/Dalej i zachowują zamontowany formularz ustawień.
+`useDirtyGuard` chroni niezapisane ustawienia przy wyjściu. Zapis ustawień
+pozostaje na stronie i odświeża nagłówek,
 tytuł dokumentu oraz dane powłoki przez `ancore:pulpit-settings-saved`.
 Zamknięcie respektuje `return_url`; nie dodano nowych endpointów zapisu.
-Sekcja „Udostępnienia” używa `shared/Members`, `shared/SharingDialog` oraz
+Sekcja „Udostępnienia” używa `shared/MemberDirectory`, `shared/SharingDialog` oraz
 pickera Workspace, tak jak Przestrzenie. Tabela ma po bokach odstępy
 `--app-page-padding-x`, wyrównane do nagłówka i paska działań. Wypełnia pozostałą
 wysokość i przewija się niezależnie od zwartego paska działań.
 Sekcja nie ma dolnej stopki. Wariant `space-settings-table-body`
 i pasek `tasks-filterbar--directory` obejmują React i pierwszy render Django;
 istniejący formularz zgodności pod tabelą ma osobny obszar przewijania.
-Pulpity i Przestrzenie używają wariantu `Members` z `rowActions={false}` i kontrolowanym
-`selection`: pięć kolumn bez menu wiersza, zaznaczanie wszystkich wierszy,
-Ctrl/Cmd+A oraz Escape. Dopiero akcje filtrują osoby przez `can_change`,
-więc zaznaczenie właściciela nie pozwala zmieniać jego roli ani dostępu.
-Domyślny wariant pozostałych modułów zachowuje menu.
-Toolbar zawiera po lewej widoczność, a po prawej zmianę roli, odebranie
-dostępu, udostępnienie, „Zapisz” oraz „Anuluj”.
-`SharingDialog.people` rozszerza istniejący modal o zbiorczą zmianę roli.
-Opcjonalne `onStage` przekazuje lokalną zmianę zamiast POST, a `candidatesUrl`
-pozwala użyć `team/candidates/?draft=1`: kandydat ma ID, a wyszukiwanie
-obejmuje również osoby usunięte ze szkicu. Pozostali odbiorcy modala nadal
-zapisują bezpośrednio. `shared/AccessEditor` przechowuje bazową rewizję i szkic
-widoczności oraz osób; `SettingsPage` chroni go przy wyjściu i zmianie sekcji.
-„Zapisz” wysyła FormData `action=save`, `revision`, `visibility=private|workspace`
-oraz `members=JSON.stringify([{user_id,role}])`, bez właściciela.
-Backend waliduje cały snapshot przed zapisem, chroni administratorów,
-sprawdza aktywność Workspace i podnosi rewizję raz. Konflikt zwraca 409;
-„Anuluj” wtedy odrzuca szkic i wczytuje bieżącą wersję. Zwykłe anulowanie
-jest lokalne. Błąd zapisu zachowuje szkic do ponowienia.
+Pulpity i Przestrzenie używają `MemberDirectory` z pięcioma kolumnami,
+kontrolowanym zaznaczaniem wierszy, Ctrl/Cmd+A oraz Escape. Akcje obejmują
+wiersze oznaczone `can_change`. Po lewej są widoczność, filtr roli, sortowanie
+i wyszukiwanie. Po prawej jest „Udostępnij” albo akcje zaznaczenia.
+`SharingDialog` zatwierdza przyznanie dostępu i indywidualną lub zbiorczą
+zmianę roli. Zmiana widoczności i odebranie dostępu mają okna potwierdzenia.
+Po zatwierdzeniu operacji `shared/AccessEditor` wysyła FormData `action=save`,
+`revision`, `visibility=private|workspace` oraz
+`members=JSON.stringify([{user_id,role}])`, bez właściciela. Po pomyślnym
+zapisie tabela przyjmuje dane z odpowiedzi. Backend waliduje całą listę przed
+zapisem, chroni administratorów, sprawdza aktywne członkostwo Workspace
+i podnosi rewizję raz. Błąd pozostawia okno do ponowienia operacji. Po 409
+zamknięcie okna uruchamia odczyt aktualnego dostępu. Ekran umożliwia ponowienie
+nieudanego odczytu.
 Starsze POST `action=role|remove|visibility|share` pozostają zgodne.
 `can_change_visibility` ogranicza kontrolkę do twórcy. Zmiana widoczności
-wymaga czystego formularza ustawień i po zapisie unieważnia jego cache;
-zmiana samych ustawień może uaktualnić rewizję bez nadpisywania szkicu dostępu.
-Pierwszy render pokazuje ten sam
-pasek z przyciskami aktywowanymi przez React; formularz zgodności nadal działa.
+wymaga czystego formularza ustawień i po zapisie unieważnia jego cache.
+Zapis samych ustawień może uaktualnić rewizję dostępu. Pierwszy render
+pokazuje pasek z przyciskami aktywowanymi przez React i formularz zgodności.
 `pulpit_sharing.py` obsługuje
 zwykłe/scoped `dashboards/<slug>/team/` i `team/candidates/`, także przez API strony.
 Serializer przekazuje `team` z rewizją i `team_url`; tabela odświeża się po zapisie,
@@ -1277,11 +1266,17 @@ Podsumowanie korzysta z wariantu `Modal` i pokazuje wszystkie miniatury
 przez ten sam `renderWidget` co siatka, z bieżącymi danymi i stanem „Dodano”.
 `ResizeObserver` skaluje podglądy, a `inert` i `aria-hidden` wyłączają
 interakcje. Pułapki fokusu modalu i szuflady pomijają elementy wewnątrz
-`inert`. Ten sam rodzaj w Pulpitach można dodać wielokrotnie, do limitu 24.
+`inert`. Katalog Pulpitów zawiera 25 rodzajów, a układ mieści do 25 kart.
+
+Nowe karty przekazują listę zadań w `items`, zestawienie w `metrics` albo
+dzienny wykres w `series`. `empty` opisuje pusty stan, a `unit` dodaje
+jednostkę do licznika. `gadget_catalog` dostarcza przykładowe dane nowych
+kart w `sample`, które przechodzą przez ten sam renderer co zapisane gadżety.
 
 `dashboard.0008_dashboard_gadget_grid` dodaje `x/y/w/h` do `DashboardGadget`
 i przenosi dotychczasowe kolumny na siatkę, zachowując konfiguracje.
-`dashboard.0009_dashboard_gadget_kinds` rozszerza wybór rodzajów gadżetów.
+`dashboard.0010_expand_gadget_catalog` rozszerza wybór do 25 rodzajów i
+wydłuża pole `kind` bez modyfikowania zapisanych kart.
 Odczyt starszych rekordów bez geometrii ustala pozycje bez zapisu. Serwer sprawdza
 identyfikatory, kolizje, granice 12×200, rozmiary 4–12×5–16, limit i rewizję
 pod blokadą pulpitu. Role i widoczność źródeł pozostają sprawdzane osobno.
@@ -1330,18 +1325,35 @@ przełączają API na HTML. Konflikt rewizji tekstu lub metadanych Dokumentów d
 HTTP 409; formularz i wybrany plik pozostają w oknie. Metadane Dysku nie
 nadpisują rewizji ani treści pełnego edytora.
 
+`?view=documents` w Przestrzeni deleguje katalog do `documents.views` i używa
+tego samego ekranu `document-directory`. Opcjonalne `space` wnosi nagłówek
+i zakładki Przestrzeni, a `directory_url` zachowuje trasę Przestrzeni przy
+filtrowaniu i otwieraniu folderów. Operacje plików używają tras Dysku,
+sprawdzają bieżące uprawnienia i wracają do zakładki po zapisaniu z niej.
+
 Przeciąganie aktywnych plików/folderów korzysta z dotychczasowego `move/` i
 walidacji celu; animacja kończy się po potwierdzonym zapisie. Zrzut plików z
 systemu otwiera ten sam formularz uploadu. Stan listy/kafelków pozostaje w sesji,
 filtry w URL. Dysk używa wspólnego prawego panelu aplikacji poprzez
 `documents/Sidebar.tsx` i `shared/RightSidebarContent`, także na indeksie dysków.
-Indeks zachowuje `libraries: true`, ale ma puste `rows` i główne okno wyników.
-`_library_index` nie filtruje ani nie agreguje centralnej tabeli dysków.
-React i Django pokazują wspólny stan wyboru oraz przycisk otwarcia panelu;
-przy braku dysków korzystają ze stanu tworzenia pierwszego dysku.
-Decyduje licznik `sidebar_window`, niezależnie od historycznych parametrów URL.
-Kontrolki filtrowania, sortowania i wyszukiwania dotyczą wyłącznie zawartości
-dysków oraz widoków plików. Link w panelu otwiera zawartość `library=...`.
+Indeks z `libraries: true` zwraca dostępne dyski w `rows` wraz z opisem oraz
+okno głównej tabeli w `window`. `_library_index` stosuje wyszukiwanie, filtry
+i sortowanie w zakresie widocznych dysków. Domyślna kolejność jest według
+nazw, a `limit` steruje porcjami po 20. Zmiana zapytania zaczyna tabelę od
+pierwszej porcji i zachowuje okno prawego panelu. React i Django odróżniają
+stan tworzenia pierwszego dysku od pustych wyników.
+Wiersze samodzielnych dysków z prawem zapisu zawierają adres edycji
+`settings/?section=drives&drive=<pk>` w bieżącym Workspace. Kategoria „Dyski”
+w centrum Ustawień używa tego samego adresu dla każdego dostępnego do edycji
+dysku. Edytor wyświetla schemat `LibraryForm` w pełnej powłoce ustawień, a zapis
+korzysta z dotychczasowej operacji edycji Dysku.
+Adres usunięcia zawiera `from_catalog=1`. Po usunięciu serwer wraca do indeksu
+w bieżącym Workspace, zachowując parametry zapytania i okien z adresu. Próba usunięcia dysku z
+zawartością zwraca w API `409` i komunikat pod paskiem bez utraty zaznaczenia.
+`space_linked` oznacza dysk Przestrzeni, a `space_settings_url` jest dostępne
+dla uprawnionych osób. Pasek zaznaczenia używa tego adresu dla „Edytuj”.
+Pozycja „Wszystkie dyski” prowadzi do indeksu
+pod `base_url`. Wybranie konkretnego dysku otwiera zawartość `library=...`.
 Adresy plików obsługują wybór układu i widoku przez parametry `display` i `view`.
 Powłoka odpowiada za szerokość, zwijanie, szufladę mobilną i fokus; moduł
 nie tworzy osobnej szuflady ani przełącznika w toolbarze. `planner.sidebar_url`
@@ -1352,8 +1364,10 @@ okno `sidebar_window`; API przekazuje `sidebar` i `sidebar_window`.
 Parametry `sidebar_library_limit`/`sidebar_library_page` korzystają z
 `core.list_window`, zachowując główne filtry w URL kolejnej porcji. Otwarty
 późniejszy dysk rozszerza początkowe okno tak, aby był widoczny na liście.
-React doładowuje wyłącznie dane panelu przez API stron, bez zmiany głównej
-tabeli, jej zaznaczeń ani filtrów. Błąd zachowuje wcześniejsze dyski;
+React doładowuje główną tabelę i panel niezależnie przez API stron.
+Doładowanie tabeli dysków zachowuje zaznaczenia widocznych wierszy.
+Doładowanie panelu zachowuje zaznaczenia w tabelach oraz filtry plików.
+Błąd zachowuje wcześniejsze dyski;
 zmiana danych strony i odmontowanie anuluje spóźniony odczyt.
 Przenoszenie przez portal zachowuje propagację zdarzeń React do katalogu;
 adapter HTML obejmuje tylko cele globalnego panelu aktywnego modułu Dysk.
