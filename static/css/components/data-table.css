@@ -6,6 +6,8 @@
     --tasks-directory-row-separator: var(--data-table-separator) !important;
     --tasks-project-row-height: var(--data-table-row-height) !important;
     --tasks-directory-select-width: var(--data-table-control-width) !important;
+    margin-inline: 0;
+    padding-inline: 0;
     font-family: var(--font-family-ui);
     font-size: var(--data-table-font-size);
     line-height: 1.45;
@@ -56,6 +58,8 @@
     position: relative;
     transition: background-color 0.12s ease;
 }
+
+.app-data-table[hidden], .app-data-table .app-table-row[hidden] { display: none !important; }
 
 .app-data-table .app-table-row > :is([data-column], [role="cell"], .app-table-cell):not(input) {
     box-sizing: border-box;
@@ -170,7 +174,6 @@ table.app-data-table--native > tbody > tr:has(td:not(.documents-empty)):is(:hove
     box-shadow: inset 3px 0 var(--system-accent);
 }
 
-.work-reports-table-wrap:has(> .app-data-table),
 .table-container:has(> .app-data-table) {
     border: 0;
     border-radius: 0;

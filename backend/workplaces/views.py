@@ -133,6 +133,11 @@ def render_workplaces(request, *, form=None, workplace_create_modal_open=False, 
     invalid = any(bound is not None and bound.is_bound and bound.errors for bound in (form, add_form, edit_form))
     return render(request, 'workplaces/workplaces.html', {
         'sidebar_mode': 'workspace-settings' if settings_sidebar else 'settings',
+        'workspace_directory_filters': [('', 'Każdy status'), ('active', 'Aktywny'), ('available', 'Dostępny')],
+        'workspace_directory_sorts': [
+            ('', 'Kolejność domyślna'), ('name', 'Nazwa A-Z'), ('-name', 'Nazwa Z-A'),
+            ('-members', 'Najwięcej członków'), ('members', 'Najmniej członków'),
+        ],
         'workspace_settings_sidebar': settings_sidebar,
         'settings_category': 'workspace',
         'workplaces_management_mode': True,

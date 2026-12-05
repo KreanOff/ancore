@@ -53,6 +53,7 @@ export interface Team {
     id: string;
     url: string;
     role: string;
+    role_key: string;
     date: string;
     uses: number;
     limit: number;

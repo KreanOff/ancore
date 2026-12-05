@@ -273,15 +273,15 @@ test('mixed roles use the form default while single-person and share submissions
   assert.equal(app.requests[1].body.has('member_ids'), false);
 });
 
-test('draft role changes only update the parent draft and explain the final section save', async () => {
+test('role confirmation delegates the write to the access editor', async () => {
   const app = harness(true);
   const people = [member(3, 'admin'), member(4, 'member')];
   const changes = [];
-  const tree = sharing(app, { people, onStage: (change) => changes.push(change) });
-  assert.match(text(tree), /Dostęp zmieni się po kliknięciu „Zapisz”/);
+  const tree = sharing(app, { people, onCommit: async (change) => changes.push(change) });
+  assert.doesNotMatch(text(tree), /Dostęp zmieni się po kliknięciu „Zapisz”/);
   assert.equal(
     nodes(tree).find((node) => node.props?.type === 'submit').props.children,
-    'Zastosuj',
+    'Zapisz rolę',
   );
   await submit(tree);
   assert.equal(changes.length, 1);
@@ -291,22 +291,24 @@ test('draft role changes only update the parent draft and explain the final sect
   assert.equal(app.saved.length, 0);
 });
 
-test('draft sharing requires a real selected candidate, reports duplicate errors and retries locally', async () => {
+test('sharing confirmation requires a selected candidate and allows retrying after an error', async () => {
   const app = harness(true);
   const candidate = { id: 25, name: 'Anna', email: 'anna@example.test', avatar: {} };
   const changes = [];
   let duplicate = true;
   const props = {
-    candidatesUrl: '/workplaces/test/dashboards/test/team/candidates/?draft=1',
-    onStage(change) {
+    async onCommit(change) {
       if (duplicate) throw new Error('Ta osoba jest już na liście.');
       changes.push(change);
     },
   };
   let tree = sharing(app, props);
   let picker = nodes(tree).find((node) => node.props?.sharing);
-  assert.equal(picker.props.url, props.candidatesUrl);
-  assert.equal(nodes(tree).find((node) => node.props?.type === 'submit').props.children, 'Dodaj');
+  assert.equal(picker.props.url, '/workplaces/test/dashboards/test/team/candidates/');
+  assert.equal(
+    nodes(tree).find((node) => node.props?.type === 'submit').props.children,
+    'Udostępnij',
+  );
   picker.props.onChange(candidate.email);
   tree = sharing(app, props);
   await submit(tree);

@@ -93,9 +93,9 @@ export default function SettingsPage({
     setStates((s) => ({ ...s, main: { dirty, pending } }));
     if (dirty || pending) setNotice('');
   }, []);
-  const reportMembers = useCallback((dirty: boolean, pending: boolean) => {
-    setStates((s) => ({ ...s, members: { dirty, pending } }));
-    if (dirty || pending) setNotice('');
+  const reportMembers = useCallback((pending: boolean) => {
+    setStates((s) => ({ ...s, members: { dirty: false, pending } }));
+    if (pending) setNotice('');
   }, []);
   const reportConfiguration = useCallback((dirty: boolean, pending: boolean) => {
     setStates((s) => ({ ...s, configuration: { dirty, pending } }));
@@ -410,7 +410,6 @@ export default function SettingsPage({
               ) : null}
               {t.key === 'members' && data ? (
                 <AccessEditor
-                  saveOnAction
                   directory
                   team={data.team}
                   publicVisibility="public"
@@ -422,7 +421,7 @@ export default function SettingsPage({
                   settingsDirty={!!states.main?.dirty || !!states.configuration?.dirty}
                   blocked={!!states.main?.pending || !!states.configuration?.pending}
                   onSaved={membersSaved}
-                  onStateChange={reportMembers}
+                  onPendingChange={reportMembers}
                 />
               ) : null}
             </section>

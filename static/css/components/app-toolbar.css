@@ -295,9 +295,18 @@ body .app-toolbar.tasks-filterbar .tasks-search-field > .tasks-filter-button {
     padding: 0;
 }
 body .app-toolbar :is(.app-toolbar__controls, .app-toolbar__actions) > * { min-width: 0; max-width: 100%; }
-body .app-toolbar .app-toolbar__controls > [hidden],
-body .app-toolbar .app-toolbar__actions > [hidden],
+body .app-toolbar :is(.app-toolbar__controls, .app-toolbar__actions, .app-toolbar__selection) > [hidden],
 body .app-toolbar > [hidden] { display: none; }
+body .app-toolbar:has(> [data-toolbar-selection-count]:not([hidden])) > .app-toolbar__list-count:not([data-toolbar-selection-count]) { display: none; }
+body .app-toolbar--switch-on-selection:not(:has(> [data-toolbar-selection-count]:not([hidden]))) > .app-toolbar__actions:not([data-toolbar-normal-actions]),
+body .app-toolbar--switch-on-selection:has(> [data-toolbar-selection-count]:not([hidden])) > :is(.app-toolbar__controls, .app-toolbar__search, [data-toolbar-normal-actions]) {
+    display: none;
+}
+
+body .app-toolbar .app-toolbar__query-options {
+    max-height: min(320px, 52vh);
+    overflow-y: auto;
+}
 
 @container app-toolbar (width < 768px) {
     body .app-toolbar .app-toolbar__search { flex-basis: 100%; width: 100%; max-width: none; }

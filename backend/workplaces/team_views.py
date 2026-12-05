@@ -23,7 +23,7 @@ from .services import can_manage_team, workplace_role, workplaces_for_user, work
 class TeamRoleSelect(forms.Select):
     def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
         option = super().create_option(name, value, label, selected, index, subindex, attrs)
-        icon = {'member': 'user-round', 'admin': 'shield-check', 'observer': 'eye'}.get(str(value))
+        icon = {'member': 'user-round', 'admin': 'shield-check', 'guest': 'eye'}.get(str(value))
         if icon:
             option['attrs']['data-ancore-option-icon'] = icon
         return option
@@ -140,6 +140,10 @@ def team_context(request, workplace, add_form=None):
         )
     return {
         'team_workplace': workplace, 'members': members,
+        'member_directory_filters': [('', 'Każda rola'), *WorkplaceMembership.Role.choices],
+        'member_directory_sorts': [('', 'Kolejność domyślna'), ('name', 'Nazwa A-Z'), ('-name', 'Nazwa Z-A')],
+        'invite_directory_filters': [('', 'Każda rola'), *InviteLinkForm.base_fields['role'].choices],
+        'invite_directory_sorts': [('', 'Najnowsze'), ('oldest', 'Najstarsze')],
         'add_form': add_form if add_form is not None else AddMemberForm(workplace=workplace, actor=request.user),
         'can_manage_team': role in {'owner', 'admin'}, 'is_team_owner': role == 'owner',
         'link_form': InviteLinkForm() if role in {'owner', 'admin'} else None,

@@ -1,7 +1,7 @@
 import { PageHeader } from '../shared/PageHeader';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EmbeddedForm } from '../forms/FormDialog';
-import AccessEditor from './AccessEditor';
+import AccessEditor from '../shared/AccessEditor';
 import { errorMessage } from '../shared/api';
 import { type Page, type PageProps, navigate, pageRequest, setPageLocation } from '../shared/page';
 import { useDirtyGuard } from '../shared/useDirtyGuard';
@@ -23,9 +23,8 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
   const [pages, setPages] = useState<Partial<Record<Tab, Page>>>(() => ({
     [initialData.section]: initial,
   }));
-  const [states, setStates] = useState<Partial<Record<Tab, { dirty: boolean; pending: boolean }>>>(
-    {},
-  );
+  const [settings, setSettings] = useState({ dirty: false, pending: false });
+  const [accessPending, setAccessPending] = useState(false);
   const [error, setError] = useState(''),
     [notice, setNotice] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -37,10 +36,9 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
       ),
     [initialData.settings_tabs],
   );
-  const dirty = Object.values(states).some((state) => state?.dirty);
-  const pending = acting || Object.values(states).some((state) => state?.pending);
+  const pending = acting || settings.pending || accessPending;
   const settingsUrl = tabs.find((item) => item.key === 'settings')!.url;
-  useDirtyGuard(dirty, pending);
+  useDirtyGuard(settings.dirty, pending);
   useEffect(() => () => life.abort(), [life]);
   useEffect(() => {
     setPageLocation(settingsUrl + '#' + tab);
@@ -108,7 +106,7 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
     };
   }, [tab, pages, tabs, initial.api_url, csrfToken, life, attempt]);
   const reportSettings = useCallback((dirty: boolean, pending: boolean) => {
-    setStates((previous) => ({ ...previous, settings: { dirty, pending } }));
+    setSettings({ dirty, pending });
     if (dirty || pending) setNotice('');
   }, []);
   async function saved() {
@@ -145,14 +143,11 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
       if (!life.signal.aborted) setActing(false);
     }
   }
-  const reportAccess = useCallback((dirty: boolean, pending: boolean) => {
-    setStates((previous) => ({ ...previous, access: { dirty, pending } }));
-  }, []);
   function accessSaved(result: EditData['team']) {
     setTeam(result);
     if (
       (team.visibility === 'workspace') !== (result.visibility === 'workspace') &&
-      !states.settings?.dirty
+      !settings.dirty
     ) {
       setPages((previous) => ({ ...previous, settings: undefined }));
     }
@@ -211,10 +206,10 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
                   api={initial.api_url}
                   url={initialData.team_url}
                   csrfToken={csrfToken}
-                  settingsDirty={!!states.settings?.dirty}
-                  blocked={acting || !!states.settings?.pending}
+                  settingsDirty={settings.dirty}
+                  blocked={acting || settings.pending}
                   onSaved={accessSaved}
-                  onStateChange={reportAccess}
+                  onPendingChange={setAccessPending}
                 />
               ) : page && data ? (
                 <EmbeddedForm

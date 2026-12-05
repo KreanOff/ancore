@@ -75,7 +75,7 @@ def directory_page(request, context):
             team['link_create_url'] = path('invite-link-create', selected.pk)
             team['invite_links'] = [{
                 'id': str(link.pk), 'url': request.build_absolute_uri(path('join-link', link.token)),
-                'role': link.get_role_display(),
+                'role': link.get_role_display(), 'role_key': link.role,
                 'uses': link.uses, 'limit': link.max_uses,
                 'date': date(timezone.localtime(link.expires_at), 'd.m.Y H:i'),
                 'revoke_url': path('invite-link-revoke', selected.pk, link.pk),

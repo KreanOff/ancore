@@ -17,9 +17,11 @@ export function Members({
   members,
   busy,
   selection,
+  changeableOnly = false,
 }: {
   members: MemberRow[];
   busy: boolean;
+  changeableOnly?: boolean;
   selection?: {
     selected: Set<number | string>;
     onChange: (next: Set<number | string>) => void;
@@ -28,22 +30,21 @@ export function Members({
   const [localSelected, setLocalSelected] = useState<Set<number | string>>(() => new Set()),
     all = useRef<HTMLInputElement>(null);
   const currentSelection = selection?.selected ?? localSelected;
-  const selected = new Set(
-    members.filter((member) => currentSelection.has(member.id)).map((member) => member.id),
-  );
+  const selectableIds = members
+    .filter((member) => !changeableOnly || member.can_change)
+    .map((member) => member.id);
+  const selected = new Set(selectableIds.filter((id) => currentSelection.has(id)));
   const selectedCount = selected.size;
   function setSelected(next: Set<number | string>) {
     if (busy) return;
-    const allowed = new Set(
-      members.filter((member) => next.has(member.id)).map((member) => member.id),
-    );
+    const allowed = new Set(selectableIds.filter((id) => next.has(id)));
     if (selection) selection.onChange(allowed);
     else setLocalSelected(allowed);
   }
   useLayoutEffect(() => {
     if (all.current)
-      all.current.indeterminate = selectedCount > 0 && selectedCount < members.length;
-  }, [selectedCount, members.length]);
+      all.current.indeterminate = selectedCount > 0 && selectedCount < selectableIds.length;
+  }, [selectedCount, selectableIds.length]);
   return (
     <div
       className="tasks-table-wrap tasks-board tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable workplace-team-sheet workplace-members-sheet app-data-table workplace-members-sheet--toolbar"
@@ -54,7 +55,7 @@ export function Members({
         if (event.target !== event.currentTarget) return;
         if ((event.ctrlKey || event.metaKey) && event.key === 'a') {
           event.preventDefault();
-          setSelected(new Set(members.map((member) => member.id)));
+          setSelected(new Set(selectableIds));
         } else if (event.key === 'Escape') setSelected(new Set());
       }}
     >
@@ -73,12 +74,10 @@ export function Members({
               type="checkbox"
               className="tasks-row-checkbox"
               aria-label="Zaznacz wszystkich członków"
-              checked={members.length > 0 && selectedCount === members.length}
-              disabled={busy || members.length === 0}
+              checked={selectableIds.length > 0 && selectedCount === selectableIds.length}
+              disabled={busy || selectableIds.length === 0}
               onChange={(event) =>
-                setSelected(
-                  event.target.checked ? new Set(members.map((member) => member.id)) : new Set(),
-                )
+                setSelected(event.target.checked ? new Set(selectableIds) : new Set())
               }
             />
           </span>
@@ -113,7 +112,7 @@ export function Members({
                 data-column="select"
                 aria-label={`Zaznacz członka ${member.name}`}
                 checked={selected.has(member.id)}
-                disabled={busy}
+                disabled={busy || (changeableOnly && !member.can_change)}
                 onChange={(event) => {
                   const next = new Set(selected);
                   if (event.target.checked) next.add(member.id);

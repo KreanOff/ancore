@@ -1,1 +1,2 @@
 <span class="app-toolbar__list-count" role="status">{{ list_type }} (<span data-toolbar-list-count-value>{{ list_count }}</span>)</span>
+{% if selectable %}<span class="app-toolbar__list-count" role="status" data-toolbar-selection-count hidden>Zaznaczono (<span data-toolbar-list-count-value>0</span>)</span>{% endif %}

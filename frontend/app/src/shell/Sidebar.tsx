@@ -230,7 +230,7 @@ export default function Sidebar({
         {(
           [
             ['main', 'Ustawienia', 'settings'],
-            ['members', 'Członkowie', 'users'],
+            ['members', 'Udostępnienia', 'users'],
             ['links', 'Linki do dołączenia', 'link'],
           ] as const
         ).map(([key, label, icon]) => {

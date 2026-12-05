@@ -230,6 +230,36 @@ function position(app) {
   return { left, top };
 }
 
+test('opening a dropdown keeps text-only choices and renders supplied icons', () => {
+  const app = harness();
+  const label = { textContent: 'Nazwa A-Z' };
+  const plainOption = {
+    children: [label],
+    querySelector: () => null,
+    prepend(icon) {
+      this.children.unshift(icon);
+    },
+  };
+  const assignedIcon = { name: 'shield-check' };
+  const iconOption = {
+    children: [assignedIcon],
+    querySelector: () => assignedIcon,
+  };
+  const rendered = [];
+  app.anchor.querySelector = () => ({ getAttribute: () => 'arrow-up-down' });
+  app.menu.querySelectorAll = () => [plainOption, iconOption];
+  app.window.AncoreIcons = {
+    create: (name) => ({ name }),
+    render: (scope) => rendered.push(scope),
+  };
+
+  app.open();
+
+  assert.deepEqual(plainOption.children, [label]);
+  assert.deepEqual(iconOption.children, [assignedIcon]);
+  assert.deepEqual(rendered, [app.menu]);
+});
+
 test('field help opens above its label while ordinary dropdowns still open below', () => {
   const help = harness({ anchorTop: 400 });
   help.menu.setAttribute('data-dropdown-placement', 'top');

@@ -15,6 +15,18 @@ import CreateDialog from './WorkspaceForm';
 import SettingsPage from './SettingsPage';
 import type { DirectoryData, Workspace } from './types';
 import { FormDialog, type FormDialogData } from '../forms/FormDialog';
+import { DirectoryControls, nameSortChoices } from './DirectoryControls';
+
+const statusChoices = [
+  ['', 'Każdy status'],
+  ['active', 'Aktywny'],
+  ['available', 'Dostępny'],
+] as const;
+const sortChoices = [
+  ...nameSortChoices,
+  ['-members', 'Najwięcej członków'],
+  ['members', 'Najmniej członków'],
+] as const;
 const columns = [
   ['name', 'Nazwa', 'briefcase-business'],
   ['code', 'Kod miejsca pracy', 'hash'],
@@ -26,6 +38,8 @@ const columns = [
 export default function DirectoryPage(props: PageProps) {
   const [data, setData] = useState(props.initial.data as DirectoryData),
     [query, setQuery] = useState(''),
+    [status, setStatus] = useState(''),
+    [sort, setSort] = useState(''),
     [limit, setLimit] = useState(20),
     [selected, setSelected] = useState<Set<string>>(new Set()),
     [create, setCreate] = useState(data.create_open),
@@ -40,21 +54,27 @@ export default function DirectoryPage(props: PageProps) {
   const switching = useNativeSubmitLoading();
   useEffect(() => () => life.current.abort(), []);
   useDirtyGuard(false, busy);
-  const filtered = data.rows.filter((row) =>
-      [
-        row.name,
-        row.code,
-        row.description,
-        String(row.members),
-        row.role,
-        row.active ? 'Aktywny' : 'Dostępny',
-        row.is_default ? 'Domyślny' : '',
-      ]
-        .join(' ')
-        .toLocaleLowerCase('pl')
-        .includes(query.trim().toLocaleLowerCase('pl')),
-    ),
-    visible = filtered.slice(0, limit),
+  const searchTerm = query.trim().toLocaleLowerCase('pl');
+  const filtered = data.rows.filter((row) => {
+    if (status && status !== (row.active ? 'active' : 'available')) return false;
+    return [
+      row.name,
+      row.code,
+      row.description,
+      String(row.members),
+      row.role,
+      row.active ? 'Aktywny' : 'Dostępny',
+      row.is_default ? 'Domyślny' : '',
+    ]
+      .join(' ')
+      .toLocaleLowerCase('pl')
+      .includes(searchTerm);
+  });
+  if (sort === 'name' || sort === '-name')
+    filtered.sort((a, b) => a.name.localeCompare(b.name, 'pl') * (sort === 'name' ? 1 : -1));
+  if (sort === 'members' || sort === '-members')
+    filtered.sort((a, b) => (a.members - b.members) * (sort === 'members' ? 1 : -1));
+  const visible = filtered.slice(0, limit),
     selectedRows = visible.filter((row) => selected.has(row.id)),
     count = selectedRows.length,
     selectedWorkspace = count === 1 ? selectedRows[0] : null;
@@ -93,6 +113,10 @@ export default function DirectoryPage(props: PageProps) {
       else next.add(id);
       return next;
     });
+  }
+  function resetResults() {
+    setLimit(20);
+    setSelected(new Set());
   }
   async function switchTo(row: Workspace) {
     if (sending.current || !switching.start()) return;
@@ -203,6 +227,30 @@ export default function DirectoryPage(props: PageProps) {
             className="tasks-filterbar--project-directory workplaces-management__toolbar"
             listType="Workspace"
             listCount={filtered.length}
+            selectionCount={count}
+            switchOnSelection
+            filters={
+              <DirectoryControls
+                filter={{
+                  label: 'Status Workspace',
+                  choices: statusChoices,
+                  value: status,
+                  onChange: (value) => {
+                    setStatus(value);
+                    resetResults();
+                  },
+                }}
+                sort={{
+                  label: 'Sortowanie Workspace',
+                  choices: sortChoices,
+                  value: sort,
+                  onChange: (value) => {
+                    setSort(value);
+                    resetResults();
+                  },
+                }}
+              />
+            }
             actions={
               <>
                 <button
@@ -245,8 +293,7 @@ export default function DirectoryPage(props: PageProps) {
                   value={query}
                   onChange={(e) => {
                     setQuery(e.target.value);
-                    setLimit(20);
-                    setSelected(new Set());
+                    resetResults();
                   }}
                 />
               </label>
@@ -498,7 +545,7 @@ export default function DirectoryPage(props: PageProps) {
                 }
                 description={
                   data.rows.length
-                    ? 'Zmień wyszukiwaną nazwę lub wyczyść wyszukiwanie.'
+                    ? 'Zmień wyszukiwanie lub wyczyść filtr.'
                     : 'Dodaj pierwsze miejsce pracy.'
                 }
               />

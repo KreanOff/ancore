@@ -77,3 +77,8 @@ def window_payload(request, page, base=None, extra=None, parameters=None):
         'previous_url': '', 'next_url': window_url(request, page, base, extra, parameters),
         'summary': summary, 'compact_summary': summary,
     }
+
+
+def directory_query_choices(options, current, url_for):
+    return [{'label': label, 'url': url_for(value), 'active': value == current}
+            for value, label in options]

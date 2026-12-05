@@ -14,30 +14,46 @@ const columns = [
 export function MemberDirectory({
   members,
   busy,
+  selectable = true,
   selected,
   onSelect,
   controls,
+  actions,
+  selectionActions,
+  segment = 'space-settings-members',
+  label = 'Członkowie przestrzeni',
+  listType = 'Członkowie',
   children,
 }: {
   controls?: ReactNode;
+  actions?: ReactNode;
+  selectionActions?: ReactNode;
+  segment?: string;
+  label?: string;
+  listType?: string;
   children?: ReactNode;
   members: MemberRow[];
   busy: boolean;
+  selectable?: boolean;
   selected: Set<number | string>;
   onSelect: (next: Set<number | string>) => void;
 }) {
   return (
     <LocalDirectoryTable
       columns={columns}
-      segment="space-settings-members"
-      label="Członkowie przestrzeni"
-      listType="Członkowie"
+      segment={segment}
+      label={label}
+      listType={listType}
       searchLabel="Szukaj osób"
       emptyLabel="Brak członków."
+      emptyDescription="Tutaj pojawią się osoby, którym przyznano bezpośredni dostęp."
       busy={busy}
+      selectable={selectable}
       selected={selected}
       onSelect={onSelect}
       controls={controls}
+      actions={actions}
+      selectionActions={selectionActions}
       rows={members.map((member) => ({
         id: member.id,
         label: member.name,

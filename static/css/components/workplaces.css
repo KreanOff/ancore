@@ -2354,6 +2354,7 @@
     border-right: 0;
     background: #ffffff;
 }
+.workplaces-directory[hidden] { display: none; }
 
 .workplaces-directory__bar {
     min-height: 58px;

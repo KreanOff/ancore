@@ -1,5 +1,6 @@
-<div class="app-toolbar tasks-filterbar tasks-filterbar--directory tasks-filterbar--project-directory workplaces-management__toolbar">
-    {% include 'core/includes/toolbar_list_count.html' with list_type='Workspace' list_count=workplaces|length only %}
+<div class="app-toolbar app-toolbar--switch-on-selection tasks-filterbar tasks-filterbar--directory tasks-filterbar--project-directory workplaces-management__toolbar">
+    {% include 'core/includes/toolbar_list_count.html' with list_type='Workspace' list_count=workplaces|length selectable=True only %}
+    {% include 'workplaces/includes/directory_controls.html' with filters=workspace_directory_filters sorts=workspace_directory_sorts filter_label='Status Workspace' sort_label='Sortowanie Workspace' only %}
     <div class="tasks-filterbar-right app-toolbar__search">
         <details class="app-toolbar__search-disclosure">
             {% include 'core/includes/toolbar_search_toggle.html' %}

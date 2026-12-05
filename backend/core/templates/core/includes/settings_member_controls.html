@@ -1,0 +1,12 @@
+{% include 'workplaces/includes/directory_controls.html' with filter_label='Filtruj według roli' sort_label='Sortuj członków' settings_member_controls=True only %}
+<div class="tasks-filterbar-right app-toolbar__search">
+    <details class="app-toolbar__search-disclosure">
+        {% include 'core/includes/toolbar_search_toggle.html' %}
+        <div class="app-toolbar__search-body">
+            <label class="tasks-search-field tasks-project-search">
+                <i data-icon="search" aria-hidden="true"></i>
+                <input type="search" data-settings-member-search placeholder="Szukaj członków" aria-label="Szukaj członków" autocomplete="off">
+            </label>
+        </div>
+    </details>
+</div>

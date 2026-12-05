@@ -25,7 +25,6 @@
     width: 100%;
     padding: 0.5rem 0.75rem;
     border: 1px solid var(--border-color);
-    border-left: 3px solid var(--system-interaction);
     border-radius: var(--radius);
     background: var(--card-bg);
     box-shadow: var(--shadow-md);
@@ -67,19 +66,6 @@
 
 .notification__close:is(:hover, :focus-visible) {
     background: var(--system-interaction-soft);
-}
-
-.notification.success,
-.notification.info {
-    border-left-color: var(--system-accent);
-}
-
-.notification.error {
-    border-left-color: #c94f45;
-}
-
-.notification.warning {
-    border-left-color: #c18a34;
 }
 
 @keyframes notification-enter {

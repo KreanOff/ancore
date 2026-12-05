@@ -28,6 +28,12 @@
     min-width: 850px;
 }
 .workplace-team-sheet .tasks-directory-list [data-column="person"] { gap: 0.5rem; padding-right: 0.75rem; }
+.work-task-page #task-members > .workplace-members-sheet,
+.work-task-page #task-members > [data-project-team-members] > .workplace-members-sheet {
+    width: auto;
+    margin-inline: calc(-1 * var(--tasks-issue-content-padding-x));
+    padding-inline: 0;
+}
 /* Match the 30px person avatars in the Contacts directory. */
 .workplace-team-sheet .tasks-directory-avatar.profile-avatar {
     width: 30px;
@@ -43,11 +49,32 @@
 .tasks-modal [data-project-access-panel][hidden],
 .tasks-modal [data-project-access-panel] [hidden] { display: none; }
 .workplace-team__hint { margin: 0 0 var(--app-modal-field-gap); font-size: var(--font-size-sm); line-height: 1.5; }
-.workplace-invite-links, .workplace-invite-link-form { display: grid; gap: var(--app-modal-field-gap); margin-top: var(--app-modal-padding-y); }
-.workplace-invite-links summary.app-action-primary { width: fit-content; max-width: 100%; padding: .5rem .8rem; cursor: pointer; }
-.workplace-invite-link { display: flex; gap: var(--app-modal-field-gap); align-items: center; flex-wrap: wrap; }
-.workplace-invite-link > span { width: 100%; font-size: var(--font-size-sm); }
-.workplace-invite-link > input { flex: 1 1 240px; min-width: 0; }
+.workplace-invite-links { flex: 1; min-height: 0; overflow: auto; }
+.workplace-invite-links__scroll { overflow-x: auto; }
+.workplace-invite-links__scroll:focus-visible { outline: 2px solid var(--system-interaction); outline-offset: -2px; }
+.workplace-invite-link-table { table-layout: fixed; min-width: calc(40rem + var(--data-table-control-width)); }
+.workplace-invite-link-table th:nth-child(3) { width: 12rem; }
+.workplace-invite-link-table th:nth-child(4) { width: 6.5rem; }
+.workplace-invite-link-table th:nth-child(5) { width: 10.5rem; }
+.workplace-invite-link-table .form-input {
+    height: calc(var(--data-table-row-height) - 6px);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    font: inherit;
+}
+@media not (forced-colors: active) {
+    .workplace-invite-link-table .form-input:focus-visible {
+        outline: calc(2px / var(--app-ui-scale, 1)) solid var(--system-accent) !important;
+    }
+}
+.workplace-invite-links__footer { padding: var(--app-toolbar-padding-y) var(--app-page-padding-x) var(--app-modal-padding-y); }
+.workplace-invite-links__footer [data-workplace-invite-copy-status]:empty { margin: 0; }
+.workplace-invite-link-form { display: grid; gap: var(--app-modal-field-gap); margin-top: var(--app-modal-padding-y); }
+.workplace-invite-links__create > summary { cursor: pointer; list-style: none; }
+.workplace-invite-links__create > summary::-webkit-details-marker { display: none; }
+body .app-toolbar.tasks-filterbar:has(.workplace-invite-links__create[open]) { align-items: flex-start; }
 .workplace-module-fields { gap: var(--app-modal-field-gap); }
 .workplace-module-grid {
     display: grid;
@@ -101,10 +128,6 @@
     grid-template-columns: 100px minmax(0, 1fr);
     column-gap: 32px;
 }
-.workspace-settings-page .space-settings-table-body > .workplace-team-sheet {
-    margin-inline: var(--app-page-padding-x);
-}
-.workspace-settings-page .workplace-invite-links { margin-top: 0; }
 @container space-settings (max-width: 960px) {
     .workspace-settings-page .workspace-settings-main .app-form-avatar-layout { column-gap: 24px; }
     .workspace-settings-main .workplace-module-grid { grid-template-columns: minmax(0, 1fr); }
@@ -173,7 +196,6 @@
 }
 
 /* Shared staged access editor for Space and Dashboard settings. */
-.access-editor > .workplace-members-sheet { margin-inline: var(--app-page-padding-x); }
 .member-access-toolbar.workplace-edit-modal__team-toolbar { justify-content: flex-start; gap: 8px; border-bottom: 0; }
 .member-access-toolbar.tasks-filterbar > .tasks-filter-button:disabled {
     opacity: 0.55;

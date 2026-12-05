@@ -179,20 +179,12 @@
             preview.setAttribute('aria-hidden', 'true');
             return preview;
         }
-        const fieldIcons = {
-            assignee: 'user-round', assigned_to: 'user-round', responsible_user: 'user-round', shared_with: 'users',
-            space: 'layers', team: 'users', tags: 'tag', tag: 'tag',
-            work_type: 'shapes', type: 'shapes',
-            sort: 'arrow-up-down', visibility: 'users', kind: 'layers',
-            management: 'building-2', configuration: 'settings', sprint: 'timer', epic: 'zap',
-        };
         const values = {
             visibility: { private: 'lock', public: 'users', selected: 'users', workspace: 'building-2' },
             kind: { software: 'code', business: 'briefcase', service: 'headset', equipment: 'monitor', license: 'key-round', tool: 'wrench' },
             management: { team: 'users', company: 'building-2' },
         };
-        const name = option?.dataset.ancoreOptionIcon || values[field]?.[value]
-            || select?.dataset.ancoreCustomSelectIcon || fieldIcons[field] || 'list';
+        const name = option?.dataset.ancoreOptionIcon || values[field]?.[value];
         return name ? window.AncoreIcons?.create(name, { className: 'ancore-custom-select__icon' }) : null;
     }
 
@@ -269,9 +261,23 @@
         button.querySelector('.ancore-custom-select__icon, .ancore-custom-select__preview')?.remove();
         const icon = select.getAttribute('data-ancore-custom-select-icon');
         const plain = select.name === 'task_type' || select.name === 'task_group';
-        const visual = plain ? null : (select.selectedOptions.length === 1 ? optionVisual(select.selectedOptions[0], select) : null)
-            || window.AncoreIcons?.create(icon || 'list-filter', { className: 'ancore-custom-select__icon' });
-        if (visual) {
+        const selected = select.selectedOptions.length === 1 ? select.selectedOptions[0] : null;
+        const visual = plain ? null : (selected && optionVisual(selected, select))
+            || (icon ? window.AncoreIcons?.create(icon, { className: 'ancore-custom-select__icon' }) : null);
+        const typeIcon = select.dataset.ancoreCustomSelectIssueType === 'true' && visual?.matches('.tasks-type-option')
+            ? visual.firstElementChild : null;
+        const statusIcon = select.dataset.ancoreCustomSelectStatus === 'true' && visual?.matches('.status-indicator')
+            && selected?.dataset.ancoreOptionIcon ? window.AncoreIcons?.create(selected.dataset.ancoreOptionIcon) : null;
+        label.classList.toggle('tasks-issue-type', Boolean(typeIcon));
+        label.classList.toggle('tasks-status-badge', Boolean(statusIcon));
+        label.style.setProperty('--tasks-type-color', typeIcon ? visual.style.getPropertyValue('--tasks-type-icon-color') : '');
+        label.style.setProperty('--tasks-status-color', statusIcon ? visual.style.getPropertyValue('--tasks-status-color') : '');
+        if (typeIcon || statusIcon) {
+            const text = document.createElement('span');
+            text.textContent = label.textContent;
+            label.replaceChildren(typeIcon || statusIcon, text);
+            renderIcon(label);
+        } else if (visual) {
             button.prepend(visual);
             renderIcon(button);
         }

@@ -1,22 +1,67 @@
-<section class="workplace-invite-links" aria-label="Linki do dołączenia">
-    <div class="tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--embedded">
-        {% include 'core/includes/toolbar_list_count.html' with list_type='Linki do dołączenia' list_count=invite_links|length only %}
+<div class="workplace-invite-links" data-workplace-invite-list>
+    <div class="tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--switch-on-selection" data-workplace-invite-toolbar>
+        {% include 'core/includes/toolbar_list_count.html' with list_type='Linki do dołączenia' list_count=invite_links|length selectable=True only %}
+        {% include 'workplaces/includes/directory_controls.html' with filters=invite_directory_filters sorts=invite_directory_sorts filter_label='Rola przypisana do linku' sort_label='Sortowanie linków do dołączenia' only %}
+        <div class="tasks-filterbar-right app-toolbar__search">
+            <details class="app-toolbar__search-disclosure">
+                {% include 'core/includes/toolbar_search_toggle.html' %}
+                <div class="app-toolbar__search-body">
+                    <label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" data-workplace-invite-search placeholder="Szukaj linków do dołączenia" aria-label="Szukaj linków do dołączenia"></label>
+                </div>
+            </details>
+        </div>
+        <div class="app-toolbar__actions" data-toolbar-normal-actions>
+            <details class="workplace-invite-links__create">
+                <summary class="tasks-filter-button app-action-pill app-action-primary"><i data-icon="plus" aria-hidden="true"></i><span>Utwórz link do dołączenia</span></summary>
+                <form class="workplace-invite-link-form" method="post" action="{% url 'workplaces:invite-link-create' team_workplace.pk %}">
+                    {% csrf_token %}
+                    {% for field in link_form %}<div class="tasks-form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
+                    <button type="submit" class="btn btn-primary app-action-pill app-action-primary">Utwórz link</button>
+                </form>
+            </details>
+        </div>
+        <div class="app-toolbar__actions" data-toolbar-selection-actions>
+            <button type="button" class="tasks-filter-button" data-workplace-invite-copy disabled><i data-icon="copy" aria-hidden="true"></i><span>Kopiuj link</span></button>
+            <form method="post">
+                {% csrf_token %}
+                <button type="submit" class="tasks-filter-button" data-workplace-invite-revoke disabled><i data-icon="ban" aria-hidden="true"></i><span>Unieważnij link</span></button>
+            </form>
+        </div>
     </div>
-    {% for link in invite_links %}
-    <div class="workplace-invite-link">
-        <span>{{ link.get_role_display }} · {{ link.uses }}/{{ link.max_uses }} użyć · ważny do {{ link.expires_at|date:'d.m.Y H:i' }}</span>
-        <input class="form-input" aria-label="Link do Workspace {{ team_workplace.name }}" value="{{ request.scheme }}://{{ request.get_host }}{% url 'workplaces:join-link' link.token %}" readonly>
-        <button type="button" class="btn btn-secondary" data-workplace-copy-link>Kopiuj link</button>
-        <form method="post" action="{% url 'workplaces:invite-link-revoke' team_workplace.pk link.pk %}">{% csrf_token %}<button type="submit" class="btn btn-secondary">Unieważnij link</button></form>
+    <div class="workplace-invite-links__scroll" role="region" tabindex="0" aria-label="Tabela linków do dołączenia">
+        <table class="workplace-invite-link-table app-data-table app-data-table--native" aria-label="Linki do dołączenia">
+            <thead>
+                <tr>
+                    <th scope="col" class="app-table-control" data-column="select">
+                        <input type="checkbox" class="tasks-row-checkbox" data-workplace-invite-select-all aria-label="Zaznacz wszystkie widoczne linki do dołączenia"{% if not invite_links %} disabled{% endif %}>
+                    </th>
+                    <th scope="col"><span class="app-table-heading"><i data-icon="link" aria-hidden="true"></i>Adres linku</span></th>
+                    <th scope="col"><span class="app-table-heading"><i data-icon="user-round" aria-hidden="true"></i>Rola</span></th>
+                    <th scope="col"><span class="app-table-heading"><i data-icon="hash" aria-hidden="true"></i>Użycia</span></th>
+                    <th scope="col"><span class="app-table-heading"><i data-icon="calendar-days" aria-hidden="true"></i>Ważny do</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for link in invite_links %}
+                <tr data-workplace-invite-role="{{ link.role }}" data-workplace-invite-revoke-url="{% url 'workplaces:invite-link-revoke' team_workplace.pk link.pk %}">
+                    <td class="app-table-control" data-column="select">
+                        <input type="checkbox" class="tasks-row-checkbox" data-workplace-invite-select aria-label="Zaznacz link {{ forloop.counter }}">
+                    </td>
+                    <td><input class="form-input" aria-label="Link do Workspace {{ team_workplace.name }}" value="{{ request.scheme }}://{{ request.get_host }}{% url 'workplaces:join-link' link.token %}" readonly></td>
+                    <td>{{ link.get_role_display }}</td>
+                    <td>{{ link.uses }}/{{ link.max_uses }}</td>
+                    <td>{{ link.expires_at|date:'d.m.Y H:i' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
-    {% empty %}<p class="workplace-team__hint">Brak aktywnych linków do dołączenia.</p>{% endfor %}
-    <p class="workplace-team__hint" data-workplace-copy-status role="status"></p>
-    <details>
-        <summary class="app-action-pill app-action-primary">Utwórz link do dołączenia</summary>
-        <form class="workplace-invite-link-form" method="post" action="{% url 'workplaces:invite-link-create' team_workplace.pk %}">
-            {% csrf_token %}
-            {% for field in link_form %}<div class="tasks-form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
-            <button type="submit" class="btn btn-primary app-action-pill app-action-primary">Utwórz link</button>
-        </form>
-    </details>
-</section>
+    <div class="workplace-invite-links__footer">
+        {% if invite_links %}
+            <p class="workplace-team__hint" data-workplace-invite-empty hidden>Nie znaleziono linków do dołączenia.</p>
+        {% else %}
+            <p class="workplace-team__hint">Brak aktywnych linków do dołączenia.</p>
+        {% endif %}
+        <p class="workplace-team__hint" data-workplace-invite-copy-status role="status"></p>
+    </div>
+</div>

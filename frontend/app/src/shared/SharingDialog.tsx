@@ -20,12 +20,10 @@ export default function SharingDialog<T>({
   csrfToken,
   onClose,
   onSaved,
-  onStage,
-  candidatesUrl,
+  onCommit,
   hostId,
   returnFocus,
-  saveOnStage = false,
-  stageBlocked = false,
+  commitBlocked = false,
 }: {
   name: string;
   schema: FormSchema;
@@ -35,13 +33,11 @@ export default function SharingDialog<T>({
   url: string;
   csrfToken: string;
   onClose: () => void;
-  onSaved?: (result: T) => void;
-  onStage?: (change: SharingChange) => Promise<void> | void;
-  candidatesUrl?: string;
+  onSaved?: (result: T) => Promise<void> | void;
+  onCommit?: (change: SharingChange) => Promise<void>;
   hostId?: string;
   returnFocus?: HTMLElement | null;
-  saveOnStage?: boolean;
-  stageBlocked?: boolean;
+  commitBlocked?: boolean;
 }) {
   const bulk = !!people?.length;
   const roleMembers = bulk ? people : person ? [person] : [];
@@ -82,7 +78,7 @@ export default function SharingDialog<T>({
         onChange={() => setDirty(true)}
         onSubmit={async (event) => {
           event.preventDefault();
-          if (sending.current || stageBlocked) return;
+          if (sending.current || commitBlocked) return;
           const body = new FormData(event.currentTarget);
           body.set('action', changingRole ? 'role' : 'share');
           if (bulk) {
@@ -92,17 +88,17 @@ export default function SharingDialog<T>({
           setPending(true);
           setError('');
           try {
-            if (onStage) {
+            if (onCommit) {
               const role = String(body.get('role') || '');
-              if (changingRole) await onStage({ people: roleMembers, role });
+              if (changingRole) await onCommit({ people: roleMembers, role });
               else {
                 if (!candidate?.id || candidate.email !== email)
                   throw new Error('Wybierz osobę z listy kont Workspace.');
-                await onStage({ person: candidate, role });
+                await onCommit({ person: candidate, role });
               }
             } else {
               const result = await pageRequest<T>(api, url, csrfToken, life.signal, body);
-              if (!life.signal.aborted) onSaved?.(result);
+              if (!life.signal.aborted) await onSaved?.(result);
             }
           } catch (exception) {
             if (!life.signal.aborted) {
@@ -127,14 +123,9 @@ export default function SharingDialog<T>({
               {error}
             </p>
           ) : null}
-          {stageBlocked ? (
+          {commitBlocked ? (
             <p className="tasks-modal__errors" role="alert">
               Dostęp zmienił się w innym oknie. Wybierz „Anuluj”, aby wczytać aktualny stan.
-            </p>
-          ) : null}
-          {onStage && !saveOnStage ? (
-            <p className="workplace-team__hint">
-              Dostęp zmieni się po kliknięciu „Zapisz” w sekcji „Udostępnienia”.
             </p>
           ) : null}
           {changingRole ? (
@@ -150,19 +141,18 @@ export default function SharingDialog<T>({
             </>
           ) : (
             <p className="workplace-team__hint">
-              {onStage && !saveOnStage
-                ? 'Wybierz osobę z bieżącego Workspace i jej rolę.'
-                : 'Wybrana osoba od razu uzyska dostęp z wybraną rolą. Wybierz osobę z bieżącego Workspace.'}
+              Wybrana osoba od razu uzyska dostęp z wybraną rolą. Wybierz osobę z bieżącego
+              Workspace.
             </p>
           )}
-          <fieldset className="resources-react-fieldset" disabled={pending || stageBlocked}>
+          <fieldset className="resources-react-fieldset" disabled={pending || commitBlocked}>
             <div className={changingRole ? undefined : 'workplace-invite__fields'}>
               {!changingRole ? (
                 <div className="tasks-form-field">
                   <span>Osoba lub adres e-mail konta Ancore</span>
                   <Picker
                     api={api}
-                    url={candidatesUrl || url + 'candidates/'}
+                    url={url + 'candidates/'}
                     token={csrfToken}
                     value={email}
                     sharing
@@ -171,7 +161,7 @@ export default function SharingDialog<T>({
                       setCandidate(null);
                       setDirty(true);
                     }}
-                    onSelect={onStage ? setCandidate : undefined}
+                    onSelect={onCommit ? setCandidate : undefined}
                   />
                 </div>
               ) : null}
@@ -191,16 +181,8 @@ export default function SharingDialog<T>({
           >
             Anuluj
           </button>
-          <button type="submit" className="tasks-modal__submit" disabled={pending || stageBlocked}>
-            {pending
-              ? 'Zapisywanie…'
-              : onStage && !saveOnStage
-                ? changingRole
-                  ? 'Zastosuj'
-                  : 'Dodaj'
-                : changingRole
-                  ? 'Zapisz rolę'
-                  : 'Udostępnij'}
+          <button type="submit" className="tasks-modal__submit" disabled={pending || commitBlocked}>
+            {pending ? 'Zapisywanie…' : changingRole ? 'Zapisz rolę' : 'Udostępnij'}
           </button>
         </footer>
       </form>

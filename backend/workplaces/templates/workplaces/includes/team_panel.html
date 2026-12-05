@@ -1,4 +1,5 @@
 <section class="workplace-team workplaces-management__team" id="workspace-team-members" aria-labelledby="workspace-team-title-members" data-workplace-team>
-    <h2 id="workspace-team-title-members" class="u-sr-only">Członkowie · {{ team_workplace.name }}</h2>
-    {% include 'workplaces/includes/members_table.html' %}
+    <h2 id="workspace-team-title-members" class="u-sr-only">Udostępnienia · {{ team_workplace.name }}</h2>
+    {% include 'workplaces/includes/members_table.html' with workspace_team=True %}
+    {% if members %}<div class="tasks-empty-state" role="status" data-workplace-member-empty hidden><div class="tasks-empty-state__copy"><h3>Nie znaleziono członków.</h3><p>Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.</p></div></div>{% endif %}
 </section>

@@ -1,7 +1,7 @@
 {% extends 'core/base.html' %}
 {% load workplace_avatar static %}
 {% block extra_head %}
-<script src="{% static 'js/workplace-team.js' %}?v=20261201-toolbar-search" defer></script>
+<script src="{% static 'js/workplace-team.js' %}?v=20261205-invite-selection-actions" defer></script>
 {% endblock %}
 
 {% block title %}{% if workplace_edit_modal_open %}Ustawienia Workspace · {{ team_workplace.name }}{% else %}Workspace{% endif %} | ancore{% endblock %}
@@ -31,6 +31,7 @@
             {% include 'workplaces/includes/management_toolbar.html' %}
 
             <div class="workplaces-console__body">
+                {% if workplaces %}
                 <section class="workplaces-directory" aria-label="Lista miejsc pracy">
                     <div class="workplaces-directory__table tasks-table-wrap tasks-board tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable workplaces-project-sheet app-data-table">
                         <section class="tasks-issue-group tasks-directory-group" data-section-status="">
@@ -98,11 +99,6 @@
                                     </span>
                                 </article>
                                 {% endwith %}
-                                {% empty %}
-                                <div class="tasks-empty-state tasks-empty-state--illustrated" role="status"><span class="tasks-empty-state__illustration tasks-empty-state__illustration--spaces" aria-hidden="true"></span><div class="tasks-empty-state__copy">
-                                    <h2>Nie masz jeszcze miejsca pracy.</h2>
-                                    <p>Dodaj pierwsze miejsce pracy.</p></div>
-                                </div>
                                 {% endfor %}
                             </div>
                         </section>
@@ -110,7 +106,15 @@
                     </div>
                 </section>
                 <div class="tasks-empty-state tasks-empty-state--illustrated" role="status" data-workplaces-no-results hidden><span class="tasks-empty-state__illustration tasks-empty-state__illustration--spaces" aria-hidden="true"></span><div class="tasks-empty-state__copy"><h2>Nie znaleziono Workspace.</h2><p>Zmień wyszukiwaną nazwę lub wyczyść wyszukiwanie.</p></div></div>
-
+                {% else %}
+                <div class="tasks-empty-state tasks-empty-state--illustrated" role="status">
+                    <span class="tasks-empty-state__illustration tasks-empty-state__illustration--spaces" aria-hidden="true"></span>
+                    <div class="tasks-empty-state__copy">
+                        <h2>Nie masz jeszcze miejsca pracy.</h2>
+                        <p>Dodaj pierwsze miejsce pracy.</p>
+                    </div>
+                </div>
+                {% endif %}
             </div>
         </section>
     </main>
@@ -191,129 +195,6 @@
 
 
     <script>
-        (function() {
-            if (document.querySelector('[data-react-root="page"]')) return;
-            const selectAll = document.querySelector('[data-workplaces-select-all]');
-            const searchInput = document.querySelector('[data-workplaces-search]');
-            const listCount = document.querySelector('.workplaces-management__toolbar [data-toolbar-list-count-value]');
-            const checkboxes = Array.from(document.querySelectorAll('[data-workplace-checkbox]'));
-            const rows = Array.from(document.querySelectorAll('.workplace-row'));
-            const moreButton = document.querySelector('[data-workplaces-load-more]');
-            const editButton = document.querySelector('[data-workplaces-edit]');
-            const deleteButton = document.querySelector('[data-workplaces-delete]');
-            let visibleLimit = 20;
-
-            if (!selectAll) return;
-
-            function normalizeSearchValue(value) {
-                return (value || '').toString().trim().toLocaleLowerCase('pl-PL');
-            }
-
-            function rowSearchText(row) {
-                const data = row.dataset;
-                return normalizeSearchValue([
-                    data.workplaceName,
-                    data.workplaceCode,
-                    data.workplaceDescription,
-                    data.workplaceMembers,
-                    data.workplaceContext,
-                    data.workplaceStatus,
-                ].join(' '));
-            }
-
-            function syncSelectionState() {
-                const enabledCheckboxes = checkboxes.filter(checkbox => {
-                    const row = checkbox.closest('.workplace-row');
-                    return !checkbox.disabled && !row?.hidden;
-                });
-                const selectedCheckboxes = enabledCheckboxes.filter(checkbox => checkbox.checked);
-
-                checkboxes.forEach(checkbox => {
-                    checkbox.closest('.workplace-row')?.classList.toggle('checked', checkbox.checked);
-                });
-
-                selectAll.checked = enabledCheckboxes.length > 0 && selectedCheckboxes.length === enabledCheckboxes.length;
-                selectAll.indeterminate = selectedCheckboxes.length > 0 && selectedCheckboxes.length < enabledCheckboxes.length;
-                selectAll.disabled = enabledCheckboxes.length === 0;
-                const selectedRow = selectedCheckboxes.length === 1 ? selectedCheckboxes[0].closest('.workplace-row') : null;
-                if (editButton) editButton.disabled = !selectedRow?.dataset.workplaceEditUrl;
-                if (deleteButton) {
-                    deleteButton.disabled = !selectedRow?.dataset.workplaceDeleteUrl;
-                    deleteButton.title = selectedRow?.dataset.workplaceDeleteDisabledReason || '';
-                }
-            }
-
-            function getFilteredRows() {
-                const query = normalizeSearchValue(searchInput?.value);
-                return rows.filter(row => !query || rowSearchText(row).includes(query));
-            }
-
-            function renderPagination() {
-                const filteredRows = getFilteredRows();
-                const totalRows = filteredRows.length;
-                if (listCount) listCount.textContent = totalRows;
-                const lastIndex = Math.min(visibleLimit, totalRows);
-                const currentRows = new Set(filteredRows.slice(0, lastIndex));
-
-                rows.forEach(row => {
-                    const isVisible = currentRows.has(row);
-                    row.hidden = !isVisible;
-                    row.setAttribute('aria-hidden', String(!isVisible));
-                });
-
-                const noResults = document.querySelector('[data-workplaces-no-results]');
-                if (noResults) noResults.hidden = totalRows > 0 || rows.length === 0;
-
-                if (moreButton) {
-                    moreButton.hidden = totalRows <= 20;
-                    moreButton.disabled = lastIndex >= totalRows;
-                    moreButton.textContent = `${lastIndex < totalRows ? 'Pokaż więcej' : 'Wszystkie wyniki'} (${lastIndex} / ${totalRows})`;
-                }
-                syncSelectionState();
-            }
-
-            selectAll.addEventListener('change', function() {
-                checkboxes.forEach(checkbox => {
-                    const row = checkbox.closest('.workplace-row');
-                    if (!checkbox.disabled && !row?.hidden) {
-                        checkbox.checked = selectAll.checked;
-                    }
-                });
-                syncSelectionState();
-            });
-
-            checkboxes.forEach(checkbox => {
-                checkbox.addEventListener('change', syncSelectionState);
-            });
-
-            searchInput?.addEventListener('input', () => {
-                checkboxes.forEach(checkbox => { checkbox.checked = false; });
-                visibleLimit = 20;
-                renderPagination();
-            });
-
-            document.querySelector('[data-workplaces-clear-search]')?.addEventListener('click', () => {
-                searchInput.value = '';
-                checkboxes.forEach(checkbox => { checkbox.checked = false; });
-                visibleLimit = 20;
-                renderPagination();
-                searchInput.focus();
-            });
-
-            moreButton?.addEventListener('click', () => {
-                visibleLimit += 20;
-                renderPagination();
-            });
-
-            for (const [button, key] of [[editButton, 'workplaceEditUrl'], [deleteButton, 'workplaceDeleteUrl']]) {
-                button?.addEventListener('click', () => {
-                    const selected = checkboxes.filter(checkbox => checkbox.checked && !checkbox.disabled && !checkbox.closest('.workplace-row')?.hidden);
-                    const url = selected.length === 1 ? selected[0].closest('.workplace-row')?.dataset[key] : '';
-                    if (url) window.location.assign(url);
-                });
-            }
-            renderPagination();
-        })();
 
         (function() {
             if (document.querySelector('[data-react-root="page"]')) return;

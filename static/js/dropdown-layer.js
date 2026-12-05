@@ -5,23 +5,6 @@
     let active = null;
     let frame = null;
 
-    function addOptionIcons(menu, anchor) {
-        const name = anchor.querySelector('[data-icon]:not([data-icon^="chevron-"])')?.getAttribute('data-icon')
-            || (anchor.matches('[data-project-text-filter-operator-toggle]') ? 'search' : 'list');
-        menu.querySelectorAll('[role="menuitemradio"], [data-project-text-filter-operator-option]').forEach(option => {
-            if (option.querySelector('[data-icon], .profile-avatar, .status-indicator, .tasks-row-priority')) return;
-            const icon = window.AncoreIcons?.create(name, { className: 'ancore-custom-select__icon' });
-            if (!icon) return;
-            if (!option.children.length) {
-                const label = document.createElement('span');
-                label.textContent = option.textContent.trim();
-                option.title = label.textContent;
-                option.replaceChildren(icon, label);
-            } else option.prepend(icon);
-        });
-        window.AncoreIcons?.render(menu);
-    }
-
     // Existing searchable pickers keep their own filtering (including remote
     // company/person lookups). Add the same search UI to the remaining choices.
     function addModalSearch(menu, anchor) {
@@ -208,7 +191,7 @@
             return;
         }
         dismiss();
-        addOptionIcons(menu, anchor);
+        window.AncoreIcons?.render(menu);
         const search = addModalSearch(menu, anchor);
         const scale = anchor.currentCSSZoom || anchor.getBoundingClientRect().width / anchor.offsetWidth || 1;
         const width = anchor.getBoundingClientRect().width / scale;

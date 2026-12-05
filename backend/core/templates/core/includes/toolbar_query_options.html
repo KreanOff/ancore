@@ -1,0 +1,12 @@
+<details class="tasks-project-filter-builder tasks-directory-filter-aggregate{% if filter.active %} is-active{% endif %}">
+    <summary class="tasks-filter-button tasks-project-query-trigger" aria-label="{{ filter.label }}"><i data-icon="list-filter" aria-hidden="true"></i><span>Filtruj</span><i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
+    <div class="tasks-project-query-panel tasks-directory-filter-aggregate__panel app-toolbar__query-options" aria-label="{{ filter.label }}">
+        {% for choice in filter.choices %}<a class="tasks-project-menu-button{% if choice.active %} is-active{% endif %}" href="{{ choice.url }}"{% if choice.active %} aria-current="true"{% endif %}>{{ choice.label }}</a>{% endfor %}
+    </div>
+</details>
+<details class="tasks-project-filter-builder tasks-directory-filter-aggregate">
+    <summary class="tasks-filter-button tasks-project-query-trigger" aria-label="{{ sort.label }}"><i data-icon="arrow-up-down" aria-hidden="true"></i><span>Sortuj</span><span class="tasks-project-sort-current">{{ sort.current }}</span><i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
+    <div class="tasks-project-query-panel tasks-directory-filter-aggregate__panel app-toolbar__query-options" aria-label="{{ sort.label }}">
+        {% for choice in sort.choices %}<a class="tasks-project-menu-button{% if choice.active %} is-active{% endif %}" href="{{ choice.url }}"{% if choice.active %} aria-current="true"{% endif %}>{{ choice.label }}</a>{% endfor %}
+    </div>
+</details>
