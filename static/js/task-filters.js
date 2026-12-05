@@ -23,6 +23,46 @@
             if (window.AncoreApp?.navigate) await window.AncoreApp.navigate(url, { replace });
             else window.location.href = url;
         };
+        const toolbar = page.querySelector('[data-filter-result-toolbar]');
+        if (toolbar) {
+            const count = toolbar.querySelector('[data-toolbar-selection-count]');
+            const edit = toolbar.querySelector('[data-filter-result-edit]');
+            const remove = toolbar.querySelector('[data-filter-result-delete]');
+            const deleteForm = page.querySelector('[data-filter-result-delete-form]');
+            let selected;
+            function syncSelection() {
+                const checked = [...page.querySelectorAll('[data-space-selection-edit-url]')].filter(row => {
+                    const checked = row.querySelector('.tasks-row-checkbox:checked:enabled') !== null;
+                    row.classList.toggle('checked', checked);
+                    return checked;
+                });
+                selected = checked.length === 1 ? checked[0] : null;
+                count.hidden = !checked.length;
+                count.querySelector('[data-toolbar-list-count-value]').textContent = checked.length;
+                edit.disabled = !selected?.dataset.spaceSelectionEditUrl;
+                remove.disabled = !selected?.dataset.spaceSelectionDeleteUrl;
+            }
+            page.addEventListener('change', event => {
+                if (event.target.matches('.tasks-row-checkbox')) syncSelection();
+            }, { signal });
+            edit.addEventListener('click', () => {
+                if (selected?.dataset.spaceSelectionEditUrl) void navigate(selected.dataset.spaceSelectionEditUrl);
+            }, { signal });
+            deleteForm.addEventListener('submit', event => {
+                event.preventDefault();
+                if (!selected?.dataset.spaceSelectionDeleteUrl) return;
+                deleteForm.action = selected.dataset.spaceSelectionDeleteUrl;
+                window.showConfirmModal({
+                    title: 'Usuń zadanie',
+                    messageText: `Usunąć zadanie „${selected.dataset.spaceSelectionName}” razem z jego podzadaniami?`,
+                    confirmText: 'Usuń',
+                    cancelText: 'Anuluj',
+                    confirmClass: 'btn-danger',
+                    onConfirm: () => { if (!signal.aborted) deleteForm.submit(); },
+                });
+            }, { signal });
+            syncSelection();
+        }
         function restoreBackground() {
             background.forEach(element => { element.inert = false; });
             background = [];

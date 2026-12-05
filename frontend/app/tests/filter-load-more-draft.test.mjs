@@ -16,15 +16,23 @@ const bundle = await build({
     {
       name: 'filter-data-boundary',
       setup(builder) {
-        builder.onResolve({ filter: /\/shared\/(useLoadMorePage|usePageActions)$/ }, (args) => {
-          if (!args.importer.endsWith('/filters/SearchPage.tsx')) return;
-          return { path: args.path, namespace: 'filter-data-boundary' };
+        builder.onResolve(
+          { filter: /\/shared\/(useLoadMorePage|usePageActions|useDirectorySelection)$/ },
+          (args) => {
+            if (!args.importer.endsWith('/filters/SearchPage.tsx')) return;
+            return { path: args.path, namespace: 'filter-data-boundary' };
+          },
+        );
+        builder.onLoad({ filter: /.*/, namespace: 'filter-data-boundary' }, (args) => {
+          const mocks = {
+            useLoadMorePage: 'export const useLoadMorePage = () => globalThis.currentWindow;',
+            usePageActions:
+              'export const usePageActions = () => ({ busy: false, error: "", modal: null });',
+            useDirectorySelection:
+              'export const useDirectorySelection = () => ({ count: 0, selected: new Set(), toggle() {} });',
+          };
+          return { contents: mocks[args.path.split('/').at(-1)] };
         });
-        builder.onLoad({ filter: /.*/, namespace: 'filter-data-boundary' }, (args) => ({
-          contents: args.path.endsWith('useLoadMorePage')
-            ? 'export const useLoadMorePage = () => globalThis.currentWindow;'
-            : 'export const usePageActions = () => ({ busy: false, error: "", modal: null });',
-        }));
       },
     },
   ],
@@ -75,6 +83,7 @@ function harness() {
         ? {
             ...require(name),
             useRef: () => ({ current: root }),
+            useState: (initial) => [initial, () => {}],
             useLayoutEffect: (effect, dependencies) => {
               if (previous && dependencies.every((value, index) => value === previous[index]))
                 return;
@@ -132,6 +141,8 @@ function page(value = 'zapisane') {
       can_save: false,
       saved_filter: null,
       search_url: '/filters/search/',
+      result_status: '',
+      result_status_choices: [['closed', 'Zamknięte']],
       form: {
         fields: [
           {

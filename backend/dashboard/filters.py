@@ -12,8 +12,8 @@ def filter_url(request, suffix=''):
     return app_url(request, suffix, 'filters')
 
 
-def filter_settings_query(request):
-    return {key: request.GET[key] for key in ('q', 'page', 'limit') if request.GET.get(key)}
+def filter_settings_query(query):
+    return {key: query[key] for key in ('q', 'filter_visibility', 'sort', 'page', 'limit') if query.get(key)}
 
 
 def filter_settings_url(request, item=None, tab=None, *, keep_filters=False):
@@ -23,7 +23,7 @@ def filter_settings_url(request, item=None, tab=None, *, keep_filters=False):
     if tab and tab != 'main':
         params['tab'] = tab
     if keep_filters or request.GET.get('section') == 'filters' or request.GET.get('return_to') == 'settings':
-        params.update(filter_settings_query(request))
+        params.update(filter_settings_query(request.GET))
     return workplace_settings_url(request.workplace, urlencode(params))
 
 

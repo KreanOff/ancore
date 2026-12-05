@@ -1,8 +1,9 @@
 {% load static %}
-<div class="tasks-table-wrap tasks-board app-data-table tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-directory-menu-sheet tasks-spreadsheet-sheet work-space-sheet task-filter-directory">
+<div class="tasks-table-wrap tasks-board app-data-table tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable tasks-directory-menu-sheet tasks-spreadsheet-sheet work-space-sheet task-filter-directory">
     {% if filters %}
     <section class="tasks-directory-group" role="table" aria-label="Lista filtrów">
         <div class="app-table-header tasks-directory-header" role="row">
+            <span class="tasks-directory-header-select tasks-directory-sheet__cell tasks-project-sheet__cell" role="columnheader" data-column="select"><input type="checkbox" class="tasks-row-checkbox tasks-select-all-checkbox tasks-directory-select-all" aria-label="Zaznacz wszystkie wczytane filtry" data-select-all-checkbox data-select-all-target="filters"></span>
             <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" role="columnheader" data-column="name">FILTR<i data-icon="filter" aria-hidden="true"></i></span>
             <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" role="columnheader" data-column="leader">TWÓRCA<i data-icon="user-round" aria-hidden="true"></i></span>
             <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" role="columnheader" data-column="visibility">WIDOCZNOŚĆ<i data-icon="lock" aria-hidden="true"></i></span>
@@ -10,7 +11,8 @@
         </div>
         <div class="tasks-issue-list tasks-directory-list" role="rowgroup">
             {% for item in filters %}
-            <article class="tasks-issue-row app-table-row tasks-directory-row" role="row" data-filter-directory-row="{{ item.pk }}">
+            <article class="tasks-issue-row app-table-row tasks-directory-row" role="row" data-filter-directory-row="{{ item.pk }}" data-settings-directory-name="{{ item.name }}"{% if item.editable and not directory_read_only %} data-settings-directory-edit-url="{{ item.edit_url }}"{% endif %}{% if item.deletable and not directory_read_only %} data-settings-directory-delete-url="{{ item.delete_url }}"{% endif %}>
+                <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" role="cell" data-column="select"><input type="checkbox" class="tasks-row-checkbox" aria-label="Zaznacz filtr {{ item.name }}"></span>
                 <span class="tasks-directory-sheet__cell tasks-directory-name" role="cell" data-column="name"><a href="{% if settings_directory %}{{ item.edit_url }}{% else %}{{ item.url }}{% endif %}" title="{{ item.name }}">{{ item.name }}</a></span>
                 <span class="tasks-directory-sheet__cell" role="cell" data-column="leader">{{ item.created_by.get_full_name|default:item.created_by.email }}</span>
                 <span class="tasks-directory-sheet__cell" role="cell" data-column="visibility">{{ item.get_visibility_display }}</span>
@@ -24,10 +26,8 @@
     <div class="tasks-empty-state tasks-empty-state--centered tasks-empty-state--illustrated" role="status">
         <img class="tasks-empty-state__illustration" src="{% static 'img/empty-states/filters-empty.webp' %}" alt="" width="720" height="540" draggable="false">
         <div class="tasks-empty-state__copy">
-            <h2>{% if query %}Brak pasujących filtrów{% elif settings_directory %}Brak filtrów, którymi możesz zarządzać.{% else %}Brak filtrów{% endif %}</h2>
-            {% if query or not settings_directory %}
-            <p>{% if query %}Zmień wyszukiwanie lub wyczyść jego warunki.{% elif tab == 'favorites' %}Oznacz filtr gwiazdką w menu bocznym, aby mieć go pod ręką.{% elif tab == 'shared' %}Filtry udostępnione przez inne osoby pojawią się tutaj.{% else %}Zapisz wyszukiwanie, aby wracać do aktualnych wyników.{% endif %}</p>
-            {% endif %}
+            <h2>{% if query or visibility_filter %}Brak pasujących filtrów{% elif settings_directory %}Brak filtrów, którymi możesz zarządzać.{% else %}Brak filtrów{% endif %}</h2>
+            <p>{% if query or visibility_filter %}Zmień wyszukiwanie lub wyczyść jego warunki.{% elif settings_directory %}W katalogu Filtry zapisz wyszukiwanie, aby wracać do jego aktualnych wyników.{% elif tab == 'favorites' %}Oznacz filtr gwiazdką w menu bocznym, aby mieć go pod ręką.{% elif tab == 'shared' %}Filtry udostępnione przez inne osoby pojawią się tutaj.{% else %}Zapisz wyszukiwanie, aby wracać do aktualnych wyników.{% endif %}</p>
         </div>
     </div>
     {% endif %}

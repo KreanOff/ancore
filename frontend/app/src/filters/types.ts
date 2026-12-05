@@ -1,3 +1,4 @@
+import type { ToolbarQueryOptionsData } from '../shared/DirectoryToolbar';
 import type { Field, FormDialogData, FormSchema } from '../forms/FormDialog';
 import type { PaginationData } from '../shared/Pagination';
 import type { MemberRow } from '../shared/Members';
@@ -24,6 +25,9 @@ export interface DirectoryData {
   settings_directory?: boolean;
   tab: string;
   query: string;
+  visibility: string;
+  sort: string;
+  toolbar: ToolbarQueryOptionsData;
   filters_url: string;
   search_url: string;
   list_url: string;
@@ -38,6 +42,8 @@ export interface SearchData {
   basic_available: boolean;
   changed: boolean;
   can_save: boolean;
+  result_status: string;
+  result_status_choices: [string, string][];
   search_url: string;
   filters_url: string;
   list_url: string;

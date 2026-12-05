@@ -44,6 +44,8 @@ def for_you_page(request, context):
         'empty': context['for_you_empty'], 'illustration': static(context['for_you_empty_illustration']),
         'spaces_illustration': static('img/empty-states/spaces-empty.webp'),
         'filtered': context['for_you_filtered'], 'clear_url': context['for_you_clear_url'],
+        'url': context['for_you_url'], 'query': context['for_you_query'],
+        'toolbar': context['for_you_toolbar'], 'toolbar_params': context['for_you_toolbar_params'],
         'previous': context['for_you_previous'], 'next': context['for_you_next'],
         'pagination': pagination_payload(request, context['for_you_page']),
     }}

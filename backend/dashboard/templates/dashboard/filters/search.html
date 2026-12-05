@@ -17,14 +17,8 @@
 {% endblock %}
 {% block work_content_class %} work-content--items work-content--tasks{% endblock %}
 {% block work_content %}
-{% if saved_filter or basic_available %}{% include 'dashboard/filters/search_toolbar.html' %}{% else %}
-<div class="task-filter-search tasks-filterbar tasks-filterbar--directory work-item-toolbar app-toolbar app-toolbar--embedded">
-    {% include 'core/includes/toolbar_list_count.html' with list_type='Zadania' list_count=page.paginator.count only %}
-    <div class="app-toolbar__actions">
-        <a class="tasks-filter-button" href="{{ clear_url }}">Wyczyść filtry</a>
-    </div>
-</div>
-{% endif %}
+{% include 'dashboard/filters/search_toolbar.html' %}
+<form id="filter-result-delete" method="post" data-filter-result-delete-form hidden>{% csrf_token %}<input type="hidden" name="action" value="delete"></form>
 {% if search_error %}<div class="task-filter-query-error tasks-modal__errors" id="filter-query-error" role="alert">{{ search_error }}</div>{% endif %}
 {% include 'dashboard/filters/results.html' %}
 {% endblock %}

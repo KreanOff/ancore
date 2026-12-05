@@ -179,6 +179,10 @@ class ForYouTests(TestCase):
                 self.assertEqual(response.context['for_you_page'].paginator.count, 4)
                 self.assertEqual([row['date_group'] for row in response.context['for_you_rows']],
                                  ['Dzisiaj', 'Wczoraj', 'Ostatnie 7 dni', 'Ostatnie 7 dni'])
+                oldest = self.client.get(url, {'tab': 'viewed', 'sort': 'oldest'}, follow=True)
+                self.assertEqual(self.objects(oldest), [boundary, self.project, self.section, current])
+                self.assertEqual([block['date_group'] for block in oldest.context['for_you_groups']],
+                                 ['Ostatnie 7 dni', 'Wczoraj', 'Dzisiaj'])
         self.assertEqual(len(self.client.session[RECENT_SESSION_KEY]), len(entries))
 
     def test_viewed_week_limit_applies_before_pagination(self):
@@ -293,6 +297,11 @@ class ForYouTests(TestCase):
         params = {'q': 'Wdrożenie', 'space': str(self.project.pk)}
         first = self.page('assigned', **params)
         self.assertEqual(self.objects(first), list(reversed(wanted[-20:])))
+        oldest = self.page('assigned', sort='oldest', **params)
+        self.assertEqual(self.objects(oldest), wanted[:20])
+        self.assertContains(oldest, 'aria-label="Filtruj według przestrzeni"')
+        self.assertContains(oldest, 'aria-label="Sortowanie: Najstarsze"')
+        self.assertContains(oldest, 'aria-label="Szukaj w zakładce"')
         self.assertEqual(self.objects(self.page('assigned', page=2, **params)), self.objects(first))
         for url in [tab['url'] for tab in first.context['for_you_tabs']]:
             query = parse_qs(urlsplit(url).query)

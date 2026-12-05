@@ -14,9 +14,11 @@ from django.template.loader import render_to_string
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
 from spaces.services import visible_items
+from spaces.models import SpaceTask
 from spaces.views import decorate_items
 from workplaces.policy import read_only
 from workplaces.services import workplace_settings_url, workspace_owner
+from .directory_toolbar import DIRECTORY_SORTS, directory_toolbar
 from .filter_forms import BasicTaskSearchForm, SavedTaskFilterForm, FilterSettingsForm
 from .filter_search import (
     BASIC_SORTS, QUICK_SEARCH_LIMIT, Compiler, QueryError, apply_query, basic_query, compose_quick_search, parse_query,
@@ -43,18 +45,23 @@ def directory_url(request, query=None):
     query = request.GET if query is None else query
     tab = query.get('tab', 'mine')
     params = {'tab': tab if tab in {'favorites', 'mine', 'shared', 'all'} else 'mine'}
-    params.update({key: query[key] for key in ['q', 'page', 'limit'] if query.get(key)})
+    params.update(filter_settings_query(query))
     return filter_url(request) + '?' + urlencode(params)
 
 
-def catalog_context(request, default_tab='favorites', *, settings_directory=False):
+def catalog_context(request, default_tab='all', *, settings_directory=False):
     tab = 'all' if settings_directory else request.GET.get('tab', default_tab)
     if tab not in {'favorites', 'mine', 'shared', 'all'}:
         tab = default_tab
     query = request.GET.get('q', '').strip()[:120]
+    visibility = request.GET.get('filter_visibility', '')
+    sort = request.GET.get('sort', 'name')
+    if sort not in DIRECTORY_SORTS:
+        sort = 'name'
+    readonly = read_only(request)
     filters = visible_filters(request).select_related('created_by')
     if settings_directory:
-        filters = filters.none() if read_only(request) else filters.filter(
+        filters = filters.none() if readonly else filters.filter(
             Q(created_by=request.user)
             | Q(visibility=SavedTaskFilter.Visibility.SELECTED, _viewer_role=SavedTaskFilterMembership.Role.ADMIN),
         )
@@ -66,16 +73,26 @@ def catalog_context(request, default_tab='favorites', *, settings_directory=Fals
         filters = filters.exclude(created_by=request.user)
     if query:
         filters = filters.filter(Q(name__icontains=query) | Q(description__icontains=query))
-    page = window_page(filters.order_by('name', 'pk'), request)
+    if visibility in SavedTaskFilter.Visibility.values:
+        filters = filters.filter(visibility=visibility)
+    else:
+        visibility = ''
+    page = window_page(filters.order_by(*DIRECTORY_SORTS[sort][1]), request)
     rows = list(page.object_list)
     favorites = set(visible_filters(request).filter(favorited_by=request.user, pk__in=[row.pk for row in rows]).values_list('pk', flat=True))
     rows = [decorate_filter(request, row, favorites) for row in rows]
-    context = {'filters': rows, 'page': page,
+    context = {'filters': rows, 'page': page, 'directory_read_only': readonly,
                'tab': tab, 'query': query, 'filters_url': filter_url(request), 'search_url': filter_url(request, 'search/'),
+               'visibility_filter': visibility, 'sort': sort,
                'list_url': request.get_full_path()}
     if settings_directory:
         context.update(settings_directory=True, sidebar_mode='settings', settings_category='filters',
                        filters_url=workplace_settings_url(request.workplace), list_url=filter_settings_url(request))
+    context['directory_toolbar'] = directory_toolbar(
+        context['filters_url'], {'q': query} | ({'section': 'filters'} if settings_directory else {'tab': tab}),
+        visibility, SavedTaskFilter.Visibility.choices, sort, 'Widoczność filtrów', 'Sortowanie filtrów',
+        visibility_param='filter_visibility',
+    )
     return context
 
 
@@ -83,10 +100,14 @@ def search_context(request, item=None):
     source = request.GET.get('jql', item.query if item else '').strip()
     error = ''
     basic_submission = request.GET.get('basic') == '1'
+    refine = request.GET.get('refine') == '1'
     quick = request.GET.get('q', '').strip() if not basic_submission else ''
-    sort = request.GET.get('sort', '') if item and not basic_submission else ''
+    sort = request.GET.get('sort', '') if (item or refine) and not basic_submission else ''
     if sort not in BASIC_SORTS:
         sort = ''
+    status = request.GET.get('result_status', '') if item or refine else ''
+    if status not in dict(SpaceTask.STATUS_CHOICES):
+        status = ''
     form = BasicTaskSearchForm(request.GET if basic_submission else None, request=request)
     if basic_submission:
         if form.is_valid():
@@ -94,15 +115,17 @@ def search_context(request, item=None):
         else:
             error = 'Popraw wybrane kryteria wyszukiwania.'
     items = visible_items(request)
+    if status:
+        items = items.filter(task__status=status)
     parsed = None
     try:
-        if quick and (item or 'jql' in request.GET):
+        if quick and (item or refine or 'jql' in request.GET):
             if len(quick) > QUICK_SEARCH_LIMIT:
                 raise QueryError(f'Szukana fraza może mieć maksymalnie {QUICK_SEARCH_LIMIT} znaków.')
-            if not item:
+            if not item and not refine:
                 # Older links to unsaved results supply the text alongside the query.
                 source = compose_quick_search(parse_query(source), quick)
-        items, parsed = apply_query(request, items, source, quick_search=quick if item else '', sort=sort)
+        items, parsed = apply_query(request, items, source, quick_search=quick if item or refine else '', sort=sort)
     except QueryError as exception:
         error = str(exception)
     if error:
@@ -122,7 +145,7 @@ def search_context(request, item=None):
     encoded = urlencode({'jql': source})
     changed = bool(item and source != item.query.strip())
     list_params = {'jql': source} if not item or changed else {}
-    if item:
+    if item or not basic_available:
         if form.is_bound:
             form = BasicTaskSearchForm(request=request)
         default_sort = parsed.basic_sort() if parsed else None
@@ -130,17 +153,26 @@ def search_context(request, item=None):
             (value, label) for value, label in BASIC_SORTS.items() if value != default_sort
         )]
         form.fields['sort'].required = False
-        form.initial.update(q=quick, sort=sort if sort != default_sort else '')
-        if quick:
+        form.initial.update(q=quick if item or refine else '', sort=sort if sort != default_sort else '')
+        if refine and not item:
+            list_params['refine'] = '1'
+        if quick and (item or refine):
             list_params['q'] = quick
         if sort:
             list_params['sort'] = sort
+        if status:
+            list_params['result_status'] = status
     if page.limit > LIST_BATCH_SIZE:
         list_params['limit'] = page.limit
     params = request.GET.copy()
     params.pop('mode', None)
-    return {'saved_filter': item, 'items': decorate_items(request, page.object_list), 'page': page,
+    decorated = decorate_items(request, page.object_list)
+    if read_only(request):
+        for row in decorated:
+            row.editable = False
+    return {'saved_filter': item, 'items': decorated, 'page': page,
             'search_form': form, 'jql': source, 'search_error': error,
+            'result_status': status, 'result_status_choices': SpaceTask.STATUS_CHOICES,
             'active_search_filters': sum(bool(field.value()) for field in form if field.name not in {'q', 'sort'}),
             'basic_available': basic_available, 'changed': changed,
             'search_url': base, 'filters_url': filter_url(request),
@@ -207,14 +239,22 @@ def mutation_response(request, url, saved=True):
     return redirect(url)
 
 
-def return_url(request, fallback=None):
+def return_url(request, fallback=None, *, allow_settings_list=False):
     value = request.POST.get('return_to', '')
     base = filter_url(request)
     try:
         parts = urlsplit(value)
     except ValueError:
         return fallback or base
-    if not parts.scheme and not parts.netloc and parts.path.startswith((base, '/filters/')):
+    if parts.scheme or parts.netloc:
+        return fallback or base
+    if allow_settings_list and parts.path == workplace_settings_url(request.workplace):
+        query = QueryDict(parts.query)
+        if query.get('section') == 'filters':
+            return workplace_settings_url(request.workplace, urlencode({
+                'section': 'filters', **filter_settings_query(query),
+            }))
+    if parts.path.startswith((base, '/filters/')):
         if parts.path in {base + 'manage/', '/filters/manage/'}:
             return directory_url(request, QueryDict(parts.query))
         return value
@@ -264,7 +304,7 @@ def settings_page(request, pk):
     item = get_filter(request, int(pk), editable=True)
     tab = 'members' if request.GET.get('tab') == 'members' else 'main'
     form = FilterSettingsForm(request=request, instance=item)
-    params = urlencode({'return_to': 'settings', **filter_settings_query(request)})
+    params = urlencode({'return_to': 'settings', **filter_settings_query(request.GET)})
     action = filter_url(request, f'{item.pk}/edit/') + '?' + params
     return render_settings(request, item, form, action, filter_settings_url(request), tab=tab)
 
@@ -389,4 +429,4 @@ def delete(request, pk):
             raise PermissionDenied
         item.delete()
     messages.success(request, 'Filtr został usunięty.')
-    return mutation_response(request, return_url(request, filter_url(request, '?tab=mine')))
+    return mutation_response(request, return_url(request, filter_url(request, '?tab=mine'), allow_settings_list=True))

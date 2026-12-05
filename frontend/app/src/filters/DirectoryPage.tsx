@@ -1,46 +1,55 @@
 import { LoadMore } from '../shared/LoadMore';
 import { EmptyState } from '../shared/EmptyState';
 import { useLoadMorePage } from '../shared/useLoadMorePage';
-import { PageTabs } from '../shared/PageTabs';
 import { PageHeader } from '../shared/PageHeader';
-import { DirectoryToolbar } from '../shared/DirectoryToolbar';
+import { DirectoryToolbar, ToolbarQueryOptions } from '../shared/DirectoryToolbar';
 import type { FormEvent } from 'react';
+import { SettingsDirectoryActions } from '../dashboard/SettingsDirectoryActions';
 import { FormDialog } from '../forms/FormDialog';
 import { Icon } from '../shared/Icon';
 import { type PageProps, navigate } from '../shared/page';
 import { Resize, useTableWidths } from '../shared/table';
+import { useDirectorySelection } from '../shared/useDirectorySelection';
 import { usePageActions } from '../shared/usePageActions';
-import type { DirectoryData } from './types';
+import type { DirectoryData, SavedFilter } from './types';
 
 const columns = [
+  { key: 'select', label: 'Zaznaczenie', width: 40, icon: '' },
   { key: 'name', label: 'Filtr', width: 320, icon: 'filter' },
   { key: 'leader', label: 'Twórca', width: 220, icon: 'user-round' },
   { key: 'visibility', label: 'Widoczność', width: 190, icon: 'lock' },
   { key: 'description', label: 'Opis', width: 320, icon: 'align-left' },
 ];
-// Keep the saved widths under the same key after removing the favorite column.
-const storageColumns = ['select', ...columns.map((column) => column.key)];
 export default function DirectoryPage(props: PageProps) {
   const { initial, csrfToken } = props;
   const more = useLoadMorePage<DirectoryData>(props, (value) => value.pagination.next);
   const { data } = more;
   const settings = data.settings_directory;
   const actions = usePageActions(props, data.modal);
-  const sizing = useTableWidths(columns, 'task-filters-directory', storageColumns);
+  const selection = useDirectorySelection(data.results, initial);
+  const selectedFilter =
+    selection.count === 1 && !initial.read_only
+      ? data.results.find(({ id }) => selection.selected.has(id))
+      : undefined;
+  const sizing = useTableWidths(columns, 'task-filters-directory');
+  function confirmDelete(item: SavedFilter) {
+    window.showConfirmModal({
+      title: 'Usuń filtr',
+      messageText: `Usunąć „${item.name}”?`,
+      confirmText: 'Usuń',
+      cancelText: 'Anuluj',
+      confirmClass: 'btn-danger',
+      onConfirm: () => void actions.act(item.delete_url, { return_to: data.list_url }),
+    });
+  }
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    navigate(
-      event.currentTarget.action +
-        '?' +
-        new URLSearchParams(
-          Array.from(new FormData(event.currentTarget), ([key, value]): [string, string] => [
-            key,
-            String(value),
-          ]),
-        ),
-    );
+    const form = event.currentTarget;
+    const params = new URLSearchParams();
+    for (const [key, value] of new FormData(form)) params.set(key, String(value));
+    void navigate(form.action + '?' + params);
   }
-  const filtered = !!data.query;
+  const filtered = !!(data.query || data.visibility);
   return (
     <div
       className="tasks-page tasks-list-page work-page task-filters-page"
@@ -60,34 +69,26 @@ export default function DirectoryPage(props: PageProps) {
               </a>
             )
           }
-          navigation={
-            settings ? null : (
-              <PageTabs label="Katalog filtrów">
-                {[
-                  ['favorites', 'Ulubione', 'star'],
-                  ['mine', 'Moje filtry', 'filter'],
-                  ['shared', 'Udostępnione mi', 'users'],
-                  ['all', 'Wszystkie filtry', 'list-filter'],
-                ].map(([key, label, icon]) => (
-                  <a
-                    key={key}
-                    href={`${data.filters_url}?tab=${key}`}
-                    className={data.tab === key ? 'is-active' : ''}
-                    aria-current={data.tab === key ? 'page' : undefined}
-                  >
-                    <Icon name={icon} />
-                    {label}
-                  </a>
-                ))}
-              </PageTabs>
-            )
-          }
         />
         <DirectoryToolbar
           action={data.filters_url}
           onSubmit={search}
           listType="Filtry"
           listCount={data.pagination.count}
+          selectionCount={selection.count}
+          switchOnSelection
+          actions={
+            <SettingsDirectoryActions
+              editUrl={selectedFilter?.editable ? selectedFilter.edit_url : undefined}
+              onDelete={
+                selectedFilter?.deletable && selectedFilter.delete_url
+                  ? () => confirmDelete(selectedFilter)
+                  : undefined
+              }
+              busy={actions.busy || more.loading}
+            />
+          }
+          filters={<ToolbarQueryOptions {...data.toolbar} />}
           search={
             <>
               <label className="tasks-search-field tasks-project-search">
@@ -95,6 +96,7 @@ export default function DirectoryPage(props: PageProps) {
                 <input
                   type="search"
                   name="q"
+                  key={data.query}
                   defaultValue={data.query}
                   placeholder="Szukaj filtrów"
                   aria-label="Szukaj filtrów"
@@ -106,6 +108,8 @@ export default function DirectoryPage(props: PageProps) {
             </>
           }
         >
+          <input type="hidden" name="filter_visibility" value={data.visibility} />
+          <input type="hidden" name="sort" value={data.sort} />
           {settings ? (
             <input type="hidden" name="section" value="filters" />
           ) : (
@@ -119,7 +123,7 @@ export default function DirectoryPage(props: PageProps) {
         ) : null}
         <div className="work-content work-content--directory">
           <div
-            className="tasks-table-wrap tasks-board app-data-table tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-directory-menu-sheet tasks-spreadsheet-sheet work-space-sheet task-filter-directory"
+            className="tasks-table-wrap tasks-board app-data-table tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-directory-menu-sheet tasks-spreadsheet-sheet work-space-sheet task-filter-directory tasks-project-sheet--selectable"
             style={sizing.style}
           >
             {data.results.length ? (
@@ -128,17 +132,30 @@ export default function DirectoryPage(props: PageProps) {
                   {columns.map((column) => (
                     <span
                       key={column.key}
-                      className="tasks-directory-sheet__cell tasks-project-sheet__cell"
+                      className={`tasks-directory-sheet__cell tasks-project-sheet__cell${column.key === 'select' ? ' tasks-directory-header-select' : ''}`}
                       role="columnheader"
                       data-column={column.key}
                     >
-                      {column.label.toLocaleUpperCase('pl')}
-                      <Icon name={column.icon} />
-                      <Resize
-                        column={column}
-                        width={sizing.widths[column.key] || column.width}
-                        resize={sizing.resize}
-                      />
+                      {column.key === 'select' ? (
+                        <input
+                          ref={selection.allRef}
+                          type="checkbox"
+                          className="tasks-row-checkbox"
+                          aria-label="Zaznacz wszystkie wczytane filtry"
+                          checked={selection.allChecked}
+                          onChange={(event) => selection.toggleAll(event.currentTarget.checked)}
+                        />
+                      ) : (
+                        <>
+                          {column.label.toLocaleUpperCase('pl')}
+                          <Icon name={column.icon} />
+                          <Resize
+                            column={column}
+                            width={sizing.widths[column.key] || column.width}
+                            resize={sizing.resize}
+                          />
+                        </>
+                      )}
                     </span>
                   ))}
                 </div>
@@ -146,9 +163,24 @@ export default function DirectoryPage(props: PageProps) {
                   {data.results.map((item) => (
                     <article
                       key={item.id}
-                      className="tasks-issue-row app-table-row tasks-directory-row"
+                      className={`tasks-issue-row app-table-row tasks-directory-row${selection.selected.has(item.id) ? ' checked' : ''}`}
                       role="row"
                     >
+                      <span
+                        className="tasks-directory-sheet__cell tasks-project-sheet__cell"
+                        role="cell"
+                        data-column="select"
+                      >
+                        <input
+                          type="checkbox"
+                          className="tasks-row-checkbox"
+                          aria-label={`Zaznacz filtr ${item.name}`}
+                          checked={selection.selected.has(item.id)}
+                          onChange={(event) =>
+                            selection.toggle(item.id, event.currentTarget.checked)
+                          }
+                        />
+                      </span>
                       <span
                         className="tasks-directory-sheet__cell tasks-directory-name"
                         role="cell"
@@ -199,7 +231,7 @@ export default function DirectoryPage(props: PageProps) {
                   filtered
                     ? 'Zmień wyszukiwanie lub wyczyść jego warunki.'
                     : settings
-                      ? null
+                      ? 'W katalogu Filtry zapisz wyszukiwanie, aby wracać do jego aktualnych wyników.'
                       : data.tab === 'favorites'
                         ? 'Oznacz filtr gwiazdką w menu bocznym, aby mieć go pod ręką.'
                         : data.tab === 'shared'

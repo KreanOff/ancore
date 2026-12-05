@@ -1,4 +1,8 @@
 {% extends 'spaces/base.html' %}
+{% load static %}
+{% block extra_head %}{{ block.super }}
+<script src="{% static 'js/workplace-team.js' %}?v=20261205-settings-members" defer></script>
+{% endblock %}
 {% block work_title %}Ustawienia filtra · {{ saved_filter.name }}{% endblock %}
 {% block work_page_class %} space-settings-page filter-settings-page{% endblock %}
 {% block work_heading %}<h1 class="tasks-topbar-title work-space-title">Ustawienia filtra · {{ saved_filter.name }}</h1>{% endblock %}

@@ -9,6 +9,7 @@ import { EmptyState } from '../shared/EmptyState';
 import { type PageProps, navigate } from '../shared/page';
 import { StatusGroup } from '../shared/StatusGroup';
 import { usePageActions } from '../shared/usePageActions';
+import { useDirectorySelection } from '../shared/useDirectorySelection';
 import type { SearchData } from './types';
 import type { Item } from '../spaces/types';
 import { SearchToolbar } from './SearchToolbar';
@@ -21,6 +22,45 @@ export default function SearchPage(props: PageProps) {
   const toolbarData = { ...data, form: (initial.data as SearchData).form };
   const actions = usePageActions(props, data.modal),
     saved = data.saved_filter;
+  const selection = useDirectorySelection(data.items, initial);
+  const selected =
+    selection.count === 1 && !initial.read_only
+      ? data.items.find((item) => item.editable && selection.selected.has(item.id))
+      : undefined;
+  const selectionActions = (
+    <>
+      <button
+        type="button"
+        className="tasks-filter-button"
+        aria-haspopup="dialog"
+        disabled={actions.busy || !selected?.edit_url}
+        onClick={() => selected && void actions.open(selected.edit_url)}
+      >
+        <Icon name="pencil" />
+        Edytuj
+      </button>
+      <button
+        type="button"
+        className="tasks-filter-button"
+        aria-haspopup="dialog"
+        disabled={actions.busy || !selected?.url}
+        onClick={() => {
+          if (!selected) return;
+          window.showConfirmModal({
+            title: 'Usuń zadanie',
+            messageText: `Usunąć zadanie „${selected.title}” razem z jego podzadaniami?`,
+            confirmText: 'Usuń',
+            cancelText: 'Anuluj',
+            confirmClass: 'btn-danger',
+            onConfirm: () => void actions.act(selected.url, { action: 'delete' }, data.list_url),
+          });
+        }}
+      >
+        <Icon name="trash-2" />
+        Usuń
+      </button>
+    </>
+  );
   const groups = new Map<string, Item[]>();
   for (const item of data.items) {
     const key = `${item.category}:${item.status_label}:${item.status_color || ''}`;
@@ -95,7 +135,11 @@ export default function SearchPage(props: PageProps) {
           }
         />
         <div className="work-content work-content--items work-content--tasks">
-          <SearchToolbar data={toolbarData} />
+          <SearchToolbar
+            data={toolbarData}
+            selectionCount={selection.count}
+            selectionActions={selectionActions}
+          />
           {data.search_error ? (
             <div
               className="task-filter-query-error tasks-modal__errors"
@@ -127,6 +171,10 @@ export default function SearchPage(props: PageProps) {
                       <ForYouTaskRow
                         key={item.id}
                         selectable
+                        selection={{
+                          checked: selection.selected.has(item.id),
+                          onChange: (checked) => selection.toggle(item.id, checked),
+                        }}
                         row={{
                           title: item.title,
                           key: item.key,

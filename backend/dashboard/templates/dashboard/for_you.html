@@ -43,9 +43,22 @@
                 <a href="{{ tab.url }}"{% if for_you_tab == tab.key %} aria-current="page"{% endif %}><i data-icon="{{ tab.icon }}" aria-hidden="true"></i>{{ tab.label }}{% if tab.key == 'assigned' %}<span class="for-you-count">{{ for_you_assigned_count }}</span>{% endif %}</a>
                 {% endfor %}
             </nav>
-            <div class="tasks-filterbar tasks-filterbar--directory app-toolbar">
+            <form method="get" action="{{ for_you_url }}" class="tasks-filterbar tasks-filterbar--directory work-item-toolbar app-toolbar">
+                {% for name, value in for_you_toolbar_params.items %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
                 {% include 'core/includes/toolbar_list_count.html' with list_type=for_you_list_type list_count=for_you_list_count only %}
-            </div>
+                <div class="tasks-filterbar-left app-toolbar__controls">
+                    {% include 'core/includes/toolbar_query_options.html' with filter=for_you_toolbar.filter sort=for_you_toolbar.sort only %}
+                    {% if for_you_filtered %}<a class="tasks-icon-button" href="{{ for_you_clear_url }}" aria-label="Wyczyść filtry i wyszukiwanie"><i data-icon="x" aria-hidden="true"></i></a>{% endif %}
+                </div>
+                <div class="tasks-filterbar-right app-toolbar__search">
+                    <details class="app-toolbar__search-disclosure">
+                        {% include 'core/includes/toolbar_search_toggle.html' %}
+                        <div class="app-toolbar__search-body">
+                            <label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" name="q" value="{{ for_you_query }}" placeholder="Szukaj w zakładce" aria-label="Szukaj w zakładce" maxlength="120" autocomplete="off"></label>
+                        </div>
+                    </details>
+                </div>
+            </form>
             <div class="for-you-task-list">
                 {% for block in for_you_groups %}
                 {% if block.date_group %}<h3 class="tasks-space-group-title for-you-date-heading"><span>{{ block.date_group }}</span></h3>{% endif %}

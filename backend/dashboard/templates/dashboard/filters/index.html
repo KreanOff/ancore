@@ -1,24 +1,19 @@
 {% extends 'dashboard/filters/base.html' %}
 {% block work_heading %}<h1 class="tasks-topbar-title">Filtry</h1>{% endblock %}
 {% block work_actions %}{% if not settings_directory %}<a class="tasks-filter-button app-action-pill app-action-primary" href="{{ search_url }}"><i data-icon="plus" aria-hidden="true"></i>Nowe wyszukiwanie</a>{% endif %}{% endblock %}
-{% block work_navigation %}
-{% if not settings_directory %}
-<nav class="notifications-tabs work-tabs app-page-tabs" aria-label="Katalog filtrów">
-    <a href="{{ filters_url }}?tab=favorites"{% if tab == 'favorites' %} class="is-active" aria-current="page"{% endif %}><i data-icon="star" aria-hidden="true"></i>Ulubione</a>
-    <a href="{{ filters_url }}?tab=mine"{% if tab == 'mine' %} class="is-active" aria-current="page"{% endif %}><i data-icon="filter" aria-hidden="true"></i>Moje filtry</a>
-    <a href="{{ filters_url }}?tab=shared"{% if tab == 'shared' %} class="is-active" aria-current="page"{% endif %}><i data-icon="users" aria-hidden="true"></i>Udostępnione mi</a>
-    <a href="{{ filters_url }}?tab=all"{% if tab == 'all' %} class="is-active" aria-current="page"{% endif %}><i data-icon="list-filter" aria-hidden="true"></i>Wszystkie filtry</a>
-</nav>
-{% endif %}
-{% endblock %}
 {% block work_toolbar %}
-<form method="get" action="{{ filters_url }}" class="tasks-filterbar tasks-filterbar--directory app-toolbar" data-filter-search>
+<form method="get" action="{{ filters_url }}" class="tasks-filterbar tasks-filterbar--directory work-item-toolbar app-toolbar app-toolbar--switch-on-selection" data-filter-search>
     {% if settings_directory %}
     <input type="hidden" name="section" value="filters">
     {% else %}
     <input type="hidden" name="tab" value="{{ tab }}">
     {% endif %}
-    {% include 'core/includes/toolbar_list_count.html' with list_type='Filtry' list_count=page.paginator.count only %}
+    <input type="hidden" name="filter_visibility" value="{{ visibility_filter }}">
+    <input type="hidden" name="sort" value="{{ sort }}">
+    {% include 'core/includes/toolbar_list_count.html' with list_type='Filtry' list_count=page.paginator.count selectable=True only %}
+    <div class="tasks-filterbar-left app-toolbar__controls">
+        {% include 'core/includes/toolbar_query_options.html' with filter=directory_toolbar.filter sort=directory_toolbar.sort only %}
+    </div>
     <div class="app-toolbar__search tasks-filterbar-right">
         <details class="app-toolbar__search-disclosure">
             {% include 'core/includes/toolbar_search_toggle.html' %}
@@ -28,8 +23,9 @@
             </div>
         </details>
     </div>
+    {% include 'dashboard/includes/settings_directory_actions.html' %}
 </form>
 {% endblock %}
 {% block work_content_class %} work-content--directory{% endblock %}
 {% block work_content %}{% include 'dashboard/filters/directory.html' %}{% endblock %}
-{% block work_pagination %}{% endblock %}
+{% block work_pagination %}{% include 'dashboard/includes/settings_directory_delete_form.html' %}{% endblock %}

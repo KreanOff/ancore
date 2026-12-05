@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Toolbar } from '../shared/DirectoryToolbar';
 import { Icon } from '../shared/Icon';
-import { Members } from '../shared/Members';
+import { MemberDirectory } from '../shared/MemberDirectory';
 import { PageHeader } from '../shared/PageHeader';
 import SharingDialog from '../shared/SharingDialog';
 import { navigate, setPageLocation, type PageProps } from '../shared/page';
@@ -10,6 +9,8 @@ import { FilterForm } from './FilterForm';
 import type { FilterTeam, SettingsData } from './types';
 
 type Tab = SettingsData['tab'];
+const noSelection = new Set<number | string>();
+const ignoreSelection = () => {};
 
 function tabFromHash(fallback: Tab): Tab {
   const hash = location.hash.slice(1);
@@ -113,10 +114,15 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
         hidden={tab !== 'members'}
       >
         <div className="tasks-modal__body space-settings-table-body">
-          <Toolbar
-            className="workplace-edit-modal__team-toolbar app-toolbar--embedded"
+          <MemberDirectory
+            members={team.members}
+            label="Osoby z dostępem do filtra"
             listType="Osoby"
-            listCount={team.members.length}
+            segment="filter-settings-members"
+            selectable={false}
+            selected={noSelection}
+            onSelect={ignoreSelection}
+            busy={pending}
             actions={
               team.can_manage ? (
                 <button
@@ -138,7 +144,6 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
               widoczność „Prywatny — wybrane osoby” w sekcji „Ustawienia”.
             </p>
           ) : null}
-          <Members members={team.members} busy={pending} />
         </div>
       </section>
       {sharingTrigger ? (

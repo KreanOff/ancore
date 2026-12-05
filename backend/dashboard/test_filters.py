@@ -79,6 +79,19 @@ class TaskFilterTests(TestCase):
                 self.assertContains(response, 'Filtry')
         self.assertContains(self.client.get(self.url('search/')), 'Nieprzypisane')
 
+    def test_catalog_lists_all_visible_filters_by_default(self):
+        shared = SavedTaskFilter.objects.create(owner=self.owner, workplace=self.workplace, created_by=self.member,
+                                               name='Wspólny filtr', visibility='workspace')
+        SavedTaskFilter.objects.create(owner=self.owner, workplace=self.workplace, created_by=self.member,
+                                       name='Prywatny filtr członka')
+        SavedTaskFilter.objects.create(owner=self.other, workplace=self.foreign, created_by=self.other,
+                                       name='Filtr innego Workspace', visibility='workspace')
+        for url in ['/filters/', self.url()]:
+            with self.subTest(url=url):
+                response = self.client.get(url, follow=True)
+                self.assertEqual([row.pk for row in response.context['filters']], [self.saved.pk, shared.pk])
+                self.assertNotContains(response, 'aria-label="Katalog filtrów"')
+
     def test_retired_management_redirects_without_exposing_other_users_filters(self):
         shared = SavedTaskFilter.objects.create(owner=self.owner, workplace=self.workplace, created_by=self.member,
                                                name='Filtr członka', visibility='workspace')
@@ -90,10 +103,11 @@ class TaskFilterTests(TestCase):
             self.assertTemplateUsed(response, 'dashboard/filters/index.html')
             self.assertEqual([row.pk for row in response.context['filters']], [self.saved.pk])
             self.assertContains(response, 'data-sidebar-mode="workspace"')
-            self.assertContains(response, 'aria-label="Katalog filtrów"')
+            self.assertNotContains(response, 'aria-label="Katalog filtrów"')
             self.assertNotContains(response, 'Zarządzaj filtrami')
             self.assertNotContains(response, 'data-sidebar-navigation="filters-management"')
-            self.assertNotContains(response, 'data-select-all-target="filters"')
+            self.assertContains(response, 'data-select-all-target="filters"')
+            self.assertContains(response, f'data-settings-directory-delete-url="{self.url(f"{self.saved.pk}/delete/")}"')
             self.assertNotContains(response, 'Filtr innego Workspace')
             self.assertNotContains(response, f'data-filter-directory-row="{shared.pk}"')
             self.assertEqual(self.client.post(prefix + 'manage/').status_code, 405)
@@ -378,6 +392,24 @@ class TaskFilterTests(TestCase):
         response = self.client.post(self.url(f'{self.saved.pk}/favorite/'), {'return_to': self.url('?tab=mine&q=moje')})
         self.assertEqual(response.headers['Location'], self.url('?tab=mine&q=moje'))
 
+    def test_delete_keeps_the_filtered_settings_list_in_the_active_workspace(self):
+        api = scoped_workplace_app_path(self.workplace, 'api', 'v1/page/')
+        settings_list = scoped_workplace_app_path(
+            self.workplace, 'settings', query_string='section=filters&q=Moje+otwarte&limit=40',
+        )
+        response = self.client.post(api, {
+            'return_to': settings_list + f'&filter={self.saved.pk}',
+        }, query_params={'url': self.url(f'{self.saved.pk}/delete/')})
+        self.assertEqual(response.json(), {'redirect': settings_list})
+        self.assertFalse(SavedTaskFilter.objects.filter(pk=self.saved.pk).exists())
+
+        another = SavedTaskFilter.objects.create(
+            owner=self.owner, workplace=self.workplace, created_by=self.owner, name='Inny filtr',
+        )
+        foreign_settings = scoped_workplace_app_path(self.foreign, 'settings', query_string='section=filters')
+        response = self.client.post(self.url(f'{another.pk}/delete/'), {'return_to': foreign_settings})
+        self.assertRedirects(response, self.url('?tab=mine'), fetch_redirect_response=False)
+
     def test_boolean_precedence_aliases_and_multivalue_filters(self):
         self.assertEqual(set(self.found('priority = high OR priority = urgent AND assignee = currentUser()')), {self.high.pk})
         self.assertEqual(set(self.found('(priority = high OR priority = urgent) AND NOT assignee = currentUser()')), {self.urgent.pk})
@@ -473,11 +505,32 @@ class TaskFilterTests(TestCase):
                         self.assertContains(response, 'Wyczyść filtry')
                     else:
                         self.assertNotContains(response, 'Wyczyść filtry')
-                        self.assertNotContains(response, '<span>Filtruj</span>')
+                        self.assertContains(response, '<span>Filtruj</span>')
                         self.assertContains(response, '<span>Sortuj</span>')
                         self.assertContains(response, 'name="q"')
                     self.assertEqual(response.context['jql'], source)
                     self.assertEqual([item.task_id for item in response.context['items']], [matching.pk])
+
+    def test_refinements_in_result_toolbar_keep_complex_expression(self):
+        source = 'priority = high OR priority = urgent ORDER BY priority DESC'
+        self.saved.query = source
+        self.saved.save(update_fields=['query'])
+        self.urgent.status = 'closed'
+        self.urgent.save()
+        for suffix, params in [
+            ('search/', {'refine': '1', 'jql': source}),
+            (f'{self.saved.pk}/', {}),
+        ]:
+            with self.subTest(suffix=suffix):
+                response = self.client.get(self.url(suffix), {
+                    **params, 'result_status': 'closed', 'q': self.urgent.title, 'sort': 'created_asc',
+                })
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.context['jql'], source)
+                self.assertEqual([item.task_id for item in response.context['items']], [self.urgent.pk])
+                self.assertContains(response, 'name="result_status"')
+        self.saved.refresh_from_db()
+        self.assertEqual(self.saved.query, source)
 
     def test_option_previews_keep_values_and_visibility_scope(self):
         self.member.profile_photo = 'profile_photos/dropdown-member.png'

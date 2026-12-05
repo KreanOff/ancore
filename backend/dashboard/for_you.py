@@ -3,9 +3,9 @@
 from datetime import datetime, timedelta
 from urllib.parse import urlencode
 
-from core.list_window import window_page, window_url
+from core.list_window import directory_query_choices, window_page, window_url
 from django.db.models import Case, Count, DateTimeField, Exists, F, Max, OuterRef, Q, Value, When
-from django.db.models.functions import Greatest
+from django.db.models.functions import Greatest, Lower
 from django.utils import timezone
 
 from spaces.defaults import issue_type_icon, template_settings
@@ -24,6 +24,7 @@ TABS = (
     ('worked', 'Ostatnia praca', 'clock'),
     ('viewed', 'Ostatnio oglądane', 'eye'),
 )
+SORTS = {'latest': 'Najnowsze', 'oldest': 'Najstarsze'}
 EMPTY_STATES = {
     'recommended': ('Jesteś na bieżąco', 'Nie masz otwartych zadań z terminem na najbliższe 7 dni ani z wysokim lub pilnym priorytetem.'),
     'assigned': ('Brak przypisanych zadań', 'Tutaj pojawią się otwarte zadania i podzadania, których jesteś wykonawcą.'),
@@ -146,10 +147,16 @@ def for_you_context(request):
     base_url = scoped_workplace_app_path(workplace, 'for-you')
     search = request.GET.get('q', '').strip()[:120]
     space_filter = request.GET.get('space', '').strip()[:40]
+    sort = request.GET.get('sort', '')
+    if sort not in SORTS:
+        sort = 'latest'
+    latest_first = sort == 'latest'
+    direction = '-' if latest_first else ''
+    toolbar_params = {'tab': tab, 'space': space_filter, 'sort': '' if latest_first else sort}
     recent = {tuple(entry['identity'][2:]): entry['at'] for entry in recent_views(request)}
 
     def page_url(**values):
-        params = {'tab': tab, 'q': search, 'space': space_filter, **values}
+        params = {**toolbar_params, 'q': search, **values}
         return f'{base_url}?{urlencode({k: v for k, v in params.items() if v})}'
 
     scopes = {}
@@ -167,16 +174,19 @@ def for_you_context(request):
 
     assigned_count = scopes[SpaceTask].filter(assignee=viewer).exclude(status='closed').count()
     projects = _project_shortcuts(scopes, viewer, workplace, now, recent)
+    space_choices = [('', 'Wszystkie przestrzenie'), *(
+        (str(pk), name) for pk, name in scopes[Space].order_by(Lower('name'), 'pk').values_list('pk', 'name')
+    )]
     scopes = {model: _filter_scope(query, model, search, space_filter, scopes[Space])
               for model, query in scopes.items()}
     assigned = scopes[SpaceTask].filter(assignee=viewer).exclude(status='closed')
     page = None
-    # Limit each source in SQL before merging its newest rows.
+    # Apply the requested order in each source before merging its limited rows.
     if tab in {'assigned', 'recommended'}:
         query = assigned
         if tab == 'recommended':
             query = query.filter(Q(due_at__lte=now + timedelta(days=7)) | Q(priority__in=['urgent', 'high']))
-        query = query.order_by('-created_at', '-pk')[:RESULT_LIMIT]
+        query = query.order_by(f'{direction}created_at', f'{direction}pk')[:RESULT_LIMIT]
         rows = [_row(obj, workplace, now) for obj in query]
     else:
         sources = []
@@ -187,13 +197,13 @@ def for_you_context(request):
                             if cutoff <= datetime.fromisoformat(at) <= now}
         for model, query in scopes.items():
             if tab == 'starred':
-                query = query.filter(favorited_by=viewer).order_by('-created_at', '-pk')
+                query = query.filter(favorited_by=viewer).order_by(f'{direction}created_at', f'{direction}pk')
             elif tab == 'worked':
                 if model is not SpaceTask:
                     continue
                 query = query.annotate(personal_activity_at=Max(
                     'activities__created_at', filter=Q(activities__actor=viewer),
-                )).filter(personal_activity_at__isnull=False).order_by('-personal_activity_at', '-pk')
+                )).filter(personal_activity_at__isnull=False).order_by(f'{direction}personal_activity_at', f'{direction}pk')
             else:
                 ids = [pk for (label, pk) in recent_by_id if label == model._meta.label_lower]
                 query = query.filter(pk__in=ids)
@@ -213,9 +223,9 @@ def for_you_context(request):
                     row['recent_at'] = obj.personal_activity_at
                 candidates.append(row)
         if tab == 'starred':
-            candidates.sort(key=lambda row: (row['object'].created_at, row['identity']), reverse=True)
+            candidates.sort(key=lambda row: (row['object'].created_at, row['identity']), reverse=latest_first)
         else:
-            candidates.sort(key=lambda row: (row['recent_at'], row['identity']), reverse=True)
+            candidates.sort(key=lambda row: (row['recent_at'], row['identity']), reverse=latest_first)
         rows = (candidates[:page.end_index()]
                 if tab == 'viewed' else candidates[:RESULT_LIMIT])
 
@@ -237,6 +247,20 @@ def for_you_context(request):
         'for_you_empty_illustration': EMPTY_ILLUSTRATIONS[tab],
         'for_you_projects': projects,
         'for_you_filtered': bool(search or space_filter),
-        'for_you_clear_url': f'{base_url}?{urlencode({"tab": tab})}',
+        'for_you_clear_url': page_url(q='', space=''),
+        'for_you_url': base_url, 'for_you_query': search,
+        'for_you_toolbar_params': {name: value for name, value in toolbar_params.items() if value},
+        'for_you_toolbar': {
+            'filter': {
+                'label': 'Filtruj według przestrzeni', 'active': bool(space_filter),
+                'choices': directory_query_choices(space_choices, space_filter, lambda value: page_url(space=value)),
+            },
+            'sort': {
+                'label': f'Sortowanie: {SORTS[sort]}', 'current': SORTS[sort],
+                'choices': directory_query_choices(
+                    SORTS.items(), sort, lambda value: page_url(sort='' if value == 'latest' else value),
+                ),
+            },
+        },
         'for_you_projects_url': scoped_workplace_app_path(workplace, 'spaces'),
     }

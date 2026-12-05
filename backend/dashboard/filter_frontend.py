@@ -65,6 +65,8 @@ def settings_page(request, context):
 def catalog_page(request, context):
     return {'type': 'filter-directory', 'title': 'Filtry', 'data': {
         **{key: context[key] for key in ('tab', 'query', 'filters_url', 'search_url', 'list_url')},
+        'visibility': context['visibility_filter'], 'sort': context['sort'],
+        'toolbar': context['directory_toolbar'],
         'settings_directory': context.get('settings_directory', False),
         'results': [filter_payload(item) for item in context['filters']],
         'pagination': pagination_payload(request, context['page'], context['filters_url']),
@@ -110,7 +112,8 @@ def search_page(request, context):
     pagination['next'] = context['next_url']
     return {'type': 'filter-search', 'title': item.name if item else 'Wszystkie zadania', 'data': {
         **{key: context[key] for key in ('jql', 'search_error', 'basic_available', 'changed',
-            'search_url', 'filters_url', 'list_url', 'clear_url', 'save_as_url', 'can_save')},
+            'search_url', 'filters_url', 'list_url', 'clear_url', 'save_as_url', 'can_save',
+            'result_status', 'result_status_choices')},
         'saved_filter': filter_payload(item) if item else None,
         'form': form,
         'items': [item_payload(item) for item in context['items']],

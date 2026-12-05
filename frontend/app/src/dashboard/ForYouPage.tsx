@@ -1,5 +1,9 @@
 import { LoadMore } from '../shared/LoadMore';
-import { Toolbar } from '../shared/DirectoryToolbar';
+import {
+  DirectoryToolbar,
+  ToolbarQueryOptions,
+  type ToolbarQueryOptionsData,
+} from '../shared/DirectoryToolbar';
 import { useLoadMorePage } from '../shared/useLoadMorePage';
 import type { PaginationData } from '../shared/Pagination';
 import { PageTabs } from '../shared/PageTabs';
@@ -65,13 +69,26 @@ interface Data {
   spaces_illustration: string;
   filtered: boolean;
   clear_url: string;
+  url: string;
+  query: string;
+  toolbar: ToolbarQueryOptionsData;
+  toolbar_params: Record<string, string>;
   previous: string;
   next: string;
   pagination: PaginationData | null;
 }
-export function ForYouTaskRow({ row, selectable = false }: { row: Row; selectable?: boolean }) {
+export function ForYouTaskRow({
+  row,
+  selectable = false,
+  selection,
+}: {
+  row: Row;
+  selectable?: boolean;
+  selection?: { checked: boolean; onChange: (checked: boolean) => void };
+}) {
   const task = row.task!;
-  const [selected, setSelected] = useState(false);
+  const [localSelected, setLocalSelected] = useState(false);
+  const selected = selection?.checked ?? localSelected;
   const priority: Record<string, string> = {
     urgent: 'circle-alert',
     high: 'arrow-up',
@@ -88,7 +105,7 @@ export function ForYouTaskRow({ row, selectable = false }: { row: Row; selectabl
           className="tasks-row-checkbox"
           aria-label={`Zaznacz ${row.key} · ${row.title}`}
           checked={selected}
-          onChange={(event) => setSelected(event.target.checked)}
+          onChange={(event) => (selection?.onChange ?? setLocalSelected)(event.target.checked)}
         />
       ) : null}
       <span
@@ -279,7 +296,45 @@ export default function ForYouPage(props: PageProps) {
               </a>
             ))}
           </PageTabs>
-          <Toolbar listType={data.list_type} listCount={data.list_count} />
+          <DirectoryToolbar
+            method="get"
+            action={data.url}
+            listType={data.list_type}
+            listCount={data.list_count}
+            filters={
+              <>
+                <ToolbarQueryOptions {...data.toolbar} />
+                {data.filtered ? (
+                  <a
+                    className="tasks-icon-button"
+                    href={data.clear_url}
+                    aria-label="Wyczyść filtry i wyszukiwanie"
+                  >
+                    <Icon name="x" />
+                  </a>
+                ) : null}
+              </>
+            }
+            search={
+              <label className="tasks-search-field tasks-project-search">
+                <Icon name="search" />
+                <input
+                  key={data.query}
+                  type="search"
+                  name="q"
+                  defaultValue={data.query}
+                  placeholder="Szukaj w zakładce"
+                  aria-label="Szukaj w zakładce"
+                  maxLength={120}
+                  autoComplete="off"
+                />
+              </label>
+            }
+          >
+            {Object.entries(data.toolbar_params).map(([name, value]) => (
+              <input key={name} type="hidden" name={name} value={value} />
+            ))}
+          </DirectoryToolbar>
           <div className="for-you-task-list">
             {data.groups.length ? (
               data.groups.map((block, index) => (
