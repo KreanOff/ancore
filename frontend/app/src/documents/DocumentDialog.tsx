@@ -1,12 +1,12 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { FieldControl, focusFormError, type FormSchema } from '../forms/FormDialog';
-import { FieldLabel } from '../shared/FieldLabel';
 import { Modal } from '../shared/Modal';
 import { Icon } from '../shared/Icon';
 import { errorMessage } from '../shared/api';
 import { type Page, PageError, pageRequest } from '../shared/page';
-import { DriveIcon, FileIcon, FolderIcon } from './Icons';
+import { FileIcon } from './Icons';
+import { IconColorField } from './IconColorField';
 import { bytes, type DocumentModal } from './types';
 
 function showDriveSharing(schema: FormSchema | null) {
@@ -407,14 +407,16 @@ export default function DocumentDialog({
             )}
           </div>
           <footer className="tasks-modal__footer">
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={pending}
-              onClick={() => onOpen(item!.edit_url)}
-            >
-              Edytuj dane
-            </button>
+            {item?.edit_url ? (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={pending}
+                onClick={() => onOpen(item.edit_url)}
+              >
+                Edytuj dane
+              </button>
+            ) : null}
             {preview.kind !== 'unavailable' ? (
               <a href={item?.download_url} className="btn btn-primary" download>
                 <Icon name="download" />
@@ -541,56 +543,16 @@ export default function DocumentDialog({
                             : undefined
                         }
                       >
-                        <div className="documents-field tasks-form-field app-form-field">
-                          <FieldLabel
-                            htmlFor={field.id}
-                            label={field.label}
-                            helpText="Kliknij próbkę, aby wybrać kolor."
-                            helpId={`${field.id}_help`}
-                            helpLabel={field.label}
-                          />
-                          <div className="documents-color-control">
-                            <span className="documents-color-preview" aria-hidden="true">
-                              {data.color_kind === 'library' ? (
-                                <DriveIcon color={color} />
-                              ) : (
-                                <FolderIcon color={color} />
-                              )}
-                            </span>
-                            <input
-                              id={field.id}
-                              type="color"
-                              className="documents-color-input"
-                              name={field.name}
-                              aria-invalid={!!field.errors.length}
-                              aria-describedby={`${field.id}_help${field.errors.length ? ` ${field.id}_error` : ''}`}
-                              value={/^#[0-9a-f]{6}$/i.test(color) ? color : data.default_color}
-                              onChange={(event) => {
-                                setColor(event.target.value);
-                                setDirty(true);
-                              }}
-                            />
-                            <button
-                              type="button"
-                              className="btn btn-secondary btn-sm"
-                              onClick={() => {
-                                setColor(data.default_color);
-                                setDirty(true);
-                              }}
-                            >
-                              Domyślny
-                            </button>
-                          </div>
-                          {field.errors.length ? (
-                            <div
-                              className="tasks-modal__errors"
-                              role="alert"
-                              id={`${field.id}_error`}
-                            >
-                              {field.errors.join(' ')}
-                            </div>
-                          ) : null}
-                        </div>
+                        <IconColorField
+                          field={field}
+                          color={color}
+                          defaultColor={data.default_color}
+                          kind={data.color_kind === 'library' ? 'library' : 'folder'}
+                          onChange={(value) => {
+                            setColor(value);
+                            setDirty(true);
+                          }}
+                        />
                       </div>
                     ) : field.name === 'shared_with' ? (
                       <div

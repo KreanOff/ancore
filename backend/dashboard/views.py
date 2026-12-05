@@ -3,6 +3,7 @@ from urllib.parse import urlencode
 
 from django.contrib.auth.decorators import login_required
 from django.db.models import Case, IntegerField, Q, Value, When
+from django.db.models.functions import Lower
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect
 from core.frontend import render
@@ -13,8 +14,8 @@ from django.utils.formats import date_format
 from django.views.decorators.http import require_GET, require_POST, require_safe
 
 from accounts.avatar import account_avatar
-from documents.access import visible_libraries
-from documents.models import Document, Folder, WorkspaceDocument
+from documents.access import visible_libraries, writable_libraries
+from documents.models import Document, DocumentLibrary, Folder, WorkspaceDocument
 from planner.models import CalendarEvent
 from spaces.avatars import space_avatar
 from workplaces.services import scoped_workplace_app_path, workplace_settings_url, workplaces_for_user, workspace_owner
@@ -29,6 +30,54 @@ from .notification_service import change_notification_state, notification_filter
 GLOBAL_SEARCH_QUERY_LIMIT = 120
 GLOBAL_SEARCH_GROUP_LIMIT = 20
 GLOBAL_SEARCH_RECENT_LIMIT = 8
+
+SETTINGS_SORTS = {
+    'spaces': {'name_asc': ('Nazwa A–Z', Lower('name').asc()),
+               'name_desc': ('Nazwa Z–A', Lower('name').desc()),
+               'key_asc': ('Klucz A–Z', Lower('key').asc()),
+               'key_desc': ('Klucz Z–A', Lower('key').desc())},
+    'drives': {'name_asc': ('Nazwa A–Z', Lower('name').asc()),
+               'name_desc': ('Nazwa Z–A', Lower('name').desc()),
+               'updated_desc': ('Ostatnio zmodyfikowane', '-updated_at'),
+               'updated_asc': ('Najdawniej zmodyfikowane', 'updated_at')},
+}
+
+
+def _settings_directory_controls(request, category, query, filter_parameter, filter_choices):
+    from core.list_window import directory_query_choices
+
+    sorts = SETTINGS_SORTS[category]
+    sort = request.GET.get('sort', '')
+    sort = sort if sort in sorts else 'name_asc'
+    active_filter = request.GET.get(filter_parameter, '')
+    if active_filter not in dict(filter_choices):
+        active_filter = ''
+    params = {'section': category, 'q': query, filter_parameter: active_filter,
+              'sort': sort if sort != 'name_asc' else ''}
+
+    def option_url(**changes):
+        return workplace_settings_url(request.workplace, urlencode({
+            key: value for key, value in {**params, **changes}.items() if value
+        }))
+
+    label, order = sorts[sort]
+    return active_filter, order, {
+        'filter': {
+            'label': 'Filtruj przestrzenie' if category == 'spaces' else 'Filtruj dyski',
+            'active': bool(active_filter),
+            'choices': directory_query_choices(
+                [('', 'Wszystkie'), *filter_choices], active_filter,
+                lambda value: option_url(**{filter_parameter: value}),
+            ),
+        },
+        'sort': {
+            'label': f'Sortowanie: {label}', 'current': label,
+            'choices': directory_query_choices(
+                [(key, choice[0]) for key, choice in sorts.items()], sort,
+                lambda value: option_url(sort=value if value != 'name_asc' else ''),
+            ),
+        },
+    }, {key: value for key, value in params.items() if value and key not in {'section', 'q'}}
 
 
 def _normalized_search_text(value):
@@ -332,8 +381,9 @@ def settings(request):
     if request.resolver_match.url_name == 'settings':
         return redirect(workplace_settings_url(request.workplace, request.META.get('QUERY_STRING', '')))
 
-    from core.list_window import window_page, window_url
+    from core.list_window import LIST_BATCH_SIZE, window_page, window_url
     from spaces.frontend import space_payload
+    from spaces.models import Space
     from spaces.services import app_url, decorate_directory_spaces, space_settings_url, space_url, visible_spaces
     from workplaces.policy import module_enabled, read_only
 
@@ -341,6 +391,7 @@ def settings(request):
     spaces_enabled = module_enabled(request.workplace, 'spaces')
     pulpits_enabled = module_enabled(request.workplace, 'dashboards')
     filters_enabled = module_enabled(request.workplace, 'filters')
+    drives_enabled = module_enabled(request.workplace, 'documents')
     if category == 'filters':
         from .filter_views import catalog_context, settings_page
 
@@ -362,17 +413,42 @@ def settings(request):
 
         return settings_page(request, request.GET['space'])
 
-    category = 'spaces' if category == 'spaces' else 'all'
+    if category == 'drives' and not drives_enabled:
+        raise Http404('Ten moduł jest wyłączony w Workspace.')
+    if category == 'drives' and 'drive' in request.GET:
+        from documents.views import library_settings
+
+        return library_settings(request, request.GET['drive'])
+
+    category = category if category in {'spaces', 'drives'} else 'all'
     can_write = spaces_enabled and not read_only(request)
-    query = request.GET.get('q', '').strip()[:120] if category == 'spaces' else ''
+    query = request.GET.get('q', '').strip()[:120] if category != 'all' else ''
+    toolbar_options = None
+    toolbar_params = {}
+    space_create_params = {'return_to': 'settings'}
     spaces_page = None
     if category == 'spaces':
-        spaces = visible_spaces(request).order_by('name', 'pk') if spaces_enabled else []
-        if query and spaces_enabled:
+        kind, order, toolbar_options, toolbar_params = _settings_directory_controls(
+            request, category, query, 'kind', Space._meta.get_field('kind').choices,
+        )
+        spaces = visible_spaces(request).order_by(order, 'pk')
+        if not spaces_enabled:
+            spaces = spaces.none()
+        if query:
             spaces = spaces.filter(Q(name__icontains=query) | Q(key__icontains=query) | Q(description__icontains=query))
+        if kind:
+            spaces = spaces.filter(kind=kind)
         spaces_page = window_page(spaces, request)
         spaces_page.object_list = decorate_directory_spaces(request, spaces_page.object_list)
+        space_create_params.update(toolbar_params)
+        if query:
+            space_create_params['q'] = query
+        if spaces_page.limit > LIST_BATCH_SIZE:
+            space_create_params['limit'] = spaces_page.limit
     settings_spaces = []
+    delete_suffix = 'delete/'
+    if len(space_create_params) > 1:
+        delete_suffix += '?' + urlencode(space_create_params)
     for space in spaces_page or []:
         row = space_payload(space)
         can_manage = can_write and row['can_manage']
@@ -381,23 +457,55 @@ def settings(request):
             **{key: row[key] for key in ('id', 'name', 'avatar', 'key', 'description', 'kind_label', 'template_label', 'item_count')},
             'url': url, 'can_manage': can_manage,
             'edit_url': url if can_manage else '',
-            'delete_url': space_url(request, space, 'delete/') if can_manage else '',
+            'delete_url': space_url(request, space, delete_suffix) if can_manage else '',
         })
+    drives_page = None
+    settings_drives = []
+    if category == 'drives':
+        from documents.frontend import dates
+        from documents.views import library_settings_url
+
+        visibility, order, toolbar_options, toolbar_params = _settings_directory_controls(
+            request, category, query, 'visibility', DocumentLibrary.Visibility.choices,
+        )
+        drives = writable_libraries(request.workplace, workspace_owner(request), request.user)
+        drives = drives.filter(space__isnull=True).order_by(order, 'pk')
+        if visibility:
+            drives = drives.filter(visibility=visibility)
+        if query:
+            drives = drives.filter(Q(name__icontains=query) | Q(description__icontains=query))
+        drives_page = window_page(drives, request)
+        limit = drives_page.limit if drives_page.limit > LIST_BATCH_SIZE else None
+        delete_query = urlencode({'return_to': 'settings', **toolbar_params, **({'q': query} if query else {}),
+                                  **({'limit': limit} if limit else {})})
+        settings_drives = [{
+            'id': drive.pk, 'name': drive.name, 'color': drive.color, 'description': drive.description,
+            **dates(drive.updated_at),
+            'url': library_settings_url(request, drive.pk, q=query, limit=limit, **toolbar_params),
+            'delete_url': scoped_workplace_app_path(request.workplace, 'documents', f'libraries/{drive.pk}/delete/') + '?' + delete_query,
+        } for drive in drives_page]
     return render(request, 'dashboard/settings.html', {
         'current_account_avatar': account_avatar(request.user),
         'settings_category': category,
-        'settings_title': 'Przestrzenie' if category == 'spaces' else 'Ustawienia',
+        'settings_title': {'spaces': 'Przestrzenie', 'drives': 'Dyski'}.get(category, 'Ustawienia'),
         'settings_query': query,
+        'settings_toolbar': toolbar_options,
+        'settings_toolbar_params': toolbar_params,
         'settings_spaces_enabled': spaces_enabled,
         'settings_pulpits_enabled': pulpits_enabled,
         'settings_filters_enabled': filters_enabled,
+        'settings_drives_enabled': drives_enabled,
         'settings_spaces_url': workplace_settings_url(request.workplace, 'section=spaces'),
         'settings_pulpits_url': workplace_settings_url(request.workplace, 'section=pulpits'),
         'settings_filters_url': workplace_settings_url(request.workplace, 'section=filters'),
-        'settings_create_url': app_url(request, 'create/?return_to=settings') if can_write else '',
+        'settings_drives_url': workplace_settings_url(request.workplace, 'section=drives'),
+        'settings_create_url': app_url(request, 'create/?' + urlencode(space_create_params)) if can_write else '',
         'settings_spaces': settings_spaces,
         'settings_spaces_page': spaces_page,
         'settings_spaces_next': window_url(request, spaces_page) if spaces_page is not None else '',
+        'settings_drives': settings_drives,
+        'settings_drives_page': drives_page,
+        'settings_drives_next': window_url(request, drives_page) if drives_page is not None else '',
     })
 
 

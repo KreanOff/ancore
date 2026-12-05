@@ -1,13 +1,14 @@
 import { Toolbar } from '../shared/DirectoryToolbar';
 import { PageHeader } from '../shared/PageHeader';
-import { EmptyState } from '../shared/EmptyState';
 import { openRightSidebar } from '../shared/RightSidebarContent';
 import { setPageLocation } from '../shared/page';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { Avatar } from '../shared/Avatar';
 import { Dropdown } from '../shared/Dropdown';
 import { Icon } from '../shared/Icon';
 import { errorMessage } from '../shared/api';
 import { type Page, type PageProps, navigate, pageRequest } from '../shared/page';
+import { SpaceHeader } from '../spaces/SpaceHeader';
 import Filters from './Filters';
 import { LoadMore } from '../shared/LoadMore';
 import Rows from './Rows';
@@ -30,42 +31,67 @@ export default function DirectoryPage(props: PageProps) {
     read = useRef<AbortController>(),
     serial = useRef(0),
     desired = useRef(data.query),
+    scheduledSearch = useRef<ReturnType<typeof setTimeout>>(),
     first = useRef(true),
     retry = useRef('');
+  const canWrite = !props.initial.read_only && data.can_write !== false;
   useLayoutEffect(() => {
     if (all.current)
       all.current.indeterminate = selected.size > 0 && selected.size < data.rows.length;
   }, [selected, data.rows]);
   const selectedRow =
-    !data.libraries &&
-    data.view !== 'trash' &&
-    data.display === 'list' &&
-    !props.initial.read_only &&
-    selected.size === 1
+    data.view !== 'trash' && data.display === 'list' && selected.size === 1
       ? data.rows.find((row) => selected.has(row.id))
       : undefined;
+  const linkedDrive = data.libraries && selectedRow?.space_linked;
   const selectedFolder = selectedRow?.row_kind === 'folder';
-  const deleteUrl = selectedFolder ? selectedRow.delete_url : selectedRow?.trash_url;
+  const canManageSelected = canWrite && selectedRow?.can_write !== false;
+  const editUrl = linkedDrive
+    ? canWrite && selectedRow.space_settings_url
+    : canManageSelected && selectedRow?.edit_url;
+  const deleteUrl =
+    canManageSelected && !linkedDrive
+      ? data.libraries || selectedFolder
+        ? selectedRow?.delete_url
+        : selectedRow?.trash_url
+      : undefined;
+  const busy = reading || actions.busy;
+  const searchLabel = data.libraries
+    ? 'Szukaj dysków'
+    : data.office
+      ? 'Szukaj dokumentów'
+      : data.library
+        ? 'Szukaj na dysku'
+        : 'Szukaj plików';
   const editText = data.office && selectedRow?.kind === 'text';
-  const confirmDelete = selectedFolder ? 'Usuń folder' : 'Przenieś do kosza';
+  const confirmDelete = data.libraries
+    ? 'Usuń dysk'
+    : selectedFolder
+      ? 'Usuń folder'
+      : 'Przenieś do kosza';
   useEffect(() => () => read.current?.abort(), []);
   function url(changes: Record<string, string> = {}) {
     const params = new URLSearchParams({
       ...data.filter_params,
       q: search,
       sort: data.sort,
-      display: data.display,
-      ...(!data.libraries ? { view: data.view } : {}),
-      ...(data.library ? { library: data.library.id } : {}),
+      ...(!data.libraries ? { display: data.display, view: data.view } : {}),
+      ...(data.library && !data.space ? { library: data.library.id } : {}),
       ...(data.folder ? { folder: data.folder.id } : {}),
       ...changes,
     });
     for (const [key, value] of [...params]) if (!value) params.delete(key);
-    return data.base_url + '?' + params;
+    const [path, directoryQuery] = (data.directory_url || data.base_url).split('?', 2);
+    for (const [key, value] of new URLSearchParams(directoryQuery)) params.set(key, value);
+    return path + '?' + params;
   }
   async function load(target: string, more = false) {
     if (more && (read.current || actions.busy || search.trim().slice(0, 120) !== data.query))
       return;
+    if (scheduledSearch.current !== undefined) {
+      clearTimeout(scheduledSearch.current);
+      scheduledSearch.current = undefined;
+    }
     read.current?.abort();
     const controller = new AbortController();
     read.current = controller;
@@ -84,8 +110,14 @@ export default function DirectoryPage(props: PageProps) {
       if (result.type !== 'document-directory') throw new Error('Nie udało się odczytać katalogu.');
       if (controller.signal.aborted || serial.current !== id) return;
       const next = result.data as DirectoryData;
+      if (data.libraries && !next.libraries)
+        throw new Error('Nie udało się odczytać listy dysków.');
       if (next.query !== desired.current) return;
-      setData(next);
+      setData((current) =>
+        current.libraries
+          ? { ...next, sidebar: current.sidebar, sidebar_window: current.sidebar_window }
+          : next,
+      );
       setSelected((current) =>
         more
           ? new Set([...current].filter((key) => next.rows.some((row) => row.id === key)))
@@ -108,6 +140,7 @@ export default function DirectoryPage(props: PageProps) {
       return;
     }
     const timer = setTimeout(() => void load(url()), 350);
+    scheduledSearch.current = timer;
     return () => clearTimeout(timer);
   }, [search]);
   function query(value: string) {
@@ -121,8 +154,8 @@ export default function DirectoryPage(props: PageProps) {
   function change(values: Record<string, string>) {
     void load(url(values));
   }
-  function open(target: string, files: File[] = []) {
-    void actions.open(target, files);
+  function open(target: string, files: File[] = [], trigger?: HTMLElement) {
+    void actions.open(target, files, trigger);
   }
   function toggle(id: string) {
     setSelected((current) => {
@@ -134,7 +167,7 @@ export default function DirectoryPage(props: PageProps) {
   }
   const drag = useDrag(
     data,
-    actions.busy || !!actions.modal || !!props.initial.read_only,
+    actions.busy || !!actions.modal || !canWrite,
     (target, destination, settle) =>
       actions.act(target, { target: destination }, location.pathname + location.search, settle),
     open,
@@ -153,8 +186,10 @@ export default function DirectoryPage(props: PageProps) {
       open={open}
       dragged={drag.dragged}
       drop={drag.drop}
+      canWrite={canWrite}
       footer={
         <LoadMore
+          label={data.libraries ? 'Dyski na liście' : undefined}
           loaded={data.rows.length}
           total={data.window.count}
           hasMore={data.window.has_next}
@@ -173,6 +208,131 @@ export default function DirectoryPage(props: PageProps) {
       : data.library
         ? `library:${data.library.id}`
         : undefined;
+  const writeActions =
+    !data.office && canWrite ? (
+      data.library ? (
+        <>
+          <button
+            type="button"
+            className="tasks-tag-topbar-button"
+            onClick={(event) => open(data.upload_url, [], event?.currentTarget)}
+            disabled={actions.busy}
+          >
+            <Icon name="upload" />
+            <span>Prześlij pliki</span>
+          </button>
+          <button
+            type="button"
+            className="tasks-tag-topbar-button tasks-tag-topbar-button--secondary app-action-pill app-action-primary"
+            onClick={(event) => open(data.folder_create_url, [], event?.currentTarget)}
+            disabled={actions.busy}
+          >
+            <Icon name="folder-plus" />
+            <span>Nowy folder</span>
+          </button>
+          {data.library.edit_url ? (
+            <Dropdown
+              label="Więcej opcji"
+              className="tasks-section-actions"
+              triggerClassName="tasks-icon-button"
+              menuClass="tasks-section-menu"
+              trigger={<Icon name="ellipsis" />}
+            >
+              <a className="tasks-project-menu-button" role="menuitem" href={data.library.edit_url}>
+                <Icon name="settings-2" />
+                <span>Ustawienia dysku</span>
+              </a>
+            </Dropdown>
+          ) : null}
+        </>
+      ) : (
+        <button
+          type="button"
+          className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill"
+          onClick={(event) => open(data.create_url, [], event?.currentTarget)}
+          disabled={actions.busy}
+        >
+          <Icon name="plus" />
+          <span>Nowy dysk</span>
+        </button>
+      )
+    ) : undefined;
+  const headerActions =
+    data.libraries && hasLibraries ? (
+      <>
+        <button type="button" className="tasks-tag-topbar-button" onClick={openRightSidebar}>
+          <Icon name="panel-right" />
+          <span>Wybierz dysk</span>
+        </button>
+        {writeActions}
+      </>
+    ) : (
+      writeActions
+    );
+  const selectionActions = selected.size ? (
+    <div className="app-toolbar__selection">
+      {linkedDrive ? (
+        <span className="app-toolbar__summary" id="documents-linked-drive-hint">
+          Dysk należy do przestrzeni.
+        </span>
+      ) : null}
+      {data.libraries && editUrl && !busy ? (
+        <a
+          className="tasks-filter-button"
+          href={editUrl}
+          aria-label={linkedDrive ? 'Edytuj przestrzeń' : undefined}
+          title={linkedDrive ? 'Ustawienia przestrzeni' : undefined}
+        >
+          <Icon name="pencil" />
+          Edytuj
+        </a>
+      ) : (
+        <button
+          type="button"
+          className="tasks-filter-button"
+          disabled={busy || !editUrl}
+          aria-haspopup={editUrl && !editText ? 'dialog' : undefined}
+          onClick={(event) => {
+            if (!editUrl) return;
+            if (editText) void navigate(editUrl);
+            else open(editUrl, [], event.currentTarget);
+          }}
+        >
+          <Icon name="pencil" />
+          Edytuj
+        </button>
+      )}
+      <button
+        type="button"
+        className="tasks-filter-button"
+        disabled={busy || !deleteUrl}
+        aria-haspopup="dialog"
+        aria-describedby={linkedDrive ? 'documents-linked-drive-hint' : undefined}
+        onClick={() => {
+          if (!deleteUrl || !selectedRow) return;
+          window.showConfirmModal({
+            title: confirmDelete,
+            messageText: data.libraries
+              ? `Usunąć dysk „${selectedRow.name}”? Można usunąć tylko pusty dysk.`
+              : selectedFolder
+                ? `Usunąć folder „${selectedRow.name}”? Usunięcie pustego folderu jest trwałe.`
+                : `Przenieść „${selectedRow.name}” do kosza? Możesz później przywrócić ${data.office ? 'ten dokument' : 'ten plik'}.`,
+            confirmText: confirmDelete,
+            cancelText: 'Anuluj',
+            onConfirm: () =>
+              void actions.act(
+                deleteUrl,
+                data.libraries ? {} : data.return_values,
+                data.space ? location.pathname + location.search : undefined,
+              ),
+          });
+        }}
+      >
+        <Icon name="trash-2" />
+        Usuń
+      </button>
+    </div>
+  ) : null;
   return (
     <div
       className={`documents-page ${data.office ? 'office-page' : data.libraries ? 'documents-library-index' : ''}`}
@@ -181,11 +341,34 @@ export default function DirectoryPage(props: PageProps) {
       aria-busy={reading || actions.busy}
       {...drag.handlers}
     >
-      <PageHeader
-        className="documents-topbar"
-        heading={
-          <>
-            {data.library ? (
+      {data.space ? (
+        <SpaceHeader
+          space={data.space}
+          navigation={data.space.navigation}
+          currentView="documents"
+          heading={
+            <>
+              {data.space.can_manage ? (
+                <a
+                  href={data.space.url + 'avatar/'}
+                  className="space-avatar-trigger"
+                  aria-label={`Zmień awatar przestrzeni ${data.space.name}`}
+                >
+                  <Avatar space data={data.space.avatar} className="space-avatar--heading" />
+                </a>
+              ) : (
+                <Avatar space data={data.space.avatar} className="space-avatar--heading" />
+              )}
+              <h1 className="tasks-topbar-title work-space-title">{data.space.name}</h1>
+            </>
+          }
+          actions={headerActions}
+        />
+      ) : (
+        <PageHeader
+          className="documents-topbar"
+          heading={
+            data.library ? (
               <nav className="documents-breadcrumbs" aria-label="Ścieżka dysku">
                 <a href={data.base_url} aria-label="Wszystkie dyski">
                   Dyski
@@ -198,7 +381,7 @@ export default function DirectoryPage(props: PageProps) {
                     ) : (
                       <a
                         href={crumb.url}
-                        data-doc-target={crumb.target}
+                        data-doc-target={canWrite ? crumb.target : undefined}
                         data-doc-label={crumb.name}
                       >
                         {crumb.name}
@@ -209,177 +392,83 @@ export default function DirectoryPage(props: PageProps) {
               </nav>
             ) : (
               <h1 className="tasks-topbar-title">{props.initial.title}</h1>
-            )}
+            )
+          }
+          actions={headerActions}
+        />
+      )}
+      <Toolbar
+        className="tasks-filterbar--project-directory documents-filterbar"
+        listType={data.libraries ? 'Dyski' : data.office ? 'Dokumenty' : 'Pliki i foldery'}
+        listCount={data.window.count}
+        selectionCount={selected.size}
+        switchOnSelection
+        filters={
+          <>
+            {data.space && data.folder ? (
+              <nav className="documents-breadcrumbs" aria-label="Ścieżka folderu">
+                {data.breadcrumbs.map((crumb, index) => (
+                  <span key={crumb.target} className="react-icon">
+                    {index ? <Icon name="chevron-right" /> : null}
+                    {index === data.breadcrumbs.length - 1 ? (
+                      <span aria-current="page">{crumb.name}</span>
+                    ) : (
+                      <a
+                        href={crumb.url}
+                        data-doc-target={canWrite ? crumb.target : undefined}
+                        data-doc-label={crumb.name}
+                      >
+                        {index ? crumb.name : 'Dokumenty'}
+                      </a>
+                    )}
+                  </span>
+                ))}
+              </nav>
+            ) : null}
+            <Filters data={data} change={change} />
+            {data.query ? (
+              <a
+                className="tasks-icon-button"
+                href={data.clear_url}
+                aria-label="Wyczyść wyszukiwanie i filtry"
+              >
+                <Icon name="x" />
+              </a>
+            ) : null}
+            {!data.office &&
+            !data.libraries &&
+            data.view !== 'trash' &&
+            (data.query || data.active_filters) ? (
+              <span className="app-toolbar__summary" role="status">
+                Wyniki ze wszystkich folderów{' '}
+                {data.library ? 'na tym dysku' : 'i dysków w bieżącym Workspace'}.
+              </span>
+            ) : null}
           </>
         }
-        actions={
-          !data.office && !props.initial.read_only ? (
-            <>
-              {!data.library ? (
-                <button
-                  type="button"
-                  className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill"
-                  onClick={() => open(data.create_url)}
-                  disabled={actions.busy}
-                >
-                  <Icon name="plus" />
-                  <span>Nowy dysk</span>
-                </button>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    className="tasks-tag-topbar-button"
-                    onClick={() => open(data.upload_url)}
-                    disabled={actions.busy}
-                  >
-                    <Icon name="upload" />
-                    <span>Prześlij pliki</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="tasks-tag-topbar-button tasks-tag-topbar-button--secondary app-action-pill app-action-primary"
-                    onClick={() => open(data.folder_create_url)}
-                    disabled={actions.busy}
-                  >
-                    <Icon name="folder-plus" />
-                    <span>Nowy folder</span>
-                  </button>
-                  <Dropdown
-                    label="Więcej opcji"
-                    className="tasks-section-actions"
-                    triggerClassName="tasks-icon-button"
-                    menuClass="tasks-section-menu"
-                    trigger={<Icon name="ellipsis" />}
-                  >
-                    {(close) => (
-                      <button
-                        type="button"
-                        className="tasks-project-menu-button"
-                        onClick={() => {
-                          close();
-                          open(data.library!.edit_url);
-                        }}
-                      >
-                        <Icon name="settings-2" />
-                        <span>Ustawienia dysku</span>
-                      </button>
-                    )}
-                  </Dropdown>
-                </>
-              )}
-            </>
-          ) : undefined
+        search={
+          <form
+            onSubmit={(event: FormEvent) => {
+              event.preventDefault();
+              void load(url());
+            }}
+          >
+            <label className="tasks-search-field tasks-project-search">
+              <Icon name="search" />
+              <input
+                type="search"
+                aria-label={searchLabel}
+                placeholder={searchLabel}
+                value={search}
+                maxLength={120}
+                onChange={(event) => query(event.target.value)}
+                autoComplete="off"
+              />
+            </label>
+          </form>
         }
+        actions={selectionActions}
       />
-      {!data.libraries ? (
-        <Toolbar
-          className="tasks-filterbar--project-directory documents-filterbar"
-          listType={data.office ? 'Dokumenty' : 'Pliki i foldery'}
-          listCount={data.window.count}
-          filters={
-            <>
-              <Filters data={data} change={change} />
-              {data.query ? (
-                <a
-                  className="tasks-icon-button"
-                  href={data.clear_url}
-                  aria-label="Wyczyść wyszukiwanie i filtry"
-                >
-                  <Icon name="x" />
-                </a>
-              ) : null}
-              {!data.office &&
-              !data.libraries &&
-              data.view !== 'trash' &&
-              (data.query || data.active_filters) ? (
-                <span className="app-toolbar__summary" role="status">
-                  Wyniki ze wszystkich folderów{' '}
-                  {data.library ? 'na tym dysku' : 'i dysków w bieżącym Workspace'}.
-                </span>
-              ) : null}
-            </>
-          }
-          search={
-            <>
-              <form
-                onSubmit={(event: FormEvent) => {
-                  event.preventDefault();
-                  void load(url());
-                }}
-              >
-                <label className="tasks-search-field tasks-project-search">
-                  <Icon name="search" />
-                  <input
-                    type="search"
-                    aria-label={
-                      data.office
-                        ? 'Szukaj dokumentów'
-                        : data.libraries
-                          ? 'Szukaj dysków'
-                          : data.library
-                            ? 'Szukaj na dysku'
-                            : 'Szukaj plików'
-                    }
-                    placeholder={
-                      data.office
-                        ? 'Szukaj dokumentów'
-                        : data.libraries
-                          ? 'Szukaj dysków'
-                          : data.library
-                            ? 'Szukaj na dysku'
-                            : 'Szukaj plików'
-                    }
-                    value={search}
-                    maxLength={120}
-                    onChange={(event) => query(event.target.value)}
-                    autoComplete="off"
-                  />
-                </label>
-              </form>
-            </>
-          }
-          actions={
-            selectedRow?.edit_url && deleteUrl ? (
-              <div className="app-toolbar__selection">
-                <button
-                  type="button"
-                  className="tasks-filter-button"
-                  disabled={reading || actions.busy}
-                  aria-haspopup={editText ? undefined : 'dialog'}
-                  onClick={(event) => {
-                    if (editText) void navigate(selectedRow.edit_url);
-                    else void actions.open(selectedRow.edit_url, [], event.currentTarget);
-                  }}
-                >
-                  <Icon name="pencil" />
-                  Edytuj
-                </button>
-                <button
-                  type="button"
-                  className="tasks-filter-button"
-                  disabled={reading || actions.busy}
-                  aria-haspopup="dialog"
-                  onClick={() =>
-                    window.showConfirmModal({
-                      title: confirmDelete,
-                      messageText: selectedFolder
-                        ? `Usunąć folder „${selectedRow.name}”? Usunięcie pustego folderu jest trwałe.`
-                        : `Przenieść „${selectedRow.name}” do kosza? Możesz później przywrócić ${data.office ? 'ten dokument' : 'ten plik'}.`,
-                      confirmText: confirmDelete,
-                      cancelText: 'Anuluj',
-                      onConfirm: () => void actions.act(deleteUrl, data.return_values),
-                    })
-                  }
-                >
-                  <Icon name="trash-2" />
-                  Usuń
-                </button>
-              </div>
-            ) : null
-          }
-        />
-      ) : null}
       {error || (actions.error && !sidebarError) ? (
         <div className="tasks-modal__errors" role="alert">
           {error || actions.error}
@@ -395,36 +484,14 @@ export default function DirectoryPage(props: PageProps) {
         </div>
       ) : null}
       {data.libraries ? (
-        <section className="documents-main" aria-label="Wybór dysku">
-          <div className="documents-table-scroll">
-            <EmptyState
-              illustration="drives"
-              title={hasLibraries ? 'Wybierz dysk' : 'Utwórz pierwszy dysk'}
-              description={
-                hasLibraries ? (
-                  <>
-                    Otwórz dysk z prawego panelu, aby zobaczyć foldery i pliki.
-                    <br />
-                    <button
-                      type="button"
-                      className="tasks-filter-button"
-                      onClick={openRightSidebar}
-                    >
-                      Wybierz dysk
-                    </button>
-                  </>
-                ) : (
-                  'Dysk to osobne miejsce na foldery i pliki, np. dla projektu lub działu.'
-                )
-              }
-            />
-          </div>
+        <section className="documents-main" aria-label="Dyski">
+          {rows}
         </section>
       ) : data.office ? (
         <section
           className="documents-main"
           aria-label={data.office ? 'Dokumenty' : 'Dyski'}
-          data-doc-target={data.view !== 'trash' ? mainTarget : undefined}
+          data-doc-target={canWrite && data.view !== 'trash' ? mainTarget : undefined}
           data-doc-label="Dokumenty"
         >
           {data.view === 'trash' ? (
@@ -439,7 +506,7 @@ export default function DirectoryPage(props: PageProps) {
           <section
             className={`documents-main ${drag.drop === mainTarget ? 'is-document-drop-target' : ''}`}
             aria-label="Pliki i foldery"
-            data-doc-target={data.view !== 'trash' ? mainTarget : undefined}
+            data-doc-target={canWrite && data.view !== 'trash' ? mainTarget : undefined}
             data-doc-label={data.folder?.name || data.library?.name}
           >
             {data.view === 'trash' ? (
@@ -461,7 +528,7 @@ export default function DirectoryPage(props: PageProps) {
           openModal={(url, trigger) => void actions.open(url, [], trigger)}
         />
       ) : null}
-      {!data.office ? (
+      {!data.office && !data.space ? (
         <Sidebar
           data={data}
           api={props.initial.api_url}

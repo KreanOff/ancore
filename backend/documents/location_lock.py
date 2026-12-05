@@ -15,6 +15,8 @@ def location_write(view):
         if request.method != 'POST':
             return view(request, *args, **kwargs)
         with transaction.atomic():
-            get_object_or_404(Workplace.objects.select_for_update(), pk=request.workplace.pk, owner=workspace_owner(request))
+            request.workplace = get_object_or_404(
+                Workplace.objects.select_for_update(), pk=request.workplace.pk, owner=workspace_owner(request),
+            )
             return view(request, *args, **kwargs)
     return wrapped

@@ -63,15 +63,16 @@ function states(context, names) {
 }
 function documentHarness() {
   const requests = [],
-    locations = [];
+    locations = [],
+    canceledSearches = [];
   const context = {
     props: { initial: { api_url: '/api/page/' }, csrfToken: 'csrf' },
     data: {
       query: '',
       base_url: '/documents/',
       rows: [{ id: 'a' }],
-      filter_params: { owner: 'me' },
-      sort: 'name',
+      filter_params: { description: 'Umowy' },
+      sort: 'name_asc',
       display: 'list',
       libraries: true,
     },
@@ -79,6 +80,8 @@ function documentHarness() {
     selected: new Set(['a']),
     search: '',
     desired: { current: '' },
+    scheduledSearch: { current: undefined },
+    clearTimeout: (timer) => canceledSearches.push(timer),
     read: { current: undefined },
     serial: { current: 0 },
     retry: { current: '' },
@@ -90,7 +93,7 @@ function documentHarness() {
     setPageLocation: (...args) => locations.push(args),
   };
   states(context, ['Data', 'Selected', 'Reading', 'Error', 'MoreError', 'Search']);
-  return { context, requests, locations, ...execute(documents, context) };
+  return { context, requests, locations, canceledSearches, ...execute(documents, context) };
 }
 function logHarness() {
   const requests = [],
@@ -126,33 +129,78 @@ function logHarness() {
 
 test('drive index preserves the separately loaded sidebar during queries and load more', async () => {
   const app = documentHarness();
+  const sidebar = [{ id: 'a' }, { id: 'b' }];
+  const sidebarWindow = { count: 2, limit: 2, has_next: false };
+  Object.assign(app.context.data, { sidebar, sidebar_window: sidebarWindow });
+  const window = { count: 2, limit: 2, has_next: false };
   app.context.response = {
     type: 'document-directory',
-    data: { query: '', rows: [{ id: 'a' }, { id: 'b' }] },
+    data: { ...app.context.data, rows: [{ id: 'a' }, { id: 'b' }], window, sidebar: [] },
   };
-  await app.load('/documents/?owner=me&limit=40', true);
+  await app.load('/documents/?description=Umowy&limit=40', true);
   assert.deepEqual(
     app.context.data.rows.map((row) => row.id),
     ['a', 'b'],
   );
   assert.deepEqual([...app.context.selected], ['a']);
-  assert.deepEqual(app.locations, [['/documents/?owner=me&limit=40', false]]);
+  assert.equal(app.context.data.window, window);
+  assert.equal(app.context.data.sidebar, sidebar);
+  assert.equal(app.context.data.sidebar_window, sidebarWindow);
+  assert.deepEqual(app.locations, [['/documents/?description=Umowy&limit=40', false]]);
   assert.equal(app.context.read.current, undefined);
+
+  app.query('Raport');
+  app.context.scheduledSearch.current = 1;
+  app.context.response = {
+    type: 'document-directory',
+    data: { ...app.context.data, query: 'Raport', rows: [{ id: 'b' }], window, sidebar: [] },
+  };
+  await app.load(app.url());
+  assert.deepEqual(app.canceledSearches, [1]);
+  assert.deepEqual(
+    app.context.data.rows.map((row) => row.id),
+    ['b'],
+  );
+  assert.equal(app.context.data.sidebar, sidebar);
+  assert.equal(app.context.data.sidebar_window, sidebarWindow);
+  assert.equal(app.context.selected.size, 0);
 });
 test('documents reset the visible window on query/filter changes and ignore an older response', async () => {
   const app = documentHarness(),
     waiting = deferred();
+  app.context.data.directory_url = '/documents/?sidebar_library_limit=40';
   app.context.pageRequest = async () => waiting.promise;
   const pending = app.load('/documents/?limit=40', true);
   app.query('nowy');
   waiting.resolve({ type: 'document-directory', data: { query: '', rows: [{ id: 'stale' }] } });
   await pending;
   assert.deepEqual(app.context.data.rows, [{ id: 'a' }]);
-  const target = new URL(app.url({ sort: '-created' }), 'https://app.test');
+  const target = new URL(app.url({ sort: 'name_desc' }), 'https://app.test');
   assert.equal(target.searchParams.get('q'), 'nowy');
-  assert.equal(target.searchParams.get('owner'), 'me');
+  assert.equal(target.searchParams.get('description'), 'Umowy');
+  assert.equal(target.searchParams.get('sort'), 'name_desc');
+  assert.equal(target.searchParams.get('sidebar_library_limit'), '40');
   assert.equal(target.searchParams.has('limit'), false);
   assert.equal(app.locations.length, 0);
+});
+test('filtering inside a Space folder preserves the Documents tab and folder', () => {
+  const app = documentHarness();
+  Object.assign(app.context.data, {
+    directory_url: '/workplaces/w_test/space/team/?view=documents',
+    space: { id: 8 },
+    libraries: false,
+    library: { id: '18' },
+    folder: { id: '31' },
+    view: 'all',
+  });
+  app.query('brief');
+  const target = new URL(app.url({ starred: 'yes' }), 'https://app.test');
+  assert.equal(target.pathname, '/workplaces/w_test/space/team/');
+  assert.equal(target.searchParams.get('view'), 'documents');
+  assert.equal(target.searchParams.get('folder'), '31');
+  assert.equal(target.searchParams.get('q'), 'brief');
+  assert.equal(target.searchParams.get('starred'), 'yes');
+  assert.equal(target.searchParams.has('library'), false);
 });
 test('documents preserve visible rows on failure and retry the same window', async () => {
   const app = documentHarness();
@@ -164,7 +212,7 @@ test('documents preserve visible rows on failure and retry the same window', asy
   assert.deepEqual([...app.context.selected], ['a']);
   app.context.pageRequest = async () => ({
     type: 'document-directory',
-    data: { query: '', rows: [{ id: 'a' }, { id: 'b' }] },
+    data: { libraries: true, query: '', rows: [{ id: 'a' }, { id: 'b' }] },
   });
   await app.load('/documents/?limit=40', true);
   assert.equal(app.context.moreError, '');

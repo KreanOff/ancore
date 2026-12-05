@@ -20,6 +20,7 @@ const loaders: Record<string, () => Promise<{ default: React.ComponentType<PageP
   'workspace-directory': () => import('./workspaces/DirectoryPage'),
   'workspace-form': () => import('./forms/FormDialog'),
   'document-directory': () => import('./documents/DirectoryPage'),
+  'drive-settings': () => import('./documents/SettingsPage'),
   'office-text': () => import('./documents/TextPage'),
   'office-suite': () => import('./documents/SuitePage'),
   'account-auth': () => import('./accounts/AuthPage'),

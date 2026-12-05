@@ -10,9 +10,12 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import FileSystemStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
+from django.utils.html import escape
 
 from documents.models import Document, DocumentLibrary, Folder, WorkspaceDocument
 from documents.office_service import blank_file
+from spaces.models import SpaceMembership
+from spaces.testing import make_space
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
 from workplaces.services import scoped_workplace_app_path
 
@@ -27,7 +30,7 @@ class ReactDocumentTests(TestCase):
         cls.workspace = create_workplace_for_user(cls.owner, 'Dysk React')
         cls.other = create_workplace_for_user(cls.owner, 'Inny kontekst')
         WorkplaceMembership.objects.create(workplace=cls.workspace, user=cls.member)
-        cls.library = DocumentLibrary.objects.create(owner=cls.owner, workplace=cls.workspace, name='Produkt', color='#123456')
+        cls.library = DocumentLibrary.objects.create(owner=cls.owner, workplace=cls.workspace, name='Produkt', color='#123456', description='Pliki zespołu projektowego')
         cls.second = DocumentLibrary.objects.create(owner=cls.owner, workplace=cls.workspace, name='Klienci')
         cls.foreign = DocumentLibrary.objects.create(owner=cls.owner, workplace=cls.other, name='Poufny dysk')
         cls.folder = Folder.objects.create(owner=cls.owner, workplace=cls.workspace, library=cls.library, name='Umowy')
@@ -79,7 +82,11 @@ class ReactDocumentTests(TestCase):
     def test_catalog_contract_preserves_colors_recursive_totals_and_location(self):
         index = self.get(self.path()).json()['data']
         self.assertTrue(index['libraries'])
-        self.assertEqual(index['rows'], [])
+        self.assertEqual([row['id'] for row in index['rows']], [str(self.second.pk), str(self.library.pk)])
+        library_row = index['rows'][1]
+        self.assertEqual(library_row['url'], self.path() + f'?library={self.library.pk}')
+        self.assertEqual(library_row['description'], self.library.description)
+        self.assertEqual(library_row['color'], '#123456')
         row = next(row for row in index['sidebar'] if row['id'] == str(self.library.pk))
         self.assertEqual(row['color'], '#123456')
         files = self.get(self.path() + f'?library={self.library.pk}').json()['data']
@@ -94,25 +101,48 @@ class ReactDocumentTests(TestCase):
         self.assertNotIn(self.storage.location, encoded)
         self.assertNotIn(self.document.file.name, encoded)
 
-    def test_library_landing_ignores_old_table_queries_and_keeps_drives_only_in_sidebar(self):
+    def test_library_index_lists_accessible_drives_with_shared_toolbar(self):
+        private = DocumentLibrary.objects.create(
+            owner=self.owner, workplace=self.workspace, created_by=self.owner,
+            name='Ukryty dysk projektu', visibility=DocumentLibrary.Visibility.PRIVATE,
+        )
+        expected = [str(self.second.pk), str(self.library.pk)]
         for base in (self.path(), '/documents/'):
-            target = base + '?q=Nieistniejący&name=Inny&documents=no&sort=name_desc&display=grid&page=2'
+            target = base + '?documents=no&display=grid&page=2'
             with self.subTest(target=target):
                 data = self.get(target).json()['data']
                 self.assertTrue(data['libraries'])
-                self.assertEqual(data['rows'], [])
-                self.assertEqual((data['window']['count'], data['window']['next_url']), (0, ''))
-                self.assertEqual((data['query'], data['filters'], data['active_filters'], data['display_options']), ('', [], 0, []))
-                self.assertEqual([row['id'] for row in data['sidebar']], [str(self.second.pk), str(self.library.pk)])
+                self.assertEqual([row['id'] for row in data['rows']], expected)
+                self.assertEqual((data['window']['count'], data['window']['next_url']), (2, ''))
+                self.assertEqual((data['query'], data['active_filters'], data['display_options']), ('', 0, []))
+                self.assertEqual({field['param'] for field in data['filters']}, {'name', 'description', 'modified'})
+                self.assertEqual([row['id'] for row in data['sidebar']], expected)
                 response = self.client.get(target, follow=True)
-                self.assertContains(response, '<h2>Wybierz dysk</h2>', html=True)
+                self.assertContains(response, 'aria-label="Lista dysków"', count=1)
+                table = response.content.decode().split('aria-label="Lista dysków"', 1)[1].split('</table>', 1)[0]
+                self.assertIn(self.library.description, table)
+                checkboxes = re.findall(r'<input\b[^>]*type="checkbox"[^>]*>', table)
+                self.assertEqual(len(checkboxes), len(expected) + 1)
+                self.assertIn('data-document-select-all', checkboxes[0])
+                self.assertIn('aria-label="Zaznacz wszystkie wczytane dyski"', checkboxes[0])
+                for row, checkbox in zip(data['rows'], checkboxes[1:]):
+                    with self.subTest(drive=row['name']):
+                        self.assertIn(f'href="{row["url"]}"', table)
+                        self.assertIn(f'aria-label="Zaznacz dysk {row["name"]}"', checkbox)
+                        self.assertIn(f'data-document-edit-url="{escape(row["edit_url"])}"', checkbox)
+                        self.assertIn(f'data-document-remove-url="{escape(row["delete_url"])}"', checkbox)
+                self.assertNotContains(response, '<h2>Wybierz dysk</h2>', html=True)
                 self.assertContains(response, 'data-document-open-sidebar', count=1)
                 self.assertContains(response, '<span>Nowy dysk</span>', html=True)
-                self.assertNotContains(response, 'aria-label="Lista dysków"')
                 self.assertNotContains(response, 'Dyski — kafelki')
-                self.assertNotContains(response, 'documents-filterbar')
-                self.assertNotContains(response, 'id="documents-search-form"')
-                self.assertNotContains(response, 'Nie znaleziono dysków')
+                self.assertContains(response, 'Dyski (<span data-toolbar-list-count-value>2</span>)')
+                self.assertContains(response, 'data-toolbar-selection-count hidden>Zaznaczono')
+                self.assertContains(response, 'data-document-selection-actions')
+                self.assertContains(response, 'data-project-filter-builder-toggle')
+                self.assertContains(response, 'data-project-sort-toggle')
+                self.assertContains(response, 'aria-label="Szukaj dysków"')
+                self.assertNotContains(response, private.name)
+                self.assertNotContains(response, self.foreign.name)
 
     def test_empty_library_landing_keeps_first_drive_and_create_form(self):
         self.workspace = create_workplace_for_user(self.owner, 'Pusty dysk')
@@ -123,13 +153,17 @@ class ReactDocumentTests(TestCase):
         response = self.client.get(base + '?q=Nieistniejący')
         self.assertContains(response, 'Utwórz pierwszy dysk')
         self.assertContains(response, 'Brak dysków w tym Workspace.')
+        self.assertNotContains(response, 'aria-label="Lista dysków"')
+        self.assertNotContains(response, 'data-document-select-all')
+        self.assertContains(response, 'Dyski (<span data-toolbar-list-count-value>0</span>)')
+        self.assertNotContains(response, 'data-document-selection-actions')
         self.assertNotContains(response, 'data-document-open-sidebar')
         response = self.client.get(base + 'libraries/create/')
         self.assertContains(response, 'name="name"')
         self.assertContains(response, 'name="visibility"')
         self.assertContains(response, 'app-modal-panel tasks-form-modal documents-modal')
         self.assertContains(response, 'data-documents-sidebar', count=1)
-        self.assertNotContains(response, 'documents-filterbar')
+        self.assertContains(response, 'data-project-filter-builder-toggle')
 
     def test_every_drive_directory_uses_one_global_library_sidebar(self):
         suffixes = ('', f'?library={self.library.pk}', f'?library={self.library.pk}&folder={self.child.pk}',
@@ -152,6 +186,13 @@ class ReactDocumentTests(TestCase):
                     self.assertNotContains(response, self.foreign.name)
                     html = response.content.decode()
                     self.assertGreater(html.index('data-documents-sidebar'), html.index('id="app-right-sidebar-content"'))
+                    panel = html.split('data-documents-sidebar', 1)[1].split('</section>', 1)[0]
+                    links = re.findall(r'<a\b[^>]*>', panel.split('class="app-sidebar-navigation__list"', 1)[1])
+                    self.assertEqual(len(links), 3)
+                    self.assertIn('title="Wszystkie dyski"', links[0])
+                    self.assertIn(f'href="{self.path()}"', links[0])
+                    self.assertEqual('aria-current="page"' in links[0], not suffix)
+                    self.assertNotIn('data-document-drop', links[0])
                     script = re.search(r'<script[^>]+id="ancore-global-panels-data"[^>]*>(.*?)</script>', html, re.S)
                     self.assertEqual(json.loads(script.group(1))['shell']['sidebar_url'], '')
 
@@ -228,7 +269,7 @@ class ReactDocumentTests(TestCase):
             for index in range(25)
         ])
         for params in (
-            {'q': 'Produkt', 'sort': 'name_desc', 'display': 'grid', 'limit': '40'},
+            {'q': 'Produkt', 'sort': 'name_desc', 'limit': '40'},
             {'library': str(self.library.pk), 'folder': str(self.child.pk), 'q': 'Instrukcja',
              'sort': 'name_desc', 'display': 'grid', 'limit': '40'},
         ):
@@ -236,7 +277,7 @@ class ReactDocumentTests(TestCase):
                 data = self.get(self.path() + '?' + urlencode(params)).json()['data']
                 self.assertEqual(len(data['sidebar']), 20)
                 self.assertEqual(data['sidebar_window']['count'], 27)
-                self.assertEqual(len(data['rows']), 1 if 'library' in params else 0)
+                self.assertEqual(len(data['rows']), 1)
                 next_url = data['sidebar_window']['next_url']
                 self.assertEqual(urlsplit(next_url).path, self.path())
                 query = parse_qs(urlsplit(next_url).query)
@@ -246,12 +287,39 @@ class ReactDocumentTests(TestCase):
                 loaded = self.get(next_url).json()['data']
                 self.assertEqual(len(loaded['sidebar']), 27)
                 self.assertEqual(len({row['id'] for row in loaded['sidebar']}), 27)
-                self.assertEqual(loaded['rows'], data['rows'])
+                self.assertEqual([row['id'] for row in loaded['rows']], [row['id'] for row in data['rows']])
                 self.assertFalse(loaded['sidebar_window']['has_next'])
                 self.assertEqual(loaded['sidebar_window']['next_url'], '')
-        data = self.get(self.path() + '?sidebar_library_page=2').json()['data']
-        self.assertEqual(len(data['sidebar']), 27)
-        self.assertEqual(data['rows'], [])
+        initial = self.get(self.path() + '?page=2').json()['data']
+        self.assertEqual((len(initial['rows']), len(initial['sidebar'])), (20, 20))
+        self.assertEqual((initial['window']['count'], initial['sidebar_window']['count']), (27, 27))
+        self.assertEqual(parse_qs(urlsplit(initial['window']['next_url']).query), {'limit': ['27']})
+        response = self.client.get(self.path())
+        self.assertContains(response, 'aria-label="Pokaż więcej: Dyski na liście (20 / 27)"')
+        self.assertContains(response, 'aria-label="Pokaż więcej: Dyski w panelu (20 / 27)"')
+        expanded_main = self.get(initial['window']['next_url']).json()['data']
+        self.assertEqual(len(expanded_main['rows']), 27)
+        initial_ids = [row['id'] for row in initial['rows']]
+        self.assertEqual([row['id'] for row in expanded_main['rows'][:20]], initial_ids)
+        self.assertEqual(expanded_main['sidebar'], initial['sidebar'])
+
+        expanded_sidebar = self.get(self.path() + '?sidebar_library_limit=27').json()['data']
+        self.assertEqual(len(expanded_sidebar['sidebar']), 27)
+        self.assertEqual([row['id'] for row in expanded_sidebar['rows']], initial_ids)
+        next_query = parse_qs(urlsplit(expanded_sidebar['window']['next_url']).query)
+        self.assertEqual(next_query, {'limit': ['27'], 'sidebar_library_limit': ['27']})
+        legacy_sidebar = self.get(self.path() + '?sidebar_library_page=2').json()['data']
+        self.assertEqual(legacy_sidebar['sidebar'], expanded_sidebar['sidebar'])
+        self.assertEqual([row['id'] for row in legacy_sidebar['rows']], initial_ids)
+
+        filtered = self.get(self.path() + '?q=Raport&sort=name_desc').json()['data']
+        self.assertEqual((len(filtered['rows']), filtered['window']['count']), (20, 25))
+        self.assertEqual(filtered['rows'][0]['name'], 'Raport 24')
+        filtered_next = filtered['window']['next_url']
+        self.assertEqual(parse_qs(urlsplit(filtered_next).query), {'q': ['Raport'], 'sort': ['name_desc'], 'limit': ['25']})
+        loaded_filtered = self.get(filtered_next).json()['data']
+        self.assertEqual(loaded_filtered['rows'][-1]['name'], 'Raport 00')
+        self.assertEqual(loaded_filtered['sidebar'], initial['sidebar'])
 
     def test_sidebar_expands_through_active_library_beyond_first_window(self):
         DocumentLibrary.objects.bulk_create([
@@ -271,19 +339,24 @@ class ReactDocumentTests(TestCase):
         self.assertContains(response, f'aria-current="page" title="{active.name}"')
 
     def test_global_drive_sidebar_keeps_guest_scope_and_direct_form_fallback(self):
-        response = self.client.get(self.path('documents', f'libraries/{self.library.pk}/edit/'))
+        response = self.client.get(self.path('documents', 'libraries/create/'))
         self.assertContains(response, 'data-documents-sidebar', count=1)
         self.assertNotContains(response, 'data-today-sidebar')
         self.assertContains(response, '"sidebar_url": ""')
-        self.assertContains(response, 'Ustawienia dysku')
+        self.assertContains(response, 'Nowy dysk')
         WorkplaceMembership.objects.filter(workplace=self.workspace, user=self.member).update(role='guest')
         data = self.get(self.path()).json()
         self.assertTrue(data['read_only'])
         self.assertEqual([row['id'] for row in data['data']['sidebar']], [str(self.second.pk), str(self.library.pk)])
+        self.assertEqual([row['id'] for row in data['data']['rows']], [str(self.second.pk), str(self.library.pk)])
+        self.assertTrue(all(not (row['can_write'] or row['edit_url'] or row['delete_url']) for row in data['data']['rows']))
         response = self.client.get(self.path())
         self.assertContains(response, 'data-documents-sidebar', count=1)
         self.assertNotContains(response, 'aria-label="Dodaj dysk"')
         self.assertNotContains(response, '<span>Nowy dysk</span>')
+        self.assertContains(response, 'aria-label="Zaznacz wszystkie wczytane dyski"', count=1)
+        self.assertNotContains(response, 'data-document-edit-url=')
+        self.assertNotContains(response, 'data-document-remove-url=')
         self.assertEqual(self.post(self.path('documents', 'libraries/create/'), {'name': 'Nie'}).status_code, 403)
 
     def test_search_filters_sort_pagination_and_display_session(self):
@@ -324,6 +397,62 @@ class ReactDocumentTests(TestCase):
         self.assertEqual(self.post(create, {'name': 'Nowy folder', 'color': '#654321'}).status_code, 200)
         folder = Folder.objects.get(name='Nowy folder')
         self.assertEqual((folder.owner_id, folder.library_id, folder.color), (self.owner.pk, library.pk, '#654321'))
+
+    def test_library_catalog_actions_return_to_the_same_window(self):
+        window = {'limit': '40', 'sidebar_library_limit': '20', 'q': 'dysk', 'sort': 'name_desc'}
+        catalog = self.path() + '?' + urlencode(window)
+        space = make_space(user=self.owner, workplace=self.workspace, name='Przestrzeń z dyskiem')
+        SpaceMembership.objects.create(space=space, user=self.member, role='member')
+        for use_api, base in ((True, self.path()), (False, '/documents/')):
+            with self.subTest(base=base):
+                library = DocumentLibrary.objects.create(
+                    owner=self.owner, workplace=self.workspace, name='Dysk do zmiany z katalogu',
+                )
+                data = self.get(base + '?' + urlencode(window)).json()['data']
+                row = next(row for row in data['rows'] if row['id'] == str(library.pk))
+                space_row = next(row for row in data['rows'] if row['id'] == str(space.drive.pk))
+                self.assertTrue(space_row['can_write'])
+                self.assertTrue(space_row['space_linked'])
+                self.assertFalse(space_row['space_settings_url'])
+                self.assertEqual((space_row['edit_url'], space_row['delete_url']), ('', ''))
+                settings_url = self.path('settings') + f'?section=drives&drive={library.pk}'
+                self.assertURLEqual(row['edit_url'], settings_url)
+                delete = urlsplit(row['delete_url'])
+                self.assertEqual(delete.path, self.path('documents', f'libraries/{library.pk}/delete/'))
+                self.assertEqual(parse_qs(delete.query), {'from_catalog': ['1'], **{key: [value] for key, value in window.items()}})
+                direct_form = self.client.get(row['edit_url'])
+                self.assertContains(direct_form, f'Ustawienia dysku · {library.name}')
+                self.assertNotContains(direct_form, 'data-document-dialog')
+
+                changes = {'name': 'Zmieniony dysk z katalogu'}
+                legacy_edit = self.path('documents', f'libraries/{library.pk}/edit/?{delete.query}')
+                if use_api:
+                    edited = self.post(legacy_edit, changes)
+                    self.assertEqual(edited.status_code, 200)
+                    self.assertURLEqual(edited.json()['redirect'], catalog)
+                else:
+                    self.assertRedirects(self.client.post(legacy_edit, changes), catalog)
+                library.refresh_from_db()
+                self.assertEqual(library.name, changes['name'])
+
+                if use_api:
+                    deleted = self.post(row['delete_url'], {})
+                    self.assertEqual(deleted.status_code, 200)
+                    self.assertURLEqual(deleted.json()['redirect'], catalog)
+                else:
+                    self.assertRedirects(self.client.post(row['delete_url']), catalog)
+                self.assertFalse(DocumentLibrary.objects.filter(pk=library.pk).exists())
+
+        self.login(self.owner)
+        owner_index = self.get(self.path()).json()['data']['rows']
+        owner_space_row = next(row for row in owner_index if row['id'] == str(space.drive.pk))
+        self.assertTrue(owner_space_row['space_linked'])
+        settings_url = urlsplit(owner_space_row['space_settings_url'])
+        self.assertEqual(settings_url.path, self.path('settings'))
+        self.assertEqual(parse_qs(settings_url.query), {'section': ['spaces'], 'space': [space.slug]})
+        self.assertEqual((owner_space_row['edit_url'], owner_space_row['delete_url']), ('', ''))
+        response = self.client.get(self.path())
+        self.assertContains(response, f'data-document-space-settings-url="{escape(owner_space_row["space_settings_url"])}"')
 
     def test_upload_uses_original_signature_limits_and_private_storage(self):
         target = self.path('documents', 'upload/')+f'?library={self.library.pk}&folder={self.folder.pk}'
@@ -402,6 +531,9 @@ class ReactDocumentTests(TestCase):
 
     def test_nonempty_drive_and_folder_deletion_keep_all_content(self):
         self.assertEqual(self.post(self.path('documents', f'libraries/{self.library.pk}/delete/'), {}).status_code, 200)
+        response = self.post(self.path('documents', f'libraries/{self.library.pk}/delete/?from_catalog=1'), {})
+        self.assertEqual(response.status_code, 409)
+        self.assertIn('Można usunąć tylko pusty dysk.', response.json()['message'])
         self.assertEqual(self.post(self.path('documents', f'folders/{self.folder.pk}/delete/'), {}).status_code, 200)
         self.assertTrue(DocumentLibrary.objects.filter(pk=self.library.pk).exists())
         self.assertTrue(Folder.objects.filter(pk=self.folder.pk).exists())

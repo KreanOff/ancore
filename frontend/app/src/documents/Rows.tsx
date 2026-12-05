@@ -29,6 +29,7 @@ export default function Rows({
   open,
   dragged,
   drop,
+  canWrite,
   footer,
 }: {
   data: DirectoryData;
@@ -39,10 +40,117 @@ export default function Rows({
   open: (url: string) => void;
   dragged: string | null;
   drop: string | null;
+  canWrite: boolean;
   footer?: ReactNode;
 }) {
-  const sheet = data.libraries || data.office,
-    grid = data.display === 'grid';
+  if (data.libraries) {
+    const hasLibraries = (data.sidebar_window?.count ?? data.sidebar.length) > 0;
+    return (
+      <div className="documents-table-scroll">
+        {data.rows.length ? (
+          <>
+            <table
+              className="documents-table documents-libraries-table app-data-table app-data-table--native"
+              aria-label="Lista dysków"
+            >
+              <thead>
+                <tr>
+                  <th
+                    scope="col"
+                    className="app-table-control"
+                    data-column="select"
+                    onClick={clickCheckboxCell}
+                  >
+                    <input
+                      ref={allRef}
+                      type="checkbox"
+                      className="tasks-row-checkbox"
+                      aria-label="Zaznacz wszystkie wczytane dyski"
+                      checked={selected.size === data.rows.length}
+                      onChange={(event) => selectAll(event.target.checked)}
+                    />
+                  </th>
+                  <th scope="col">
+                    <span className="documents-column-heading app-table-heading">
+                      <Icon name="hard-drive" />
+                      Dysk
+                    </span>
+                  </th>
+                  <th scope="col" data-document-column="date">
+                    <span className="documents-column-heading app-table-heading">
+                      <Icon name="calendar-clock" />
+                      Zmodyfikowano
+                    </span>
+                  </th>
+                  <th scope="col" data-document-column="description">
+                    <span className="documents-column-heading app-table-heading">
+                      <Icon name="align-left" />
+                      Opis
+                    </span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.rows.map((row) => (
+                  <tr key={row.id} className={selected.has(row.id) ? 'checked' : undefined}>
+                    <td
+                      className="app-table-control"
+                      data-column="select"
+                      onClick={clickCheckboxCell}
+                    >
+                      <input
+                        type="checkbox"
+                        className="tasks-row-checkbox"
+                        aria-label={`Zaznacz dysk ${row.name}`}
+                        checked={selected.has(row.id)}
+                        onChange={() => toggle(row.id)}
+                      />
+                    </td>
+                    <td>
+                      <a
+                        className="documents-library-entry"
+                        href={row.url}
+                        title={`Otwórz dysk: ${row.name}`}
+                      >
+                        <span className="documents-library-icon">
+                          <DriveIcon color={row.color} illustrated />
+                        </span>
+                        <span className="documents-library-copy">
+                          <span className="documents-library-title">{row.name}</span>
+                        </span>
+                      </a>
+                    </td>
+                    <td
+                      className="documents-date"
+                      data-document-column="date"
+                      title={`Zmodyfikowano: ${row.datetime}`}
+                    >
+                      {row.date}
+                    </td>
+                    <td data-document-column="description" title={row.description || undefined}>
+                      {row.description || 'Brak opisu'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {footer}
+          </>
+        ) : (
+          <EmptyState
+            illustration="drives"
+            title={hasLibraries ? 'Brak pasujących dysków' : 'Utwórz pierwszy dysk'}
+            description={
+              hasLibraries
+                ? 'Zmień wyszukiwanie lub wybrane filtry.'
+                : 'Dysk to osobne miejsce na foldery i pliki, np. dla projektu lub działu.'
+            }
+          />
+        )}
+      </div>
+    );
+  }
+  const grid = data.display === 'grid';
   function click(event: MouseEvent, row: Row) {
     if (
       row.row_kind === 'document' &&
@@ -91,9 +199,14 @@ export default function Rows({
   function attrs(row: Row) {
     return {
       'data-doc-row': row.id,
-      'data-doc-target': row.target,
+      'data-doc-target': canWrite && row.can_write !== false ? row.target : undefined,
       'data-doc-label': row.name,
-      draggable: !!row.move_url && !data.office && data.view !== 'trash',
+      draggable:
+        canWrite &&
+        row.can_write !== false &&
+        !!row.move_url &&
+        !data.office &&
+        data.view !== 'trash',
       className: `${selected.has(row.id) ? 'checked' : ''} ${dragged === row.id ? 'is-document-dragging' : ''} ${drop === row.target ? 'is-document-drop-target' : ''}`,
     };
   }
@@ -102,43 +215,39 @@ export default function Rows({
       illustration="spaces"
       title={
         data.query || data.active_filters
-          ? data.libraries
-            ? 'Nie znaleziono dysków'
-            : data.office
-              ? 'Brak pasujących dokumentów'
-              : 'Brak wyników'
-          : data.libraries
-            ? 'Utwórz pierwszy dysk'
-            : data.view === 'trash'
-              ? 'Kosz jest pusty'
-              : data.view === 'starred'
-                ? data.office
-                  ? 'Brak oznaczonych dokumentów'
-                  : 'Brak oznaczonych plików i folderów'
-                : data.view === 'templates'
-                  ? 'Brak szablonów'
-                  : data.office
-                    ? 'Twoje dokumenty w jednym miejscu'
-                    : data.folder
-                      ? 'Ten folder jest pusty'
-                      : data.library
-                        ? 'Ten dysk jest pusty'
-                        : 'Brak plików'
+          ? data.office
+            ? 'Brak pasujących dokumentów'
+            : 'Brak wyników'
+          : data.view === 'trash'
+            ? 'Kosz jest pusty'
+            : data.view === 'starred'
+              ? data.office
+                ? 'Brak oznaczonych dokumentów'
+                : 'Brak oznaczonych plików i folderów'
+              : data.view === 'templates'
+                ? 'Brak szablonów'
+                : data.office
+                  ? 'Twoje dokumenty w jednym miejscu'
+                  : data.folder
+                    ? 'Ten folder jest pusty'
+                    : data.library
+                      ? 'Ten dysk jest pusty'
+                      : 'Brak plików'
       }
       description={
         data.query || data.active_filters
           ? 'Zmień wyszukiwanie lub wybrane filtry.'
-          : data.libraries
-            ? 'Dysk to osobne miejsce na foldery i pliki, np. dla projektu lub działu.'
-            : data.view === 'trash'
-              ? 'Tutaj znajdziesz usunięte pliki.'
-              : data.view === 'starred'
-                ? 'Oznacz plik lub folder gwiazdką, aby mieć go pod ręką.'
-                : data.view === 'templates'
-                  ? 'W tym widoku znajdziesz zapisane szablony dokumentów.'
-                  : data.office
-                    ? 'Twórz dokumenty, arkusze, prezentacje i tablice lub prześlij swoje pliki z komputera.'
-                    : 'Prześlij pliki lub utwórz folder, aby uporządkować pracę.'
+          : data.view === 'trash'
+            ? 'Tutaj znajdziesz usunięte pliki.'
+            : data.view === 'starred'
+              ? 'Oznacz plik lub folder gwiazdką, aby mieć go pod ręką.'
+              : data.view === 'templates'
+                ? 'W tym widoku znajdziesz zapisane szablony dokumentów.'
+                : data.office
+                  ? 'Twórz dokumenty, arkusze, prezentacje i tablice lub prześlij swoje pliki z komputera.'
+                  : canWrite
+                    ? 'Prześlij pliki lub utwórz folder, aby uporządkować pracę.'
+                    : 'Pliki i foldery pojawią się tutaj po ich dodaniu.'
       }
     />
   );
@@ -147,45 +256,29 @@ export default function Rows({
     return (
       <div className="documents-grid-scroll">
         <ul
-          className={`documents-grid ${data.libraries ? 'documents-grid--libraries' : ''}`}
-          aria-label={
-            data.libraries
-              ? 'Dyski — kafelki'
-              : data.office
-                ? 'Dokumenty — kafelki'
-                : 'Pliki i foldery — kafelki'
-          }
+          className="documents-grid"
+          aria-label={data.office ? 'Dokumenty — kafelki' : 'Pliki i foldery — kafelki'}
         >
           {data.rows.map((row) => (
             <li
               key={row.id}
               {...attrs(row)}
-              className={`documents-card ${data.libraries ? 'documents-card--library' : row.row_kind === 'folder' ? 'documents-card--folder' : ''} ${attrs(row).className}`}
+              className={`documents-card ${row.row_kind === 'folder' ? 'documents-card--folder' : ''} ${attrs(row).className}`}
             >
               {name(
                 row,
                 <>
                   <span className="documents-card-preview" aria-hidden="true">
-                    {data.libraries ? (
-                      <span className="documents-library-icon">
-                        <RowIcon row={row} />
-                      </span>
-                    ) : (
-                      <RowIcon row={row} />
-                    )}{' '}
-                    {!data.libraries && row.row_kind !== 'folder' ? (
-                      <small>{row.extension}</small>
-                    ) : null}
+                    <RowIcon row={row} />
+                    {row.row_kind !== 'folder' ? <small>{row.extension}</small> : null}
                   </span>
                   <span className="documents-card-title">{row.name}</span>
-                  {!data.libraries ? (
-                    <span className="documents-card-meta">
-                      {row.row_kind === 'folder' ? 'Folder' : `${row.extension} · ${row.size}`}
-                    </span>
-                  ) : null}
+                  <span className="documents-card-meta">
+                    {row.row_kind === 'folder' ? 'Folder' : `${row.extension} · ${row.size}`}
+                  </span>
                 </>,
               )}
-              {!data.office && !data.libraries && (row.folder_name || !data.library) ? (
+              {!data.office && (row.folder_name || !data.library) ? (
                 <p className="documents-card-location">
                   {!data.library ? <a href={row.library_url}>{row.library_name}</a> : null}
                   {!data.library && row.folder_name ? ' / ' : ''}
@@ -203,16 +296,10 @@ export default function Rows({
         {footer}
       </div>
     );
-  if (sheet)
+  if (data.office)
     return (
-      <div
-        className={`documents-table-scroll tasks-table-wrap tasks-board tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable ${data.libraries ? 'documents-library-sheet' : 'office-document-sheet'} app-data-table`}
-      >
-        <div
-          className="tasks-directory-group"
-          role="table"
-          aria-label={data.libraries ? 'Lista dysków' : 'Lista dokumentów'}
-        >
+      <div className="documents-table-scroll tasks-table-wrap tasks-board tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable office-document-sheet app-data-table">
+        <div className="tasks-directory-group" role="table" aria-label="Lista dokumentów">
           <div
             className="tasks-directory-header tasks-directory-sheet__header tasks-project-sheet__header app-table-header"
             role="row"
@@ -229,13 +316,13 @@ export default function Rows({
                 ref={allRef}
                 type="checkbox"
                 className="tasks-row-checkbox"
-                aria-label={`Zaznacz wszystkie ${data.libraries ? 'dyski' : 'dokumenty'} w widocznej liście`}
+                aria-label="Zaznacz wszystkie dokumenty w widocznej liście"
                 checked={selected.size === data.rows.length}
                 onChange={(e) => selectAll(e.target.checked)}
               />
             </span>
             {[
-              ['name', 'Nazwa', data.libraries ? 'hard-drive' : 'file-text'],
+              ['name', 'Nazwa', 'file-text'],
               ['modified', 'Zmodyfikowano', 'calendar-clock'],
               ['size', 'Rozmiar', 'hard-drive'],
             ].map(([key, label, icon]) => (
@@ -269,7 +356,7 @@ export default function Rows({
                   <input
                     type="checkbox"
                     className="tasks-row-checkbox"
-                    aria-label={`Zaznacz ${data.libraries ? 'dysk' : 'dokument'} ${row.name}`}
+                    aria-label={`Zaznacz dokument ${row.name}`}
                     checked={selected.has(row.id)}
                     onChange={() => toggle(row.id)}
                   />
@@ -280,27 +367,12 @@ export default function Rows({
                   data-column="name"
                   role="cell"
                 >
-                  {data.libraries ? (
-                    <a
-                      className="documents-library-entry"
-                      href={row.url}
-                      title={`Otwórz dysk: ${row.name}`}
-                    >
-                      <span className="documents-library-icon">
-                        <RowIcon row={row} />
-                      </span>
-                      <span className="documents-library-copy">
-                        <span className="documents-library-title">{row.name}</span>
-                      </span>
-                    </a>
-                  ) : (
-                    <div className="documents-name">
-                      <span className="documents-file-icon">
-                        <RowIcon row={row} />
-                      </span>
-                      <div>{name(row, row.name)}</div>
-                    </div>
-                  )}
+                  <div className="documents-name">
+                    <span className="documents-file-icon">
+                      <RowIcon row={row} />
+                    </span>
+                    <div>{name(row, row.name)}</div>
+                  </div>
                 </div>
                 <div
                   className="tasks-project-sheet__date tasks-directory-sheet__cell tasks-project-sheet__cell"

@@ -6,23 +6,27 @@ from urllib.parse import urlencode, urlsplit
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from core.api import api_error
 from core.list_window import LIST_BATCH_SIZE, window_page, window_payload
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from django.db.models.deletion import RestrictedError
 from django.http import FileResponse, Http404, JsonResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect
-from core.frontend import render
+from core.frontend import form_payload, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 
+from workplaces.policy import read_only
 from workplaces.services import workspace_owner
 from .stars import toggle_star, with_personal_stars
 
 from core.upload_validation import ATTACHMENT_ALLOWED_EXTENSIONS, attachment_download_response
-from workplaces.services import scoped_workplace_app_path
-from .access import visible_libraries
+from spaces.services import manageable_spaces, space_settings_url
+from workplaces.services import scoped_workplace_app_path, workplace_settings_url
+from .access import visible_libraries, writable_libraries
 from .forms import DocumentForm, FolderForm, LibraryForm, UploadForm
 from .folder_exports import folder_archive
 from .folder_stats import set_folder_summaries
@@ -30,7 +34,7 @@ from .location_lock import location_write
 from .models import Document, DocumentLibrary, Folder
 from .previews import build_preview, inline_type, validate_inline
 from .query import (
-    DATE_OPTIONS, DOCUMENT_SORT_FIELDS, FILTER_PARAMETERS,
+    DATE_OPTIONS, DOCUMENT_SORT_FIELDS, FILTER_PARAMETERS, LIBRARY_SORT_FIELDS,
     SIZE_OPTIONS, apply_date_filter, apply_text_filters,
     choice_field, order_results, query_context, text_field,
 )
@@ -50,6 +54,20 @@ def _url(request, suffix='', **params):
     return f'{base}?{query}' if query else base
 
 
+def _space_directory_url(request, space, **params):
+    from spaces.services import space_url
+    query = {'view': 'documents', **{key: value for key, value in params.items()
+                                   if key not in {'view', 'library', 'tag', 'space_documents'}
+                                   and value not in ('', None)}}
+    return f'{space_url(request, space)}?{urlencode(query)}'
+
+
+def _return_directory(request, library, **params):
+    if library.space_id and request.GET.get('space_documents') == '1':
+        return _space_directory_url(request, library.space, **params)
+    return _url(request, library=library.pk, **params)
+
+
 def _documents(request):
     scope = Document.objects.filter(owner=workspace_owner(request), workplace=request.workplace, library__in=_libraries(request))
     return with_personal_stars(scope, request.user)
@@ -60,8 +78,18 @@ def _folders(request):
     return with_personal_stars(scope, request.user)
 
 
-def _libraries(request):
-    return visible_libraries(request.workplace, workspace_owner(request), request.user)
+def _libraries(request, *, writable=False):
+    access = writable_libraries if writable else visible_libraries
+    return access(request.workplace, workspace_owner(request), request.user)
+
+
+def can_write_library(request, library):
+    return _libraries(request, writable=True).filter(pk=library.pk).exists()
+
+
+def _require_library_write(request, library_id):
+    if not _libraries(request, writable=True).filter(pk=library_id).exists():
+        raise PermissionDenied('Masz dostęp tylko do odczytu tego dysku.')
 
 
 def _by_id(queryset, value):
@@ -84,36 +112,48 @@ def _location(request):
     return library, folder
 
 
-def _context(request, library=None, folder=None):
+def _context(request, library=None, folder=None, *, space=None):
+    if space is None and library and library.space_id and request.GET.get('space_documents') == '1':
+        space = library.space
     breadcrumbs = []
     ancestor = folder
+    location = {'library': library.pk} if library else {}
+    def directory(**params):
+        if space:
+            return _space_directory_url(request, space, **params)
+        return _url(request, **location, **params)
+
     while ancestor:
-        breadcrumbs.append({'name': ancestor.name, 'target': f'folder:{ancestor.pk}', 'url': _url(request, library=library.pk, folder=ancestor.pk)})
+        breadcrumbs.append({'name': ancestor.name, 'target': f'folder:{ancestor.pk}', 'url': directory(folder=ancestor.pk)})
         ancestor = _folder(request, ancestor.parent_id)
     if library:
-        breadcrumbs.append({'name': library.name, 'target': f'library:{library.pk}', 'url': _url(request, library=library.pk)})
-    params = {'library': library.pk if library else None, 'folder': folder.pk if folder else None}
+        breadcrumbs.append({'name': library.name, 'target': f'library:{library.pk}', 'url': directory()})
+    folder_id = folder.pk if folder else None
+    params = {**location, 'folder': folder_id, 'space_documents': '1' if space else None}
+    writable = not read_only(request) if library is None else can_write_library(request, library)
     return {
         'documents_url': _url(request), 'current_library': library, 'current_folder': folder,
-        'breadcrumbs': list(reversed(breadcrumbs)), 'folder_url': _url(request, **params),
-        'library_url': _url(request, library=library.pk) if library else _url(request),
+        'breadcrumbs': list(reversed(breadcrumbs)), 'folder_url': directory(folder=folder_id),
+        'library_url': directory(), 'drive_space': space, 'drive_can_write': writable,
+        'library_settings_url': library_settings_url(request, library.pk) if writable and library and not library.space_id else '',
         'upload_url': _url(request, 'upload/', **params),
         'folder_create_url': _url(request, 'folders/create/', **params),
     }
 
 
 
-def _sidebar(request, active_view=None, current_library=None):
+def _sidebar(request, active_view=None, current_library=None, *, parameters=None):
     counts = _documents(request).aggregate(
         all=Count('pk', filter=Q(deleted_at__isnull=True)),
         starred=Count('pk', filter=Q(deleted_at__isnull=True, is_starred=True)),
         trash=Count('pk', filter=Q(deleted_at__isnull=False)),
     )
     counts['starred'] += _folders(request).filter(is_starred=True).count()
-    libraries = _libraries(request).only('id', 'name', 'color', 'updated_at').order_by('name', 'pk')
+    libraries = _libraries(request).only('id', 'name', 'color', 'updated_at', 'space').order_by('name', 'pk')
     page = window_page(
         libraries, request,
         limit_parameter='sidebar_library_limit', page_parameter='sidebar_library_page',
+        parameters=parameters,
     )
     if current_library:
         position = libraries.filter(
@@ -130,7 +170,10 @@ def _sidebar(request, active_view=None, current_library=None):
     base = request.path if match and match.func.__name__ == 'library' else _url(request)
     return {
         'sidebar_libraries': page.object_list,
-        'sidebar_window': window_payload(request, page, base=base),
+        'sidebar_writable_ids': set(_libraries(request, writable=True).filter(
+            pk__in=[item.pk for item in page.object_list],
+        ).values_list('pk', flat=True)),
+        'sidebar_window': window_payload(request, page, base=base, parameters=parameters),
         'sidebar_views': [
             {**option, 'url': _url(request, view=option['value']),
              'count': counts.get(option['value']), 'active': active_view == option['value']}
@@ -139,7 +182,7 @@ def _sidebar(request, active_view=None, current_library=None):
     }
 
 
-def _display_context(request, scope):
+def _display_context(request, scope, *, space=None):
     # Keep each account/Workspace directory preference independent in this session.
     key = f'documents_display:{request.user.pk}:{request.workplace.pk}:{scope}'
     display = request.GET.get('display')
@@ -157,35 +200,106 @@ def _display_context(request, scope):
         'document_display': display,
         'display_options': [
             {'value': value, 'label': label, 'icon': icon, 'active': display == value,
-             'url': _url(request, **{**params, 'display': value})}
+             'url': (_space_directory_url(request, space, **{**params, 'display': value}) if space else
+                     _url(request, **{**params, 'display': value}))}
             for value, label, icon in [('list', 'Lista', 'list'), ('grid', 'Kafelki', 'layout-grid')]
         ],
     }
 
 
-def _pagination(request, total):
+def _pagination(request, total, *, base=None):
     page = window_page(range(total), request)
     params = request.GET.copy()
     params.pop('tag', None)
-    return page, window_payload(request, page, parameters=params)
+    return page, window_payload(request, page, base=base, parameters=params)
+
+
+def _library_index_query(request):
+    fields = [
+        text_field(request.GET, 'name', 'Nazwa dysku', 'hard-drive', 'name'),
+        text_field(request.GET, 'description', 'Opis', 'align-left', 'description'),
+        choice_field(request.GET, 'modified', 'Zmodyfikowano', 'calendar-clock', DATE_OPTIONS),
+    ]
+    sort_fields = [field for field in LIBRARY_SORT_FIELDS if field['value'] in {'name', 'description', 'updated'}]
+    return {**query_context(request.GET, fields, sort_fields, 'name_asc'), 'query': request.GET.get('q', '').strip()[:120]}
+
+
+def _library_index_parameters(request, query_state):
+    return {
+        **{key: value for key, value in query_state['document_filter_params'].items() if value},
+        **{key: value for key, value in {'q': query_state['query'], 'sort': query_state['sort_param']}.items() if value},
+        **{key: value for key in ('limit', 'sidebar_library_limit', 'sidebar_library_page')
+           if (value := request.GET.get(key, '')).isascii() and value.isdecimal()},
+    }
+
+
+def _catalog_return_url(request):
+    if request.GET.get('from_catalog') != '1':
+        return ''
+    return _url(request, **_library_index_parameters(request, _library_index_query(request)))
+
+
+def _library_settings_filters(request):
+    query = request.GET.get('q', '').strip()[:120]
+    limit = request.GET.get('limit', '')
+    visibility = request.GET.get('visibility', '')
+    sort = request.GET.get('sort', '')
+    return {
+        **({'q': query} if query else {}),
+        **({'limit': limit} if limit.isascii() and limit.isdecimal() else {}),
+        **({'visibility': visibility} if visibility in DocumentLibrary.Visibility.values else {}),
+        **({'sort': sort} if sort in {'name_asc', 'name_desc', 'updated_desc', 'updated_asc'} else {}),
+    }
+
+
+def library_settings_url(request, pk=None, *, q='', limit=None, visibility='', sort=''):
+    return workplace_settings_url(request.workplace, urlencode({
+        'section': 'drives',
+        **({'drive': pk} if pk is not None else {}),
+        **({'q': q} if q else {}),
+        **({'limit': limit} if limit else {}),
+        **({'visibility': visibility} if visibility else {}),
+        **({'sort': sort} if sort else {}),
+    }))
 
 
 def _library_index(request, form_context=None):
-    # Drives are selected exclusively from the shared right sidebar. Keep the
-    # directory payload shape, without querying a second list or applying saved
-    # main-table filters to the landing page.
-    page = window_page([], request, parameters={})
+    query_state = _library_index_query(request)
+    parameters = _library_index_parameters(request, query_state)
+    sidebar_parameters = {key: value for key, value in parameters.items() if key.startswith('sidebar_library_')}
+    libraries = _libraries(request).only('id', 'name', 'color', 'description', 'updated_at', 'space')
+    query = query_state['query']
+    if query:
+        libraries = libraries.filter(Q(name__icontains=query) | Q(description__icontains=query))
+    libraries = apply_text_filters(libraries, query_state['document_filter_fields'])
+    libraries = apply_date_filter(libraries, 'updated_at', query_state['document_filter_params']['modified'])
+    libraries = order_results(libraries, query_state)
+    page = window_page(libraries, request, parameters=parameters)
+    items = list(page.object_list)
     context = _context(request)
-    context.update(_sidebar(request))
+    context.update(_sidebar(request, parameters=parameters))
+    context.update(query_state)
+    writable_ids = set(_libraries(request, writable=True).filter(
+        pk__in=[item.pk for item in items],
+    ).values_list('pk', flat=True))
+    if context['drive_can_write']:
+        manageable = manageable_spaces(request).select_related(None).only('slug').in_bulk(
+            {item.space_id for item in items if item.space_id},
+        )
+        for item in items:
+            if item.space_id in manageable:
+                item.space_settings_url = space_settings_url(request, manageable[item.space_id])
+            elif not item.space_id and item.pk in writable_ids:
+                item.settings_url = library_settings_url(request, item.pk)
     context.update({
         'is_library_index': True, 'view_title': 'Dyski', 'document_form': form_context,
-        'libraries': [], 'page': page, 'document_window': window_payload(request, page),
+        'libraries': items, 'page': page,
+        'directory_url': _url(request, **sidebar_parameters), 'sidebar_parameters': sidebar_parameters,
+        'library_action_query': urlencode({'from_catalog': '1', **parameters}),
+        'library_writable_ids': writable_ids,
+        'document_window': window_payload(request, page, base=context['documents_url'], parameters=parameters),
         'document_display': 'list', 'display_options': [],
-        'document_filter_fields': [], 'document_filter_params': {},
-        'document_active_filters': [], 'has_active_filters': False, 'active_filter_count': 0,
-        'project_text_filter_operators': [], 'sort_fields': [], 'sort': '',
-        'sort_field': '', 'sort_direction': 'asc', 'sort_label': '',
-        'query': '', 'clear_url': _url(request),
+        'clear_url': _url(request, **sidebar_parameters),
     })
     return render(request, 'documents/libraries.html', context)
 
@@ -196,8 +310,17 @@ def library(request):
     return _library_page(request)
 
 
-def _library_page(request, form_context=None):
-    if not request.GET.get('library'):
+def space_directory(request, header):
+    return _library_page(request, space_header=header)
+
+
+def _library_page(request, form_context=None, *, space_header=None):
+    space = space_header['space'] if space_header else None
+    if space:
+        current_library = get_object_or_404(_libraries(request), space=space)
+        folder_id = request.GET.get('folder')
+        folder = _by_id(_folders(request).filter(library=current_library), folder_id) if folder_id else None
+    elif not request.GET.get('library'):
         # Keep saved links to existing folders working after introducing libraries.
         folder = _folder(request, request.GET.get('folder'))
         if folder:
@@ -284,28 +407,41 @@ def _library_page(request, form_context=None):
     )
     folders = order_results(folders.select_related('library'), {**query_state, 'sort_fields': folder_sort_fields, 'sort_field': folder_sort})
     folder_count = folders.count()
-    page, window = _pagination(request, folder_count + documents.count())
+    page, window = _pagination(request, folder_count + documents.count(), base=space_header['space_url'] if space else None)
     start, end = (page.start_index() - 1 if page.paginator.count else 0), page.end_index()
     rows = [
-        {'kind': 'folder', 'item': item, 'url': _url(request, library=item.library_id, folder=item.pk)}
+        {'kind': 'folder', 'item': item, 'url': _space_directory_url(request, space, folder=item.pk) if space else
+         _url(request, library=item.library_id, folder=item.pk)}
         for item in folders[start:end]
     ] if start < folder_count else []
     set_folder_summaries(rows, _folders(request), _documents(request), library_scoped=True)
     if end > folder_count:
         rows += [
-            {'kind': 'document', 'item': item, 'url': _url(request, f'{item.pk}/editor/' if item.office_type else f'{item.pk}/preview/')}
+            {'kind': 'document', 'item': item, 'url': _url(request, f'{item.pk}/editor/' if item.office_type else f'{item.pk}/preview/',
+                                                          space_documents='1' if space else None)}
             for item in documents[max(0, start - folder_count):end - folder_count]
         ]
     library_id = current_library.pk if current_library else None
     view_label = next(option['label'] for option in DOCUMENT_VIEW_OPTIONS if option['value'] == current_view)
-    context = _context(request, current_library, folder)
-    context.update(_sidebar(request, active_view=current_view if not current_library else None,
-                            current_library=current_library))
-    context.update(_display_context(request, 'files'))
+    context = _context(request, current_library, folder, space=space)
+    writable_ids = ({current_library.pk} if context['drive_can_write'] else set()) if current_library else set(
+        _libraries(request, writable=True).filter(pk__in={row['item'].library_id for row in rows}).values_list('pk', flat=True),
+    )
+    for row in rows:
+        row['can_write'] = row['item'].library_id in writable_ids
+        if space and row['kind'] == 'document' and row['item'].folder_id:
+            row['folder_url'] = _space_directory_url(request, space, folder=row['item'].folder_id)
+    if space:
+        context.update(space_header)
+        context.update({'directory_url': _space_directory_url(request, space), 'sidebar_views': []})
+    else:
+        context.update(_sidebar(request, active_view=current_view if not current_library else None,
+                                current_library=current_library))
+    context.update(_display_context(request, 'files', space=space))
     context.update(query_state)
     context.update({
-        'clear_url': _url(request, library=library_id, view=current_view, folder=folder.pk if folder else None),
-        'view_url': _url(request, library=library_id, view=current_view, folder=folder.pk if folder else None),
+        'clear_url': context['folder_url'] if space else _url(request, library=library_id, view=current_view, folder=folder.pk if folder else None),
+        'view_url': context['folder_url'] if space else _url(request, library=library_id, view=current_view, folder=folder.pk if folder else None),
         'rows': rows, 'page': page, 'query': query, 'document_window': window, 'document_form': form_context,
         'library_view': current_view,
         'view_label': view_label,
@@ -324,6 +460,10 @@ def _render_form(request, context, template='documents/form.html'):
     # Direct links and ordinary form submissions use the same dialog over its list.
     background_request = copy(request)
     background_request.GET = QueryDict(urlsplit(context['folder_url']).query)
+    space = context.get('drive_space')
+    if space:
+        from spaces.views import space_header_context
+        return _library_page(background_request, context, space_header=space_header_context(request, space, 'documents'))
     return _library_page(background_request, context)
 
 
@@ -333,8 +473,42 @@ def _form_success(request, url):
     return redirect(url)
 
 
-def _save_library(request, instance=None):
+def _library_settings_page(request, library, form):
+    filters = _library_settings_filters(request)
+    url = library_settings_url(request, library.pk, **filters)
+    return render(request, 'documents/settings.html', {
+        'library': library, 'form': form,
+        'action': _url(request, f'libraries/{library.pk}/edit/', return_to='settings', **filters),
+        'settings_parent_url': library_settings_url(request, **filters),
+        'sidebar_mode': 'drive-settings', 'settings_category': 'drives',
+        'drive_settings_sidebar': {
+            'name': library.name, 'tab': 'main',
+            'links': [{'key': 'main', 'label': 'Ustawienia', 'icon': 'settings', 'url': url}],
+        },
+    }, status=400 if form.is_bound and form.errors else 200)
+
+
+def _editable_library(request, pk):
+    library = _by_id(_libraries(request), pk)
+    if library.space_id:
+        raise PermissionDenied('Dysk przestrzeni jest zarządzany przez przestrzeń.')
+    _require_library_write(request, library.pk)
+    return library
+
+
+@login_required
+@require_http_methods(['GET', 'HEAD'])
+def library_settings(request, pk):
+    library = _editable_library(request, pk)
+    return _library_settings_page(request, library, LibraryForm(
+        instance=library, owner=workspace_owner(request), workplace=request.workplace, actor=request.user,
+    ))
+
+
+def _save_library(request, instance=None, *, from_settings=False):
+    catalog_url = _catalog_return_url(request) if instance is not None else ''
     previous_visibility = instance.visibility if instance else None
+    persisted_name = instance.name if from_settings else None
     form = LibraryForm(request.POST if request.method == 'POST' else None,
                        instance=instance, owner=workspace_owner(request), workplace=request.workplace,
                        actor=request.user)
@@ -358,9 +532,23 @@ def _save_library(request, instance=None):
         except IntegrityError:
             form.add_error('name', 'Dysk o tej nazwie już istnieje w tym Workspace.')
         else:
+            if from_settings:
+                url = library_settings_url(request, item.pk, **_library_settings_filters(request))
+                if getattr(request, '_react_api', False):
+                    saved_form = LibraryForm(instance=item, owner=item.owner,
+                                             workplace=request.workplace, actor=request.user)
+                    return JsonResponse({'url': url, 'form': form_payload(saved_form)})
+                messages.success(request, 'Zapisano dysk.')
+                return redirect(url)
             messages.success(request, 'Zapisano dysk.' if instance else 'Utworzono dysk.')
-            return _form_success(request, _url(request, library=item.pk))
+            return _form_success(request, catalog_url or _url(request, library=item.pk))
+    if from_settings:
+        # ModelForm validation may update the in-memory instance even when the save fails.
+        instance.name = persisted_name
+        return _library_settings_page(request, instance, form)
     context = _context(request, instance)
+    if catalog_url:
+        context['folder_url'] = catalog_url
     context.update({'form': form,
                     'form_title': 'Ustawienia dysku' if instance else 'Nowy dysk',
                     'submit_label': 'Zapisz dysk' if instance else 'Utwórz dysk'})
@@ -378,7 +566,14 @@ def library_create(request):
 @require_http_methods(['GET', 'POST'])
 @location_write
 def library_edit(request, pk):
-    return _save_library(request, get_object_or_404(_libraries(request), pk=pk))
+    library = _editable_library(request, pk)
+    if request.method == 'GET':
+        legacy_fragment = request.headers.get('X-Document-Modal') == 'true' or (
+            getattr(request, '_react_api', False) and not getattr(request, '_react_navigation', False)
+        )
+        if not legacy_fragment:
+            return redirect(library_settings_url(request, library.pk))
+    return _save_library(request, library, from_settings=request.GET.get('return_to') == 'settings')
 
 
 @login_required
@@ -402,13 +597,23 @@ def library_photo(request, pk):
 @location_write
 def library_delete(request, pk):
     item = get_object_or_404(_libraries(request), pk=pk)
+    if item.space_id:
+        raise PermissionDenied('Dysk przestrzeni jest zarządzany przez przestrzeń.')
+    _require_library_write(request, item.pk)
+    if request.GET.get('return_to') == 'settings':
+        return_url = library_settings_url(request, **_library_settings_filters(request))
+    else:
+        return_url = _catalog_return_url(request)
     try:
         item.delete()
     except RestrictedError:
-        messages.error(request, 'Można usunąć tylko pusty dysk. Zawiera on foldery lub pliki, również w koszu.')
+        message = 'Można usunąć tylko pusty dysk. Zawiera on foldery lub pliki, również w koszu.'
+        if return_url and getattr(request, '_react_api', False):
+            return api_error(message, 409)
+        messages.error(request, message)
     else:
         messages.success(request, 'Usunięto pusty dysk.')
-    return redirect(_url(request))
+    return redirect(return_url or _url(request))
 
 
 @login_required
@@ -416,6 +621,7 @@ def library_delete(request, pk):
 @location_write
 def upload(request):
     current_library, folder = _location(request)
+    _require_library_write(request, current_library.pk)
     form = UploadForm(request.POST if request.method == 'POST' else None, request.FILES or None)
     if request.method == 'POST' and form.is_valid():
         saved_files = []
@@ -432,7 +638,7 @@ def upload(request):
                 storage.delete(name)
             raise
         messages.success(request, f'Przesłano pliki: {len(saved_files)}.')
-        return _form_success(request, _url(request, library=current_library.pk, folder=folder.pk if folder else None))
+        return _form_success(request, _return_directory(request, current_library, folder=folder.pk if folder else None))
     context = _context(request, current_library, folder)
     context.update({'form': form, 'form_title': 'Prześlij pliki', 'submit_label': 'Prześlij pliki',
                     'upload_form': True, 'max_upload_size': settings.MAX_ATTACHMENT_SIZE})
@@ -444,6 +650,7 @@ def _save_folder(request, folder=None):
         current_library, parent = folder.library, _folder(request, folder.parent_id)
     else:
         current_library, parent = _location(request)
+    _require_library_write(request, current_library.pk)
     form = FolderForm(request.POST if request.method == 'POST' else None, instance=folder, owner=workspace_owner(request), workplace=request.workplace, library=current_library, parent=parent)
     if request.method == 'POST' and form.is_valid():
         item = form.save(commit=False)
@@ -455,7 +662,7 @@ def _save_folder(request, folder=None):
             form.add_error('name', 'Folder o tej nazwie już istnieje w tym miejscu.')
         else:
             messages.success(request, 'Zapisano folder.' if folder else 'Utworzono folder.')
-            return _form_success(request, _url(request, library=current_library.pk, folder=parent.pk if parent else None))
+            return _form_success(request, _return_directory(request, current_library, folder=parent.pk if parent else None))
     context = _context(request, current_library, parent)
     context.update({'form': form, 'form_title': 'Edytuj folder' if folder else 'Nowy folder', 'submit_label': 'Zapisz folder'})
     return _render_form(request, context)
@@ -479,8 +686,9 @@ def folder_edit(request, pk):
 @require_POST
 @location_write
 def folder_delete(request, pk):
-    folder = get_object_or_404(_folders(request), pk=pk)
-    parent_id, library_id = folder.parent_id, folder.library_id
+    folder = get_object_or_404(_folders(request).select_related('library'), pk=pk)
+    parent_id = folder.parent_id
+    _require_library_write(request, folder.library_id)
     try:
         folder.delete()
     except RestrictedError:
@@ -493,7 +701,7 @@ def folder_delete(request, pk):
         if folder.pk is None and request.POST.get('folder') == str(pk):
             return_folder = parent_id or ''
         return _return_to_library(request, folder, folder=return_folder)
-    return redirect(_url(request, library=library_id, folder=parent_id))
+    return redirect(_return_directory(request, folder.library, folder=parent_id))
 
 
 @login_required
@@ -527,6 +735,7 @@ def folder_download(request, pk):
 @location_write
 def detail(request, pk):
     document = get_object_or_404(_documents(request).select_related('folder', 'library'), pk=pk, deleted_at__isnull=True)
+    _require_library_write(request, document.library_id)
     form = DocumentForm(request.POST if request.method == 'POST' else None, instance=document, owner=workspace_owner(request), workplace=request.workplace)
     if request.method == 'POST' and form.is_valid():
         # Metadata edits must not overwrite a file/revision saved by the editor.
@@ -536,7 +745,7 @@ def detail(request, pk):
                 setattr(locked, field, form.cleaned_data[field])
             locked.save(update_fields=['title', 'description', 'folder', 'updated_at'])
         messages.success(request, 'Zapisano plik.')
-        return _form_success(request, _url(request, library=document.library_id, folder=form.instance.folder_id))
+        return _form_success(request, _return_directory(request, document.library, folder=form.instance.folder_id))
     context = _context(request, document.library, document.folder)
     context.update({'form': form, 'document': document, 'form_title': document.title, 'submit_label': 'Zapisz zmiany'})
     return _render_form(request, context)
@@ -552,8 +761,8 @@ def preview(request, pk):
     context.update({'document': document, 'preview': build_preview(document),
                     'content_url': _url(request, f'{document.pk}/content/')})
     from .office_service import LEGACY_FORMATS, configured
-    if document.extension in LEGACY_FORMATS and configured():
-        context['office_convert_url'] = _url(request, f'{pk}/convert/')
+    if context['drive_can_write'] and document.extension in LEGACY_FORMATS and configured():
+        context['office_convert_url'] = _url(request, f'{pk}/convert/', space_documents='1' if context['drive_space'] else None)
     response = _render_form(request, context, template='documents/preview.html')
     response['Cache-Control'] = 'private, no-store'
     return response
@@ -605,7 +814,7 @@ def _return_to_library(request, document, *, folder=None):
     if library_id is None:
         params['view'] = params['view'] or 'all'
         params.pop('folder', None)
-    return redirect(_url(request, library=library_id, **params))
+    return redirect(_return_directory(request, document.library, **params) if library_id is not None else _url(request, **params))
 
 
 @login_required
@@ -619,9 +828,11 @@ def star(request, pk):
 
 @login_required
 @require_POST
+@location_write
 def trash(request, pk):
     with transaction.atomic():
         document = get_object_or_404(_documents(request).select_for_update(), pk=pk, deleted_at__isnull=True)
+        _require_library_write(request, document.library_id)
         document.deleted_at, document.office_key = timezone.now(), uuid.uuid4()
         document.save(update_fields=['deleted_at', 'office_key'])
     messages.success(request, 'Plik przeniesiono do kosza. Możesz go przywrócić.')
@@ -630,9 +841,11 @@ def trash(request, pk):
 
 @login_required
 @require_POST
+@location_write
 def restore(request, pk):
     with transaction.atomic():
         document = get_object_or_404(_documents(request).select_for_update(), pk=pk, deleted_at__isnull=False)
+        _require_library_write(request, document.library_id)
         document.deleted_at, document.office_key = None, uuid.uuid4()
         document.save(update_fields=['deleted_at', 'office_key'])
     messages.success(request, 'Przywrócono plik do jego folderu.')

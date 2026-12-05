@@ -29,10 +29,15 @@ def file_payload(item, base):
     return result
 
 
-def library_payload(item, base):
+def library_payload(request, item, base, *, can_write, action_query=''):
+    from .views import library_settings_url
+
+    can_manage = can_write and not item.space_id
+    action_suffix = f'?{action_query}' if action_query else ''
     return {'id': str(item.pk), 'row_kind': 'library', 'name': item.name, 'color': item.color,
             'url': f'{base}?library={item.pk}', 'target': f'library:{item.pk}',
-            'edit_url': f'{base}libraries/{item.pk}/edit/', 'delete_url': f'{base}libraries/{item.pk}/delete/',
+            'can_write': can_write, 'edit_url': library_settings_url(request, item.pk) if can_manage else '',
+            'delete_url': f'{base}libraries/{item.pk}/delete/{action_suffix}' if can_manage else '',
             'size': filesizeformat(getattr(item, 'total_size', 0)), **dates(item.updated_at)}
 
 
@@ -47,10 +52,16 @@ def modal_payload(context):
             field['label_required'] = form.fields[field['name']].required
         schema['submit_label'] = context['submit_label']
     item = context.get('document')
+    document = file_payload(item, base) if item else None
+    if document and 'drive_can_write' in context:
+        if not context['drive_can_write']:
+            document['edit_url'] = ''
+        elif context.get('drive_space'):
+            document['edit_url'] += '?space_documents=1'
     return {'title': context.get('form_title', item.title if item else ''), 'action': context['form_action'],
             'return_url': context['folder_url'], 'form': schema,
             'preview': context.get('preview'), 'content_url': context.get('content_url', ''),
-            'document': file_payload(item, base) if item else None,
+            'document': document,
             'location': ' / '.join(filter(None, [getattr(context.get('current_library'), 'name', ''), getattr(context.get('current_folder'), 'name', '')])) or ('Dokumenty' if context.get('upload_form') else ''),
             'upload': bool(context.get('upload_form')), 'office_upload': bool(context.get('office_upload')),
             'create_editor': bool(context.get('office_create')), 'template_create': bool(context.get('template_create')),
@@ -65,12 +76,29 @@ def form_page(request, context):
     return {'type': 'document-form', 'title': data['title'], 'data': data}
 
 
+def library_settings_page(request, context):
+    form = context['form']
+    title = f'Ustawienia dysku · {context["library"].name}'
+    return {'type': 'drive-settings', 'title': title, 'data': {
+        'title': title, 'form': form_payload(form), 'default_color': form.default_color,
+        'action': context['action'], 'return_url': context['settings_parent_url'],
+    }}
+
+
 def directory_page(request, context):
     office = 'office_view' in context
     libraries = bool(context.get('is_library_index'))
     base = context['documents_url']
+    space = context.get('drive_space')
+    action_query = '?space_documents=1' if space else ''
     rows = []
-    if not libraries:
+    if libraries:
+        writable_ids = context['library_writable_ids']
+        rows = [library_payload(request, item, base, can_write=item.pk in writable_ids, action_query=context['library_action_query'])
+                | {'description': item.description, 'space_linked': bool(item.space_id),
+                   'space_settings_url': getattr(item, 'space_settings_url', '')}
+                for item in context['libraries']]
+    else:
         for row in context['rows']:
             item = row['item']
             if row['kind'] == 'folder':
@@ -86,9 +114,19 @@ def directory_page(request, context):
                 if not office:
                     data.update(location=f'folder:{item.folder_id}' if item.folder_id else f'library:{item.library_id}',
                                 folder_name=item.folder.name if item.folder else '',
-                                folder_url=f'{base}?library={item.library_id}&folder={item.folder_id}' if item.folder_id else '')
+                                folder_url=row.get('folder_url') or (f'{base}?library={item.library_id}&folder={item.folder_id}' if item.folder_id else ''))
             if not office:
                 data.update(library_name=item.library.name, library_url=f'{base}?library={item.library_id}')
+                data['can_write'] = row['can_write']
+                for key in ('edit_url', 'delete_url', 'move_url', 'trash_url', 'restore_url'):
+                    if data.get(key):
+                        if not row['can_write']:
+                            data[key] = ''
+                        elif key != 'move_url':
+                            data[key] += action_query
+                for key in ('star_url', 'preview_url', 'editor_url'):
+                    if data.get(key):
+                        data[key] += action_query
             rows.append(data | {'url': '' if getattr(item, 'deleted_at', None) else row['url']})
     params = context['document_filter_params']
     values = {'return_query': context['return_query']} if office else {
@@ -97,15 +135,26 @@ def directory_page(request, context):
         'q': context['query'], 'sort': context['sort'], 'page': str(context['document_window']['page']),
         'limit': str(context['document_window']['limit']), 'display': context['document_display'],
     }
-    title = 'Dokumenty' if office else context['view_title']
+    title = 'Dokumenty' if office else f'Dokumenty · {space.name}' if space else context['view_title']
     current_library = context.get('current_library')
     current_folder = context.get('current_folder')
+    space_data = {}
+    if space:
+        from spaces.frontend import space_payload
+        space.url = context['space_url']
+        space.can_manage = context['can_manage']
+        space_data = {'space': {**space_payload(space), 'navigation': context['navigation']}}
+    can_write = context.get('drive_can_write', True)
+    sidebar_writable_ids = context.get('sidebar_writable_ids', set())
     return {'type': 'document-directory', 'title': title, 'data': {
         'office': office, 'libraries': libraries, 'base_url': base, 'folder_url': context['folder_url'],
-        'library': library_payload(current_library, base) if current_library else None,
+        'can_write': can_write, **space_data,
+        **({'directory_url': context['directory_url']} if 'directory_url' in context else {}),
+        'library': library_payload(request, current_library, base, can_write=can_write) if current_library else None,
         'folder': {'id': str(current_folder.pk), 'name': current_folder.name} if current_folder else None,
         'breadcrumbs': context.get('breadcrumbs', []), 'rows': rows,
-        'sidebar': [library_payload(item, base) for item in context.get('sidebar_libraries', [])],
+        'sidebar': [library_payload(request, item, base, can_write=item.pk in sidebar_writable_ids)
+                    for item in context.get('sidebar_libraries', [])],
         'sidebar_window': context.get('sidebar_window'),
         **({'recent_documents': context['recent_documents'], 'recent_url': context['recent_url']} if office else {}),
         'views': context['office_views'] if office else context['sidebar_views'],
@@ -118,8 +167,8 @@ def directory_page(request, context):
         'sort': context['sort'], 'sort_field': context['sort_field'], 'sort_direction': context['sort_direction'], 'sort_label': context['sort_label'],
         'active_filters': context['active_filter_count'], 'window': context['document_window'],
         'return_values': values, 'clear_url': context['clear_url'],
-        'create_url': context.get('create_url', base + 'libraries/create/'), 'upload_url': context['upload_url'],
-        'folder_create_url': context.get('folder_create_url', ''), 'template_create_url': context.get('template_create_url', ''),
+        'create_url': context.get('create_url', base + 'libraries/create/'), 'upload_url': context['upload_url'] if can_write else '',
+        'folder_create_url': context.get('folder_create_url', '') if can_write else '', 'template_create_url': context.get('template_create_url', ''),
         'modal': modal_payload(context.get('document_form')),
     }}
 
@@ -136,10 +185,12 @@ def text_page(request, context):
 def suite_page(request, context):
     item = context['document']
     base = context['documents_url']
+    editable = not context.get('office_read_only')
     return {'type': 'office-suite', 'title': item.title + (' | Dysk' if context['drive_editor'] else ' | Dokumenty'), 'data': {
         'document': file_payload(item, base), 'drive': context['drive_editor'], 'back_url': context['folder_url'],
         'revision': item.revision, 'save_receipt': context['office_save_receipt'],
-        'rename_url': f'{base}{item.pk}/rename/', 'save_url': f'{base}{item.pk}/save/',
+        'rename_url': f'{base}{item.pk}/rename/' if editable else '',
+        'save_url': f'{base}{item.pk}/save/' if editable else '',
         'state_url': f'{base}{item.pk}/state/', 'board_url': f'{base}{item.pk}/board/' if getattr(item, 'kind', '') == 'board' else '',
         'editor_config': context.get('editor_config'), 'api_url': context['api_url'],
     }}

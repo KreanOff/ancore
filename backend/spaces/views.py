@@ -12,6 +12,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from core.list_window import window_page
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Max, Q, Sum
+from django.db.models.deletion import RestrictedError
 from django.forms import formset_factory
 from django.http import FileResponse, Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
@@ -53,13 +54,13 @@ def base_context(request):
 
 
 CONFIGURATION_SECTIONS = ('types', 'categories', 'groups', 'statuses')
-
 DIRECTORY_SORTS = {
     'name_asc': ('Nazwa A–Z', 'name'),
     'name_desc': ('Nazwa Z–A', '-name'),
     'key_asc': ('Klucz A–Z', 'key'),
     'key_desc': ('Klucz Z–A', '-key'),
 }
+
 
 def settings_context(request, space, tab='main'):
     base = space_settings_url(request, space)
@@ -99,8 +100,8 @@ def decorate_items(request, items):
         status = next((s for s in settings['statuses'] if s['key'] == item.status), {'category': item.task.status, 'label': item.task.get_status_display()})
         item.status_label = status['label']
         item.status_color = configuration_name_color('statuses', status)
-        item.type_label = item.get_work_type_display()
         item.status_icon = status_icon(status)
+        item.type_label = item.get_work_type_display()
         item.transitions = [
             {**status_appearance(stage), 'icon': status_icon(stage)}
             for stage in settings['statuses']
@@ -255,12 +256,7 @@ def planning_totals(items):
     return totals
 
 
-def detail_context(request, space, view):
-    allowed_views = {'overview', 'board', 'list', 'timeline', 'reports', 'tags'}
-    if space.template in {'kanban', 'scrum'}:
-        allowed_views.add('backlog')
-    if view not in allowed_views:
-        view = 'overview'
+def space_header_context(request, space, view):
     base = space_url(request, space)
     space.favorite = space.favorited_by.filter(pk=request.user.pk).exists()
     space.favorite_url = base + 'favorite/'
@@ -270,7 +266,7 @@ def detail_context(request, space, view):
         ('list', 'Lista zadań', 'list-checks'),
         ('board', 'Aktywny sprint' if space.template == 'scrum' else 'Tablica', 'kanban'),
     ]
-    if 'backlog' in allowed_views:
+    if space.template in {'kanban', 'scrum'}:
         navigation.insert(1, ('backlog', 'Backlog', 'layers'))
     if space.kind == 'service':
         navigation[1] = ('list', 'Kolejka zgłoszeń', 'list-checks')
@@ -279,6 +275,25 @@ def detail_context(request, space, view):
         ('reports', 'Raporty', 'chart-no-axes-combined'),
         ('tags', 'Tagi', 'tag'),
     ]
+    if module_enabled(request.workplace, 'documents'):
+        navigation.append(('documents', 'Dokumenty', 'files'))
+    return {
+        'space': space, 'space_url': base, 'view': view,
+        'navigation': [{'key': key, 'label': label, 'icon': icon,
+                        'url': base + (f'?view={key}' if key != 'overview' else '')}
+                       for key, label, icon in navigation],
+        'can_manage': manage_space(request, space),
+    }
+
+
+def detail_context(request, space, view):
+    allowed_views = {'overview', 'board', 'list', 'timeline', 'reports', 'tags'}
+    if space.template in {'kanban', 'scrum'}:
+        allowed_views.add('backlog')
+    if view not in allowed_views:
+        view = 'overview'
+    header = space_header_context(request, space, view)
+    base = header['space_url']
     query = request.GET.get('q', '').strip()[:120]
     items = visible_items(request).filter(space=space)
     # Keep the live ACL scope separate from the outer person lookup, as for
@@ -302,9 +317,7 @@ def detail_context(request, space, view):
     }
     if view in {'overview', 'tags', 'reports'}:
         return {
-            **base_context(request), 'space': space, 'space_url': base, 'view': view,
-            'navigation': [{'key': k, 'label': l, 'icon': icon, 'url': base + ('?view=' + k if k != 'overview' else '')} for k, l, icon in navigation],
-            'can_manage': manage_space(request, space),
+            **base_context(request), **header,
             'can_edit': editable_to(Space.objects.filter(pk=space.pk), request.user).exists(),
             'create_item_url': base + 'items/create/',
             **({**filter_context, 'reports': space_reports(request, space, items, now)} if view == 'reports' else {}),
@@ -405,14 +418,13 @@ def detail_context(request, space, view):
                        else board_url(request, space, 'items/create/') if view == 'board' and space.template != 'scrum'
                        else base + 'items/create/')
     stats = {'all': all_items.count(), 'closed': all_items.filter(task__status='closed').count(), 'overdue': all_items.filter(task__due_at__lt=now).exclude(task__status='closed').count(), 'points': all_items.aggregate(n=Sum('points'))['n'] or 0}
-    return {**base_context(request), **filter_context, **backlog_context, **toolbar_context,
-            'space': space, 'space_url': base, 'timeline': timeline, 'view': view,
-            'navigation': [{'key': k, 'label': label, 'icon': icon, 'url': base + ('?view=' + k if k != 'overview' else '')} for k, label, icon in navigation],
+    return {**base_context(request), **header, **filter_context, **backlog_context, **toolbar_context,
+            'timeline': timeline,
             'page': page, 'items': rows, 'columns': columns, 'stats': stats,
             'item_count': sum(column_counts.values()),
             'status_counts': [{**status, 'count': counts.get(status['key'], 0)} for status in space.statuses],
             'active_sprint': active_sprint, 'sprints': sprints, 'backlog_items': [item for item in rows if not item.sprint_id],
-            'can_manage': manage_space(request, space), 'can_configure': manage_configuration(request, space),
+            'can_configure': manage_configuration(request, space),
             'can_edit': can_edit,
             'create_item_url': create_item_url,
             'sprint_create_url': backlog_url(request, space, 'sprints/create/'), 'edit_url': base + 'edit/',
@@ -431,6 +443,11 @@ def detail(request, pk):
     if view == 'settings' and request.method in {'GET', 'HEAD'}:
         return _settings_page(request, space, request.GET.get('section'))
     remember_view(request, space)
+    if view == 'documents':
+        if not module_enabled(request.workplace, 'documents') or request.method not in {'GET', 'HEAD'}:
+            raise Http404
+        from documents.views import space_directory
+        return space_directory(request, space_header_context(request, space, view))
     if request.GET.get('view') == 'tags':
         from tasks.forms import TaskTagForm
         from tasks.tagging import tag_action
@@ -551,6 +568,8 @@ def dialog_response(request, form, title, return_url, saved=False, directory=Fal
 @require_http_methods(['GET', 'POST'])
 def edit(request, pk=None, management=False):
     from_settings = request.GET.get('return_to') == 'settings' and not management
+    directory_entry = request.GET.get('return_to') == 'directory'
+    from_directory = management or directory_entry
     if management and not can_manage_spaces(request):
         raise PermissionDenied
     space = space_object(request, pk) if pk else None
@@ -568,8 +587,6 @@ def edit(request, pk=None, management=False):
                     Workplace.objects.select_for_update().get(pk=request.workplace.pk)
                 if space is None:
                     config = data.get('configuration') or SpaceConfiguration.objects.create(
-    directory_entry = request.GET.get('return_to') == 'directory'
-    from_directory = management or directory_entry
                         workplace=request.workplace, name=data['name'], shared=data['management'] == 'company', settings=template_settings(data['template']))
                     space = Space(user=workspace_owner(request), workplace=request.workplace, responsible_user=request.user, configuration=config)
                     for name in ('name', 'description', 'key', 'kind', 'template', 'management', 'visibility'):
@@ -629,10 +646,14 @@ def delete(request, pk):
             if space.name != form.cleaned_data['name']:
                 form.add_error('name', 'Nazwa przestrzeni zmieniła się. Odśwież formularz.')
             else:
-                space.delete()
-                messages.success(request, 'Przestrzeń została usunięta.')
-                return dialog_response(request, form, '', return_url, saved=True)
-    return dialog_response(request, form, 'Usuń przestrzeń', return_url)
+                try:
+                    space.delete()
+                except RestrictedError:
+                    form.add_error(None, 'Dysk przestrzeni zawiera foldery lub pliki, również w koszu. Przenieś je przed usunięciem przestrzeni.')
+                else:
+                    messages.success(request, 'Przestrzeń została usunięta.')
+                    return dialog_response(request, form, '', return_url, saved=True)
+    return dialog_response(request, form, 'Usuń przestrzeń', return_url, directory=from_directory)
 
 
 @login_required
@@ -1030,6 +1051,7 @@ def remove_member(request, pk, member_pk):
     if not manage_space(request, space):
         raise PermissionDenied
     with transaction.atomic():
+        Workplace.objects.select_for_update().get(pk=request.workplace.pk)
         space = Space.objects.select_for_update().get(pk=space.pk)
         if not manage_space(request, space):
             raise PermissionDenied
@@ -1051,7 +1073,6 @@ def _configuration(request, space, *, requested_section):
     if read_only(request) or not manage_configuration(request, space):
         raise PermissionDenied
     config = space.configuration
-        Workplace.objects.select_for_update().get(pk=request.workplace.pk)
     section = requested_section if requested_section in CONFIGURATION_SECTIONS else 'types'
     workflow_view = 'map' if request.GET.get('workflow_view') == 'map' else 'states'
     workflow_query = f'&workflow_view={workflow_view}'
@@ -1221,7 +1242,13 @@ def _configuration(request, space, *, requested_section):
             rows.append({'index': index, 'label': saved.get('label', saved.get('key', '')),
                          'color': configuration_name_color(key, saved),
                          'cells': cells, 'edit_url': f'{base_url}&edit={index}', 'remove_url': f'{base_url}&remove={index}'})
+        filter_options = [
+            {**header, 'values': sorted({str(cell['value']) for row in rows for cell in row['cells']
+                                         if cell['key'] == header['key']}, key=str.casefold)}
+            for header in headers if header['key'] in {'key', 'category', 'flow_stage', 'type', 'required'}
+        ]
         groups.append({'key': key, 'title': title, 'formset': formset, 'headers': headers, 'rows': rows,
+                       'filter_options': filter_options,
                        'empty_label': empty_label, 'add_label': add_label, 'remove_label': remove_label,
                        'add_url': f'{base_url}&edit={len(rows)}' if len(formset.forms) > len(rows) else None})
     editor_form = None
@@ -1242,13 +1269,7 @@ def _configuration(request, space, *, requested_section):
         _, add_label, edit_label, remove_label, _ = labels[editor['section']]
         editor_title = remove_label if editor['remove'] else (edit_label if editor['index'] < len(editor_group['rows']) else add_label)
         if editor['section'] == 'statuses' and not editor['remove'] and editor['index'] >= len(editor_group['rows']):
-        filter_options = [
-            {**header, 'values': sorted({str(cell['value']) for row in rows for cell in row['cells']
-                                         if cell['key'] == header['key']}, key=str.casefold)}
-            for header in headers if header['key'] in {'key', 'category', 'flow_stage', 'type', 'required'}
-        ]
             editor_title = 'Dodaj etap'
-                       'filter_options': filter_options,
     configuration_url = space_url(request, space, f'configuration/?section={section}')
     if section == 'statuses':
         configuration_url += workflow_query

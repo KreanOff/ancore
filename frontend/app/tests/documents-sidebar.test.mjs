@@ -210,16 +210,20 @@ function harness(initial = {}) {
   };
 }
 
-test('drive sidebar renders in the common portal with only scoped drive links and their colors', () => {
+test('drive sidebar starts with the scoped index link followed by the colored drive links', () => {
   const app = harness();
   app.render();
   assert.ok(app.portals.length);
   assert.ok(app.portals.every((target) => target === app.host));
   assert.equal(app.byClass('documents-sidebar--global').length, 1);
   assert.equal(app.byClass('app-sidebar-navigation__nav')[0].props['aria-label'], 'Dyski');
-  assert.equal(app.byClass('app-sidebar-navigation__row').length, 20);
+  assert.equal(app.byClass('app-sidebar-navigation__row').length, 21);
   assert.equal(app.requests.length, 0, 'the first render uses the existing page payload');
-  const drives = app.links();
+  const [index, ...drives] = app.links();
+  assert.equal(text(index), 'Wszystkie dyski');
+  assert.equal(index.props.href, baseUrl);
+  assert.equal(index.props['aria-current'], 'page');
+  assert.equal(index.props['data-doc-target'], undefined);
   assert.ok(
     drives.every((link) => link.props.className.includes('documents-sidebar-library-link')),
   );
@@ -244,10 +248,11 @@ test('open drive selection and drop feedback survive the portal; read-only retai
   });
   app.render();
   assert.equal(app.links()[0].props['aria-current'], undefined);
-  assert.equal(app.links()[1].props['aria-current'], 'page');
+  assert.equal(app.byClass('documents-sidebar-library-link')[1].props['aria-current'], 'page');
   assert.equal(app.byClass('is-document-drop-target')[0].props.href, baseUrl + 'libraries/3/');
   app.render({ readOnly: true, drop: null });
-  assert.equal(app.links().length, 20);
+  assert.equal(app.links().length, 21);
+  assert.equal(app.links()[0].props.href, baseUrl);
   assert.ok(app.links().every((link) => link.props['data-doc-target'] === undefined));
   assert.ok(app.buttons().every((button) => button.props['aria-label'] !== 'Dodaj dysk'));
   app.unmount();
@@ -260,7 +265,7 @@ test('empty and optional pagination payloads remain usable without an extra requ
     text(app.byClass('app-sidebar-navigation__empty')[0]),
     /Brak dysków w tym Workspace/,
   );
-  assert.equal(app.links().length, 0);
+  assert.deepEqual(app.links().map(text), ['Wszystkie dyski']);
   assert.equal(app.byClass('app-load-more').length, 0);
   assert.equal(app.requests.length, 0);
   app.unmount();
@@ -296,7 +301,7 @@ test('sidebar loads 20 to 24 drives once without replacing or mutating the main 
   assert.deepEqual(
     app
       .links()
-      .slice(0, 20)
+      .slice(0, prefix.length)
       .map((node) => node.props.href),
     prefix,
   );
@@ -350,7 +355,10 @@ test('new page data aborts the old window and ignores its late result', async ()
   await app.succeed(0);
   assert.equal(app.byClass('documents-sidebar-library-link').length, 1);
   assert.equal(text(app.byClass('documents-sidebar-library-link')[0]), 'Nowy Workspace');
-  assert.equal(app.links()[0].props.href, replacement.sidebar[0].url);
+  assert.deepEqual(
+    app.links().map((link) => link.props.href),
+    [replacement.base_url, replacement.sidebar[0].url],
+  );
   app.unmount();
 });
 

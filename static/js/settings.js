@@ -9,6 +9,8 @@
         const selectAll = page.querySelector('[data-settings-spaces-select-all]');
         const editButton = page.querySelector('[data-settings-spaces-edit]');
         const deleteButton = page.querySelector('[data-settings-spaces-delete]');
+        const selectedCount = page.querySelector('[data-toolbar-selection-count]');
+        const selectedCountValue = selectedCount?.querySelector('[data-toolbar-list-count-value]');
         const selected = () => Array.from(page.querySelectorAll('[data-settings-spaces-select]'));
         function selectedRow() {
             const boxes = selected().filter((box) => box.checked);
@@ -17,6 +19,10 @@
         function syncSelection() {
             const boxes = selected();
             const count = boxes.filter((box) => box.checked).length;
+            if (selectedCount && selectedCountValue) {
+                selectedCountValue.textContent = count;
+                selectedCount.hidden = count === 0;
+            }
             if (selectAll) {
                 selectAll.checked = boxes.length > 0 && count === boxes.length;
                 selectAll.indeterminate = count > 0 && count < boxes.length;

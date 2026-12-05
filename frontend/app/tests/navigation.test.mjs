@@ -195,6 +195,19 @@ test('the settings center navigates inside the current Workspace', async () => {
   }
 });
 
+test('the task edit page supports in-app navigation for both Workspace URLs', () => {
+  const app = controller();
+  try {
+    for (const prefix of ['', '/workplaces/workspace-a']) {
+      const task = `${prefix}/space/product/tasks/PRO-1/`;
+      assert.equal(app.window.AncoreApp.canNavigatePartially(`${task}edit/page/`), true);
+      assert.equal(app.window.AncoreApp.canNavigatePartially(`${task}edit/`), false);
+    }
+  } finally {
+    app.dispose();
+  }
+});
+
 test('browser history between filter settings sections preserves the mounted draft', async () => {
   const directory = '/workplaces/workspace-a/settings/?section=filters';
   const main = `${directory}&filter=7#main`;

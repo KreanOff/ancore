@@ -45,6 +45,7 @@ SCREENS = {
     'dashboard/pulpits/edit.html': ('dashboard.pulpit_frontend', 'edit_page'),
     'documents/libraries.html': ('documents.frontend', 'directory_page'),
     'documents/library.html': ('documents.frontend', 'directory_page'),
+    'documents/settings.html': ('documents.frontend', 'library_settings_page'),
     'documents/office/index.html': ('documents.frontend', 'directory_page'),
     'documents/form.html': ('documents.frontend', 'form_page'),
     'documents/preview.html': ('documents.frontend', 'form_page'),

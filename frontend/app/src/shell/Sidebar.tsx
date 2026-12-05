@@ -197,7 +197,9 @@ export default function Sidebar({
         ? data.pulpit_settings
         : data.mode === 'filter-settings'
           ? data.filter_settings
-          : null;
+          : data.mode === 'drive-settings'
+            ? data.drive_settings
+            : null;
   if (entitySettings) {
     const activeTab = entitySettings.links.some((link) => link.key === settingsSection)
       ? settingsSection
@@ -272,6 +274,13 @@ export default function Sidebar({
             icon: 'layers',
             url: `${data.settings_url}?section=spaces`,
             module: 'spaces',
+          },
+          {
+            key: 'drives',
+            label: 'Dyski',
+            icon: 'hard-drive',
+            url: `${data.settings_url}?section=drives`,
+            module: 'documents',
           },
           {
             key: 'pulpits',
@@ -379,7 +388,9 @@ export default function Sidebar({
               ? 'Główne menu'
               : data.mode === 'filter-settings'
                 ? 'Ustawienia filtra'
-                : 'Menu zarządzania'
+                : data.mode === 'drive-settings'
+                  ? 'Ustawienia dysku'
+                  : 'Menu zarządzania'
           }
           onScroll={() => {
             setFlyout(undefined);

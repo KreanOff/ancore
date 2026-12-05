@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react';
-
 type Illustration = 'spaces' | 'tasks' | 'people' | 'work' | 'drives' | 'comments';
 
 export function EmptyState({
@@ -9,8 +7,8 @@ export function EmptyState({
   src,
   className = '',
 }: {
-  title: ReactNode;
-  description?: ReactNode;
+  title: string;
+  description: string;
   illustration?: Illustration;
   src?: string;
   className?: string;
@@ -34,7 +32,7 @@ export function EmptyState({
       )}
       <div className="tasks-empty-state__copy">
         <h2>{title}</h2>
-        {description ? <p>{description}</p> : null}
+        <p>{description}</p>
       </div>
     </div>
   );

@@ -1,7 +1,11 @@
 import type { FormSchema } from '../forms/FormDialog';
+import type { Space } from '../spaces/DirectoryPage';
 export interface Row {
   id: string;
   name: string;
+  description?: string;
+  space_linked?: boolean;
+  space_settings_url?: string;
   row_kind?: 'library' | 'folder' | 'document';
   url?: string;
   date: string;
@@ -35,6 +39,7 @@ export interface Row {
   restore_url?: string;
   move_url?: string;
   template_url?: string;
+  can_write?: boolean;
 }
 export interface DocumentModal {
   title: string;
@@ -90,6 +95,14 @@ export interface DirectoryData {
   office: boolean;
   libraries: boolean;
   base_url: string;
+  directory_url?: string;
+  space?: Pick<
+    Space,
+    'id' | 'name' | 'avatar' | 'favorite' | 'favorite_url' | 'settings_url' | 'can_manage' | 'url'
+  > & {
+    navigation: { key: string; label: string; icon: string; url: string }[];
+  };
+  can_write?: boolean;
   folder_url: string;
   library: Row | null;
   folder: { id: string; name: string } | null;

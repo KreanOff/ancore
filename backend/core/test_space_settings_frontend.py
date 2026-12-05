@@ -283,7 +283,8 @@ class SpaceSettingsFrontendTests(TestCase):
         self.assertContains(response, self.owner.email)
         self.assertContains(response, self.admin.email)
         self.assertContains(response, self.observer.email)
-        self.assertContains(response, 'class="tasks-filter-button" disabled><i data-icon="log-out"')
+        self.assertContains(response, 'title="Zmień rolę" disabled><i data-icon="pencil"')
+        self.assertContains(response, 'title="Usuń dostęp wybranych osób" disabled><i data-icon="trash-2"')
         self.assertNotContains(response, f'action="{base}members/')
         self.assertNotContains(response, 'data-space-settings-form')
         self.assertEqual(response.context['space_settings_sidebar']['tab'], 'members')
@@ -363,6 +364,8 @@ class SpaceSettingsFrontendTests(TestCase):
                         if key != section:
                             self.assertNotContains(response, f'data-configuration-section="{key}"')
                     self.assertContains(response, 'role="table"')
+                    if section == 'statuses':
+                        self.assertContains(response, 'class="tasks-status-badge" style="--tasks-status-color: #2563eb;')
                     self.assertNotContains(response, 'work-flow-native-node')
                     self.assertNotContains(response, 'Zapisz konfigurację')
 

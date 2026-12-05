@@ -3,7 +3,7 @@
 {% block title %}Dokumenty | ancore{% endblock %}
 {% block page_container_class %}full-width{% endblock %}
 {% block extra_head %}
-<script src="{% static 'js/documents.js' %}?v=20261202-document-selection" defer></script>
+<script src="{% static 'js/documents.js' %}?v=20261205-list-toolbar" defer></script>
 <script src="{% static 'js/office.js' %}?v=20261016-react-migration" defer></script>
 {% endblock %}
 {% block right_sidebar %}
@@ -58,8 +58,8 @@
         <input type="hidden" name="display" value="{{ document_display }}">
         <input type="hidden" name="sort" value="{{ sort_param }}" data-project-sort-input>
     </form>
-    <div class="app-toolbar tasks-filterbar tasks-filterbar--directory tasks-filterbar--project-directory documents-filterbar">
-        {% include 'core/includes/toolbar_list_count.html' with list_type='Dokumenty' list_count=document_window.count only %}
+    <div class="app-toolbar app-toolbar--switch-on-selection tasks-filterbar tasks-filterbar--directory tasks-filterbar--project-directory documents-filterbar">
+        {% include 'core/includes/toolbar_list_count.html' with list_type='Dokumenty' list_count=document_window.count selectable=rows only %}
         <div class="tasks-filterbar-left app-toolbar__controls">
             {% include 'documents/filter_sort.html' with filter_title="Filtrowanie dokumentów" filter_heading="Filtry dokumentów" sort_title="Sortowanie dokumentów" %}
             {% if query %}<a class="tasks-icon-button" href="{{ clear_url }}" aria-label="Wyczyść wyszukiwanie i filtry" title="Wyczyść wyszukiwanie i filtry"><i data-icon="x" aria-hidden="true"></i></a>{% endif %}
@@ -73,7 +73,7 @@
                 </div>
             </details>
         </div>
-        {% if not frontend_bootstrap.read_only and office_view != 'trash' and document_display == 'list' and rows %}
+        {% if document_display == 'list' and rows %}
             {% include 'documents/includes/selection_actions.html' with office=True %}
         {% endif %}
     </div>
@@ -114,7 +114,7 @@
                         <input type="checkbox" class="tasks-row-checkbox tasks-directory-sheet__cell tasks-project-sheet__cell"
                             data-column="select" data-document-select value="{{ item.pk }}" aria-label="Zaznacz dokument {{ item.title }}"
                             {% if not frontend_bootstrap.read_only and office_view != 'trash' %}
-                            data-document-edit-url="{{ documents_url }}{{ item.pk }}/" data-document-remove-url="{{ documents_url }}{{ item.pk }}/trash/"
+                            data-document-edit-url="{{ documents_url }}{{ item.pk }}/" data-document-remove-url="{{ documents_url }}{{ item.pk }}/trash/" data-document-remove-name="{{ item.title }}"
                             {% if item.kind != 'text' %}data-document-edit-modal{% endif %}
                             {% endif %}>
                         <div class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="name" role="cell" title="{{ item.title }}"><div class="documents-name"><span class="documents-file-icon">{% include 'documents/includes/file_icon.html' with document=item only %}</span><div>{% include 'documents/office/name.html' %}</div></div></div>

@@ -5,7 +5,7 @@ from django.utils.html import strip_tags
 
 from accounts.avatar import account_avatar
 from spaces.templatetags.space_ui import space_avatar
-from workplaces.services import scoped_workplace_app_path
+from workplaces.services import scoped_workplace_app_path, workplace_settings_url
 
 
 def _space(space, request):
@@ -52,12 +52,22 @@ def for_you_page(request, context):
 
 
 def settings_page(request, context):
+    if context['settings_category'] == 'drives':
+        return {'type': 'settings', 'title': context['settings_title'], 'data': {
+            'category': 'drives', 'query': context['settings_query'],
+            'toolbar': context['settings_toolbar'], 'toolbar_params': context['settings_toolbar_params'],
+            'settings_url': workplace_settings_url(request.workplace),
+            'pagination': pagination_payload(request, context['settings_drives_page']),
+            'drives': context['settings_drives'],
+        }}
     rows = [
         {'category': 'account', 'url': reverse('profile'), 'icon': 'circle-user-round', 'title': 'Profil użytkownika', 'description': 'Dane osobowe, zdjęcie i status dostępności.'},
         {'category': 'workspace', 'url': reverse('workplaces:workplaces'), 'icon': 'folder', 'title': 'Zarządzaj Workspace', 'description': 'Wszystkie Workspace, ich ustawienia, członkowie i linki do dołączenia.'},
     ]
     if context['settings_spaces_enabled']:
         rows.append({'category': 'spaces', 'url': context['settings_spaces_url'], 'icon': 'layers', 'title': 'Ustawienia przestrzeni', 'description': 'Wybierz przestrzeń i otwórz jej ustawienia.'})
+    if context['settings_drives_enabled']:
+        rows.append({'category': 'drives', 'url': context['settings_drives_url'], 'icon': 'hard-drive', 'title': 'Ustawienia dysków', 'description': 'Zmień nazwę, opis, widoczność lub kolor ikony dysku.'})
     if context['settings_pulpits_enabled']:
         rows.append({'category': 'pulpits', 'url': context['settings_pulpits_url'], 'icon': 'layout-dashboard', 'title': 'Ustawienia pulpitów', 'description': 'Wybierz pulpit i otwórz jego ustawienia.'})
     if context['settings_filters_enabled']:
@@ -67,6 +77,7 @@ def settings_page(request, context):
     return {'type': 'settings', 'title': context['settings_title'], 'data': {
         'category': context['settings_category'],
         'query': context['settings_query'],
+        'toolbar': context['settings_toolbar'], 'toolbar_params': context['settings_toolbar_params'],
         'user': {'name': request.user.get_full_name() or request.user.username, 'email': request.user.email, 'avatar': account_avatar(request.user)},
         'profile_url': reverse('profile'), 'logout_url': reverse('logout'), 'rows': rows,
         'workspaces_url': reverse('workplaces:workplaces'),

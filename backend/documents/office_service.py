@@ -37,19 +37,21 @@ def capability(document, purpose, actor=None):
     return signing.dumps([str(document.pk), document.owner_id, document.workplace_id, str(document.office_key), actor.pk if actor else document.owner_id], salt=f'{_service_scope(document)}.{purpose}')
 
 
-def check_capability(document, token, purpose):
+def check_capability(document, token, purpose, *, already_saved=False):
     from django.contrib.auth import get_user_model
     from workplaces.policy import module_enabled
     from workplaces.services import workplace_role
-    from .access import visible_libraries
+    from .access import visible_libraries, writable_libraries
     try:
         payload = signing.loads(token, salt=f'{_service_scope(document)}.{purpose}', max_age=7 * 86400)
     except signing.BadSignature:
         return False
     expected = [str(document.pk), document.owner_id, document.workplace_id, str(document.office_key)]
-    if payload == expected:
+    if isinstance(payload, list) and len(payload) == 4:
         payload = [*payload, document.owner_id]
-    if not isinstance(payload, list) or len(payload) != 5 or payload[:4] != expected:
+    if not isinstance(payload, list) or len(payload) != 5 or payload[:3] != expected[:3]:
+        return False
+    if not already_saved and payload[3] != expected[3]:
         return False
     actor = get_user_model().objects.filter(pk=payload[4], is_active=True).first()
     role = workplace_role(actor, document.workplace) if actor else ''
@@ -60,7 +62,8 @@ def check_capability(document, token, purpose):
     if not drive:
         return True
     owner_id = document.workplace.owner_id
-    return document.owner_id == owner_id and visible_libraries(document.workplace, owner_id, actor).filter(pk=document.library_id).exists()
+    libraries = writable_libraries if purpose == 'callback' else visible_libraries
+    return document.owner_id == owner_id and libraries(document.workplace, owner_id, actor).filter(pk=document.library_id).exists()
 
 
 def _service_scope(document):
@@ -85,9 +88,20 @@ def save_confirmation(document):
     }
 
 
-def editor_config(document, user):
+def editor_can_write(document, user):
     from workplaces.services import workplace_role
-    editable = workplace_role(user, document.workplace) != 'guest'
+    from .access import writable_libraries
+    if _service_scope(document) == 'drive-office':
+        owner_id = document.workplace.owner_id
+        return document.owner_id == owner_id and writable_libraries(
+            document.workplace, owner_id, user,
+        ).filter(pk=document.library_id).exists()
+    return workplace_role(user, document.workplace) in {'owner', 'admin', 'member'}
+
+
+def editor_config(document, user, *, editable=None):
+    if editable is None:
+        editable = editor_can_write(document, user)
     config = {
         'documentType': document.office_type, 'type': 'desktop', 'width': '100%', 'height': '100%',
         'document': {'fileType': document.extension.lower(), 'key': document_key(document),

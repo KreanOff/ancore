@@ -109,6 +109,19 @@ export default function Sidebar({
           ) : null
         }
       >
+        <li className="app-sidebar-navigation__row">
+          <a
+            className={`tasks-rail-link app-sidebar-navigation__link${data.libraries ? ' is-active' : ''}`}
+            href={data.base_url}
+            title="Wszystkie dyski"
+            aria-current={data.libraries ? 'page' : undefined}
+          >
+            <span className="app-sidebar-navigation__icon">
+              <Icon name="hard-drive" />
+            </span>
+            <span className="app-sidebar-navigation__label">Wszystkie dyski</span>
+          </a>
+        </li>
         {items.map((item) => (
           <li className="app-sidebar-navigation__row" key={item.id}>
             <a
@@ -116,7 +129,7 @@ export default function Sidebar({
               href={item.url}
               title={item.name}
               aria-current={data.library?.id === item.id ? 'page' : undefined}
-              data-doc-target={readOnly ? undefined : item.target}
+              data-doc-target={readOnly || item.can_write === false ? undefined : item.target}
               data-doc-label={item.name}
             >
               <span className="app-sidebar-navigation__icon app-sidebar-navigation__icon--large">

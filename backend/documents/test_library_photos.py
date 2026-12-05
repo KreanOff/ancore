@@ -81,7 +81,7 @@ class LibraryPhotoTests(TestCase):
         for url in (f'{self.base}libraries/create/', self.edit_url):
             for headers in ({}, {'X-Document-Modal': 'true'}):
                 with self.subTest(url=url, headers=headers):
-                    response = self.client.get(url, headers=headers)
+                    response = self.client.get(url, headers=headers, follow=True)
                     self.assertContains(response, 'name="name"')
                     self.assertContains(response, 'name="description"')
                     for field in ('photo', 'photo_crop', 'photo_remove'):

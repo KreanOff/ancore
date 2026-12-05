@@ -125,7 +125,9 @@ class LibraryForm(IconColorForm):
 
     def clean_name(self):
         name = self.cleaned_data['name'].strip()
-        duplicates = DocumentLibrary.objects.filter(owner=self.owner, workplace=self.workplace, name__iexact=name)
+        duplicates = DocumentLibrary.objects.filter(
+            owner=self.owner, workplace=self.workplace, space__isnull=True, name__iexact=name,
+        )
         if self.instance.pk:
             duplicates = duplicates.exclude(pk=self.instance.pk)
         if duplicates.exists():

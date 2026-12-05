@@ -77,24 +77,32 @@ class DocumentQueryTests(TestCase):
         self.assertEqual(self.rows(view='trash', modified='today'), [self.a.pk])
         self.assertEqual(self.rows(view='all', modified='today'), [self.z.pk])
 
-    def test_old_library_filters_and_sort_links_keep_the_landing_and_scoped_sidebar(self):
-        for params in (
-            {'name': 'ALPHA', 'description': 'zespołu'}, {'description_op': 'is_empty'},
-            {'description': 'zespołu', 'description_op': 'not_contains'}, {'modified': '7'},
-            {'folders': 'yes'}, {'folders': 'no'}, {'documents': 'yes'}, {'documents': 'no'},
-            {'sort': 'documents_desc'}, {'sort': 'owner__password'}, {'q': 'Hidden'},
+    def test_library_queries_filter_or_sort_the_scoped_index_without_changing_sidebar(self):
+        for params, expected in (
+            ({'name': 'ALPHA', 'description': 'zespołu'}, [self.alpha]),
+            ({'description_op': 'is_empty'}, [self.zulu]),
+            ({'description': 'zespołu', 'description_op': 'not_contains'}, [self.zulu]),
+            ({'modified': '7'}, [self.zulu]),
+            ({'q': 'zespołu'}, [self.alpha]),
+            ({'q': 'Hidden'}, []),
+            ({'q': 'Foreign secret'}, []),
+            ({'sort': 'name_desc'}, [self.zulu, self.alpha]),
+            ({'sort': 'updated_asc'}, [self.alpha, self.zulu]),
+            ({'folders': 'yes', 'documents': 'no', 'sort': 'documents_desc'}, [self.alpha, self.zulu]),
+            ({'sort': 'owner__password'}, [self.alpha, self.zulu]),
         ):
             with self.subTest(params=params):
                 response = self.client.get(self.base, params)
                 self.assertEqual(response.status_code, 200)
-                self.assertEqual(response.context['libraries'], [])
+                self.assertEqual(list(response.context['libraries']), expected)
                 self.assertEqual({item.pk for item in response.context['sidebar_libraries']}, {self.alpha.pk, self.zulu.pk})
-                self.assertEqual(response.context['document_filter_fields'], [])
-                self.assertFalse(response.context['has_active_filters'])
-                self.assertContains(response, '<h2>Wybierz dysk</h2>', html=True)
-                self.assertNotContains(response, 'Foreign secret')
-                self.assertNotContains(response, 'Outside secret')
-                self.assertNotContains(response, 'documents-filterbar')
+                if expected:
+                    self.assertContains(response, 'aria-label="Lista dysków"')
+                else:
+                    self.assertContains(response, 'Brak pasujących dysków')
+                self.assertNotContains(response, f'?library={self.foreign_library.pk}')
+                self.assertNotContains(response, f'?library={self.outside_library.pk}')
+                self.assertContains(response, 'data-project-filter-builder-toggle')
 
     def test_document_sort_fields_support_both_directions_with_null_folders_last(self):
         expected = {

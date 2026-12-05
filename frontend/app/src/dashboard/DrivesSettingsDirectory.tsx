@@ -1,0 +1,221 @@
+import { DriveIcon } from '../documents/Icons';
+import {
+  DirectoryToolbar,
+  ToolbarQueryOptions,
+  type ToolbarQueryOptionsData,
+} from '../shared/DirectoryToolbar';
+import { EmptyState } from '../shared/EmptyState';
+import { Icon } from '../shared/Icon';
+import { LoadMore } from '../shared/LoadMore';
+import { PageHeader } from '../shared/PageHeader';
+import type { PaginationData } from '../shared/Pagination';
+import type { PageProps } from '../shared/page';
+import { useDirectorySelection } from '../shared/useDirectorySelection';
+import { useLoadMorePage } from '../shared/useLoadMorePage';
+import { usePageActions } from '../shared/usePageActions';
+import { SettingsDirectoryActions } from './SettingsDirectoryActions';
+
+interface Drive {
+  id: number;
+  name: string;
+  color: string;
+  description: string;
+  date: string;
+  datetime: string;
+  url: string;
+  delete_url: string;
+}
+
+interface Data {
+  query: string;
+  settings_url: string;
+  toolbar: ToolbarQueryOptionsData;
+  toolbar_params: Record<string, string>;
+  drives: Drive[];
+  pagination: PaginationData;
+}
+
+const headings = [
+  ['Dysk', 'hard-drive', undefined],
+  ['Zmodyfikowano', 'calendar-clock', 'date'],
+  ['Opis', 'align-left', 'description'],
+] as const;
+
+export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
+  const { data, loading, error, loadMore } = useLoadMorePage<Data>(
+    { initial, csrfToken },
+    (value) => value.pagination.next,
+  );
+  const { drives, pagination, query } = data;
+  const selection = useDirectorySelection(drives, initial);
+  const actions = usePageActions({ initial, csrfToken });
+  const selectedDrive =
+    selection.count === 1 ? drives.find(({ id }) => selection.selected.has(id)) : undefined;
+  const editUrl = initial.read_only ? undefined : selectedDrive?.url;
+  const deleteUrl = initial.read_only ? undefined : selectedDrive?.delete_url;
+  const filtered = query || data.toolbar?.filter.active;
+
+  function confirmDelete(name: string, url: string) {
+    window.showConfirmModal({
+      title: 'Usuń dysk',
+      messageText: `Usunąć dysk „${name}”? Można usunąć tylko pusty dysk.`,
+      confirmText: 'Usuń',
+      cancelText: 'Anuluj',
+      onConfirm: () => void actions.act(url, {}),
+    });
+  }
+
+  return (
+    <div
+      className="documents-page documents-library-index"
+      data-react-screen="settings"
+      data-settings-drives-directory=""
+      aria-busy={loading || actions.busy}
+    >
+      <PageHeader heading={<h1 className="tasks-topbar-title">{initial.title}</h1>} />
+      <DirectoryToolbar
+        method="get"
+        action={data.settings_url}
+        className="tasks-filterbar--project-directory"
+        listType="Dyski"
+        listCount={pagination.count}
+        selectionCount={selection.count}
+        switchOnSelection
+        filters={data.toolbar && <ToolbarQueryOptions {...data.toolbar} />}
+        actions={
+          <SettingsDirectoryActions
+            busy={loading || actions.busy}
+            editUrl={editUrl}
+            onDelete={
+              selectedDrive && deleteUrl
+                ? () => confirmDelete(selectedDrive.name, deleteUrl)
+                : undefined
+            }
+          />
+        }
+        search={
+          <label className="tasks-search-field tasks-project-search">
+            <Icon name="search" />
+            <input
+              key={query}
+              type="search"
+              name="q"
+              defaultValue={query}
+              placeholder="Szukaj dysków"
+              aria-label="Szukaj dysków"
+              maxLength={120}
+              autoComplete="off"
+            />
+          </label>
+        }
+      >
+        <input type="hidden" name="section" value="drives" />
+        {Object.entries(data.toolbar_params || {}).map(([name, value]) => (
+          <input key={name} type="hidden" name={name} value={value} />
+        ))}
+      </DirectoryToolbar>
+      {actions.error ? (
+        <p className="work-alert" role="alert">
+          {actions.error}
+        </p>
+      ) : null}
+      <div className="documents-main settings-spaces-directory__body">
+        <div className="documents-table-scroll">
+          {drives.length ? (
+            <>
+              <table
+                className="documents-table documents-libraries-table app-data-table app-data-table--native"
+                aria-label="Lista dysków"
+              >
+                <thead>
+                  <tr>
+                    <th scope="col" className="app-table-control" data-column="select">
+                      <input
+                        ref={selection.allRef}
+                        type="checkbox"
+                        className="tasks-row-checkbox"
+                        aria-label="Zaznacz wszystkie wczytane dyski"
+                        checked={selection.allChecked}
+                        onChange={(event) => selection.toggleAll(event.target.checked)}
+                      />
+                    </th>
+                    {headings.map(([label, icon, column]) => (
+                      <th key={label} scope="col" data-document-column={column}>
+                        <span className="documents-column-heading app-table-heading">
+                          <Icon name={icon} />
+                          {label}
+                        </span>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {drives.map((drive) => (
+                    <tr
+                      key={drive.id}
+                      className={selection.selected.has(drive.id) ? 'checked' : undefined}
+                    >
+                      <td className="app-table-control" data-column="select">
+                        <input
+                          type="checkbox"
+                          className="tasks-row-checkbox"
+                          aria-label={`Zaznacz dysk ${drive.name}`}
+                          checked={selection.selected.has(drive.id)}
+                          onChange={(event) => selection.toggle(drive.id, event.target.checked)}
+                        />
+                      </td>
+                      <td>
+                        <a
+                          className="documents-library-entry"
+                          href={drive.url}
+                          title={`Ustawienia dysku: ${drive.name}`}
+                        >
+                          <span className="documents-library-icon">
+                            <DriveIcon color={drive.color} illustrated />
+                          </span>
+                          <span className="documents-library-copy">
+                            <span className="documents-library-title">{drive.name}</span>
+                          </span>
+                        </a>
+                      </td>
+                      <td
+                        className="documents-date"
+                        data-document-column="date"
+                        title={`Zmodyfikowano: ${drive.datetime}`}
+                      >
+                        {drive.date}
+                      </td>
+                      <td data-document-column="description" title={drive.description || undefined}>
+                        {drive.description || 'Brak opisu'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <LoadMore
+                loaded={pagination.end}
+                total={pagination.count}
+                hasMore={!!pagination.next}
+                loading={loading}
+                error={error}
+                disabled={actions.busy}
+                onLoad={() => void loadMore()}
+                label="Dyski"
+              />
+            </>
+          ) : (
+            <EmptyState
+              illustration="drives"
+              title={filtered ? 'Nie znaleziono dysków.' : 'Brak dysków do zarządzania.'}
+              description={
+                filtered
+                  ? 'Zmień filtry lub wyszukiwanie.'
+                  : 'Dyskami powiązanymi z przestrzeniami zarządza się w ustawieniach przestrzeni.'
+              }
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

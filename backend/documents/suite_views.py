@@ -21,6 +21,7 @@ from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
+from workplaces.models import Workplace
 from workplaces.services import workspace_owner
 from workplaces.policy import read_only
 
@@ -110,15 +111,16 @@ def editor(request, pk, drive=False):
     if not item.office_type and (drive or not item.has_full_editor):
         return redirect(_suite_url(request, f'{pk}/preview/' if drive else f'{pk}/', drive))
     location = drive_views._context(request, item.library, item.folder) if drive else _context(request)
+    editor_read_only = not service.editor_can_write(item, request.user) if drive else read_only(request)
     # This full-screen template has no Shell host; layout.js owns its page loader lifecycle.
     context = {**location, 'document': item, 'drive_editor': drive,
-               'office_read_only': read_only(request),
+               'office_read_only': editor_read_only,
                'office_save_receipt': service.save_confirmation(item)['save_receipt'] if item.office_type else 0,
                'disable_react_shell': True,
                'office_configured': service.configured(),
                'api_url': settings.ONLYOFFICE_URL + '/web-apps/apps/api/documents/api.js'}
     if item.office_type and service.configured():
-        context['editor_config'] = service.editor_config(item, request.user)
+        context['editor_config'] = service.editor_config(item, request.user, editable=not editor_read_only)
     if not drive:
         _remember_document(request, item)
     return _private(render(request, 'documents/office/suite.html', context))
@@ -140,12 +142,15 @@ def board_frame(request, pk):
 
 @login_required
 @require_POST
+@location_write
 def rename(request, pk, drive=False):
     documents = drive_views._documents(request) if drive else Document.objects.filter(
         owner=workspace_owner(request), workplace=request.workplace,
     )
     with transaction.atomic():
         item = get_object_or_404(documents.select_for_update(), pk=pk, deleted_at__isnull=True)
+        if drive:
+            drive_views._require_library_write(request, item.library_id)
         form = OfficeRenameForm(request.POST)
         if not form.is_valid():
             return _private(JsonResponse({'error': form.errors['title'][0]}, status=400))
@@ -182,6 +187,8 @@ def save_board(request, pk):
 @require_POST
 def save_office(request, pk, drive=False):
     item = _suite_item(request, pk, drive)
+    if drive:
+        drive_views._require_library_write(request, item.library_id)
     if not item.office_type or not service.configured():
         return JsonResponse({'error': 'Edytor jest niedostępny.'}, status=503)
     if request.headers.get('X-Office-Key') != service.document_key(item):
@@ -245,10 +252,15 @@ def callback(request, pk, drive=False):
     saved_name = None
     try:
         with transaction.atomic():
-            item = get_object_or_404(_file_queryset(drive).select_for_update(), pk=pk, deleted_at__isnull=True)
-            if receipts.objects.filter(document=item, digest=digest).exists():
+            files = _file_queryset(drive).filter(pk=pk, deleted_at__isnull=True)
+            if drive:
+                get_object_or_404(Workplace.objects.select_for_update(), pk__in=files.values('workplace_id'))
+            item = get_object_or_404(files.select_for_update())
+            already_saved = receipts.objects.filter(document=item, digest=digest).exists()
+            capability = request.GET.get('token', '')
+            if already_saved and service.check_capability(item, capability, 'callback', already_saved=True):
                 return JsonResponse({'error': 0})
-            if key != service.document_key(item) or not service.check_capability(item, request.GET.get('token', ''), 'callback'):
+            if key != service.document_key(item) or not service.check_capability(item, capability, 'callback'):
                 return JsonResponse({'error': 1}, status=409)
             status = payload['status']
             if status in (3, 7):
@@ -312,6 +324,8 @@ def upgrade_text(request, pk):
 @location_write
 def convert(request, pk, drive=False):
     source = _suite_item(request, pk, drive)
+    if drive:
+        drive_views._require_library_write(request, source.library_id)
     if source.extension not in service.LEGACY_FORMATS or not service.configured():
         raise Http404
     try:

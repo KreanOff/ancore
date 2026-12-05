@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Avatar, type AvatarData } from '../shared/Avatar';
-import { DirectoryToolbar } from '../shared/DirectoryToolbar';
+import {
+  DirectoryToolbar,
+  ToolbarQueryOptions,
+  type ToolbarQueryOptionsData,
+} from '../shared/DirectoryToolbar';
 import { EmptyState } from '../shared/EmptyState';
 import { Icon } from '../shared/Icon';
 import { LoadMore } from '../shared/LoadMore';
@@ -29,6 +33,8 @@ interface Data {
   query: string;
   settings_spaces_url: string;
   create_url: string;
+  toolbar: ToolbarQueryOptionsData;
+  toolbar_params: Record<string, string>;
   pagination: PaginationData;
   spaces: Space[];
 }
@@ -45,6 +51,7 @@ const cellClass = 'tasks-directory-sheet__cell tasks-project-sheet__cell';
 export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
   const more = useLoadMorePage<Data>({ initial, csrfToken }, (value) => value.pagination.next);
   const { data } = more;
+  const filtered = data.query || data.toolbar?.filter.active;
   const [selected, setSelected] = useState<Set<number>>(() => new Set());
   const [modal, setModal] = useState<FormDialogData | null>(null);
   const [busy, setBusy] = useState(false);
@@ -141,6 +148,9 @@ export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
         className="tasks-filterbar--project-directory settings-spaces-toolbar"
         listType="Przestrzenie"
         listCount={data.pagination.count}
+        selectionCount={selectedCount}
+        switchOnSelection
+        filters={data.toolbar && <ToolbarQueryOptions {...data.toolbar} />}
         actions={
           <>
             <button
@@ -188,6 +198,9 @@ export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
         }
       >
         <input type="hidden" name="section" value="spaces" />
+        {Object.entries(data.toolbar_params || {}).map(([name, value]) => (
+          <input key={name} type="hidden" name={name} value={value} />
+        ))}
       </DirectoryToolbar>
       {error ? (
         <p className="work-alert" role="alert">
@@ -346,12 +359,14 @@ export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
           <EmptyState
             illustration="spaces"
             title={
-              data.query
+              filtered
                 ? 'Nie znaleziono przestrzeni.'
                 : 'Brak dostępnych przestrzeni w tym Workspace.'
             }
             description={
-              data.query ? 'Zmień wyszukiwanie lub wyczyść wyszukiwaną nazwę.' : undefined
+              filtered
+                ? 'Zmień filtry lub wyszukiwanie.'
+                : 'Tutaj pojawią się przestrzenie dostępne do zarządzania w tym Workspace.'
             }
           />
         )}

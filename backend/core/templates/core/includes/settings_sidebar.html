@@ -2,7 +2,7 @@
     <section class="sidebar-menu-section sidebar-menu-section--workspace" aria-labelledby="sidebar-settings-title">
         <h2 class="sidebar-menu-section-title" id="sidebar-settings-title">Ustawienia Ancore</h2>
         {% if sidebar_mode == 'settings' %}{% include 'core/includes/settings_back.html' %}{% endif %}
-        <a href="{{ settings_center_url }}" class="nav-link sidebar-primary-link sidebar-primary-link--standalone{% if sidebar_mode == 'settings' and settings_category != 'workspace' and settings_category != 'spaces' and settings_category != 'pulpits' and settings_category != 'filters' %} active{% endif %}" data-settings-category="all"{% if sidebar_mode == 'settings' and settings_category != 'workspace' and settings_category != 'spaces' and settings_category != 'pulpits' and settings_category != 'filters' %} aria-current="page"{% endif %} aria-label="Ogólne" title="Ogólne">
+        <a href="{{ settings_center_url }}" class="nav-link sidebar-primary-link sidebar-primary-link--standalone{% if sidebar_mode == 'settings' and settings_category == 'all' %} active{% endif %}" data-settings-category="all"{% if sidebar_mode == 'settings' and settings_category == 'all' %} aria-current="page"{% endif %} aria-label="Ogólne" title="Ogólne">
             <i class="nav-icon" data-icon="settings" aria-hidden="true"></i>
             <span class="nav-label">Ogólne</span>
         </a>
@@ -18,6 +18,12 @@
         <a href="{{ settings_center_url }}?section=spaces" class="nav-link sidebar-primary-link sidebar-primary-link--standalone{% if sidebar_mode == 'settings' and settings_category == 'spaces' %} active{% endif %}" data-settings-category="spaces"{% if sidebar_mode == 'settings' and settings_category == 'spaces' %} aria-current="page"{% endif %} aria-label="Przestrzenie" title="Przestrzenie">
             <i class="nav-icon" data-icon="layers" aria-hidden="true"></i>
             <span class="nav-label">Przestrzenie</span>
+        </a>
+        {% endif %}
+        {% if current_workplace and 'documents' not in current_workplace.disabled_modules %}
+        <a href="{{ settings_center_url }}?section=drives" class="nav-link sidebar-primary-link sidebar-primary-link--standalone{% if sidebar_mode == 'settings' and settings_category == 'drives' %} active{% endif %}" data-settings-category="drives"{% if sidebar_mode == 'settings' and settings_category == 'drives' %} aria-current="page"{% endif %} aria-label="Dyski" title="Dyski">
+            <i class="nav-icon" data-icon="hard-drive" aria-hidden="true"></i>
+            <span class="nav-label">Dyski</span>
         </a>
         {% endif %}
         {% if current_workplace and 'dashboards' not in current_workplace.disabled_modules %}

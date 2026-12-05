@@ -1,0 +1,65 @@
+<div class="documents-page documents-library-index" data-settings-drives-directory>
+    <header class="tasks-topbar tasks-topbar--directory tasks-topbar--project-directory app-page-header">
+        <div class="tasks-titlebar-left"><h1 class="tasks-topbar-title">{{ settings_title }}</h1></div>
+    </header>
+    <form method="get" action="{{ settings_center_url }}" class="tasks-filterbar tasks-filterbar--directory work-item-toolbar tasks-filterbar--project-directory app-toolbar app-toolbar--switch-on-selection">
+        <input type="hidden" name="section" value="drives">
+        {% for name, value in settings_toolbar_params.items %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+        {% include 'core/includes/toolbar_list_count.html' with list_type='Dyski' list_count=settings_drives_page.paginator.count selectable=True only %}
+        <div class="tasks-filterbar-left app-toolbar__controls">{% include 'core/includes/toolbar_query_options.html' with filter=settings_toolbar.filter sort=settings_toolbar.sort only %}</div>
+        <div class="tasks-filterbar-right app-toolbar__search">
+            <details class="app-toolbar__search-disclosure">
+                {% include 'core/includes/toolbar_search_toggle.html' %}
+                <div class="app-toolbar__search-body">
+                    <label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" name="q" value="{{ settings_query }}" placeholder="Szukaj dysków" aria-label="Szukaj dysków" maxlength="120" autocomplete="off"></label>
+                </div>
+            </details>
+        </div>
+        {% include 'dashboard/includes/settings_directory_actions.html' %}
+    </form>
+    <div class="documents-main settings-spaces-directory__body">
+        <div class="documents-table-scroll">
+            {% if settings_drives %}
+            <table class="documents-table documents-libraries-table app-data-table app-data-table--native" aria-label="Lista dysków">
+                <thead>
+                    <tr>
+                        <th scope="col" class="app-table-control" data-column="select">
+                            <input type="checkbox" class="tasks-row-checkbox" data-select-all-checkbox data-select-all-target="drives" aria-label="Zaznacz wszystkie wczytane dyski">
+                        </th>
+                        <th scope="col"><span class="documents-column-heading app-table-heading"><i data-icon="hard-drive" aria-hidden="true"></i>Dysk</span></th>
+                        <th scope="col" data-document-column="date"><span class="documents-column-heading app-table-heading"><i data-icon="calendar-clock" aria-hidden="true"></i>Zmodyfikowano</span></th>
+                        <th scope="col" data-document-column="description"><span class="documents-column-heading app-table-heading"><i data-icon="align-left" aria-hidden="true"></i>Opis</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for drive in settings_drives %}
+                    <tr data-settings-drive-row data-settings-directory-edit-url="{{ drive.url }}" data-settings-directory-delete-url="{{ drive.delete_url }}" data-settings-directory-name="{{ drive.name }}">
+                        <td class="app-table-control" data-column="select">
+                            <input type="checkbox" class="tasks-row-checkbox" aria-label="Zaznacz dysk {{ drive.name }}">
+                        </td>
+                        <td>
+                            <a class="documents-library-entry" href="{{ drive.url }}" title="Ustawienia dysku: {{ drive.name }}">
+                                <span class="documents-library-icon">{% include 'documents/includes/drive_icon.html' with color=drive.color illustrated=True only %}</span>
+                                <span class="documents-library-copy"><span class="documents-library-title">{{ drive.name }}</span></span>
+                            </a>
+                        </td>
+                        <td class="documents-date" data-document-column="date" title="Zmodyfikowano: {{ drive.datetime }}">{{ drive.date }}</td>
+                        <td data-document-column="description"{% if drive.description %} title="{{ drive.description }}"{% endif %}>{{ drive.description|default:'Brak opisu' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% include 'core/includes/load_more.html' with next_url=settings_drives_next loaded=settings_drives_page.end_index total=settings_drives_page.paginator.count label='Dyski' only %}
+            {% else %}
+            <div class="tasks-empty-state tasks-empty-state--illustrated" role="status">
+                <span class="tasks-empty-state__illustration tasks-empty-state__illustration--drives" aria-hidden="true"></span>
+                <div class="tasks-empty-state__copy">
+                    <h2>{% if settings_query or settings_toolbar.filter.active %}Nie znaleziono dysków.{% else %}Brak dysków do zarządzania.{% endif %}</h2>
+                    <p>{% if settings_query or settings_toolbar.filter.active %}Zmień filtry lub wyszukiwanie.{% else %}Dyskami powiązanymi z przestrzeniami zarządza się w ustawieniach przestrzeni.{% endif %}</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% include 'dashboard/includes/settings_directory_delete_form.html' %}
+</div>

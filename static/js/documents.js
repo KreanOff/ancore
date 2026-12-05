@@ -4,25 +4,40 @@
     function initDocuments() {
         controller?.abort();
         controller = new AbortController();
-        if (document.querySelector('[data-react-root="page"]')) return;
         const options = { signal: controller.signal };
+        const reactPage = document.querySelector('[data-react-root="page"]');
+        initDocumentSelection(document.querySelector('[data-document-selection]'), options);
+        const settingsForm = document.querySelector('[data-drive-settings-form]');
+        if (!reactPage || settingsForm) initDocumentColors(options);
+        if (settingsForm) {
+            updateDriveSharing(settingsForm);
+            settingsForm.addEventListener('change', event => {
+                if (event.target.matches('select[name="visibility"]')) updateDriveSharing(settingsForm);
+            }, options);
+        }
+        if (reactPage) return;
         document.querySelector('[data-document-open-sidebar]')?.addEventListener('click', () => {
             document.querySelector('[data-right-sidebar-toggle][aria-expanded="false"]')?.click();
         }, options);
-        initDocumentColors(options);
-        initDocumentSelection(options);
         const modals = initDocumentModals(options);
         initDocumentDragDrop(options, modals);
     }
 
-    function initDocumentSelection(options) {
-        const table = document.querySelector('[data-document-selection]');
+    function initDocumentSelection(table, options) {
         if (!table) return;
         const selectAll = table.querySelector('[data-document-select-all]');
         const inputs = [...table.querySelectorAll('[data-document-select]')];
-        const actions = table.closest('[data-document-dnd]')?.querySelector('[data-document-selection-actions]');
+        const page = table.closest('[data-document-dnd]');
+        const libraries = table.dataset.documentSelection === 'libraries';
+        const office = page?.dataset.documentDnd === 'office';
+        const actions = page?.querySelector('[data-document-selection-actions]');
+        const toolbar = actions?.closest('.app-toolbar');
+        const selectionCount = toolbar?.querySelector('[data-toolbar-selection-count]');
         const edit = actions?.querySelector('[data-document-selection-edit]');
+        const disabledEdit = actions?.querySelector('[data-document-selection-edit-disabled]');
         const remove = actions?.querySelector('[data-document-selection-remove]');
+        const removeButton = remove?.querySelector('button');
+        const linkedHint = actions?.querySelector('[data-document-linked-hint]');
         let selectedItem;
 
         function syncSelection() {
@@ -36,33 +51,54 @@
             selectAll.indeterminate = selected > 0 && selected < inputs.length;
             selectAll.disabled = inputs.length === 0;
             if (actions) {
-                const editUrl = selectedItem?.dataset.documentEditUrl;
+                const linked = Boolean(libraries && selectedItem?.hasAttribute('data-document-space-linked'));
+                const editUrl = linked ? selectedItem.dataset.documentSpaceSettingsUrl : selectedItem?.dataset.documentEditUrl;
                 const removeUrl = selectedItem?.dataset.documentRemoveUrl;
-                actions.hidden = !editUrl || !removeUrl;
-                if (editUrl && removeUrl) {
-                    const modal = selectedItem.hasAttribute('data-document-edit-modal');
-                    edit.href = editUrl;
-                    edit.toggleAttribute('data-document-modal', modal);
-                    if (modal) edit.setAttribute('aria-haspopup', 'dialog');
-                    else edit.removeAttribute('aria-haspopup');
-                    remove.action = removeUrl;
+                actions.hidden = selected === 0;
+                edit.hidden = !editUrl;
+                disabledEdit.hidden = Boolean(editUrl);
+                removeButton.disabled = !removeUrl;
+                if (linkedHint) linkedHint.hidden = !linked;
+                if (linked) {
+                    edit.setAttribute('aria-label', 'Edytuj przestrzeń');
+                    edit.title = 'Ustawienia przestrzeni';
+                    removeButton.setAttribute('aria-describedby', linkedHint.id);
+                } else {
+                    edit.removeAttribute('aria-label');
+                    edit.removeAttribute('title');
+                    removeButton.removeAttribute('aria-describedby');
                 }
+                const modal = Boolean(editUrl && !linked && selectedItem.hasAttribute('data-document-edit-modal'));
+                if (editUrl) edit.href = editUrl;
+                else edit.removeAttribute('href');
+                edit.toggleAttribute('data-document-modal', modal);
+                if (modal) edit.setAttribute('aria-haspopup', 'dialog');
+                else edit.removeAttribute('aria-haspopup');
+                if (removeUrl) remove.action = removeUrl;
+                else remove.removeAttribute('action');
+            }
+            if (selectionCount) {
+                selectionCount.querySelector('[data-toolbar-list-count-value]').textContent = selected;
+                selectionCount.hidden = selected === 0;
             }
         }
 
-        if (remove?.hasAttribute('data-drive-document-confirm')) {
+        if (remove) {
             remove.addEventListener('submit', event => {
                 event.preventDefault();
-                if (actions.hidden) return;
+                if (actions.hidden || removeButton.disabled || !selectedItem) return;
                 const item = selectedItem;
                 const { documentRemoveKind, documentRemoveName } = item.dataset;
                 const folder = documentRemoveKind === 'folder';
-                const title = folder ? 'Usuń folder' : 'Przenieś do kosza';
+                const title = libraries ? 'Usuń dysk' : folder ? 'Usuń folder' : 'Przenieś do kosza';
+                const messageText = libraries
+                    ? `Usunąć dysk „${documentRemoveName}”? Można usunąć tylko pusty dysk.`
+                    : folder
+                        ? `Usunąć folder „${documentRemoveName}”? Usunięcie pustego folderu jest trwałe.`
+                        : `Przenieść „${documentRemoveName}” do kosza? Możesz później przywrócić ${office ? 'ten dokument' : 'ten plik'}.`;
                 window.showConfirmModal({
                     title,
-                    messageText: folder
-                        ? `Usunąć folder „${documentRemoveName}”? Usunięcie pustego folderu jest trwałe.`
-                        : `Przenieść „${documentRemoveName}” do kosza? Możesz później przywrócić ten plik.`,
+                    messageText,
                     confirmText: title,
                     onConfirm: () => {
                         if (selectedItem === item && remove.isConnected) HTMLFormElement.prototype.submit.call(remove);
@@ -112,6 +148,13 @@
         }, options);
     }
 
+    function updateDriveSharing(root) {
+        const sharing = root?.querySelector('[data-document-sharing]');
+        if (!sharing) return;
+        sharing.hidden = root.querySelector('[name="visibility"]').value === 'workspace';
+        if (!sharing.hidden) window.AncoreCustomSelect?.refresh(sharing);
+    }
+
     function initDocumentModals(options) {
         const host = document.querySelector('[data-document-modal-host]');
         if (!host) return;
@@ -147,16 +190,9 @@
             list.hidden = !items.length;
         }
 
-        function updateDriveSharing() {
-            const sharing = modal?.querySelector('[data-document-sharing]');
-            if (!sharing) return;
-            sharing.hidden = modal.querySelector('[name="visibility"]').value === 'workspace';
-            if (!sharing.hidden) window.AncoreCustomSelect?.refresh(sharing);
-        }
-
         host.addEventListener('change', event => {
             if (event.target.matches('[data-document-upload-form] input[type="file"]')) renderUploadFiles();
-            if (event.target.matches('select[name="visibility"]')) updateDriveSharing();
+            if (event.target.matches('select[name="visibility"]')) updateDriveSharing(modal);
         }, options);
 
         function restoreBackground() {
@@ -183,7 +219,7 @@
                 });
             }
             window.AncoreIcons?.render(modal);
-            updateDriveSharing();
+            updateDriveSharing(modal);
             window.AncoreCustomSelect?.refresh(modal);
             renderUploadFiles();
             const media = modal.querySelector('[data-document-preview-media]');

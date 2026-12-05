@@ -42,7 +42,7 @@
                 {% endif %}
             </div>
             <footer class="tasks-modal__footer">
-                <a href="{{ modal.documents_url }}{{ modal.document.pk }}/" class="btn btn-secondary" data-document-modal>Edytuj dane</a>
+                {% if modal.drive_can_write != False %}<a href="{{ modal.documents_url }}{{ modal.document.pk }}/{% if modal.drive_space %}?space_documents=1{% endif %}" class="btn btn-secondary" data-document-modal>Edytuj dane</a>{% endif %}
                 {% if modal.preview.kind != 'unavailable' %}<a href="{{ modal.documents_url }}{{ modal.document.pk }}/download/" class="btn btn-primary" download><i data-icon="download" aria-hidden="true"></i>Pobierz</a>{% endif %}
                 <a href="{{ modal.folder_url }}" class="btn btn-secondary" data-document-modal-close>Zamknij</a>
             </footer>

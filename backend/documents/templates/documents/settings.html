@@ -1,0 +1,43 @@
+{% extends 'core/base.html' %}
+{% load static %}
+{% block title %}Ustawienia dysku · {{ library.name }} | ancore{% endblock %}
+{% block page_container_class %}full-width{% endblock %}
+{% block extra_head %}<script src="{% static 'js/documents.js' %}?v=20261204-drive-settings" defer></script>{% endblock %}
+{% block content %}
+<div class="tasks-page work-page space-settings-page drive-settings-page">
+    <header class="tasks-topbar tasks-topbar--directory tasks-topbar--project-directory app-page-header">
+        <div class="tasks-titlebar-left">
+            <h1 class="tasks-topbar-title work-space-title">Ustawienia dysku · {{ library.name }}</h1>
+        </div>
+    </header>
+    <section class="space-settings-panel" aria-label="Ustawienia">
+        <form method="post" action="{{ action }}" class="tasks-modal__form" data-drive-settings-form>
+            {% csrf_token %}
+            <div class="tasks-filterbar tasks-filterbar--directory app-toolbar workplace-edit-modal__team-toolbar member-access-toolbar work-flow-toolbar">
+                <div class="member-access-save-actions app-toolbar__actions">
+                    <button type="submit" class="tasks-filter-button app-action-pill app-action-primary"><i data-icon="check" aria-hidden="true"></i>Zapisz</button>
+                    <a href="{{ settings_parent_url }}" class="tasks-filter-button app-action-pill">Anuluj</a>
+                </div>
+            </div>
+            <div class="tasks-modal__body documents-form space-settings-main app-form-avatar-layout">
+                {% if form.non_field_errors %}<div class="tasks-modal__errors app-form-wide" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+                <div class="drive-settings-icon">
+                    {% include 'documents/includes/color_field.html' with form=form field=form.color only %}
+                </div>
+                <div class="space-settings-fields app-form-layout">
+                    <div class="app-form-heading">
+                        {% include 'core/includes/modal_form_field.html' with field=form.name only %}
+                        {% if form.visibility %}{% include 'core/includes/modal_form_field.html' with field=form.visibility only %}{% endif %}
+                    </div>
+                    {% include 'core/includes/modal_form_field.html' with field=form.description only %}
+                    {% if form.shared_with %}
+                        <div class="app-form-wide" data-document-sharing>
+                            {% include 'core/includes/modal_form_field.html' with field=form.shared_with only %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}

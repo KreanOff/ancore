@@ -77,6 +77,7 @@ export function useDrag(
         const row = data.rows.find((item) => item.id === element?.dataset.docRow);
         if (
           !row?.move_url ||
+          row.can_write === false ||
           busy ||
           data.office ||
           data.view === 'trash' ||
@@ -170,6 +171,7 @@ export function useDrag(
           const url = new URL(data.base_url + 'upload/', location.origin);
           const [kind, id] = next.value.split(':');
           if (kind === 'folder' || kind === 'library') url.searchParams.set(kind, id);
+          if (data.space) url.searchParams.set('space_documents', '1');
           upload(url.pathname + url.search, files);
           return;
         }

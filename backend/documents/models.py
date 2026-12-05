@@ -4,7 +4,7 @@ import uuid
 from django.conf import settings
 from django.core.validators import FileExtensionValidator, RegexValidator
 from django.db import models, transaction
-from django.db.models.signals import post_delete
+from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 
 from core.file_storage import private_storage
@@ -59,6 +59,8 @@ class DocumentLibrary(models.Model):
     )
     workplace = models.ForeignKey('workplaces.Workplace', on_delete=models.CASCADE, related_name='document_libraries')
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='document_libraries')
+    space = models.OneToOneField('spaces.Space', on_delete=models.CASCADE, null=True, blank=True,
+                                 related_name='drive', editable=False)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                    related_name='created_document_libraries')
     visibility = models.CharField('Widoczność', max_length=9, choices=Visibility.choices, default=Visibility.WORKSPACE)
@@ -68,10 +70,26 @@ class DocumentLibrary(models.Model):
 
     class Meta:
         ordering = ['name', 'pk']
-        constraints = [models.UniqueConstraint(fields=['workplace', 'owner', 'name'], name='documents_unique_library_name')]
+        constraints = [models.UniqueConstraint(
+            fields=['workplace', 'owner', 'name'], condition=models.Q(space__isnull=True),
+            name='documents_unique_library_name',
+        )]
 
     def __str__(self):
         return self.name
+
+
+@receiver(post_save, sender='spaces.Space')
+def sync_space_drive(sender, instance, created, raw, using, update_fields, **kwargs):
+    if raw:
+        return
+    libraries = DocumentLibrary.objects.using(using)
+    if created:
+        libraries.get_or_create(space=instance, defaults={
+            'workplace_id': instance.workplace_id, 'owner_id': instance.user_id, 'name': instance.name,
+        })
+    elif update_fields is None or 'name' in update_fields:
+        libraries.filter(space=instance).exclude(name=instance.name).update(name=instance.name)
 
 
 @receiver(post_delete, sender=DocumentLibrary)

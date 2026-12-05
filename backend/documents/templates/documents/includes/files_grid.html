@@ -1,5 +1,4 @@
 <div class="documents-grid-scroll">
-    {% if rows %}
     <ul class="documents-grid" aria-label="Pliki i foldery — kafelki">
         {% for row in rows %}{% with item=row.item %}
         <li class="documents-card{% if row.kind == 'folder' %} documents-card--folder{% endif %}" {% include 'documents/includes/drag_attributes.html' %}>
@@ -20,6 +19,5 @@
         </li>
         {% endwith %}{% endfor %}
     </ul>
-    {% else %}<div class="documents-empty documents-grid-empty">{% include 'documents/includes/files_empty.html' %}</div>{% endif %}
     {% include 'tasks/includes/directory_pagination_toolbar.html' with window=document_window only %}
 </div>

@@ -57,10 +57,11 @@ export interface ShellData {
   settings_url: string;
   settings_active: boolean;
   settings_back?: { url: string; label: string } | null;
-  settings_category?: 'all' | 'workspace' | 'spaces' | 'pulpits' | 'filters';
+  settings_category?: 'all' | 'workspace' | 'spaces' | 'drives' | 'pulpits' | 'filters';
   space_settings?: EntitySettings | null;
   pulpit_settings?: EntitySettings | null;
   filter_settings?: EntitySettings | null;
+  drive_settings?: EntitySettings | null;
   workspace_settings?: {
     name: string;
     tab: 'main' | 'members' | 'links';

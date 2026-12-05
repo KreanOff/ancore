@@ -4,6 +4,7 @@ import uuid
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.http import Http404, JsonResponse
@@ -46,30 +47,30 @@ def move(request, pk, kind='document', drive=False):
     if not drive:
         raise Http404
     from . import views
-    catalog = views
-    scope_folders, documents = catalog._folders(request), catalog._documents(request)
-    libraries = {item.pk: item for item in views._libraries(request)} if drive else {}
-    if drive:
-        scope_folders = scope_folders.filter(library_id__in=libraries)
-        documents = documents.filter(library_id__in=libraries)
-    folders = {item.pk: item for item in scope_folders}
+    scope_folders, documents = views._folders(request), views._documents(request)
     if kind == 'folder':
-        item = folders.get(pk)
-        if not item:
-            raise Http404
-        parent = folders.get(item.parent_id)
-        subtree = _subtree(folders, pk)
+        item = get_object_or_404(scope_folders, pk=pk)
     else:
         source = documents.select_for_update() if request.method == 'POST' else documents
         item = get_object_or_404(source, pk=pk, deleted_at__isnull=True)
+    libraries = {library.pk: library for library in views._libraries(request, writable=True)}
+    source_library = libraries.get(item.library_id)
+    if source_library is None:
+        raise PermissionDenied('Masz dostęp tylko do odczytu tego dysku.')
+    scope_folders = scope_folders.filter(library_id__in=libraries)
+    documents = documents.filter(library_id__in=libraries)
+    folders = {item.pk: item for item in scope_folders}
+    if kind == 'folder':
+        parent = folders.get(item.parent_id)
+        subtree = _subtree(folders, pk)
+    else:
         parent, subtree = folders.get(item.folder_id), set()
     parent_id = item.parent_id if kind == 'folder' else item.folder_id
-    if parent_id and (parent is None or (drive and parent.library_id != item.library_id)):
+    if parent_id and (parent is None or parent.library_id != item.library_id):
         raise Http404
-    source_library = libraries.get(item.library_id) if drive else None
-    context = catalog._context(request, source_library, parent) if drive else catalog._context(request, parent)
+    context = views._context(request, source_library, parent)
 
-    choices = [(f'library:{key}', library.name + ' (folder główny)') for key, library in libraries.items()] if drive else [('root', 'Dokumenty (folder główny)')]
+    choices = [(f'library:{key}', library.name + ' (folder główny)') for key, library in libraries.items()]
     targets = {}
     for folder in folders.values():
         if folder.pk in subtree:
@@ -80,35 +81,35 @@ def move(request, pk, kind='document', drive=False):
                 break
             seen.add(ancestor.parent_id)
             ancestor = folders.get(ancestor.parent_id)
-            if not ancestor or (drive and ancestor.library_id != folder.library_id):
+            if not ancestor or ancestor.library_id != folder.library_id:
                 break
             path.append(ancestor.name)
         else:
-            if drive:
-                path.append(libraries[folder.library_id].name)
+            path.append(libraries[folder.library_id].name)
             value = f'folder:{folder.pk}'
             targets[value] = folder
             choices.append((value, ' / '.join(reversed(path))))
-    current = f'folder:{parent.pk}' if parent else (f'library:{source_library.pk}' if drive else 'root')
+    current = f'folder:{parent.pk}' if parent else f'library:{source_library.pk}'
     form = MoveForm(request.POST if request.method == 'POST' else None, choices=choices, initial={'target': current})
     if request.POST.get('target') in {f'folder:{pk}' for pk in subtree}:
         form.fields['target'].error_messages['invalid_choice'] = 'Nie można przenieść folderu do niego samego ani do jego podfolderu.'
     if request.method == 'POST' and form.is_valid():
         value = form.cleaned_data['target']
         target = targets.get(value)
-        library = libraries[target.library_id if target else int(value.split(':')[1])] if drive else None
+        library = libraries[target.library_id if target else int(value.split(':')[1])]
         changed = value != current
-        changes_drive_access = drive and library.pk != item.library_id and DocumentLibrary.Visibility.PRIVATE in (
-            source_library.visibility, library.visibility,
+        changes_drive_access = library.pk != item.library_id and (
+            source_library.space_id or library.space_id
+            or DocumentLibrary.Visibility.PRIVATE in (source_library.visibility, library.visibility)
         )
         try:
             with transaction.atomic():
                 if kind == 'folder':
                     if any(folder.pk != item.pk and folder.parent_id == (target.pk if target else None)
                            and folder.name.casefold() == item.name.casefold()
-                           and (not drive or folder.library_id == library.pk) for folder in folders.values()):
+                           and folder.library_id == library.pk for folder in folders.values()):
                         raise forms.ValidationError('Folder o tej nazwie już istnieje w tym miejscu.')
-                    if drive and library.pk != item.library_id:
+                    if library.pk != item.library_id:
                         # Never carry an inconsistent or foreign subtree into another drive.
                         folder_model, document_model = scope_folders.model, documents.model
                         if (folder_model.objects.filter(parent_id__in=subtree).exclude(pk__in=subtree).exists()
@@ -124,14 +125,12 @@ def move(request, pk, kind='document', drive=False):
                         item.library = library
                     item.parent = target
                     if changed:
-                        item.save(update_fields=['parent', 'library'] if drive else ['parent'])
+                        item.save(update_fields=['parent', 'library'])
                 elif changed:
                     item.folder = target
                     item.revision += 1
-                    fields = ['folder', 'revision', 'updated_at']
-                    if drive:
-                        item.library = library
-                        fields.append('library')
+                    item.library = library
+                    fields = ['folder', 'library', 'revision', 'updated_at']
                     if changes_drive_access:
                         item.office_key = uuid.uuid4()
                         fields.append('office_key')

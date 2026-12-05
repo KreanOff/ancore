@@ -5,9 +5,11 @@
             {% if settings_create_url %}<a href="{{ settings_create_url }}" class="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary" data-settings-spaces-create aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i><span>Utwórz przestrzeń</span></a>{% else %}<button type="button" class="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary" disabled data-settings-spaces-create><i data-icon="plus" aria-hidden="true"></i><span>Utwórz przestrzeń</span></button>{% endif %}
         </div>
     </header>
-    <form method="get" action="{{ settings_center_url }}" class="tasks-filterbar tasks-filterbar--directory tasks-filterbar--project-directory app-toolbar settings-spaces-toolbar">
+    <form method="get" action="{{ settings_center_url }}" class="tasks-filterbar tasks-filterbar--directory tasks-filterbar--project-directory app-toolbar app-toolbar--switch-on-selection settings-spaces-toolbar">
         <input type="hidden" name="section" value="spaces">
-        {% include 'core/includes/toolbar_list_count.html' with list_type='Przestrzenie' list_count=settings_spaces_page.paginator.count only %}
+        {% for name, value in settings_toolbar_params.items %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+        {% include 'core/includes/toolbar_list_count.html' with list_type='Przestrzenie' list_count=settings_spaces_page.paginator.count selectable=True only %}
+        <div class="tasks-filterbar-left app-toolbar__controls">{% include 'core/includes/toolbar_query_options.html' with filter=settings_toolbar.filter sort=settings_toolbar.sort only %}</div>
         <div class="tasks-filterbar-right app-toolbar__search">
             <details class="app-toolbar__search-disclosure">
                 {% include 'core/includes/toolbar_search_toggle.html' %}
@@ -57,8 +59,8 @@
         <div class="tasks-empty-state tasks-empty-state--illustrated" role="status">
             <span class="tasks-empty-state__illustration tasks-empty-state__illustration--spaces" aria-hidden="true"></span>
             <div class="tasks-empty-state__copy">
-                <h2>{% if settings_query %}Nie znaleziono przestrzeni.{% else %}Brak dostępnych przestrzeni w tym Workspace.{% endif %}</h2>
-                {% if settings_query %}<p>Zmień wyszukiwanie lub wyczyść wyszukiwaną nazwę.</p>{% endif %}
+                <h2>{% if settings_query or settings_toolbar.filter.active %}Nie znaleziono przestrzeni.{% else %}Brak dostępnych przestrzeni w tym Workspace.{% endif %}</h2>
+                <p>{% if settings_query or settings_toolbar.filter.active %}Zmień filtry lub wyszukiwanie.{% else %}Tutaj pojawią się przestrzenie dostępne do zarządzania w tym Workspace.{% endif %}</p>
             </div>
         </div>
         {% endif %}

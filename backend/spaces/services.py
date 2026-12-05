@@ -24,7 +24,7 @@ def space_url(request, space, suffix=''):
 
 def space_settings_filters(request):
     if request.GET.get('section') == 'spaces' or request.GET.get('return_to') == 'settings':
-        return {key: request.GET[key] for key in ('q', 'limit', 'page') if request.GET.get(key)}
+        return {key: request.GET[key] for key in ('q', 'kind', 'sort', 'limit', 'page') if request.GET.get(key)}
     return {}
 
 

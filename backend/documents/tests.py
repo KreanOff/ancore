@@ -76,7 +76,7 @@ class DocumentLibraryTests(TestCase):
         folder = Folder.objects.create(owner=self.user, workplace=self.workspace, library=self.primary_library, name='Umowy')
         document = self.document(folder=folder)
         urls = [
-            f'{self.base}libraries/create/', f'{self.base}libraries/{self.primary_library.pk}/edit/',
+            f'{self.base}libraries/create/',
             self.folder_create_url, f'{self.base}folders/{folder.pk}/edit/',
             f'{self.upload_url}&folder={folder.pk}', f'{self.base}{document.pk}/',
         ]
@@ -283,14 +283,13 @@ class DocumentLibraryTests(TestCase):
         self.assertContains(response, 'maksymalnie 20 plików')
         self.assertFalse(Document.objects.exists())
 
-    def test_index_keeps_libraries_in_sidebar_without_exposing_contents(self):
+    def test_index_lists_libraries_in_table_and_sidebar_without_exposing_contents(self):
         self.document(title='Poufny plik zespołu')
         Folder.objects.create(owner=self.user, workplace=self.workspace, library=self.primary_library, name='Wewnętrzny folder')
         response = self.client.get(self.base)
-        self.assertEqual(response.context['libraries'], [])
+        self.assertEqual(list(response.context['libraries']), [self.primary_library, self.secondary_library])
         self.assertEqual(list(response.context['sidebar_libraries']), [self.primary_library, self.secondary_library])
-        self.assertContains(response, '<h2>Wybierz dysk</h2>', html=True)
-        self.assertNotContains(response, 'aria-label="Lista dysków"')
+        self.assertContains(response, 'aria-label="Lista dysków"')
         self.assertContains(response, 'Dyski')
         self.assertNotContains(response, 'Poufny plik zespołu')
         self.assertNotContains(response, 'Wewnętrzny folder')
@@ -335,7 +334,7 @@ class DocumentLibraryTests(TestCase):
         self.assertEqual(item.name, 'Archiwum')
         response = self.client.get(self.base, {'q': 'Zamknięte'})
         self.assertIn(item, response.context['sidebar_libraries'])
-        self.assertEqual(response.context['libraries'], [])
+        self.assertIn(item, response.context['libraries'])
         self.assertEqual(self.client.get(f'{self.base}libraries/{item.pk}/delete/').status_code, 405)
         self.client.post(f'{self.base}libraries/{item.pk}/delete/')
         self.assertFalse(DocumentLibrary.objects.filter(pk=item.pk).exists())

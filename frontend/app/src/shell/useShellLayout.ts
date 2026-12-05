@@ -44,6 +44,7 @@ export function useShellLayout(mode: string) {
     'pulpit-settings',
     'workspace-settings',
     'filter-settings',
+    'drive-settings',
   ].includes(mode);
   const [mobile, setMobile] = useState(innerWidth <= 767),
     [workspaceCollapsed, setWorkspaceCollapsed] = useState(

@@ -30,10 +30,11 @@ const row = {
   name: 'Materiały zespołu',
   row_kind: 'library',
   url: baseUrl + '?library=1',
+  description: 'Pliki zespołu projektowego',
   date: '13.11.2026',
   datetime: '13.11.2026 10:00',
   size: '0 B',
-  edit_url: baseUrl + 'libraries/1/edit/',
+  edit_url: '/workplaces/w_test/settings/?section=drives&drive=1',
   target: 'library:1',
   color: '#4285d4',
 };
@@ -91,8 +92,10 @@ function nodes(element) {
   if (
     [
       'PageHeader',
+      'SpaceHeader',
       'Toolbar',
       'ToolbarContents',
+      'ToolbarListCount',
       'Filters',
       'Rows',
       'EmptyState',
@@ -106,16 +109,37 @@ function nodes(element) {
 
 function harness(initialData, readOnly = false) {
   const opened = [],
+    acted = [],
+    confirmations = [],
     toggles = [],
-    selectors = [];
-  let expanded = false;
+    selectors = [],
+    states = [],
+    refs = [],
+    layoutEffects = [];
+  let expanded = false,
+    stateIndex = 0,
+    refIndex = 0,
+    all;
   const react = {
     ...require('react'),
-    useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
-    useRef: (current) => ({ current }),
+    useState(initial) {
+      const index = stateIndex++;
+      if (!(index in states)) states[index] = typeof initial === 'function' ? initial() : initial;
+      return [
+        states[index],
+        (value) => {
+          states[index] = typeof value === 'function' ? value(states[index]) : value;
+        },
+      ];
+    },
+    useRef(current) {
+      const index = refIndex++;
+      if (!(index in refs)) refs[index] = { current };
+      return refs[index];
+    },
     useCallback: (callback) => callback,
     useEffect() {},
-    useLayoutEffect() {},
+    useLayoutEffect: (effect) => layoutEffects.push(effect),
   };
   const module = { exports: {} };
   vm.runInNewContext(bundle.outputFiles[0].text, {
@@ -130,6 +154,7 @@ function harness(initialData, readOnly = false) {
             error: '',
             modal: null,
             open: (...args) => opened.push(args),
+            act: (...args) => acted.push(args),
           }),
         };
       if (name === 'test:useDrag')
@@ -156,23 +181,35 @@ function harness(initialData, readOnly = false) {
           : null;
       },
     },
+    window: { showConfirmModal: (options) => confirmations.push(options) },
     URLSearchParams,
     AbortController,
     Error,
   });
-  const tree = module.exports.default({
-    initial: {
-      data: initialData,
-      title: initialData.office ? 'Dokumenty' : 'Dysk',
-      api_url: '/api/v1/page/',
-      read_only: readOnly,
-    },
-    csrfToken: 'csrf',
-  });
-  const all = nodes(tree);
+  function render() {
+    stateIndex = 0;
+    refIndex = 0;
+    const tree = module.exports.default({
+      initial: {
+        data: initialData,
+        title: initialData.office ? 'Dokumenty' : 'Dysk',
+        api_url: '/api/v1/page/',
+        read_only: readOnly,
+      },
+      csrfToken: 'csrf',
+    });
+    all = nodes(tree);
+    layoutEffects.splice(0).forEach((effect) => effect());
+  }
+  render();
   return {
-    all,
+    get all() {
+      return all;
+    },
     opened,
+    acted,
+    confirmations,
+    render,
     toggles,
     selectors,
     components: (name) => all.filter((node) => node.type?.name === name),
@@ -181,59 +218,168 @@ function harness(initialData, readOnly = false) {
   };
 }
 
-for (const display of ['list', 'grid']) {
-  test(`drive index has only the shared sidebar drive list and a chooser, display=${display}`, () => {
-    const initialData = data({ display });
-    const app = harness(initialData);
-    assert.equal(app.components('Rows').length, 0);
-    assert.equal(app.components('Toolbar').length, 0);
-    assert.equal(app.byClass('documents-library-sheet').length, 0);
-    assert.equal(app.byClass('documents-grid--libraries').length, 0);
-    assert.equal(app.components('Sidebar').length, 1);
-    assert.equal(app.components('Sidebar')[0].props.data, initialData);
-    assert.equal(app.components('PageHeader').length, 1);
-    const empty = app.components('EmptyState')[0];
-    assert.ok(empty);
-    assert.equal(empty.props.title, 'Wybierz dysk');
-    assert.match(
-      text(empty.props.description),
-      /Otwórz dysk z prawego panelu, aby zobaczyć foldery i pliki\./,
-    );
-    const chooser = app.buttons('Wybierz dysk');
-    assert.equal(chooser.length, 1);
-    chooser[0].props.onClick();
-    chooser[0].props.onClick();
-    assert.equal(
-      app.toggles.length,
-      1,
-      'the existing shell opener opens, rather than toggles, the right panel',
-    );
-    assert.ok(
-      app.selectors.every(
-        (selector) => selector === '[data-right-sidebar-toggle][aria-expanded="false"]',
-      ),
-    );
-    app.buttons('Nowy dysk')[0].props.onClick();
-    assert.equal(app.opened.length, 1);
-    assert.equal(app.opened[0][0], initialData.create_url);
-    assert.equal(app.opened[0][1].length, 0);
-  });
-}
-
-test('obsolete empty search results cannot replace the chooser while the sidebar still has drives', () => {
-  const app = harness(
-    data({ rows: [], query: 'nieistniejący', active_filters: 1, window: { count: 0 } }),
+test('drive index renders the shared data table and keeps sidebar and creation actions', () => {
+  const initialData = data();
+  const app = harness(initialData);
+  const table = app.byClass('app-data-table').find((node) => node.type === 'table');
+  assert.ok(table);
+  assert.equal(table.props['aria-label'], 'Lista dysków');
+  assert.deepEqual(
+    app.all
+      .filter((node) => node.type === 'th')
+      .map((node) => text(node).trim())
+      .filter(Boolean),
+    ['Dysk', 'Zmodyfikowano', 'Opis'],
   );
-  assert.equal(app.components('EmptyState')[0].props.title, 'Wybierz dysk');
-  assert.equal(app.components('Rows').length, 0);
-  assert.equal(app.components('Toolbar').length, 0);
-  assert.equal(app.buttons('Wybierz dysk').length, 1);
+  const link = app.all.find((node) => node.type === 'a' && node.props.href === row.url);
+  assert.equal(text(link), row.name);
+  assert.match(text(table), /13\.11\.2026/);
+  assert.match(text(table), /Pliki zespołu projektowego/);
+  assert.equal(text(app.byClass('app-toolbar__list-count')[0]), 'Dyski (1)');
+  assert.equal(app.components('ToolbarFilter')[0].props.label, 'Filtrowanie dysków');
+  assert.equal(app.components('ToolbarSort').length, 1);
+  assert.equal(app.byClass('app-toolbar__search').length, 1);
+  assert.ok(app.all.some((node) => node.props['aria-label'] === 'Szukaj dysków'));
+  assert.equal(app.byClass('app-toolbar__actions').length, 0);
+  assert.equal(app.byClass('tasks-row-checkbox').length, 2);
+  assert.equal(app.byClass('documents-grid--libraries').length, 0);
+  assert.equal(app.components('Sidebar').length, 1);
+  assert.equal(app.components('Sidebar')[0].props.data, initialData);
+  assert.equal(app.components('EmptyState').length, 0);
+
+  const chooser = app.buttons('Wybierz dysk');
+  assert.equal(chooser.length, 1);
+  chooser[0].props.onClick();
+  chooser[0].props.onClick();
+  assert.equal(app.toggles.length, 1);
+  assert.ok(
+    app.selectors.every(
+      (selector) => selector === '[data-right-sidebar-toggle][aria-expanded="false"]',
+    ),
+  );
+  app.buttons('Nowy dysk')[0].props.onClick();
+  assert.equal(app.opened.length, 1);
+  assert.equal(app.opened[0][0], initialData.create_url);
+  assert.equal(app.opened[0][1].length, 0);
+});
+
+test('drive checkboxes switch the shared toolbar and enable commands for one manageable drive', () => {
+  const origin = '?from_catalog=1&limit=25';
+  const manageable = {
+    ...row,
+    delete_url: baseUrl + 'libraries/1/delete/' + origin,
+  };
+  const second = {
+    ...row,
+    id: '2',
+    name: 'Archiwum',
+    url: baseUrl + '?library=2',
+    edit_url: '',
+    delete_url: '',
+  };
+  const app = harness(data({ rows: [manageable, second], window: { count: 25 } }));
+  const allLabel = 'Zaznacz wszystkie wczytane dyski';
+  const rowLabel = `Zaznacz dysk ${row.name}`;
+  const secondLabel = `Zaznacz dysk ${second.name}`;
+  const checkbox = (label) =>
+    app.byClass('tasks-row-checkbox').find((node) => node.props['aria-label'] === label);
+  const headerInput = { indeterminate: false };
+  app.components('Rows')[0].props.allRef.current = headerInput;
+
+  assert.equal(checkbox(allLabel).props.checked, false);
+  checkbox(rowLabel).props.onChange({ target: { checked: true } });
+  app.render();
+  assert.equal(checkbox(rowLabel).props.checked, true);
+  assert.equal(checkbox(secondLabel).props.checked, false);
+  assert.equal(checkbox(allLabel).props.checked, false);
+  assert.equal(headerInput.indeterminate, true);
+  assert.equal(app.byClass('checked').length, 1);
+  assert.equal(text(app.byClass('app-toolbar__list-count')[0]), 'Zaznaczono (1)');
+  assert.equal(app.byClass('app-toolbar__list-count')[0].props['data-toolbar-selection-count'], '');
+  assert.equal(app.byClass('app-toolbar--switch-on-selection').length, 1);
+  assert.equal(app.byClass('app-toolbar__actions').length, 1);
+  assert.equal(app.byClass('app-toolbar__controls').length, 1);
+  assert.equal(app.byClass('app-toolbar__search').length, 1);
+  const edit = app.all.find((node) => node.type === 'a' && text(node) === 'Edytuj');
+  const remove = app.buttons('Usuń')[0];
+  assert.equal(edit.props.href, manageable.edit_url);
+  assert.equal(edit.props['aria-haspopup'], undefined);
+  assert.equal(app.opened.length, 0);
+  remove.props.onClick();
+  assert.equal(app.acted.length, 0);
+  const confirmation = app.confirmations[0];
+  assert.equal(confirmation.title, 'Usuń dysk');
+  assert.match(confirmation.messageText, /Materiały zespołu/);
+  confirmation.onConfirm();
+  assert.equal(app.acted.length, 1);
+  assert.equal(app.acted[0][0], manageable.delete_url);
+  assert.deepEqual(Object.keys(app.acted[0][1]), []);
+
+  checkbox(allLabel).props.onChange({ target: { checked: true } });
+  app.render();
+  assert.equal(checkbox(allLabel).props.checked, true);
+  assert.equal(checkbox(secondLabel).props.checked, true);
+  assert.equal(headerInput.indeterminate, false);
+  assert.equal(text(app.byClass('app-toolbar__list-count')[0]), 'Zaznaczono (2)');
+  assert.equal(app.buttons('Edytuj')[0].props.disabled, true);
+  assert.equal(app.buttons('Usuń')[0].props.disabled, true);
+
+  checkbox(allLabel).props.onChange({ target: { checked: false } });
+  app.render();
+  assert.equal(checkbox(rowLabel).props.checked, false);
+  assert.equal(checkbox(secondLabel).props.checked, false);
+  assert.equal(text(app.byClass('app-toolbar__list-count')[0]), 'Dyski (25)');
+  assert.equal(app.byClass('app-toolbar__actions').length, 0);
+  assert.equal(app.byClass('app-toolbar__controls').length, 1);
+  assert.equal(app.byClass('app-toolbar__search').length, 1);
+
+  checkbox(secondLabel).props.onChange({ target: { checked: true } });
+  app.render();
+  assert.equal(text(app.byClass('app-toolbar__list-count')[0]), 'Zaznaczono (1)');
+  assert.equal(app.buttons('Edytuj')[0].props.disabled, true);
+  assert.equal(app.buttons('Usuń')[0].props.disabled, true);
+});
+
+test('selecting a Space drive disables removal and links to settings only where authorized', () => {
+  const settings = '/workplaces/w_test/settings/?section=spaces&space=kanban';
+  for (const settingsUrl of [settings, '']) {
+    const app = harness(
+      data({
+        rows: [{ ...row, space_linked: true, space_settings_url: settingsUrl, edit_url: '' }],
+      }),
+    );
+    app.byClass('tasks-row-checkbox')[1].props.onChange({ target: { checked: true } });
+    app.render();
+    const group = app.byClass('app-toolbar__actions')[0];
+    assert.match(text(group), /Dysk należy do przestrzeni\./);
+    const edit = app.all.find((node) => node.type === 'a' && text(node) === 'Edytuj');
+    assert.equal(edit?.props.href, settingsUrl || undefined);
+    assert.equal(app.buttons('Usuń')[0].props.disabled, true);
+    assert.equal(app.byClass('app-toolbar--switch-on-selection').length, 1);
+    assert.equal(app.confirmations.length, 0);
+  }
+});
+
+test('drive index exposes a load-more action for the main table window', () => {
+  const initialData = data({
+    rows: Array.from({ length: 20 }, (_, index) => ({ ...row, id: String(index + 1) })),
+    window: { count: 25, end: 20, has_next: true, next_url: baseUrl + '?limit=25' },
+  });
+  const app = harness(initialData);
+  const more = app.components('LoadMore')[0];
+  assert.ok(more);
+  assert.equal(more.props.loaded, 20);
+  assert.equal(more.props.total, 25);
+  assert.equal(more.props.hasMore, true);
+  assert.equal(more.props.label, 'Dyski na liście');
+  assert.equal(app.components('Sidebar')[0].props.data.sidebar, initialData.sidebar);
 });
 
 test('empty Workspace retains the shared first-drive state and header creation action', () => {
   const initialData = data({
     rows: [],
     sidebar: [],
+    window: { count: 0, has_next: false, next_url: '' },
     sidebar_window: { count: 0, has_next: false, next_url: '' },
   });
   const app = harness(initialData);
@@ -243,17 +389,46 @@ test('empty Workspace retains the shared first-drive state and header creation a
     'Dysk to osobne miejsce na foldery i pliki, np. dla projektu lub działu.',
   );
   assert.equal(app.buttons('Wybierz dysk').length, 0);
-  assert.equal(app.components('Rows').length, 0);
-  assert.equal(app.components('Toolbar').length, 0);
+  assert.equal(app.byClass('app-data-table').length, 0);
+  assert.equal(app.byClass('tasks-row-checkbox').length, 0);
+  assert.equal(text(app.byClass('app-toolbar__list-count')[0]), 'Dyski (0)');
+  assert.equal(app.byClass('app-toolbar__actions').length, 0);
   app.buttons('Nowy dysk')[0].props.onClick();
   assert.equal(app.opened[0][0], initialData.create_url);
   assert.equal(app.components('Sidebar').length, 1);
 });
 
+test('drive search with no matches keeps the sidebar and shows the search empty state', () => {
+  const initialData = data({
+    query: 'Brak wyników',
+    rows: [],
+    window: { count: 0, has_next: false, next_url: '' },
+  });
+  const app = harness(initialData);
+  assert.equal(app.components('EmptyState')[0].props.title, 'Brak pasujących dysków');
+  assert.equal(app.byClass('app-data-table').length, 0);
+  assert.equal(text(app.byClass('app-toolbar__list-count')[0]), 'Dyski (0)');
+  assert.equal(app.components('Sidebar')[0].props.data.sidebar, initialData.sidebar);
+  assert.equal(
+    app.all.find((node) => node.props['aria-label'] === 'Szukaj dysków').props.value,
+    initialData.query,
+  );
+});
+
 test('read-only drive index allows choosing a drive without creation controls', () => {
-  const app = harness(data(), true);
+  const app = harness(
+    data({ rows: [{ ...row, delete_url: baseUrl + 'libraries/1/delete/' }] }),
+    true,
+  );
   assert.equal(app.buttons('Nowy dysk').length, 0);
   assert.equal(app.components('Sidebar')[0].props.readOnly, true);
+  assert.ok(app.all.some((node) => node.type === 'a' && node.props.href === row.url));
+  assert.equal(app.byClass('tasks-row-checkbox').length, 2);
+  app.byClass('tasks-row-checkbox')[1].props.onChange({ target: { checked: true } });
+  app.render();
+  assert.equal(text(app.byClass('app-toolbar__list-count')[0]), 'Zaznaczono (1)');
+  assert.equal(app.buttons('Edytuj')[0].props.disabled, true);
+  assert.equal(app.buttons('Usuń')[0].props.disabled, true);
   app.buttons('Wybierz dysk')[0].props.onClick();
   assert.equal(app.toggles.length, 1);
   assert.equal(app.opened.length, 0);
@@ -282,6 +457,9 @@ test('chosen drive retains its file rows, toolbar, navigation and upload/folder 
   assert.equal(app.components('Toolbar')[0].props.listCount, 25);
   assert.equal(app.components('Sidebar').length, 1);
   assert.equal(app.buttons('Wybierz dysk').length, 0);
+  const settings = app.all.find((node) => node.props.role === 'menuitem');
+  assert.equal(text(settings), 'Ustawienia dysku');
+  assert.equal(settings.props.href, row.edit_url);
   const link = app.all.find((node) => node.type === 'a' && node.props.href === file.url);
   assert.ok(link);
   assert.equal(text(link), file.name);
@@ -293,18 +471,62 @@ test('chosen drive retains its file rows, toolbar, navigation and upload/folder 
   );
 });
 
+test('a Space folder keeps the Documents tab and hides write actions from observers', () => {
+  const directory = '/workplaces/w_test/space/team/?view=documents';
+  const initialData = data({
+    libraries: false,
+    library: { ...row, edit_url: '' },
+    folder: { id: '7', name: 'Specyfikacje' },
+    rows: [],
+    directory_url: directory,
+    space: {
+      id: 8,
+      name: 'Przestrzeń zespołu',
+      avatar: {},
+      navigation: [{ key: 'documents', label: 'Dokumenty', icon: 'files', url: directory }],
+    },
+    breadcrumbs: [
+      { name: row.name, target: row.target, url: directory },
+      { name: 'Specyfikacje', target: 'folder:7', url: directory + '&folder=7' },
+    ],
+  });
+  const writable = harness(initialData);
+  assert.equal(writable.components('SpaceHeader')[0].props.currentView, 'documents');
+  assert.equal(writable.components('Sidebar').length, 0);
+  assert.equal(writable.buttons('Prześlij pliki').length, 1);
+  assert.equal(writable.buttons('Nowy folder').length, 1);
+  const observer = harness({ ...initialData, can_write: false });
+  assert.equal(observer.buttons('Prześlij pliki').length, 0);
+  assert.equal(observer.buttons('Nowy folder').length, 0);
+  const breadcrumbs = observer.all.find((node) => node.props['aria-label'] === 'Ścieżka folderu');
+  assert.ok(breadcrumbs);
+  const rootLink = nodes(breadcrumbs).find((node) => node.type === 'a');
+  assert.equal(rootLink.props.href, directory);
+  assert.equal(rootLink.props['data-doc-target'], undefined);
+});
+
 test('Drive and Office toolbars keep filter, sort and search without layout or view controls', () => {
   const displayOptions = [
     { label: 'Lista', icon: 'list', active: true, url: '?display=list' },
     { label: 'Kafelki', icon: 'layout-grid', active: false, url: '?display=grid' },
   ];
-  const drive = harness(data({ libraries: false, library: row, display_options: displayOptions }));
+  const file = {
+    ...row,
+    row_kind: 'document',
+    name: 'Procedura',
+    edit_url: baseUrl + 'file/',
+    trash_url: baseUrl + 'file/trash/',
+  };
+  const document = { ...file, edit_url: '/office/file/', trash_url: '/office/file/trash/' };
+  const drive = harness(
+    data({ libraries: false, library: row, display_options: displayOptions, rows: [file] }),
+  );
   const office = harness(
     data({
       office: true,
       libraries: false,
       base_url: '/office/',
-      rows: [],
+      rows: [document],
       display_options: displayOptions,
       views: [
         {
@@ -318,9 +540,9 @@ test('Drive and Office toolbars keep filter, sort and search without layout or v
     }),
   );
 
-  for (const [app, searchLabel] of [
-    [drive, 'Szukaj na dysku'],
-    [office, 'Szukaj dokumentów'],
+  for (const [app, searchLabel, item] of [
+    [drive, 'Szukaj na dysku', file],
+    [office, 'Szukaj dokumentów', document],
   ]) {
     assert.equal(app.byClass('documents-display-switch').length, 0);
     assert.equal(app.byClass('documents-view-selector').length, 0);
@@ -329,6 +551,23 @@ test('Drive and Office toolbars keep filter, sort and search without layout or v
     assert.ok(
       app.all.some((node) => node.type === 'input' && node.props['aria-label'] === searchLabel),
     );
+
+    app.byClass('tasks-row-checkbox')[1].props.onChange();
+    app.render();
+    const selectedCount = app.byClass('app-toolbar__list-count')[0];
+    assert.equal(text(selectedCount), 'Zaznaczono (1)');
+    assert.equal(selectedCount.props['data-toolbar-selection-count'], '');
+    assert.equal(app.byClass('app-toolbar--switch-on-selection').length, 1);
+    const edit = app.buttons('Edytuj')[0];
+    const remove = app.buttons('Usuń')[0];
+    assert.equal(edit.props.disabled, false);
+    assert.equal(remove.props.disabled, false);
+    edit.props.onClick({ currentTarget: edit });
+    assert.equal(app.opened[0][0], item.edit_url);
+    remove.props.onClick();
+    assert.equal(app.acted.length, 0);
+    app.confirmations[0].onConfirm();
+    assert.equal(app.acted[0][0], item.trash_url);
   }
 });
 

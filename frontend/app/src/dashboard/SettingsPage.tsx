@@ -1,4 +1,5 @@
 import { PageHeader } from '../shared/PageHeader';
+import { DrivesSettingsDirectory } from './DrivesSettingsDirectory';
 import { SpacesSettingsDirectory } from './SpacesSettingsDirectory';
 import { useEffect, useState } from 'react';
 import { Avatar, type AvatarData } from '../shared/Avatar';
@@ -6,7 +7,7 @@ import { Icon } from '../shared/Icon';
 import { setPageLocation } from '../shared/page';
 import type { PageProps } from '../shared/page';
 interface Data {
-  category: 'all' | 'spaces';
+  category: 'all';
   user: { name: string; email: string; avatar: AvatarData };
   profile_url: string;
   logout_url: string;
@@ -20,11 +21,10 @@ const categoryFromHash = (fallback: string = 'all') =>
       ? 'workspace'
       : fallback;
 export default function SettingsPage(props: PageProps) {
-  return (props.initial.data as Data).category === 'spaces' ? (
-    <SpacesSettingsDirectory {...props} />
-  ) : (
-    <GeneralSettingsPage {...props} />
-  );
+  const { category } = props.initial.data as { category: 'all' | 'spaces' | 'drives' };
+  if (category === 'spaces') return <SpacesSettingsDirectory {...props} />;
+  if (category === 'drives') return <DrivesSettingsDirectory {...props} />;
+  return <GeneralSettingsPage {...props} />;
 }
 function GeneralSettingsPage({ initial, csrfToken }: PageProps) {
   const data = initial.data as Data;
@@ -48,7 +48,7 @@ function GeneralSettingsPage({ initial, csrfToken }: PageProps) {
       if (!target || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
       if (target.pathname !== location.pathname || target.search !== location.search) return;
       const next = target.dataset.settingsCategory || 'all';
-      if (next === 'spaces' || next === 'pulpits' || next === 'filters') return;
+      if (['spaces', 'drives', 'pulpits', 'filters'].includes(next)) return;
       event.preventDefault();
       setPageLocation(
         location.pathname + location.search + (next === 'all' ? '' : `#${next}`),
@@ -90,6 +90,7 @@ function GeneralSettingsPage({ initial, csrfToken }: PageProps) {
                 ['account', 'Konto i dostęp', 'Dane osobowe i ustawienia konta.'],
                 ['workspace', 'Workspace', 'Organizacja pracy, przestrzenie, pulpity i filtry.'],
                 ['spaces', 'Przestrzenie', 'Ustawienia przestrzeni w bieżącym Workspace.'],
+                ['drives', 'Dyski', 'Ustawienia dysków w bieżącym Workspace.'],
                 ['pulpits', 'Pulpity', 'Ustawienia pulpitów w bieżącym Workspace.'],
                 ['filters', 'Filtry', 'Ustawienia zapisanych filtrów w bieżącym Workspace.'],
               ] as const

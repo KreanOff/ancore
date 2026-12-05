@@ -1,17 +1,20 @@
 <div class="app-toolbar__actions" data-document-selection-actions hidden>
     <div class="app-toolbar__selection">
-        <a class="tasks-filter-button" data-document-selection-edit>
+        {% if library_catalog %}<span class="app-toolbar__summary" id="documents-linked-drive-hint" data-document-linked-hint hidden>Dysk należy do przestrzeni.</span>{% endif %}
+        <a class="tasks-filter-button" data-document-selection-edit hidden>
             <i data-icon="pencil" aria-hidden="true"></i>Edytuj
         </a>
-        <form method="post" data-document-selection-remove
-            {% if office %}data-document-confirm="Przenieść dokument do kosza? Możesz go później przywrócić."{% else %}data-drive-document-confirm{% endif %}>
+        <button type="button" class="tasks-filter-button" data-document-selection-edit-disabled disabled>
+            <i data-icon="pencil" aria-hidden="true"></i>Edytuj
+        </button>
+        <form method="post" data-document-selection-remove>
             {% csrf_token %}
             {% if office %}
                 <input type="hidden" name="return_query" value="{{ return_query }}">
-            {% else %}
+            {% elif not library_catalog %}
                 {% include 'documents/return_filters.html' %}
             {% endif %}
-            <button type="submit" class="tasks-filter-button" aria-haspopup="dialog"><i data-icon="trash-2" aria-hidden="true"></i>Usuń</button>
+            <button type="submit" class="tasks-filter-button" aria-haspopup="dialog" disabled><i data-icon="trash-2" aria-hidden="true"></i>Usuń</button>
         </form>
     </div>
 </div>

@@ -4,12 +4,14 @@
 {% block title %}{{ settings_title }} | ancore{% endblock %}
 {% block page_container_class %}full-width{% endblock %}
 {% block extra_head %}
-<script src="{% static 'js/settings.js' %}?v=20261113-spaces-actions" defer></script>
+<script src="{% static 'js/settings.js' %}?v=20261204-toolbar-selection" defer></script>
 {% endblock %}
 
 {% block content %}
 {% if settings_category == 'spaces' %}
     {% include 'dashboard/includes/settings_spaces_directory.html' %}
+{% elif settings_category == 'drives' %}
+    {% include 'dashboard/includes/settings_drives_directory.html' %}
 {% else %}
 <div class="dashboard-page settings-center" data-settings-center data-settings-section="{{ settings_category }}">
     <header class="tasks-topbar tasks-topbar--directory tasks-topbar--project-directory app-page-header">
@@ -51,6 +53,14 @@
                     <header class="settings-group-heading"><h2 id="settings-spaces-shortcut-title">Przestrzenie</h2><p>Ustawienia przestrzeni w bieżącym Workspace.</p></header>
                     <div class="settings-rows">
                         {% include 'dashboard/includes/settings_row.html' with href=settings_spaces_url icon='layers' title='Ustawienia przestrzeni' description='Wybierz przestrzeń i otwórz jej ustawienia.' only %}
+                    </div>
+                </section>
+                {% endif %}
+                {% if settings_drives_enabled %}
+                <section class="settings-group" id="drives" data-settings-group="drives" aria-labelledby="settings-drives-shortcut-title">
+                    <header class="settings-group-heading"><h2 id="settings-drives-shortcut-title">Dyski</h2><p>Ustawienia dysków w bieżącym Workspace.</p></header>
+                    <div class="settings-rows">
+                        {% include 'dashboard/includes/settings_row.html' with href=settings_drives_url icon='hard-drive' title='Ustawienia dysków' description='Zmień nazwę, opis, widoczność lub kolor ikony dysku.' only %}
                     </div>
                 </section>
                 {% endif %}

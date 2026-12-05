@@ -2,21 +2,67 @@
 {% load static %}
 {% block title %}Dyski | ancore{% endblock %}
 {% block page_container_class %}full-width{% endblock %}
-{% block extra_head %}<script src="{% static 'js/documents.js' %}?v=20261202-drive-visibility" defer></script>{% endblock %}
+{% block extra_head %}<script src="{% static 'js/documents.js' %}?v=20261205-list-toolbar" defer></script>{% endblock %}
 {% block right_sidebar %}{% include 'documents/sidebar.html' %}{% endblock %}
 {% block content %}
 <div class="documents-page documents-library-index" data-document-display="{{ document_display }}" data-document-dnd="drive" data-document-scope="{{ documents_url }}" data-document-upload="{{ documents_url }}upload/" data-document-trash="{{ library_view }}">
     {% include 'documents/toolbar.html' %}
-    <section class="documents-main" aria-label="Wybór dysku">
+    <section class="documents-main" aria-label="Dyski">
+        {% if libraries %}
+        <div class="documents-table-scroll">
+            <table class="documents-table documents-libraries-table app-data-table app-data-table--native" data-document-selection="libraries" aria-label="Lista dysków">
+                <thead>
+                    <tr>
+                        <th scope="col" class="app-table-control" data-column="select">
+                            <input type="checkbox" class="tasks-row-checkbox" data-document-select-all aria-label="Zaznacz wszystkie wczytane dyski">
+                        </th>
+                        <th scope="col"><span class="documents-column-heading app-table-heading"><i data-icon="hard-drive" aria-hidden="true"></i>Dysk</span></th>
+                        <th scope="col" data-document-column="date"><span class="documents-column-heading app-table-heading"><i data-icon="calendar-clock" aria-hidden="true"></i>Zmodyfikowano</span></th>
+                        <th scope="col" data-document-column="description"><span class="documents-column-heading app-table-heading"><i data-icon="align-left" aria-hidden="true"></i>Opis</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in libraries %}
+                    <tr>
+                        <td class="app-table-control" data-column="select">
+                            <input type="checkbox" class="tasks-row-checkbox" data-document-select aria-label="Zaznacz dysk {{ item.name }}"
+                                {% if item.space_id %}
+                                data-document-space-linked{% if item.space_settings_url %} data-document-space-settings-url="{{ item.space_settings_url }}"{% endif %}
+                                {% elif item.settings_url %}
+                                data-document-edit-url="{{ item.settings_url }}"
+                                data-document-remove-url="{{ documents_url }}libraries/{{ item.pk }}/delete/?{{ library_action_query }}" data-document-remove-name="{{ item.name }}"
+                                {% endif %}>
+                        </td>
+                        <td>
+                            <a class="documents-library-entry" href="{{ documents_url }}?library={{ item.pk }}" title="Otwórz dysk: {{ item.name }}">
+                                <span class="documents-library-icon">{% include 'documents/includes/drive_icon.html' with color=item.color illustrated=True only %}</span>
+                                <span class="documents-library-copy"><span class="documents-library-title">{{ item.name }}</span></span>
+                            </a>
+                        </td>
+                        <td class="documents-date" data-document-column="date" title="Zmodyfikowano: {{ item.updated_at|date:'d.m.Y, H:i' }}">{{ item.updated_at|date:'d.m.Y' }}</td>
+                        <td data-document-column="description"{% if item.description %} title="{{ item.description }}"{% endif %}>{{ item.description|default:'Brak opisu' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% include 'core/includes/load_more.html' with next_url=document_window.next_url loaded=document_window.end total=document_window.count label='Dyski na liście' only %}
+        </div>
+        {% else %}
         <div class="documents-table-scroll">
             <div class="tasks-empty-state tasks-empty-state--illustrated" role="status">
                 <span class="tasks-empty-state__illustration tasks-empty-state__illustration--drives" aria-hidden="true"></span>
                 <div class="tasks-empty-state__copy">
-                    <h2>{% if sidebar_window.count %}Wybierz dysk{% else %}Utwórz pierwszy dysk{% endif %}</h2>
-                    <p>{% if sidebar_window.count %}Otwórz dysk z prawego panelu, aby zobaczyć foldery i pliki.<br><button type="button" class="tasks-filter-button" data-document-open-sidebar>Wybierz dysk</button>{% else %}Dysk to osobne miejsce na foldery i pliki, np. dla projektu lub działu.{% endif %}</p>
+                    {% if sidebar_window.count %}
+                        <h2>Brak pasujących dysków</h2>
+                        <p>Zmień wyszukiwanie lub filtry.</p>
+                    {% else %}
+                        <h2>Utwórz pierwszy dysk</h2>
+                        <p>Dysk to osobne miejsce na foldery i pliki, np. dla projektu lub działu.</p>
+                    {% endif %}
                 </div>
             </div>
         </div>
+        {% endif %}
     </section>
 </div>
 {% endblock %}
