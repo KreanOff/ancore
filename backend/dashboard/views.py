@@ -454,7 +454,10 @@ def settings(request):
         can_manage = can_write and row['can_manage']
         url = space_settings_url(request, space)
         settings_spaces.append({
-            **{key: row[key] for key in ('id', 'name', 'avatar', 'key', 'description', 'kind_label', 'template_label', 'item_count')},
+            **{key: row[key] for key in (
+                'id', 'name', 'avatar', 'visibility_label', 'key', 'description',
+                'kind_label', 'template_label', 'item_count',
+            )},
             'url': url, 'can_manage': can_manage,
             'edit_url': url if can_manage else '',
             'delete_url': space_url(request, space, delete_suffix) if can_manage else '',
@@ -473,13 +476,14 @@ def settings(request):
         if visibility:
             drives = drives.filter(visibility=visibility)
         if query:
-            drives = drives.filter(Q(name__icontains=query) | Q(description__icontains=query))
+            drives = drives.filter(Q(name__icontains=query) | Q(key__icontains=query) | Q(description__icontains=query))
         drives_page = window_page(drives, request)
         limit = drives_page.limit if drives_page.limit > LIST_BATCH_SIZE else None
         delete_query = urlencode({'return_to': 'settings', **toolbar_params, **({'q': query} if query else {}),
                                   **({'limit': limit} if limit else {})})
         settings_drives = [{
-            'id': drive.pk, 'name': drive.name, 'color': drive.color, 'description': drive.description,
+            'id': drive.pk, 'name': drive.name, 'key': drive.key, 'color': drive.color, 'description': drive.description,
+            'visibility_label': drive.get_visibility_display(),
             **dates(drive.updated_at),
             'url': library_settings_url(request, drive.pk, q=query, limit=limit, **toolbar_params),
             'delete_url': scoped_workplace_app_path(request.workplace, 'documents', f'libraries/{drive.pk}/delete/') + '?' + delete_query,

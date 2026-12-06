@@ -13,25 +13,33 @@ import { useDirectorySelection } from '../shared/useDirectorySelection';
 import { usePageActions } from '../shared/usePageActions';
 import type { DirectoryData, SavedFilter } from './types';
 
-const columns = [
+const catalogColumns = [
   { key: 'select', label: 'Zaznaczenie', width: 40, icon: '' },
   { key: 'name', label: 'Filtr', width: 320, icon: 'filter' },
   { key: 'leader', label: 'Twórca', width: 220, icon: 'user-round' },
   { key: 'visibility', label: 'Widoczność', width: 190, icon: 'lock' },
   { key: 'description', label: 'Opis', width: 320, icon: 'align-left' },
 ];
+const settingsColumns = [
+  catalogColumns[0],
+  { ...catalogColumns[1], width: 230 },
+  { key: 'key', label: 'Klucz', width: 110, icon: 'hash' },
+  ...catalogColumns.slice(2),
+];
+const widthKeys = catalogColumns.map((column) => column.key);
 export default function DirectoryPage(props: PageProps) {
   const { initial, csrfToken } = props;
   const more = useLoadMorePage<DirectoryData>(props, (value) => value.pagination.next);
   const { data } = more;
   const settings = data.settings_directory;
+  const columns = settings ? settingsColumns : catalogColumns;
   const actions = usePageActions(props, data.modal);
   const selection = useDirectorySelection(data.results, initial);
   const selectedFilter =
     selection.count === 1 && !initial.read_only
       ? data.results.find(({ id }) => selection.selected.has(id))
       : undefined;
-  const sizing = useTableWidths(columns, 'task-filters-directory');
+  const sizing = useTableWidths(columns, 'task-filters-directory', widthKeys, settingsColumns);
   function confirmDelete(item: SavedFilter) {
     window.showConfirmModal({
       title: 'Usuń filtr',
@@ -123,7 +131,7 @@ export default function DirectoryPage(props: PageProps) {
         ) : null}
         <div className="work-content work-content--directory">
           <div
-            className="tasks-table-wrap tasks-board app-data-table tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-directory-menu-sheet tasks-spreadsheet-sheet work-space-sheet task-filter-directory tasks-project-sheet--selectable"
+            className={`tasks-table-wrap tasks-board app-data-table tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-directory-menu-sheet tasks-spreadsheet-sheet work-space-sheet task-filter-directory tasks-project-sheet--selectable${settings ? ' task-filter-directory--settings' : ''}`}
             style={sizing.style}
           >
             {data.results.length ? (
@@ -190,6 +198,16 @@ export default function DirectoryPage(props: PageProps) {
                           {item.name}
                         </a>
                       </span>
+                      {settings ? (
+                        <span
+                          className="tasks-directory-sheet__cell"
+                          role="cell"
+                          data-column="key"
+                          title={item.key}
+                        >
+                          {item.key}
+                        </span>
+                      ) : null}
                       <span
                         className="tasks-directory-sheet__cell"
                         role="cell"

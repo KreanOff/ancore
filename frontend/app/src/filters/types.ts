@@ -6,6 +6,7 @@ import type { Item } from '../spaces/types';
 export interface SavedFilter {
   id: number;
   name: string;
+  key: string;
   description: string;
   query: string;
   author: string;

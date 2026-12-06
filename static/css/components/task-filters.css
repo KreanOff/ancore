@@ -81,6 +81,9 @@
 .tasks-directory-board.work-space-sheet.task-filter-directory.tasks-project-sheet--selectable {
     --tasks-directory-grid: var(--tasks-directory-select-width) 320px 220px 190px 320px;
 }
+.tasks-directory-board.work-space-sheet.task-filter-directory--settings.tasks-project-sheet--selectable {
+    --tasks-directory-grid: var(--tasks-directory-select-width) 230px 110px 220px 190px 320px;
+}
 .task-filter-directory a { text-decoration: none; }
 .task-filter-directory a:hover { text-decoration: underline; }
 @media (max-width: 767px) {

@@ -262,3 +262,7 @@ class SpaceDriveMigrationTests(TransactionTestCase):
         document.refresh_from_db()
         self.assertIsNone(regular.space_id)
         self.assertEqual(document.library_id, regular.pk)
+        self.assertEqual(regular.key, 'DP')
+        self.assertNotEqual(drive.key, regular.key)
+        self.assertRegex(drive.key, r'^[A-Z]{1,5}$')
+        self.assertLess(len(drive.key), len(drive.name))

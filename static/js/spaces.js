@@ -338,7 +338,6 @@
         initTaskDetail(page, signal);
         const syncListSelection = initListSelection(page, page.querySelector('[data-space-directory-toolbar], [data-space-list-toolbar]'), signal);
         let pending = false, discard = false, initial = '', previousFocus, background = [], previewUrl;
-        let manuallyEditedKey = false;
         const modal = () => host.querySelector('[data-work-modal]');
         const values = () => JSON.stringify([...new FormData(host.querySelector('form'))].map(([key, value]) => [key, value instanceof File ? (value.name ? [value.name, value.size, value.lastModified] : null) : value]));
         const dirty = () => modal() && values() !== initial;
@@ -361,7 +360,7 @@
         async function navigate(url) {
             if (!await window.AncoreApp?.navigate(url, { replace: true })) window.location.href = url;
         }
-        function configureWizard(preserve) {
+        function configureWizard() {
             const wizard = host.querySelector('[data-space-wizard]');
             if (!wizard) return;
             const kind = wizard.querySelector('[name=kind]'), template = wizard.querySelector('[name=template]');
@@ -370,27 +369,7 @@
             const fields = wizard.querySelector('[data-space-fields]');
             const submit = wizard.querySelector('[data-space-create]');
             const cards = [...picker.querySelectorAll('[data-space-template]')];
-            const name = fields.querySelector('[name=name]'), key = fields.querySelector('[name=key]');
-            function suggestedKey() {
-                if (!name.value.trim()) return '';
-                const suggestion = name.value.replaceAll('Ł', 'L').replaceAll('ł', 'l')
-                    .normalize('NFKD').replace(/\p{M}/gu, '').toUpperCase()
-                    .replace(/[^A-Z0-9]/g, '').replace(/^[0-9]+/, '').slice(0, key.maxLength);
-                return suggestion.length === 1 ? `${suggestion}1` : suggestion || 'SP';
-            }
-            if (!preserve) manuallyEditedKey = Boolean(key.value && key.value !== suggestedKey());
-            const syncKey = () => { if (!manuallyEditedKey) key.value = suggestedKey(); };
-            name.addEventListener('input', syncKey, { signal });
-            key.addEventListener('input', () => {
-                const { value, selectionStart, selectionEnd, selectionDirection } = key;
-                const uppercase = value.toUpperCase();
-                manuallyEditedKey = Boolean(uppercase.trim());
-                if (value === uppercase) return;
-                key.value = uppercase;
-                key.setSelectionRange(value.slice(0, selectionStart).toUpperCase().length,
-                    value.slice(0, selectionEnd).toUpperCase().length, selectionDirection);
-            }, { signal });
-            syncKey();
+            const name = fields.querySelector('[name=name]');
             function showDetails(show, focus = false) {
                 picker.hidden = show; details.hidden = !show;
                 fields.disabled = !show; submit.hidden = !show;
@@ -479,7 +458,7 @@
             if (!modal()) throw new Error('Brak formularza.');
             const newFile = host.querySelector('[data-space-avatar-file]');
             if (oldFile?.files.length && newFile) newFile.files = oldFile.files;
-            configureWizard(preserve);
+            configureWizard();
             configureAvatarPicker();
             if (!preserve) initial = values();
             window.AncoreIcons?.render(host);

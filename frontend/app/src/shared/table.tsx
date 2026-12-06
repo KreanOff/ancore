@@ -10,6 +10,7 @@ export function useTableWidths(
   columns: TableColumn[],
   segment: string,
   storageColumns = columns.map((column) => column.key),
+  persistedColumns = columns,
 ) {
   const key = `${segment}:directoryColumnWidths:v4:${storageColumns.join('-')}`;
   const [widths, setWidths] = useState<Record<string, number>>(() => {
@@ -23,7 +24,7 @@ export function useTableWidths(
       return Object.fromEntries(
         Object.entries(value).filter(
           ([column, width]) =>
-            columns.some((item) => item.key === column) &&
+            persistedColumns.some((item) => item.key === column) &&
             typeof width === 'number' &&
             Number.isFinite(width) &&
             width >= 50 &&

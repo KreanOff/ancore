@@ -140,7 +140,7 @@ class ReactPulpitTests(TestCase):
         prefix = self.path(f'manage/{self.dashboard.slug}/')
         settings = self.get(prefix + 'edit/?q=Plan&page=2').json()['data']
         self.assertEqual([row['name'] for row in settings['form']['fields']],
-                         ['name', 'description', 'icon', 'data_scope', 'scope_spaces', 'scope_filter', 'refresh_interval', 'visibility'])
+                         ['name', 'key', 'description', 'icon', 'data_scope', 'scope_spaces', 'scope_filter', 'refresh_interval', 'visibility'])
         self.assertIn('page=2', settings['return_url'])
         access = self.get(prefix + 'access/').json()['data']
         self.assertEqual([row['name'] for row in access['form']['fields']], ['visibility', 'shared_with'])
@@ -265,7 +265,9 @@ class ReactPulpitTests(TestCase):
         self.assertFalse(Dashboard.objects.filter(pk=self.dashboard.pk).exists())
 
     def test_pagination_filters_and_numeric_links_preserve_query(self):
-        Dashboard.objects.bulk_create([Dashboard(owner=self.owner, workplace=self.workspace, created_by=self.member, name=f'Raport {i:02}', slug=f'raport-{i}', visibility='workspace') for i in range(32)])
+        for i in range(32):
+            Dashboard.objects.create(owner=self.owner, workplace=self.workspace, created_by=self.member,
+                                     name=f'Raport {i:02}', slug=f'raport-{i}', visibility='workspace')
         data = self.get(self.path() + '?q=Raport&visibility=workspace&page=2').json()['data']
         self.assertEqual((len(data['results']), data['pagination']['count']), (32, 32))
         self.assertEqual(data['pagination']['previous'], '')

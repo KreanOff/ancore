@@ -124,7 +124,7 @@ class PulpitUrlTests(TestCase):
 
 
 class PulpitSlugConcurrencyTests(TransactionTestCase):
-    def test_concurrent_creators_receive_different_slugs(self):
+    def test_concurrent_creators_receive_different_slugs_and_keys(self):
         owner = get_user_model().objects.create_user(username='slug-concurrent', email='slug-concurrent@example.test')
         workspace = create_workplace_for_user(owner, 'Równoczesne pulpity')
         barrier = Barrier(2)
@@ -133,12 +133,13 @@ class PulpitSlugConcurrencyTests(TransactionTestCase):
             close_old_connections()
             try:
                 barrier.wait(timeout=10)
-                return Dashboard.objects.create(owner_id=owner.pk, created_by_id=owner.pk,
-                                                workplace_id=workspace.pk, name='Ten sam pulpit').slug
+                dashboard = Dashboard.objects.create(owner_id=owner.pk, created_by_id=owner.pk,
+                                                     workplace_id=workspace.pk, name='Ten sam pulpit')
+                return dashboard.slug, dashboard.key
             finally:
                 close_old_connections()
 
         with ThreadPoolExecutor(max_workers=2) as executor:
             futures = [executor.submit(create_dashboard) for _ in range(2)]
-            slugs = {future.result(timeout=20) for future in futures}
-        self.assertEqual(slugs, {'ten-sam-pulpit', 'ten-sam-pulpit-2'})
+            records = {future.result(timeout=20) for future in futures}
+        self.assertEqual(records, {('ten-sam-pulpit', 'TSP'), ('ten-sam-pulpit-2', 'TSPE')})

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import vm from 'node:vm';
@@ -176,46 +177,56 @@ test('changing the space template returns focus to the selected card without ena
   assert.equal(app.requests, 0);
 });
 
-test('the space wizard generates an uppercase key until the user overrides it', () => {
-  const app = harness([], {
-    templates: [
-      { key: 'scrum', label: 'Scrum', kind: 'software' },
-      { key: 'kanban', label: 'Kanban', kind: 'software' },
-    ],
-  });
+test('catalog forms preview an uppercase key and submit manual overrides', async () => {
   const name = new FormInput('name');
   const key = new FormInput('key');
-  const fields = { querySelector: (selector) => (selector === 'input[name="key"]' ? key : null) };
-  const chooseTemplate = (value) =>
-    find(app.render().tree, (node) => node.props['data-space-template'] === value).props.onClick();
+  key.dataset = { catalogKey: 'S' };
+  name.matches = () => false;
+  key.matches = (selector) => selector === 'input[data-catalog-key]';
+  const form = {
+    querySelectorAll: () => [key],
+    elements: { namedItem: (field) => (field === 'name' ? name : null) },
+  };
+  name.form = key.form = form;
+  const listeners = {};
+  const document = {
+    querySelectorAll: form.querySelectorAll,
+    addEventListener: (event, listener) => (listeners[event] = listener),
+  };
+  const source = await readFile(
+    new URL('../../../static/js/catalog-keys.js', import.meta.url),
+    'utf8',
+  );
+  vm.runInNewContext(source, { document, HTMLInputElement: FormInput });
   const typeValue = (target, value) => {
     target.value = value;
-    const fieldset = find(app.render().tree, (node) => node.type === 'fieldset');
-    fieldset.props.onInput({ target, currentTarget: fields });
+    listeners.input({ target });
+  };
+  const submittedKey = () => {
+    const formData = new Map([['key', key.value]]);
+    listeners.formdata({ target: form, formData });
+    return formData.get('key');
   };
 
-  chooseTemplate('scrum');
   typeValue(name, '24 Żółć Łódź 7');
-  assert.equal(key.value, 'ZOLCLODZ7');
+  assert.equal(key.value, 'ZL');
+  assert.equal(submittedKey(), '');
   typeValue(name, 'Długa nazwa przestrzeni');
-  assert.equal(key.value, 'DLUGANAZWAPR');
+  assert.equal(key.value, 'DNP');
 
   key.setSelectionRange(2, 2, 'none');
-  typeValue(key, 'nß2');
-  assert.equal(key.value, 'NSS2');
+  typeValue(key, 'nß');
+  assert.equal(key.value, 'NSS');
   assert.equal(key.selectionStart, 3);
-  find(app.render().tree, (node) => node.props.children === 'Zmień szablon').props.onClick();
-  chooseTemplate('kanban');
   typeValue(name, 'Nowa nazwa');
-  assert.equal(key.value, 'NSS2');
+  assert.equal(submittedKey(), 'NSS');
 
   typeValue(key, '');
   typeValue(name, 'A');
-  assert.equal(key.value, 'A1');
-  typeValue(name, '24');
-  assert.equal(key.value, 'SP');
-  typeValue(name, '');
   assert.equal(key.value, '');
+  typeValue(name, '123');
+  assert.equal(key.value, 'JD');
+  assert.equal(submittedKey(), '');
 });
 
 test('a failed save without a field error moves focus to the visible error message', async () => {

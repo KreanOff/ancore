@@ -1,6 +1,9 @@
-"""Readable dashboard identifiers, unique within a Workspace."""
-from django.utils.text import slugify
+"""Readable dashboard and filter identifiers, unique within a Workspace."""
+from django.core.exceptions import ValidationError
 from django.urls.converters import SlugConverter
+from django.utils.text import slugify
+
+from core.catalog_keys import available_catalog_key
 
 
 RESERVED_SLUGS = {'default', 'manage', 'create', 'search', 'groups'}
@@ -15,6 +18,21 @@ class DashboardSlugConverter(SlugConverter):
 
     def to_url(self, value):
         return self.to_python(str(value))
+
+
+def lock_catalog_workspace(workplace_id, *, database=None):
+    from workplaces.models import Workplace
+    Workplace.objects.using(database).only('pk').select_for_update().get(pk=workplace_id)
+
+
+def assign_catalog_key(item, siblings, *, fallback):
+    key = available_catalog_key(
+        item.name, siblings.order_by().values_list('key', flat=True), fallback=fallback,
+        minimum_name_length=False,
+    )
+    if key is None:
+        raise ValidationError({'key': 'Brak dostępnego klucza. Wpisz dłuższą nazwę.'})
+    item.key = key
 
 
 def unique_dashboard_slug(queryset, name):

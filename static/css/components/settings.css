@@ -16,12 +16,19 @@
 }
 
 .tasks-directory-board.tasks-project-sheet.settings-spaces-sheet {
-    --tasks-directory-grid: var(--tasks-directory-select-width) minmax(280px, 1.1fr) 150px minmax(300px, 1.25fr) 190px 220px 130px;
-    --settings-spaces-table-width: calc(var(--tasks-directory-select-width) + 1270px);
+    --settings-space-name-width: 280px;
+    --tasks-directory-grid: var(--tasks-directory-select-width) minmax(var(--settings-space-name-width), 1.1fr) 150px 150px minmax(300px, 1.25fr) 190px 220px 130px;
+    --settings-spaces-table-width: calc(var(--tasks-directory-select-width) + var(--settings-space-name-width) + 1140px);
     flex: 1 1 auto;
     min-width: 0;
     min-height: 0;
     overflow: auto;
+}
+
+@media (max-width: 767px) {
+    .tasks-directory-board.tasks-project-sheet.settings-spaces-sheet {
+        --settings-space-name-width: 190px;
+    }
 }
 
 .settings-spaces-sheet .tasks-directory-group {

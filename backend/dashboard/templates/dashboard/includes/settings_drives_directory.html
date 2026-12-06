@@ -27,6 +27,8 @@
                             <input type="checkbox" class="tasks-row-checkbox" data-select-all-checkbox data-select-all-target="drives" aria-label="Zaznacz wszystkie wczytane dyski">
                         </th>
                         <th scope="col"><span class="documents-column-heading app-table-heading"><i data-icon="hard-drive" aria-hidden="true"></i>Dysk</span></th>
+                        <th scope="col" data-document-column="key"><span class="documents-column-heading app-table-heading"><i data-icon="hash" aria-hidden="true"></i>Klucz</span></th>
+                        <th scope="col" data-document-column="visibility"><span class="documents-column-heading app-table-heading"><i data-icon="lock" aria-hidden="true"></i>Widoczność</span></th>
                         <th scope="col" data-document-column="date"><span class="documents-column-heading app-table-heading"><i data-icon="calendar-clock" aria-hidden="true"></i>Zmodyfikowano</span></th>
                         <th scope="col" data-document-column="description"><span class="documents-column-heading app-table-heading"><i data-icon="align-left" aria-hidden="true"></i>Opis</span></th>
                     </tr>
@@ -43,6 +45,8 @@
                                 <span class="documents-library-copy"><span class="documents-library-title">{{ drive.name }}</span></span>
                             </a>
                         </td>
+                        <td data-document-column="key" title="{{ drive.key }}">{{ drive.key }}</td>
+                        <td data-document-column="visibility" title="{{ drive.visibility_label }}">{{ drive.visibility_label }}</td>
                         <td class="documents-date" data-document-column="date" title="Zmodyfikowano: {{ drive.datetime }}">{{ drive.date }}</td>
                         <td data-document-column="description"{% if drive.description %} title="{{ drive.description }}"{% endif %}>{{ drive.description|default:'Brak opisu' }}</td>
                     </tr>

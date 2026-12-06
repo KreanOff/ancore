@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
+from spaces.models import SpaceMembership
 from spaces.testing import make_space, make_task
 from django.test import TestCase
 from django.urls import reverse
@@ -349,14 +350,23 @@ class SettingsSpacesCategoryTests(TestCase):
                 self.assertEqual(more['pagination']['next'], '')
                 self.assertEqual(more['pagination']['end'], 25)
 
-    def test_space_category_excludes_private_and_other_workspace_data(self):
-        response = self.api(self.settings_url + '?section=spaces&limit=100')
+    def test_space_category_respects_private_space_and_workspace_access(self):
+        target = self.settings_url + '?section=spaces&limit=100'
+        response = self.api(target)
         data = response.json()['data']
         self.assertEqual(len(data['spaces']), 25)
         self.assertNotContains(response, self.hidden.slug)
         self.assertNotContains(response, self.foreign.slug)
         self.assertTrue(all(row['url'].startswith(self.settings_url + '?section=spaces&space=') for row in data['spaces']))
         self.assertEqual(self.client.session['active_workplace_id'], self.workspace.pk)
+
+        SpaceMembership.objects.create(space=self.hidden, user=self.member, role='observer')
+        rows = self.api(target).json()['data']['spaces']
+        self.assertEqual(len(rows), 26)
+        private_row = next(row for row in rows if row['id'] == self.hidden.pk)
+        self.assertEqual(private_row['visibility_label'], 'Prywatna')
+        response = self.client.get(target)
+        self.assertContains(response, 'data-column="visibility" role="cell" title="Prywatna">Prywatna</span>')
 
     def test_disabled_module_has_no_shortcut_or_data_even_for_direct_category_url(self):
         self.workspace.disabled_modules = ['spaces']
@@ -383,21 +393,28 @@ class SettingsSpacesCategoryTests(TestCase):
         make_task(user=self.owner, workplace=self.workspace, space=space, title='Dziecko prywatnego zadania', parent=hidden)
         target = self.settings_url + '?section=spaces&q=' + space.key
         row = self.api(target).json()['data']['spaces'][0]
-        self.assertEqual(set(row), {'id', 'name', 'url', 'avatar', 'key', 'description', 'kind_label', 'template_label', 'item_count', 'can_manage', 'edit_url', 'delete_url'})
+        self.assertEqual(set(row), {
+            'id', 'name', 'url', 'avatar', 'key', 'description', 'kind_label', 'template_label',
+            'visibility_label', 'item_count', 'can_manage', 'edit_url', 'delete_url',
+        })
         self.assertEqual((row['id'], row['name'], row['key']), (space.pk, space.name, space.key))
         self.assertEqual(row['description'], 'Opis przestrzeni')
         self.assertEqual(row['kind_label'], space.get_kind_display())
         self.assertEqual(row['template_label'], space.get_template_display())
+        self.assertEqual(row['visibility_label'], 'Publiczna')
         self.assertIn('preset_class', row['avatar'])
         self.assertEqual(row['item_count'], 1)
         response = self.client.get(target)
         self.assertContains(response, 'settings-spaces-sheet')
         self.assertContains(response, 'app-data-table')
         self.assertContains(response, 'data-settings-spaces-search')
+        self.assertContains(response, 'data-column="visibility" role="columnheader">WIDOCZNOŚĆ')
+        self.assertContains(response, 'data-column="visibility" role="cell" title="Publiczna">Publiczna</span>')
         self.assertNotContains(response, 'class="icon-credit"')
         self.assertNotContains(response, 'Wybierz przestrzeń, aby otworzyć')
         header = response.content.decode().split('role="table" aria-label="Lista przestrzeni"', 1)[1].split('role="rowgroup"', 1)[0]
-        positions = [header.index(f'data-column="{column}"') for column in ('select', 'name', 'key', 'description', 'kind', 'template', 'tasks_count')]
+        columns = ('select', 'name', 'visibility', 'key', 'description', 'kind', 'template', 'tasks_count')
+        positions = [header.index(f'data-column="{column}"') for column in columns]
         self.assertEqual(positions, sorted(positions))
 
     def test_search_filters_all_visible_spaces_before_the_twenty_item_window(self):

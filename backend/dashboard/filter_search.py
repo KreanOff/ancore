@@ -8,7 +8,7 @@ import re
 from django.db.models import Case, IntegerField, Q, Value, When, F
 from django.utils import timezone
 
-from spaces.models import SpaceTask
+from spaces.models import SpaceKeyAlias, SpaceTask
 from spaces.services import visible_spaces
 
 
@@ -347,7 +347,10 @@ class Compiler:
         if not isinstance(value, str):
             raise QueryError('currentUser() jest dostępne dla wykonawcy i autora; startOfDay() dla dat.')
         if field == 'space':
-            return Q(space_id=int(value)) if value.isdecimal() and len(value) < 19 else Q(space__key__iexact=value) | Q(space__name__iexact=value)
+            if value.isdecimal() and len(value) < 19:
+                return Q(space_id=int(value))
+            aliases = SpaceKeyAlias.objects.filter(workplace=self.request.workplace, key__iexact=value).values('space_id')
+            return Q(space__key__iexact=value) | Q(space__name__iexact=value) | Q(space_id__in=aliases)
         if field in {'status', 'type'}:
             return self.configured(field, value)
         if field in {'priority', 'category'}:

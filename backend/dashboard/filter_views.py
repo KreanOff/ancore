@@ -27,6 +27,7 @@ from .filters import (
     can_edit_filter_query, can_manage_filter, decorate_filter, filter_settings_query,
     filter_settings_url, filter_url, visible_filters,
 )
+from .identifiers import lock_catalog_workspace
 from .models import SavedTaskFilter, SavedTaskFilterMembership
 from .recent import remember_view
 
@@ -319,6 +320,8 @@ def edit(request, pk=None, management=False):
     react = getattr(request, '_react_api', False)
     settings_submission = request.POST.get('settings_form') == '1'
     with transaction.atomic():
+        if request.method == 'POST':
+            lock_catalog_workspace(request.workplace.pk)
         item = get_filter(request, pk, editable=True, lock=request.method == 'POST') if pk is not None else None
         if item and request.method != 'POST' and not ajax:
             tab = 'members' if request.GET.get('section') == 'access' else 'main'

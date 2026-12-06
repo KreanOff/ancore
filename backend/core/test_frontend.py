@@ -177,6 +177,7 @@ class ReactPageApiTests(TestCase):
         fields = {field['name']: field for field in schema['fields']}
         self.assertTrue(fields['template']['hidden'])
         self.assertEqual(fields['key']['attrs']['autocapitalize'], 'characters')
+        self.assertEqual(fields['key']['attrs']['data-catalog-key'], 'S')
         self.assertNotIn('user', fields)
         values = {'name': 'Nowa React', 'key': self.space.key.lower(), 'kind': 'business', 'template': 'tasks', 'management': 'team', 'visibility': 'public'}
         invalid = self.client.post(self.api(), values, QUERY_STRING='url=' + target)
@@ -184,10 +185,10 @@ class ReactPageApiTests(TestCase):
         invalid_key = next(field for field in invalid.json()['data']['form']['fields'] if field['name'] == 'key')
         self.assertTrue(invalid_key['errors'])
         self.assertEqual(invalid_key['value'], self.space.key)
-        saved = self.client.post(self.api(), {**values, 'key': 'newReact'}, QUERY_STRING='url=' + target)
+        saved = self.client.post(self.api(), {**values, 'key': 'new'}, QUERY_STRING='url=' + target)
         self.assertEqual(saved.status_code, 200)
         from spaces.models import Space
-        created = Space.objects.get(key='NEWREACT', workplace=self.workspace)
+        created = Space.objects.get(key='NEW', workplace=self.workspace)
         self.assertEqual(created.user, self.owner)
         self.assertEqual(created.responsible_user, self.member)
         self.assertIn('/workplaces/', saved.json()['redirect'])

@@ -19,6 +19,7 @@ from spaces.services import visible_spaces
 from spaces.access import visible_to
 from spaces.models import SpaceTask
 from .gadget_catalog import GADGET_CATALOG
+from .identifiers import lock_catalog_workspace
 from .models import Dashboard, DashboardGadget, DashboardMembership
 from .pulpit_forms import DashboardAccessForm, DashboardForm, DashboardSettingsForm, GadgetForm
 from .pulpits import (app_url, decorate_dashboard, decorate_gadget,
@@ -287,6 +288,8 @@ def _settings_save_url(request, dashboard, section, management, from_settings):
 @require_http_methods(['GET', 'POST'])
 @transaction.atomic
 def edit(request, pk=None, management=False, from_settings=False):
+    if request.method == 'POST':
+        lock_catalog_workspace(request.workplace.pk)
     source = get_dashboard(request, pk, manage=True, lock=request.method == 'POST') if pk is not None else None
     item = source if source else Dashboard(owner=workspace_owner(request), workplace=request.workplace, created_by=request.user)
     editing_settings = source is not None
@@ -323,6 +326,8 @@ def edit(request, pk=None, management=False, from_settings=False):
 @require_http_methods(['GET', 'POST'])
 @transaction.atomic
 def access(request, pk, management=False, from_settings=False):
+    if request.method == 'POST':
+        lock_catalog_workspace(request.workplace.pk)
     dashboard = get_dashboard(request, pk, manage=True, lock=request.method == 'POST')
     from_settings = from_settings or request.GET.get('return_to') == 'settings'
     # The legacy bulk form can replace administrators; keep it owner-only.

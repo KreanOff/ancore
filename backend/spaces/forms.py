@@ -8,17 +8,19 @@ from django.db.models import Q
 from django.utils import timezone
 
 from accounts.widgets import UserChoiceField
+from core.catalog_keys import CatalogKeyField, clean_catalog_key
 from core.upload_validation import validate_image_crop, validate_image_upload
 from core.widgets import VisualSelect
+from documents.models import DocumentLibrary
 from .access import editable_to
 from tasks.models import TaskTag
 from core.work_logs import TimeLogForm
 from .models import SpaceTask, SpaceTaskWorkLog
+from workplaces.policy import module_enabled
 from workplaces.services import can_manage_team, workplace_people, workspace_owner
 from .defaults import FLOW_STAGES, KINDS, MANAGEMENT, TEMPLATES, ISSUE_TYPE_ICON_CHOICES, STATUS_ICON_CHOICES, classification_options, configuration_name_color, issue_type_icon, status_flow_stage, status_icon
 from .avatars import AVATARS, AVATAR_CHOICES, preset_avatar, space_avatar
-from .identifiers import SPACE_KEY_MAX_LENGTH, space_key_from_name
-from .models import Space, SpaceConfiguration, Sprint, WorkItem
+from .models import Space, SpaceConfiguration, SpaceKeyAlias, Sprint, WorkItem
 from .services import transition_allowed, visible_items
 from .schedule import ScheduleDateTimeField, validate_range
 from .widgets import IssueTypeSelect, TaskStatusSelect, TaskVisibilitySelect
@@ -79,24 +81,11 @@ class SpaceAvatarForm(StyledForm):
         return data
 
 
-class SpaceKeyField(forms.RegexField):
-    def to_python(self, value):
-        return super().to_python(value).upper()
-
-    def bound_data(self, data, initial):
-        value = super().bound_data(data, initial)
-        return value.upper() if isinstance(value, str) else value
-
-
 class SpaceForm(SpaceAvatarForm):
     compact = False
     name = forms.CharField(label='Nazwa przestrzeni', max_length=120)
-    key = SpaceKeyField(
-        label='Klucz przestrzeni', regex=r'^[A-Z][A-Z0-9]{1,11}$', max_length=SPACE_KEY_MAX_LENGTH,
-        required=False, strip=True, widget=forms.TextInput(attrs={'autocapitalize': 'characters', 'spellcheck': 'false'}),
-        help_text='Klucz jest częścią oznaczenia zadania, np. ANC-1.',
-        error_messages={'invalid': 'Wpisz 2–12 znaków (wielkie litery A–Z lub cyfry), zaczynając od litery.'},
-    )
+    key = CatalogKeyField(label='Klucz przestrzeni', fallback='S')
+    drive_key = CatalogKeyField(label='Klucz dysku', fallback='D', name_field='name')
     description = forms.CharField(label='Opis', required=False, widget=forms.Textarea(attrs={'rows': 3}))
     kind = forms.ChoiceField(label='Rodzaj przestrzeni', choices=KINDS)
     template = forms.ChoiceField(label='Szablon', choices=[(k, v['label']) for k, v in TEMPLATES.items()])
@@ -109,11 +98,15 @@ class SpaceForm(SpaceAvatarForm):
         if space:
             kwargs['initial'] = {'name': space.name, 'description': space.description, 'key': space.key, 'kind': space.kind, 'template': space.template, 'management': space.management, 'configuration': space.configuration_id if space.configuration.shared else None, 'visibility': space.visibility}
         super().__init__(*args, space=space, **kwargs)
+        self.drive = None
+        if space and module_enabled(request.workplace, 'documents'):
+            self.drive = DocumentLibrary.objects.filter(space=space, workplace=request.workplace, owner_id=space.user_id).first()
+        if self.drive:
+            self.initial['drive_key'] = self.drive.key
+        else:
+            self.fields.pop('drive_key')
+        self.fields['key'].help_text += ' Klucz jest prefiksem nowych zadań, np. ANC-1.'
         if not space:
-            self.fields['key'].help_text = (
-                'Podpowiadany z nazwy przestrzeni. Możesz wpisać własny klucz, np. ANC. '
-                'Użyj 2–12 znaków (wielkie litery A–Z lub cyfry), zaczynając od litery.'
-            )
             self.template_options = [
                 {'key': key, **template, 'kind_label': dict(KINDS)[template['kind']]}
                 for key, template in TEMPLATES.items()
@@ -132,7 +125,7 @@ class SpaceForm(SpaceAvatarForm):
             self.inline_avatar = True
             self.fields['avatar'].required = False
             # Changing templates/configuration requires an explicit migration of active work.
-            for field in ('key', 'kind', 'template', 'management', 'configuration'):
+            for field in ('kind', 'template', 'management', 'configuration'):
                 self.fields[field].disabled = True
             if space.visibility == 'private' and space.private_owner_id != request.user.pk:
                 self.fields['visibility'].disabled = True
@@ -144,13 +137,17 @@ class SpaceForm(SpaceAvatarForm):
 
     def clean(self):
         data = super().clean()
+        clean_catalog_key(
+            self, queryset=Space.objects.filter(workplace=self.request.workplace), instance=self.space, fallback='S',
+            reserved=SpaceKeyAlias.reserved(self.request.workplace.pk, self.space.pk if self.space else None),
+        )
         if self.space:
+            if self.drive and self.add_prefix('drive_key') in self.data:
+                clean_catalog_key(self, queryset=DocumentLibrary.objects.filter(workplace=self.request.workplace),
+                                  instance=self.drive, field_name='drive_key')
+            else:
+                data.pop('drive_key', None)
             return data
-        key = data.get('key')
-        if key == '' and data.get('name'):
-            data['key'] = key = space_key_from_name(data['name'])
-        if key and Space.objects.filter(workplace=self.request.workplace, key=key).exists():
-            self.add_error('key', 'Ten klucz jest już używany w tym Workspace.')
         if data.get('template') in TEMPLATES and data.get('kind') != TEMPLATES[data['template']]['kind']:
             self.add_error('template', 'Wybierz szablon pasujący do rodzaju przestrzeni.')
         if data.get('management') == 'team' and data.get('configuration'):

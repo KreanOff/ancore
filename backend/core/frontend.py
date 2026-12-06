@@ -125,7 +125,7 @@ def form_payload(form):
             'attrs': {
                 key: str(val) for key, val in {**widget.attrs, **field.widget_attrs(widget)}.items()
                 if (key in {'placeholder', 'min', 'max', 'step', 'rows', 'accept', 'title', 'pattern', 'readonly', 'autocapitalize', 'spellcheck'}
-                    or key.startswith('data-ancore-custom-select-')) and (key != 'readonly' or val)
+                    or key.startswith(('data-ancore-custom-select-', 'data-catalog-key'))) and (key != 'readonly' or val)
             },
         }
         if getattr(field, 'max_length', None):

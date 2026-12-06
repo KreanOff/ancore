@@ -7386,11 +7386,13 @@ function initTasksPage() {
             return cells.map(cell => {
                 const column = cell.dataset.column || '';
                 if (cell.closest('.task-filter-directory')) {
-                    const widths = { name: 320, leader: 220, visibility: 190, description: 320 };
+                    const settings = cell.closest('.task-filter-directory--settings');
+                    const widths = { name: settings ? 230 : 320, key: 110, leader: 220, visibility: 190, description: 320 };
                     if (Object.prototype.hasOwnProperty.call(widths, column)) return widths[column];
                 }
                 if (cell.closest('.pulpit-directory-sheet')) {
-                    const widths = { select: 40, menu: 40, name: 320, leader: 220, visibility: 190, gadgets: 130, description: 320 };
+                    const settings = cell.closest('[data-pulpit-settings-directory]');
+                    const widths = { select: 40, menu: 40, name: settings ? 230 : 320, key: 110, leader: 220, visibility: 190, gadgets: 130, description: 320 };
                     if (Object.prototype.hasOwnProperty.call(widths, column)) return widths[column];
                 }
                 if (cell.closest('.work-space-sheet')) {
@@ -7483,9 +7485,12 @@ function initTasksPage() {
         function getDirectoryStorageColumns(cells) {
             const columns = cells.map(cell => getDirectoryStorageColumn(cell.dataset.column));
             // Both filter catalog views share the settings table's saved widths.
-            if (cells[0]?.closest('.task-filter-directory') && !columns.includes('select')) columns.unshift('select');
-            // Pulpit settings stored column widths before it had a fixed selection column.
-            if (cells[0]?.closest('[data-pulpit-settings-directory]')) return columns.filter(column => column !== 'select');
+            if (cells[0]?.closest('.task-filter-directory')) {
+                if (!columns.includes('select')) columns.unshift('select');
+                return columns.filter(column => column !== 'key');
+            }
+            // Pulpit settings preserve the storage key from before selection and key columns.
+            if (cells[0]?.closest('[data-pulpit-settings-directory]')) return columns.filter(column => column !== 'select' && column !== 'key');
             // Match the React Tags width key and keep widths saved before the row actions were removed.
             if (isTagDirectoryCell(cells[0]) && columns.includes('tag_name')) {
                 columns.splice(columns.indexOf('select') + 1, 0, 'action', 'info', 'notes');
@@ -7600,7 +7605,15 @@ function initTasksPage() {
             });
 
             try {
-                window.localStorage.setItem(getDirectoryStorageKey(state.cells), JSON.stringify(nextStoredWidths));
+                const storageKey = getDirectoryStorageKey(state.cells);
+                if (state.board.matches('.task-filter-directory:not(.task-filter-directory--settings)')) {
+                    // This view shares its stored widths with the settings catalog.
+                    const keyWidth = readStoredDirectoryWidthsByKey(storageKey).key;
+                    if (Number.isFinite(keyWidth) && keyWidth >= 50 && keyWidth <= 1200) {
+                        nextStoredWidths.key = keyWidth;
+                    }
+                }
+                window.localStorage.setItem(storageKey, JSON.stringify(nextStoredWidths));
             } catch (error) {
                 // localStorage may be unavailable in private or restricted contexts.
             }

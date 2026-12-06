@@ -1,6 +1,7 @@
 from django import forms
 
 from accounts.widgets import UserSelectMultiple
+from core.catalog_keys import CatalogKeyField, clean_catalog_key
 from core.widgets import EmojiPickerInput, VisualSelect
 from spaces.services import visible_spaces
 from spaces.widgets import SpaceSelect, SpaceSelectMultiple
@@ -70,6 +71,7 @@ PREFERENCE_WIDGETS = {
 
 
 def configure_preferences(form, request):
+    form.request = request
     form.fields['scope_spaces'].queryset = visible_spaces(request)
     form.fields['scope_spaces'].label_from_instance = lambda space: space.name
     form.fields['scope_filter'].queryset = visible_filters(request)
@@ -86,6 +88,10 @@ def configure_preferences(form, request):
 class DashboardPreferencesMixin:
     def clean(self):
         data = super().clean()
+        clean_catalog_key(
+            self, queryset=Dashboard.objects.filter(workplace=self.request.workplace),
+            instance=self.instance,
+        )
         # Older clients submit only name/description. Keep their existing preferences.
         for name in ('icon', 'data_scope', 'refresh_interval'):
             if data.get(name) in (None, '') and name not in self.errors:
@@ -108,8 +114,10 @@ class DashboardPreferencesMixin:
 
 
 class DashboardForm(DashboardPreferencesMixin, DashboardAccessForm):
+    key = CatalogKeyField(label='Klucz', fallback='P')
+
     class Meta(DashboardAccessForm.Meta):
-        fields = ['name', 'description', *PREFERENCE_FIELDS, 'visibility', 'shared_with']
+        fields = ['name', 'key', 'description', *PREFERENCE_FIELDS, 'visibility', 'shared_with']
         widgets = {
             **DashboardAccessForm.Meta.widgets,
             **PREFERENCE_WIDGETS,
@@ -122,9 +130,11 @@ class DashboardForm(DashboardPreferencesMixin, DashboardAccessForm):
 
 
 class DashboardSettingsForm(DashboardPreferencesMixin, forms.ModelForm):
+    key = CatalogKeyField(label='Klucz', fallback='P')
+
     class Meta:
         model = Dashboard
-        fields = ['name', 'description', *PREFERENCE_FIELDS, 'visibility']
+        fields = ['name', 'key', 'description', *PREFERENCE_FIELDS, 'visibility']
         widgets = {**PREFERENCE_WIDGETS, 'description': forms.Textarea(attrs={'rows': 3}),
                    'visibility': DashboardVisibilitySelect}
 

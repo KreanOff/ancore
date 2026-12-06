@@ -1,13 +1,15 @@
 from datetime import UTC
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models, router, transaction
 from django.db.models import Q
 from django.utils import timezone
+from core.catalog_keys import available_catalog_key
 from core.comment_images import comment_image_storage, AttachmentPresentation
 
 from .defaults import KINDS, MANAGEMENT, TEMPLATES, TASK_CATEGORY_CHOICES, classification_label, classification_options, configuration_name_color, issue_type_icon, template_settings
 from .avatars import avatar_upload_path
-from .identifiers import SLUG_MAX_LENGTH, unique_space_slug
+from .identifiers import LEGACY_SPACE_KEY_MAX_LENGTH, SLUG_MAX_LENGTH, unique_space_slug
 
 
 class SpaceConfiguration(models.Model):
@@ -30,7 +32,7 @@ class Space(models.Model):
     private_owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='private_spaces')
     favorited_by = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='favorite_spaces', blank=True)
     workplace = models.ForeignKey('workplaces.Workplace', on_delete=models.CASCADE)
-    key = models.CharField(max_length=12)
+    key = models.CharField(max_length=LEGACY_SPACE_KEY_MAX_LENGTH)
     slug = models.SlugField(max_length=SLUG_MAX_LENGTH, editable=False)
     kind = models.CharField(max_length=12, choices=KINDS, default='business')
     template = models.CharField(max_length=20, choices=[(k, v['label']) for k, v in TEMPLATES.items()], default='tasks')
@@ -49,17 +51,48 @@ class Space(models.Model):
 
     def save(self, *args, **kwargs):
         update_fields = kwargs.get('update_fields')
-        if self.slug or (update_fields is not None and not update_fields):
+        assign_slug = not self.slug and (update_fields is None or bool(update_fields))
+        write_key = update_fields is None or 'key' in update_fields
+        write_name = update_fields is None or 'name' in update_fields
+        if not (assign_slug or write_key or write_name):
             return super().save(*args, **kwargs)
         database = kwargs.get('using') or router.db_for_write(type(self), instance=self)
         with transaction.atomic(using=database):
             from workplaces.models import Workplace
             Workplace.objects.using(database).select_for_update().get(pk=self.workplace_id)
-            siblings = type(self).objects.using(database).filter(workplace_id=self.workplace_id).exclude(pk=self.pk)
-            self.slug = unique_space_slug(siblings, self.name)
-            if update_fields is not None:
-                kwargs['update_fields'] = set(update_fields) | {'slug'}
-            return super().save(*args, **kwargs)
+            spaces = type(self).objects.using(database).filter(workplace_id=self.workplace_id)
+            siblings = spaces.exclude(pk=self.pk)
+            previous = None
+            if write_key and not self._state.adding:
+                previous = spaces.filter(pk=self.pk).values_list('key', flat=True).first()
+            if write_key and (not self.key or self.key != previous):
+                self._resolve_key(siblings, database)
+            if assign_slug:
+                self.slug = unique_space_slug(siblings, self.name)
+                if update_fields is not None:
+                    kwargs['update_fields'] = set(update_fields) | {'slug'}
+            result = super().save(*args, **kwargs)
+            if previous and previous != self.key:
+                SpaceKeyAlias.objects.using(database).get_or_create(
+                    workplace_id=self.workplace_id, space_id=self.pk, key=previous,
+                )
+            return result
+
+    def _resolve_key(self, siblings, database):
+        reserved = SpaceKeyAlias.reserved(self.workplace_id, self.pk, using=database)
+        occupied = {key.upper() for key in siblings.values_list('key', flat=True)}
+        occupied.update(key.upper() for key in reserved)
+        if self.key and self.key.upper() not in occupied:
+            return
+        suggestion = available_catalog_key(self.name, occupied, fallback='S')
+        if self.key:
+            message = 'Ten klucz jest już używany w tym Workspace.'
+            if suggestion:
+                message += f' Wolna propozycja: {suggestion}.'
+            raise ValidationError({'key': message})
+        if not suggestion:
+            raise ValidationError({'key': 'Brak wolnego klucza. Wpisz inny klucz lub zmień nazwę.'})
+        self.key = suggestion
 
     def __str__(self):
         return self.name
@@ -67,6 +100,21 @@ class Space(models.Model):
     @property
     def statuses(self):
         return self.configuration.settings['statuses']
+
+
+class SpaceKeyAlias(models.Model):
+    """Previous space keys still accepted in saved filters."""
+    workplace = models.ForeignKey('workplaces.Workplace', on_delete=models.CASCADE)
+    space = models.ForeignKey(Space, on_delete=models.CASCADE, related_name='key_aliases')
+    key = models.CharField(max_length=LEGACY_SPACE_KEY_MAX_LENGTH)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['workplace', 'key'], name='space_key_alias_unique')]
+
+    @classmethod
+    def reserved(cls, workplace_id, space_id, *, using=None):
+        return (cls.objects.using(using).filter(workplace_id=workplace_id)
+                .exclude(space_id=space_id).values_list('key', flat=True))
 
 
 class SpaceMembership(models.Model):

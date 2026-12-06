@@ -10,7 +10,7 @@ from .filter_search import RULE_OPERATORS, QueryError, expression_query, parse_q
 
 def filter_payload(item):
     return {
-        'id': item.pk, 'name': item.name, 'description': item.description, 'query': item.query,
+        'id': item.pk, 'name': item.name, 'key': item.key, 'description': item.description, 'query': item.query,
         'visibility': item.visibility, 'visibility_label': item.get_visibility_display(),
         'author': item.created_by.get_full_name() or item.created_by.email,
         'revision': item.revision, 'favorite': item.favorite, 'editable': item.editable,

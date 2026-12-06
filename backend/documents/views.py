@@ -6,7 +6,7 @@ from urllib.parse import urlencode, urlsplit
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from core.api import api_error
 from core.list_window import LIST_BATCH_SIZE, window_page, window_payload
 from django.db import IntegrityError, transaction
@@ -529,8 +529,16 @@ def _save_library(request, instance=None, *, from_settings=False):
                 form.save_m2m()
                 if changed_access:
                     item.documents.filter(owner=item.owner, workplace=item.workplace).update(office_key=uuid.uuid4())
-        except IntegrityError:
-            form.add_error('name', 'Dysk o tej nazwie już istnieje w tym Workspace.')
+        except ValidationError as error:
+            form.add_error('key', error)
+        except IntegrityError as error:
+            constraint = getattr(getattr(error.__cause__, 'diag', None), 'constraint_name', None)
+            if constraint == 'documents_library_workspace_key':
+                form.add_error('key', 'Ten klucz został właśnie zajęty. Wybierz inny.')
+            elif constraint == 'documents_unique_library_name':
+                form.add_error('name', 'Dysk o tej nazwie już istnieje w tym Workspace.')
+            else:
+                raise
         else:
             if from_settings:
                 url = library_settings_url(request, item.pk, **_library_settings_filters(request))

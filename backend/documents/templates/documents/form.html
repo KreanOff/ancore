@@ -22,6 +22,7 @@
                 {% for field in modal.form %}
                 {% if field.is_hidden %}{{ field }}
                 {% elif field.name == 'name' or field.name == 'title' or field.name == 'visibility' or field.name == 'description' %}
+                {% elif field.name == 'key' %}{% include 'core/includes/modal_form_field.html' with field=field only %}
                 {% elif field.name == 'shared_with' %}
                 <div class="app-form-wide" data-document-sharing>{% include 'core/includes/modal_form_field.html' with field=field only %}</div>
                 {% elif field.name == 'color' %}{% include 'documents/includes/color_field.html' with form=modal.form field=field only %}

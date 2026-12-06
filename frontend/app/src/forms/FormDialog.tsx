@@ -127,20 +127,6 @@ interface FormSaveResult {
 // Django prefixes belong to submitted names; layout uses the original field name.
 const layoutFieldName = (field: Field) => field.field_name ?? field.name;
 
-function spaceKeyFromName(name: string) {
-  if (!name.trim()) return '';
-  const key = name
-    .replaceAll('Ł', 'L')
-    .replaceAll('ł', 'l')
-    .normalize('NFKD')
-    .replace(/\p{M}/gu, '')
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
-    .replace(/^[0-9]+/, '')
-    .slice(0, 12);
-  return key.length === 1 ? `${key}1` : key || 'SP';
-}
-
 export function focusFormError(form: HTMLFormElement | null, summary: HTMLElement | null) {
   const inputs = form?.querySelectorAll<HTMLElement>('[aria-invalid="true"]') || [];
   for (const input of inputs) {
@@ -574,7 +560,6 @@ export function EmbeddedForm({
   );
   const [choosingTemplate, setChoosingTemplate] = useState(!template);
   const templateId = useId();
-  const manuallyEditedSpaceKey = useRef<boolean>();
   const [avatar, setAvatar] = useState(() =>
     String(schema.fields.find((field) => field.name === 'avatar')?.value || 'auto'),
   );
@@ -627,34 +612,6 @@ export function EmbeddedForm({
     if (openAvatar)
       form.current?.querySelector<HTMLButtonElement>('[data-workplace-avatar-open]')?.click();
   }, [openAvatar]);
-  function syncSpaceKey(event: FormEvent<HTMLFieldSetElement>) {
-    const input = event.target;
-    if (!(input instanceof HTMLInputElement)) return;
-    if (input.name === 'key') {
-      const { value, selectionStart, selectionEnd, selectionDirection } = input;
-      const uppercase = value.toUpperCase();
-      manuallyEditedSpaceKey.current = !!uppercase.trim();
-      if (value !== uppercase) {
-        input.value = uppercase;
-        if (selectionStart !== null && selectionEnd !== null) {
-          input.setSelectionRange(
-            value.slice(0, selectionStart).toUpperCase().length,
-            value.slice(0, selectionEnd).toUpperCase().length,
-            selectionDirection ?? undefined,
-          );
-        }
-      }
-    } else if (input.name === 'name') {
-      const key = event.currentTarget.querySelector<HTMLInputElement>('input[name="key"]');
-      if (!key) return;
-      if (manuallyEditedSpaceKey.current === undefined) {
-        const loadedName = schema.fields.find((field) => field.name === 'name')?.value;
-        manuallyEditedSpaceKey.current =
-          !!key.value && key.value !== spaceKeyFromName(String(loadedName || ''));
-      }
-      if (!manuallyEditedSpaceKey.current) key.value = spaceKeyFromName(input.value);
-    }
-  }
   async function save(event: FormEvent) {
     event.preventDefault();
     if (sending.current || (schema.templates && choosingTemplate)) return;
@@ -947,7 +904,6 @@ export function EmbeddedForm({
               <fieldset
                 className="documents-form resources-form tasks-project-heading-fields work-space-fields"
                 disabled={choosingTemplate || pending}
-                onInput={syncSpaceKey}
               >
                 <legend className="u-sr-only">Dane nowej przestrzeni</legend>
                 <FormFields schema={schema} exclude={['template', 'kind']} layout />

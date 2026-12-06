@@ -264,10 +264,8 @@ class ReactDocumentTests(TestCase):
                     self.assertContains(response, '"sidebar_url": ""')
 
     def test_library_sidebar_load_more_is_independent_and_retains_main_directory_state(self):
-        DocumentLibrary.objects.bulk_create([
-            DocumentLibrary(owner=self.owner, workplace=self.workspace, name=f'Raport {index:02}')
-            for index in range(25)
-        ])
+        for index in range(25):
+            DocumentLibrary.objects.create(owner=self.owner, workplace=self.workspace, name=f'Raport {index:02}')
         for params in (
             {'q': 'Produkt', 'sort': 'name_desc', 'limit': '40'},
             {'library': str(self.library.pk), 'folder': str(self.child.pk), 'q': 'Instrukcja',
@@ -322,10 +320,8 @@ class ReactDocumentTests(TestCase):
         self.assertEqual(loaded_filtered['sidebar'], initial['sidebar'])
 
     def test_sidebar_expands_through_active_library_beyond_first_window(self):
-        DocumentLibrary.objects.bulk_create([
-            DocumentLibrary(owner=self.owner, workplace=self.workspace, name=f'Raport {index:02}')
-            for index in range(45)
-        ])
+        for index in range(45):
+            DocumentLibrary.objects.create(owner=self.owner, workplace=self.workspace, name=f'Raport {index:02}')
         active = DocumentLibrary.objects.get(owner=self.owner, workplace=self.workspace, name='Raport 24')
         initial = self.get(self.path()).json()['data']
         self.assertEqual(len(initial['sidebar']), 20)
@@ -383,8 +379,9 @@ class ReactDocumentTests(TestCase):
         self.assertEqual(invalid.status_code, 400)
         invalid_form = invalid.json()['data']['form']
         self.assertFalse(invalid_form['compact'])
-        self.assertTrue(invalid_form['fields'][0]['errors'])
-        self.assertEqual(invalid_form['fields'][1]['value'], '#aabbcc')
+        fields = {field['name']: field for field in invalid_form['fields']}
+        self.assertTrue(fields['name']['errors'])
+        self.assertEqual(fields['color']['value'], '#aabbcc')
         self.assertEqual(self.post(create, {'name': 'Nowy dysk', 'color': '#aabbcc'}).status_code, 200)
         library = DocumentLibrary.objects.get(name='Nowy dysk')
         self.assertEqual((library.owner_id, library.workplace_id, library.color), (self.owner.pk, self.workspace.pk, '#aabbcc'))

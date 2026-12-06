@@ -24,6 +24,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
 from dashboard.recent import remember_view
+from documents.models import DocumentLibrary
 from .access import editable_to, require_editable, visible_to
 from .models import SpaceTask, SpaceMembership
 from workplaces.models import Workplace
@@ -599,6 +600,14 @@ def edit(request, pk=None, management=False):
                         raise PermissionDenied
                     visibility_changed = space.visibility != data['visibility']
                     space.name, space.description, space.visibility = data['name'], data['description'], data['visibility']
+                    if data['key'] != form.space.key:
+                        space.key = data['key']
+                    if 'drive_key' in data and data['drive_key'] != form.drive.key:
+                        drive = DocumentLibrary.objects.get(space=space, workplace=request.workplace, owner_id=space.user_id)
+                        drive.key = data['drive_key'] or drive.available_key(space.name, drive._state.db)
+                        if not drive.key:
+                            raise ValidationError({'drive_key': 'Brak wolnego klucza o tej długości. Wpisz dłuższą nazwę.'})
+                        drive.save(update_fields=['key'])
                     if visibility_changed:
                         space.private_owner = request.user if space.visibility == 'private' else None
                     if 'avatar' in request.POST or data.get('avatar_photo') or data.get('avatar_photo_remove'):
@@ -610,13 +619,15 @@ def edit(request, pk=None, management=False):
                 url = (space_settings_url(request, space) if from_settings else
                        directory_url(request) if from_directory else space_url(request, space))
         except ValidationError as error:
-            form.add_error('avatar_photo', error)
+            form.add_error(None if hasattr(error, 'error_dict') else 'avatar_photo', error)
         except Exception as error:
             if saved_file:
                 saved_file[0].delete(saved_file[1])
             if not isinstance(error, IntegrityError):
                 raise
-            form.add_error('key', 'Ten klucz został właśnie zajęty. Wybierz inny.')
+            constraint = getattr(getattr(error.__cause__, 'diag', None), 'constraint_name', None)
+            field = 'drive_key' if constraint == 'documents_library_workspace_key' and 'drive_key' in form.fields else 'key'
+            form.add_error(field, 'Ten klucz został właśnie zajęty. Wybierz inny.')
         else:
             return dialog_response(request, form, '', url, saved=True)
     return dialog_response(request, form, 'Ustawienia przestrzeni' if pk else 'Utwórz przestrzeń', url,

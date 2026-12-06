@@ -1,9 +1,10 @@
 from django.conf import settings
 from django.db import models, router, transaction
 from django.utils import timezone
+from core.catalog_keys import MAX_KEY_LENGTH
 from core.emoji import emoji_payload, validate_emoji
 
-from .identifiers import SLUG_MAX_LENGTH, unique_dashboard_slug
+from .identifiers import SLUG_MAX_LENGTH, assign_catalog_key, lock_catalog_workspace, unique_dashboard_slug
 
 
 class SavedTaskFilter(models.Model):
@@ -16,6 +17,7 @@ class SavedTaskFilter(models.Model):
     workplace = models.ForeignKey('workplaces.Workplace', on_delete=models.CASCADE, related_name='task_filters')
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='created_task_filters')
     name = models.CharField('Nazwa', max_length=150)
+    key = models.CharField('Klucz', max_length=MAX_KEY_LENGTH, blank=True)
     description = models.TextField('Opis', blank=True, max_length=2000)
     query = models.TextField('Warunki wyszukiwania', blank=True, max_length=4000)
     visibility = models.CharField('Widoczność', max_length=10, choices=Visibility.choices, default=Visibility.PRIVATE)
@@ -28,6 +30,20 @@ class SavedTaskFilter(models.Model):
     class Meta:
         ordering = ['name', 'pk']
         indexes = [models.Index(fields=['owner', 'workplace'], name='task_filter_workspace_idx')]
+        constraints = [models.UniqueConstraint(fields=['workplace', 'key'], name='task_filter_workspace_key')]
+
+    def save(self, *args, **kwargs):
+        update_fields = kwargs.get('update_fields')
+        if self.key or (update_fields is not None and not update_fields):
+            return super().save(*args, **kwargs)
+        database = kwargs.get('using') or router.db_for_write(type(self), instance=self)
+        with transaction.atomic(using=database):
+            lock_catalog_workspace(self.workplace_id, database=database)
+            siblings = type(self).objects.using(database).filter(workplace_id=self.workplace_id).exclude(pk=self.pk)
+            assign_catalog_key(self, siblings, fallback='F')
+            if update_fields is not None:
+                kwargs['update_fields'] = set(update_fields) | {'key'}
+            return super().save(*args, **kwargs)
 
     def __str__(self):
         return self.name
@@ -93,6 +109,7 @@ class Dashboard(models.Model):
     workplace = models.ForeignKey('workplaces.Workplace', on_delete=models.CASCADE, related_name='dashboards')
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='created_dashboards')
     name = models.CharField('Nazwa', max_length=150)
+    key = models.CharField('Klucz', max_length=MAX_KEY_LENGTH, blank=True)
     slug = models.SlugField(max_length=SLUG_MAX_LENGTH, editable=False)
     description = models.TextField('Opis', blank=True, max_length=2000)
     icon = models.CharField('Ikona', max_length=32, validators=[validate_emoji], default=Icon.DASHBOARD)
@@ -115,6 +132,7 @@ class Dashboard(models.Model):
         indexes = [models.Index(fields=['owner', 'workplace'], name='dashboard_workspace_idx')]
         constraints = [
             models.UniqueConstraint(fields=['workplace', 'slug'], name='dashboard_workspace_slug'),
+            models.UniqueConstraint(fields=['workplace', 'key'], name='dashboard_workspace_key'),
             models.UniqueConstraint(
                 fields=['created_by', 'workplace'], condition=models.Q(is_default=True),
                 name='dashboard_default_per_user',
@@ -123,17 +141,22 @@ class Dashboard(models.Model):
 
     def save(self, *args, **kwargs):
         update_fields = kwargs.get('update_fields')
-        if self.slug or (update_fields is not None and not update_fields):
+        if (self.slug and self.key) or (update_fields is not None and not update_fields):
             return super().save(*args, **kwargs)
         database = kwargs.get('using') or router.db_for_write(type(self), instance=self)
         with transaction.atomic(using=database):
-            from workplaces.models import Workplace
             # Serialize allocation across creators, including duplicate names.
-            Workplace.objects.using(database).select_for_update().get(pk=self.workplace_id)
+            lock_catalog_workspace(self.workplace_id, database=database)
             siblings = type(self).objects.using(database).filter(workplace_id=self.workplace_id).exclude(pk=self.pk)
-            self.slug = unique_dashboard_slug(siblings, self.name)
+            generated = set()
+            if not self.slug:
+                self.slug = unique_dashboard_slug(siblings, self.name)
+                generated.add('slug')
+            if not self.key:
+                assign_catalog_key(self, siblings, fallback='P')
+                generated.add('key')
             if update_fields is not None:
-                kwargs['update_fields'] = set(update_fields) | {'slug'}
+                kwargs['update_fields'] = set(update_fields) | generated
             return super().save(*args, **kwargs)
 
     @property

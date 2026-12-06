@@ -2,12 +2,15 @@ from pathlib import Path
 import uuid
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator, RegexValidator
-from django.db import models, transaction
+from django.db import models, router, transaction
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 
+from core.catalog_keys import MAX_KEY_LENGTH, available_catalog_key, catalog_name_length
 from core.file_storage import private_storage
+from workplaces.models import Workplace
 
 
 icon_color_validator = RegexValidator(r'^#[0-9a-fA-F]{6}\Z', 'Podaj kolor w formacie #RRGGBB.')
@@ -50,6 +53,7 @@ class DocumentLibrary(models.Model):
         WORKSPACE = 'workspace', 'Cały Workspace'
 
     name = models.CharField('Nazwa biblioteki', max_length=120)
+    key = models.CharField('Klucz', max_length=MAX_KEY_LENGTH)
     color = models.CharField('Kolor ikony', max_length=7, default='#4285d4', validators=[icon_color_validator])
     description = models.TextField('Opis', blank=True, max_length=2000)
     photo = models.FileField(
@@ -70,10 +74,30 @@ class DocumentLibrary(models.Model):
 
     class Meta:
         ordering = ['name', 'pk']
-        constraints = [models.UniqueConstraint(
-            fields=['workplace', 'owner', 'name'], condition=models.Q(space__isnull=True),
-            name='documents_unique_library_name',
-        )]
+        constraints = [
+            models.UniqueConstraint(fields=['workplace', 'owner', 'name'], condition=models.Q(space__isnull=True),
+                                    name='documents_unique_library_name'),
+            models.UniqueConstraint(fields=['workplace', 'key'], name='documents_library_workspace_key'),
+            models.CheckConstraint(condition=models.Q(key__regex=r'^[A-Z]{1,5}$'), name='documents_library_key_format'),
+        ]
+
+    def save(self, *args, **kwargs):
+        update_fields = kwargs.get('update_fields')
+        if self.key or (update_fields is not None and 'key' not in update_fields):
+            return super().save(*args, **kwargs)
+        database = kwargs.get('using') or router.db_for_write(type(self), instance=self)
+        with transaction.atomic(using=database):
+            Workplace.objects.using(database).select_for_update().get(pk=self.workplace_id)
+            self.key = self.available_key(self.name, database, minimum_name_length=catalog_name_length(self.name) >= 2)
+            if self.key is None:
+                message = 'Brak wolnego klucza dysku dla tej nazwy. Wpisz dłuższą nazwę.'
+                raise ValidationError({'__all__': message} if self.space_id else message)
+            return super().save(*args, **kwargs)
+
+    def available_key(self, name, database, *, minimum_name_length=True):
+        occupied = type(self).objects.using(database).filter(workplace_id=self.workplace_id).exclude(pk=self.pk)
+        return available_catalog_key(name, occupied.values_list('key', flat=True), fallback='D',
+                                     minimum_name_length=minimum_name_length)
 
     def __str__(self):
         return self.name
@@ -89,7 +113,16 @@ def sync_space_drive(sender, instance, created, raw, using, update_fields, **kwa
             'workplace_id': instance.workplace_id, 'owner_id': instance.user_id, 'name': instance.name,
         })
     elif update_fields is None or 'name' in update_fields:
-        libraries.filter(space=instance).exclude(name=instance.name).update(name=instance.name)
+        with transaction.atomic(using=using):
+            Workplace.objects.using(using).select_for_update().get(pk=instance.workplace_id)
+            drive = libraries.filter(space=instance).exclude(name=instance.name).first()
+            if drive:
+                drive.name = instance.name
+                if 2 <= catalog_name_length(drive.name) <= len(drive.key):
+                    drive.key = drive.available_key(drive.name, using)
+                    if drive.key is None:
+                        raise ValidationError({'__all__': 'Brak wolnego klucza dysku dla tej nazwy. Wpisz dłuższą nazwę.'})
+                drive.save(using=using, update_fields=['name', 'key'])
 
 
 @receiver(post_delete, sender=DocumentLibrary)

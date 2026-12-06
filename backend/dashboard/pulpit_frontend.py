@@ -8,7 +8,7 @@ from .pulpit_grid import COLUMNS, MAX_HEIGHT, MAX_ROWS, MIN_HEIGHT, MIN_WIDTH
 
 def dashboard_payload(item):
     return {
-        'id': item.pk, 'slug': item.slug, 'name': item.name, 'description': item.description,
+        'id': item.pk, 'slug': item.slug, 'name': item.name, 'key': item.key, 'description': item.description,
         'author': item.created_by.get_full_name() or item.created_by.email,
         'visibility': item.visibility, 'visibility_label': item.get_visibility_display(),
         'layout': item.layout, 'revision': item.revision, 'is_default': item.is_default,

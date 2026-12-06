@@ -2,6 +2,7 @@ from django import forms
 
 from accounts.avatar import account_avatar
 from accounts.widgets import UserSelectMultiple
+from core.catalog_keys import CatalogKeyField, clean_catalog_key
 from core.widgets import VisualSelectMultiple
 from spaces.defaults import configuration_name_color, issue_type_icon
 from spaces.models import SpaceTask
@@ -71,11 +72,12 @@ class BasicTaskSearchForm(forms.Form):
 
 
 class SavedTaskFilterForm(forms.ModelForm):
+    key = CatalogKeyField(label='Klucz', fallback='F')
     revision = forms.IntegerField(required=False, min_value=0, widget=forms.HiddenInput)
 
     class Meta:
         model = SavedTaskFilter
-        fields = ['name', 'description', 'visibility', 'shared_with', 'query']
+        fields = ['name', 'key', 'description', 'visibility', 'shared_with', 'query']
         labels = {'shared_with': 'Osoby z dostępem'}
         widgets = {'description': forms.Textarea(attrs={'rows': 2}),
                    'query': forms.HiddenInput, 'visibility': DashboardVisibilitySelect,
@@ -110,6 +112,10 @@ class SavedTaskFilterForm(forms.ModelForm):
 
     def clean(self):
         data = super().clean()
+        clean_catalog_key(
+            self, queryset=SavedTaskFilter.objects.filter(workplace=self.request.workplace),
+            instance=self.instance,
+        )
         if 'shared_with' not in self.fields:
             return data
         if data.get('visibility') == SavedTaskFilter.Visibility.SELECTED and not data.get('shared_with'):
@@ -121,7 +127,7 @@ class SavedTaskFilterForm(forms.ModelForm):
 
 class FilterSettingsForm(SavedTaskFilterForm):
     class Meta(SavedTaskFilterForm.Meta):
-        fields = ['name', 'description', 'query', 'visibility']
+        fields = ['name', 'key', 'description', 'query', 'visibility']
 
     def __init__(self, *args, request, **kwargs):
         super().__init__(*args, request=request, **kwargs)

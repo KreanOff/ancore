@@ -30,6 +30,7 @@
                         {% if form.visibility %}{% include 'core/includes/modal_form_field.html' with field=form.visibility only %}{% endif %}
                     </div>
                     {% include 'core/includes/modal_form_field.html' with field=form.description only %}
+                    {% include 'core/includes/modal_form_field.html' with field=form.key only %}
                     {% if form.shared_with %}
                         <div class="app-form-wide" data-document-sharing>
                             {% include 'core/includes/modal_form_field.html' with field=form.shared_with only %}

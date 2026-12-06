@@ -22,6 +22,12 @@ const columns = [
   { key: 'gadgets', label: 'Gadżety', width: 130, icon: 'layout-dashboard' },
   { key: 'description', label: 'Opis', width: 320, icon: 'align-left' },
 ];
+const settingsColumns = [
+  columns[0],
+  { ...columns[1], width: 230 },
+  { key: 'key', label: 'Klucz', width: 110, icon: 'hash' },
+  ...columns.slice(2),
+];
 const settingsWidthKeys = columns.slice(1).map((column) => column.key);
 export default function DirectoryPage(props: PageProps) {
   const { initial, csrfToken } = props;
@@ -35,10 +41,11 @@ export default function DirectoryPage(props: PageProps) {
     initial,
   );
   const settings = data.settings_directory;
+  const visibleColumns = settings ? settingsColumns : columns;
   const selectedDashboard =
     count === 1 && !initial.read_only ? data.results.find(({ id }) => selected.has(id)) : undefined;
   const sizing = useTableWidths(
-    columns,
+    visibleColumns,
     'pulpits-directory',
     settings ? settingsWidthKeys : undefined,
   );
@@ -134,12 +141,13 @@ export default function DirectoryPage(props: PageProps) {
         <div className="work-content work-content--directory">
           <div
             className="tasks-table-wrap tasks-board app-data-table tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-directory-menu-sheet tasks-spreadsheet-sheet work-space-sheet pulpit-directory-sheet tasks-project-sheet--selectable"
+            data-pulpit-settings-directory={settings ? '' : undefined}
             style={sizing.style}
           >
             {data.results.length ? (
               <section className="tasks-directory-group" role="table" aria-label="Lista pulpitów">
                 <div className="app-table-header tasks-directory-header" role="row">
-                  {columns.map((column) => (
+                  {visibleColumns.map((column) => (
                     <span
                       key={column.key}
                       className={`tasks-directory-sheet__cell tasks-project-sheet__cell ${column.key === 'select' ? 'tasks-directory-header-select' : ''}`}
@@ -203,6 +211,16 @@ export default function DirectoryPage(props: PageProps) {
                           {item.name}
                         </a>
                       </span>
+                      {settings ? (
+                        <span
+                          className="tasks-directory-sheet__cell"
+                          data-column="key"
+                          role="cell"
+                          title={item.key}
+                        >
+                          {item.key}
+                        </span>
+                      ) : null}
                       <span
                         className="tasks-directory-sheet__cell"
                         data-column="leader"

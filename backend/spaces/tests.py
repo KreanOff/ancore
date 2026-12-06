@@ -6,6 +6,7 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 from django.test import Client, TestCase
 
+from dashboard.models import SavedTaskFilter
 from .models import SpaceTask, Space, SpaceMembership
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
 from workplaces.services import scoped_workplace_app_path
@@ -153,10 +154,10 @@ class SpaceTests(TestCase):
     def test_create_space_generates_a_key_when_empty_or_omitted(self):
         defaults = {'kind': 'software', 'template': 'kanban', 'management': 'team', 'visibility': 'private'}
         for path, fields, expected in (
-            ('/spaces/create/', {'name': '2026 · Żółć & Łąka 42'}, 'ZOLCLAKA42'),
-            (self.url('create/'), {'name': 'Rozwój aplikacji', 'key': ' '}, 'ROZWOJAPLIKA'),
-            (self.url('create/'), {'name': 'Ł'}, 'L1'),
-            (self.url('create/'), {'name': '2026'}, 'SP'),
+            ('/spaces/create/', {'name': '2026 · Żółć & Łąka 42'}, 'ZL'),
+            (self.url('create/'), {'name': 'Rozwój aplikacji', 'key': ' '}, 'RA'),
+            (self.url('create/'), {'name': 'Ła'}, 'L'),
+            (self.url('create/'), {'name': '123'}, 'JD'),
         ):
             with self.subTest(path=path, name=fields['name']):
                 response = self.client.post(path, {**defaults, **fields}, HTTP_X_WORK_MODAL='true')
@@ -164,6 +165,61 @@ class SpaceTests(TestCase):
                 self.assertTrue(response.json()['saved'])
                 space = Space.objects.get(workplace=self.workspace, name=fields['name'])
                 self.assertEqual(space.key, expected)
+
+        response = self.client.post(self.url('create/'), {**defaults, 'name': 'Ł'})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('name', response.context['modal']['form'].errors)
+
+    def test_edit_key_keeps_task_links_and_reserves_the_previous_key_for_filters(self):
+        space = make_space(name='Marketing', key='MAR', user=self.owner, workplace=self.workspace)
+        existing = SpaceTask.objects.create(space=space, title='Pierwsze zadanie marketingowe', created_by=self.owner)
+        saved = SavedTaskFilter.objects.create(
+            name='Zadania marketingu', query='space = mar', owner=self.owner, created_by=self.owner,
+            workplace=self.workspace,
+        )
+        root = f'/space/{space.slug}/'
+        scoped = self.url(f'{space.slug}/', app='space')
+        form_data = {'name': space.name, 'description': 'Opis', 'visibility': space.visibility}
+
+        self.client.force_login(self.member)
+        self.assertEqual(self.client.post(scoped + 'edit/', {**form_data, 'key': 'mkt'}).status_code, 403)
+        self.client.force_login(self.owner)
+        response = self.client.post(scoped + 'edit/', {**form_data, 'key': 'mkt'}, HTTP_X_WORK_MODAL='true')
+        self.assertTrue(response.json()['saved'])
+        space.refresh_from_db()
+        self.assertEqual(space.key, 'MKT')
+
+        future = SpaceTask.objects.create(space=space, title='Drugie zadanie marketingowe', created_by=self.owner)
+        self.assertEqual(future.work_item.key, 'MKT-2')
+        existing.work_item.refresh_from_db()
+        self.assertEqual(existing.work_item.key, 'MAR-1')
+        for base in (root, scoped):
+            self.assertContains(self.client.get(base + 'tasks/MAR-1/', follow=True), existing.title)
+        saved_results = self.client.get(self.url(f'{saved.pk}/', app='filters'))
+        self.assertEqual({row.key for row in saved_results.context['items']}, {'MAR-1', 'MKT-2'})
+        search = self.client.get(self.url('search/', app='filters'), {'jql': 'project IN (MAR, MKT)'})
+        self.assertEqual([row.key for row in search.context['items']], ['MKT-2', 'MAR-1'])
+
+        create = {'name': 'Marketing', 'kind': 'business', 'template': 'tasks', 'management': 'team', 'visibility': 'private'}
+        rejected = self.client.post(self.url('create/'), {**create, 'key': 'MAR'})
+        self.assertContains(rejected, 'Wolna propozycja: MARK.', status_code=400)
+        created = self.client.post(self.url('create/'), create, HTTP_X_WORK_MODAL='true')
+        self.assertTrue(created.json()['saved'])
+        self.assertTrue(Space.objects.filter(workplace=self.workspace, key='MARK').exists())
+        restored = self.client.post(root + 'edit/', {**form_data, 'key': 'MAR'}, HTTP_X_WORK_MODAL='true')
+        self.assertTrue(restored.json()['saved'])
+        space.refresh_from_db()
+        self.assertEqual(space.key, 'MAR')
+        self.assertEqual(set(space.key_aliases.values_list('key', flat=True)), {'MAR', 'MKT'})
+
+    def test_edit_unrelated_setting_keeps_legacy_space_key(self):
+        old_key = self.space.key
+        values = {'name': self.space.name, 'description': 'Nowy opis', 'visibility': self.space.visibility}
+        for payload in (values, {**values, 'key': old_key}):
+            response = self.client.post(self.space_url('edit/'), payload, HTTP_X_WORK_MODAL='true')
+            self.assertTrue(response.json()['saved'])
+            self.space.refresh_from_db()
+            self.assertEqual(self.space.key, old_key)
 
     def test_create_page_keeps_visible_directory_behind_modal(self):
         self.client.force_login(self.member)
@@ -211,7 +267,7 @@ class SpaceTests(TestCase):
     def test_each_template_creates_its_matching_configuration(self):
         for number, (key, template) in enumerate(TEMPLATES.items()):
             with self.subTest(template=key):
-                payload = {'name': f'Przestrzeń {key}', 'key': f'TPL{number}', 'kind': template['kind'], 'template': key, 'management': 'team', 'visibility': 'private'}
+                payload = {'name': f'Przestrzeń {key}', 'key': f'TPL{chr(65 + number)}', 'kind': template['kind'], 'template': key, 'management': 'team', 'visibility': 'private'}
                 response = self.client.post(self.url('create/'), payload, HTTP_X_WORK_MODAL='true')
                 self.assertTrue(response.json()['saved'])
                 space = Space.objects.get(workplace=self.workspace, key=payload['key'])

@@ -343,9 +343,14 @@ class ReactNavigationTests(TestCase):
         self.assertEqual(payload['shell']['settings_category'], 'pulpits')
         self.assertEqual(payload['page']['type'], 'pulpit-directory')
         self.assertEqual([row['id'] for row in payload['page']['data']['results']], [personal.id, shared.id])
+        self.assertEqual([row['key'] for row in payload['page']['data']['results']], [personal.key, shared.key])
         target = payload['page']['data']['results'][0]['url']
         self.assertEqual(target, directory + f'&pulpit={personal.slug}')
-        self.assertContains(self.client.get(directory), 'data-settings-category="pulpits" aria-current="page"')
+        native_directory = self.client.get(directory)
+        self.assertContains(native_directory, 'data-settings-category="pulpits" aria-current="page"')
+        self.assertContains(native_directory, 'data-column="key" role="columnheader">KLUCZ')
+        self.assertContains(native_directory, f'data-column="key" role="cell" title="{personal.key}">{personal.key}</span>')
+        self.assertNotContains(self.client.get(scoped_workplace_app_path(self.workspace, 'dashboards')), 'data-column="key"')
 
         detail = self.nav(target + '&tab=access').json()
         self.assertEqual(detail['shell']['mode'], 'pulpit-settings')
@@ -365,10 +370,12 @@ class ReactNavigationTests(TestCase):
         self.assertEqual(self.nav(target).status_code, 404)
 
     def test_filter_settings_directory_loads_more_without_losing_category_or_query(self):
-        filters = SavedTaskFilter.objects.bulk_create([
-            SavedTaskFilter(owner=self.owner, workplace=self.workspace, created_by=self.member, name=f'Plan {index:02}')
+        filters = [
+            SavedTaskFilter.objects.create(
+                owner=self.owner, workplace=self.workspace, created_by=self.member, name=f'Plan {index:02}',
+            )
             for index in range(21)
-        ])
+        ]
         directory = self.settings_url + '?section=filters&q=Plan'
         data = self.nav(directory).json()['page']['data']
         self.assertEqual([row['id'] for row in data['results']], [item.pk for item in filters[:20]])
@@ -388,7 +395,13 @@ class ReactNavigationTests(TestCase):
                                                  created_by=self.member, name='Filtr innego Workspace')
         directory = self.settings_url + '?section=filters'
         self.assertContains(self.client.get(self.settings_url), f'href="{directory}"')
-        self.assertContains(self.client.get(directory), 'data-settings-category="filters" aria-current="page"')
+        native = self.client.get(directory)
+        self.assertContains(native, 'data-settings-category="filters" aria-current="page"')
+        self.assertContains(native, 'role="columnheader" data-column="key">KLUCZ')
+        for item in (personal, shared):
+            self.assertContains(native, f'role="cell" data-column="key" title="{item.key}">{item.key}</span>')
+        catalog = scoped_workplace_app_path(self.workspace, 'filters')
+        self.assertNotContains(self.client.get(catalog), 'role="columnheader" data-column="key"')
 
         payload = self.nav(directory).json()
         self.assertEqual((payload['shell']['mode'], payload['shell']['settings_category']), ('settings', 'filters'))
@@ -396,6 +409,7 @@ class ReactNavigationTests(TestCase):
         data = payload['page']['data']
         self.assertTrue(data['settings_directory'])
         self.assertEqual([row['id'] for row in data['results']], [personal.pk, shared.pk])
+        self.assertEqual([row['key'] for row in data['results']], [personal.key, shared.key])
 
         filtered = directory + '&' + urlencode({'q': 'Udostępniony', 'limit': 40})
         rows = self.nav(filtered).json()['page']['data']['results']

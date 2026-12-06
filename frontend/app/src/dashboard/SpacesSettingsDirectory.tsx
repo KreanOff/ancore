@@ -20,6 +20,7 @@ interface Space {
   name: string;
   url: string;
   avatar: AvatarData;
+  visibility_label: string;
   key: string;
   description: string;
   kind_label: string;
@@ -40,6 +41,7 @@ interface Data {
 }
 const headings = [
   ['name', 'NAZWA', 'layers'],
+  ['visibility', 'WIDOCZNOŚĆ', 'lock'],
   ['key', 'KLUCZ', 'hash'],
   ['description', 'OPIS', 'align-left'],
   ['kind', 'RODZAJ', 'shapes'],
@@ -324,6 +326,7 @@ export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
                       </span>
                     </span>
                     {[
+                      ['visibility', space.visibility_label],
                       ['key', space.key],
                       ['description', space.description || '—'],
                       ['kind', space.kind_label],

@@ -216,7 +216,7 @@ class SpaceSettingsActionTests(TestCase):
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.json()['data']['return_url'], self.settings_spaces_url)
             self.assertTrue(response.json()['data']['form']['templates'])
-            payload = {'name': f'Nowa z ustawień {scoped}', 'key': 'NOWA' + str(int(scoped)), 'description': 'Opis', 'kind': 'business', 'template': 'tasks', 'management': 'team', 'visibility': 'private'}
+            payload = {'name': f'Nowa z ustawień {scoped}', 'key': 'NOWS' if scoped else 'NOWL', 'description': 'Opis', 'kind': 'business', 'template': 'tasks', 'management': 'team', 'visibility': 'private'}
             invalid = self.api(target, {**payload, 'name': ''}, scoped=scoped)
             self.assertEqual(invalid.status_code, 400)
             response = self.api(target, payload, scoped=scoped)

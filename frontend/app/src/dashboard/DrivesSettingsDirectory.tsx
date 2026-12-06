@@ -18,8 +18,10 @@ import { SettingsDirectoryActions } from './SettingsDirectoryActions';
 interface Drive {
   id: number;
   name: string;
+  key: string;
   color: string;
   description: string;
+  visibility_label: string;
   date: string;
   datetime: string;
   url: string;
@@ -37,6 +39,8 @@ interface Data {
 
 const headings = [
   ['Dysk', 'hard-drive', undefined],
+  ['Klucz', 'hash', 'key'],
+  ['Widoczność', 'lock', 'visibility'],
   ['Zmodyfikowano', 'calendar-clock', 'date'],
   ['Opis', 'align-left', 'description'],
 ] as const;
@@ -177,6 +181,12 @@ export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
                             <span className="documents-library-title">{drive.name}</span>
                           </span>
                         </a>
+                      </td>
+                      <td data-document-column="key" title={drive.key}>
+                        {drive.key}
+                      </td>
+                      <td data-document-column="visibility" title={drive.visibility_label}>
+                        {drive.visibility_label}
                       </td>
                       <td
                         className="documents-date"

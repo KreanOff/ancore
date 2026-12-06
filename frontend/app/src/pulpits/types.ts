@@ -17,6 +17,7 @@ export interface Dashboard {
   id: number;
   slug: string;
   name: string;
+  key: string;
   description: string;
   icon: string;
   emoji: string;

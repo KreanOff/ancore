@@ -3,6 +3,7 @@ from pathlib import Path
 from django import forms
 
 from accounts.widgets import UserSelectMultiple
+from core.catalog_keys import CatalogKeyField, clean_catalog_key
 from core.upload_validation import (
     ATTACHMENT_ALLOWED_EXTENSIONS, validate_attachment_upload,
 )
@@ -68,6 +69,7 @@ class IconColorForm(forms.ModelForm):
 class LibraryForm(IconColorForm):
     compact = True
     color_icon_template = 'documents/includes/drive_icon.html'
+    key = CatalogKeyField(fallback='D')
     visibility = forms.ChoiceField(
         label='Widoczność', required=False, choices=DocumentLibrary.Visibility.choices,
         help_text='Dysk prywatny widzisz Ty i wybrane osoby. Ustawienie obejmuje też jego foldery i pliki.',
@@ -79,7 +81,7 @@ class LibraryForm(IconColorForm):
 
     class Meta:
         model = DocumentLibrary
-        fields = ['name', 'color', 'description', 'visibility', 'shared_with']
+        fields = ['name', 'key', 'color', 'description', 'visibility', 'shared_with']
         labels = {'name': 'Nazwa', 'shared_with': 'Wybrane osoby'}
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-input tasks-inline-input'}),
@@ -118,6 +120,8 @@ class LibraryForm(IconColorForm):
 
     def clean(self):
         data = super().clean()
+        clean_catalog_key(self, queryset=DocumentLibrary.objects.filter(workplace=self.workplace),
+                          instance=self.instance if self.instance.pk else None, fallback='D')
         # Older metadata submissions did not include visibility or sharing.
         if not self.data.get(self.add_prefix('visibility')):
             data.pop('shared_with', None)
