@@ -103,7 +103,12 @@ class OfficeExtrasTests(TestCase):
         self.client.post(self.base + f'{item.pk}/template/')
         self.assertContains(self.client.get(self.base + '?view=templates'), 'Brak szablonów')
         self.assertTrue(WorkspaceDocument.objects.filter(pk=item.pk).exists())
-        self.assertContains(self.client.get(self.base + 'templates/create/'), 'Nie masz jeszcze szablonów')
+        empty = self.client.get(self.base + 'templates/create/')
+        self.assertContains(empty, 'Nie masz jeszcze zapisanych szablonów.')
+        self.assertContains(empty, '<button type="submit" class="tasks-modal__submit" disabled>Utwórz i otwórz</button>', html=True)
+        modal = empty.context['frontend_bootstrap']['data']['modal']
+        self.assertTrue(modal['template_create'])
+        self.assertFalse(modal['has_templates'])
 
     def test_missing_template_returns_error_without_creating_copy(self):
         item = self.file(is_template=True)
@@ -183,16 +188,28 @@ class OfficeExtrasTests(TestCase):
     def test_catalogs_and_editors_have_no_history_actions_in_both_layouts(self):
         for drive in (False, True):
             item = self.file(drive=drive)
-            bases = [self.drive, '/documents/'] if drive else [self.base, '/office/']
+            canonical_base = self.drive if drive else self.base
+            bases = [canonical_base, '/documents/' if drive else '/office/']
+            edit_url = f'{canonical_base}{item.pk}/'
+            download_url = f'{edit_url}download/'
             for base in bases:
                 for display in ['list', 'grid']:
-                    query = {'display': display, **({'library': self.library.pk} if drive else {})}
-                    response = self.client.get(base, query, follow=True)
-                    self.assertContains(response, item.title)
-                    self.assertContains(response, 'Edytuj dane')
-                    self.assertContains(response, 'Pobierz')
-                    self.assertNotContains(response, 'Historia wersji')
-                    self.assertNotContains(response, '/history/')
+                    with self.subTest(base=base, display=display):
+                        query = {'display': display, **({'library': self.library.pk} if drive else {})}
+                        response = self.client.get(base, query, follow=True)
+                        self.assertContains(response, item.title)
+                        catalog = response.context['frontend_bootstrap']['data']
+                        self.assertEqual(catalog['display'], display)
+                        row = next(row for row in catalog['rows'] if row['id'] == str(item.pk))
+                        self.assertEqual((row['url'], row['edit_url'], row['download_url']),
+                                         (f'{edit_url}editor/', edit_url, download_url))
+                        if display == 'list':
+                            self.assertContains(response, f'data-document-edit-url="{edit_url}"')
+                        self.assertNotContains(response, 'Historia wersji')
+                        self.assertNotContains(response, '/history/')
+                metadata = self.client.get(base + f'{item.pk}/', headers={'X-Document-Modal': 'true'}, follow=True)
+                self.assertContains(metadata, f'href="{download_url}" download')
+                self.assertNotContains(metadata, '/history/')
                 response = self.client.get(base + f'{item.pk}/editor/', follow=True)
                 self.assertContains(response, 'office-editor-window')
                 self.assertNotContains(response, '/history/')

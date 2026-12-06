@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from dashboard.models import NotificationState
+from dashboard.notification_service import DASHBOARD_NOTIFICATION_LIMIT
 from spaces.models import SpaceTask, SpaceTaskActivity
 from spaces.testing import make_space
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
@@ -155,12 +156,15 @@ class GlobalPanelsApiTests(TestCase):
         self.assertEqual(self.api(params={'view': 'following'}).json()['total'], 0)
 
     def test_cursor_paginates_stably_and_rejects_other_filters_and_viewers(self):
-        for i in range(14):
+        for i in range(DASHBOARD_NOTIFICATION_LIMIT + 2):
             SpaceTaskActivity.objects.create(task=self.task, actor=self.owner, kind='comment', message=f'Komentarz {i}')
         first = self.api().json()
+        self.assertTrue(first['next_cursor'])
+        self.assertEqual(len(first['items']), DASHBOARD_NOTIFICATION_LIMIT)
+        self.assertEqual(first['total'], DASHBOARD_NOTIFICATION_LIMIT + 3)
         second = self.api(params={'cursor': first['next_cursor']}).json()
-        self.assertEqual(len(first['items']), 12)
-        self.assertEqual(first['total'], 15)
+        self.assertEqual(len(second['items']), 3)
+        self.assertFalse(second['next_cursor'])
         self.assertFalse(set(i['key'] for i in first['items']) & set(i['key'] for i in second['items']))
         self.assertEqual(self.api(params={'cursor': first['next_cursor'], 'view': 'unread'}).status_code, 400)
         self.client.force_login(self.owner)

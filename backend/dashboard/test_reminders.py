@@ -11,7 +11,7 @@ from spaces.models import SpaceTaskReminder
 from spaces.testing import make_task
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
 from .models import NotificationState
-from .notification_service import change_notification_state, notification_page
+from .notification_service import DASHBOARD_NOTIFICATION_LIMIT, change_notification_state, notification_page
 
 
 class SpaceTaskReminderTests(TestCase):
@@ -106,14 +106,18 @@ class SpaceTaskReminderTests(TestCase):
         self.assertEqual(later['key'], self.page()['dashboard_notifications'][0]['key'])
 
     def test_workspace_filter_and_reminder_pagination(self):
-        for index in range(15):
+        count = DASHBOARD_NOTIFICATION_LIMIT + 3
+        for index in range(count - 1):
             make_task(user=self.owner, workplace=self.workspace, assignee=self.member,
-                                title=f'Raport {index}', reminder_at=timezone.now() - timedelta(minutes=1))
+                      space=self.task.space, title=f'Raport {index}', reminder_at=timezone.now() - timedelta(minutes=1))
         page = self.page()
+        self.assertEqual(len(page['dashboard_notifications']), DASHBOARD_NOTIFICATION_LIMIT)
+        self.assertTrue(page['next_cursor'])
         next_page = notification_page(self.member, self.filters, page['next_cursor'])
         keys = [item['key'] for item in page['dashboard_notifications'] + next_page['dashboard_notifications']]
-        self.assertEqual(len(keys), 16)
-        self.assertEqual(len(set(keys)), 16)
+        self.assertEqual(len(keys), count)
+        self.assertEqual(len(set(keys)), count)
+        self.assertFalse(next_page['next_cursor'])
         other_workspace = create_workplace_for_user(self.member, 'Puste')
         empty = notification_page(self.member, dict(self.filters, workspace=str(other_workspace.pk)))
         self.assertEqual(empty['dashboard_notification_count'], 0)

@@ -77,9 +77,25 @@ class CommentImageTests(TestCase):
                         self.assertEqual(activity.message, 'dodał załączniki')
                         self.assertEqual(activity.images.count(), 2)
                         self.assertFalse(task.attachments.filter(activity__isnull=True).exists())
-                        self.assertIn('tasks-comment-image', response.json()['activity_html'])
+                        activity_html = response.json()['activity_html']
+                        self.assertIn('tasks-comment-image', activity_html)
+                        image_urls = [image.get_url() for image in activity.images.all()]
+                        for url in image_urls:
+                            self.assertIn(url, activity_html)
                         page = self.client.get(self.url(app, task, scoped), {'task_pk': task.pk}, follow=True)
-                        self.assertContains(page, activity.images.first().get_url())
+                        if task.parent_id:
+                            self.assertEqual(page.status_code, 200)
+                            self.assertEqual(page.context['task'], parent)
+                            self.assertEqual(page.context['task_tab'], 'subtasks')
+                            for url in image_urls:
+                                image = self.client.get(url)
+                                self.assertEqual(image.status_code, 200)
+                                self.assertEqual(image['Content-Type'], 'image/png')
+                                self.assertEqual(image['Cache-Control'], 'private, no-store')
+                                self.assertEqual(b''.join(image.streaming_content), PNG)
+                        else:
+                            for url in image_urls:
+                                self.assertContains(page, url)
             response = self.post(app, parent, [photo()], text='Opis zdjęcia @owner')
             self.assertEqual(response.status_code, 200)
             activity = parent.activities.filter(kind='comment').latest('pk')

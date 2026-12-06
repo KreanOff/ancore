@@ -23,7 +23,7 @@ class SpaceUrlTests(TestCase):
         cls.workspace = create_workplace_for_user(cls.owner, 'Adresy przestrzeni')
         cls.other = create_workplace_for_user(cls.owner, 'Inny Workspace')
         cls.membership = WorkplaceMembership.objects.create(workplace=cls.workspace, user=cls.member)
-        cls.project = make_space(user=cls.owner, workplace=cls.workspace, name='Scrum szablon / Żółć')
+        cls.project = make_space(user=cls.owner, workplace=cls.workspace, name='Scrum szablon / Żółć', key='SSZ')
         cls.space = cls.project
         cls.section = cls.project
         cls.task = SpaceTask.objects.create(created_by=cls.owner, space=cls.section, title='Test adresów')
@@ -59,11 +59,17 @@ class SpaceUrlTests(TestCase):
             self.assertTrue(any(s.pk == self.space.pk for s in response.context['navigation_spaces']))
 
     def test_all_views_and_configuration_use_named_links(self):
+        numeric_paths = [
+            f'/spaces/{self.space.pk}/',
+            scoped_workplace_app_path(self.workspace, 'spaces', f'{self.space.pk}/'),
+        ]
         for view in ['overview', 'list', 'board', 'timeline', 'reports', 'tags', 'settings']:
             response = self.client.get(self.url(f'?view={view}'))
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.context['space_url'], self.url())
-            self.assertNotContains(response, f'/spaces/{self.space.pk}/')
+            for path in numeric_paths:
+                self.assertNotContains(response, f'href="{path}')
+                self.assertNotContains(response, f'action="{path}')
         response = self.client.get(self.url('configuration/'))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context['space_url'], self.url())
@@ -114,15 +120,19 @@ class SpaceUrlTests(TestCase):
         self.space.save(update_fields=['next_number'])
         self.space.refresh_from_db()
         self.assertEqual(self.space.slug, original)
+        self.assertEqual(self.space.key, 'SSZ')
         self.project.refresh_from_db()
         self.assertEqual(self.project.name, 'Nowa nazwa')
         self.assertContains(self.client.get(self.url()), 'Nowa nazwa')
 
     def test_named_forms_and_save_returns_keep_workspace(self):
-        for suffix in ['edit/', 'avatar/', 'items/create/']:
+        settings_url = scoped_workplace_app_path(
+            self.workspace, 'settings', query_string=f'section=spaces&space={self.space.slug}',
+        )
+        for suffix, return_url in [('edit/', settings_url), ('avatar/', self.url()), ('items/create/', self.url('?view=list'))]:
             response = self.client.get(self.url(suffix))
             self.assertEqual(response.status_code, 200)
-            self.assertIn(self.url(), response.context['modal']['return_url'])
+            self.assertEqual(response.context['modal']['return_url'], return_url)
         self.assertRedirects(self.client.post(self.url('avatar/'), {'avatar': 'rocket'}), self.url())
         response = self.client.post(self.url('items/create/'), {'title': 'Nowe zadanie', 'priority': 'medium', 'work_type': 'task'})
         self.assertRedirects(response, self.url('?view=list'))

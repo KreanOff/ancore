@@ -115,7 +115,7 @@ class SpaceTaskIdentityTests(TestCase):
         self.assertEqual(self.client.get(url).status_code, 404)
 
     def test_url_identity_overrides_forged_posted_pk(self):
-        target, other = self.task('Target'), self.task('Other')
+        target, other = self.task('Target', status='resolved'), self.task('Other')
         response = self.client.post(self.url(target, 'action/'),
             {'action': 'status', 'status': 'closed', 'task_pk': other.pk}, HTTP_X_WORK_ACTION='true')
         self.assertEqual(response.status_code, 200)
@@ -125,7 +125,7 @@ class SpaceTaskIdentityTests(TestCase):
         self.assertEqual(other.status, 'new')
 
     def test_scoped_actions_keep_original_workspace_after_another_tab_is_opened(self):
-        target = self.task('Target')
+        target = self.task('Target', status='resolved')
         elsewhere = self.task('Elsewhere', space=self.other_space)
         self.client.get(scoped_workplace_app_path(self.second, 'calendar'))
         response = self.client.post(self.url(target, 'action/'), {'action': 'status', 'status': 'closed'}, HTTP_X_WORK_ACTION='true')

@@ -6,7 +6,6 @@ from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.core.files.storage import FileSystemStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.db import IntegrityError
 from django.test import Client, TestCase
 
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
@@ -112,10 +111,21 @@ class LibraryPhotoTests(TestCase):
     def test_failed_database_save_preserves_legacy_photo(self):
         self.save_legacy_photo()
         original = self.library.photo.name
-        with patch.object(DocumentLibrary, 'save', side_effect=IntegrityError('concurrent name conflict')):
+        other = DocumentLibrary.objects.create(owner=self.owner, workplace=self.workspace, name='Inna nazwa')
+        save = DocumentLibrary.save
+
+        def save_with_name_conflict(library, *args, **kwargs):
+            # Trigger the database constraint after validation has accepted the proposed name.
+            DocumentLibrary.objects.filter(pk=other.pk).update(name=library.name)
+            return save(library, *args, **kwargs)
+
+        with patch.object(DocumentLibrary, 'save', new=save_with_name_conflict):
             response = self.client.post(self.edit_url, {'name': 'Nowa nazwa'}, headers={'X-Document-Modal': 'true'})
-        self.assertIn('name', response.context['modal']['form'].errors)
+        self.assertIn('Dysk o tej nazwie już istnieje w tym Workspace.', response.context['modal']['form'].errors['name'])
         self.library.refresh_from_db()
+        other.refresh_from_db()
+        self.assertEqual(self.library.name, 'Biblioteka ze zdjęciem')
+        self.assertEqual(other.name, 'Inna nazwa')
         self.assertEqual(self.library.photo.name, original)
         self.assertTrue(self.storage.exists(original))
 

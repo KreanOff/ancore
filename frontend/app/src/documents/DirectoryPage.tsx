@@ -267,7 +267,11 @@ export default function DirectoryPage(props: PageProps) {
             </a>
           ) : null}
           {data.library_sharing_url ? (
-            <a className="tasks-project-menu-button" role="menuitem" href={data.library_sharing_url}>
+            <a
+              className="tasks-project-menu-button"
+              role="menuitem"
+              href={data.library_sharing_url}
+            >
               <Icon name="users" />
               <span>Udostępnienia dysku</span>
             </a>

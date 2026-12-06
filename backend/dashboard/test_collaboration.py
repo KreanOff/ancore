@@ -10,7 +10,7 @@ from spaces.models import SpaceTaskActivity
 from spaces.testing import make_task
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
 from workplaces.services import scoped_workplace_app_path
-from .notification_service import change_notification_state, notification_page
+from .notification_service import DASHBOARD_NOTIFICATION_LIMIT, change_notification_state, notification_page
 
 
 class CollaborationTests(TestCase):
@@ -154,14 +154,18 @@ class CollaborationTests(TestCase):
         self.assertEqual(self.page()['dashboard_notification_count'], 0)
 
     def test_filters_pagination_and_bulk_read_preserve_personal_state(self):
-        for index in range(15):
-            self.comment(f'Hej @Żaneta! {index}')
+        count = DASHBOARD_NOTIFICATION_LIMIT + 3
+        comments = [self.comment(f'Hej @Żaneta! {index}') for index in range(count)]
         first = self.page()
+        self.assertEqual(len(first['dashboard_notifications']), DASHBOARD_NOTIFICATION_LIMIT)
+        self.assertTrue(first['next_cursor'])
         second = notification_page(self.member, {'view': 'mentions', 'workspace': ''}, first['next_cursor'])
-        self.assertEqual(len(first['dashboard_notifications']) + len(second['dashboard_notifications']), 15)
+        keys = [item['key'] for page in (first, second) for item in page['dashboard_notifications']]
+        self.assertEqual(keys, [f'spaces:{comment.pk}' for comment in reversed(comments)])
+        self.assertFalse(second['next_cursor'])
         change_notification_state(self.member, {'action': 'read_all', 'snapshot': first['snapshot']})
         self.assertEqual(self.page()['filtered_unread_count'], 0)
-        self.assertEqual(self.page(workspace=str(self.workspace.pk))['dashboard_notification_count'], 15)
+        self.assertEqual(self.page(workspace=str(self.workspace.pk))['dashboard_notification_count'], count)
         self.comment()
         self.assertEqual(self.page()['filtered_unread_count'], 1)
 

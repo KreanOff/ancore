@@ -218,19 +218,20 @@ class SharedTaskStyleTests(SimpleTestCase):
         with template_path.open(encoding='utf-8') as template_file:
             template = template_file.read()
 
-        breadcrumb = re.search(
-            r'<div class="tasks-issue-breadcrumb">(?P<body>.*?)'
-            r'\n\s*</div>\n\s*</header>',
+        header = re.search(
+            r'<header class="app-page-header-group work-space-header">(?P<body>.*?)</header>',
             template,
             re.DOTALL,
         )
 
-        self.assertIsNotNone(breadcrumb)
-        breadcrumb_html = breadcrumb.group('body')
-        self.assertIn('{{ task.title }}', breadcrumb_html)
-        self.assertNotIn('task.section', breadcrumb_html)
-        self.assertNotIn('task.parent.title', breadcrumb_html)
-        self.assertNotIn('tasks-issue-chevron', breadcrumb_html)
+        self.assertIsNotNone(header)
+        header_html = header.group('body')
+        self.assertEqual(re.findall(r'<h1\b[^>]*>(.*?)</h1>', header_html), ['{{ task.title }}'])
+        self.assertIn('href="{{ back_url }}" aria-label="Wróć do przestrzeni"', header_html)
+        self.assertIn('role="tablist" aria-label="Widok zadania"', header_html)
+        self.assertNotIn('task.section', header_html)
+        self.assertNotIn('task.parent.title', header_html)
+        self.assertNotIn('tasks-issue-chevron', header_html)
 
     def test_note_author_name_is_bold_despite_global_weight_reset(self):
         css_path = finders.find('css/components/tasks.css')

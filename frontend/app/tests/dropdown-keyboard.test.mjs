@@ -104,13 +104,11 @@ test('ArrowDown opens a form panel at its first visible control rather than skip
   });
   const app = mount({ items: [item('hidden', false), item('search', true), item('apply', true)] });
   let prevented = false;
-  app
-    .render()
-    .button.props.onKeyDown({
-      key: 'ArrowDown',
-      target: app.anchor,
-      preventDefault: () => (prevented = true),
-    });
+  app.render().button.props.onKeyDown({
+    key: 'ArrowDown',
+    target: app.anchor,
+    preventDefault: () => (prevented = true),
+  });
   app.render();
   app.frames();
   assert.equal(prevented, true);

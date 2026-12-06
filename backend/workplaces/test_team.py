@@ -109,17 +109,19 @@ class TeamAccessTests(TestCase):
         self.assertTrue(SpaceTask.objects.filter(pk=task.pk).exists())
 
     def test_comments_and_status_keep_actor_completion_and_history(self):
-        response = self.client.post(self.task_url(), {'action': 'comment', 'activity_comment': 'Gotowe do odbioru'})
+        task = make_task(user=self.owner, workplace=self.team, space=self.task_space,
+                         title='Zadanie do zamknięcia', assignee=self.member, status='resolved')
+        response = self.client.post(self.task_url(task), {'action': 'comment', 'activity_comment': 'Gotowe do odbioru'})
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(self.task.activities.get(kind='comment').actor, self.member)
-        response = self.client.post(self.task_url(suffix='action/'), {'action': 'status', 'status': 'closed'}, HTTP_X_WORK_ACTION='true')
+        self.assertEqual(task.activities.get(kind='comment').actor, self.member)
+        response = self.client.post(self.task_url(task, 'action/'), {'action': 'status', 'status': 'closed'}, HTTP_X_WORK_ACTION='true')
         self.assertEqual(response.status_code, 200)
-        self.task.refresh_from_db()
-        self.assertTrue(self.task.is_completed)
-        self.assertIsNotNone(self.task.completion_date)
-        self.assertEqual(self.task.activities.get(action='status_changed').actor, self.member)
+        task.refresh_from_db()
+        self.assertTrue(task.is_completed)
+        self.assertIsNotNone(task.completion_date)
+        self.assertEqual(task.activities.get(action='status_changed').actor, self.member)
         self.client.force_login(self.owner)
-        self.assertContains(self.client.get(self.task_url()), 'Gotowe do odbioru')
+        self.assertContains(self.client.get(self.task_url(task)), 'Gotowe do odbioru')
 
     def test_retired_status_posts_cannot_mutate_current_or_legacy_tasks(self):
         self.assertEqual(self.client.post(self.url('tasks', 'update/1/'), {'task_pk': self.task.pk, 'status': 'closed'}).status_code, 404)
@@ -253,15 +255,17 @@ class TeamAccessTests(TestCase):
         self.assertEqual(self.client.get(self.url()).status_code, 200)
 
     def test_scoped_status_records_actor_and_cannot_target_another_workspace(self):
-        response = self.client.post(self.task_url(suffix='action/'), {'action': 'status', 'status': 'closed'}, HTTP_X_WORK_ACTION='true')
+        task = make_task(user=self.owner, workplace=self.team, space=self.task_space,
+                         title='Zadanie do zamknięcia', assignee=self.member, status='resolved')
+        response = self.client.post(self.task_url(task, 'action/'), {'action': 'status', 'status': 'closed'}, HTTP_X_WORK_ACTION='true')
         self.assertEqual(response.status_code, 200)
         response = self.client.post(self.task_url(self.other_task, 'action/'), {'action': 'status', 'status': 'closed'}, HTTP_X_WORK_ACTION='true')
         self.assertEqual(response.status_code, 404)
-        self.task.refresh_from_db()
+        task.refresh_from_db()
         self.other_task.refresh_from_db()
-        self.assertTrue(self.task.is_completed)
+        self.assertTrue(task.is_completed)
         self.assertEqual(self.other_task.status, 'new')
-        self.assertEqual(self.task.activities.get(action='status_changed').actor, self.member)
+        self.assertEqual(task.activities.get(action='status_changed').actor, self.member)
 
     def test_removal_invalidates_all_existing_office_sessions(self):
         token = office_service.capability(self.office, 'callback', self.owner)

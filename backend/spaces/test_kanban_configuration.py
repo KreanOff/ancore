@@ -3,6 +3,7 @@ from copy import deepcopy
 
 from django.contrib.auth import get_user_model
 from django.test import RequestFactory, TestCase
+from django.utils.html import escape
 
 from spaces.defaults import ISSUE_TYPE_ICON_VALUES, STATUS_ICON_VALUES, TEMPLATES, status_flow_stage, status_icon, template_settings
 from spaces.forms import ItemForm, StatusForm, SubtaskForm
@@ -23,6 +24,11 @@ class KanbanConfigurationTests(TestCase):
         self.client.force_login(self.owner)
         self.url = scoped_workplace_app_path(self.workspace, 'space', self.space.slug + '/configuration/?section=statuses')
         self.api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/')
+
+    def workflow_settings_url(self, view):
+        return scoped_workplace_app_path(
+            self.workspace, 'settings', query_string=f'section=spaces&space={self.space.slug}&tab=statuses&workflow_view={view}',
+        )
 
     def payload(self):
         data = self.client.get(self.api, {'url': self.url}).json()['data']
@@ -97,7 +103,7 @@ class KanbanConfigurationTests(TestCase):
                 self.assertEqual(config.settings['types'][0], {**before['types'][0], 'color': '#a153cc'})
                 self.assertEqual(config.settings['statuses'][1], {**before['statuses'][1], 'color': '#27ab91'})
                 response = self.client.get(url + '&workflow_view=states&edit=1', follow=True)
-                self.assertContains(response, '--tag-color: #27ab91')
+                self.assertContains(response, '--tasks-status-color: #27ab91;')
                 self.assertContains(response, 'name="statuses-1-color"', count=1)
                 legacy = {key: value for key, value in self.payload().items() if not key.endswith('-color')}
                 self.assertEqual(self.client.post(url, legacy).status_code, 302)
@@ -239,7 +245,7 @@ class KanbanConfigurationTests(TestCase):
                     self.assertEqual(response.status_code, 200)
                     self.assertEqual(response.context['workflow_view'], expected)
                     self.assertContains(response, 'aria-label="Widoki procesu pracy"')
-                    self.assertContains(response, f'href="{self.url}&amp;workflow_view={expected}" aria-current="page"')
+                    self.assertContains(response, f'href="{escape(self.workflow_settings_url(expected))}" aria-current="page"')
                     if expected == 'states':
                         self.assertContains(response, 'settings-directory-sheet--statuses')
                         self.assertNotContains(response, 'class="work-flow-native-nodes"')
@@ -263,7 +269,7 @@ class KanbanConfigurationTests(TestCase):
         self.assertEqual(response.context['configuration_url'], url)
         payload['statuses-1-label'] = 'Rozpoczęte'
         response = self.client.post(url, payload)
-        self.assertRedirects(response, url + '#statuses', fetch_redirect_response=False)
+        self.assertRedirects(response, self.workflow_settings_url('states') + '#statuses')
         self.space.configuration.refresh_from_db()
         self.assertEqual(self.space.configuration.settings['statuses'][1]['label'], 'Rozpoczęte')
 

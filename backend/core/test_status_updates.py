@@ -35,7 +35,7 @@ class StatusUpdateTests(TestCase):
                                 {'action': 'status', 'status': status}, HTTP_X_WORK_ACTION='true')
 
     def test_status_save_preserves_other_fields_written_since_instance_was_loaded(self):
-        stale = make_task(user=self.owner, workplace=self.team, title='Old title')
+        stale = make_task(user=self.owner, workplace=self.team, title='Old title', status='resolved')
         item = stale.work_item
         current = SpaceTask.objects.get(pk=stale.pk)
         current.title, current.description, current.priority = 'Saved by colleague', 'New description', 'high'
@@ -49,7 +49,7 @@ class StatusUpdateTests(TestCase):
     def test_repeated_close_preserves_completion_and_records_only_real_changes(self):
         for scoped in (False, True):
             with self.subTest(scoped=scoped):
-                task = make_task(user=self.owner, workplace=self.team, title='Status target')
+                task = make_task(user=self.owner, workplace=self.team, title='Status target', status='resolved')
                 self.assertEqual(self.post_status(task, 'closed', scoped).status_code, 200)
                 task.refresh_from_db()
                 closed_at = task.completion_date
@@ -65,14 +65,14 @@ class StatusUpdateTests(TestCase):
                 self.assertEqual(task.activities.filter(action='status_changed').count(), 2)
 
     def test_status_and_history_are_rolled_back_together(self):
-        task = make_task(user=self.owner, workplace=self.team, title='Rollback target')
+        task = make_task(user=self.owner, workplace=self.team, title='Rollback target', status='resolved')
         with patch('spaces.services.record', side_effect=RuntimeError('History unavailable')):
-            with self.assertRaises(RuntimeError):
+            with self.assertRaisesRegex(RuntimeError, 'History unavailable'):
                 self.post_status(task, 'closed')
         task.refresh_from_db()
         task.work_item.refresh_from_db()
-        self.assertEqual(task.work_item.status, 'new')
-        self.assertEqual(task.status, 'new')
+        self.assertEqual(task.work_item.status, 'resolved')
+        self.assertEqual(task.status, 'resolved')
         self.assertFalse(task.is_completed)
         self.assertIsNone(task.completion_date)
         self.assertFalse(task.activities.exclude(action='created').exists())
@@ -82,7 +82,7 @@ class ConcurrentStatusUpdateTests(TransactionTestCase):
     def test_simultaneous_close_requests_preserve_completion_and_single_history_entry(self):
         owner = get_user_model().objects.create_user(username='concurrent-status', email='concurrent-status@example.test')
         team = create_workplace_for_user(owner, 'Concurrent status')
-        task = make_task(user=owner, workplace=team, title='Concurrent target')
+        task = make_task(user=owner, workplace=team, title='Concurrent target', status='resolved')
         key, slug = task.work_item.key, task.space.slug
         first_read, release, second_started = Event(), Event(), Event()
         original_get = QuerySet.get

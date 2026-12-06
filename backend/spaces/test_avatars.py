@@ -242,14 +242,28 @@ class SpaceAvatarTests(TestCase):
         self.assertEqual(self.space.avatar_photo.name, old_photo)
 
     def test_settings_rollback_after_photo_save_cleans_new_file(self):
-        self.upload()
+        self.assertEqual(self.upload().status_code, 200)
         self.space.refresh_from_db()
         old_name, storage = self.space.avatar_photo.name, self.space.avatar_photo.storage
+        original_settings = (self.space.name, self.space.key, self.space.visibility)
+        members = set(self.space.memberships.values_list('user_id', 'role'))
         queryset_class = type(self.space.memberships.all())
-        with patch.object(queryset_class, 'delete', side_effect=RuntimeError('Membership failure')):
-            with self.assertRaises(RuntimeError):
-                self.client.post(self.url('edit/'), {'name': 'Nie zapisuj', 'visibility': 'public', 'avatar': 'upload', 'avatar_photo': SimpleUploadedFile('new.png', PNG, 'image/png')}, HTTP_X_WORK_MODAL='true')
+
+        def fail_after_avatar_save():
+            pending = Space.objects.get(pk=self.space.pk)
+            self.assertEqual((pending.name, pending.key, pending.visibility), ('Nazwa do wycofania', 'NS', 'public'))
+            self.assertNotEqual(pending.avatar_photo.name, old_name)
+            self.assertTrue(storage.exists(pending.avatar_photo.name))
+            raise RuntimeError('Membership failure')
+
+        with patch.object(queryset_class, 'delete', side_effect=fail_after_avatar_save):
+            with self.assertRaisesRegex(RuntimeError, 'Membership failure'):
+                self.client.post(self.url('edit/'), {
+                    'name': 'Nazwa do wycofania', 'key': 'NS', 'visibility': 'public', 'avatar': 'upload',
+                    'avatar_photo': SimpleUploadedFile('new.png', PNG, 'image/png'),
+                }, HTTP_X_WORK_MODAL='true')
         self.space.refresh_from_db()
         self.assertEqual(self.space.avatar_photo.name, old_name)
-        self.assertEqual(self.space.visibility, 'private')
+        self.assertEqual((self.space.name, self.space.key, self.space.visibility), original_settings)
+        self.assertEqual(set(self.space.memberships.values_list('user_id', 'role')), members)
         self.assertEqual(storage.listdir('space_avatars')[1], [old_name.split('/')[-1]])

@@ -65,11 +65,18 @@ class DriveOfficeTests(TestCase):
         for kind in service.OFFICE_FORMATS:
             item = self.file(kind)
             editor_url = f'{self.base}{item.pk}/editor/'
+            edit_url = f'{self.base}{item.pk}/'
             for display in ('list', 'grid'):
-                page = self.client.get(self.base, {'library': self.library.pk, 'folder': self.folder.pk, 'display': display})
-                self.assertRegex(page.content.decode(), rf'<a [^>]*href="{editor_url}"[^>]*target="_blank"[^>]*rel="noopener"')
-                self.assertNotRegex(page.content.decode(), rf'<a [^>]*href="{editor_url}"[^>]*data-document-modal')
-                self.assertContains(page, f'aria-label="Edytuj dane: {item.title}"')
+                with self.subTest(kind=kind, display=display):
+                    page = self.client.get(self.base, {'library': self.library.pk, 'folder': self.folder.pk, 'display': display})
+                    self.assertRegex(page.content.decode(), rf'<a [^>]*href="{editor_url}"[^>]*target="_blank"[^>]*rel="noopener"')
+                    self.assertNotRegex(page.content.decode(), rf'<a [^>]*href="{editor_url}"[^>]*data-document-modal')
+                    catalog = page.context['frontend_bootstrap']['data']
+                    self.assertEqual(catalog['display'], display)
+                    row = next(row for row in catalog['rows'] if row['id'] == str(item.pk))
+                    self.assertEqual((row['url'], row['edit_url']), (editor_url, edit_url))
+                    if display == 'list':
+                        self.assertContains(page, f'data-document-edit-url="{edit_url}"')
             page = self.client.get(editor_url)
             config = page.context['editor_config']
             self.assertEqual(config['documentType'], kind)

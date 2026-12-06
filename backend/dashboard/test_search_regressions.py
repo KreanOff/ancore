@@ -111,14 +111,16 @@ class GlobalSearchRegressionTests(TestCase):
         with CaptureQueriesContext(connection) as queries:
             payload = self.search('Limit probe').json()
         self.assertTrue(payload['truncated'])
-        self.assertEqual(payload['total'], 2 * GLOBAL_SEARCH_GROUP_LIMIT)
-        for key in ['space_tasks', 'spaces']:
+        expected_groups = ('space_tasks', 'spaces', 'document-libraries')
+        self.assertCountEqual([group['key'] for group in payload['groups']], expected_groups)
+        self.assertEqual(payload['total'], len(expected_groups) * GLOBAL_SEARCH_GROUP_LIMIT)
+        for key in expected_groups:
             group = next(group for group in payload['groups'] if group['key'] == key)
             self.assertEqual(len(group['results']), GLOBAL_SEARCH_GROUP_LIMIT)
             self.assertTrue(group['has_more'])
         tasks = next(group for group in payload['groups'] if group['key'] == 'space_tasks')
         self.assertEqual(tasks['results'][0]['title'], newest.title)
-        for table in ['spaces_workitem', 'spaces_space']:
+        for table in ['spaces_workitem', 'spaces_space', 'documents_documentlibrary']:
             bounded = [q['sql'] for q in queries if f'FROM "{table}"' in q['sql'] and f'LIMIT {GLOBAL_SEARCH_GROUP_LIMIT + 1}' in q['sql']]
             self.assertTrue(bounded, table)
 
@@ -242,8 +244,9 @@ class GlobalSearchRegressionTests(TestCase):
                 with self.subTest(scoped=scoped):
                     search = self.search('Avatar', scoped=scoped).json()
                     recent = self.recent(scoped=scoped)
-                    for payload in (search, recent):
-                        rows = {row['title']: row for group in payload['groups'] for row in group['results']}
+                    for payload, group_key in ((search, 'spaces'), (recent, 'recent')):
+                        group = next(group for group in payload['groups'] if group['key'] == group_key)
+                        rows = {row['title']: row for row in group['results']}
                         self.assertEqual(set(rows), {self.space.name, photo.name})
                         self.assertEqual(rows[self.space.name]['avatar']['preset_class'], 'space-avatar-art--rocket')
                         self.assertEqual(rows[photo.name]['avatar']['photo_url'], photo_url)
