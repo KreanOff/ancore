@@ -43,7 +43,7 @@ dla każdej roli. Widoczność całego Workspace daje pozostałym osobom tylko o
 
 | Rola Pulpitu | Uprawnienia |
 | --- | --- |
-| Właściciel | Pełna edycja, wszystkie role, widoczność i usunięcie zwykłego Pulpitu; chroniony wiersz bez zmiany właściciela |
+| Właściciel | Pełna edycja, wszystkie role, widoczność i usunięcie własnego Pulpitu, również domyślnego. Wiersz właściciela jest chroniony. |
 | Administrator | Gadżety, układ, ustawienia oraz udostępnianie i zmiana/odebranie ról członka i obserwatora; bez operacji na administratorach i właścicielu, bez zmiany widoczności ani usuwania Pulpitu |
 | Członek | Dodawanie, konfiguracja, usuwanie i układanie gadżetów; bez ustawień Pulpitu i zarządzania dostępem |
 | Obserwator | Wyłącznie oglądanie Pulpitu i danych, do których ma własny dostęp |
@@ -51,8 +51,11 @@ dla każdej roli. Widoczność całego Workspace daje pozostałym osobom tylko o
 Obniżenie roli i odebranie dostępu obowiązuje przy następnym żądaniu, również
 w już otwartym edytorze. Usunięcie lub wyłączenie członka Workspace usuwa
 jego udostępnienia Pulpitów; ponowne dołączenie nie przywraca dawnych ról.
-Dotychczasowi odbiorcy pozostają obserwatorami po migracji. Pulpitu domyślnego
-nadal nie można usunąć. Role nie rozszerzają dostępu do Przestrzeni ani Filtrów.
+Dotychczasowi odbiorcy pozostają obserwatorami po migracji. Gość ma odczyt
+także na własnym domyślnym Pulpicie. W React i pierwszym renderze Django jego
+menu udostępnia odświeżanie. Usunięcie domyślnego Pulpitu przez uprawnionego
+twórcę zapamiętuje rezygnację i kieruje na „Dla ciebie” w tym samym Workspace.
+Role nie rozszerzają dostępu do Przestrzeni ani Filtrów.
 
 ## Role Filtrów
 
@@ -139,8 +142,8 @@ podniesienie roli gościa i ponowny wybór roli gościa zachowują bieżące ses
 
 Zaproszenia do Workspace mają postać linków `WorkplaceInviteLink`. Zakładka „Linki do
 dołączenia” pokazuje w tabeli adres, rolę, wykorzystanie limitu i termin
-ważności. Po zaznaczeniu jednego wiersza właściciel lub administrator może
-skopiować lub unieważnić link na pasku nad tabelą. W formularzu tworzenia
+ważności aktywnych linków. Po zaznaczeniu jednego wiersza właściciel lub
+administrator może skopiować lub unieważnić link na pasku nad tabelą. W formularzu tworzenia
 wybiera rolę `member` albo `guest`, ważność 1–30 dni i limit
 1–1000 użyć. Link pokazuje nazwę Workspace oraz rolę; jego posiadacz loguje
 się lub rejestruje i potwierdza dołączenie przez POST. GET nie nadaje dostępu.
@@ -172,6 +175,8 @@ prywatnych Dysków, Pulpitów i Filtrów. Właściciel lub administrator tworzy,
 kopiuje i unieważnia linki z rolą członka lub obserwatora. Ważność wynosi od
 1 do 30 dni, a limit od 1 do 1000 użyć. Przejście na widoczność całego Workspace
 unieważnia wcześniejsze linki. Gość pozostaje w zakresie odczytu Workspace.
+W tabelach Workspace i zasobów pozostają linki niewygasłe, nieunieważnione
+i z dostępnymi użyciami. Wyczerpanie limitu zachowuje wpisy wykorzystania.
 
 Potwierdzenie linku wymaga zalogowania i aktywnego dostępu do Workspace zasobu.
 Nadaje wyłącznie rolę w tym zasobie i otwiera go w odpowiednim Workspace.

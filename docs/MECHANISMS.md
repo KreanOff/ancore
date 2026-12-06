@@ -439,6 +439,12 @@ Załączniki zadań Przestrzeni korzystają z tej samej zasady: sygnał `post_de
 rejestruje `storage.delete()` przez `transaction.on_commit` na właściwej bazie.
 Błąd storage jest logowany i nie przerywa kolejnych callbacków sprzątania.
 
+Lista Dysków w ustawieniach używa `visible_libraries` w bieżącym Workspace.
+Wyświetlana widoczność i filtr używają ustawienia dysku samodzielnego lub
+widoczności powiązanej Przestrzeni. Działania edycji i usuwania dysków
+samodzielnych wymagają `writable_libraries`. Edycja dysku Przestrzeni
+wymaga prawa zarządzania Przestrzenią i prowadzi do jej ustawień.
+
 ### Treść i pliki osobnego modułu Dokumenty
 
 `WorkspaceDocument` zapisuje natywną treść w PostgreSQL, a przesłany oryginał
@@ -670,8 +676,10 @@ użytkownika i pozostają domyślnie nieprzeczytane również dla właściciela.
 Zwijanie grup, Favorites i szerokość zachowują dotychczasowe klucze. Menu mobilne
 ma backdrop, fokus i `inert` treści. Pickery kolekcji pobierają typowane wyniki
 z tym samym ACL co katalogi. Gwiazdka odświeża tylko powłokę, bez resetowania
-szkicu strony. Favorites używają dotychczasowej bazy i widoków z walidacją
-kompletnego porządku, sesji oraz CSRF; odpowiedź API nie zawiera HTML.
+szkicu strony. Zapis kolejności Favorites waliduje sesję, CSRF i pełny zestaw
+widocznych skrótów danej osoby w wybranym Workspace. Skróty ukryte przez
+wyłączenie modułu zachowują miejsca w pełnej kolejności. Ich ponowne
+wyświetlenie uwzględnia ustalony porządek.
 
 Link `data-management-return` odtwarza źródłowy URL z query/hash, etykietę
 oraz przewinięcie. `ancoreManagementReturn` w historii i `sessionStorage`
@@ -739,8 +747,12 @@ Ograniczenia `RESTRICT` chronią m.in. używane konfiguracje i lokalizacje Dokum
 rekord z początkowym „Postępem pracy”, także przy równoległych pierwszych wejściach.
 Kolejne odczyty nie uzupełniają usuniętych gadżetów. Strona główna oraz zwykły/scoped
 `default/` używają wspólnego `detail_context` i edytora; własny link pulpitu kieruje
-na scoped `default/`. Domyślny rekord można konfigurować i udostępniać jak pozostałe
-pulpity, ale endpoint usuwania odrzuca go, a menu nie pokazuje tej akcji.
+na scoped `default/`. Domyślny rekord można konfigurować, udostępniać i usuwać
+tak jak pozostałe pulpity, zgodnie z uprawnieniami. Usunięcie przez twórcę
+zapisuje `DefaultDashboardDismissal` dla pary konto–Workspace w tej samej
+transakcji co usunięcie pulpitu, jego gadżetów i skrótu z Favorites. Blokada
+wiersza Workspace serializuje usunięcie z pierwszą inicjalizacją. Zapis decyzji
+blokuje ponowną inicjalizację, a dawne wejścia prowadzą do „Dla ciebie”.
 Osobisty domyślny pulpit nie jest powielany w gwiazdkach ani historii menu twórcy;
 udostępniony domyślny pulpit innej osoby używa zwykłego linku ze slugiem.
 
@@ -785,7 +797,8 @@ Katalog pokazuje wszystkie dostępne pulpity bez zakładek; dawny parametr `tab`
 jest ignorowany, a filtry widoczności i wyszukiwania nadal ograniczają wyniki.
 Ostatnie odwiedziny korzystają z `backend/dashboard/recent.py`, który
 zapisuje tylko identyfikatory, osobno dla użytkownika i Workspace. Samo otwarcie
-katalogu nie dopisuje historii. Pulpit domyślny jest stałym skrótem do `/`.
+katalogu nie dopisuje historii. Skrót do osobistego pulpitu domyślnego jest
+widoczny w menu, gdy pulpit istnieje.
 Grupy pulpitów, ich formularze, przypisania i routing są usunięte.
 Migracja `dashboard.0009_remove_dashboard_groups` usuwa tabelę grup oraz
 relacje z pulpitami; konfiguracja, gadżety, gwiazdki i udostępnienia pozostają.

@@ -1179,8 +1179,11 @@ Niedostępne źródło zwraca wyłącznie metadane gadżetu i `unavailable`, bez
 prywatnej Przestrzeni ani jej liczników. Udostępnienie pulpitu nie rozszerza ACL
 danych. Edycja gadżetów wymaga roli właściciela, administratora lub członka
 konkretnego Pulpitu, niezależnie od roli Workspace.
-Pulpit domyślny inicjalizuje oryginalny widok Django; usunięte gadżety nie są
-odtwarzane podczas kolejnego wejścia.
+Widok Django inicjalizuje pulpit domyślny przy pierwszym wejściu i później
+odczytuje zapisany zestaw gadżetów. Po usunięciu pulpitu odpowiedź nawigacji zwraca
+`redirect` do „Dla ciebie”, a powłoka pomija jego skrót. Katalog Pulpitów
+w Ustawieniach używa istniejącego zaznaczenia wiersza i okna potwierdzenia
+także dla pulpitu domyślnego.
 
 `src/pulpits/DetailPage.tsx` renderuje edycję gadżetów i układu bezpośrednio
 w głównej treści pulpitu. „Edytuj pulpit” przełącza szkic na tej samej stronie
@@ -1355,12 +1358,13 @@ pierwszej porcji i zachowuje okno prawego panelu. React i Django odróżniają
 stan tworzenia pierwszego dysku od pustych wyników.
 Wiersze samodzielnych dysków z prawem zapisu zawierają adres edycji
 `settings/?section=drives&drive=<pk>` w bieżącym Workspace. Kategoria „Dyski”
-w centrum Ustawień używa tego samego adresu dla każdego dostępnego do edycji
-dysku. React i pierwszy render Django pokazują obok nazwy liczbowy
-identyfikator dysku (`id`) w kolumnie „Klucz”, a następnie `visibility_label`
-w kolumnie „Widoczność”. Edytor wyświetla schemat
-`LibraryForm` w pełnej powłoce ustawień, a zapis korzysta z dotychczasowej
-operacji edycji Dysku.
+w centrum Ustawień listuje wszystkie widoczne dyski. React i pierwszy
+render Django pokazują typ na podstawie `space_linked`, klucz z `key`
+i widoczność z `visibility_label`. `url` prowadzi do odpowiednich ustawień
+albo zawartości dysku, a `edit_url` i `delete_url` sterują działaniami na
+pasku. Dysk Przestrzeni można edytować w jej ustawieniach zgodnie z jej
+uprawnieniami. Edytor dysku samodzielnego wyświetla schemat `LibraryForm`
+w pełnej powłoce ustawień i korzysta z dotychczasowej operacji zapisu.
 Adres usunięcia zawiera `from_catalog=1`. Po usunięciu serwer wraca do indeksu
 w bieżącym Workspace, zachowując parametry zapytania i okien z adresu. Próba usunięcia dysku z
 zawartością zwraca w API `409` i komunikat pod paskiem bez utraty zaznaczenia.
@@ -1716,9 +1720,10 @@ anulowaniem, błędem/ponowieniem, klawiaturą i powrotem fokusu. Gwiazdka
 odświeża menu bez utraty szkicu/filtrów strony. Formularze z menu mają osobny
 host `app-shell-modals` i wspólny `FormDialog`/`Modal`.
 
-Favorites nadal zapisują istniejące widoki `workplaces.views`, walidujące
-członkostwo, dozwolone klucze i kompletny, unikalny porządek. Kontrakt Reacta
-zwraca dane zamiast HTML. Stan jest osobisty w obrębie Workspace. Przeciąganie
+Widoki `workplaces.views` zapisują kolejność Favorites, walidując członkostwo
+oraz kompletność i unikalność kluczy widocznych skrótów. Pozycje skrótów
+wyłączonych modułów pozostają zapisane. Kontrakt Reacta zwraca dane zamiast
+HTML. Stan jest osobisty w obrębie Workspace. Przeciąganie
 obsługuje wskaźnik; na dotyku uchwytem jest ikona, więc pozostała część wiersza
 pozwala przewijać menu. Alt+strzałki i dostępne klawiaturą akcje są alternatywą.
 Błąd zapisu zachowuje potwierdzoną kolejność. Brak localStorage nie blokuje UI.

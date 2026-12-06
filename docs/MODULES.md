@@ -223,13 +223,14 @@ Formularz sprawdza kolejność dat. Dla wydarzenia całodniowego normalizuje
 godziny do początku i końca dnia. Parametry `date`/`event` pozwalają wejść
 na wybraną datę lub wydarzenie, np. z wyszukiwarki.
 
-Kalendarz dołącza terminy otwartych zadań/podzadań `SpaceTask` z aktywnego
-Workspace. Pomija dawne karty Kanbana. Pozycje pobiera bez tworzenia
+Przy włączonych Przestrzeniach Kalendarz dołącza terminy widocznych otwartych
+zadań/podzadań `SpaceTask` z aktywnego Workspace. Pozycje pobiera bez tworzenia
 `CalendarEvent`; zamknięte rekordy i rekordy bez terminu są pomijane.
 Wydarzenia i zadania są wyświetlane razem, bez filtrów rodzaju i koloru.
 Wyszukiwanie zawęża pozycje w wybranym okresie. Kliknięcie terminu otwiera szczegóły zadania.
 Własne wydarzenia nadal otwierają modal edycji. Termin jest punktem w czasie,
-nie blokiem zaplanowanej pracy. API ogranicza zakres do 370 dni. Brak
+nie blokiem zaplanowanej pracy. API ogranicza zakres do 370 dni, porównuje
+granice i sortuje po rzeczywistych chwilach także przy zmianie czasu. Brak
 synchronizacji z Google Calendar/Outlook.
 
 W Kalendarzu i na stronach Przestrzeni wspólny prawy panel pokazuje ten sam mini kalendarz i
@@ -278,6 +279,9 @@ zapisu, a obserwator odczytuje zawartość i otwiera edytory w podglądzie.
 Na dysku obejmującym cały Workspace zarządzający widzą informację o dostępie
 dziedziczonym w obu sekcjach.
 „Udostępnienia dysku” są dostępne również w menu otwartego dysku.
+Po wejściu do ustawień samodzielnego dysku z katalogu „Dyski” w Ustawieniach
+„Wróć” z „Udostępnień” i „Linków do dołączenia” odtwarza wyszukiwanie,
+sortowanie, filtr widoczności i liczbę wczytanych wyników tego katalogu.
 Odebranie aktywnego członkostwa Workspace usuwa indywidualne udostępnienie.
 Zmiana widoczności i edycja uprawnień unieważniają poprzednie sesje edytora,
 aby ich callbacki respektowały bieżący dostęp.
@@ -304,9 +308,13 @@ wyłącznie oznaczenia zalogowanego konta w dostępnym Workspace.
 - Tabela dostępnych dysków z nazwą, ikoną, datą modyfikacji i opisem.
   Nazwa otwiera zawartość dysku. „Edytuj” na liście oraz „Ustawienia dysku”
   w menu otwartego dysku prowadzą do pełnej strony edycji.
-  „Ustawienia Ancore → Dyski” pokazuje samodzielne dyski dostępne do edycji
-  w bieżącym Workspace. Obok nazwy tabela pokazuje klucz dysku i jego widoczność
-  („Prywatny — wybrane osoby” lub „Cały Workspace”). Nazwa otwiera jego ustawienia.
+  „Ustawienia Ancore → Dyski” pokazuje wszystkie dostępne dyski bieżącego
+  Workspace. Kolumna „Typ” rozróżnia „Dysk Przestrzeni” i „Samodzielny”.
+  Tabela pokazuje też klucz i widoczność dysku („Prywatny — wybrane osoby”
+  lub „Cały Workspace”). Dysk Przestrzeni dziedziczy jej widoczność.
+  Nazwa prowadzi do ustawień dysku samodzielnego lub jego Przestrzeni,
+  jeśli użytkownik może je edytować. W pozostałych przypadkach nazwa otwiera
+  zawartość dysku.
   Klucz jest podpowiadany z nazwy i można go zmienić w ustawieniach dysku.
   Przy nadawaniu lub zmianie klucz musi składać się z 1–5 wielkich liter A–Z,
   być krótszy od nazwy i unikalny wśród dysków w danym Workspace.
@@ -384,7 +392,9 @@ wyłącznie oznaczenia zalogowanego konta w dostępnym Workspace.
   zawartości. Akcja „Edytuj dane” otwiera dotychczasowy
   formularz, a „Pobierz” nadal pobiera oryginał. Zamknięcie dialogu przywraca listę
   z jej filtrami, układem i fokusem; bezpośredni URL wraca do folderu pliku.
-- Podgląd CSV nie oblicza formuł. DOC, XLS, PPT, RTF, RAR, 7Z i GZ mają
+- Tabela CSV prezentuje zapisane wartości. Przy ograniczeniu odczytu podgląd
+  kończy się ostatnim kompletnym rekordem, również przy cytowanych polach
+  wielowierszowych. DOC, XLS, PPT, RTF, RAR, 7Z i GZ mają
   komunikat o braku podglądu oraz pobieranie; formaty biurowe można przekonwertować,
   gdy skonfigurowany jest ONLYOFFICE.
   Duże podglądy są ograniczane z komunikatem; brakujący, uszkodzony lub
@@ -548,8 +558,14 @@ Szczegółowe możliwości, zasady zapisu i uruchomienie opisuje
   siatki 12 kolumn, konfiguracji źródła/przypisania, nazwy/opisu i dostępów co nowe
   pulpity. Zapisane zmiany pozostają po kolejnym wejściu, także po usunięciu
   wszystkich gadżetów.
-  Nie można usunąć rekordu domyślnego pulpitu. Stałe liczniki, listy terminów,
-  projektów i kalendarza starego Dashboardu nie są już renderowane na stronie głównej.
+  Twórca z prawem zapisu może usunąć pulpit z menu jego szczegółów lub
+  zaznaczyć go w „Ustawienia Ancore → Pulpity” i wybrać „Usuń”. W menu
+  szczegółów przy wyłączonym JavaScripcie potwierdzenie otwiera osobną
+  stronę z akcjami „Anuluj” i „Usuń”. Gość nie ma akcji usuwania.
+  Po potwierdzeniu pulpit znika z katalogu i nawigacji. Strona główna
+  oraz dotychczasowe adresy `default/` prowadzą wtedy do „Dla ciebie”
+  w tym Workspace. Stałe liczniki, listy terminów, projektów i kalendarza starego
+  Dashboardu nie są już renderowane na stronie głównej.
 - **Pulpity:** osobny katalog `/dashboards/` oraz scoped odpowiednik, dostępny
   w menu, ulubionych menu i globalnym wyszukiwaniu jako skrót modułu.
   Katalog, zarządzanie, przegląd i edytor renderuje React (`src/pulpits/`),
@@ -575,8 +591,8 @@ Szczegółowe możliwości, zasady zapisu i uruchomienie opisuje
   `<pk>/copy/` i `manage/<pk>/copy/` zwracają 404 w zwykłym i scoped routingu.
   Menu „Pulpity” ma przycisk tworzenia, sekcje Oznaczone gwiazdką/Ostatnie,
   oraz „Więcej pulpitów” z panelem wyszukiwania po nazwie/opisie i linkiem
-  „Wyświetl wszystkie pulpity” do katalogu. „Pulpit domyślny” ma stały link
-  do osobistej konfiguracji; nie jest powielany w gwiazdkach ani ostatnich twórcy.
+  „Wyświetl wszystkie pulpity” do katalogu. Istniejący „Pulpit domyślny” ma osobny
+  link do osobistej konfiguracji i jest pomijany w gwiazdkach oraz ostatnich twórcy.
   Dostępny domyślny pulpit innej osoby można oglądać jak zwykły udostępniony pulpit,
   bez zmiany własnego domyślnego pulpitu. Ostatnie pochodzą z osobistej historii
   sesji; gwiazdki są zapisane w bazie. Menu pokazuje do 6 ulubionych
@@ -590,7 +606,9 @@ Szczegółowe możliwości, zasady zapisu i uruchomienie opisuje
   z menu z wielokropkiem w przeglądzie lub nawigacji oraz z katalogu
   „Pulpity” w Ustawieniach Ancore. Wybrany pulpit otwiera tam sekcje
   „Ustawienia”, „Udostępnienia” i „Linki do dołączenia”. Dwie ostatnie korzystają
-  ze wspólnych tabel i okien Workspace. „Dodaj osoby” wyszukuje aktywne konta
+  ze wspólnych tabel i okien Workspace. Po wejściu z katalogu „Pulpity”
+  w Ustawieniach „Wróć” z obu sekcji odtwarza wyszukiwanie, sortowanie,
+  filtry i liczbę wczytanych wyników katalogu. „Dodaj osoby” wyszukuje aktywne konta
   bieżącego Workspace, a działania zaznaczenia pozwalają zarządzać ich dostępem.
   Role to Administrator, Członek i Obserwator. Administrator zarządza ustawieniami
   oraz niższymi rolami; członek edytuje gadżety i układ, a obserwator tylko ogląda.

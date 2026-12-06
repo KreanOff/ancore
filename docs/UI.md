@@ -121,6 +121,9 @@ i zawartość arkuszy zachowują własną strukturę.
 [zmiana szerokości kolumn](../frontend/app/src/shared/table.tsx),
 [buttons.css](../static/css/components/buttons.css)
 
+W „Ustawienia Ancore → Dyski” kolumna „Typ” znajduje się po nazwie dysku.
+Tabela przewija się we własnym kontenerze na wąskich ekranach.
+
 ## Jeden mechanizm kolejnych wyników: „Pokaż więcej”
 
 Pierwsza porcja obejmuje 20 pozycji. Pasek pod listą lub grupą pokazuje
@@ -150,6 +153,8 @@ przewijaną treścią i stopką. Domyślny rozmiar to `panel`. Dla krótkiej
 operacji jest `size="compact"`, a `FormDialog` wybiera go z `schema.compact`.
 Geometrię, powierzchnię i odstępy określają tokeny `--app-modal-*`
 i `--app-dialog-*`. Potwierdzenia korzystają ze wspólnego `showConfirmModal`.
+Na stronie potwierdzenia Django przycisk destrukcyjny używa
+`app-action-destructive`, który korzysta z tych samych kolorów co modal.
 
 ```text
 ┌─────────────────────────────────────────────────────┐
@@ -222,6 +227,19 @@ tytuł i opis w `role="status"`. Komunikat dopasuj do przyczyny, np. do
 pustego katalogu albo braku wyników po filtrach. Na wąskim ekranie
 ilustracja skaluje się do kontenera, a niska treść może się przewijać.
 
+W ustawieniach Workspace, Przestrzeni, Dysku i Pulpitu widok „Linki do
+dołączenia” pokazuje ilustrację pod nagłówkami tabeli, gdy lista aktywnych
+linków jest pusta. Aktywny link jest niewygasły, nieunieważniony i ma
+dostępne użycia. Pusty stan zaprasza do utworzenia linku tylko przy dostępnej
+akcji. Przy dziedziczeniu widok wskazuje źródło dostępu. Brak wyników
+wyszukiwania lub filtrowania ma krótki komunikat pod tabelą.
+
+Listy Workspace, Przestrzeni, Dysków, Pulpitów i Filtrów w centrum Ustawień
+pokazują dekoracyjną ilustrację, gdy lista jest pusta i nie ma aktywnego
+wyszukiwania ani filtra. Przy braku dopasowań używają wariantu tekstowego
+`tasks-empty-state--text-only` (`showIllustration={false}` w React).
+Pierwszy render Django stosuje te same warianty.
+
 Akcje tworzenia, przejścia i filtrowania należą do istniejącego nagłówka,
 paska narzędzi lub nawigacji. Błąd zachowuje własny komunikat i akcję
 ponowienia. Małe sekcje, kolumny tablicy, powiadomienia i listy wyboru
@@ -263,9 +281,13 @@ w szufladę do 1100 px. Preferencje szerokości i zwinięcia na komputerze są
 lokalne dla przeglądarki. Ustawienia zachowują czytelne etykiety sekcji.
 „Wróć” ze strzałką jest pierwszą pozycją nawigacji ustawień, nad listą sekcji.
 Na wąskim ekranie lewą nawigację otwiera uchwyt powłoki. Pierwszy render
-Django udostępnia nawigację również przed uruchomieniem Reacta.
+Django udostępnia nawigację również przed uruchomieniem Reacta. Bez JavaScriptu
+uchwyt „Menu boczne” rozwija tę samą nawigację także klawiaturą. Po zwinięciu
+jej odnośniki są poza kolejnością fokusu. Na ekranach ustawień z „Wróć”
+lewa nawigacja bez JavaScriptu jest od razu dostępna.
 [useShellLayout](../frontend/app/src/shell/useShellLayout.ts),
 [settings_back.html](../backend/core/templates/core/includes/settings_back.html),
+[układ paneli](../static/css/layout/panels.css),
 [responsywność powłoki](../static/css/layout/responsive.css)
 
 <a name="ekrany-react-podczas-migracji"></a>
@@ -406,8 +428,13 @@ Pulpitów oraz edycja Podsumowania Przestrzeni używają `DashboardCanvas`
 i `WidgetCatalog`. Katalog w prawym panelu pokazuje podglądy gadżetów.
 Zachowuj obsługę klawiaturą dla dodawania, przesuwania i zmiany rozmiaru
 oraz dostępne wyjścia z edycji.
+Bez JavaScriptu przycisk „Działania” zachowuje wielokropek i otwiera natywne
+menu przy przycisku.
+Menu zmienia stronę otwarcia w pobliżu krawędzi. W przeglądarkach z natywnym
+popoverem bez pozycjonowania względem kotwicy menu otwiera się na środku ekranu.
 [katalog Pulpitów](../frontend/app/src/pulpits/DirectoryPage.tsx),
 [przegląd i edycja](../frontend/app/src/pulpits/DetailPage.tsx),
+[natywne działania](../backend/dashboard/templates/dashboard/pulpits/actions.html),
 [DashboardCanvas](../frontend/app/src/shared/DashboardCanvas.tsx),
 [WidgetCatalog](../frontend/app/src/shared/WidgetCatalog.tsx),
 [Podsumowanie Przestrzeni](FRONTEND.md#konfigurowalny-pulpit-przestrzeni)
@@ -433,7 +460,7 @@ obecności w treści. Zdjęcia i baner używają istniejących edytorów obrazu.
 | --- | --- |
 | Kalendarz | Nawigacja po datach i wyszukiwanie po lewej, przełącznik „Dzień / Tydzień / Miesiąc / Rok” po prawej we wspólnym pasku. Prawy panel pochodzi z powłoki. [CalendarPage](../frontend/app/src/calendar/CalendarPage.tsx), [calendar.css](../static/css/calendar.css) |
 | Filtry | Katalog i wyszukiwanie zadań mają wspólne nagłówki i paski. Zapisany filtr ma własną stronę ustawień oraz edytor warunków. [Katalog](../frontend/app/src/filters/DirectoryPage.tsx), [wyszukiwanie](../frontend/app/src/filters/SearchPage.tsx), [Filtry](FILTERS.md) |
-| „Dla ciebie” | Nawigacja wewnętrznych paneli i tabele pozostają w treści ekranu. [ForYouPage](../frontend/app/src/dashboard/ForYouPage.tsx) |
+| „Dla ciebie” | Nawigacja wewnętrznych paneli i tabele pozostają w treści ekranu. Nagłówki dat, grupy zadań i sekcja „Przestrzenie” mają wspólne odstępy po bokach. [ForYouPage](../frontend/app/src/dashboard/ForYouPage.tsx), [dashboard.css](../static/css/components/dashboard.css) |
 | Ustawienia i Workspace | Kategorie w menu bocznym, odnośnik powrotu i wspólne tabele członków. Dostępność działań wynika z roli. [centrum Ustawień](../frontend/app/src/dashboard/SettingsPage.tsx), [tabela członków](../frontend/app/src/workspaces/TeamTable.tsx), [role Workspace](TEAMWORK.md) |
 | Błędy HTTP | Uproszczona powłoka z logo, kodem, polskim komunikatem i powrotem do strony głównej. Działa bez JavaScriptu i wspólnej powłoki zalogowanego użytkownika. [szablon błędu](../backend/core/templates/core/http_error.html), [http-error.css](../static/css/components/http-error.css) |
 

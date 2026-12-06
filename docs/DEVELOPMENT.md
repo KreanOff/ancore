@@ -5581,15 +5581,14 @@ modułów, 404 starego adresu, desktop/telefon, zwinięte menu i ponowne wejści
 
 ## Pulpity i gadżety
 
-Migracja `dashboard.0012_dashboard_slugs` dopisuje nazwy URL wszystkim istniejącym
-pulpitom i unikalność `(workplace, slug)`, zachowując pozostałe dane, PK, gadżety,
-gwiazdki i udostępnienia. Duplikaty w jednym Workspace otrzymują kolejne końcówki;
-nazwa po edycji nie zmienia już zapisanego adresu. Przed zastosowaniem wykonaj
-backup, sprawdź plan, zastosuj migrację i odśwież `layout.js` (wersja zasobu w powłoce).
+Pole `Dashboard.slug` i ograniczenie unikalności `(workplace, slug)` należą
+do migracji początkowych `dashboard.0001_initial` i `dashboard.0002_initial`.
+Przy tworzeniu Pulpitu duplikaty w jednym Workspace otrzymują kolejne końcówki.
+Edycja nazwy zachowuje zapisany adres.
 `dashboard.test_pulpit_urls` sprawdza zwykłe/scoped adresy, stare przekierowania,
 query string, aktywne menu, duplikaty/zastrzeżone nazwy/polskie znaki, zachowanie
 adresu po edycji, uprawnienia i cofnięcie dostępu, dwa Workspace, dawne POST,
-unikalność, dwa równoczesne zapisy oraz migrację z zachowaniem danych.
+unikalność oraz dwa równoczesne zapisy.
 Uruchamiaj także Dashboard, `core.test_task_integrity.TaskIdentityTests`
 i `planner.test_task_calendar`. Browser QA: stary adres → nazwa w URL,
 menu/katalog/wyszukiwanie → podgląd → edytor → ustawienia/dostępy → zapis/powrót,

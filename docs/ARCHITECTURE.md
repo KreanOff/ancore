@@ -237,18 +237,19 @@ oraz `DocumentVersion`. Ich ekrany pozostają wyłączone; [opis modułu](MODULE
 
 - `/` oraz `/dashboards/default/` (także scoped) pokazują osobisty pulpit
   domyślny aktywnego Workspace przez wspólny przegląd i edytor Pulpitów.
-  Pierwsze wejście tworzy `Dashboard.is_default` i jeden gadżet „Postęp pracy”;
-  unikalność `(created_by, workplace)` dla domyślnych rekordów chroni inicjalizację.
-  Kolejne wejścia zachowują konfigurację, również pusty pulpit.
+  Tworzenie Workspace zapisuje pulpit właściciela. Pierwsze wejście pozostałych
+  użytkowników tworzy ich własny rekord `Dashboard.is_default` i gadżet „Postęp
+  pracy”. Unikalność `(created_by, workplace)` chroni inicjalizację.
+  Kolejne wejścia zachowują konfigurację, również pusty pulpit. Po usunięciu
+  domyślnego pulpitu te adresy prowadzą do „Dla ciebie” w tym samym Workspace.
 - `/dashboards/` i `/workplaces/<slug>/dashboards/` udostępniają system
   „Pulpity”. `Dashboard` przechowuje konfigurację i udostępnienie,
   `DashboardGadget` układ oraz filtry; `pulpit_views.py`, `pulpit_forms.py`
   i `pulpits.py` obsługują katalog, zapis i odczyt danych. Właściciel danych
   Workspace (`owner`) jest oddzielony od twórcy (`created_by`).
   `pulpit_navigation.py` buduje menu gwiazdek i ostatnich z aktualnie
-  dostępnych pulpitów. „Pulpit domyślny” ma stałą pozycję w menu bez duplikowania
-  go w osobistych gwiazdkach i ostatnich. Jest widoczny w katalogu;
-  ma te same ustawienia i dostępy, ale nie można usunąć jego rekordu.
+  dostępnych pulpitów. „Pulpit domyślny” ma osobną pozycję w menu i jest pomijany
+  w osobistych gwiazdkach oraz ostatnich. Twórca może go usunąć jak pozostałe pulpity.
   Osobny ekran „Zarządzaj pulpitami” został usunięty. Dawne
   `/dashboards/manage/` i scoped odpowiednik przekierowują do katalogu „Pulpity”,
   zachowując wyszukiwanie, widoczność i numer strony. Kategoria „Pulpity”
@@ -257,7 +258,8 @@ oraz `DocumentVersion`. Ich ekrany pozostają wyłączone; [opis modułu](MODULE
   `pulpit-settings` z pozycjami „Wróć”, „Ustawienia” i „Udostępnienia”.
   Zapis pozostaje na stronie, a „Wróć” prowadzi do katalogu ustawień pulpitów.
   `Dashboard.slug` jest nazwą w formie URL, przydzielaną w obrębie Workspace
-  przy tworzeniu (istniejącym rekordom przez `dashboard.0012_dashboard_slugs`).
+  przy tworzeniu. Pole i jego unikalność są częścią migracji początkowych
+  `dashboard.0001_initial` i `dashboard.0002_initial`.
   Duplikaty dostają końcówkę `-2`, `-3`; późniejsza zmiana nazwy nie zmienia adresu.
   `/<slug>/access/` zmienia widoczność/osoby, `/<slug>/edit/` nazwę, opis,
   ikonę, zakres danych i interwał odświeżania;

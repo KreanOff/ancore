@@ -284,6 +284,11 @@ otwartych z katalogu wracają do kategorii „Przestrzenie”, zachowując wyszu
 i liczbę wczytanych wyników. Formularz awatara otwarty z nagłówka przestrzeni
 zachowuje powrót do przestrzeni.
 
+„Udostępnienia” i „Linki do dołączenia” otwarte z ustawień katalogowych
+przekazują wyszukiwanie, rodzaj, sortowanie i okno wyników. Przełączenie sekcji
+i zapis zachowują ten kontekst, dzięki czemu „Wróć” otwiera tę samą listę.
+Przy wejściu bez kontekstu katalogu „Wróć” otwiera kategorię „Przestrzenie”.
+
 Bezpośrednie adresy `?view=settings`, `edit/`, `avatar/`, `members/` i
 `configuration/`, również scoped, renderują tę samą stronę w odpowiedniej
 sekcji. React normalizuje adres do `?section=spaces&space=<space-slug>`

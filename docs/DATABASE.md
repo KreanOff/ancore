@@ -29,6 +29,10 @@ wymaga kopii bazy sprzed migracji.
 
 ## Pozostałe migracje przyrostowe
 
+`dashboard.0012_default_dashboard_dismissal` dodaje zapis usunięcia domyślnego
+pulpitu, unikalny dla pary konto–Workspace. Migracja tworzy pustą tabelę.
+Usunięcie konta lub Workspace kasuje powiązany zapis.
+
 `dashboard.0011_catalog_keys` i `documents.0007_document_library_keys` nadają
 klucze istniejącym Pulpitom, Filtrom i Dyskom w kolejności identyfikatorów
 w obrębie Workspace. Zachowują identyfikatory rekordów, slugi i powiązania.

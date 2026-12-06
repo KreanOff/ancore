@@ -86,7 +86,9 @@ użytkownika na stronie. Udostępnienia zapisują się od razu i aktualizują re
 filtra. Starszy szkic po zewnętrznej edycji nadal jest odrzucany. Błędy skupiają
 pole, a przejście do innej strony z niezapisanymi zmianami wymaga potwierdzenia.
 „Wróć” i „Anuluj” prowadzą do kategorii Filtry w centrum Ustawień. Wejście
-z przefiltrowanego katalogu ustawień zachowuje wyszukiwanie i zakres wyników.
+z przefiltrowanego katalogu ustawień zachowuje wyszukiwanie, sortowanie,
+filtry i liczbę wczytanych wyników. „Wróć” zachowuje ten sam stan po przejściu
+do „Udostępnień” lub „Linków do dołączenia” oraz po zapisaniu w nich zmian.
 
 Katalog „Filtry” domyślnie pokazuje wszystkie dostępne filtry na jednej liście
 z filtrem widoczności, sortowaniem, wyszukiwaniem nazw i opisów oraz
