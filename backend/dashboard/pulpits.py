@@ -13,7 +13,8 @@ from workplaces.policy import module_enabled
 from workplaces.services import scoped_workplace_app_path, workplace_settings_url, workspace_owner
 from .gadget_catalog import GADGET_BY_KIND, GADGET_CATALOG, GADGET_ICONS
 from .gadget_metrics import extra_gadget_data
-from .models import Dashboard, DashboardGadget, DashboardMembership
+from .identifiers import lock_catalog_workspace
+from .models import Dashboard, DashboardGadget, DashboardMembership, DefaultDashboardDismissal
 from .filters import visible_filters
 from .filter_search import QueryError, apply_query
 from .pulpit_grid import MAX_GADGETS, resolved_widgets
@@ -50,10 +51,23 @@ def can_manage_dashboard(request, dashboard):
 
 @transaction.atomic
 def default_dashboard(request):
+    lookup = {
+        'owner': workspace_owner(request), 'workplace': request.workplace,
+        'created_by': request.user, 'is_default': True,
+    }
+    dashboard = Dashboard.objects.filter(**lookup).first()
+    if dashboard is not None:
+        return dashboard
+    dismissed = DefaultDashboardDismissal.objects.filter(user=request.user, workplace=request.workplace)
+    if dismissed.exists():
+        return None
+
+    # Serialize first-time provisioning with deletion and catalog key allocation.
+    lock_catalog_workspace(request.workplace.pk)
+    if dismissed.exists():
+        return None
     dashboard, created = Dashboard.objects.get_or_create(
-        owner=workspace_owner(request), workplace=request.workplace,
-        created_by=request.user, is_default=True,
-        defaults={'name': 'Pulpit domyślny'},
+        **lookup, defaults={'name': 'Pulpit domyślny'},
     )
     if created:
         DashboardGadget.objects.create(dashboard=dashboard, kind=DashboardGadget.Kind.PROGRESS)
@@ -89,7 +103,7 @@ def decorate_dashboard(request, dashboard):
     dashboard.favorite_url = app_url(request, f'{dashboard.slug}/favorite/')
     dashboard.can_edit = can_edit_dashboard(request, dashboard)
     dashboard.can_manage = can_manage_dashboard(request, dashboard)
-    dashboard.can_delete = dashboard.created_by_id == request.user.pk and not dashboard.is_default
+    dashboard.can_delete = dashboard.created_by_id == request.user.pk
     if not hasattr(dashboard, 'is_favorite'):
         dashboard.is_favorite = dashboard.favorited_by.filter(pk=request.user.pk).exists()
     return dashboard
@@ -207,5 +221,6 @@ def detail_context(request, dashboard):
             'grid_widgets': grid, 'gadget_count': len(gadgets), 'max_gadgets': MAX_GADGETS,
             'gadget_catalog': GADGET_CATALOG if dashboard.can_edit else [],
             'layout_choices': Dashboard.Layout.choices,
+            'delete_confirmation_url': app_url(request, f'{dashboard.slug}/delete/confirm/'),
             'add_gadget_url': app_url(request, f'{dashboard.slug}/gadgets/add/'),
             'arrange_url': app_url(request, f'{dashboard.slug}/arrange/')}

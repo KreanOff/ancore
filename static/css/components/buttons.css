@@ -55,6 +55,7 @@
 /* Primary actions use the same palette across toolbars, forms and dialogs. */
 body :is(
     .app-action-primary,
+    .app-action-destructive,
     .btn-primary,
     .auth-submit,
     .auth-switch-link,
@@ -113,10 +114,11 @@ body :is(
     border-color: var(--primary-button-current-bg) !important;
 }
 
-body .confirm-modal--destructive .btn-danger {
+body :is(.app-action-destructive, .confirm-modal--destructive .btn-danger) {
     --primary-action-bg: color-mix(in srgb, var(--error-color) 17%, var(--card-bg));
     --primary-action-hover-bg: color-mix(in srgb, var(--error-color) 24%, var(--card-bg));
     --primary-action-ink: var(--text-primary);
+    --primary-action-focus-color: var(--text-primary);
 }
 
 .btn-danger {

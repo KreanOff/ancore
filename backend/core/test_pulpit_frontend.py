@@ -86,10 +86,36 @@ class ReactPulpitTests(TestCase):
             self.assertEqual(result['type'], 'pulpit-detail')
             self.assertEqual(len(result['data']['columns'][0]), 1)
         item = Dashboard.objects.get(created_by=self.member, workplace=self.workspace, is_default=True)
-        self.assertEqual(self.post(self.path(f'{item.slug}/delete/'), {}).status_code, 403)
         gadget = item.gadgets.get()
         self.assertEqual(self.post(self.path(f'{item.slug}/gadgets/{gadget.pk}/delete/'), {}).status_code, 200)
         self.assertFalse(any(self.get(self.path('default/')).json()['data']['columns']))
+
+    def test_settings_can_delete_default_and_navigation_updates(self):
+        self.login(self.owner)
+        settings = workplace_settings_url(self.workspace, 'section=pulpits')
+        navigation = scoped_workplace_app_path(self.workspace, 'api', 'v1/navigation/')
+        initial = self.client.get(navigation, {'url': settings}).json()
+        self.assertEqual(initial['shell']['default_pulpit_url'], self.path('default/'))
+        self.assertIn('dashboard', [favorite['key'] for favorite in initial['shell']['favorites']])
+        item, = initial['page']['data']['results']
+        self.assertEqual(item['id'], self.default_dashboard.pk)
+        self.assertTrue(item['deletable'])
+
+        result = self.post(item['delete_url'], {})
+        self.assertEqual(result.status_code, 200)
+        mutation = result.json()
+        self.assertEqual(mutation['redirect'], settings)
+        self.assertIn(self.path('default/'), mutation['invalidated_return_paths'])
+        self.assertEqual(self.get(settings).json()['data']['results'], [])
+        self.assertFalse(Dashboard.objects.filter(pk=self.default_dashboard.pk).exists())
+
+        for_you = scoped_workplace_app_path(self.workspace, 'for-you')
+        for target in ('/', '/dashboards/default/', self.path('default/')):
+            with self.subTest(target=target):
+                self.assertEqual(self.client.get(navigation, {'url': target}).json(), {'redirect': for_you})
+        shell = self.client.get(navigation, {'url': for_you}).json()['shell']
+        self.assertFalse(shell['default_pulpit_url'])
+        self.assertNotIn('dashboard', [favorite['key'] for favorite in shell['favorites']])
 
     def test_detail_does_not_expose_unavailable_source_or_counts(self):
         data = self.get(self.path(self.dashboard.slug + '/')).json()['data']

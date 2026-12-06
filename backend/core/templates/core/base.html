@@ -251,7 +251,7 @@
                 </div>
                 <div class="sidebar-subnav sidebar-subnav--extended sidebar-subnav--spaces sidebar-subnav--pulpits" id="sidebar-pulpits-subnav" data-sidebar-group-label="Pulpity" aria-label="Pulpity">{% include 'dashboard/pulpits/sidebar_navigation.html' %}</div>
             </section>
-            {% sidebar_favorite_toggle 'dashboard' 'Dashboard' 'layout-dashboard' sidebar_dashboard_url %}
+            {% if default_dashboard_url %}{% sidebar_favorite_toggle 'dashboard' 'Dashboard' 'layout-dashboard' sidebar_dashboard_url %}{% endif %}
             {% sidebar_favorite_toggle 'pulpits' 'Pulpity' 'layout-dashboard' sidebar_pulpits_url %}
             <section class="sidebar-nav-group sidebar-nav-group--collection" aria-labelledby="sidebar-spaces-title" data-sidebar-group="spaces">
                 <div class="sidebar-group-header">

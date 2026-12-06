@@ -18,6 +18,28 @@
 .pulpit-topbar .tasks-titlebar-left { min-width: 0; gap: 8px; }
 .pulpit-topbar .tasks-topbar-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pulpit-topbar .tasks-titlebar-actions { flex-shrink: 0; }
+@media (scripting: none) {
+    [popovertarget^="pulpit-actions-"] [data-icon="ellipsis"]::before {
+        content: "⋯";
+        font-style: normal;
+    }
+
+    .pulpit-actions-menu:popover-open {
+        inset: 0;
+        margin: auto;
+    }
+
+    @supports (position-area: block-end span-inline-start) {
+        .pulpit-actions-menu:popover-open {
+            /* The popovertarget button supplies the implicit anchor. */
+            inset: auto;
+            margin: 0;
+            margin-block-start: 6px;
+            position-area: block-end span-inline-start;
+            position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+        }
+    }
+}
 .pulpit-menu-divider { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--border-color); }
 .pulpit-editor-page .tasks-titlebar-actions { flex-wrap: wrap; }
 .pulpit-layout-action {

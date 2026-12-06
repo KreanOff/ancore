@@ -1,6 +1,7 @@
 import base64
 import json
 import tempfile
+from urllib.parse import urlencode
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
@@ -371,6 +372,62 @@ class WorkplaceSelectionTests(TestCase):
             ),
             ['dashboard', 'filters'],
         )
+
+    def test_sidebar_favorite_reorder_with_disabled_modules(self):
+        favorites = SidebarFavorite.objects.filter(user=self.user, workplace=self.first_workplace)
+        for key, position in [('calendar', 2), ('office', 4), ('for-you', 6), ('contacts-people', 7), ('pulpits', 8)]:
+            favorites.create(user=self.user, workplace=self.first_workplace, item_key=key, position=position)
+        self.first_workplace.disabled_modules = ['dashboards', 'office']
+        self.first_workplace.save(update_fields=['disabled_modules'])
+        self.client.force_login(self.user)
+        self._activate(self.first_workplace)
+        endpoint = reverse('workplaces:reorder-sidebar-favorites', args=[self.first_workplace.pk])
+        api = scoped_workplace_app_path(self.first_workplace, 'api', 'v1/page/') + '?' + urlencode({'url': endpoint})
+        page = scoped_workplace_app_path(self.first_workplace, 'for-you')
+        shell = scoped_workplace_app_path(self.first_workplace, 'api', 'v1/shell/')
+        original = list(favorites.values_list('item_key', 'position'))
+        second = list(SidebarFavorite.objects.filter(workplace=self.second_workplace).values_list('item_key', 'position'))
+
+        order = ['for-you', 'calendar']
+        response = self.client.post(endpoint, {'item_order': json.dumps(order)}, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['item_order'], order)
+        saved = [('dashboard', 0), ('for-you', 2), ('office', 4), ('calendar', 6), ('contacts-people', 7), ('pulpits', 8)]
+        self.assertEqual(list(favorites.values_list('item_key', 'position')), saved)
+        self.assertEqual([item['key'] for item in self.client.get(page).context['sidebar_favorites']], order)
+        self.assertEqual([item['key'] for item in self.client.get(shell, {'url': page}).json()['favorites']], order)
+
+        for invalid in [order[:1], ['calendar', 'calendar'], [*order, 'office'], [*order, 'dashboard'], [*order, 'contacts-people']]:
+            with self.subTest(invalid=invalid):
+                self.assertEqual(self.client.post(api, {'item_order': json.dumps(invalid)}).status_code, 400)
+                self.assertEqual(list(favorites.values_list('item_key', 'position')), saved)
+
+        response = self.client.post(api, {'item_order': json.dumps(order[::-1])})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([item['key'] for item in response.json()['favorites']], order[::-1])
+        self.assertEqual(list(favorites.values_list('item_key', 'position')), original)
+        self.assertEqual(list(SidebarFavorite.objects.filter(workplace=self.second_workplace).values_list('item_key', 'position')), second)
+
+        self.first_workplace.disabled_modules = []
+        self.first_workplace.save(update_fields=['disabled_modules'])
+        restored = ['dashboard', 'calendar', 'office', 'for-you', 'pulpits']
+        self.assertEqual([item['key'] for item in self.client.get(page).context['sidebar_favorites']], restored)
+        self.assertEqual([item['key'] for item in self.client.get(shell, {'url': page}).json()['favorites']], restored)
+
+    def test_sidebar_favorite_reorder_with_tied_positions(self):
+        favorites = SidebarFavorite.objects.filter(user=self.user, workplace=self.first_workplace)
+        for key in ('calendar', 'office', 'filters'):
+            favorites.create(user=self.user, workplace=self.first_workplace, item_key=key)
+        self.first_workplace.disabled_modules = ['office']
+        self.first_workplace.save(update_fields=['disabled_modules'])
+        self.client.force_login(self.user)
+        endpoint = reverse('workplaces:reorder-sidebar-favorites', args=[self.first_workplace.pk])
+        order = ['filters', 'dashboard', 'calendar']
+
+        response = self.client.post(endpoint, {'item_order': json.dumps(order)}, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(favorites.values_list('item_key', flat=True)), ['filters', 'dashboard', 'office', 'calendar'])
 
     def test_new_sidebar_favorite_is_appended_after_reordered_items(self):
         SidebarFavorite.objects.create(

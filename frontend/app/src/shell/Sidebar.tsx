@@ -329,7 +329,10 @@ export default function Sidebar({
     management = (
       <>
         <h2 className="sidebar-menu-section-title">Zarządzanie Workspace</h2>
-        {returnLink(data.default_pulpit_url, 'Wróć do Workspace')}
+        {returnLink(
+          data.default_pulpit_url || data.links['for-you']?.url || data.workplaces_url,
+          'Wróć do Workspace',
+        )}
         <a
           href={data.workplaces_url}
           className="nav-link sidebar-primary-link sidebar-primary-link--standalone active"

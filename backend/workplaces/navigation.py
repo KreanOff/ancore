@@ -5,7 +5,7 @@ from .services import scoped_workplace_app_path
 
 SIDEBAR_FAVORITE_DEFINITIONS = (
     {'key': 'for-you', 'label': 'Dla ciebie', 'icon': 'user-round-check', 'app': 'for-you'},
-    {'key': 'dashboard', 'label': 'Dashboard', 'icon': 'layout-dashboard', 'route_name': 'home'},
+    {'key': 'dashboard', 'label': 'Dashboard', 'icon': 'layout-dashboard', 'app': 'dashboards', 'route_name': 'home'},
     {'key': 'pulpits', 'label': 'Pulpity', 'icon': 'layout-dashboard', 'app': 'dashboards'},
     {'key': 'filters', 'label': 'Filtry', 'icon': 'filter', 'app': 'filters'},
     {'key': 'spaces', 'label': 'Przestrzenie', 'icon': 'layers', 'app': 'spaces'},

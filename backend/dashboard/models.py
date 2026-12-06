@@ -175,6 +175,16 @@ class Dashboard(models.Model):
         return self.name
 
 
+class DefaultDashboardDismissal(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    workplace = models.ForeignKey('workplaces.Workplace', on_delete=models.CASCADE)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'workplace'], name='default_dashboard_dismissal_per_user'),
+        ]
+
+
 class DashboardMembership(models.Model):
     class Role(models.TextChoices):
         ADMIN = 'admin', 'Administrator'

@@ -10,22 +10,26 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from core.frontend import render
 from django.template.loader import render_to_string
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 from django.utils.http import url_has_allowed_host_and_scheme
 
+from workplaces.models import SidebarFavorite
 from workplaces.policy import module_enabled, read_only
-from workplaces.services import workplace_role, workspace_owner
+from workplaces.services import scoped_workplace_app_path, workplace_role, workspace_owner
 from workplaces.sharing import revoke_resource_links, sharing_url
 from spaces.services import visible_spaces
 from spaces.access import visible_to
 from spaces.models import SpaceTask
 from .gadget_catalog import GADGET_CATALOG
 from .identifiers import lock_catalog_workspace
-from .models import Dashboard, DashboardGadget, DashboardMembership
+from .models import Dashboard, DashboardGadget, DashboardMembership, DefaultDashboardDismissal
 from .pulpit_forms import DashboardAccessForm, DashboardForm, DashboardSettingsForm, GadgetForm
-from .pulpits import (app_url, decorate_dashboard, decorate_gadget,
-                      can_edit_dashboard, can_manage_dashboard, dashboard_directory_filters, dashboard_settings_url,
-                      dashboard_url, default_dashboard, detail_context, gadget_data, visible_dashboards)
+from .pulpits import (
+    app_url, can_edit_dashboard, can_manage_dashboard, dashboard_directory_filters,
+    dashboard_settings_url, dashboard_url, decorate_dashboard, decorate_gadget,
+    default_dashboard, detail_context, gadget_data, visible_dashboards,
+)
 from .recent import remember_view
 from .directory_toolbar import DIRECTORY_SORTS, directory_toolbar
 from .pulpit_grid import GRID_FIELDS, MAX_GADGETS, legacy_widgets, place_new_gadget, validate_widgets
@@ -44,8 +48,11 @@ def get_dashboard(request, pk, edit=False, lock=False, manage=False, creator=Fal
         raise PermissionDenied('Masz dostęp tylko do odczytu tego pulpitu.')
     if manage and not can_manage_dashboard(request, dashboard):
         raise PermissionDenied('Ustawieniami i dostępem zarządza właściciel lub administrator pulpitu.')
-    if creator and dashboard.created_by_id != request.user.pk:
-        raise PermissionDenied('Tylko właściciel może usunąć pulpit.')
+    if creator:
+        if read_only(request):
+            raise PermissionDenied('Gość ma dostęp tylko do odczytu.')
+        if dashboard.created_by_id != request.user.pk:
+            raise PermissionDenied('Tylko właściciel może usunąć pulpit.')
     return dashboard
 
 
@@ -155,7 +162,10 @@ def default(request):
     if getattr(request, 'workplace', None) is None:
         return redirect('workplaces:workplaces')
     dashboard = default_dashboard(request)
-    response = render(request, 'dashboard/home.html', detail_context(request, dashboard))
+    if dashboard is None:
+        response = redirect(scoped_workplace_app_path(request.workplace, 'for-you'))
+    else:
+        response = render(request, 'dashboard/home.html', detail_context(request, dashboard))
     response['Cache-Control'] = 'no-store'
     return response
 
@@ -357,19 +367,39 @@ def access(request, pk, management=False, from_settings=False):
 
 
 @login_required
+@require_GET
+@never_cache
+def confirm_delete(request, pk):
+    dashboard = get_dashboard(request, pk, creator=True)
+    return render(request, 'dashboard/pulpits/delete.html', {
+        'dashboard': dashboard,
+        'action': app_url(request, f'{dashboard.slug}/delete/'),
+        'return_url': dashboard_url(request, dashboard),
+        'screen_style_kind': 'pulpit-detail',
+    })
+
+
+@login_required
 @require_POST
 @transaction.atomic
 def delete(request, pk, management=False):
+    lock_catalog_workspace(request.workplace.pk)
     dashboard = get_dashboard(request, pk, creator=True, lock=True)
     if dashboard.is_default:
-        raise PermissionDenied('Pulpitu domyślnego nie można usunąć. Możesz zmienić jego gadżety i układ.')
+        DefaultDashboardDismissal.objects.get_or_create(user=request.user, workplace=request.workplace)
+        SidebarFavorite.objects.filter(
+            user=request.user, workplace=request.workplace, item_key='dashboard',
+        ).delete()
     dashboard_pk = dashboard.pk
     dashboard.delete()
-    invalidated_paths = list(dict.fromkeys(
+    bases = dict.fromkeys(('/dashboards/', app_url(request)))
+    invalidated_paths = [
         f'{base}{prefix}{identifier}/'
-        for base in ['/dashboards/', app_url(request)] for prefix in ['', 'manage/']
+        for base in bases for prefix in ('', 'manage/')
         for identifier in [dashboard_pk, dashboard.slug]
-    ))
+    ]
+    if dashboard.is_default:
+        invalidated_paths.extend(f'{base}default/' for base in bases)
     if request.GET.get('return_to') == 'settings':
         target = dashboard_settings_url(request, keep_filters=True)
     elif request.GET.get('return_to') == 'directory':

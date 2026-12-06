@@ -4,7 +4,7 @@ from core.emoji import emoji_payload
 
 from workplaces.services import workspace_owner
 
-from .models import Dashboard
+from .models import Dashboard, DefaultDashboardDismissal
 from .pulpits import app_url, decorate_dashboard, visible_dashboards
 from .recent import recent_views
 
@@ -22,24 +22,26 @@ def sidebar_dashboards(request, limit=6):
     ))[:limit]) if recent_ids else []
     resolver = getattr(request, 'resolver_match', None)
     current_identifier = resolver.kwargs.get('pk') if resolver and resolver.app_name in {'pulpits', 'workplace_pulpits'} and resolver.url_name == 'detail' else None
-    current_lookup = {'pk': current_identifier} if isinstance(current_identifier, int) else {'slug': current_identifier}
     for dashboard in [*starred, *recent]:
         decorate_dashboard(request, dashboard)
         dashboard.is_current = (dashboard.pk if isinstance(current_identifier, int) else dashboard.slug) == current_identifier
-    default_is_current = bool(resolver and (
+    default_dashboard = Dashboard.objects.filter(
+        owner=workspace_owner(request), workplace=request.workplace, created_by=request.user, is_default=True,
+    ).values('pk', 'slug', 'icon').first()
+    default_is_available = bool(default_dashboard) or not DefaultDashboardDismissal.objects.filter(
+        user=request.user, workplace=request.workplace,
+    ).exists()
+    default_is_current = bool(default_dashboard and resolver and (
         resolver.url_name == 'home'
         or (resolver.app_name in {'pulpits', 'workplace_pulpits'} and (
             resolver.url_name == 'default'
-            or (current_identifier and Dashboard.objects.filter(
-                **current_lookup, owner=workspace_owner(request), workplace=request.workplace,
-                created_by=request.user, is_default=True,
-            ).exists())
+            or default_dashboard['pk' if isinstance(current_identifier, int) else 'slug'] == current_identifier
         ))
     ))
-    default_icon = Dashboard.objects.filter(owner=workspace_owner(request), workplace=request.workplace,
-        created_by=request.user, is_default=True).values_list('icon', flat=True).first() or Dashboard.Icon.DASHBOARD
+    default_icon = (default_dashboard and default_dashboard['icon']) or Dashboard.Icon.DASHBOARD
     default_emoji = emoji_payload(default_icon)
     return {'navigation_starred_dashboards': starred, 'navigation_recent_dashboards': recent,
             'default_dashboard_icon': default_icon, 'default_dashboard_emoji': default_emoji['value'],
             'default_dashboard_emoji_art': default_emoji['art'],
-            'default_dashboard_url': app_url(request, 'default/'), 'default_dashboard_is_current': default_is_current}
+            'default_dashboard_url': app_url(request, 'default/') if default_is_available else '',
+            'default_dashboard_is_current': default_is_current}

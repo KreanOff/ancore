@@ -23,6 +23,7 @@ export function CollectionContents({
 }) {
   const prefix = useId();
   const linkClass = flyout ? 'sidebar-collapsed-flyout__link' : 'nav-link sidebar-subnav-link';
+  const defaultPulpitUrl = group.key === 'pulpits' ? data.default_pulpit_url : '';
   return (
     <>
       {group.key === 'filters' ? (
@@ -41,7 +42,7 @@ export function CollectionContents({
           ['recent', 'Ostatnie', group.recent],
         ] as const
       ).map(([key, title, rows]) =>
-        rows.length || (key === 'recent' && group.key === 'pulpits') ? (
+        rows.length || (key === 'recent' && defaultPulpitUrl) ? (
           <section key={key} className="sidebar-space-list" aria-labelledby={`${prefix}-${key}`}>
             <h3 id={`${prefix}-${key}`} className="sidebar-space-list-title">
               {title}
@@ -49,9 +50,9 @@ export function CollectionContents({
             {rows.map((row) => (
               <Row key={row.id} row={row} group={group} actions={actions} linkClass={linkClass} />
             ))}
-            {key === 'recent' && group.key === 'pulpits' ? (
+            {key === 'recent' && defaultPulpitUrl ? (
               <a
-                href={data.default_pulpit_url}
+                href={defaultPulpitUrl}
                 className={`${linkClass}${data.default_pulpit_active ? ' active' : ''}`}
                 aria-current={data.default_pulpit_active ? 'page' : undefined}
                 title="Pulpit domyślny"

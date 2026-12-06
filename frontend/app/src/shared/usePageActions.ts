@@ -36,7 +36,12 @@ export function usePageActions(
       setBusy(false);
     }
   }
-  async function act(url: string, values: Record<string, string | string[]>, returnUrl?: string) {
+  async function act(
+    url: string,
+    values: Record<string, string | string[]>,
+    returnUrl?: string,
+    beforeNavigate?: () => void,
+  ) {
     if (pending.current) return;
     pending.current = true;
     setBusy(true);
@@ -57,6 +62,7 @@ export function usePageActions(
       if (!life.current.signal.aborted) {
         if (result.invalidated_return_paths)
           window.AncoreApp?.invalidateManagementReturn?.(result.invalidated_return_paths);
+        beforeNavigate?.();
         await navigate(returnUrl || result.redirect || initial.url);
       }
     } catch (exception) {

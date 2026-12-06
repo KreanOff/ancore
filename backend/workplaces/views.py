@@ -17,8 +17,8 @@ from core.api import api_error
 
 from .forms import WorkplaceDeleteForm, WorkplaceForm
 from .models import SidebarFavorite, Workplace, create_workplace_for_user
-from .navigation import SIDEBAR_FAVORITE_KEYS, sidebar_favorites_for_request
-from .services import can_manage_team, enable_workspace_url_scope, scoped_workplace_app_path, set_active_workplace, workplaces_for_user, workplace_management_url
+from .navigation import SIDEBAR_FAVORITE_KEYS, sidebar_favorite_catalog, sidebar_favorites_for_request
+from .services import can_manage_team, enable_workspace_url_scope, scoped_workplace_app_path, set_active_workplace, workplace_role, workplaces_for_user, workplace_management_url
 from .team_views import team_context
 
 
@@ -188,14 +188,29 @@ def set_default_workplace(request, workplace_id):
     return redirect('workplaces:workplaces')
 
 
+def _lock_sidebar_favorite_workplace(request, workplace_id):
+    available = workplaces_for_user(request.user).values('pk')
+    workplace = get_object_or_404(Workplace.objects.select_for_update(), pk=workplace_id, pk__in=available)
+    # Membership can have changed while waiting for the Workspace lock.
+    if not workplace_role(request.user, workplace):
+        raise Http404
+    return workplace
+
+
 @login_required
 @require_POST
+@transaction.atomic
 def toggle_sidebar_favorite(request, workplace_id):
-    workplace = get_object_or_404(workplaces_for_user(request.user), pk=workplace_id)
+    workplace = _lock_sidebar_favorite_workplace(request, workplace_id)
     item_key = (request.POST.get('item_key') or '').strip()
     action = (request.POST.get('favorite_action') or '').strip()
 
-    if item_key not in SIDEBAR_FAVORITE_KEYS or action not in {'add', 'remove'}:
+    unavailable_dashboard = False
+    if item_key == 'dashboard' and action == 'add':
+        from dashboard.models import DefaultDashboardDismissal
+        unavailable_dashboard = DefaultDashboardDismissal.objects.filter(user=request.user, workplace=workplace).exists()
+
+    if item_key not in SIDEBAR_FAVORITE_KEYS or action not in {'add', 'remove'} or unavailable_dashboard:
         if getattr(request, '_react_api', False) or request.headers.get('X-Requested-With') == 'XMLHttpRequest':
             return JsonResponse({'status': 'error', 'message': 'Nieprawidłowa pozycja Favorites.'}, status=400)
         messages.error(request, 'Nie udało się zmienić Favorites.')
@@ -254,8 +269,9 @@ def toggle_sidebar_favorite(request, workplace_id):
 
 @login_required
 @require_POST
+@transaction.atomic
 def reorder_sidebar_favorites(request, workplace_id):
-    workplace = get_object_or_404(workplaces_for_user(request.user), pk=workplace_id)
+    workplace = _lock_sidebar_favorite_workplace(request, workplace_id)
 
     try:
         item_order = json.loads(request.POST.get('item_order') or '[]')
@@ -270,21 +286,26 @@ def reorder_sidebar_favorites(request, workplace_id):
     ):
         return _sidebar_favorite_reorder_error(request, workplace)
 
-    with transaction.atomic():
-        favorites = list(
-            SidebarFavorite.objects.select_for_update().filter(
-                user=request.user,
-                workplace=workplace,
-                item_key__in=SIDEBAR_FAVORITE_KEYS,
-            )
-        )
-        favorites_by_key = {favorite.item_key: favorite for favorite in favorites}
-        if set(item_order) != set(favorites_by_key):
-            return _sidebar_favorite_reorder_error(request, workplace)
+    catalog = sidebar_favorite_catalog(workplace)
+    favorites = list(SidebarFavorite.objects.filter(user=request.user, workplace=workplace))
+    visible_by_key = {favorite.item_key: favorite for favorite in favorites if favorite.item_key in catalog}
+    if set(item_order) != visible_by_key.keys():
+        return _sidebar_favorite_reorder_error(request, workplace)
 
-        for position, item_key in enumerate(item_order):
-            favorites_by_key[item_key].position = position
-        SidebarFavorite.objects.bulk_update(favorites, ['position'])
+    visible_order = iter(visible_by_key[key] for key in item_order)
+    ordered = [next(visible_order) if favorite.item_key in visible_by_key else favorite for favorite in favorites]
+    if ordered != favorites:
+        positions = [favorite.position for favorite in favorites]
+        # Tied positions use creation order. Assign distinct positions so the new
+        # order holds even for older rows with ties.
+        if len(set(positions)) != len(positions):
+            positions = range(len(favorites))
+        changed = []
+        for favorite, position in zip(ordered, positions):
+            if favorite.position != position:
+                favorite.position = position
+                changed.append(favorite)
+        SidebarFavorite.objects.bulk_update(changed, ['position'])
 
     if getattr(request, '_react_api', False):
         from core.shell import favorite_items

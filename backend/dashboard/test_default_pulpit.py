@@ -1,13 +1,15 @@
 import json
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.test import Client, TestCase
 
+from core.shell import stylesheet_url
 from spaces.models import SpaceTask
 from spaces.testing import make_space
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
-from workplaces.services import ACTIVE_WORKPLACE_SESSION_KEY, scoped_workplace_app_path
+from workplaces.services import ACTIVE_WORKPLACE_SESSION_KEY, scoped_workplace_app_path, workplace_settings_url
 from workplaces.navigation import sidebar_favorite_is_active
 from .models import Dashboard, DashboardGadget
 
@@ -60,9 +62,25 @@ class DefaultPulpitTests(TestCase):
         self.assertEqual(Dashboard.objects.filter(is_default=True, created_by=self.owner, workplace=self.other).count(), 1)
         self.assertEqual(dashboard.gadgets.count(), 1)
 
+    def test_native_pulpit_menu_connects_to_its_trigger_and_loads_styles(self):
+        dashboard = self.default()
+        panel_id = f'pulpit-actions-{dashboard.pk}'
+        stylesheet = stylesheet_url('components/pulpits.css')
+        for path in ('/', '/dashboards/default/', self.url('default/'), self.url(f'{dashboard.slug}/')):
+            with self.subTest(path=path):
+                response = self.client.get(path, follow=True)
+                self.assertContains(response, f'popovertarget="{panel_id}"', count=1)
+                self.assertContains(response, f'id="{panel_id}" class="tasks-section-menu documents-item-menu pulpit-actions-menu" '
+                                    'popover="auto"', count=1)
+                self.assertContains(response, f'<link rel="stylesheet" href="{stylesheet}" data-screen-stylesheet>',
+                                    count=1, html=True)
+
     def test_default_is_personal_and_workspace_scoped(self):
         owner_dashboard = self.default()
         self.login(self.member)
+        for_you = scoped_workplace_app_path(self.workspace, 'for-you')
+        self.assertContains(self.client.get(for_you), 'title="Pulpit domyślny"')
+        self.assertFalse(Dashboard.objects.filter(created_by=self.member, is_default=True).exists())
         member_dashboard = self.default()
         self.assertEqual(member_dashboard.owner, self.owner)
         self.assertEqual(member_dashboard.created_by, self.member)
@@ -151,14 +169,102 @@ class DefaultPulpitTests(TestCase):
         self.assertNotContains(response, 'Prywatne')
         self.assertNotContains(response, 'Ukryte')
 
-    def test_default_cannot_be_deleted_and_unique_constraint_protects_initialization(self):
+    def test_native_default_delete_opens_confirmation_and_cancel_leaves_dashboard(self):
         dashboard = self.default()
-        for prefix in ['/dashboards/', self.url()]:
-            for management in ['', 'manage/']:
-                response = self.client.post(f'{prefix}{management}{dashboard.slug}/delete/')
-                self.assertEqual(response.status_code, 403)
+        confirmation_url = self.url(f'{dashboard.slug}/delete/confirm/')
+        delete_url = self.url(f'{dashboard.slug}/delete/')
+        cancel_url = self.url('default/')
+        response = self.client.get('/')
+        self.assertContains(response, f'href="{confirmation_url}"')
+        self.assertNotContains(response, f'action="{delete_url}"')
+
+        secure = Client(enforce_csrf_checks=True)
+        self.login(self.owner, client=secure)
+        for path in (confirmation_url, f'/dashboards/{dashboard.slug}/delete/confirm/'):
+            with self.subTest(path=path):
+                confirmation = secure.get(path, follow=True)
+                self.assertContains(confirmation, f'„{dashboard.name}”')
+                self.assertContains(confirmation, f'action="{delete_url}"')
+                self.assertContains(confirmation, f'<a href="{cancel_url}" class="btn btn-secondary app-action-pill">Anuluj</a>', html=True)
+                self.assertEqual(secure.get(confirmation.context['return_url']).context['dashboard'].pk, dashboard.pk)
+
+        self.assertEqual(secure.post(delete_url).status_code, 403)
         self.assertTrue(Dashboard.objects.filter(pk=dashboard.pk).exists())
-        self.assertNotContains(self.client.get('/'), 'Usuń pulpit')
+        csrf = secure.cookies[settings.CSRF_COOKIE_NAME].value
+        self.assertRedirects(secure.post(delete_url, {'csrfmiddlewaretoken': csrf}), self.url())
+        self.assertFalse(Dashboard.objects.filter(pk=dashboard.pk).exists())
+
+    def test_guest_default_omits_delete_action_and_rejects_confirmation_and_deletion(self):
+        WorkplaceMembership.objects.filter(workplace=self.workspace, user=self.member).update(
+            role=WorkplaceMembership.Role.GUEST,
+        )
+        self.login(self.member)
+        response = self.client.get(self.url('default/'))
+        dashboard = response.context['dashboard']
+        self.assertEqual(dashboard.created_by, self.member)
+        for path in ('/dashboards/default/', self.url('default/')):
+            with self.subTest(path=path):
+                native = self.client.get(path, follow=True)
+                self.assertContains(native, 'data-pulpit-refresh')
+                self.assertNotContains(native, 'Edytuj pulpit')
+                self.assertNotContains(native, '<span>Ustawienia</span>')
+                self.assertNotContains(native, 'Usuń pulpit')
+        api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/')
+        page = self.client.get(api, {'url': self.url('default/')}).json()
+        self.assertFalse(page['data']['dashboard']['editable'])
+        self.assertFalse(page['data']['dashboard']['manageable'])
+        self.assertFalse(page['data']['dashboard']['deletable'])
+        self.assertFalse(page['data']['dashboard']['delete_url'])
+
+        confirmation_path = f'{dashboard.slug}/delete/confirm/'
+        delete_path = f'{dashboard.slug}/delete/'
+        for prefix in ('/dashboards/', self.url()):
+            with self.subTest(prefix=prefix):
+                self.assertEqual(self.client.get(prefix + confirmation_path, follow=True).status_code, 403)
+                self.assertEqual(self.client.post(prefix + delete_path).status_code, 403)
+                self.assertEqual(self.client.post(api + f'?url={prefix}{delete_path}').status_code, 403)
+        self.assertTrue(Dashboard.objects.filter(pk=dashboard.pk).exists())
+
+    def test_only_creator_can_delete_default_and_it_is_not_recreated(self):
+        dashboard = self.default()
+        gadget_pk = dashboard.gadgets.get().pk
+        self.assertContains(self.client.get('/'), 'Usuń pulpit')
+        dashboard.visibility = Dashboard.Visibility.WORKSPACE
+        dashboard.save(update_fields=['visibility'])
+
+        self.login(self.member)
+        member_dashboard = self.default()
+        for prefix in ['/dashboards/', self.url()]:
+            self.assertEqual(self.client.get(f'{prefix}{dashboard.slug}/delete/confirm/', follow=True).status_code, 403)
+            for management in ['', 'manage/']:
+                path = f'{prefix}{management}{dashboard.slug}/delete/'
+                with self.subTest(path=path):
+                    self.assertEqual(self.client.post(path).status_code, 403)
+        self.assertTrue(Dashboard.objects.filter(pk=dashboard.pk).exists())
+
+        self.login(self.owner)
+        self.assertRedirects(self.client.post(self.url(f'manage/{dashboard.slug}/delete/')), self.url())
+        self.assertFalse(DashboardGadget.objects.filter(pk=gadget_pk).exists())
+        self.assertEqual(self.client.get(self.url(f'{dashboard.slug}/')).status_code, 404)
+
+        fresh_client = Client()
+        self.login(self.owner, client=fresh_client)
+        for_you = scoped_workplace_app_path(self.workspace, 'for-you')
+        for path in ['/', '/dashboards/default/', self.url('default/')]:
+            with self.subTest(path=path):
+                response = fresh_client.get(path, follow=True)
+                self.assertRedirects(response, for_you)
+                self.assertNotContains(response, 'title="Pulpit domyślny"')
+        settings = fresh_client.get(workplace_settings_url(self.workspace, 'section=pulpits'))
+        self.assertContains(settings, 'Brak pulpitów, którymi możesz zarządzać.')
+        self.assertFalse(Dashboard.objects.filter(workplace=self.workspace, created_by=self.owner, is_default=True).exists())
+
+        self.login(self.member)
+        self.assertEqual(self.default().pk, member_dashboard.pk)
+        self.login(self.owner, self.other)
+        self.assertEqual(self.default().workplace, self.other)
+
+    def test_unique_constraint_protects_default_initialization(self):
         with self.assertRaises(IntegrityError), transaction.atomic():
             Dashboard.objects.create(owner=self.owner, created_by=self.owner, workplace=self.workspace,
                                      name='Drugi domyślny', is_default=True)

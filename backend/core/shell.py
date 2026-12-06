@@ -118,7 +118,7 @@ def shell_payload(request, context=None):
         'favorites': favorite_items(request, workplace) if workplace else [],
         'favorite_toggle_url': reverse('workplaces:toggle-sidebar-favorite', args=[workplace.pk]) if workplace else '',
         'favorite_reorder_url': reverse('workplaces:reorder-sidebar-favorites', args=[workplace.pk]) if workplace else '',
-        'collections': collections, 'default_pulpit_url': data.get('default_dashboard_url', reverse('home')),
+        'collections': collections, 'default_pulpit_url': data.get('default_dashboard_url', ''),
         'default_pulpit_icon': data.get('default_dashboard_icon', 'layout-dashboard'),
         'default_pulpit_emoji': data.get('default_dashboard_emoji', 'layout-dashboard'),
         'default_pulpit_emoji_art': data.get('default_dashboard_emoji_art'),

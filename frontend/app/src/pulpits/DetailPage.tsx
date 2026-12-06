@@ -38,7 +38,7 @@ export function DashboardView(props: PageProps) {
   const dashboard = data.dashboard;
   const dirty = !layoutsEqual(data.grid.widgets, draft);
   const locked = busy || actions.busy || !!actions.modal;
-  useDirtyGuard(editing && dirty, busy || actions.busy);
+  const allowActionNavigation = useDirtyGuard(editing && dirty, busy || actions.busy);
   const automaticRefresh = useRef<() => Promise<void>>();
   automaticRefresh.current = async () => {
     if (
@@ -269,7 +269,8 @@ export function DashboardView(props: PageProps) {
                 confirmDelete(
                   'Usuń pulpit',
                   dashboard.name,
-                  () => void actions.act(dashboard.delete_url, {}),
+                  () =>
+                    void actions.act(dashboard.delete_url, {}, undefined, allowActionNavigation),
                 )
               }
             />

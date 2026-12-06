@@ -59,22 +59,28 @@ class PulpitSettingsPageTests(PulpitSharingFixture, TestCase):
                     self.assertRedirects(self.client.post(row['delete_url']), target)
                 self.assertFalse(Dashboard.objects.filter(pk=dashboard.pk).exists())
 
-    def test_settings_directory_protects_admin_and_default_rows_from_delete(self):
+    def test_settings_directory_allows_only_creator_to_delete(self):
         self.dashboard.memberships.create(user=self.recipient, role='admin')
         personal = Dashboard.objects.create(owner=self.owner, workplace=self.workspace,
             created_by=self.recipient, name='Pulpit domyślny', visibility='private', is_default=True)
         self.login(self.recipient)
         target = self.settings_url(q='Pulpit')
         directory = self.client.get(target)
-        rows = self.navigation(target).json()['page']['data']['results']
-        self.assertEqual({row['id'] for row in rows}, {self.dashboard.pk, personal.pk})
-        self.assertTrue(all(row['manageable'] and not row['deletable'] for row in rows))
+        rows = {row['id']: row for row in self.navigation(target).json()['page']['data']['results']}
+        self.assertEqual(set(rows), {self.dashboard.pk, personal.pk})
+        self.assertTrue(all(row['manageable'] for row in rows.values()))
+        self.assertTrue(rows[personal.pk]['deletable'])
+        self.assertFalse(rows[self.dashboard.pk]['deletable'])
         self.assertEqual(directory.content.decode().count('data-settings-directory-edit-url='), 2)
-        self.assertNotContains(directory, 'data-settings-directory-delete-url=')
-        for dashboard in (self.dashboard, personal):
-            response = self.client.post(self.url('delete/', dashboard=dashboard) + '?return_to=settings')
-            self.assertEqual(response.status_code, 403)
-            self.assertTrue(Dashboard.objects.filter(pk=dashboard.pk).exists())
+        delete_url = escape(rows[personal.pk]['delete_url'])
+        self.assertContains(directory, f'data-settings-directory-delete-url="{delete_url}"', count=1)
+
+        response = self.client.post(self.url('delete/') + '?return_to=settings')
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(Dashboard.objects.filter(pk=self.dashboard.pk).exists())
+        plain_delete = self.url('delete/', scoped=False, dashboard=personal) + '?return_to=settings&q=Pulpit'
+        self.assertRedirects(self.client.post(plain_delete), target)
+        self.assertFalse(Dashboard.objects.filter(pk=personal.pk).exists())
 
     def test_native_settings_and_sharing_are_pages_with_the_matching_sidebar(self):
         for scoped in (False, True):
