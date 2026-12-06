@@ -18,9 +18,24 @@ export default function SearchPage(props: PageProps) {
   const { initial, csrfToken } = props;
   const more = useLoadMorePage<SearchData>(props, (value) => value.pagination.next);
   const { data } = more;
-  // Page navigation mounts a fresh form; extending this result window must keep its draft DOM.
-  const toolbarData = { ...data, form: (initial.data as SearchData).form };
-  const actions = usePageActions(props, data.modal),
+  const initialForm = (initial.data as SearchData).form;
+  const committedForm = more.queryData?.form;
+  const searchField = initialForm.fields.find((field) => field.name === 'q');
+  // The text box keeps its draft while a query response updates the other criteria.
+  const toolbarData = {
+    ...data,
+    form:
+      committedForm && searchField
+        ? {
+            ...committedForm,
+            fields: committedForm.fields.map((field) => (field.name === 'q' ? searchField : field)),
+          }
+        : (committedForm ?? initialForm),
+  };
+  const actions = usePageActions(
+      { ...props, initial: { ...initial, url: more.url || initial.url } },
+      data.modal,
+    ),
     saved = data.saved_filter;
   const selection = useDirectorySelection(data.items, initial);
   const selected =
@@ -139,6 +154,10 @@ export default function SearchPage(props: PageProps) {
             data={toolbarData}
             selectionCount={selection.count}
             selectionActions={selectionActions}
+            onChange={async (url) => {
+              if (await more.changeQuery(url)) selection.toggleAll(false);
+            }}
+            error={more.queryError}
           />
           {data.search_error ? (
             <div

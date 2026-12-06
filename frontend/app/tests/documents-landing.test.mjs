@@ -110,6 +110,7 @@ function nodes(element) {
 function harness(initialData, readOnly = false) {
   const opened = [],
     acted = [],
+    requests = [],
     confirmations = [],
     toggles = [],
     selectors = [],
@@ -182,8 +183,19 @@ function harness(initialData, readOnly = false) {
       },
     },
     window: { showConfirmModal: (options) => confirmations.push(options) },
+    location: { origin: 'https://ancore.test' },
+    fetch(url, options) {
+      const request = new URL(url, 'https://ancore.test');
+      requests.push({
+        url: new URL(request.searchParams.get('url'), request),
+        signal: options.signal,
+      });
+      return new Promise(() => {});
+    },
+    URL,
     URLSearchParams,
     AbortController,
+    AbortSignal,
     Error,
   });
   function render() {
@@ -208,6 +220,7 @@ function harness(initialData, readOnly = false) {
     },
     opened,
     acted,
+    requests,
     confirmations,
     render,
     toggles,
@@ -236,8 +249,8 @@ test('drive index renders the shared data table and keeps sidebar and creation a
   assert.match(text(table), /13\.11\.2026/);
   assert.match(text(table), /Pliki zespołu projektowego/);
   assert.equal(text(app.byClass('app-toolbar__list-count')[0]), 'Dyski (1)');
-  assert.equal(app.components('ToolbarFilter')[0].props.label, 'Filtrowanie dysków');
-  assert.equal(app.components('ToolbarSort').length, 1);
+  assert.equal(app.components('ToolbarFilterPanel')[0].props.label, 'Filtrowanie dysków');
+  assert.equal(app.components('ToolbarFieldSort').length, 1);
   assert.equal(app.byClass('app-toolbar__search').length, 1);
   assert.ok(app.all.some((node) => node.props['aria-label'] === 'Szukaj dysków'));
   assert.equal(app.byClass('app-toolbar__actions').length, 0);
@@ -546,8 +559,8 @@ test('Drive and Office toolbars keep filter, sort and search without layout or v
   ]) {
     assert.equal(app.byClass('documents-display-switch').length, 0);
     assert.equal(app.byClass('documents-view-selector').length, 0);
-    assert.equal(app.components('ToolbarFilter').length, 1);
-    assert.equal(app.components('ToolbarSort').length, 1);
+    assert.equal(app.components('ToolbarFilterPanel').length, 1);
+    assert.equal(app.components('ToolbarFieldSort').length, 1);
     assert.ok(
       app.all.some((node) => node.type === 'input' && node.props['aria-label'] === searchLabel),
     );
@@ -569,6 +582,62 @@ test('Drive and Office toolbars keep filter, sort and search without layout or v
     app.confirmations[0].onConfirm();
     assert.equal(app.acted[0][0], item.trash_url);
   }
+});
+
+test('successive filter and sort requests keep the newest choices and directory scope', () => {
+  const app = harness(
+    data({
+      libraries: false,
+      base_url: '/documents/',
+      directory_url: '/documents/?sidebar_library_limit=40',
+      library: row,
+      folder: { id: 'folder-id', name: 'Pliki' },
+      query: 'Sprawozdanie',
+      display: 'grid',
+      view: 'starred',
+      filter_params: { starred: 'yes', name: 'Raport', name_op: 'starts_with' },
+      filters: [
+        {
+          param: 'starred',
+          label: 'Gwiazdka',
+          kind: 'choice',
+          value: 'yes',
+          active: true,
+          options: [{ value: 'yes', label: 'Oznaczone gwiazdką' }],
+        },
+      ],
+      sort: 'updated_desc',
+      sort_fields: [
+        { value: 'updated', label: 'Zmodyfikowano' },
+        { value: 'name', label: 'Nazwa' },
+      ],
+    }),
+  );
+
+  app.components('ToolbarQueryValues')[0].props.onSelect('');
+  app.components('ToolbarFieldSort')[0].props.onChange('name', 'desc');
+  app.render();
+  const sort = app.components('ToolbarFieldSort')[0];
+  assert.equal(sort.props.field, 'name');
+  assert.equal(sort.props.direction, 'desc');
+  sort.props.onChange('name', 'asc');
+
+  assert.equal(app.requests.length, 3);
+  assert.equal(app.requests[0].signal.aborted, true);
+  assert.equal(app.requests[1].signal.aborted, true);
+  const latest = app.requests[2].url;
+  assert.equal(latest.pathname, '/documents/');
+  assert.deepEqual(Object.fromEntries(latest.searchParams), {
+    name: 'Raport',
+    name_op: 'starts_with',
+    sort: 'name_asc',
+    display: 'grid',
+    view: 'starred',
+    library: '1',
+    folder: 'folder-id',
+    q: 'Sprawozdanie',
+    sidebar_library_limit: '40',
+  });
 });
 
 test('Office places recent files below creation actions in the shared sidebar', () => {

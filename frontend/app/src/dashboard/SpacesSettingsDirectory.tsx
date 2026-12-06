@@ -152,7 +152,17 @@ export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
         listCount={data.pagination.count}
         selectionCount={selectedCount}
         switchOnSelection
-        filters={data.toolbar && <ToolbarQueryOptions {...data.toolbar} />}
+        filters={
+          data.toolbar && (
+            <ToolbarQueryOptions
+              {...data.toolbar}
+              onChange={async (url, previous) => {
+                if (await more.changeQuery(url, previous)) setSelected(new Set());
+              }}
+              error={more.queryError}
+            />
+          )
+        }
         actions={
           <>
             <button

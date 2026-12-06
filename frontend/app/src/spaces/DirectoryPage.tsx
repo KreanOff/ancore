@@ -3,14 +3,13 @@ import { EmptyState } from '../shared/EmptyState';
 import { useLoadMorePage } from '../shared/useLoadMorePage';
 import { useDirectorySelection } from '../shared/useDirectorySelection';
 import { PageHeader } from '../shared/PageHeader';
-import { DirectoryToolbar, ToolbarFilter, ToolbarSort } from '../shared/DirectoryToolbar';
+import { DirectoryToolbar, ToolbarQueryOptions } from '../shared/DirectoryToolbar';
 import { setPageLocation } from '../shared/page';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Avatar, type AvatarData } from '../shared/Avatar';
 import { Icon } from '../shared/Icon';
 import type { PaginationData } from '../shared/Pagination';
 import { Resize, useTableWidths } from '../shared/table';
-import { Select } from '../shared/Select';
 import { type Page, type PageProps, navigate, pageRequest } from '../shared/page';
 import { errorMessage } from '../shared/api';
 import { FormDialog, type FormDialogData } from '../forms/FormDialog';
@@ -59,8 +58,7 @@ export default function DirectoryPage(props: PageProps) {
   const more = useLoadMorePage<Data>(props, (value) => value.pagination.next);
   const { data } = more;
   const selection = useDirectorySelection(data.results, initial);
-  const [kind, setKind] = useState(data.kind),
-    [modal, setModal] = useState<FormDialogData | null>(data.modal),
+  const [modal, setModal] = useState<FormDialogData | null>(data.modal),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const modalReturnFocus = useRef<HTMLElement | null>(null),
@@ -84,6 +82,17 @@ export default function DirectoryPage(props: PageProps) {
       pending.current = false;
       setBusy(false);
     }
+  }
+
+  function choices(name: 'kind' | 'sort', options: readonly { value: string; label: string }[]) {
+    return options.map(({ value, label }) => {
+      const params = new URLSearchParams({ tab: data.tab, sort: data.sort });
+      if (data.kind) params.set('kind', data.kind);
+      if (data.query) params.set('q', data.query);
+      if (value) params.set(name, value);
+      else params.delete(name);
+      return { label, url: `${data.base_url}?${params}`, active: value === data[name] };
+    });
   }
 
   function close() {
@@ -141,51 +150,25 @@ export default function DirectoryPage(props: PageProps) {
           selectionCount={selection.count}
           switchOnSelection
           filters={
-            <>
-              <ToolbarFilter label="Filtrowanie przestrzeni" active={!!data.kind}>
-                {(close) => (
-                  <>
-                    <header className="tasks-project-query-panel__header">
-                      <strong>Filtry przestrzeni</strong>
-                    </header>
-                    <div className="tasks-project-filter-detail__body">
-                      <Select
-                        label="Rodzaj przestrzeni"
-                        value={kind}
-                        options={KINDS}
-                        onChange={setKind}
-                      />
-                      <button type="submit" className="tasks-filter-button" onClick={close}>
-                        <Icon name="list-filter" />
-                        <span>Zastosuj filtry</span>
-                      </button>
-                    </div>
-                  </>
-                )}
-              </ToolbarFilter>
-              <ToolbarSort
-                label="Sortowanie przestrzeni"
-                current={data.sort_label}
-                searchable={false}
-              >
-                {data.sort_options?.map(({ value, label }) => {
-                  const params = new URLSearchParams({ tab: data.tab, sort: value });
-                  if (data.kind) params.set('kind', data.kind);
-                  if (data.query) params.set('q', data.query);
-                  return (
-                    <a
-                      key={value}
-                      href={`${data.base_url}?${params}`}
-                      role="menuitemradio"
-                      aria-checked={value === data.sort}
-                      className={value === data.sort ? 'is-active' : undefined}
-                    >
-                      {label}
-                    </a>
-                  );
-                })}
-              </ToolbarSort>
-            </>
+            <ToolbarQueryOptions
+              filter={{
+                label: 'Filtrowanie przestrzeni',
+                field: 'Rodzaj przestrzeni',
+                active: Boolean(data.kind),
+                choices: choices(
+                  'kind',
+                  KINDS.map(([value, label]) => ({ value, label })),
+                ),
+              }}
+              sort={{
+                label: 'Sortowanie przestrzeni',
+                current: data.sort_label,
+                choices: choices('sort', data.sort_options),
+              }}
+              onChange={async (url, previous) => {
+                if (await more.changeQuery(url, previous)) selection.toggleAll(false);
+              }}
+            />
           }
           actions={
             <>
@@ -228,12 +211,12 @@ export default function DirectoryPage(props: PageProps) {
           }
         >
           <input type="hidden" name="tab" value={data.tab} />
-          <input type="hidden" name="kind" value={kind} />
+          <input type="hidden" name="kind" value={data.kind} />
           <input type="hidden" name="sort" value={data.sort} />
         </DirectoryToolbar>
-        {error ? (
+        {error || more.queryError ? (
           <p className="tasks-modal__errors" role="alert">
-            {error}
+            {error || more.queryError}
           </p>
         ) : null}
         <div className="work-content work-content--directory">

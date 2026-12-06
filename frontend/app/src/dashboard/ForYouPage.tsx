@@ -303,7 +303,11 @@ export default function ForYouPage(props: PageProps) {
             listCount={data.list_count}
             filters={
               <>
-                <ToolbarQueryOptions {...data.toolbar} />
+                <ToolbarQueryOptions
+                  {...data.toolbar}
+                  onChange={more.changeQuery}
+                  error={more.queryError}
+                />
                 {data.filtered ? (
                   <a
                     className="tasks-icon-button"

@@ -64,6 +64,7 @@ def _settings_directory_controls(request, category, query, filter_parameter, fil
     return active_filter, order, {
         'filter': {
             'label': 'Filtruj przestrzenie' if category == 'spaces' else 'Filtruj dyski',
+            'field': 'Rodzaj przestrzeni' if category == 'spaces' else 'Widoczność',
             'active': bool(active_filter),
             'choices': directory_query_choices(
                 [('', 'Wszystkie'), *filter_choices], active_filter,

@@ -17,7 +17,7 @@ async function callbacks(file, names) {
   const found = new Map();
   function visit(node) {
     if (ts.isFunctionDeclaration(node) && names.includes(node.name?.text))
-      found.set(node.name.text, node.getText());
+      found.set(node.name.text, node.getText().replace(/^export (?=function)/, ''));
     ts.forEachChild(node, visit);
   }
   visit(source);
@@ -80,6 +80,7 @@ function documentHarness() {
     selected: new Set(['a']),
     search: '',
     desired: { current: '' },
+    pendingTarget: { current: undefined },
     scheduledSearch: { current: undefined },
     clearTimeout: (timer) => canceledSearches.push(timer),
     read: { current: undefined },
@@ -92,7 +93,7 @@ function documentHarness() {
     },
     setPageLocation: (...args) => locations.push(args),
   };
-  states(context, ['Data', 'Selected', 'Reading', 'Error', 'MoreError', 'Search']);
+  states(context, ['Data', 'Selected', 'Reading', 'PendingSort', 'Error', 'MoreError', 'Search']);
   return { context, requests, locations, canceledSearches, ...execute(documents, context) };
 }
 function logHarness() {

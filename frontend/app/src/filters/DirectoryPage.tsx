@@ -33,7 +33,10 @@ export default function DirectoryPage(props: PageProps) {
   const { data } = more;
   const settings = data.settings_directory;
   const columns = settings ? settingsColumns : catalogColumns;
-  const actions = usePageActions(props, data.modal);
+  const actions = usePageActions(
+    { ...props, initial: { ...initial, url: more.url || initial.url } },
+    data.modal,
+  );
   const selection = useDirectorySelection(data.results, initial);
   const selectedFilter =
     selection.count === 1 && !initial.read_only
@@ -96,7 +99,15 @@ export default function DirectoryPage(props: PageProps) {
               busy={actions.busy || more.loading}
             />
           }
-          filters={<ToolbarQueryOptions {...data.toolbar} />}
+          filters={
+            <ToolbarQueryOptions
+              {...data.toolbar}
+              onChange={async (url, previous) => {
+                if (await more.changeQuery(url, previous)) selection.toggleAll(false);
+              }}
+              error={more.queryError}
+            />
+          }
           search={
             <>
               <label className="tasks-search-field tasks-project-search">

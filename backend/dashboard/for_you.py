@@ -252,7 +252,7 @@ def for_you_context(request):
         'for_you_toolbar_params': {name: value for name, value in toolbar_params.items() if value},
         'for_you_toolbar': {
             'filter': {
-                'label': 'Filtruj według przestrzeni', 'active': bool(space_filter),
+                'label': 'Filtruj według przestrzeni', 'field': 'Przestrzeń', 'active': bool(space_filter),
                 'choices': directory_query_choices(space_choices, space_filter, lambda value: page_url(space=value)),
             },
             'sort': {

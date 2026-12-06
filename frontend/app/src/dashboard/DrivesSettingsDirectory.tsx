@@ -49,13 +49,13 @@ const headings = [
 ] as const;
 
 export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
-  const { data, loading, error, loadMore } = useLoadMorePage<Data>(
+  const { data, loading, error, queryError, loadMore, changeQuery, url } = useLoadMorePage<Data>(
     { initial, csrfToken },
     (value) => value.pagination.next,
   );
   const { drives, pagination, query } = data;
   const selection = useDirectorySelection(drives, initial);
-  const actions = usePageActions({ initial, csrfToken });
+  const actions = usePageActions({ initial: { ...initial, url }, csrfToken });
   const selectedDrive =
     selection.count === 1 ? drives.find(({ id }) => selection.selected.has(id)) : undefined;
   const editUrl = initial.read_only ? undefined : selectedDrive?.edit_url;
@@ -88,7 +88,17 @@ export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
         listCount={pagination.count}
         selectionCount={selection.count}
         switchOnSelection
-        filters={data.toolbar && <ToolbarQueryOptions {...data.toolbar} />}
+        filters={
+          data.toolbar && (
+            <ToolbarQueryOptions
+              {...data.toolbar}
+              onChange={async (url, previous) => {
+                if (await changeQuery(url, previous)) selection.toggleAll(false);
+              }}
+              error={queryError}
+            />
+          )
+        }
         actions={
           <SettingsDirectoryActions
             busy={loading || actions.busy}

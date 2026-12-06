@@ -105,16 +105,16 @@ function harness() {
   };
   vm.runInNewContext(bundle.outputFiles[0].text, context);
   const { SearchPage, SearchToolbar, FieldControl } = module.exports;
-  function searchPage(initial, data = initial.data) {
-    context.currentWindow = { data, loading: false, error: '', loadMore() {} };
+  function searchPage(initial, data = initial.data, queryData) {
+    context.currentWindow = { data, queryData, loading: false, error: '', loadMore() {} };
     return SearchPage({ initial, csrfToken: 'token' });
   }
   return {
     root,
     context,
     searchPage,
-    render(initial, next = initial.data, fieldName) {
-      const toolbar = find(searchPage(initial, next), SearchToolbar);
+    render(initial, next = initial.data, fieldName, queryData) {
+      const toolbar = find(searchPage(initial, next, queryData), SearchToolbar);
       assert.ok(toolbar, 'the basic filter toolbar remains mounted');
       const tree = renderToolbar(SearchToolbar(toolbar.props));
       assert.equal(tree.ref.current, root, 'the toolbar forwards its native form ref');
@@ -211,6 +211,32 @@ test('a new filter search installs its new criteria instead of retaining the pre
   assert.equal(app.root.children[0].value, 'nowe zastosowane kryteria');
 });
 
+test('a live filter response accepts the new criteria and preserves text typed while waiting', () => {
+  const app = harness();
+  const initial = page();
+  Object.assign(initial.data.form.fields[0], { name: 'q', id: 'filter-q' });
+  app.render(initial, initial.data, 'q');
+  const input = app.root.children[0];
+  input.value = 'szkic wpisany w trakcie odczytu';
+  const next = structuredClone(initial.data);
+  next.form.fields.push({
+    name: 'status',
+    id: 'filter-status',
+    label: 'Status',
+    type: 'select',
+    value: ['open'],
+    choices: [{ value: 'open', label: 'Otwarte' }],
+  });
+  const { toolbar, tree } = app.render(initial, next, 'q', next);
+  assert.equal(app.root.children[0], input);
+  assert.equal(input.value, 'szkic wpisany w trakcie odczytu');
+  assert.equal(toolbar.form.fields.find((field) => field.name === 'status').value[0], 'open');
+  assert.equal(
+    find(tree, undefined, (node) => node.props.label === 'Filtrowanie zadań').props.activeCount,
+    1,
+  );
+});
+
 test('the q search field retains its draft and identity after loading more, independently of panel filters', () => {
   const app = harness(),
     initial = page();
@@ -251,14 +277,7 @@ test('the q search field retains its draft and identity after loading more, inde
     undefined,
     'q is not duplicated inside Filtruj',
   );
-  assert.ok(
-    find(
-      filterMenu.type(filterMenu.props).props.trigger,
-      'span',
-      (node) => node.props['aria-label'] === 'Aktywne filtry: 1',
-    ),
-    'the active panel filter count excludes q',
-  );
+  assert.equal(filterMenu.props.activeCount, 1, 'the active panel filter count excludes q');
   const [count, controls] = next.tree.props.children[1].props.children;
   assert.equal(count.props.listType, 'Zadania');
   assert.equal(count.props.listCount, 45, 'the result count reflects all matching tasks');

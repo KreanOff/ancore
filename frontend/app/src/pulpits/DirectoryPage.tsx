@@ -31,11 +31,9 @@ const settingsColumns = [
 const settingsWidthKeys = columns.slice(1).map((column) => column.key);
 export default function DirectoryPage(props: PageProps) {
   const { initial, csrfToken } = props;
-  const { data, loading, error, loadMore } = useLoadMorePage<DirectoryData>(
-    props,
-    (current) => current.pagination.next,
-  );
-  const actions = usePageActions(props, data.modal);
+  const { data, loading, error, queryError, loadMore, changeQuery, url } =
+    useLoadMorePage<DirectoryData>(props, (current) => current.pagination.next);
+  const actions = usePageActions({ ...props, initial: { ...initial, url } }, data.modal);
   const { selected, count, allRef, allChecked, toggle, toggleAll } = useDirectorySelection(
     data.results,
     initial,
@@ -112,7 +110,15 @@ export default function DirectoryPage(props: PageProps) {
               }
             />
           }
-          filters={<ToolbarQueryOptions {...data.toolbar} />}
+          filters={
+            <ToolbarQueryOptions
+              {...data.toolbar}
+              onChange={async (url, previous) => {
+                if (await changeQuery(url, previous)) toggleAll(false);
+              }}
+              error={queryError}
+            />
+          }
           search={
             <>
               <label className="tasks-search-field tasks-project-search">

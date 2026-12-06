@@ -22,6 +22,7 @@ def directory_toolbar(base, parameters, visibility, visibility_choices, sort, fi
     return {
         'filter': {
             'label': filter_label,
+            'field': 'Widoczność',
             'active': bool(visibility),
             'choices': choices(visibility_param, visibility, [('', 'Każda widoczność'), *visibility_choices]),
         },

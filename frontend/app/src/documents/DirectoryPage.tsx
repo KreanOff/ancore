@@ -1,7 +1,7 @@
 import { Toolbar } from '../shared/DirectoryToolbar';
 import { PageHeader } from '../shared/PageHeader';
 import { openRightSidebar } from '../shared/RightSidebarContent';
-import { setPageLocation } from '../shared/page';
+import { abortReadOnNavigation, setPageLocation } from '../shared/page';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Avatar } from '../shared/Avatar';
 import { Dropdown } from '../shared/Dropdown';
@@ -23,6 +23,7 @@ export default function DirectoryPage(props: PageProps) {
   const [data, setData] = useState(props.initial.data as DirectoryData),
     [search, setSearch] = useState(data.query),
     [reading, setReading] = useState(false),
+    [pendingSort, setPendingSort] = useState<string>(),
     [error, setError] = useState(''),
     [moreError, setMoreError] = useState(''),
     [selected, setSelected] = useState<Set<string>>(new Set());
@@ -31,6 +32,7 @@ export default function DirectoryPage(props: PageProps) {
     read = useRef<AbortController>(),
     serial = useRef(0),
     desired = useRef(data.query),
+    pendingTarget = useRef<string>(),
     scheduledSearch = useRef<ReturnType<typeof setTimeout>>(),
     first = useRef(true),
     retry = useRef('');
@@ -70,16 +72,19 @@ export default function DirectoryPage(props: PageProps) {
       ? 'Usuń folder'
       : 'Przenieś do kosza';
   useEffect(() => () => read.current?.abort(), []);
+  useEffect(() => abortReadOnNavigation(() => read.current), []);
   function url(changes: Record<string, string> = {}) {
-    const params = new URLSearchParams({
-      ...data.filter_params,
-      q: search,
-      sort: data.sort,
-      ...(!data.libraries ? { display: data.display, view: data.view } : {}),
-      ...(data.library && !data.space ? { library: data.library.id } : {}),
-      ...(data.folder ? { folder: data.folder.id } : {}),
-      ...changes,
-    });
+    const params = pendingTarget.current
+      ? new URLSearchParams(pendingTarget.current.split('?', 2)[1])
+      : new URLSearchParams({
+          ...data.filter_params,
+          sort: data.sort,
+          ...(!data.libraries ? { display: data.display, view: data.view } : {}),
+          ...(data.library && !data.space ? { library: data.library.id } : {}),
+          ...(data.folder ? { folder: data.folder.id } : {}),
+        });
+    params.set('q', desired.current);
+    for (const [key, value] of Object.entries(changes)) params.set(key, value);
     for (const [key, value] of [...params]) if (!value) params.delete(key);
     const [path, directoryQuery] = (data.directory_url || data.base_url).split('?', 2);
     for (const [key, value] of new URLSearchParams(directoryQuery)) params.set(key, value);
@@ -99,7 +104,11 @@ export default function DirectoryPage(props: PageProps) {
     setReading(true);
     setError('');
     setMoreError('');
-    if (!more) retry.current = target;
+    if (!more) {
+      retry.current = target;
+      pendingTarget.current = target;
+      setPendingSort(new URLSearchParams(target.split('?', 2)[1]).get('sort') ?? '');
+    }
     try {
       const result = await pageRequest<Page>(
         props.initial.api_url,
@@ -130,6 +139,10 @@ export default function DirectoryPage(props: PageProps) {
     } finally {
       if (serial.current === id) {
         read.current = undefined;
+        if (!more) {
+          pendingTarget.current = undefined;
+          setPendingSort(undefined);
+        }
         setReading(false);
       }
     }
@@ -436,7 +449,7 @@ export default function DirectoryPage(props: PageProps) {
                 ))}
               </nav>
             ) : null}
-            <Filters data={data} change={change} />
+            <Filters data={data} change={change} pendingSort={pendingSort} />
             {data.query ? (
               <a
                 className="tasks-icon-button"

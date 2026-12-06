@@ -7,17 +7,29 @@ import {
   useState,
 } from 'react';
 import { Avatar } from '../shared/Avatar';
-import { Dropdown } from '../shared/Dropdown';
 import { Icon } from '../shared/Icon';
 import { EmptyState } from '../shared/EmptyState';
 import { LoadMore } from '../shared/LoadMore';
-import { type Page, type PageProps, navigate, pageRequest, setPageLocation } from '../shared/page';
+import {
+  abortReadOnNavigation,
+  type Page,
+  type PageProps,
+  navigate,
+  pageRequest,
+  setPageLocation,
+} from '../shared/page';
 import { errorMessage } from '../shared/api';
 import { Resize, useTableWidths } from '../shared/table';
 import { FormDialog, type FormDialogData } from '../forms/FormDialog';
 import { dateLabel } from '../spaces/types';
 import { SpaceHeader } from '../spaces/SpaceHeader';
 import { Toolbar } from '../shared/DirectoryToolbar';
+import {
+  ToolbarChoiceSort,
+  ToolbarFilterPanel,
+  ToolbarQueryClear,
+  ToolbarQueryValues,
+} from '../shared/ToolbarQueryPanel';
 import { usePageActions } from '../shared/usePageActions';
 import type { Tag, TagsData } from './types';
 
@@ -53,19 +65,23 @@ const filters = [
   ['scope', 'scopes', 'Zakres', 'target'],
   ['owner', 'owners', 'Właściciel', 'circle-user-round'],
   ['priority', 'priorities', 'Priorytet', 'chart-no-axes-column-increasing'],
-];
+] as const;
 export default function TagsPage(props: PageProps) {
   const { initial, csrfToken } = props;
   const [data, setData] = useState(initial.data as TagsData),
     [selected, setSelected] = useState<Set<number>>(new Set()),
     [modal, setModal] = useState<FormDialogData | null>((initial.data as TagsData).modal),
     [query, setQuery] = useState(data.query),
+    [pendingSort, setPendingSort] = useState<string>(),
     [loading, setLoading] = useState(false),
     [listError, setListError] = useState(''),
-    [notice, setNotice] = useState('');
+    [queryError, setQueryError] = useState(''),
+    [notice, setNotice] = useState(''),
+    [filterField, setFilterField] = useState<(typeof filters)[number][0]>('status');
   const currentUrl = useRef(initial.url),
     life = useRef(new AbortController()),
-    pending = useRef(false),
+    listRequest = useRef<AbortController>(),
+    pendingQuery = useRef<string>(),
     table = useRef<HTMLDivElement>(null),
     scroll = useRef<{ top: number; left: number } | null>(null);
   const currentProps = { ...props, initial: { ...initial, url: currentUrl.current } };
@@ -73,7 +89,6 @@ export default function TagsPage(props: PageProps) {
   const returnFocus = useRef<HTMLElement | null>(null);
   const busy = loading || actions.busy,
     all = useRef<HTMLInputElement>(null),
-    aggregate = useRef<HTMLDetailsElement>(null),
     timer = useRef<ReturnType<typeof setTimeout>>();
   const sizing = useTableWidths(
     columns,
@@ -95,34 +110,14 @@ export default function TagsPage(props: PageProps) {
     () => () => {
       clearTimeout(timer.current);
       life.current.abort();
+      listRequest.current?.abort();
     },
     [],
   );
-  useEffect(() => {
-    const close = (event: Event) => {
-      if (!aggregate.current?.contains(event.target as Node))
-        aggregate.current?.removeAttribute('open');
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (
-        event.key === 'Escape' &&
-        aggregate.current?.open &&
-        !aggregate.current.querySelector('.tasks-filter-dropdown.is-open')
-      ) {
-        aggregate.current.removeAttribute('open');
-        aggregate.current.querySelector('summary')?.focus();
-      }
-    };
-    document.addEventListener('click', close);
-    document.addEventListener('keydown', escape);
-    return () => {
-      document.removeEventListener('click', close);
-      document.removeEventListener('keydown', escape);
-    };
-  }, []);
+  useEffect(() => abortReadOnNavigation(() => listRequest.current), []);
   function change(values: Record<string, string>) {
     clearTimeout(timer.current);
-    const url = new URL(currentUrl.current, location.origin);
+    const url = new URL(pendingQuery.current || currentUrl.current, location.origin);
     url.searchParams.set('q', query);
     url.searchParams.delete('page');
     url.searchParams.delete('page_size');
@@ -130,46 +125,54 @@ export default function TagsPage(props: PageProps) {
     Object.entries(values).forEach(([key, value]) =>
       value ? url.searchParams.set(key, value) : url.searchParams.delete(key),
     );
-    navigate(url.pathname + url.search);
+    pendingQuery.current = url.pathname + url.search;
+    setPendingSort(url.searchParams.get('sort') || 'name_asc');
+    void loadTags(pendingQuery.current);
   }
-  async function loadMore() {
-    if (pending.current || !data.window.more_url) return;
-    pending.current = true;
+  async function loadTags(target: string, more = false) {
+    if (!target || (more && listRequest.current)) return;
+    listRequest.current?.abort();
+    const controller = new AbortController();
+    listRequest.current = controller;
     setLoading(true);
     setListError('');
+    if (!more) setQueryError('');
     try {
-      const page = await pageRequest<Page>(
-        initial.api_url,
-        data.window.more_url,
-        csrfToken,
-        life.current.signal,
-      );
-      if (life.current.signal.aborted) return;
+      const page = await pageRequest<Page>(initial.api_url, target, csrfToken, controller.signal);
+      if (controller.signal.aborted || life.current.signal.aborted) return;
       const next = page.data as TagsData;
       if (page.type !== 'space-tags' || next.space.id !== data.space.id)
         throw new Error('Nie udało się wczytać tagów. Spróbuj ponownie.');
       if (table.current)
         scroll.current = { top: table.current.scrollTop, left: table.current.scrollLeft };
-      currentUrl.current = data.window.more_url;
-      setPageLocation(currentUrl.current);
+      currentUrl.current = target;
+      setPageLocation(currentUrl.current, !more);
       setData(next);
       const visible = new Set(next.tags.map((tag) => tag.id));
-      setSelected((current) => new Set([...current].filter((id) => visible.has(id))));
+      setSelected((current) =>
+        more ? new Set([...current].filter((id) => visible.has(id))) : new Set(),
+      );
       setNotice(`Wczytano ${next.window.loaded_count} z ${next.window.total_tags} tagów.`);
     } catch (exception) {
-      if (!life.current.signal.aborted)
-        setListError(
+      if (!controller.signal.aborted && !life.current.signal.aborted)
+        (more ? setListError : setQueryError)(
           exception instanceof Error && exception.name === 'TimeoutError'
             ? 'Serwer nie odpowiedział na czas. Spróbuj ponownie.'
             : errorMessage(exception),
         );
     } finally {
-      pending.current = false;
-      if (!life.current.signal.aborted) setLoading(false);
+      if (listRequest.current === controller) {
+        listRequest.current = undefined;
+        pendingQuery.current = undefined;
+        if (!life.current.signal.aborted) {
+          setPendingSort(undefined);
+          setLoading(false);
+        }
+      }
     }
   }
   function edit(tag?: Tag) {
-    if (!data.form || busy || pending.current) return;
+    if (!data.form || busy || listRequest.current) return;
     returnFocus.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const form = {
@@ -270,8 +273,9 @@ export default function TagsPage(props: PageProps) {
     if (key === 'created_at') return dateLabel(tag.created_at, true);
     return null;
   }
-  const activeFilters = Object.values(data.filters).some(Boolean),
-    sort = data.sort_options.find((option) => option.value === data.sort)!;
+  const activeFilters = Object.values(data.filters).filter(Boolean).length;
+  const [field, optionKey, fieldLabel] = filters.find(([key]) => key === filterField) ?? filters[0];
+  const filterOptions = [{ value: '', label: 'Wszystko' }, ...data.filter_options[optionKey]];
   const selectedTag =
     selected.size === 1 ? data.tags.find((tag) => selected.has(tag.id)) : undefined;
   function removeTags() {
@@ -372,89 +376,47 @@ export default function TagsPage(props: PageProps) {
           }
           filters={
             <>
-              <details
-                ref={aggregate}
-                className={`tasks-project-filter-builder tasks-directory-filter-aggregate ${activeFilters ? 'is-active' : ''}`}
-              >
-                <summary
-                  className="tasks-filter-button tasks-project-query-trigger"
-                  aria-label="Filtrowanie tagów"
-                >
-                  <Icon name="list-filter" />
-                  <span>Filtruj</span>
-                  <Icon name="chevron-down" className="tasks-project-query-trigger__chevron" />
-                </summary>
-                <div
-                  className="tasks-project-query-panel tasks-directory-filter-aggregate__panel"
-                  aria-label="Filtry listy"
-                >
-                  <header className="tasks-project-query-panel__header tasks-project-query-panel__header--main">
-                    <Icon name="list-filter" />
-                    <strong>Filtry</strong>
-                  </header>
-                  <div className="tasks-directory-filter-aggregate__controls">
-                    {filters.map(([key, optionKey, label, icon]) => (
-                      <TagFilter
-                        key={key}
-                        label={label}
-                        icon={icon}
-                        value={data.filters[key]}
-                        options={data.filter_options[optionKey]}
-                        change={(value) => change({ [key]: value })}
-                      />
-                    ))}
-                    {activeFilters ? (
-                      <button
-                        className="tasks-filter-button"
-                        onClick={() =>
-                          change(Object.fromEntries(filters.map(([key]) => [key, ''])))
-                        }
-                      >
-                        Wyczyść filtry
-                      </button>
-                    ) : null}
-                  </div>
-                </div>
-              </details>
-              <Dropdown
-                label={`Sortowanie: ${sort.label}`}
-                className="tasks-sort-dropdown"
-                menuClass="tasks-sort-menu"
-                triggerClassName="tasks-filter-button tasks-project-query-trigger"
-                trigger={
-                  <>
-                    <Icon name="arrow-up-down" />
-                    <span>Sortuj</span>
-                    <span className="tasks-project-sort-current">{sort.label}</span>
-                    <Icon name="chevron-down" className="tasks-project-query-trigger__chevron" />
-                  </>
+              <ToolbarFilterPanel
+                label="Filtrowanie tagów"
+                activeCount={activeFilters}
+                fields={filters.map(([key, , label, icon]) => ({ key, label, icon }))}
+                field={field}
+                onField={(key) => {
+                  const next = filters.find(([name]) => name === key);
+                  if (next) setFilterField(next[0]);
+                }}
+                footer={
+                  <ToolbarQueryClear
+                    disabled={!activeFilters}
+                    onClick={() => change(Object.fromEntries(filters.map(([key]) => [key, ''])))}
+                  >
+                    Wyczyść wszystkie filtry
+                  </ToolbarQueryClear>
                 }
               >
-                {(close) =>
-                  data.sort_options.map((option) => (
-                    <button
-                      type="button"
-                      role="menuitemradio"
-                      key={option.value}
-                      aria-checked={data.sort === option.value}
-                      className={data.sort === option.value ? 'is-active' : ''}
-                      onClick={() => {
-                        close();
-                        change({ sort: option.value });
-                      }}
-                    >
-                      <Icon name={option.icon} />
-                      <span>{option.label}</span>
-                    </button>
-                  ))
-                }
-              </Dropdown>
+                <ToolbarQueryValues
+                  key={field}
+                  label={fieldLabel}
+                  options={filterOptions.map((option) => ({
+                    ...option,
+                    selected: option.value === (data.filters[field] || ''),
+                  }))}
+                  onSelect={(value) => change({ [field]: value })}
+                />
+              </ToolbarFilterPanel>
+              <ToolbarChoiceSort
+                label="Sortowanie tagów"
+                value={pendingSort ?? data.sort}
+                options={data.sort_options}
+                defaultValue="name_asc"
+                onChange={(sort) => change({ sort })}
+              />
             </>
           }
         />
-        {actions.error ? (
+        {actions.error || queryError ? (
           <p className="work-alert" role="alert">
-            {actions.error}
+            {actions.error || queryError}
           </p>
         ) : null}
         <div className="u-sr-only" role="status" aria-live="polite">
@@ -565,7 +527,7 @@ export default function TagsPage(props: PageProps) {
               hasMore={!!data.window.more_url}
               loading={loading}
               error={listError}
-              onLoad={() => void loadMore()}
+              onLoad={() => void loadTags(data.window.more_url, true)}
               label="Tagi"
               loadingLabel="Wczytywanie tagów"
               completeLabel="Wszystkie tagi"
@@ -585,70 +547,5 @@ export default function TagsPage(props: PageProps) {
         />
       ) : null}
     </div>
-  );
-}
-function TagFilter({
-  label,
-  icon,
-  value,
-  options,
-  change,
-}: {
-  label: string;
-  icon: string;
-  value: string;
-  options: { value: string; label: string }[];
-  change: (value: string) => void;
-}) {
-  const [query, setQuery] = useState('');
-  return (
-    <Dropdown
-      label={`Filtr: ${label}`}
-      menuClass="tasks-filter-menu--wide"
-      onOpen={() => setQuery('')}
-      trigger={
-        <>
-          <Icon name={icon} />
-          <span>
-            {label}
-            {value ? `: ${options.find((option) => option.value === value)?.label || value}` : ''}
-          </span>
-        </>
-      }
-    >
-      {(close) => (
-        <>
-          {label === 'Właściciel' ? (
-            <label className="tasks-filter-menu-search">
-              <Icon name="search" />
-              <input
-                type="search"
-                placeholder="Szukaj właściciela"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-            </label>
-          ) : null}
-          {[{ value: '', label: 'Wszystko' }, ...options]
-            .filter((option) =>
-              option.label.toLocaleLowerCase('pl').includes(query.toLocaleLowerCase('pl')),
-            )
-            .map((option) => (
-              <button
-                role="menuitemradio"
-                key={option.value}
-                aria-checked={option.value === value}
-                className={option.value === value ? 'is-active' : ''}
-                onClick={() => {
-                  close();
-                  change(option.value);
-                }}
-              >
-                <span>{option.label}</span>
-              </button>
-            ))}
-        </>
-      )}
-    </Dropdown>
   );
 }

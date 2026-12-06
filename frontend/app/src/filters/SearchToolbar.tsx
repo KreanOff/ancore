@@ -1,45 +1,129 @@
 import { type FormEvent, type ReactNode, useRef, useState } from 'react';
-import { FieldControl } from '../forms/FormDialog';
-import { DirectoryToolbar, ToolbarFilter, ToolbarSort } from '../shared/DirectoryToolbar';
+import { FieldControl, type Field } from '../forms/FormDialog';
+import { Avatar } from '../shared/Avatar';
+import { DirectoryToolbar, ToolbarChoiceFilter } from '../shared/DirectoryToolbar';
 import { Icon } from '../shared/Icon';
+import { issueTypeIconStyle } from '../shared/issue-type-color';
 import { navigate } from '../shared/page';
-import { Select } from '../shared/Select';
+import { statusColorStyle } from '../shared/status-color';
+import { TaskPriority } from '../shared/TaskPriority';
+import {
+  ToolbarChoiceSort,
+  ToolbarFilterPanel,
+  ToolbarQueryClear,
+  ToolbarQueryValues,
+} from '../shared/ToolbarQueryPanel';
 import type { SearchData } from './types';
+
+const icons: Record<string, string> = {
+  space: 'layers',
+  type: 'shapes',
+  status: 'list',
+  priority: 'flag',
+  assignee: 'user-round',
+  tag: 'tag',
+};
+type SearchChanges = Record<string, string | readonly string[]>;
+
+function optionVisual(option: NonNullable<Field['choices']>[number]) {
+  if (option.space_avatar)
+    return <Avatar data={option.space_avatar} className="tasks-issue-mini-avatar" space />;
+  if (option.avatar) return <Avatar data={option.avatar} className="tasks-issue-mini-avatar" />;
+  if (option.priority)
+    return (
+      <span aria-hidden="true">
+        <TaskPriority value={option.priority} />
+      </span>
+    );
+  if (option.status_category)
+    return (
+      <span
+        className={`status-indicator status-${option.status_category}`}
+        style={statusColorStyle(option.status_color)}
+        aria-hidden="true"
+      />
+    );
+  if (option.type_color && option.icon)
+    return (
+      <span
+        className="tasks-type-option"
+        style={issueTypeIconStyle(option.type_color)}
+        aria-hidden="true"
+      >
+        <Icon name={option.icon} />
+      </span>
+    );
+  return null;
+}
 
 export function SearchToolbar({
   data,
   selectionCount,
   selectionActions,
+  onChange = async (url) => {
+    await navigate(url);
+  },
+  error,
 }: {
   data: SearchData;
   selectionCount: number;
   selectionActions: ReactNode;
+  onChange?: (url: string) => Promise<void>;
+  error?: string;
 }) {
   const form = useRef<HTMLFormElement>(null);
+  const desired = useRef<SearchChanges>();
+  const [optimistic, setOptimistic] = useState<SearchChanges>({});
+  const [fieldName, setFieldName] = useState('');
   const saved = data.saved_filter;
   const basic = !saved && data.basic_available;
-  const [status, setStatus] = useState(data.result_status);
   const fields = data.form.fields.filter((field) => !['q', 'sort'].includes(field.name));
-  const query = data.form.fields.find((field) => field.name === 'q');
-  const sort = data.form.fields.find((field) => field.name === 'sort');
+  const field = fields.find((item) => item.name === fieldName) || fields[0];
+  const query = data.form.fields.find((item) => item.name === 'q');
+  const sort = data.form.fields.find((item) => item.name === 'sort');
   const defaultOrder = basic ? 'created_desc' : '';
-  const order = (Array.isArray(sort?.value) ? sort.value[0] : sort?.value) ?? defaultOrder;
-  const sortLabel = sort?.choices?.find((choice) => choice.value === order)?.label || 'Najnowsze';
-  const active = fields.filter((field) =>
-    Array.isArray(field.value) ? field.value.length : field.value,
-  ).length;
+  const order =
+    String(optimistic.sort ?? (Array.isArray(sort?.value) ? sort.value[0] : sort?.value) ?? '') ||
+    defaultOrder;
+  const status = String(optimistic.result_status ?? data.result_status);
+  const selected = (name: string) => {
+    const value = optimistic[name] ?? fields.find((item) => item.name === name)?.value;
+    return typeof value === 'string' ? (value ? [value] : []) : value || [];
+  };
+  const active = fields.filter((item) => selected(item.name).length > 0).length;
 
-  function search(event?: FormEvent<HTMLFormElement>, order?: string) {
-    event?.preventDefault();
+  function apply(changes: SearchChanges = {}) {
     if (!form.current) return;
+    const updated = { ...desired.current, ...changes };
     const params = new URLSearchParams(
       Array.from(new FormData(form.current), ([key, value]): [string, string] => [
         key,
         String(value),
       ]),
     );
-    if (order !== undefined) params.set('sort', order);
-    navigate(data.search_url + '?' + params);
+    for (const [key, values] of Object.entries(updated)) {
+      params.delete(key);
+      for (const value of typeof values === 'string' ? [values] : values)
+        if (value) params.append(key, value);
+    }
+    desired.current = updated;
+    setOptimistic(updated);
+    async function refresh() {
+      try {
+        await onChange(data.search_url + '?' + params);
+      } finally {
+        if (desired.current === updated) {
+          desired.current = undefined;
+          setOptimistic({});
+        }
+      }
+    }
+    void refresh();
+  }
+
+  function search(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    apply();
   }
 
   return (
@@ -64,120 +148,73 @@ export function SearchToolbar({
         <>
           {saved && <span className="work-caption">{saved.visibility_label}</span>}
           {basic ? (
-            <ToolbarFilter
+            <ToolbarFilterPanel
               label="Filtrowanie zadań"
               activeCount={active}
-              onOpen={() =>
-                requestAnimationFrame(() => {
-                  if (form.current) window.AncoreCustomSelect?.refresh(form.current);
-                })
-              }
-              className="tasks-project-filter-builder"
-              menuClass="tasks-project-query-panel tasks-project-filter-panel task-filter-search-panel"
-            >
-              <header className="tasks-project-query-panel__header tasks-project-query-panel__header--main">
-                <span className="tasks-project-query-panel__title-icon">
-                  <Icon name="list-filter" />
-                </span>
-                <strong>Filtrowanie zadań</strong>
-                <a className="tasks-project-query-panel__clear" href={data.clear_url}>
-                  Wyczyść
-                </a>
-              </header>
-              <div className="tasks-project-filter-detail__body task-filter-search-fields">
-                {fields.map((field) => (
-                  <div className="task-filter-search-field" key={field.name}>
-                    <label htmlFor={field.id}>{field.label}</label>
-                    <FieldControl field={field} bare inline />
-                  </div>
-                ))}
-              </div>
-              <footer className="task-filter-search-footer">
-                <button className="tasks-filter-button" type="submit">
-                  <Icon name="search" />
-                  Szukaj
-                </button>
-              </footer>
-            </ToolbarFilter>
-          ) : (
-            <ToolbarFilter
-              label="Filtrowanie zadań"
-              active={!!data.result_status}
-              className="tasks-project-filter-builder"
-            >
-              {(close) => (
-                <>
-                  <header className="tasks-project-query-panel__header">
-                    <strong>Filtrowanie zadań</strong>
-                  </header>
-                  <div className="tasks-project-filter-detail__body">
-                    <Select
-                      name="result_status"
-                      label="Status zadania"
-                      options={[['', 'Każdy status'], ...data.result_status_choices]}
-                      value={status}
-                      onChange={setStatus}
-                    />
-                    <button className="tasks-filter-button" type="submit" onClick={close}>
-                      <Icon name="list-filter" />
-                      Filtruj
-                    </button>
-                  </div>
-                </>
-              )}
-            </ToolbarFilter>
-          )}
-          <ToolbarSort
-            label={`Sortowanie: ${sortLabel}`}
-            current={sortLabel}
-            role="dialog"
-            className="tasks-project-sort-builder"
-            menuClass="tasks-project-query-panel tasks-project-sort-panel"
-            searchable={false}
-          >
-            {(close) => (
-              <>
-                <header className="tasks-project-query-panel__header tasks-project-query-panel__header--main">
-                  <span className="tasks-project-query-panel__title-icon">
-                    <Icon name="arrow-up-down" />
-                  </span>
-                  <strong>Sortowanie zadań</strong>
-                  <button
-                    type="button"
-                    className="tasks-project-query-panel__clear"
-                    onClick={() => {
-                      close();
-                      search(undefined, defaultOrder);
-                    }}
-                  >
-                    Domyślnie
-                  </button>
-                </header>
-                <div
-                  className="tasks-project-filter-choice-list"
-                  role="radiogroup"
-                  aria-label="Kolejność zadań"
+              fields={fields.map(({ name, label }) => ({ key: name, label, icon: icons[name] }))}
+              field={field?.name || ''}
+              onField={setFieldName}
+              footer={
+                <ToolbarQueryClear
+                  disabled={!active}
+                  onClick={() => apply(Object.fromEntries(fields.map(({ name }) => [name, []])))}
                 >
-                  {sort?.choices?.map((choice) => (
-                    <button
-                      key={choice.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={order === choice.value}
-                      className={`tasks-project-filter-choice${order === choice.value ? ' is-active' : ''}`}
-                      onClick={() => {
-                        close();
-                        search(undefined, choice.value);
-                      }}
-                    >
-                      <span>{choice.label}</span>
-                      <Icon name="check" />
-                    </button>
-                  ))}
+                  Wyczyść wszystkie filtry
+                </ToolbarQueryClear>
+              }
+            >
+              {field?.choices ? (
+                <ToolbarQueryValues
+                  key={field.name}
+                  label={field.label}
+                  multiple
+                  options={field.choices.map((option) => ({
+                    ...option,
+                    visual: optionVisual(option),
+                    selected: selected(field.name).includes(option.value),
+                  }))}
+                  onSelect={(value) => {
+                    const values = selected(field.name);
+                    apply({
+                      [field.name]: values.includes(value)
+                        ? values.filter((item) => item !== value)
+                        : [...values, value],
+                    });
+                  }}
+                />
+              ) : field ? (
+                <div className="tasks-project-filter-control">
+                  <label htmlFor={field.id}>{field.label}</label>
+                  <FieldControl field={field} bare />
+                  <button type="submit" className="btn-primary">
+                    Zastosuj
+                  </button>
                 </div>
-              </>
-            )}
-          </ToolbarSort>
+              ) : null}
+            </ToolbarFilterPanel>
+          ) : (
+            <ToolbarChoiceFilter
+              label="Filtrowanie zadań"
+              field="Status zadania"
+              value={status}
+              options={[['', 'Każdy status'], ...data.result_status_choices].map(
+                ([value, label]) => ({ value, label }),
+              )}
+              onChange={(value) => apply({ result_status: value })}
+            />
+          )}
+          <ToolbarChoiceSort
+            label="Sortowanie zadań"
+            value={order}
+            options={sort?.choices || []}
+            defaultValue={defaultOrder}
+            onChange={(value) => apply({ sort: value })}
+          />
+          {error ? (
+            <p className="space-task-query__message" role="status">
+              {error}
+            </p>
+          ) : null}
         </>
       }
       search={
@@ -197,6 +234,15 @@ export function SearchToolbar({
         <input type="hidden" name="jql" value={data.jql} />
       )}
       <input type="hidden" name="sort" value={order} />
+      {!basic && status ? <input type="hidden" name="result_status" value={status} /> : null}
+      {basic &&
+        fields
+          .filter((item) => item.choices)
+          .flatMap(({ name }) =>
+            selected(name).map((value) => (
+              <input key={name + ':' + value} type="hidden" name={name} value={value} />
+            )),
+          )}
     </DirectoryToolbar>
   );
 }
