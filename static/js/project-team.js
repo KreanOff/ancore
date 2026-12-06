@@ -204,8 +204,14 @@
                 option.classList.toggle('is-active', option === trigger);
                 option.setAttribute('aria-pressed', String(option === trigger));
             });
-            if (trigger.hasAttribute('data-task-team-sort')) details.querySelector('[data-task-team-sort-label]').textContent = trigger.textContent;
-            else details.classList.toggle('is-active', !!memberFilter);
+            const sort = trigger.hasAttribute('data-task-team-sort');
+            const active = Boolean(sort ? memberSort : memberFilter);
+            const summary = details.querySelector('summary');
+            if (sort) summary.querySelector('[data-task-team-sort-label]').textContent = trigger.textContent;
+            details.classList.toggle('is-active', active);
+            summary.classList.toggle('is-active', active);
+            const count = summary.querySelector('.tasks-project-query-count');
+            if (count) count.hidden = !active;
         }
         form.addEventListener('input', event => {
             if (!event.target.matches('[data-task-team-search]')) return;

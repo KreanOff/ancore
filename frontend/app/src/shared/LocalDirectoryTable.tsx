@@ -1,9 +1,14 @@
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Dropdown } from './Dropdown';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { EmptyState } from './EmptyState';
 import { Icon } from './Icon';
 import { Resize, useTableWidths, type TableColumn } from './table';
 import { Toolbar } from './DirectoryToolbar';
+import {
+  ToolbarFieldSort,
+  ToolbarFilterPanel,
+  ToolbarQueryClear,
+  ToolbarQueryValues,
+} from './ToolbarQueryPanel';
 
 interface LocalDirectoryColumn extends TableColumn {
   icon: string;
@@ -63,39 +68,22 @@ export function LocalDirectoryTable<K extends string | number>({
 }) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('');
-  const [filters, setFilters] = useState<Record<string, string>>({});
+  const [filters, setFilters] = useState<Record<string, string[]>>({});
+  const [filterKey, setFilterKey] = useState('');
   const all = useRef<HTMLInputElement>(null);
-  const aggregate = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    const close = (event: Event) => {
-      if (!aggregate.current?.contains(event.target as Node))
-        aggregate.current?.removeAttribute('open');
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (
-        event.key === 'Escape' &&
-        aggregate.current?.open &&
-        !aggregate.current.querySelector('.tasks-filter-dropdown.is-open')
-      ) {
-        aggregate.current.removeAttribute('open');
-        aggregate.current.querySelector('summary')?.focus();
-      }
-    };
-    document.addEventListener('click', close);
-    document.addEventListener('keydown', escape);
-    return () => {
-      document.removeEventListener('click', close);
-      document.removeEventListener('keydown', escape);
-    };
-  }, []);
   const tableColumns = [selectionColumn, ...columns];
   const sizing = useTableWidths(tableColumns, segment);
-  const filtered = !!query || Object.values(filters).some(Boolean);
+  const filterFields = columns.filter(({ filterable }) => filterable);
+  const activeFields = filterFields.filter(({ key }) => filters[key]?.length);
+  const defaultField = activeFields[0] ?? filterFields[0];
+  const filterField = filterFields.find(({ key }) => key === filterKey) ?? defaultField;
+  const selectedValues = filterField ? (filters[filterField.key] ?? []) : [];
+  const filtered = !!query || activeFields.length > 0;
   const visible = rows.filter(
     (row) =>
       (!query ||
         normalize(Object.values(row.values).join(' ')).includes(normalize(query.trim()))) &&
-      Object.entries(filters).every(([key, value]) => !value || row.values[key] === value),
+      activeFields.every(({ key }) => filters[key].includes(row.values[key])),
   );
   const [sortKey, direction] = sort.split(':');
   if (sortKey)
@@ -116,16 +104,16 @@ export function LocalDirectoryTable<K extends string | number>({
     if (!busy && selectedCount !== selected.size)
       onSelect(new Set(visible.filter((row) => selected.has(row.id)).map((row) => row.id)));
   }, [selectedCount, visible.length, selected, busy, onSelect]);
-  const sortOptions = [
-    { value: '', label: 'Kolejność domyślna', icon: 'list-ordered' },
-    ...columns.flatMap((column) =>
-      (['asc', 'desc'] as const).map((order) => ({
-        value: `${column.key}:${order}`,
-        label: `${column.label}: ${order === 'asc' ? 'rosnąco' : 'malejąco'}`,
-        icon: order === 'asc' ? 'arrow-up-narrow-wide' : 'arrow-down-wide-narrow',
-      })),
-    ),
-  ];
+  function toggleFilter(key: string, value: string) {
+    setFilters((current) => {
+      const selectedForField = current[key] || [];
+      const next = new Set(selectedForField);
+      if (!value) next.clear();
+      else if (!next.delete(value)) next.add(value);
+      return { ...current, [key]: [...next] };
+    });
+    onSelect(new Set());
+  }
   return (
     <>
       <Toolbar
@@ -161,117 +149,56 @@ export function LocalDirectoryTable<K extends string | number>({
         filters={
           <>
             {controls}
-            <details
-              ref={aggregate}
-              className={`tasks-project-filter-builder tasks-directory-filter-aggregate ${Object.values(filters).some(Boolean) ? 'is-active' : ''}`}
-            >
-              <summary
-                className="tasks-filter-button tasks-project-query-trigger"
-                aria-label={`Filtrowanie: ${label}`}
-              >
-                <Icon name="list-filter" />
-                <span>Filtruj</span>
-                <Icon name="chevron-down" className="tasks-project-query-trigger__chevron" />
-              </summary>
-              <div
-                className="tasks-project-query-panel tasks-directory-filter-aggregate__panel"
-                aria-label="Filtry listy"
-              >
-                <header className="tasks-project-query-panel__header tasks-project-query-panel__header--main">
-                  <Icon name="list-filter" />
-                  <strong>Filtry</strong>
-                </header>
-                <div className="tasks-directory-filter-aggregate__controls">
-                  {columns
-                    .filter((column) => column.filterable)
-                    .map((column) => (
-                      <Dropdown
-                        key={column.key}
-                        label={`Filtr: ${column.label}`}
-                        menuClass="tasks-filter-menu--wide"
-                        trigger={
-                          <>
-                            <Icon name={column.icon} />
-                            <span>
-                              {column.label}
-                              {filters[column.key] ? `: ${filters[column.key]}` : ''}
-                            </span>
-                          </>
-                        }
-                      >
-                        {(close) =>
-                          [
-                            '',
-                            ...new Set(rows.map((row) => row.values[column.key]).filter(Boolean)),
-                          ].map((value) => (
-                            <button
-                              type="button"
-                              role="menuitemradio"
-                              key={value}
-                              aria-checked={(filters[column.key] || '') === value}
-                              className={(filters[column.key] || '') === value ? 'is-active' : ''}
-                              onClick={() => {
-                                setFilters((current) => ({ ...current, [column.key]: value }));
-                                onSelect(new Set());
-                                close();
-                              }}
-                            >
-                              <span>{value || 'Wszystko'}</span>
-                            </button>
-                          ))
-                        }
-                      </Dropdown>
-                    ))}
-                  {Object.values(filters).some(Boolean) ? (
-                    <button
-                      type="button"
-                      className="tasks-filter-button"
-                      onClick={() => {
-                        setFilters({});
-                        onSelect(new Set());
-                      }}
-                    >
-                      Wyczyść filtry
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-            </details>
-            <Dropdown
-              label={`Sortowanie: ${sortOptions.find((option) => option.value === sort)?.label}`}
-              className="tasks-sort-dropdown"
-              menuClass="tasks-sort-menu"
-              triggerClassName="tasks-filter-button tasks-project-query-trigger"
-              trigger={
-                <>
-                  <Icon name="arrow-up-down" />
-                  <span>Sortuj</span>
-                  <span className="tasks-project-sort-current">
-                    {sortOptions.find((option) => option.value === sort)?.label}
-                  </span>
-                  <Icon name="chevron-down" className="tasks-project-query-trigger__chevron" />
-                </>
+            <ToolbarFilterPanel
+              label={`Filtrowanie: ${label}`}
+              activeCount={activeFields.length}
+              fields={filterFields}
+              field={filterField?.key ?? ''}
+              onField={setFilterKey}
+              onOpen={() => setFilterKey(defaultField?.key ?? '')}
+              footer={
+                <ToolbarQueryClear
+                  disabled={!activeFields.length}
+                  onClick={() => {
+                    setFilters({});
+                    onSelect(new Set());
+                  }}
+                >
+                  Wyczyść wszystkie filtry
+                </ToolbarQueryClear>
               }
             >
-              {(close) =>
-                sortOptions.map((option) => (
-                  <button
-                    type="button"
-                    role="menuitemradio"
-                    key={option.value}
-                    aria-checked={sort === option.value}
-                    className={sort === option.value ? 'is-active' : ''}
-                    onClick={() => {
-                      setSort(option.value);
-                      close();
-                    }}
-                  >
-                    <Icon name={option.icon} />
-                    <span>{option.label}</span>
-                  </button>
-                ))
-              }
-            </Dropdown>
+              {filterField ? (
+                <ToolbarQueryValues
+                  key={filterField.key}
+                  label={filterField.label}
+                  options={[
+                    { value: '', label: 'Wszystko', selected: !selectedValues.length },
+                    ...Array.from(
+                      new Set(rows.map((row) => row.values[filterField.key]).filter(Boolean)),
+                      (value) => ({
+                        value,
+                        label: value,
+                        selected: selectedValues.includes(value),
+                      }),
+                    ),
+                  ]}
+                  onSelect={(value) => toggleFilter(filterField.key, value)}
+                  multiple
+                />
+              ) : null}
+            </ToolbarFilterPanel>
+            <ToolbarFieldSort
+              label={`Sortowanie: ${label}`}
+              fields={columns}
+              field={sortKey}
+              direction={direction === 'desc' ? 'desc' : 'asc'}
+              active={!!sortKey}
+              onChange={(field, order) => {
+                if (field) setSort(`${field}:${order}`);
+              }}
+              onReset={() => setSort('')}
+            />
           </>
         }
       />

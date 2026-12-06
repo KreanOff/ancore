@@ -1,4 +1,5 @@
-import { ToolbarChoiceFilter, ToolbarSort } from '../shared/DirectoryToolbar';
+import { ToolbarChoiceFilter } from '../shared/DirectoryToolbar';
+import { ToolbarChoiceSort } from '../shared/ToolbarQueryPanel';
 
 type Choice = readonly [value: string, label: string];
 type Options = {
@@ -8,41 +9,23 @@ type Options = {
   onChange: (value: string) => void;
 };
 
-function choices(options: Options, close: () => void) {
-  return options.choices.map(([value, label]) => (
-    <button
-      key={value}
-      type="button"
-      role="menuitemradio"
-      aria-checked={options.value === value}
-      className={options.value === value ? 'is-active' : undefined}
-      onClick={() => {
-        close();
-        options.onChange(value);
-      }}
-    >
-      {label}
-    </button>
-  ));
-}
-
 export function DirectoryControls({ filter, sort }: { filter: Options; sort: Options }) {
   return (
     <>
       <ToolbarChoiceFilter
         label={filter.label}
+        field={filter.label}
         value={filter.value}
         options={filter.choices.map(([value, label]) => ({ value, label }))}
         onChange={filter.onChange}
       />
-      <ToolbarSort
+      <ToolbarChoiceSort
         label={sort.label}
-        current={sort.choices.find(([value]) => value === sort.value)?.[1] || ''}
-        searchable={false}
-        menuClass="tasks-sort-menu"
-      >
-        {(close) => choices(sort, close)}
-      </ToolbarSort>
+        value={sort.value}
+        options={sort.choices.map(([value, label]) => ({ value, label }))}
+        onChange={sort.onChange}
+        defaultValue={sort.choices[0]?.[0]}
+      />
     </>
   );
 }

@@ -209,7 +209,7 @@ def work_log_context(request, task):
             'work_log_query': query, 'work_log_search_url': request.path,
             'work_log_search_params': [(key, value) for key, values in toolbar_params.lists() for value in values],
             'work_log_toolbar': {
-                'filter': {'label': 'Filtruj wpisy według autora', 'active': bool(author), 'choices': directory_query_choices(
+                'filter': {'label': 'Filtruj wpisy według autora', 'field': 'Autor', 'active': bool(author), 'choices': directory_query_choices(
                     author_options, author, lambda value: option_url('work_log_author', value),
                 )},
                 'sort': {'label': 'Sortowanie wpisów', 'current': sort_label, 'choices': directory_query_choices(

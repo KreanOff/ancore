@@ -41,24 +41,34 @@
             {% else %}{% include 'core/includes/toolbar_list_count.html' with list_type=group.title list_count=group.rows|length selectable=True only %}{% endif %}
             <div class="app-toolbar__controls tasks-filterbar-left">
                 <details class="tasks-directory-filter-aggregate tasks-project-filter-builder" data-directory-filter-aggregate data-space-configuration-filter>
-                    <summary class="tasks-filter-button tasks-project-query-trigger"><i data-icon="list-filter" aria-hidden="true"></i><span>Filtruj</span><i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
-                    <div class="tasks-project-query-panel tasks-directory-filter-aggregate__panel"><div class="tasks-project-filter-detail__body">
-                        {% for option in group.filter_options %}
-                            <select class="tasks-inline-select" data-space-configuration-filter-key="{{ option.key }}" aria-label="Filtr: {{ option.label }}">
-                                <option value="">{{ option.label }} · Wszystkie</option>
-                                {% for value in option.values %}<option value="{{ value }}">{{ value }}</option>{% endfor %}
-                            </select>
-                        {% endfor %}
-                    </div></div>
+                    <summary class="tasks-filter-button tasks-project-query-trigger space-task-query-trigger--compact" title="Filtruj listę" aria-label="Filtruj listę"><i data-icon="list-filter" aria-hidden="true"></i><span>Filtruj</span><i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
+                    <div class="tasks-project-query-panel tasks-directory-filter-aggregate__panel space-task-query space-task-filter">
+                        {% include 'core/includes/toolbar_query_single_field.html' with label=group.title icon='list-filter' only %}
+                        <div class="space-task-query__options" data-space-query-show-options>
+                            <div class="tasks-project-filter-detail__body">
+                                {% for option in group.filter_options %}
+                                    <select class="tasks-inline-select" data-space-configuration-filter-key="{{ option.key }}" aria-label="Filtr: {{ option.label }}">
+                                        <option value="">{{ option.label }} · Wszystkie</option>
+                                        {% for value in option.values %}<option value="{{ value }}">{{ value }}</option>{% endfor %}
+                                    </select>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
                 </details>
                 <details class="tasks-directory-filter-aggregate tasks-project-sort-builder" data-directory-filter-aggregate data-space-configuration-sort>
-                    <summary class="tasks-filter-button tasks-project-query-trigger"><i data-icon="arrow-up-down" aria-hidden="true"></i><span>Sortuj</span><span class="tasks-project-sort-current">Domyślnie</span><i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
-                    <div class="tasks-filter-menu tasks-sort-menu tasks-directory-filter-aggregate__panel" role="group" aria-label="Sortowanie listy">
-                        <button type="button" class="is-active" aria-pressed="true" data-space-configuration-order="">Domyślnie</button>
-                        {% for header in group.headers %}
-                            <button type="button" aria-pressed="false" data-space-configuration-order="{{ header.key }}" data-space-configuration-direction="1">{{ header.label }} · rosnąco</button>
-                            <button type="button" aria-pressed="false" data-space-configuration-order="{{ header.key }}" data-space-configuration-direction="-1">{{ header.label }} · malejąco</button>
-                        {% endfor %}
+                    <summary class="tasks-filter-button tasks-project-query-trigger space-task-query-trigger--compact" title="Sortowanie listy" aria-label="Sortowanie listy"><i data-icon="arrow-up-down" aria-hidden="true"></i><span>Sortuj</span><span class="tasks-project-sort-current">Domyślnie</span><i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
+                    <div class="tasks-project-query-panel tasks-directory-filter-aggregate__panel space-task-query space-task-sort">
+                        {% include 'core/includes/toolbar_query_single_field.html' with label='Kolejność' icon='arrow-up-down' only %}
+                        <div class="space-task-query__options" data-space-query-show-options>
+                            <div class="tasks-project-filter-choice-list" role="group" aria-label="Sortowanie listy">
+                                <button type="button" class="tasks-project-filter-choice toolbar-query-choice-button is-active" aria-pressed="true" data-space-configuration-order=""><span class="space-task-query__indicator" aria-hidden="true"></span><span>Domyślnie</span></button>
+                                {% for header in group.headers %}
+                                    <button type="button" class="tasks-project-filter-choice toolbar-query-choice-button" aria-pressed="false" data-space-configuration-order="{{ header.key }}" data-space-configuration-direction="1"><span class="space-task-query__indicator" aria-hidden="true"></span><span>{{ header.label }} · rosnąco</span></button>
+                                    <button type="button" class="tasks-project-filter-choice toolbar-query-choice-button" aria-pressed="false" data-space-configuration-order="{{ header.key }}" data-space-configuration-direction="-1"><span class="space-task-query__indicator" aria-hidden="true"></span><span>{{ header.label }} · malejąco</span></button>
+                                {% endfor %}
+                            </div>
+                        </div>
                     </div>
                 </details>
             </div>

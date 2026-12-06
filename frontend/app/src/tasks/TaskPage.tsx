@@ -3,8 +3,8 @@ import {
   Toolbar,
   ToolbarChoiceFilter,
   ToolbarQueryOptions,
-  ToolbarSort,
 } from '../shared/DirectoryToolbar';
+import { ToolbarChoiceSort } from '../shared/ToolbarQueryPanel';
 import { EmptyState } from '../shared/EmptyState';
 import { LoadMore } from '../shared/LoadMore';
 import { PageHeader } from '../shared/PageHeader';
@@ -22,6 +22,8 @@ import {
   type Page,
   type PageProps,
   PageError,
+  abortReadOnNavigation,
+  mergeQueryChoice,
   navigate,
   pageRequest,
   setPageLocation,
@@ -40,6 +42,12 @@ const subtaskSortOptions = [
   { value: 'default', label: 'Domyślnie', icon: 'arrow-up-down' },
   { value: 'asc', label: 'Tytuł A–Z', icon: 'arrow-up-narrow-wide' },
   { value: 'desc', label: 'Tytuł Z–A', icon: 'arrow-down-wide-narrow' },
+] as const;
+
+const memberSortOptions = [
+  { value: 'default', label: 'Domyślnie', icon: 'list-ordered' },
+  { value: 'asc', label: 'Nazwa A–Z', icon: 'arrow-up-narrow-wide' },
+  { value: 'desc', label: 'Nazwa Z–A', icon: 'arrow-down-wide-narrow' },
 ] as const;
 
 function Property({ label, children }: { label: string; children: ReactNode }) {
@@ -64,6 +72,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
     [error, setError] = useState(initialData.error),
     [logLoading, setLogLoading] = useState(false),
     [logError, setLogError] = useState(''),
+    [logQueryError, setLogQueryError] = useState(''),
     [refreshFailed, setRefreshFailed] = useState(false),
     [dialog, setDialog] = useState<DialogData | null>(null),
     [childEditor, setChildEditor] = useState<FormDialogData | null>(null),
@@ -84,9 +93,11 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
     life = useRef(new AbortController()),
     workLogURL = useRef(initial.url),
     logRequest = useRef<AbortController>(),
+    pendingLogQuery = useRef<string>(),
     latest = useRef(data),
     actionPending = useRef(false);
   latest.current = data;
+  useEffect(() => abortReadOnNavigation(() => logRequest.current), []);
   useEffect(
     () => () => {
       life.current.abort();
@@ -108,42 +119,65 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
     setRefreshFailed(false);
     setError('');
   }
-  async function loadWorkLog() {
-    if (!data.work_log.next || logRequest.current || actionPending.current) return;
+  async function loadWorkLog(target?: string, baseline?: string) {
+    const changeQuery = target !== undefined;
+    if (actionPending.current || (!changeQuery && logRequest.current)) return;
+    const previous = data.work_log;
+    const nextTarget = changeQuery
+      ? mergeQueryChoice(pendingLogQuery.current, target, baseline)
+      : previous.next;
+    if (!nextTarget) return;
+    logRequest.current?.abort();
     const controller = new AbortController();
     logRequest.current = controller;
-    const previous = data.work_log;
+    if (changeQuery) pendingLogQuery.current = nextTarget;
     setLogLoading(true);
     setLogError('');
+    setLogQueryError('');
     try {
       const page = await pageRequest<Page>(
         initial.api_url,
-        previous.next,
+        nextTarget,
         csrfToken,
         controller.signal,
       );
       if (controller.signal.aborted || life.current.signal.aborted) return;
-      if (page.type !== initial.type) throw new Error('Nie udało się odczytać dziennika pracy.');
-      if (latest.current.work_log !== previous) return;
-      const next = (page.data as TaskData).work_log;
-      workLogURL.current = previous.next;
+      const source = page.data as TaskData;
+      if (page.type !== initial.type || source?.item?.id !== data.item.id || !source.work_log)
+        throw new Error('Nie udało się odczytać dziennika pracy.');
+      if (actionPending.current || latest.current.work_log !== previous) return;
+      const next = source.work_log;
+      workLogURL.current = nextTarget;
       setData((current) =>
         current.work_log === previous ? { ...current, work_log: next } : current,
       );
-      setLogSelected(
-        (current) =>
-          new Set([...current].filter((id) => next.results.some((log) => log.id === id))),
+      setLogSelected((current) =>
+        changeQuery
+          ? new Set()
+          : new Set([...current].filter((id) => next.results.some((log) => log.id === id))),
       );
       const url = new URL(location.href);
       url.searchParams.delete('work_log_page');
-      url.searchParams.set('work_log_limit', String(next.results.length));
-      setPageLocation(url);
+      if (changeQuery) {
+        const applied = new URL(nextTarget, url.origin);
+        url.searchParams.delete('work_log_limit');
+        for (const key of ['work_log_q', 'work_log_author', 'work_log_sort']) {
+          const value = applied.searchParams.get(key);
+          if (value) url.searchParams.set(key, value);
+          else url.searchParams.delete(key);
+        }
+        setPageLocation(url, true);
+      } else {
+        url.searchParams.set('work_log_limit', String(next.results.length));
+        setPageLocation(url);
+      }
     } catch (exception) {
       if (!controller.signal.aborted && !life.current.signal.aborted)
-        setLogError(errorMessage(exception));
+        (changeQuery ? setLogQueryError : setLogError)(errorMessage(exception));
     } finally {
       if (logRequest.current === controller) {
         logRequest.current = undefined;
+        pendingLogQuery.current = undefined;
         setLogLoading(false);
       }
     }
@@ -620,6 +654,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                       <>
                         <ToolbarChoiceFilter
                           label="Filtruj podzadania według statusu"
+                          field="Status"
                           value={childStatus}
                           options={[
                             { value: '', label: 'Wszystkie statusy' },
@@ -630,31 +665,18 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                             setSelected(new Set());
                           }}
                         />
-                        <ToolbarSort
+                        <ToolbarChoiceSort
                           label="Sortuj podzadania"
-                          current={sort.label}
-                          searchable={false}
-                          menuClass="tasks-sort-menu"
-                        >
-                          {(close) =>
-                            subtaskSortOptions.map((option) => (
-                              <button
-                                type="button"
-                                role="menuitemradio"
-                                key={option.value}
-                                aria-checked={sort === option}
-                                className={sort === option ? 'is-active' : ''}
-                                onClick={() => {
-                                  setSort(option);
-                                  close();
-                                }}
-                              >
-                                <Icon name={option.icon} />
-                                <span>{option.label}</span>
-                              </button>
-                            ))
-                          }
-                        </ToolbarSort>
+                          value={sort.value}
+                          options={subtaskSortOptions}
+                          onChange={(value) => {
+                            const option = subtaskSortOptions.find(
+                              (choice) => choice.value === value,
+                            );
+                            if (option) setSort(option);
+                          }}
+                          defaultValue="default"
+                        />
                       </>
                     }
                     search={
@@ -872,7 +894,11 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                     filters={
                       <>
                         {data.work_log.toolbar ? (
-                          <ToolbarQueryOptions {...data.work_log.toolbar} />
+                          <ToolbarQueryOptions
+                            {...data.work_log.toolbar}
+                            onChange={loadWorkLog}
+                            error={logQueryError}
+                          />
                         ) : null}
                         <div className="app-toolbar__summary">
                           <span>
@@ -1122,6 +1148,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                       <>
                         <ToolbarChoiceFilter
                           label="Filtruj członków według roli"
+                          field="Rola"
                           value={memberRole}
                           options={[
                             { value: '', label: 'Wszystkie role' },
@@ -1132,39 +1159,13 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                             setMemberSelected(new Set());
                           }}
                         />
-                        <ToolbarSort
+                        <ToolbarChoiceSort
                           label="Sortowanie członków"
-                          current={
-                            memberSort === 'default'
-                              ? 'Domyślnie'
-                              : memberSort === 'asc'
-                                ? 'Nazwa A–Z'
-                                : 'Nazwa Z–A'
-                          }
-                          searchable={false}
-                        >
-                          {(close) =>
-                            [
-                              ['default', 'Domyślnie'],
-                              ['asc', 'Nazwa A–Z'],
-                              ['desc', 'Nazwa Z–A'],
-                            ].map(([value, label]) => (
-                              <button
-                                key={value}
-                                type="button"
-                                role="menuitemradio"
-                                aria-checked={memberSort === value}
-                                className={memberSort === value ? 'is-active' : undefined}
-                                onClick={() => {
-                                  setMemberSort(value);
-                                  close();
-                                }}
-                              >
-                                {label}
-                              </button>
-                            ))
-                          }
-                        </ToolbarSort>
+                          value={memberSort}
+                          options={memberSortOptions}
+                          onChange={setMemberSort}
+                          defaultValue="default"
+                        />
                       </>
                     }
                     search={

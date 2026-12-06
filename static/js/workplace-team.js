@@ -210,14 +210,18 @@
             if (!menu) return;
             const value = button.dataset.localDirectoryChoice;
             const filter = menu.hasAttribute('data-local-directory-filter');
-            menu.querySelectorAll('[data-local-directory-choice]').forEach(choice => {
+            const choices = [...menu.querySelectorAll('[data-local-directory-choice]')];
+            choices.forEach(choice => {
                 choice.setAttribute('aria-pressed', String(choice === button));
                 choice.classList.toggle('is-active', choice === button);
             });
-            if (filter) menu.classList.toggle('is-active', !!value);
-            else menu.querySelector('[data-local-directory-current]').textContent = button.textContent;
-            menu.open = false;
-            menu.querySelector('summary')?.focus();
+            const active = filter ? Boolean(value) : button !== choices[0];
+            const summary = menu.querySelector('summary');
+            menu.classList.toggle('is-active', active);
+            summary.classList.toggle('is-active', active);
+            const count = summary.querySelector('.tasks-project-query-count');
+            if (count) count.hidden = !active;
+            if (!filter) menu.querySelector('[data-local-directory-current]').textContent = button.textContent;
             change(filter ? 'filter' : 'sort', value);
         }, options);
         document.addEventListener('click', event => {
@@ -257,10 +261,15 @@
             if (definedRoles.has(role)) continue;
             const button = document.createElement('button');
             button.type = 'button';
-            button.className = 'tasks-project-menu-button';
+            button.className = 'tasks-project-filter-choice toolbar-query-choice-button';
             button.dataset.localDirectoryChoice = role;
             button.setAttribute('aria-pressed', 'false');
-            button.textContent = role;
+            const indicator = document.createElement('span');
+            indicator.className = 'space-task-query__indicator';
+            indicator.setAttribute('aria-hidden', 'true');
+            const label = document.createElement('span');
+            label.textContent = role;
+            button.append(indicator, label);
             roles.append(button);
         }
         let role = roles.querySelector('[aria-pressed="true"]').dataset.localDirectoryChoice;

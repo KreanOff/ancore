@@ -1,7 +1,7 @@
 {% extends 'spaces/base.html' %}
 {% load static %}
 {% block work_title %}{% if view == 'settings' %}Ustawienia przestrzeni · {% endif %}{{ space.name }}{% endblock %}
-{% block extra_head %}{{ block.super }}{% if settings_team %}<script src="{% static 'js/workplace-team.js' %}?v=20261205-settings-members" defer></script>{% endif %}{% endblock %}
+{% block extra_head %}{{ block.super }}{% if settings_team %}<script src="{% static 'js/workplace-team.js' %}?v=20261206-query-panels" defer></script>{% endif %}{% endblock %}
 {% block work_page_class %}{% if view == 'settings' %} space-settings-page{% endif %}{% endblock %}
 {% block work_heading %}
     {% if view == 'settings' %}<h1 class="tasks-topbar-title work-space-title">Ustawienia przestrzeni · {{ space.name }}</h1>

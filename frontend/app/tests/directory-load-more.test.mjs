@@ -31,6 +31,7 @@ async function callbacks(file, names) {
 }
 const documents = await callbacks('documents/DirectoryPage.tsx', ['load', 'query', 'url']);
 const workLog = await callbacks('tasks/TaskPage.tsx', ['loadWorkLog']);
+const queryChoice = await callbacks('shared/page.ts', ['mergeQueryChoice']);
 function deferred() {
   let resolve, reject;
   const promise = new Promise((done, fail) => {
@@ -100,7 +101,7 @@ function logHarness() {
   const requests = [],
     locations = [];
   const data = {
-    item: { title: 'Displayed task title' },
+    item: { id: 8, title: 'Displayed task title' },
     work_log: {
       next: '/tasks/T-1/?tab=work-log&work_log_limit=40',
       count: 50,
@@ -113,18 +114,20 @@ function logHarness() {
     initial: { type: 'space-task', api_url: '/api/page/' },
     csrfToken: 'csrf',
     logRequest: { current: undefined },
+    pendingLogQuery: { current: undefined },
     actionPending: { current: false },
     life: { current: new AbortController() },
     workLogURL: { current: '/tasks/T-1/' },
     logSelected: new Set([1]),
-    location: { href: 'https://app.test/tasks/T-1/?tab=comments' },
+    location: { origin: 'https://app.test', href: 'https://app.test/tasks/T-1/?tab=comments' },
     pageRequest: async (...args) => {
       requests.push(args);
       return context.response;
     },
     setPageLocation: (...args) => locations.push(args),
   };
-  states(context, ['Data', 'LogLoading', 'LogError', 'LogSelected']);
+  states(context, ['Data', 'LogLoading', 'LogError', 'LogQueryError', 'LogSelected']);
+  Object.assign(context, execute(queryChoice, context));
   return { context, requests, locations, ...execute(workLog, context) };
 }
 
@@ -239,7 +242,7 @@ test('worklog loading updates only its window and preserves task details, select
   app.context.response = {
     type: 'space-task',
     data: {
-      item: { title: 'Stale server title' },
+      item: { id: 8, title: 'Stale server title' },
       work_log: { results: [{ id: 1 }, { id: 2 }], next: '', count: 2 },
     },
   };
@@ -261,7 +264,10 @@ test('worklog drops an older request after a task refresh and prevents duplicate
   await app.loadWorkLog();
   assert.equal(app.requests.length, 1);
   app.context.latest.current = { work_log: { results: [] } };
-  waiting.resolve({ type: 'space-task', data: { work_log: { results: [{ id: 2 }] } } });
+  waiting.resolve({
+    type: 'space-task',
+    data: { item: { id: 8 }, work_log: { results: [{ id: 2 }] } },
+  });
   await pending;
   assert.equal(app.context.data.work_log.results[0].id, 1);
   assert.equal(app.locations.length, 0);
@@ -275,4 +281,67 @@ test('worklog errors leave data intact and release the request for retry', async
   assert.equal(app.context.logError, 'GET 503');
   assert.equal(app.context.data.work_log.results.length, 1);
   assert.equal(app.context.logRequest.current, undefined);
+});
+
+test('worklog criteria supersede loading and replace only the log window and its URL parameters', async () => {
+  const app = logHarness();
+  const waiting = deferred();
+  const target = '/tasks/T-1/?tab=work-log&work_log_author=4&work_log_sort=longest';
+  app.context.location.href += '&work_log_page=2&work_log_limit=40&work_log_q=old';
+  app.context.pageRequest = async (...args) => {
+    app.requests.push(args);
+    if (args[1] !== target) return waiting.promise;
+    return {
+      type: 'space-task',
+      data: { item: { id: 8, title: 'Stale title' }, work_log: { results: [{ id: 9 }], count: 1 } },
+    };
+  };
+  const older = app.loadWorkLog();
+  await app.loadWorkLog(target);
+  assert.equal(app.requests[0][3].aborted, true);
+  waiting.resolve({
+    type: 'space-task',
+    data: { item: { id: 8 }, work_log: { results: [{ id: 1 }, { id: 2 }] } },
+  });
+  await older;
+  assert.equal(app.context.data.item.title, 'Displayed task title');
+  assert.deepEqual(
+    app.context.data.work_log.results.map(({ id }) => id),
+    [9],
+  );
+  assert.deepEqual([...app.context.logSelected], []);
+  assert.equal(app.context.workLogURL.current, target);
+  assert.equal(app.locations.length, 1);
+  const [url, push] = app.locations[0];
+  assert.equal(push, true);
+  assert.equal(url.searchParams.get('tab'), 'comments');
+  assert.equal(url.searchParams.get('work_log_author'), '4');
+  assert.equal(url.searchParams.get('work_log_sort'), 'longest');
+  for (const key of ['work_log_page', 'work_log_limit', 'work_log_q'])
+    assert.equal(url.searchParams.has(key), false);
+});
+
+test('worklog sort combines with pending author selection and reports one failed read locally', async () => {
+  const app = logHarness();
+  const waiting = deferred();
+  const base = '/tasks/T-1/?tab=work-log';
+  const author = base + '&work_log_author=4';
+  const sort = base + '&work_log_sort=oldest';
+  app.context.pageRequest = async (...args) => {
+    app.requests.push(args);
+    if (args[1] === author) return waiting.promise;
+    throw new Error('Dziennik jest chwilowo niedostępny.');
+  };
+  const older = app.loadWorkLog(author, base);
+  await app.loadWorkLog(sort, base + '&work_log_sort=latest');
+  waiting.resolve({
+    type: 'space-task',
+    data: { item: { id: 8 }, work_log: { results: [{ id: 2 }] } },
+  });
+  await older;
+  assert.equal(app.requests[1][1], author + '&work_log_sort=oldest');
+  assert.equal(app.context.logQueryError, 'Dziennik jest chwilowo niedostępny.');
+  assert.equal(app.context.logError, '');
+  assert.equal(app.context.data.work_log.results[0].id, 1);
+  assert.equal(app.locations.length, 0);
 });

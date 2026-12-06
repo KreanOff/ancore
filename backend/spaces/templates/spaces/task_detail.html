@@ -1,8 +1,8 @@
 {% extends 'spaces/base.html' %}
 {% load account_avatar static space_ui %}
 {% block extra_head %}{{ block.super }}
-<script src="{% static 'js/workplace-team.js' %}?v=20261205-settings-members" defer></script>
-<script src="{% static 'js/project-team.js' %}?v=20261205-task-team-toolbar" defer></script>
+<script src="{% static 'js/workplace-team.js' %}?v=20261206-query-panels" defer></script>
+<script src="{% static 'js/project-team.js' %}?v=20261206-query-panels" defer></script>
 <script src="{% static 'js/task-work-log.js' %}?v=20261205-work-log-toolbar" defer></script>
 {% endblock %}
 {% block work_title %}{{ item.key }} · {{ task.title }}{% endblock %}
@@ -61,9 +61,10 @@
                             {% include 'core/includes/toolbar_list_count.html' with list_type='Podzadania' list_count=subtask_count selectable=can_edit_task only %}
                             <div class="tasks-filterbar-left app-toolbar__controls">
                                 <details class="tasks-directory-filter-aggregate tasks-project-filter-builder" data-directory-filter-aggregate>
-                                    <summary class="tasks-filter-button tasks-project-query-trigger" aria-label="Filtruj podzadania"><i data-icon="list-filter" aria-hidden="true"></i><span>Filtruj</span><i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
-                                    <div class="tasks-project-query-panel tasks-directory-filter-aggregate__panel">
-                                        <div class="tasks-project-filter-detail__body">
+                                    <summary class="tasks-filter-button tasks-project-query-trigger space-task-query-trigger--compact" title="Filtruj podzadania" aria-label="Filtruj podzadania"><i data-icon="list-filter" aria-hidden="true"></i><span>Filtruj</span><i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
+                                    <div class="tasks-project-query-panel tasks-directory-filter-aggregate__panel space-task-query space-task-filter">
+                                        {% include 'core/includes/toolbar_query_single_field.html' with label='Status podzadania' icon='circle-dot' only %}
+                                        <div class="space-task-query__options" data-space-query-show-options>
                                             <select class="tasks-inline-select" aria-label="Status podzadania" data-space-subtasks-filter>
                                                 <option value="">Wszystkie statusy</option>
                                                 {% for group in subtask_status_groups %}<option value="{{ group.appearance.key }}">{{ group.label }}</option>{% endfor %}
@@ -72,11 +73,16 @@
                                     </div>
                                 </details>
                                 <details class="tasks-directory-filter-aggregate tasks-project-sort-builder" data-directory-filter-aggregate data-space-subtasks-sort>
-                                    <summary class="tasks-filter-button tasks-project-query-trigger" aria-label="Sortuj podzadania"><i data-icon="arrow-up-down" aria-hidden="true"></i><span>Sortuj</span><span class="tasks-project-sort-current">Domyślnie</span><i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
-                                    <div class="tasks-filter-menu tasks-sort-menu tasks-directory-filter-aggregate__panel" role="group" aria-label="Sortowanie podzadań">
-                                        <button type="button" class="is-active" aria-pressed="true" data-space-subtasks-order="default"><i data-icon="arrow-up-down" aria-hidden="true"></i><span>Domyślnie</span></button>
-                                        <button type="button" aria-pressed="false" data-space-subtasks-order="asc"><i data-icon="arrow-up-narrow-wide" aria-hidden="true"></i><span>Tytuł A–Z</span></button>
-                                        <button type="button" aria-pressed="false" data-space-subtasks-order="desc"><i data-icon="arrow-down-wide-narrow" aria-hidden="true"></i><span>Tytuł Z–A</span></button>
+                                    <summary class="tasks-filter-button tasks-project-query-trigger space-task-query-trigger--compact" title="Sortuj podzadania" aria-label="Sortuj podzadania"><i data-icon="arrow-up-down" aria-hidden="true"></i><span>Sortuj</span><span class="tasks-project-sort-current">Domyślnie</span><i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
+                                    <div class="tasks-project-query-panel tasks-directory-filter-aggregate__panel space-task-query space-task-sort">
+                                        {% include 'core/includes/toolbar_query_single_field.html' with label='Kolejność' icon='arrow-up-down' only %}
+                                        <div class="space-task-query__options" data-space-query-show-options>
+                                            <div class="tasks-project-filter-choice-list" role="group" aria-label="Sortowanie podzadań">
+                                                <button type="button" class="tasks-project-filter-choice toolbar-query-choice-button is-active" aria-pressed="true" data-space-subtasks-order="default"><span class="space-task-query__indicator" aria-hidden="true"></span><span>Domyślnie</span></button>
+                                                <button type="button" class="tasks-project-filter-choice toolbar-query-choice-button" aria-pressed="false" data-space-subtasks-order="asc"><span class="space-task-query__indicator" aria-hidden="true"></span><span>Tytuł A–Z</span></button>
+                                                <button type="button" class="tasks-project-filter-choice toolbar-query-choice-button" aria-pressed="false" data-space-subtasks-order="desc"><span class="space-task-query__indicator" aria-hidden="true"></span><span>Tytuł Z–A</span></button>
+                                            </div>
+                                        </div>
                                     </div>
                                 </details>
                             </div>
