@@ -151,6 +151,7 @@ def directory_page(request, context):
         'can_write': can_write, **space_data,
         **({'directory_url': context['directory_url']} if 'directory_url' in context else {}),
         'library': library_payload(request, current_library, base, can_write=can_write) if current_library else None,
+        'library_sharing_url': context.get('library_sharing_url', ''),
         'folder': {'id': str(current_folder.pk), 'name': current_folder.name} if current_folder else None,
         'breadcrumbs': context.get('breadcrumbs', []), 'rows': rows,
         'sidebar': [library_payload(request, item, base, can_write=item.pk in sidebar_writable_ids)

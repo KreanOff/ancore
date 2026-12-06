@@ -241,6 +241,31 @@ class SpaceDriveTests(TestCase):
 
 
 class SpaceDriveMigrationTests(TransactionTestCase):
+    def test_existing_drive_shares_keep_their_ids_and_write_access(self):
+        users = get_user_model()
+        owner = users.objects.create_user(username='legacy-drive-owner', email='legacy-drive-owner@example.test')
+        reader = users.objects.create_user(username='legacy-drive-reader', email='legacy-drive-reader@example.test')
+        workspace = create_workplace_for_user(owner, 'Workspace starszego dysku')
+        WorkplaceMembership.objects.create(workplace=workspace, user=reader, role='member')
+        drive = DocumentLibrary.objects.create(
+            owner=owner, workplace=workspace, created_by=owner, name='Starszy dysk', visibility='private',
+        )
+        document = Document.objects.create(
+            owner=owner, workplace=workspace, library=drive, title='Plik starszego dysku', filename='plan.txt',
+        )
+        executor = MigrationExecutor(connection)
+        latest = executor.loader.graph.leaf_nodes()
+        old = [('documents', '0007_document_library_keys')]
+        self.addCleanup(lambda: MigrationExecutor(connection).migrate(latest))
+        executor.migrate(old)
+        old_drive = executor.loader.project_state(old).apps.get_model('documents', 'DocumentLibrary')
+        share = old_drive.shared_with.through.objects.create(documentlibrary_id=drive.pk, user_id=reader.pk)
+        MigrationExecutor(connection).migrate(latest)
+
+        membership = drive.memberships.get(user=reader)
+        self.assertEqual((membership.pk, membership.role, membership.created_at), (share.pk, 'member', None))
+        self.assertTrue(office_service.editor_can_write(document, reader))
+
     def test_upgrade_adds_a_drive_without_reusing_an_existing_drive_of_the_same_name(self):
         owner = get_user_model().objects.create_user(username='legacy-space-drive', email='legacy-space-drive@example.test')
         workspace = create_workplace_for_user(owner, 'Workspace migracji')

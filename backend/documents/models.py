@@ -7,6 +7,7 @@ from django.core.validators import FileExtensionValidator, RegexValidator
 from django.db import models, router, transaction
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
+from django.utils import timezone
 
 from core.catalog_keys import MAX_KEY_LENGTH, available_catalog_key, catalog_name_length
 from core.file_storage import private_storage
@@ -68,7 +69,8 @@ class DocumentLibrary(models.Model):
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                    related_name='created_document_libraries')
     visibility = models.CharField('Widoczność', max_length=9, choices=Visibility.choices, default=Visibility.WORKSPACE)
-    shared_with = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name='shared_document_libraries')
+    shared_with = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name='shared_document_libraries',
+                                         through='DocumentLibraryMembership')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -101,6 +103,37 @@ class DocumentLibrary(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class DocumentLibraryMembership(models.Model):
+    class Role(models.TextChoices):
+        ADMIN = 'admin', 'Administrator'
+        MEMBER = 'member', 'Członek'
+        OBSERVER = 'observer', 'Obserwator'
+
+    documentlibrary = models.ForeignKey(DocumentLibrary, on_delete=models.CASCADE, related_name='memberships')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='document_library_memberships')
+    role = models.CharField(max_length=20, choices=Role.choices, default=Role.MEMBER, db_default=Role.MEMBER)
+    created_at = models.DateTimeField(blank=True, default=timezone.now, null=True)
+
+    class Meta:
+        db_table = 'documents_documentlibrary_shared_with'
+        unique_together = (('documentlibrary', 'user'),)
+        constraints = [models.CheckConstraint(condition=models.Q(role__in=['admin', 'member', 'observer']),
+                                              name='document_library_member_role_valid')]
+
+
+@receiver(post_delete, sender='workplaces.WorkplaceMembership')
+def removed_library_recipient(sender, instance, using, **kwargs):
+    DocumentLibraryMembership.objects.using(using).filter(
+        documentlibrary__workplace_id=instance.workplace_id, user_id=instance.user_id,
+    ).delete()
+
+
+@receiver(post_save, sender='workplaces.WorkplaceMembership')
+def disabled_library_recipient(sender, instance, using, raw=False, **kwargs):
+    if not raw and (not instance.is_active or instance.role not in {'owner', 'admin', 'member', 'guest'}):
+        removed_library_recipient(sender, instance, using)
 
 
 @receiver(post_save, sender='spaces.Space')

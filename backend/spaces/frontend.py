@@ -139,7 +139,8 @@ def detail_page(request, context):
         'private_owner': (space.private_owner.get_full_name() or space.private_owner.email) if space.private_owner else '',
         'team': space_team_payload(request, space), 'team_url': context['space_url'] + 'team/',
         'modal': modal_payload(context['modal']) if context.get('modal') else None,
-        **({'settings_parent_url': context['settings_parent_url']} if context['view'] == 'settings' else {}),
+        **({'settings_parent_url': context['settings_parent_url'],
+            'settings_links': context['space_settings_sidebar']['links']} if context['view'] == 'settings' else {}),
     }
     return {'type': 'space-detail', 'title': f'Ustawienia przestrzeni · {space.name}' if context['view'] == 'settings' else space.name, 'data': data}
 

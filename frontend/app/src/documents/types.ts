@@ -105,6 +105,7 @@ export interface DirectoryData {
   can_write?: boolean;
   folder_url: string;
   library: Row | null;
+  library_sharing_url?: string;
   folder: { id: string; name: string } | null;
   breadcrumbs: { name: string; target: string; url: string }[];
   rows: Row[];

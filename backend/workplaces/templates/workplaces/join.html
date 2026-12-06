@@ -1,14 +1,16 @@
-{% extends 'accounts/auth_base.html' %}
-{% block title %}Dołącz do Workspace | ancore{% endblock %}
-{% block auth_card_title %}Dołącz do Workspace{% endblock %}
-{% block auth_subtitle %}{{ invitation.workplace.name }} · {{ invitation.get_role_display }}{% endblock %}
+{% extends 'accounts/auth_refract.html' %}
+{% block title %}{{ join_title|default:'Dołącz do Workspace' }} | ancore{% endblock %}
+{% block auth_page_class %}auth-page--refract{% endblock %}
+{% block auth_intro %}{% endblock %}
+{% block auth_card_title %}{{ join_title|default:'Dołącz do Workspace' }}{% endblock %}
+{% block auth_subtitle %}{% if join_workspace %}{{ join_name }}{% else %}{{ invitation.workplace.name }}{% endif %} · {{ invitation.get_role_display }}{% if join_workspace %} · {{ join_workspace }}{% endif %}{% endblock %}
 {% block auth_content %}
 {% if join_error %}<div class="auth-alert" role="alert">{{ join_error }}</div>
 {% elif user.is_authenticated %}
 <form method="post" class="auth-form">{% csrf_token %}
-<button class="auth-submit" type="submit">Dołącz do Workspace</button></form>
+<button class="auth-submit" type="submit">{{ join_title|default:'Dołącz do Workspace' }}</button></form>
 {% else %}
-<p>Zaloguj się{% if registration_enabled %} lub utwórz konto{% endif %}, aby dołączyć do Workspace.</p>
+<p>Zaloguj się{% if registration_enabled %} lub utwórz konto{% endif %}{% if join_workspace %}, aby sprawdzić dostęp do Workspace {{ join_workspace }} i potwierdzić dołączenie{% else %}, aby dołączyć do Workspace{% endif %}.</p>
 <p>
     <a href="{% url 'login' %}">Zaloguj się</a>
     {% if registration_enabled %} · <a href="{% url 'register' %}">Utwórz konto</a>{% endif %}

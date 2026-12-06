@@ -5,8 +5,9 @@ from urllib.parse import urlencode
 from django.test import TestCase
 from django.utils.html import escape
 
-from workplaces.models import WorkplaceMembership
+from workplaces.models import ResourceInviteLink, WorkplaceMembership
 from workplaces.services import scoped_workplace_app_path, workplace_settings_url
+from workplaces.sharing import sharing_url
 from .models import Dashboard
 from .test_pulpit_sharing import PulpitSharingFixture
 
@@ -95,13 +96,14 @@ class PulpitSettingsPageTests(PulpitSharingFixture, TestCase):
                     )
                     self.assertLess(menu.index('data-settings-back'), menu.index('data-pulpit-settings-tab'))
                     self.assertIn('data-settings-back aria-label="Wróć"', menu)
-                    self.assertEqual(menu.count('sidebar-primary-link--standalone'), 3)
+                    self.assertEqual(menu.count('sidebar-primary-link--standalone'), 4)
                     self.assertNotIn('data-settings-category', menu)
                     self.assertNotContains(response, 'aria-labelledby="pulpit-modal-title"')
                     self.assertNotContains(response, 'data-pulpit-modal>')
                     sidebar = response.context['pulpit_settings_sidebar']
                     self.assertEqual(sidebar['tab'], section)
-                    self.assertEqual([entry['label'] for entry in sidebar['links']], ['Ustawienia', 'Udostępnienia'])
+                    self.assertEqual([entry['label'] for entry in sidebar['links']],
+                                     ['Ustawienia', 'Udostępnienia', 'Linki do dołączenia'])
                     if section == 'settings':
                         self.assertContains(response, 'name="description"')
                     else:
@@ -127,7 +129,9 @@ class PulpitSettingsPageTests(PulpitSharingFixture, TestCase):
                     sidebar = result['shell']['pulpit_settings']
                     self.assertEqual(sidebar['tab'], section)
                     self.assertEqual([row['url'] for row in sidebar['links']],
-                                     [self.settings_url(tab, q='Plan', page=2) for tab in ('settings', 'access')])
+                                     [self.settings_url('settings', q='Plan', page=2),
+                                      sharing_url(self.workspace, 'dashboards', self.dashboard.pk),
+                                      sharing_url(self.workspace, 'dashboards', self.dashboard.pk, view='links')])
                     return_url = scoped_workplace_app_path(self.workspace, 'dashboards') + '?q=Plan&page=2'
                     self.assertEqual(result['page']['data']['return_url'], return_url)
                     self.assertEqual(result['shell']['settings_back'], {'url': self.settings_url(q='Plan', page=2), 'label': 'Wróć'})
@@ -157,6 +161,23 @@ class PulpitSettingsPageTests(PulpitSharingFixture, TestCase):
         self.dashboard.refresh_from_db()
         self.assertEqual(self.dashboard.name, 'Pulpit po zmianie')
         self.assertEqual(list(self.dashboard.shared_with.all()), [self.reader])
+
+    def test_workspace_visibility_revokes_pulpit_links_in_every_settings_route(self):
+        for suffix, values, status in [
+            ('edit/', {'name': self.dashboard.name}, 302),
+            ('access/', {}, 302),
+            ('team/', {'action': 'visibility'}, 200),
+            ('team/', {'action': 'save', 'members': '[]'}, 200),
+        ]:
+            with self.subTest(suffix=suffix, values=values):
+                self.dashboard.refresh_from_db()
+                link = ResourceInviteLink.objects.create(dashboard=self.dashboard, created_by=self.creator)
+                response = self.client.post(self.url(suffix), {'visibility': 'workspace',
+                                            'revision': self.dashboard.revision, **values})
+                self.assertEqual(response.status_code, status)
+                link.refresh_from_db()
+                self.assertIsNotNone(link.revoked_at)
+                Dashboard.objects.filter(pk=self.dashboard.pk).update(visibility=Dashboard.Visibility.PRIVATE)
 
     def test_invalid_page_save_retains_values_and_native_form_can_be_resubmitted(self):
         for scoped in (False, True):

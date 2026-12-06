@@ -167,6 +167,24 @@ body .app-toolbar.tasks-filterbar:has(.workplace-invite-links__create[open]) { a
 .workplace-invite__results .tasks-project-menu-button { width: 100%; padding: 0.5rem; text-align: left; }
 .workplace-invite__results [aria-selected="true"] { background: var(--system-interaction-soft); }
 .workplace-invite__selected { width: 100%; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: var(--dropdown-menu-radius); }
+.workplace-invite__selection {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.workplace-invite__selected--removable {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.workplace-invite__selected--removable .workplace-invite__remove {
+    flex: 0 0 var(--dropdown-menu-item-height);
+    justify-content: center;
+    width: var(--dropdown-menu-item-height);
+    padding: 0;
+}
 [data-team-invite-picker] .tasks-responsible-select__person { display: flex; width: 100%; font-size: var(--font-size-sm); }
 [data-team-invite-picker] .tasks-directory-avatar.profile-avatar { width: 30px; height: 30px; flex: 0 0 30px; }
 [data-team-invite-picker] [hidden] { display: none !important; }

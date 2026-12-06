@@ -304,6 +304,10 @@ body.auth-page--refract .auth-workspace-option {
     line-height: 1.5;
 }
 
+body.auth-page--refract .auth-form-subtitle {
+    overflow-wrap: anywhere;
+}
+
 body.auth-page--refract .auth-footer--workspace {
     padding-block-start: 16px;
     border-block-start: 1px solid var(--refract-rule);

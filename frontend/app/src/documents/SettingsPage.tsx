@@ -48,7 +48,14 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
           onCancel={() => navigate(data.return_url)}
           onSaved={(_url, result) => {
             const name = result.form?.fields.find((field) => field.name === 'name')?.value;
-            if (typeof name === 'string') setTitle(`Ustawienia dysku · ${name}`);
+            if (typeof name === 'string') {
+              setTitle(`Ustawienia dysku · ${name}`);
+              window.dispatchEvent(
+                new CustomEvent('ancore:drive-settings-saved', {
+                  detail: { name, links: result.settings_links },
+                }),
+              );
+            }
             setSaved(true);
           }}
           renderFields={(schema, visibility, markDirty) => {

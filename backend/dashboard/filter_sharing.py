@@ -15,7 +15,16 @@ from workplaces.models import Workplace
 from workplaces.services import workplace_people
 from workplaces.team_views import TeamRoleSelect
 from .models import SavedTaskFilter, SavedTaskFilterMembership
-from .filters import filter_url, can_manage_filter
+from .filters import can_manage_filter, filter_role, filter_settings_url, filter_url
+from .sharing_target import settings_target
+
+
+def sharing_target(request, saved_filter):
+    return settings_target(
+        request, saved_filter, role=filter_role(request, saved_filter), label='Filtr',
+        settings_url=filter_settings_url(request, saved_filter), destination_url=filter_url(request, f'{saved_filter.pk}/'),
+        back_url=filter_settings_url(request),
+    )
 
 
 class ShareForm(forms.Form):

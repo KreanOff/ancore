@@ -1,6 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Avatar, type AvatarData } from '../shared/Avatar';
+import { Icon } from '../shared/Icon';
 import { pageRequest } from '../shared/page';
+
+const searchHelp = 'Wpisz co najmniej 2 znaki, aby wyszukać osobę.';
+
 export interface Candidate {
   id?: string | number;
   name: string;
@@ -15,9 +19,11 @@ export function PersonIdentity({ person }: { person: Candidate }) {
         <span className="workplace-team__name" title={person.name}>
           {person.name}
         </span>
-        <span className="workplace-team__name" title={person.email}>
-          {person.email}
-        </span>
+        {person.email ? (
+          <span className="workplace-team__name" title={person.email}>
+            {person.email}
+          </span>
+        ) : null}
       </span>
     </span>
   );
@@ -29,8 +35,10 @@ export default function Picker({
   value,
   onChange,
   sharing = false,
-  existingOnly = false,
   onSelect,
+  selection,
+  inputId,
+  errorId,
 }: {
   api: string;
   url: string;
@@ -38,12 +46,14 @@ export default function Picker({
   value: string;
   onChange: (value: string) => void;
   sharing?: boolean;
-  existingOnly?: boolean;
   onSelect?: (person: Candidate) => void;
+  selection?: { people: Candidate[]; onRemove: (person: Candidate) => void };
+  inputId?: string;
+  errorId?: string;
 }) {
   const [people, setPeople] = useState<Candidate[]>([]),
     [selected, setSelected] = useState<Candidate | null>(null),
-    [status, setStatus] = useState('Wpisz co najmniej 2 znaki, aby wyszukać osobę.'),
+    [status, setStatus] = useState(searchHelp),
     [index, setIndex] = useState(-1),
     [open, setOpen] = useState(false);
   const id = useId(),
@@ -63,11 +73,16 @@ export default function Picker({
   }
   function choose(person: Candidate) {
     close();
-    wanted.current = person.email;
-    onChange(person.email);
+    const text = selection ? '' : person.email;
+    wanted.current = text;
+    onChange(text);
     onSelect?.(person);
-    setSelected(person);
-    setStatus((sharing ? 'Udostępniasz: ' : 'Dodajesz: ') + person.name + '.');
+    setSelected(selection ? null : person);
+    setStatus(
+      (selection ? 'Dodano do wyboru: ' : sharing ? 'Udostępniasz: ' : 'Dodajesz: ') +
+        person.name +
+        '.',
+    );
     input.current?.focus();
   }
   function search(text: string) {
@@ -77,7 +92,7 @@ export default function Picker({
     setSelected(null);
     setPeople([]);
     if (text.trim().length < 2) {
-      setStatus('Wpisz co najmniej 2 znaki, aby wyszukać osobę.');
+      setStatus(searchHelp);
       return;
     }
     setStatus('Szukam osób…');
@@ -93,22 +108,30 @@ export default function Picker({
           controller.signal,
         );
         if (current !== version.current || wanted.current !== text) return;
-        const exact = result.results.find(
-          (p) => p.email.toLocaleLowerCase() === text.trim().toLocaleLowerCase(),
-        );
+        const exact =
+          !selection &&
+          result.results.find(
+            (p) => p.email.toLocaleLowerCase() === text.trim().toLocaleLowerCase(),
+          );
         if (exact) {
           choose(exact);
           return;
         }
-        setPeople(result.results);
-        setOpen(!!result.results.length);
+        const selectedIds = new Set(selection?.people.map((person) => String(person.id)));
+        const matches = selection
+          ? result.results.filter((person) => person.id && !selectedIds.has(String(person.id)))
+          : result.results;
+        setPeople(matches);
+        setOpen(matches.length > 0);
         setStatus(
-          !result.results.length
+          !matches.length
             ? sharing
               ? 'Brak pasujących osób. Wybierz członka Workspace, który nie ma jeszcze dostępu.'
-              : 'Nie znaleziono istniejącego konta, które można dodać. Obecni członkowie nie pojawiają się na liście.'
+              : result.results.length
+                ? 'Pasujące osoby są już wybrane. Wyszukaj kolejne konto.'
+                : 'Nie znaleziono istniejącego konta, które można dodać. Obecni członkowie nie pojawiają się na liście.'
             : result.has_more
-              ? 'Pokazano 10 osób. Doprecyzuj wyszukiwanie lub wybierz osobę.'
+              ? 'Doprecyzuj wyszukiwanie lub wybierz osobę z listy.'
               : 'Wybierz osobę z listy.',
         );
       } catch {
@@ -133,27 +156,26 @@ export default function Picker({
     <div ref={host} data-team-invite-picker>
       <input
         ref={input}
-        id={id + '-input'}
-        name={existingOnly ? undefined : 'email'}
+        id={inputId || id + '-input'}
+        name={selection ? undefined : 'email'}
         className="form-input"
         autoComplete="off"
         spellCheck={false}
         placeholder="Wpisz imię, nazwisko, ID Ancore lub e-mail"
-        aria-label={
-          existingOnly ? 'Istniejące konto Ancore' : 'Osoba lub adres e-mail konta Ancore'
-        }
+        aria-label={inputId ? undefined : 'Osoba lub adres e-mail konta Ancore'}
+        aria-invalid={errorId ? true : undefined}
         role="combobox"
         aria-autocomplete="list"
         aria-expanded={open}
         aria-busy={status === 'Szukam osób…'}
         aria-controls={id + '-results'}
-        aria-describedby={id + '-status'}
+        aria-describedby={errorId ? `${id}-status ${errorId}` : id + '-status'}
         aria-activedescendant={open && index >= 0 ? id + '-' + index : undefined}
         value={value}
-        required
+        required={!selection}
         onChange={(e) => search(e.target.value)}
         onFocus={() => {
-          if (value.trim() && value !== selected?.email) search(value);
+          if (wanted.current.trim() && wanted.current !== selected?.email) search(wanted.current);
         }}
         onBlur={() => {
           clearTimeout(timer.current);
@@ -182,7 +204,7 @@ export default function Picker({
               setIndex(next);
               document.getElementById(id + '-' + next)?.scrollIntoView({ block: 'nearest' });
             }
-          }
+          } else if (selection && e.key === 'Enter') e.preventDefault();
         }}
       />
       <p id={id + '-status'} className="workplace-invite__status" role="status" aria-live="polite">
@@ -217,6 +239,30 @@ export default function Picker({
         <div className="workplace-invite__selected">
           <PersonIdentity person={selected} />
         </div>
+      ) : null}
+      {selection?.people.length ? (
+        <ul className="workplace-invite__selection" aria-label="Wybrane osoby">
+          {selection.people.map((person) => (
+            <li
+              key={person.id}
+              className="workplace-invite__selected workplace-invite__selected--removable"
+            >
+              <PersonIdentity person={person} />
+              <button
+                type="button"
+                className="tasks-project-menu-button workplace-invite__remove"
+                aria-label={`Usuń ${person.name}${person.email ? ` (${person.email})` : ''} z wyboru`}
+                onClick={() => {
+                  selection.onRemove(person);
+                  input.current?.focus();
+                  if (!wanted.current.trim()) setStatus('Usunięto z wyboru: ' + person.name + '.');
+                }}
+              >
+                <Icon name="x" />
+              </button>
+            </li>
+          ))}
+        </ul>
       ) : null}
     </div>
   );

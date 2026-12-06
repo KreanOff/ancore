@@ -37,7 +37,7 @@ def accounts_api(request):
     if not name:
         try:
             match = resolve(parsed.path)
-            if match.view_name == 'workplaces:join-link':
+            if match.view_name in {'workplaces:join-link', 'workplaces:resource-join-link'}:
                 name = 'join'
         except Http404:
             pass
@@ -82,6 +82,8 @@ def accounts_api(request):
         # LoginView's inner csrf_protect may already have written the rotated
         # token cookie and reset NEEDS_UPDATE. Keep it when adapting redirects.
         response.cookies.update(original.cookies)
+        if original.has_header('Referrer-Policy'):
+            response['Referrer-Policy'] = original['Referrer-Policy']
     elif not response.get('Content-Type', '').startswith('application/json'):
         response = api_error('Ta operacja nie jest obsługiwana.', response.status_code if response.status_code >= 400 else 501)
     response['Cache-Control'] = 'no-store'

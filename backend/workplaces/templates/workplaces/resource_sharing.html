@@ -1,0 +1,54 @@
+{% extends 'core/base.html' %}
+
+{% block title %}{{ sharing_title }} | ancore{% endblock %}
+{% block page_container_class %}full-width{% endblock %}
+
+{% block content %}
+<div class="tasks-page work-page space-settings-page workspace-settings-page">
+    <div class="app-page-header-group">
+        <header class="tasks-topbar app-page-header">
+            <div class="tasks-titlebar-left"><h1 class="tasks-topbar-title">{{ sharing_title }}</h1></div>
+        </header>
+    </div>
+    {% if sharing_target.notice %}
+        <p class="space-settings-message workplace-team__hint">
+            {{ sharing_target.notice }}
+            {% if sharing_target.notice_url %}<a href="{{ sharing_target.notice_url }}">{{ sharing_target.notice_link_label }}</a>{% endif %}
+        </p>
+    {% endif %}
+    {% if sharing_tab == 'links' %}
+    <section class="space-settings-panel" aria-label="Linki do dołączenia">
+        {% include 'workplaces/includes/invite_links.html' %}
+    </section>
+    {% else %}
+    <section class="space-settings-panel space-settings-table-body" aria-label="Udostępnienia">
+        <div class="tasks-filterbar tasks-filterbar--directory app-toolbar workplace-edit-modal__team-toolbar">
+            {% include 'core/includes/toolbar_list_count.html' with list_type='Udostępnienia' list_count=members|length only %}
+            {% include 'workplaces/includes/directory_controls.html' with filters=member_directory_filters sorts=member_directory_sorts filter_label='Rola członka' sort_label='Sortowanie członków' only %}
+            <div class="tasks-filterbar-right app-toolbar__search">
+                <details class="app-toolbar__search-disclosure">
+                    {% include 'core/includes/toolbar_search_toggle.html' %}
+                    <div class="app-toolbar__search-body">
+                        <label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" placeholder="Szukaj członków" aria-label="Szukaj członków"></label>
+                    </div>
+                </details>
+            </div>
+            {% if can_manage_team %}
+            <div class="app-toolbar__actions">
+                <details class="workplace-invite-links__create"{% if add_form.errors %} open{% endif %}>
+                    <summary class="tasks-filter-button app-action-pill app-action-primary"><i data-icon="plus" aria-hidden="true"></i><span>Dodaj osoby</span></summary>
+                    <form class="workplace-invite-link-form" method="post" action="{{ add_url }}">
+                        {% csrf_token %}
+                        {{ add_form.non_field_errors }}
+                        {% for field in add_form %}<div class="tasks-form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
+                        <button type="submit" class="btn btn-primary app-action-pill app-action-primary">Dodaj osoby</button>
+                    </form>
+                </details>
+            </div>
+            {% endif %}
+        </div>
+        {% include 'workplaces/includes/members_table.html' with workspace_team=True %}
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

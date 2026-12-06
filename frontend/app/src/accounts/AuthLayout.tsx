@@ -4,13 +4,17 @@ export function AuthLayout({
   screen,
   home,
   title,
+  subtitle,
   navigation,
+  showIntro = true,
   children,
 }: {
-  screen: 'account-auth' | 'account-workspace-picker';
+  screen: 'account-auth' | 'account-workspace-picker' | 'account-join';
   home: string;
   title: string;
+  subtitle?: string;
   navigation?: ReactNode;
+  showIntro?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -22,10 +26,12 @@ export function AuthLayout({
         </a>
         {navigation}
       </header>
-      <div className="auth-intro">
-        <p className="auth-intro-title">Zadania i pliki całego zespołu.</p>
-        <p className="auth-intro-description">Planuj pracę i śledź postępy w swoim Workspace.</p>
-      </div>
+      {showIntro ? (
+        <div className="auth-intro">
+          <p className="auth-intro-title">Zadania i pliki całego zespołu.</p>
+          <p className="auth-intro-description">Planuj pracę i śledź postępy w swoim Workspace.</p>
+        </div>
+      ) : null}
       <div className="auth-content">
         <section className="auth-form-panel" aria-labelledby="auth-form-title">
           <div className="auth-form-inner">
@@ -33,6 +39,7 @@ export function AuthLayout({
               <h1 id="auth-form-title" tabIndex={-1}>
                 {title}
               </h1>
+              {subtitle ? <p className="auth-form-subtitle">{subtitle}</p> : null}
             </header>
             {children}
           </div>

@@ -6,8 +6,9 @@ from django.test import Client, TestCase
 
 from spaces.models import SpaceTask
 from spaces.testing import make_space
-from workplaces.models import WorkplaceMembership, create_workplace_for_user
-from workplaces.services import scoped_workplace_app_path
+from workplaces.models import ResourceInviteLink, WorkplaceMembership, create_workplace_for_user
+from workplaces.services import scoped_workplace_app_path, workplace_settings_url
+from workplaces.sharing import sharing_url
 from .models import SavedTaskFilter, SavedTaskFilterMembership
 
 
@@ -78,6 +79,23 @@ class FilterSharingTests(TestCase):
             owner = team['members'][0]
             self.assertEqual((owner['id'], owner['role'], owner['can_change']), ('owner', 'owner', False))
             self.assertEqual({row['role'] for row in team['members']}, {'owner', 'admin', 'member', 'observer'})
+
+    def test_settings_sidebar_links_to_filter_sharing(self):
+        target = workplace_settings_url(self.workspace, urlencode({'section': 'filters', 'filter': self.item.pk}))
+        response = self.client.get(target)
+        self.assertEqual(response.status_code, 200)
+        settings, members, links = response.context['filter_settings_sidebar']['links']
+        self.assertEqual((settings['key'], settings['url']), ('main', target + '#main'))
+        self.assertEqual(members['url'], sharing_url(self.workspace, 'filters', self.item.pk))
+        self.assertEqual(links['url'], sharing_url(self.workspace, 'filters', self.item.pk, view='links'))
+        self.assertContains(response, 'Linki do dołączenia')
+
+    def test_workspace_visibility_revokes_filter_links(self):
+        link = ResourceInviteLink.objects.create(saved_filter=self.item, created_by=self.creator)
+        response = self.post(self.settings(visibility='workspace'), suffix='edit/')
+        self.assertEqual(response.status_code, 200)
+        link.refresh_from_db()
+        self.assertIsNotNone(link.revoked_at)
 
     def test_share_role_change_remove_and_revision_in_both_routes(self):
         for scoped in [False, True]:

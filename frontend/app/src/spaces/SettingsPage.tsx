@@ -180,7 +180,14 @@ export default function SettingsPage({
         event.target instanceof Element
           ? event.target.closest<HTMLAnchorElement>('[data-space-settings-tab]')
           : null;
-      if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+      if (
+        !link?.hash ||
+        event.button ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey
+      )
         return;
       event.preventDefault();
       if (pending) return;
@@ -221,7 +228,11 @@ export default function SettingsPage({
       document.title = `${page.title} | ancore`;
       window.dispatchEvent(
         new CustomEvent('ancore:space-settings-saved', {
-          detail: { name: detail.space.name, canConfigure: detail.can_configure },
+          detail: {
+            name: detail.space.name,
+            canConfigure: detail.can_configure,
+            links: detail.settings_links,
+          },
         }),
       );
       return detail;
@@ -260,7 +271,8 @@ export default function SettingsPage({
     );
   }
   function membersSaved(team: AccessTeam) {
-    if (data?.team.visibility !== team.visibility && !states.main?.dirty) {
+    const visibilityChanged = data?.team.visibility !== team.visibility;
+    if (visibilityChanged && !states.main?.dirty) {
       setForms({});
     }
     clearUnavailableSections(team.can_manage, team.can_configure);
@@ -280,6 +292,7 @@ export default function SettingsPage({
         detail: { name: team.name, canConfigure: team.can_configure },
       }),
     );
+    if (visibilityChanged) void refresh().catch((exception) => setError(errorMessage(exception)));
   }
   return (
     <>

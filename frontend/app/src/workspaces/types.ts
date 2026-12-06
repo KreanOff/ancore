@@ -33,21 +33,15 @@ export interface Person {
   change_url?: string;
   can_role?: boolean;
 }
-export interface Team {
-  id: string;
+export interface SharingTeam {
   name: string;
-  code: string;
-  description: string;
   can_manage: boolean;
-  is_owner: boolean;
-  avatar: AvatarData;
-  form: WorkspaceForm | null;
-  update_url: string;
   add_url: string;
   candidates_url: string;
   add_form: FormSchema | null;
+  add_selected?: string[];
   members: Person[];
-  link_form?: FormSchema;
+  link_form?: FormSchema | null;
   link_create_url?: string;
   invite_links?: {
     id: string;
@@ -60,7 +54,26 @@ export interface Team {
     revoke_url: string;
   }[];
 }
-export type Tab = 'main' | 'members' | 'links';
+export interface Team extends SharingTeam {
+  id: string;
+  code: string;
+  description: string;
+  is_owner: boolean;
+  avatar: AvatarData;
+  form: WorkspaceForm | null;
+  update_url: string;
+}
+export type SharingTab = 'members' | 'links';
+export type Tab = 'main' | SharingTab;
+export interface SharingData {
+  team: SharingTeam;
+  tab: SharingTab;
+  title: string;
+  notice?: string;
+  notice_url?: string;
+  notice_link_label?: string;
+  add_open?: boolean;
+}
 export interface DirectoryData {
   base_url: string;
   rows: Workspace[];

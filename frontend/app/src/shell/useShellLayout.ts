@@ -45,6 +45,7 @@ export function useShellLayout(mode: string) {
     'workspace-settings',
     'filter-settings',
     'drive-settings',
+    'resource-sharing',
   ].includes(mode);
   const [mobile, setMobile] = useState(innerWidth <= 767),
     [workspaceCollapsed, setWorkspaceCollapsed] = useState(

@@ -121,6 +121,7 @@ class SpaceMembership(models.Model):
     space = models.ForeignKey(Space, on_delete=models.CASCADE, related_name='memberships')
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     role = models.CharField(max_length=20, choices=[('admin', 'Administrator'), ('member', 'Członek'), ('observer', 'Obserwator')], default='member')
+    created_at = models.DateTimeField(blank=True, default=timezone.now, null=True)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['space', 'user'], name='space_member_unique')]

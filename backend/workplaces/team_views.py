@@ -29,41 +29,107 @@ class TeamRoleSelect(forms.Select):
         return option
 
 
+class AccountIdentitiesInput(forms.TextInput):
+    def value_from_datadict(self, data, files, name):
+        if hasattr(data, 'getlist'):
+            values = data.getlist(name)
+            if len(values) > 1:
+                return values
+        return super().value_from_datadict(data, files, name)
+
+    def format_value(self, value):
+        if isinstance(value, (list, tuple)):
+            return None
+        return super().format_value(value)
+
+
+class AccountIdentitiesField(forms.CharField):
+    def clean(self, value):
+        values = value if isinstance(value, (list, tuple)) else [value]
+        clean_identity = super().clean
+        return [clean_identity(identity) for identity in values or [None]]
+
+
+def resolve_accounts(identities, users):
+    ids = [
+        int(identity) if identity.isascii() and identity.isdecimal() and len(identity) <= 18 else None
+        for identity in identities
+    ]
+    if len(identities) == 1 and ids[0] is None:
+        username = normalize_public_username(identities[0])
+        if PUBLIC_USERNAME_RE.fullmatch(username):
+            try:
+                return ids, [users.get(username__iexact=username)]
+            except (users.model.DoesNotExist, users.model.MultipleObjectsReturned):
+                pass
+        return ids, [None]
+    # Lock accounts in a consistent order when batches overlap.
+    people_by_id = {person.pk: person for person in users.filter(pk__in=ids).order_by('pk')}
+    return ids, [people_by_id.get(user_id) for user_id in ids]
+
+
+def search_accounts(users, query):
+    if len(query) < 2 or len(query) > 254:
+        return []
+    for term in query.split():
+        users = users.filter(
+            Q(first_name__icontains=term) | Q(middle_name__icontains=term)
+            | Q(last_name__icontains=term) | Q(username__icontains=term)
+            | Q(email__icontains=term)
+        )
+    return list(users.exclude(email='').order_by(
+        Case(When(email__iexact=query, then=Value(0)), default=Value(1)),
+        'first_name', 'middle_name', 'last_name', 'email', 'pk',
+    )[:11])
+
+
 class AddMemberForm(forms.Form):
-    user_id = forms.CharField(
+    user_id = AccountIdentitiesField(
         label='ID konta Ancore', max_length=150,
-        widget=forms.TextInput(attrs={'class': 'form-input', 'autocomplete': 'off'}),
+        widget=AccountIdentitiesInput(attrs={'class': 'form-input', 'autocomplete': 'off'}),
         help_text='Wpisz ID Ancore, np. @jan.nowak, lub wybierz konto z podpowiedzi.',
     )
     role = forms.ChoiceField(label='Rola', choices=[('member', 'Członek'), ('admin', 'Administrator'), ('guest', 'Gość — tylko odczyt')], widget=TeamRoleSelect(attrs={'class': 'form-select'}))
 
-    def __init__(self, *args, workplace, actor, **kwargs):
+    def __init__(self, *args, workplace, actor, lock_accounts=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.workplace = workplace
         self.actor_is_owner = workplace.owner_id == actor.pk
-        if workplace.owner_id != actor.pk:
+        self.lock_accounts = lock_accounts
+        self.selected_ids = []
+        if not self.actor_is_owner:
             self.fields['role'].choices = [('member', 'Członek'), ('guest', 'Gość — tylko odczyt')]
 
     def clean_user_id(self):
-        identity = self.cleaned_data['user_id'].strip()
-        users = get_user_model().objects.filter(is_active=True).exclude(pk=self.workplace.owner_id)
-        if identity.isascii() and identity.isdecimal() and len(identity) <= 18:
-            users = users.filter(pk=int(identity))
-        else:
-            username = normalize_public_username(identity)
-            if not PUBLIC_USERNAME_RE.fullmatch(username):
-                raise forms.ValidationError('Wybierz istniejące, aktywne konto Ancore.')
-            users = users.filter(username__iexact=username)
-        try:
-            person = users.get()
-        except (get_user_model().DoesNotExist, get_user_model().MultipleObjectsReturned):
-            raise forms.ValidationError('Wybierz istniejące, aktywne konto Ancore.')
-        membership = self.workplace.memberships.filter(user=person).first()
-        if membership and not self.actor_is_owner and membership.role in {'admin', 'owner'}:
-            raise forms.ValidationError('Tylko właściciel może zarządzać dostępem administratora.')
-        if membership and membership.is_active:
-            raise forms.ValidationError('Ta osoba jest już członkiem Workspace.')
-        return person
+        identities = self.cleaned_data['user_id']
+        user_model = get_user_model()
+        users = user_model.objects.filter(is_active=True).exclude(pk=self.workplace.owner_id)
+        if self.lock_accounts:
+            users = users.select_for_update()
+        ids, people = resolve_accounts(identities, users)
+
+        memberships = {
+            membership.user_id: membership for membership in
+            self.workplace.memberships.filter(user_id__in=[person.pk for person in people if person])
+        }
+        errors, selected = [], {}
+        for index, person in enumerate(people, start=1):
+            membership = memberships.get(person.pk) if person else None
+            if person is None:
+                error = 'Wybierz istniejące, aktywne konto Ancore.'
+            elif membership and not self.actor_is_owner and membership.role in {'admin', 'owner'}:
+                error = 'Tylko właściciel może zarządzać dostępem administratora.'
+            elif membership and membership.is_active:
+                error = 'Ta osoba jest już członkiem Workspace.'
+            else:
+                selected[person.pk] = person
+                continue
+            errors.append(f'Pozycja {index}. {error}' if len(people) > 1 else error)
+
+        self.selected_ids = [str(user_id) for user_id in dict.fromkeys(ids) if user_id in selected]
+        if errors:
+            raise forms.ValidationError(errors)
+        return list(selected.values())
 
 
 @login_required
@@ -82,16 +148,7 @@ def member_candidates(request, workplace_id):
              .exclude(pk__in=workplace.memberships.filter(is_active=True).values('user_id')))
     if workplace.owner_id != request.user.pk:
         users = users.exclude(pk__in=workplace.memberships.filter(role__in=['admin', 'owner']).values('user_id'))
-    for term in query.split():
-        users = users.filter(
-            Q(first_name__icontains=term) | Q(middle_name__icontains=term)
-            | Q(last_name__icontains=term) | Q(username__icontains=term)
-            | Q(email__icontains=term)
-        )
-    matches = list(users.order_by(
-        Case(When(email__iexact=query, then=Value(0)), default=Value(1)),
-        'first_name', 'middle_name', 'last_name', 'email',
-    )[:11])
+    matches = search_accounts(users, query)
     results = [{
         'id': str(user.pk), 'email': user.email,
         'name': user.get_full_name() or user.username,
@@ -111,17 +168,21 @@ def team(request, workplace_id):
         workplace = get_object_or_404(Workplace.objects.select_for_update(), pk=workplace_id)
         if not can_manage_team(request.user, workplace):
             raise PermissionDenied
-        form = AddMemberForm(request.POST, workplace=workplace, actor=request.user)
+        form = AddMemberForm(request.POST, workplace=workplace, actor=request.user, lock_accounts=True)
         if form.is_valid():
-            # The manager chooses an account identity; an email string never grants access.
-            person = get_object_or_404(get_user_model().objects.select_for_update(), pk=form.cleaned_data['user_id'].pk, is_active=True)
-            membership, created = WorkplaceMembership.objects.get_or_create(
-                workplace=workplace, user=person, defaults={'role': form.cleaned_data['role']},
+            people, role = form.cleaned_data['user_id'], form.cleaned_data['role']
+            for person in people:
+                membership, created = WorkplaceMembership.objects.get_or_create(
+                    workplace=workplace, user=person, defaults={'role': role},
+                )
+                if not created:
+                    membership.role, membership.is_active = role, True
+                    membership.save(update_fields=['role', 'is_active'])
+            messages.success(
+                request,
+                'Osoba została dodana do Workspace.' if len(people) == 1
+                else f'Dodano osoby do Workspace ({len(people)}).',
             )
-            if not created:
-                membership.role, membership.is_active = form.cleaned_data['role'], True
-                membership.save(update_fields=['role', 'is_active'])
-            messages.success(request, 'Osoba została dodana do Workspace.')
             return redirect(workplace_management_url(workplace))
     from .views import render_workplaces
     return render_workplaces(request, team_workplace=workplace, add_form=form)
@@ -145,6 +206,7 @@ def team_context(request, workplace, add_form=None):
         'invite_directory_filters': [('', 'Każda rola'), *InviteLinkForm.base_fields['role'].choices],
         'invite_directory_sorts': [('', 'Najnowsze'), ('oldest', 'Najstarsze')],
         'add_form': add_form if add_form is not None else AddMemberForm(workplace=workplace, actor=request.user),
+        'add_selected': add_form.selected_ids if add_form is not None else [],
         'can_manage_team': role in {'owner', 'admin'}, 'is_team_owner': role == 'owner',
         'link_form': InviteLinkForm() if role in {'owner', 'admin'} else None,
         'invite_links': workplace.invite_links.filter(revoked_at__isnull=True, expires_at__gt=timezone.now()).order_by('-pk') if role in {'owner', 'admin'} else [],

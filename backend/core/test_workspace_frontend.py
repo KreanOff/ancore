@@ -147,6 +147,30 @@ class ReactWorkspaceTests(TestCase):
         self.assertTrue(duplicate.json()['data']['add_open'])
         self.assertEqual(self.client.session['active_workplace_id'], self.active.pk)
 
+    def test_scoped_add_batch_is_atomic_and_returns_the_bound_schema(self):
+        endpoint = self.endpoint(self.target('team', self.selected.pk), scoped=True)
+        other = get_user_model().objects.create_user(
+            username='react-ws-other', email='other@example.test',
+        )
+        response = self.client.post(endpoint, {
+            'user_id': [self.outside.pk, self.member.pk, other.pk], 'role': 'guest',
+        })
+        self.assertEqual(response.status_code, 400)
+        data = response.json()['data']
+        self.assertTrue(data['add_open'])
+        self.assertEqual(data['team']['add_selected'], [str(self.outside.pk), str(other.pk)])
+        self.assertNotContains(response, self.outside.email, status_code=400)
+        self.assertNotContains(response, other.email, status_code=400)
+        self.assertFalse(self.selected.memberships.filter(user__in=[self.outside, other]).exists())
+
+        response = self.client.post(endpoint, {'user_id': [self.outside.pk, other.pk], 'role': 'guest'})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['redirect'], f'{self.base}?workspace={self.selected.pk}')
+        self.assertEqual(self.selected.memberships.filter(
+            user__in=[self.outside, other], role='guest', is_active=True,
+        ).count(), 2)
+        self.assertEqual(self.client.session['active_workplace_id'], self.active.pk)
+
     def test_admin_cannot_add_or_promote_another_admin(self):
         self.login(self.admin)
         data = self.get(self.base+f'?workspace={self.selected.pk}').json()['data']['team']

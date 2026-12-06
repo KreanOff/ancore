@@ -15,6 +15,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 
 from workplaces.policy import module_enabled, read_only
 from workplaces.services import workplace_role, workspace_owner
+from workplaces.sharing import revoke_resource_links, sharing_url
 from spaces.services import visible_spaces
 from spaces.access import visible_to
 from spaces.models import SpaceTask
@@ -186,15 +187,18 @@ def editor_navigation_context(request, dashboard, section, management=False, fro
     }
     if section in {'settings', 'access'}:
         from .pulpit_sharing import payload, team_url
+        links = [
+            {key: sections[1][key] for key in ('key', 'label', 'icon', 'url')},
+            {'key': 'access', 'label': 'Udostępnienia', 'icon': 'users', 'external': True,
+             'url': sharing_url(request.workplace, 'dashboards', dashboard.pk)},
+            {'key': 'links', 'label': 'Linki do dołączenia', 'icon': 'link', 'external': True,
+             'url': sharing_url(request.workplace, 'dashboards', dashboard.pk, view='links')},
+        ]
         context.update({
             'sidebar_mode': 'pulpit-settings',
             'settings_category': 'pulpits',
             'settings_parent_url': parent_url,
-            'pulpit_settings_sidebar': {
-                'name': dashboard.name, 'tab': section,
-                'links': [{key: entry[key] for key in ('key', 'label', 'icon', 'url')}
-                          for entry in sections if entry['key'] in {'settings', 'access'}],
-            },
+            'pulpit_settings_sidebar': {'name': dashboard.name, 'tab': section, 'links': links},
             'settings_team': payload(request, dashboard),
             'team_url': team_url(request, dashboard),
         })
@@ -296,6 +300,7 @@ def edit(request, pk=None, management=False, from_settings=False):
     from_settings = editing_settings and (from_settings or request.GET.get('return_to') == 'settings')
     form_type = DashboardSettingsForm if editing_settings else DashboardForm
     form = form_type(request.POST if request.method == 'POST' else None, instance=item, request=request)
+    previous_visibility = item.visibility
     if request.method == 'POST' and form.is_valid():
         dashboard = form.save(commit=False)
         dashboard.revision += 1
@@ -303,6 +308,8 @@ def edit(request, pk=None, management=False, from_settings=False):
         form.save_m2m()
         if editing_settings and 'visibility' in request.POST and dashboard.visibility == Dashboard.Visibility.WORKSPACE:
             dashboard.shared_with.clear()
+            if previous_visibility != Dashboard.Visibility.WORKSPACE:
+                revoke_resource_links('dashboards', dashboard)
         if not editing_settings:
             dashboard.favorited_by.add(request.user)
             return saved_response(request, management_url(request) if management else dashboard_url(request, dashboard))
@@ -334,11 +341,14 @@ def access(request, pk, management=False, from_settings=False):
     if request.method == 'POST' and dashboard.created_by_id != request.user.pk:
         raise PermissionDenied
     form = DashboardAccessForm(request.POST if request.method == 'POST' else None, instance=dashboard, request=request)
+    previous_visibility = dashboard.visibility
     if request.method == 'POST' and form.is_valid():
         dashboard = form.save(commit=False)
         dashboard.revision += 1
         dashboard.save()
         form.save_m2m()
+        if previous_visibility != Dashboard.Visibility.WORKSPACE and dashboard.visibility == Dashboard.Visibility.WORKSPACE:
+            revoke_resource_links('dashboards', dashboard)
         return saved_response(request, _settings_save_url(request, dashboard, 'access', management, from_settings))
     return render(request, 'dashboard/pulpits/edit.html', {
         **editor_navigation_context(request, dashboard, 'access', management, from_settings),

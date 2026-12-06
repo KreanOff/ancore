@@ -128,6 +128,33 @@ class DriveVisibilityTests(TestCase):
         self.assertNotEqual(document.office_key, key)
         self.assertEqual(self.client_for(self.owner).get(f'{self.base}{document.pk}/state/').status_code, 404)
 
+    def test_drive_sharing_role_preserves_read_access_and_invalidates_editor_keys(self):
+        membership = self.private.memberships.get(user=self.member)
+        edit_role = reverse('workplaces:resource-member', args=[
+            self.workspace.slug, 'documents', self.private.pk, membership.pk,
+        ])
+        key = self.document.office_key
+        self.assertTrue(office_service.editor_can_write(self.document, self.member))
+        response = self.client_for(self.creator).post(edit_role, {'action': 'role', 'role': 'observer'})
+        self.assertEqual(response.status_code, 302)
+
+        self.document.refresh_from_db()
+        self.assertNotEqual(self.document.office_key, key)
+        self.assertFalse(office_service.editor_can_write(self.document, self.member))
+        member = self.client_for(self.member)
+        response = member.get(self.base, {'library': self.private.pk, 'folder': self.folder.pk})
+        self.assertContains(response, self.document.title)
+        self.assertEqual(member.post(f'{self.base}{self.document.pk}/rename/', {'title': 'Zmiana'}).status_code, 403)
+
+        access = self.workspace.memberships.get(user=self.member)
+        access.is_active = False
+        access.save(update_fields=['is_active'])
+        self.assertFalse(self.private.memberships.filter(user=self.member).exists())
+        access.is_active = True
+        access.save(update_fields=['is_active'])
+        response = member.get(self.base, {'library': self.private.pk, 'folder': self.folder.pk})
+        self.assertEqual(response.status_code, 404)
+
     def test_only_creator_can_change_sharing_and_legacy_posts_keep_workspace_visibility(self):
         edit = f'{self.base}libraries/{self.private.pk}/edit/'
         member = self.client_for(self.member)

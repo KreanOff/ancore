@@ -8,17 +8,26 @@
         const menu = picker.querySelector('[role="listbox"]');
         const status = picker.querySelector('[role="status"]');
         const selected = picker.querySelector('[data-team-invite-selected]');
-        const account = picker.querySelector('[name="user_id"]');
-        if (account) {
-            account.required = false;
-            account.hidden = true;
-            account.closest('.ancore-custom-select')?.setAttribute('hidden', '');
+        const multiple = picker.hasAttribute('data-team-invite-multiple');
+        const selectedIds = new Set([...selected.querySelectorAll('[data-team-invite-choice]')]
+            .map(choice => choice.dataset.teamInviteChoice));
+        const submit = multiple ? picker.closest('form').querySelector('[type="submit"]') : null;
+        function syncSelection() {
+            selected.hidden = selectedIds.size === 0;
+            submit.disabled = selected.hidden;
+            input.setCustomValidity(selected.hidden ? 'Wybierz co najmniej jedno istniejące konto z listy.' : '');
+        }
+        if (multiple) {
+            const fallback = picker.querySelector('[name="user_id"]:not([type="hidden"])');
+            fallback.disabled = true;
+            fallback.hidden = true;
+            fallback.removeAttribute('aria-invalid');
             input.hidden = false;
-            input.required = true;
-            input.id = account.id + '-search';
-            picker.querySelector('label')?.setAttribute('for', input.id);
-            input.value = account.value ? (account instanceof HTMLSelectElement ? account.selectedOptions[0]?.textContent || '' : account.value) : '';
-            input.setCustomValidity(account.value ? '' : 'Wybierz istniejące konto z listy.');
+            input.id = fallback.id + '-search';
+            const label = picker.querySelector('label');
+            label.htmlFor = input.id;
+            label.textContent = 'Istniejące konta Ancore';
+            syncSelection();
         }
         let timer, request, version = 0, activeIndex = -1, people = [], selectedEmail = '';
         function cancelRequest() {
@@ -39,27 +48,47 @@
         }
         function choose(person) {
             close();
-            input.value = person.email;
-            if (account) {
-                account.value = String(person.id);
-                input.setCustomValidity('');
+            if (multiple) {
+                const id = String(person.id);
+                if (selectedIds.has(id)) return;
+                selectedIds.add(id);
+                const choice = document.createElement('li');
+                choice.className = 'workplace-invite__selected workplace-invite__selected--removable';
+                choice.dataset.teamInviteChoice = id;
+                choice.innerHTML = person.html;
+                const field = document.createElement('input');
+                field.type = 'hidden';
+                field.name = 'user_id';
+                field.value = id;
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.className = 'tasks-project-menu-button workplace-invite__remove';
+                remove.dataset.teamInviteRemove = '';
+                remove.setAttribute('aria-label', `Usuń ${person.name} (${person.email}) z wyboru`);
+                remove.innerHTML = '<i data-icon="x" aria-hidden="true"></i>';
+                choice.append(field, remove);
+                selected.appendChild(choice);
+                window.AncoreIcons?.render(choice);
+                input.value = '';
+                syncSelection();
+                status.textContent = `Dodano do wyboru: ${person.name}.`;
+            } else {
+                input.value = person.email;
+                selectedEmail = person.email;
+                selected.innerHTML = person.html;
+                window.AncoreIcons?.render(selected);
+                selected.hidden = false;
+                status.textContent = `${picker.dataset.selectedLabel || 'Dodajesz'}: ${person.name}.`;
             }
-            selectedEmail = person.email;
-            selected.innerHTML = person.html;
-            window.AncoreIcons?.render(selected);
-            selected.hidden = false;
-            status.textContent = `${picker.dataset.selectedLabel || 'Dodajesz'}: ${person.name}.`;
             input.focus({ preventScroll: true });
         }
         function search() {
             close();
-            selectedEmail = '';
-            if (account) {
-                account.value = '';
-                input.setCustomValidity('Wybierz istniejące konto z listy.');
+            if (!multiple) {
+                selectedEmail = '';
+                selected.hidden = true;
+                selected.replaceChildren();
             }
-            selected.hidden = true;
-            selected.replaceChildren();
             people = [];
             menu.replaceChildren();
             const query = input.value.trim();
@@ -82,8 +111,8 @@
                     const data = await response.json();
                     if (currentVersion !== version || !picker.isConnected) return;
                     delete status.dataset.loading;
-                    people = data.results;
-                    const exact = people.find(person => person.email.toLocaleLowerCase() === query.toLocaleLowerCase());
+                    people = multiple ? data.results.filter(person => !selectedIds.has(String(person.id))) : data.results;
+                    const exact = !multiple && people.find(person => person.email.toLocaleLowerCase() === query.toLocaleLowerCase());
                     if (exact) { choose(exact); return; }
                     people.forEach((person, index) => {
                         const button = document.createElement('button');
@@ -100,12 +129,17 @@
                     window.AncoreIcons?.render(menu);
                     menu.hidden = people.length === 0;
                     input.setAttribute('aria-expanded', String(people.length > 0));
-                    status.textContent = !people.length
-                        ? picker.hasAttribute('data-sharing-picker')
-                            ? 'Nie znaleziono osoby, której można udostępnić. Sprawdź dane; obecni członkowie nie pojawiają się na liście.'
-                            : 'Nie znaleziono istniejącego konta, które można dodać. Obecni członkowie nie pojawiają się na liście.'
-                        : data.has_more ? 'Pokazano 10 osób. Doprecyzuj wyszukiwanie lub wybierz osobę.'
-                            : 'Wybierz osobę z listy.';
+                    if (people.length) {
+                        if (!data.has_more) status.textContent = 'Wybierz osobę z listy.';
+                        else status.textContent = multiple ? 'Doprecyzuj wyszukiwanie lub wybierz osobę z listy.'
+                            : 'Pokazano 10 osób. Doprecyzuj wyszukiwanie lub wybierz osobę.';
+                    } else if (multiple) {
+                        status.textContent = data.results.length
+                            ? 'Pasujące osoby są już wybrane. Wyszukaj kolejne konto.'
+                            : 'Nie znaleziono istniejącego konta, które można dodać. Obecni członkowie nie pojawiają się na liście.';
+                    } else {
+                        status.textContent = 'Nie znaleziono osoby, której można udostępnić. Sprawdź dane; obecni członkowie nie pojawiają się na liście.';
+                    }
                 } catch (error) {
                     if (error.name === 'AbortError' || currentVersion !== version) return;
                     delete status.dataset.loading;
@@ -130,6 +164,18 @@
             const button = event.target.closest('[data-person-index]');
             if (button) choose(people[Number(button.dataset.personIndex)]);
         }, options);
+        if (multiple) selected.addEventListener('click', event => {
+            const button = event.target.closest('[data-team-invite-remove]');
+            if (!button) return;
+            const choice = button.closest('[data-team-invite-choice]');
+            selectedIds.delete(choice.dataset.teamInviteChoice);
+            choice.remove();
+            syncSelection();
+            status.textContent = selectedIds.size
+                ? `Wybrane osoby: ${selectedIds.size}.`
+                : 'Wpisz co najmniej 2 znaki, aby wyszukać osobę.';
+            input.focus({ preventScroll: true });
+        }, options);
         input.addEventListener('keydown', event => {
             if (event.isComposing) return;
             if (event.key === 'Tab') {
@@ -148,6 +194,8 @@
                 const active = menu.children[activeIndex];
                 input.setAttribute('aria-activedescendant', active.id);
                 active.scrollIntoView({ block: 'nearest' });
+            } else if (multiple && event.key === 'Enter') {
+                event.preventDefault();
             }
         }, options);
         return close;

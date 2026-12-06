@@ -22,6 +22,7 @@ body .app-toolbar.tasks-filterbar {
 }
 
 body .app-toolbar.tasks-filterbar.app-toolbar--embedded { padding-inline: 0; }
+body .app-toolbar.tasks-filterbar.app-toolbar--footer { border-block-start: 1px solid var(--border-color); }
 .app-toolbar__list-count {
     flex: 0 0 auto;
     color: var(--text-primary);
@@ -60,6 +61,10 @@ body .app-toolbar > :is(.app-toolbar__controls, .app-toolbar__actions, .app-tool
 body .app-toolbar :is(.app-toolbar__controls, .app-toolbar__actions) { flex: 0 1 auto; }
 body .app-toolbar .app-toolbar__actions { margin-left: auto; }
 body .app-toolbar :is(.app-toolbar__actions, .app-toolbar__selection) { justify-content: flex-end; }
+body .app-toolbar.app-toolbar--footer > .app-toolbar__actions {
+    justify-content: center;
+    margin-inline: auto;
+}
 body .app-toolbar :is(.app-toolbar__controls, .app-toolbar__actions, .app-toolbar__selection) > .react-select-inline {
     display: block;
     flex: 0 1 190px;

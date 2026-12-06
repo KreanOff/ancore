@@ -19,7 +19,7 @@ from workplaces.policy import read_only
 from workplaces.services import workplace_people
 from workplaces.team_views import TeamRoleSelect
 from .models import Space, SpaceMembership
-from .services import manage_configuration, manage_space
+from .services import manage_configuration, manage_space, space_settings_url, space_url, visible_spaces
 
 
 class ShareForm(forms.Form):
@@ -53,6 +53,36 @@ class ShareForm(forms.Form):
         return self.recipient.email
 
 
+def can_manage_space_sharing(request, space):
+    return not read_only(request) and manage_space(request, space)
+
+
+def sharing_target(request, space):
+    from documents.sharing import invalidate_space_drive_office_sessions
+    from workplaces.sharing import SharingTarget
+
+    inherited = space.visibility != 'private'
+    settings_url = space_settings_url(request, space)
+    settings_items = []
+    if not read_only(request) and manage_configuration(request, space):
+        sections = (
+            ('types', 'Typy zgłoszeń', 'layers'), ('categories', 'Kategorie', 'list'),
+            ('groups', 'Grupy', 'folder'), ('statuses', 'Proces pracy', 'workflow'),
+        )
+        settings_items = [{'key': key, 'label': label, 'url': space_settings_url(request, space, key), 'icon': icon}
+                          for key, label, icon in sections]
+    return SharingTarget(
+        object=space, name=space.name, label='Przestrzeń', settings_url=settings_url,
+        destination_url=space_url(request, space), back_url=space_settings_url(request),
+        owner=space.private_owner or space.user, memberships=None if inherited else space.memberships,
+        can_manage=can_manage_space_sharing(request, space),
+        can_view=visible_spaces(request).filter(pk=space.pk).exists(),
+        inherited=inherited, settings_items=settings_items,
+        notice='Przestrzeń publiczna dziedziczy dostęp z Workspace.' if inherited else '',
+        write_revoked=lambda: invalidate_space_drive_office_sessions(space),
+    )
+
+
 def team_context(request, space):
     manager = manage_space(request, space) and not read_only(request)
     owner = manager and request.user.pk == space.private_owner_id
@@ -62,7 +92,6 @@ def team_context(request, space):
                        .select_related('user').order_by('role', 'user__email'))
         for member in members:
             member.can_change = manager and (owner or member.role in {'member', 'observer'})
-            member.created_at = None
         if space.private_owner_id:
             members.insert(0, SimpleNamespace(user=space.private_owner, user_id=space.private_owner_id,
                 pk='owner', role='owner', get_role_display='Właściciel', created_at=space.created_at, can_change=False))
@@ -153,6 +182,7 @@ def apply_access_draft(request, space):
         preserved |= admins - active_ids
 
     previous_visibility = space.visibility
+    previous_roles = {user_id: member.role for user_id, member in current.items() if user_id not in preserved}
     if visibility == 'public':
         # Save inheritance first so removing direct grants does not revoke
         # independent private task grants that still have their parent access.
@@ -176,6 +206,15 @@ def apply_access_draft(request, space):
             elif member.role != role:
                 member.role = role
                 member.save(update_fields=['role'])
+    if visibility != previous_visibility:
+        from workplaces.sharing import revoke_resource_links
+        revoke_resource_links('spaces', space)
+    loses_write_access = visibility == 'private' and (previous_visibility == 'public' or any(
+        role != 'observer' and desired.get(user_id) in {None, 'observer'} for user_id, role in previous_roles.items()
+    ))
+    if loses_write_access:
+        from documents.sharing import invalidate_space_drive_office_sessions
+        invalidate_space_drive_office_sessions(space)
     return None
 
 
@@ -211,6 +250,7 @@ def team(request, pk):
             owner = request.user.pk == space.private_owner_id
             if member.user_id == space.private_owner_id or (not owner and member.role == 'admin'):
                 raise PermissionDenied
+            previous_role = member.role
             if action == 'remove':
                 member.delete()
             elif request.POST.get('role') in ({'admin', 'member', 'observer'} if owner else {'member', 'observer'}):
@@ -218,6 +258,9 @@ def team(request, pk):
                 member.save(update_fields=['role'])
             else:
                 raise PermissionDenied
+            if previous_role != 'observer' and (action == 'remove' or member.role == 'observer'):
+                from documents.sharing import invalidate_space_drive_office_sessions
+                invalidate_space_drive_office_sessions(space)
         else:
             return JsonResponse({'error': 'Nieprawidłowa operacja.'}, status=400)
         return JsonResponse({'ok': True, **payload(request, space)})

@@ -24,7 +24,9 @@ def pending_join_url(request):
     try:
         parsed = urlsplit(path)
         match = resolve(parsed.path)
-        if not parsed.netloc and not parsed.scheme and match.view_name == 'workplaces:join-link':
+        if not parsed.netloc and not parsed.scheme and match.view_name in {
+            'workplaces:join-link', 'workplaces:resource-join-link',
+        }:
             return parsed.path
     except (ValueError, Resolver404):
         pass
@@ -35,6 +37,24 @@ class InviteLinkForm(forms.Form):
     role = forms.ChoiceField(label='Rola', choices=WorkplaceInviteLink._meta.get_field('role').choices)
     days = forms.IntegerField(label='Ważność (dni)', min_value=1, max_value=30, initial=7)
     max_uses = forms.IntegerField(label='Limit użyć', min_value=1, max_value=1000, initial=10)
+
+    def __init__(self, *args, roles=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if roles is not None:
+            self.fields['role'].choices = roles
+
+    def clean(self):
+        data = super().clean()
+        if (self.data.get('email_domain') or '').strip():
+            raise forms.ValidationError('Ograniczenia domeny nie są obsługiwane. Utwórz link bez tego warunku.')
+        return data
+
+    def link_values(self, user):
+        return {
+            'created_by': user, 'role': self.cleaned_data['role'],
+            'max_uses': self.cleaned_data['max_uses'],
+            'expires_at': timezone.now() + timedelta(days=self.cleaned_data['days']),
+        }
 
 
 @login_required
@@ -50,11 +70,7 @@ def create_link(request, workplace_id):
         form = InviteLinkForm(request.POST)
         if not form.is_valid():
             return JsonResponse({'message': 'Sprawdź ustawienia linku.', 'errors': form.errors}, status=400)
-        WorkplaceInviteLink.objects.create(
-            workplace=workplace, created_by=request.user, role=form.cleaned_data['role'],
-            max_uses=form.cleaned_data['max_uses'],
-            expires_at=timezone.now() + timedelta(days=form.cleaned_data['days']),
-        )
+        workplace.invite_links.create(**form.link_values(request.user))
     return redirect(workplace_management_url(workplace, 'links'))
 
 
@@ -78,14 +94,13 @@ def join(request, token):
     invitation = get_object_or_404(WorkplaceInviteLink.objects.select_related('workplace'), token=token)
     request.session['workspace_join_url'] = request.path_info
     error = ''
-    if invitation.expires_at <= timezone.now() or invitation.revoked_at or invitation.uses >= invitation.max_uses:
+    if not invitation.available:
         error = 'Zaproszenie jest już niedostępne. Poproś o nowe.'
     if request.method == 'POST' and request.user.is_authenticated and not error:
         with transaction.atomic():
             workplace = Workplace.objects.select_for_update().get(pk=invitation.workplace_id)
             invitation = WorkplaceInviteLink.objects.select_for_update().get(pk=invitation.pk)
-            valid = invitation.expires_at > timezone.now() and not invitation.revoked_at and invitation.uses < invitation.max_uses
-            if not valid:
+            if not invitation.available:
                 return render(request, 'workplaces/join.html', {
                     'invitation': invitation, 'join_error': 'Zaproszenie jest już niedostępne. Poproś o nowe.',
                 }, status=400)

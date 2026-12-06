@@ -190,7 +190,8 @@ class ReactPulpitTests(TestCase):
                             sidebar = navigation['shell']['pulpit_settings']
                             self.assertEqual(sidebar, page['data']['settings_sidebar'])
                             self.assertEqual(sidebar['tab'], active)
-                            self.assertEqual([row['key'] for row in sidebar['links']], ['settings', 'access'])
+                            self.assertEqual([row['key'] for row in sidebar['links']], ['settings', 'access', 'links'])
+                            self.assertTrue(all(row['external'] for row in sidebar['links'][1:]))
                             self.assertTrue(navigation['shell']['settings_active'])
                         else:
                             self.assertEqual(

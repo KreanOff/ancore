@@ -15,9 +15,19 @@ from accounts.avatar import account_avatar
 from core.frontend import form_payload
 from workplaces.models import Workplace
 from workplaces.services import workplace_people
+from workplaces.sharing import revoke_resource_links
 from workplaces.team_views import TeamRoleSelect
 from .models import Dashboard, DashboardMembership
-from .pulpits import app_url, can_manage_dashboard
+from .pulpits import app_url, can_manage_dashboard, dashboard_role, dashboard_settings_url, dashboard_url
+from .sharing_target import settings_target
+
+
+def sharing_target(request, dashboard):
+    return settings_target(
+        request, dashboard, role=dashboard_role(request, dashboard), label='Pulpit',
+        settings_url=dashboard_settings_url(request, dashboard), destination_url=dashboard_url(request, dashboard),
+        back_url=dashboard_settings_url(request),
+    )
 
 
 class ShareForm(forms.Form):
@@ -129,6 +139,8 @@ def apply_access_draft(request, dashboard):
 
     if visibility == Dashboard.Visibility.WORKSPACE:
         dashboard.shared_with.clear()
+        if dashboard.visibility != Dashboard.Visibility.WORKSPACE:
+            revoke_resource_links('dashboards', dashboard)
         dashboard.visibility = Dashboard.Visibility.WORKSPACE
     else:
         dashboard.memberships.exclude(user_id__in=set(desired) | preserved).delete()
@@ -168,6 +180,8 @@ def team(request, pk):
                 return JsonResponse({'error': 'Wybierz prawidłową widoczność pulpitu.'}, status=400)
             if visibility == Dashboard.Visibility.WORKSPACE:
                 dashboard.shared_with.clear()
+                if dashboard.visibility != Dashboard.Visibility.WORKSPACE:
+                    revoke_resource_links('dashboards', dashboard)
                 dashboard.visibility = Dashboard.Visibility.WORKSPACE
             elif dashboard.visibility == Dashboard.Visibility.SELECTED and dashboard.shared_with.exists():
                 dashboard.visibility = Dashboard.Visibility.SELECTED

@@ -36,10 +36,12 @@ export interface Collection {
   starred: CollectionRow[];
   recent: CollectionRow[];
 }
-interface EntitySettings {
-  name: string;
+interface SettingsNavigation {
   tab: string;
-  links: { key: string; label: string; icon: string; url: string }[];
+  links: { key: string; label: string; icon: string; url: string; external?: boolean }[];
+}
+interface EntitySettings extends SettingsNavigation {
+  name: string;
 }
 export interface ShellData {
   account_id: string;
@@ -62,6 +64,7 @@ export interface ShellData {
   pulpit_settings?: EntitySettings | null;
   filter_settings?: EntitySettings | null;
   drive_settings?: EntitySettings | null;
+  resource_sharing?: SettingsNavigation | null;
   workspace_settings?: {
     name: string;
     tab: 'main' | 'members' | 'links';

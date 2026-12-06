@@ -27,6 +27,7 @@ class ManualMemberTests(TestCase):
         cls.owner = users.objects.create_user(username='@manual.owner', email='manual-owner@example.test')
         cls.admin = users.objects.create_user(username='@manual.admin', email='manual-admin@example.test')
         cls.target = users.objects.create_user(username='@manual.target', email='manual-target@example.test')
+        cls.second_target = users.objects.create_user(username='@manual.second', email='manual-second@example.test')
         cls.workspace = create_workplace_for_user(cls.owner, 'Ręczne dostępy')
         WorkplaceMembership.objects.create(workplace=cls.workspace, user=cls.admin, role='admin')
 
@@ -106,6 +107,32 @@ class ManualMemberTests(TestCase):
         self.assertEqual(response.status_code, 302)
         membership.refresh_from_db()
         self.assertEqual((membership.role, membership.is_active), ('admin', True))
+
+    def test_batch_adds_and_reactivates_accounts_with_one_role(self):
+        membership = WorkplaceMembership.objects.create(
+            workplace=self.workspace, user=self.second_target, role='member', is_active=False,
+        )
+        response = self.client_for(self.admin).post(self.team_url(), {
+            'user_id': [self.target.pk, self.second_target.pk, self.target.pk], 'role': 'guest',
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.workspace.memberships.filter(user=self.target, role='guest', is_active=True).count(), 1)
+        membership.refresh_from_db()
+        self.assertEqual((membership.role, membership.is_active), ('guest', True))
+
+    def test_batch_with_protected_membership_does_not_add_eligible_account(self):
+        membership = WorkplaceMembership.objects.create(
+            workplace=self.workspace, user=self.second_target, role='admin', is_active=False,
+        )
+        response = self.client_for(self.admin).post(self.team_url(), {
+            'user_id': [self.target.pk, self.second_target.pk], 'role': 'guest',
+        })
+        self.assertContains(response, 'Pozycja 2. Tylko właściciel może zarządzać dostępem administratora.')
+        self.assertEqual(response.context['add_selected'], [str(self.target.pk)])
+        self.assertNotContains(response, self.target.email)
+        self.assertFalse(self.workspace.memberships.filter(user=self.target).exists())
+        membership.refresh_from_db()
+        self.assertEqual((membership.role, membership.is_active), ('admin', False))
 
     def test_removed_email_routes_are_unavailable_directly_and_through_both_delegates(self):
         client = self.client_for(self.owner)

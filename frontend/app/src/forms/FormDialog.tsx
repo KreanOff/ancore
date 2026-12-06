@@ -21,6 +21,7 @@ import { type PageProps, navigate, PageError, pageRequest } from '../shared/page
 import { errorMessage } from '../shared/api';
 import AvatarControl, { type AvatarForm } from '../shared/AvatarControl';
 import type { FilterRuleEditor, FilterTeam } from '../filters/types';
+import type { ShellData } from '../shell/navigation-types';
 
 export interface Field {
   name: string;
@@ -122,6 +123,7 @@ interface FormSaveResult {
   url?: string;
   form?: FormSchema;
   filter_team?: FormDialogData['filter_team'];
+  settings_links?: NonNullable<ShellData['drive_settings']>['links'];
 }
 
 // Django prefixes belong to submitted names; layout uses the original field name.

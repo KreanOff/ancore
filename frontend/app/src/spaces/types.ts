@@ -1,6 +1,7 @@
 import type { AvatarData } from '../shared/Avatar';
 import type { PaginationData } from '../shared/Pagination';
 import type { FormDialogData } from '../forms/FormDialog';
+import type { ShellData } from '../shell/navigation-types';
 import type { Space } from './DirectoryPage';
 export interface Status {
   key: string;
@@ -139,6 +140,7 @@ export interface Summary {
 }
 export interface DetailData {
   settings_parent_url?: string;
+  settings_links?: NonNullable<ShellData['space_settings']>['links'];
   reports: import('./ReportsView').ReportsData | null;
   team: import('../shared/AccessEditor').AccessTeam;
   team_url: string;

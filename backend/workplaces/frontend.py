@@ -19,11 +19,13 @@ def person(user):
 
 def join_page(request, context):
     invitation = context['invitation']
+    title = context.get('join_title', 'Dołącz do Workspace')
     urls = {key: reverse(key) for key in ('login', 'home', 'profile')}
     if context.get('registration_enabled'):
         urls['register'] = reverse('register')
-    return {'type': 'account-join', 'title': 'Dołącz do Workspace', 'api_url': reverse('accounts-api'), 'data': {
-        'name': invitation.workplace.name, 'role': invitation.get_role_display(),
+    return {'type': 'account-join', 'title': title, 'api_url': reverse('accounts-api'), 'data': {
+        'name': context.get('join_name') or invitation.workplace.name, 'role': invitation.get_role_display(),
+        'title': title, 'workspace': context.get('join_workspace', ''),
         'error': context['join_error'], 'authenticated': request.user.is_authenticated,
         'urls': urls,
     }}
@@ -50,6 +52,41 @@ def form_page(request, context):
     }}
 
 
+def invite_link_payload(link, address, revoke_url):
+    return {'id': str(link.pk), 'url': address, 'role': link.get_role_display(), 'role_key': link.role,
+            'uses': link.uses, 'limit': link.max_uses,
+            'date': date(timezone.localtime(link.expires_at), 'd.m.Y H:i'), 'revoke_url': revoke_url}
+
+
+def resource_sharing_page(request, context):
+    target, title = context['sharing_target'], context['sharing_title']
+    members = []
+    for member in context['members']:
+        role_label = member.get_role_display
+        members.append({
+            **person(member.user), 'id': str(member.pk), 'role': member.role,
+            'role_label': role_label() if callable(role_label) else role_label,
+            'self': member.user_id == request.user.pk,
+            'date': date(timezone.localtime(member.created_at), 'd.m.Y') if member.created_at else '',
+            'change_url': member.change_url, 'can_role': member.can_change,
+        })
+    add_form = context['add_form']
+    return {'type': 'resource-sharing', 'title': title, 'data': {
+        'title': title, 'tab': context['sharing_tab'], 'add_open': bool(add_form and add_form.errors),
+        'members_url': context['members_url'], 'links_url': context['links_url'], 'settings_url': target.settings_url,
+        'notice': target.notice, 'notice_url': target.notice_url, 'notice_link_label': target.notice_link_label,
+        'team': {
+            'id': str(target.object.pk), 'name': target.name, 'can_manage': target.manageable,
+            'is_owner': target.is_owner(request.user), 'code': '', 'description': '', 'avatar': {},
+            'form': None, 'update_url': '', 'members': members, 'add_form': schema(add_form),
+            'add_url': context['add_url'], 'add_selected': context['add_selected'],
+            'candidates_url': context['candidates_url'], 'link_form': schema(context['link_form']),
+            'link_create_url': context['link_create_url'],
+            'invite_links': [invite_link_payload(link, link.address, link.revoke_url) for link in context['invite_links']],
+        },
+    }}
+
+
 def directory_page(request, context):
     selected = context.get('team_workplace')
     team = None
@@ -63,6 +100,7 @@ def directory_page(request, context):
             'add_url': path('team', selected.pk) if manager else '',
             'candidates_url': path('member-candidates', selected.pk) if manager else '',
             'add_form': schema(context['add_form']) if manager else None,
+            'add_selected': context['add_selected'] if manager else [],
             'members': [{**person(member.user), 'id': str(member.pk), 'role': member.role,
                          'role_label': member.get_role_display(), 'self': member.user_id == request.user.pk,
                          'date': date(timezone.localtime(member.created_at), 'd.m.Y'),
@@ -73,13 +111,10 @@ def directory_page(request, context):
             from .invitations import InviteLinkForm
             team['link_form'] = schema(InviteLinkForm())
             team['link_create_url'] = path('invite-link-create', selected.pk)
-            team['invite_links'] = [{
-                'id': str(link.pk), 'url': request.build_absolute_uri(path('join-link', link.token)),
-                'role': link.get_role_display(), 'role_key': link.role,
-                'uses': link.uses, 'limit': link.max_uses,
-                'date': date(timezone.localtime(link.expires_at), 'd.m.Y H:i'),
-                'revoke_url': path('invite-link-revoke', selected.pk, link.pk),
-            } for link in selected.invite_links.filter(revoked_at__isnull=True, expires_at__gt=timezone.now()).order_by('-pk')]
+            team['invite_links'] = [invite_link_payload(
+                link, request.build_absolute_uri(path('join-link', link.token)),
+                path('invite-link-revoke', selected.pk, link.pk),
+            ) for link in selected.invite_links.filter(revoked_at__isnull=True, expires_at__gt=timezone.now()).order_by('-pk')]
     title = f'Ustawienia Workspace · {selected.name}' if context['workplace_edit_modal_open'] and selected else 'Workspace'
     return {'type': 'workspace-directory', 'title': title, 'data': {
         'base_url': path('workplaces'),

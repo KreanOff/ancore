@@ -14,7 +14,7 @@
         </div>
         <div class="tasks-issue-list tasks-directory-list" role="rowgroup">
             {% for member in members %}
-            <div class="tasks-issue-row tasks-directory-row tasks-directory-sheet__row tasks-project-sheet__row app-table-row" role="row"{% if workspace_team %} data-workplace-member-role="{{ member.role }}" data-workplace-member-name="{{ member.user.get_full_name|default:member.user.username }}"{% if member.can_change %} data-workplace-member-url="{% url 'workplaces:member-update' team_workplace.pk member.pk %}"{% endif %}{% endif %}>
+            <div class="tasks-issue-row tasks-directory-row tasks-directory-sheet__row tasks-project-sheet__row app-table-row" role="row"{% if workspace_team %} data-workplace-member-role="{{ member.role }}" data-workplace-member-name="{{ member.user.get_full_name|default:member.user.username }}"{% if member.can_change %} data-workplace-member-url="{% if member.change_url %}{{ member.change_url }}{% else %}{% url 'workplaces:member-update' team_workplace.pk member.pk %}{% endif %}"{% endif %}{% endif %}>
                 <input type="checkbox" class="tasks-row-checkbox tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select" data-team-select value="{{ member.pk }}" aria-label="Zaznacz członka {{ member.user.get_full_name|default:member.user.username }}"
                     {% if project_team %}{% if member.can_change %}
                         data-task-team-role="{{ member.role }}" data-task-team-person="{{ member.user.get_full_name|default:member.user.username }}"

@@ -120,16 +120,58 @@ def invitation_expiry():
     return timezone.now() + timedelta(days=7)
 
 
-class WorkplaceInviteLink(models.Model):
-    workplace = models.ForeignKey(Workplace, on_delete=models.CASCADE, related_name='invite_links')
+class InviteLink(models.Model):
     token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
-    role = models.CharField(max_length=20, choices=[('member', 'Członek'), ('guest', 'Gość — tylko odczyt')], default='member')
     max_uses = models.PositiveIntegerField(default=10)
     uses = models.PositiveIntegerField(default=0)
     expires_at = models.DateTimeField(default=invitation_expiry)
     revoked_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        abstract = True
+
+    @property
+    def available(self):
+        return not self.revoked_at and self.expires_at > timezone.now() and self.uses < self.max_uses
+
+
+class WorkplaceInviteLink(InviteLink):
+    workplace = models.ForeignKey(Workplace, on_delete=models.CASCADE, related_name='invite_links')
+    role = models.CharField(max_length=20, choices=[('member', 'Członek'), ('guest', 'Gość — tylko odczyt')], default='member')
+
+
+class ResourceInviteLink(InviteLink):
+    class Role(models.TextChoices):
+        MEMBER = 'member', 'Członek'
+        OBSERVER = 'observer', 'Obserwator'
+
+    role = models.CharField(max_length=20, choices=Role.choices, default=Role.MEMBER)
+    space = models.ForeignKey('spaces.Space', on_delete=models.CASCADE, related_name='invite_links', null=True)
+    library = models.ForeignKey('documents.DocumentLibrary', on_delete=models.CASCADE, related_name='invite_links', null=True)
+    dashboard = models.ForeignKey('dashboard.Dashboard', on_delete=models.CASCADE, related_name='invite_links', null=True)
+    saved_filter = models.ForeignKey('dashboard.SavedTaskFilter', on_delete=models.CASCADE, related_name='invite_links', null=True)
+
+    class Meta:
+        constraints = [models.CheckConstraint(
+            condition=(
+                models.Q(space__isnull=False, library__isnull=True, dashboard__isnull=True, saved_filter__isnull=True)
+                | models.Q(space__isnull=True, library__isnull=False, dashboard__isnull=True, saved_filter__isnull=True)
+                | models.Q(space__isnull=True, library__isnull=True, dashboard__isnull=False, saved_filter__isnull=True)
+                | models.Q(space__isnull=True, library__isnull=True, dashboard__isnull=True, saved_filter__isnull=False)
+            ),
+            name='resource_invite_exactly_one_target',
+        )]
+
+
+class ResourceInviteLinkUse(models.Model):
+    link = models.ForeignKey(ResourceInviteLink, on_delete=models.CASCADE, related_name='redemptions')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['link', 'user'], name='unique_resource_link_user')]
 
 
 class WorkplaceInviteLinkUse(models.Model):

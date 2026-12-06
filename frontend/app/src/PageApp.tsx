@@ -19,6 +19,7 @@ const loaders: Record<string, () => Promise<{ default: React.ComponentType<PageP
   'pulpit-edit': () => import('./pulpits/EditPage'),
   'workspace-directory': () => import('./workspaces/DirectoryPage'),
   'workspace-form': () => import('./forms/FormDialog'),
+  'resource-sharing': () => import('./workspaces/ResourceSharingPage'),
   'document-directory': () => import('./documents/DirectoryPage'),
   'drive-settings': () => import('./documents/SettingsPage'),
   'office-text': () => import('./documents/TextPage'),

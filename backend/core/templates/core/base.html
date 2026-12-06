@@ -51,7 +51,7 @@
                     root.style.setProperty('--sidebar-width', savedSidebarWidth + 'px');
                 }
 
-                if (!['space-settings', 'pulpit-settings', 'workspace-settings', 'filter-settings', 'drive-settings'].includes('{{ sidebar_mode|default:"workspace"|escapejs }}') && window.localStorage.getItem('ancoreSidebarCollapsed') === 'true' && window.innerWidth > 767) {
+                if (!['space-settings', 'pulpit-settings', 'workspace-settings', 'filter-settings', 'drive-settings', 'resource-sharing'].includes('{{ sidebar_mode|default:"workspace"|escapejs }}') && window.localStorage.getItem('ancoreSidebarCollapsed') === 'true' && window.innerWidth > 767) {
                     root.classList.add('sidebar-collapsed');
                 }
                 if (window.localStorage.getItem('ancoreRightSidebarCollapsed') === 'true') {
@@ -303,6 +303,9 @@
         {% endif %}
         {% if sidebar_mode == 'drive-settings' %}
             {% include 'core/includes/entity_settings_sidebar.html' with settings_sidebar=drive_settings_sidebar settings_label='Ustawienia dysku' %}
+        {% endif %}
+        {% if sidebar_mode == 'resource-sharing' %}
+            {% include 'core/includes/entity_settings_sidebar.html' with settings_sidebar=resource_sharing_sidebar settings_label='Ustawienia udostępniania' %}
         {% endif %}
         <div class="sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="Zmień szerokość menu bocznego" aria-valuemin="220" aria-valuemax="420" aria-valuenow="272" tabindex="0" data-sidebar-resizer></div>
     </aside>

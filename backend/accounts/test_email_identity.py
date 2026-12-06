@@ -61,7 +61,7 @@ class EmailIdentityTests(TestCase):
         workspace = create_workplace_for_user(owner, 'Email test')
         form = AddMemberForm(data={'user_id': str(self.user.pk), 'email': 'ANNA@example.test', 'role': 'member'}, workplace=workspace, actor=owner)
         self.assertTrue(form.is_valid(), form.errors)
-        self.assertEqual(form.cleaned_data['user_id'], self.user)
+        self.assertEqual(form.cleaned_data['user_id'], [self.user])
 
     def test_authentication_and_login_accept_email_case_variants(self):
         password = 'email-authentication-83!'

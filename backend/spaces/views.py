@@ -64,8 +64,15 @@ DIRECTORY_SORTS = {
 
 
 def settings_context(request, space, tab='main'):
+    from workplaces.sharing import sharing_url
+    from .space_team import can_manage_space_sharing
+
     base = space_settings_url(request, space)
     sections = [('main', 'Ustawienia', 'settings'), ('members', 'Udostępnienia', 'users')]
+    sharing = {'members': sharing_url(request.workplace, 'spaces', space.pk)}
+    if can_manage_space_sharing(request, space):
+        sections.append(('links', 'Linki do dołączenia', 'link'))
+        sharing['links'] = sharing_url(request.workplace, 'spaces', space.pk, 'links')
     if not read_only(request) and manage_configuration(request, space):
         sections.extend([('types', 'Typy zgłoszeń', 'layers'), ('categories', 'Kategorie', 'list'),
                          ('groups', 'Grupy', 'folder'), ('statuses', 'Proces pracy', 'workflow')])
@@ -75,8 +82,9 @@ def settings_context(request, space, tab='main'):
             'space_settings_sidebar': {
         'name': space.name, 'tab': {'avatar': 'main', 'configuration': 'types',
                                   'fields': 'types'}.get(tab, tab),
-        'links': [{'key': key, 'label': label, 'icon': icon, 'url': base + '#' + key,
-                   'fallback_url': f'{space_settings_url(request, space, key)}#{key}'}
+        'links': [{'key': key, 'label': label, 'icon': icon, 'url': sharing.get(key, base + '#' + key),
+                   'fallback_url': sharing.get(key, f'{space_settings_url(request, space, key)}#{key}'),
+                   'external': key in sharing}
                   for key, label, icon in sections],
     }}
 
@@ -599,6 +607,8 @@ def edit(request, pk=None, management=False):
                     if not manage_space(request, space):
                         raise PermissionDenied
                     visibility_changed = space.visibility != data['visibility']
+                    if visibility_changed and space.visibility == 'private' and space.private_owner_id != request.user.pk:
+                        raise PermissionDenied
                     space.name, space.description, space.visibility = data['name'], data['description'], data['visibility']
                     if data['key'] != form.space.key:
                         space.key = data['key']
@@ -616,6 +626,11 @@ def edit(request, pk=None, management=False):
                         space.save()
                     if visibility_changed:
                         space.memberships.all().delete()
+                        from documents.sharing import invalidate_space_drive_office_sessions
+                        from workplaces.sharing import revoke_resource_links
+                        revoke_resource_links('spaces', space)
+                        if space.visibility == 'private':
+                            invalidate_space_drive_office_sessions(space)
                 url = (space_settings_url(request, space) if from_settings else
                        directory_url(request) if from_directory else space_url(request, space))
         except ValidationError as error:
@@ -1040,17 +1055,21 @@ def members(request, pk):
         with transaction.atomic():
             Workplace.objects.select_for_update().get(pk=request.workplace.pk)
             space = Space.objects.select_for_update().get(pk=space.pk)
-            project = space
-            if not manage_space(request, space):
+            if not manage_space(request, space) or space.visibility != 'private':
                 raise PermissionDenied
+            owner = space.private_owner_id == request.user.pk
+            role = form.cleaned_data['role']
             person = form.cleaned_data['person']
-            previous = project.memberships.filter(user=person).first()
-            if person.pk == project.private_owner_id or (previous and previous.role == 'admin' and not owner):
+            previous = space.memberships.filter(user=person).first()
+            if person.pk == space.private_owner_id or (not owner and (role == 'admin' or (previous and previous.role == 'admin'))):
                 form.add_error('person', 'Nie możesz zmienić roli tej osoby.')
             elif not workplace_people(request.workplace).filter(pk=person.pk).exists():
                 form.add_error('person', 'Ta osoba nie należy już do Workspace.')
             else:
-                SpaceMembership.objects.update_or_create(space=space, user=person, defaults={'role': form.cleaned_data['role']})
+                SpaceMembership.objects.update_or_create(space=space, user=person, defaults={'role': role})
+                if previous and previous.role != 'observer' and role == 'observer':
+                    from documents.sharing import invalidate_space_drive_office_sessions
+                    invalidate_space_drive_office_sessions(space)
                 return dialog_response(request, form, '', url, saved=True)
     return dialog_response(request, form, 'Udostępnij przestrzeń / zmień rolę', url, settings_space=space, settings_tab='members')
 
@@ -1070,6 +1089,9 @@ def remove_member(request, pk, member_pk):
         if member.user_id == space.private_owner_id or (member.role == 'admin' and space.private_owner_id != request.user.pk):
             raise PermissionDenied
         member.delete()
+        if member.role != 'observer':
+            from documents.sharing import invalidate_space_drive_office_sessions
+            invalidate_space_drive_office_sessions(space)
     return redirect(space_settings_url(request, space, 'members'))
 
 

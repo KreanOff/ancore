@@ -87,7 +87,7 @@ def shell_payload(request, context=None):
     settings_back_url = None
     if mode == 'settings':
         settings_back_url = (links.get('spaces') or links['for-you'])['url']
-    elif mode in {'space-settings', 'pulpit-settings', 'filter-settings', 'drive-settings'}:
+    elif mode in {'space-settings', 'pulpit-settings', 'filter-settings', 'drive-settings', 'resource-sharing'}:
         settings_back_url = data['settings_parent_url']
     elif mode == 'workspace-settings':
         settings_back_url = workplaces_url
@@ -106,6 +106,7 @@ def shell_payload(request, context=None):
         'pulpit_settings': data.get('pulpit_settings_sidebar'),
         'filter_settings': data.get('filter_settings_sidebar'),
         'drive_settings': data.get('drive_settings_sidebar'),
+        'resource_sharing': data.get('resource_sharing_sidebar'),
         'navigation_url': scoped_workplace_app_path(workplace, 'api', 'v1/navigation/') if workplace else reverse('react-navigation'),
         'refresh_url': scoped_workplace_app_path(workplace, 'api', 'v1/shell/') if workplace else reverse('react-shell'), 'build_id': build_id(),
         'workplaces': [{'id': str(item.pk), 'name': item.name, 'avatar': workplace_avatar(item),
@@ -149,7 +150,7 @@ def page_styles(kind):
         names += ['components/pulpits.css']
     if kind == 'settings':
         names += ['components/settings.css']
-    if kind in {'workspace-directory', 'workspace-form', 'form', 'drive-settings'} or kind.startswith(('space-', 'pulpit', 'filter')):
+    if kind in {'workspace-directory', 'workspace-form', 'form', 'drive-settings', 'resource-sharing'} or kind.startswith(('space-', 'pulpit', 'filter')):
         names += ['components/workplace-team.css']
     if kind.startswith(('document', 'office')):
         names += ['components/office.css']

@@ -2,21 +2,29 @@
 <div class="tasks-modal tasks-form-modal app-modal-panel app-modal-panel--compact{% if add_form.errors %} is-open{% endif %}" id="team-add-modal" role="dialog" aria-modal="true" aria-labelledby="team-add-title" aria-describedby="team-add-description" aria-hidden="{% if add_form.errors %}false{% else %}true{% endif %}" data-team-modal>
     <div class="tasks-modal__dialog"><form method="post" action="{% url 'workplaces:team' team_workplace.pk %}?view=members" class="tasks-modal__form" data-team-add-form>
         {% csrf_token %}
-        <header class="tasks-modal__header"><h2 id="team-add-title">Dodaj osobę · {{ team_workplace.name }}</h2><button type="button" class="tasks-modal__close" data-close-modal aria-label="Zamknij"></button></header>
+        <header class="tasks-modal__header"><h2 id="team-add-title">Dodaj osoby · {{ team_workplace.name }}</h2><button type="button" class="tasks-modal__close" data-close-modal aria-label="Zamknij"></button></header>
         <div class="tasks-modal__body">
-            <p id="team-add-description" class="workplace-team__hint">Wybierz istniejące konto Ancore. Osoba od razu uzyska dostęp do Workspace. Gość ma dostęp tylko do odczytu.</p>
+            <p id="team-add-description" class="workplace-team__hint">Wybierz istniejące konta Ancore. Wszystkie wybrane osoby od razu otrzymają dostęp z tą samą rolą. Gość ma dostęp tylko do odczytu.</p>
             {% if add_form.non_field_errors %}<div class="tasks-modal__errors" role="alert">{% for error in add_form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
             <div class="workplace-invite__fields">
             {% for field in add_form %}
-            <div class="tasks-form-field"{% if field.name == 'user_id' %} data-team-invite-picker data-existing-accounts data-selected-label="Dodajesz" data-candidates-url="{% url 'workplaces:member-candidates' team_workplace.pk %}"{% endif %}>
+            <div class="tasks-form-field"{% if field.name == 'user_id' %} data-team-invite-picker data-team-invite-multiple data-candidates-url="{% url 'workplaces:member-candidates' team_workplace.pk %}"{% endif %}>
                 <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
                 {% if field.name == 'user_id' %}
-                <input class="form-input" data-team-invite-search aria-label="Istniejące konto Ancore" placeholder="Wpisz imię, nazwisko, ID Ancore lub e-mail" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="team-invite-results" aria-describedby="team-invite-search-status" hidden>
+                <input class="form-input" data-team-invite-search placeholder="Wpisz imię, nazwisko, ID Ancore lub e-mail" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="team-invite-results" aria-describedby="team-invite-search-status{% if field.errors %} team-invite-search-errors{% endif %}"{% if field.errors %} aria-invalid="true"{% endif %} hidden>
                 <p id="team-invite-search-status" class="workplace-invite__status" role="status" aria-live="polite">Wpisz co najmniej 2 znaki, aby wyszukać osobę.</p>
                 <div id="team-invite-results" class="workplace-invite__results" role="listbox" aria-label="Istniejące konta, które możesz dodać" hidden></div>
-                <div class="workplace-invite__selected" data-team-invite-selected hidden></div>
+                <ul class="workplace-invite__selection" data-team-invite-selected aria-label="Wybrane osoby"{% if not add_selected %} hidden{% endif %}>
+                    {% for user_id in add_selected %}
+                    <li class="workplace-invite__selected workplace-invite__selected--removable" data-team-invite-choice="{{ user_id }}">
+                        <input type="hidden" name="user_id" value="{{ user_id }}">
+                        <span class="tasks-responsible-select__person"><span class="workplace-team__name">Konto Ancore #{{ user_id }}</span></span>
+                        <button type="button" class="tasks-project-menu-button workplace-invite__remove" data-team-invite-remove aria-label="Usuń konto Ancore #{{ user_id }} z wyboru"><i data-icon="x" aria-hidden="true"></i></button>
+                    </li>
+                    {% endfor %}
+                </ul>
                 {% endif %}
-                {% if field.errors %}<div class="tasks-modal__errors" role="alert">{% for error in field.errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+                {% if field.errors %}<div class="tasks-modal__errors" role="alert"{% if field.name == 'user_id' %} id="team-invite-search-errors"{% endif %}>{% for error in field.errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
             </div>
             {% endfor %}
             </div>

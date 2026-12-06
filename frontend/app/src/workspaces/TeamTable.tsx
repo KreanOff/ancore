@@ -6,7 +6,7 @@ import { EmptyState } from '../shared/EmptyState';
 import { DirectoryControls, nameSortChoices } from './DirectoryControls';
 import type { Person } from './types';
 
-const roleChoices = [
+const workspaceRoles = [
   ['', 'Każda rola'],
   ['owner', 'Właściciel'],
   ['admin', 'Administrator'],
@@ -18,6 +18,7 @@ export default function TeamTable({
   rows,
   busy,
   canManage,
+  roleChoices = workspaceRoles,
   actions,
   onEdit,
   onRemove,
@@ -25,6 +26,7 @@ export default function TeamTable({
   rows: Person[];
   busy: boolean;
   canManage: boolean;
+  roleChoices?: readonly (readonly [string, string])[];
   actions?: ReactNode;
   onEdit: (person: Person, trigger: HTMLButtonElement) => void;
   onRemove: (person: Person) => void;
@@ -99,7 +101,7 @@ export default function TeamTable({
         filters={
           <DirectoryControls
             filter={{
-              label: 'Rola członka Workspace',
+              label: 'Rola członka',
               choices: roleChoices,
               value: role,
               onChange: (value) => {

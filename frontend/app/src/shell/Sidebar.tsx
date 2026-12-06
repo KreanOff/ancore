@@ -199,11 +199,15 @@ export default function Sidebar({
           ? data.filter_settings
           : data.mode === 'drive-settings'
             ? data.drive_settings
-            : null;
+            : data.mode === 'resource-sharing'
+              ? data.resource_sharing
+              : null;
   if (entitySettings) {
-    const activeTab = entitySettings.links.some((link) => link.key === settingsSection)
-      ? settingsSection
-      : entitySettings.tab;
+    const activeTab =
+      data.mode !== 'resource-sharing' &&
+      entitySettings.links.some((link) => link.key === settingsSection)
+        ? settingsSection
+        : entitySettings.tab;
     management = (
       <>
         {settingsBack}
@@ -211,9 +215,15 @@ export default function Sidebar({
           <a
             key={item.key}
             href={item.url}
-            data-space-settings-tab={data.mode === 'space-settings' ? item.key : undefined}
-            data-pulpit-settings-tab={data.mode === 'pulpit-settings' ? item.key : undefined}
-            data-filter-settings-tab={data.mode === 'filter-settings' ? item.key : undefined}
+            data-space-settings-tab={
+              !item.external && data.mode === 'space-settings' ? item.key : undefined
+            }
+            data-pulpit-settings-tab={
+              !item.external && data.mode === 'pulpit-settings' ? item.key : undefined
+            }
+            data-filter-settings-tab={
+              !item.external && data.mode === 'filter-settings' ? item.key : undefined
+            }
             className={`nav-link sidebar-primary-link sidebar-primary-link--standalone${activeTab === item.key ? ' active' : ''}`}
             aria-current={activeTab === item.key ? 'page' : undefined}
             title={item.label}
@@ -390,7 +400,9 @@ export default function Sidebar({
                 ? 'Ustawienia filtra'
                 : data.mode === 'drive-settings'
                   ? 'Ustawienia dysku'
-                  : 'Menu zarządzania'
+                  : data.mode === 'resource-sharing'
+                    ? 'Ustawienia udostępniania'
+                    : 'Menu zarządzania'
           }
           onScroll={() => {
             setFlyout(undefined);

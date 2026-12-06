@@ -25,6 +25,7 @@ SCREENS = {
     'accounts/profile.html': ('accounts.frontend', 'profile_page'),
     'workplaces/workplaces.html': ('workplaces.frontend', 'directory_page'),
     'workplaces/form_page.html': ('workplaces.frontend', 'form_page'),
+    'workplaces/resource_sharing.html': ('workplaces.frontend', 'resource_sharing_page'),
     'planner/index.html': ('planner.frontend', 'calendar_page'),
     'dashboard/for_you.html': ('dashboard.frontend', 'for_you_page'),
     'dashboard/settings.html': ('dashboard.frontend', 'settings_page'),
@@ -54,6 +55,8 @@ SCREENS = {
 }
 VIEWS = {
     'workplaces.invitations': {'create_link', 'revoke_link'},
+    'workplaces.sharing': {'resource_directory', 'resource_candidates', 'add_resource_members',
+                           'update_resource_member', 'create_resource_link', 'revoke_resource_link'},
     'accounts.views': {'profile'},
     'workplaces.views': {'workplaces', 'update_workplace', 'delete_workplace', 'switch_workplace', 'set_default_workplace', 'toggle_sidebar_favorite', 'reorder_sidebar_favorites'},
     'workplaces.team_views': {'team', 'member_candidates', 'member_update'},

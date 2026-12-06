@@ -56,11 +56,19 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
       void star(event.detail, true);
     };
     const settingsSaved = (event: Event) => {
-      const { name, canConfigure } = (
-        event as CustomEvent<{ name: string; canConfigure?: boolean }>
+      const { name, canConfigure, links } = (
+        event as CustomEvent<{
+          name: string;
+          canConfigure?: boolean;
+          links?: NonNullable<ShellData['space_settings']>['links'];
+        }>
       ).detail;
       const key =
-        event.type === 'ancore:space-settings-saved' ? 'space_settings' : 'pulpit_settings';
+        event.type === 'ancore:space-settings-saved'
+          ? 'space_settings'
+          : event.type === 'ancore:drive-settings-saved'
+            ? 'drive_settings'
+            : 'pulpit_settings';
       setData((previous) =>
         previous[key]
           ? {
@@ -69,9 +77,10 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
                 ...previous[key],
                 name,
                 links:
-                  key === 'space_settings' && canConfigure === false
+                  links ??
+                  (key === 'space_settings' && canConfigure === false
                     ? previous[key].links.filter((link) => link.key !== 'types')
-                    : previous[key].links,
+                    : previous[key].links),
               },
             }
           : previous,
@@ -82,6 +91,7 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
         });
     };
     window.addEventListener('ancore:space-settings-saved', settingsSaved);
+    window.addEventListener('ancore:drive-settings-saved', settingsSaved);
     window.addEventListener('ancore:pulpit-settings-saved', settingsSaved);
     window.addEventListener('ancore:space-favorite-toggle', toggleSpaceFavorite);
     document.addEventListener('ancore:before-navigate', wait);
@@ -93,6 +103,7 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
       document.removeEventListener('ancore:before-navigate', wait);
       document.removeEventListener('ancore:content-unloading', close);
       window.removeEventListener('ancore:space-settings-saved', settingsSaved);
+      window.removeEventListener('ancore:drive-settings-saved', settingsSaved);
       window.removeEventListener('ancore:pulpit-settings-saved', settingsSaved);
       window.removeEventListener('ancore:space-favorite-toggle', toggleSpaceFavorite);
     };

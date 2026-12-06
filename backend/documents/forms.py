@@ -93,7 +93,7 @@ class LibraryForm(IconColorForm):
             }),
         }
 
-    def __init__(self, *args, actor, owner, workplace, **kwargs):
+    def __init__(self, *args, actor, owner, workplace, separate_sharing=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.owner, self.workplace = owner, workplace
         if self.instance.pk and actor.pk != (self.instance.created_by_id or owner.pk):
@@ -102,14 +102,17 @@ class LibraryForm(IconColorForm):
             return
 
         self.compact = False
-        self.fields['shared_with'].required = False
-        self.fields['shared_with'].queryset = workplace_people(workplace, actor).exclude(pk=actor.pk)
-        self.fields['shared_with'].label_from_instance = lambda person: person.get_full_name() or person.email
         if not self.instance.pk:
             self.initial['visibility'] = DocumentLibrary.Visibility.PRIVATE
 
         visibility_name = self.add_prefix('visibility')
         shared_with_name = self.add_prefix('shared_with')
+        if separate_sharing and shared_with_name not in self.data:
+            self.fields.pop('shared_with')
+            return
+        self.fields['shared_with'].required = False
+        self.fields['shared_with'].queryset = workplace_people(workplace, actor).exclude(pk=actor.pk)
+        self.fields['shared_with'].label_from_instance = lambda person: person.get_full_name() or person.email
         if (self.is_bound and shared_with_name in self.data
                 and self.data.get(visibility_name) != DocumentLibrary.Visibility.PRIVATE):
             self.data = self.data.copy()

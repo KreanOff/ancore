@@ -57,6 +57,7 @@ export function canNavigate(href: string) {
   return [
     /^\/$/,
     /^\/workplaces\/(?![0-9]+\/)[-a-zA-Z0-9_]+\/settings\/?$/,
+    /^\/workplaces\/[-a-zA-Z0-9_]+\/sharing\/(spaces|documents|dashboards|filters)\/\d+\/(members|links)\/$/,
     /^\/accounts\/profile\/?$/,
     /^\/workplaces\/?$/,
     /^\/(calendar|for-you|documents|office)\/?$/,

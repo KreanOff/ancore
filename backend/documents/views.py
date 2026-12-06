@@ -113,6 +113,8 @@ def _location(request):
 
 
 def _context(request, library=None, folder=None, *, space=None):
+    from workplaces.sharing import sharing_url
+
     if space is None and library and library.space_id and request.GET.get('space_documents') == '1':
         space = library.space
     breadcrumbs = []
@@ -136,6 +138,7 @@ def _context(request, library=None, folder=None, *, space=None):
         'breadcrumbs': list(reversed(breadcrumbs)), 'folder_url': directory(folder=folder_id),
         'library_url': directory(), 'drive_space': space, 'drive_can_write': writable,
         'library_settings_url': library_settings_url(request, library.pk) if writable and library and not library.space_id else '',
+        'library_sharing_url': sharing_url(request.workplace, 'documents', library.pk) if library else '',
         'upload_url': _url(request, 'upload/', **params),
         'folder_create_url': _url(request, 'folders/create/', **params),
     }
@@ -473,6 +476,21 @@ def _form_success(request, url):
     return redirect(url)
 
 
+def _library_settings_links(request, library, url):
+    from workplaces.sharing import sharing_url
+    from .sharing import can_manage_library_sharing
+
+    links = [
+        {'key': 'main', 'label': 'Ustawienia', 'icon': 'settings', 'url': url},
+        {'key': 'members', 'label': 'Udostępnienia', 'icon': 'users', 'external': True,
+         'url': sharing_url(request.workplace, 'documents', library.pk)},
+    ]
+    if can_manage_library_sharing(request, library):
+        links.append({'key': 'links', 'label': 'Linki do dołączenia', 'icon': 'link', 'external': True,
+                      'url': sharing_url(request.workplace, 'documents', library.pk, 'links')})
+    return links
+
+
 def _library_settings_page(request, library, form):
     filters = _library_settings_filters(request)
     url = library_settings_url(request, library.pk, **filters)
@@ -483,7 +501,7 @@ def _library_settings_page(request, library, form):
         'sidebar_mode': 'drive-settings', 'settings_category': 'drives',
         'drive_settings_sidebar': {
             'name': library.name, 'tab': 'main',
-            'links': [{'key': 'main', 'label': 'Ustawienia', 'icon': 'settings', 'url': url}],
+            'links': _library_settings_links(request, library, url),
         },
     }, status=400 if form.is_bound and form.errors else 200)
 
@@ -502,16 +520,20 @@ def library_settings(request, pk):
     library = _editable_library(request, pk)
     return _library_settings_page(request, library, LibraryForm(
         instance=library, owner=workspace_owner(request), workplace=request.workplace, actor=request.user,
+        separate_sharing=True,
     ))
 
 
 def _save_library(request, instance=None, *, from_settings=False):
+    from workplaces.sharing import revoke_resource_links
+    from .sharing import invalidate_library_office_sessions
+
     catalog_url = _catalog_return_url(request) if instance is not None else ''
     previous_visibility = instance.visibility if instance else None
     persisted_name = instance.name if from_settings else None
     form = LibraryForm(request.POST if request.method == 'POST' else None,
                        instance=instance, owner=workspace_owner(request), workplace=request.workplace,
-                       actor=request.user)
+                       actor=request.user, separate_sharing=from_settings)
     if request.method == 'POST' and form.is_valid():
         item = form.save(commit=False)
         item.owner, item.workplace = workspace_owner(request), request.workplace
@@ -520,15 +542,19 @@ def _save_library(request, instance=None, *, from_settings=False):
             item.created_by = request.user
         try:
             with transaction.atomic():
-                changed_access = bool(instance and item.visibility != previous_visibility)
-                if instance and not changed_access and item.visibility == DocumentLibrary.Visibility.PRIVATE and 'shared_with' in form.cleaned_data:
-                    before = set(item.shared_with.values_list('pk', flat=True))
+                visibility_changed = bool(instance and item.visibility != previous_visibility)
+                loses_write_access = visibility_changed and item.visibility == DocumentLibrary.Visibility.PRIVATE
+                if instance and not visibility_changed and item.visibility == DocumentLibrary.Visibility.PRIVATE and 'shared_with' in form.cleaned_data:
+                    before = set(item.memberships.exclude(role='observer').values_list('user_id', flat=True))
                     after = {user.pk for user in form.cleaned_data['shared_with']}
-                    changed_access = before != after
+                    loses_write_access = bool(before - after)
                 item.save()
+                if visibility_changed:
+                    revoke_resource_links('documents', item)
+                    item.memberships.all().delete()
                 form.save_m2m()
-                if changed_access:
-                    item.documents.filter(owner=item.owner, workplace=item.workplace).update(office_key=uuid.uuid4())
+                if loses_write_access:
+                    invalidate_library_office_sessions(item)
         except ValidationError as error:
             form.add_error('key', error)
         except IntegrityError as error:
@@ -544,8 +570,10 @@ def _save_library(request, instance=None, *, from_settings=False):
                 url = library_settings_url(request, item.pk, **_library_settings_filters(request))
                 if getattr(request, '_react_api', False):
                     saved_form = LibraryForm(instance=item, owner=item.owner,
-                                             workplace=request.workplace, actor=request.user)
-                    return JsonResponse({'url': url, 'form': form_payload(saved_form)})
+                                             workplace=request.workplace, actor=request.user,
+                                             separate_sharing=True)
+                    return JsonResponse({'url': url, 'form': form_payload(saved_form),
+                                         'settings_links': _library_settings_links(request, item, url)})
                 messages.success(request, 'Zapisano dysk.')
                 return redirect(url)
             messages.success(request, 'Zapisano dysk.' if instance else 'Utworzono dysk.')
@@ -553,6 +581,7 @@ def _save_library(request, instance=None, *, from_settings=False):
     if from_settings:
         # ModelForm validation may update the in-memory instance even when the save fails.
         instance.name = persisted_name
+        instance.visibility = previous_visibility
         return _library_settings_page(request, instance, form)
     context = _context(request, instance)
     if catalog_url:

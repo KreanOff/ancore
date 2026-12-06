@@ -18,6 +18,7 @@ from spaces.models import SpaceTask
 from spaces.views import decorate_items
 from workplaces.policy import read_only
 from workplaces.services import workplace_settings_url, workspace_owner
+from workplaces.sharing import revoke_resource_links, sharing_url
 from .directory_toolbar import DIRECTORY_SORTS, directory_toolbar
 from .filter_forms import BasicTaskSearchForm, SavedTaskFilterForm, FilterSettingsForm
 from .filter_search import (
@@ -281,17 +282,18 @@ def settings_return_url(request, item, management):
 
 def render_settings(request, item, form, action, list_url, *, tab='main', status=200):
     base = filter_settings_url(request, item)
-    sections = [('main', 'Ustawienia', 'settings'), ('members', 'Udostępnienia', 'users')]
+    links = [
+        {'key': 'main', 'label': 'Ustawienia', 'icon': 'settings', 'url': f'{base}#main'},
+        {'key': 'members', 'label': 'Udostępnienia', 'icon': 'users', 'external': True,
+         'url': sharing_url(request.workplace, 'filters', item.pk)},
+        {'key': 'links', 'label': 'Linki do dołączenia', 'icon': 'link', 'external': True,
+         'url': sharing_url(request.workplace, 'filters', item.pk, view='links')},
+    ]
     response = render(request, 'dashboard/filters/form_page.html', {
         'modal': {'form': form, 'title': 'Ustawienia filtra', 'action': action},
         'saved_filter': item, 'list_url': list_url, 'settings_url': base,
         'sidebar_mode': 'filter-settings', 'settings_category': 'filters', 'settings_parent_url': list_url,
-        'filter_settings_sidebar': {
-            'name': item.name, 'tab': tab,
-            'links': [{'key': key, 'label': label, 'icon': icon, 'url': f'{base}#{key}',
-                       'fallback_url': f'{filter_settings_url(request, item, key)}#{key}'}
-                      for key, label, icon in sections],
-        },
+        'filter_settings_sidebar': {'name': item.name, 'tab': tab, 'links': links},
     }, status=status)
     response['Cache-Control'] = 'private, no-store'
     return response
@@ -357,6 +359,9 @@ def edit(request, pk=None, management=False):
                 form.save_m2m()
                 if saved.visibility != SavedTaskFilter.Visibility.SELECTED:
                     saved.shared_with.clear()
+                if (item and item.visibility != SavedTaskFilter.Visibility.WORKSPACE
+                        and saved.visibility == SavedTaskFilter.Visibility.WORKSPACE):
+                    revoke_resource_links('filters', saved)
                 if not item:
                     saved.favorited_by.add(request.user)
                 if item:
