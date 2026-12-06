@@ -70,6 +70,34 @@ pozostawia pola wewnątrz formularza. W szablonach zachowaj klasy slotów
 `app-toolbar__list-count`, `app-toolbar__controls`, `app-toolbar__search`
 i `app-toolbar__actions` oraz atrybuty istniejących adapterów.
 
+Panele filtrowania i sortowania na paskach używają wspólnego układu
+`space-task-query`. Komponenty `ToolbarFilterPanel`, `ToolbarFieldSort`
+i `ToolbarChoiceSort` obsługują pola, opcje i fokus. Oba przyciski mają
+po 100 px szerokości i pokazują etykiety „Filtruj” oraz
+„Sortuj”. Aktywne filtry i sortowanie inne niż domyślne mają to samo tło
+i licznik w miejscu strzałki. Licznik sortowania pokazuje 1, ponieważ sortowanie
+dotyczy jednego pola. Podpowiedź przycisku „Sortuj” podaje bieżące pole i kierunek.
+Lista po lewej pokazuje nazwy i ikony pól. Wybrane pole ma jasne tło.
+Po prawej wyszukiwarka nazywa wybrane pole, np. „Szukaj statusu”.
+Pola wyboru pozwalają zaznaczyć wiele wartości tam, gdzie obsługuje je filtr.
+Listy z jedną dopuszczalną wartością pokazują przyciski jednokrotnego wyboru.
+Zmiana wartości lub wyczyszczenie filtrów odświeża wyniki i pozostawia panel
+otwarty w React. Zapis warunku tekstowego w Dokumentach zachowuje przycisk
+„Zastosuj” dla tego pola. Na wąskim ekranie części otwierają się kolejno,
+z nazwą pola i strzałką nad wyszukiwarką opcji.
+Przejście do opcji przenosi fokus do wyszukiwarki, a powrót do pól
+przywraca go wybranemu polu. Escape zamyka panel i przywraca fokus
+przyciskowi „Filtruj”.
+W sortowaniu z osobnym kierunkiem wyszukiwarka znajduje się nad polami
+po lewej, a po prawej są „Rosnąco” i „Malejąco”. Katalog z gotowymi
+trybami pokazuje je w liście „Kolejność”. „Domyślnie” przywraca kolejność
+właściwą dla widoku. Zmiana kryteriów zaczyna listę od pierwszej porcji.
+Szablony Django zachowują odnośniki i formularze GET, a lokalne tabele
+korzystają z istniejących adapterów JavaScript.
+[filtry zadań Przestrzeni](SPACES.md#pozostałe-funkcje),
+[wspólne panele React](../frontend/app/src/shared/ToolbarQueryPanel.tsx),
+[style panelu](../static/css/components/app-toolbar.css)
+
 Pasek pozostaje poza przewijaną listą. Kontrolki mają 36 px wysokości,
 odstęp 8 px, a pionowy padding wynosi 4 px. Wymiary pochodzą z `--app-toolbar-*`.
 Przy szerokości kontenera poniżej 768 px rozwinięta wyszukiwarka zajmuje pełny

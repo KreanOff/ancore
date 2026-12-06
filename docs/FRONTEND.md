@@ -241,6 +241,10 @@ Starszy `page=2` oznacza prefiks 40 wyników; rozmiar partii pozostaje 20.
 `shared/useLoadMorePage.ts` obsługuje katalogi korzystające z Page API.
 Blokuje powtórne kliknięcie podczas odczytu, anuluje żądanie po wyjściu
 i zachowuje listę przy błędzie, umożliwiając powtórzenie tego samego odczytu.
+Zmiany z paska używają `changeQuery`. Scalają oczekujące wybory z różnych
+pól, anulują starszy odczyt i zapisują nowy adres po przyjęciu odpowiedzi.
+Wyszukiwarka Filtrów dostaje przyjęte kryteria osobno od kolejnego okna
+wyników, żeby doładowanie zachowywało bieżący tekst wyszukiwania.
 Dokumenty zachowują własne wyszukiwanie z opóźnieniem i anulowaniem.
 Po zmianie zapytania wcześniejsza odpowiedź jest pomijana. Dopiero sukces zapisuje
 limit w URL. Zmiana filtra lub sortowania zaczyna od pierwszych 20 pozycji.
@@ -333,10 +337,22 @@ Pominięte pole zachowuje poprzedni kolor przy żądaniach starszych klientów;
 jawnie puste usuwa nadpisanie. Pierwszy render Django pokazuje te same
 etykiety, a formularz bez JavaScriptu pozwala wpisać HEX. Migracja nie jest potrzebna.
 
-`status_appearance` rozwiązuje kolor etapu przez `configuration_name_color`
+Funkcja `status_appearance` rozwiązuje kolor etapu przez `configuration_name_color`
 bez zmieniania zapisanej konfiguracji. Payload zadań zawiera `status_color`
 i `status_icon`, a dozwolone przejścia zawierają rozwiązane `color` i `icon`
 etapu docelowego. Kolumny oraz statusy podsumowania i raportów przekazują `color`.
+Pole `status_appearance` w danych Przestrzeni zawiera kolor i ikonę
+każdego etapu po kluczu. Panel „Filtruj” używa tej mapy także dla etapów bez zadań.
+Zastosowane filtry wielokrotnego wyboru wracają w tablicach `filter_values`.
+Adres powtarza klucz parametru dla każdej wartości, np.
+`?view=list&status=new&status=in_progress`. Jeden parametr bez powtórzeń
+działa również w istniejących adresach. Django stosuje OR w obrębie pola
+i AND między polami po ograniczeniu do widocznych zadań. Okna wyników
+i odnośniki do raportów zachowują powtórzone parametry.
+Zmiana w „Filtruj” lub „Sortuj” odczytuje wyniki przez Page API w obrębie
+otwartej Przestrzeni. React zachowuje panel i wyszukiwarkę. Nowsze żądanie
+zastępuje wcześniejszy odczyt i przenosi oczekujące zmiany z drugiego
+panelu. Adres zmienia się po przyjęciu odpowiedzi.
 `TaskStatusSelect` przekazuje kolor, ikonę i kategorię opcji. Atrybut
 `data-ancore-custom-select-status` włącza etykietę `tasks-status-badge`
 wybranej wartości w React i Django. Wspólny helper `shared/status-color.ts`
@@ -797,11 +813,12 @@ do `filters`. Aktywne filtry i informacja o zakresie wyników używają
 widokami Przestrzeni, z resetem limitów przez istniejący `changeQuery`.
 Django Backlog umieszcza formularze GET filtrów i POST operacji jako sąsiadów
 we wspólnej powłoce, zachowując obsługę `data-backlog-bulk`.
-`ToolbarFilter` i `ToolbarSort` ujednolicają ikony i etykiety
-przycisków „Filtruj” / „Sortuj”; `active` określa stan filtra, a `current`
-bieżącą etykietę sortowania. Zawartość paneli i sposób zastosowania opcji
-pozostają domenowe. W formularzu panel filtrów zachowuje `layer={false}`,
-aby pola nadal należały do tego samego formularza.
+`shared/ToolbarQueryPanel.tsx` współdzieli przyciski, listę pól, wyszukiwanie
+opcji, stan aktywny oraz „Domyślnie”. Wybór opcji aktualizuje dane w miejscu.
+Katalogi z adresami od serwera przekazują je do `changeQuery`, a lokalne
+tabele filtrują lub sortują wczytane wiersze. Opcje zachowują semantykę
+danego ekranu. W formularzu z natywnymi polami `layer={false}` pozostawia
+je wewnątrz formularza.
 
 Pierwszy render Django używa `app-toolbar` oraz slotów w kolejności DOM
 `app-toolbar__controls`, `app-toolbar__search`, `app-toolbar__actions`,
@@ -813,8 +830,8 @@ za kontrolkami, a działania są odsuwane do prawej przez `margin-left: auto`.
 Klasę `app-toolbar--switch-on-selection` i atrybuty slotów współdzieli pierwszy
 render Django. Kontrolki pozostają zamontowane, więc odznaczenie odtwarza stan
 wyszukiwarki. `ToolbarQueryOptions` i `toolbar_query_options.html` konsumują
-ten sam zestaw opcji adresowanych przez serwer. Nawigacja resetuje okno wyników,
-a „Pokaż więcej” zachowuje kryteria i bieżące zaznaczenie.
+ten sam zestaw opcji adresowanych przez serwer. Zmiana kryteriów resetuje okno
+wyników, a „Pokaż więcej” zachowuje kryteria i bieżące zaznaczenie.
 Slot `search` opakowuje istniejące pola i formularze w `details`. Zwinięcie
 ukrywa pole, które zachowuje wartość i powiązanie z formularzem. Wspólny
 `static/js/toolbar-search.js` obsługuje fokus i klawisz Escape. Gdy wyszukiwanie

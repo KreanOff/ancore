@@ -18,7 +18,7 @@ oraz [Mechanizmy](MECHANISMS.md).
 | Katalog | Python poza migracjami | Migracje bez init | Szablony HTML | Metody test_* |
 | --- | ---: | ---: | ---: | ---: |
 | [backend/ancore](../backend/ancore) | 6 | 0 | 0 | 0 |
-| [backend/core](../backend/core) | 48 | 0 | 36 | 333 |
+| [backend/core](../backend/core) | 48 | 0 | 39 | 333 |
 | [backend/accounts](../backend/accounts) | 31 | 5 | 12 | 118 |
 | [backend/workplaces](../backend/workplaces) | 35 | 7 | 19 | 186 |
 | [backend/tasks](../backend/tasks) | 8 | 1 | 24 | 11 |
@@ -26,7 +26,7 @@ oraz [Mechanizmy](MECHANISMS.md).
 | [backend/planner](../backend/planner) | 12 | 2 | 1 | 45 |
 | [backend/documents](../backend/documents) | 47 | 8 | 32 | 251 |
 | [backend/resources](../backend/resources) | 3 | 9 | 0 | 0 |
-| [backend/spaces](../backend/spaces) | 70 | 9 | 48 | 506 |
+| [backend/spaces](../backend/spaces) | 70 | 9 | 48 | 511 |
 
 ## 2. Modele i relacje
 
@@ -1057,7 +1057,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/spaces/forms.py](../backend/spaces/forms.py) — `StyledForm`, `SpaceAvatarForm`, `SpaceForm`, `SpaceDeleteForm`, `ItemForm`, `TaskEditForm`, `SubtaskForm`, `WorkLogForm`, `SprintForm`, `SprintCloseForm`, `MemberForm`, `ConfigurationColorField`, `StatusForm`, `ConfigurationLabelForm`, `TypeForm`, `ClassificationForm`, `CategoryForm`, `GroupForm`, `CustomFieldForm`
 - [backend/spaces/frontend.py](../backend/spaces/frontend.py) — `space_payload`, `modal_payload`, `form_page`, `directory_page`, `item_payload`, `sprint_payload`, `detail_page`, `configuration_page`, `task_members_payload`, `file_payload`, `activity_payload`, `task_edit_page`, `task_page`
 - [backend/spaces/identifiers.py](../backend/spaces/identifiers.py) — `unique_space_slug`
-- [backend/spaces/item_query.py](../backend/spaces/item_query.py) — `item_sort`, `order_items`
+- [backend/spaces/item_query.py](../backend/spaces/item_query.py) — `item_filter_values`, `filter_item_values`, `item_filter_parameters`, `item_sort`, `order_items`
 - [backend/spaces/list_window.py](../backend/spaces/list_window.py) — `status_limit`, `group_limit`, `list_window`, `more_url`, `timeline_more_url`, `list_url`
 - [backend/spaces/models.py](../backend/spaces/models.py) — `SpaceConfiguration`, `Space`, `SpaceKeyAlias`, `SpaceMembership`, `SpaceDashboardLayout`, `SpaceTask`, `SpaceTaskMembership`, `SpaceTaskActivity`, `SpaceTaskFile`, `SpaceTaskReminder`, `SpaceTaskWorkLog`, `Sprint`, `WorkItem`
 - [backend/spaces/navigation.py](../backend/spaces/navigation.py) — `sidebar_spaces`
@@ -1066,7 +1066,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/spaces/services.py](../backend/spaces/services.py) — `app_url`, `space_url`, `space_settings_filters`, `space_settings_url`, `visible_spaces`, `manageable_spaces`, `can_manage_spaces`, `visible_items`, `decorate_directory_spaces`, `manage_space`, `manage_configuration`, `task_url`, `task_subtasks_url`, `create_work_item`, `record`, `transition_allowed`, `set_status`, `update_sprint`
 - [backend/spaces/signals.py](../backend/spaces/signals.py) — `task_metadata`, `removed_workspace_member`, `disabled_workspace_member`, `removed_space_member`, `removed_task_member`, `deleted_space_avatar`, `scoped_related_tags`, `deleted_task_file`, `scoped_space_task_tags`
 - [backend/spaces/space_team.py](../backend/spaces/space_team.py) — `ShareForm`, `can_manage_space_sharing`, `sharing_settings_query`, `sharing_target`, `team_context`, `access_revision`, `payload`, `apply_access_draft`, `team`, `candidates`
-- [backend/spaces/summary.py](../backend/spaces/summary.py) — `status_arc_path`, `summary_scope`, `filter_summary_items`, `materialized_summary_items`, `space_summary`
+- [backend/spaces/summary.py](../backend/spaces/summary.py) — `status_arc_path`, `summary_scope`, `materialized_summary_items`, `space_summary`
 - [backend/spaces/tag_frontend.py](../backend/spaces/tag_frontend.py) — `tag_form_payload`, `tags_page`
 - [backend/spaces/task_team.py](../backend/spaces/task_team.py) — `ShareForm`, `team_context`, `payload`, `team`, `candidates`
 - [backend/spaces/task_views.py](../backend/spaces/task_views.py) — `task_item`, `return_url`, `manages_task`, `attach_files`, `posted_id`, `property_snapshot`, `property_changes`, `merge_edit_fields`, `form_display_value`, `task_edit_post_data`, `task_edit_return_url`, `task_edit_response`, `work_log_context`, `edit_page`, `detail`, `members`, `download`
@@ -1075,7 +1075,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/spaces/testing.py](../backend/spaces/testing.py) — `make_space`, `make_task`
 - [backend/spaces/timeline.py](../backend/spaces/timeline.py) — `local_end`, `posted_date`, `posted_source`, `serialized_precision`, `posted_datetime`, `datetime_label`, `error_response`, `update_dates`
 - [backend/spaces/urls.py](../backend/spaces/urls.py)
-- [backend/spaces/views.py](../backend/spaces/views.py) — `space_object`, `base_context`, `settings_context`, `decorate_items`, `issue_type_filters`, `index_context`, `directory_filters`, `directory_url`, `index`, `manage`, `search`, `filtered_space_items`, `items_for_view`, `backlog_url`, `board_url`, `planning_totals`, `space_header_context`, `detail_context`, `detail`, `settings_page`, `retired_all_items`, `dialog_response`, `edit`, `delete`, `avatar_edit`, `avatar_photo`, `favorite`, `item_edit`, `backlog_plan`, `item_action`, `sprint_create`, `sprint_plan`, `sprint_action`, `members`, `remove_member`, `configuration`
+- [backend/spaces/views.py](../backend/spaces/views.py) — `space_object`, `base_context`, `settings_context`, `decorate_items`, `issue_type_options`, `index_context`, `directory_filters`, `directory_url`, `index`, `manage`, `search`, `filtered_space_items`, `items_for_view`, `backlog_url`, `board_url`, `planning_totals`, `space_header_context`, `detail_context`, `detail`, `settings_page`, `retired_all_items`, `dialog_response`, `edit`, `delete`, `avatar_edit`, `avatar_photo`, `favorite`, `item_edit`, `backlog_plan`, `item_action`, `sprint_create`, `sprint_plan`, `sprint_action`, `members`, `remove_member`, `configuration`
 - [backend/spaces/widgets.py](../backend/spaces/widgets.py) — `IssueTypeSelect`, `TaskStatusSelect`, `TaskVisibilitySelect`, `SpaceSelect`, `SpaceSelectMultiple`
 - [backend/spaces/workflow.py](../backend/spaces/workflow.py) — `initial_status`, `assert_snapshot`, `validate_placement`, `update_flow_times`, `flow_snapshot`, `board_wip`, `block_responsible_people`, `set_block`
 
@@ -1112,7 +1112,10 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/core/templates/core/includes/space_settings_sidebar.html](../backend/core/templates/core/includes/space_settings_sidebar.html)
 - [backend/core/templates/core/includes/today_sidebar.html](../backend/core/templates/core/includes/today_sidebar.html)
 - [backend/core/templates/core/includes/toolbar_list_count.html](../backend/core/templates/core/includes/toolbar_list_count.html)
+- [backend/core/templates/core/includes/toolbar_query_choice_link.html](../backend/core/templates/core/includes/toolbar_query_choice_link.html)
+- [backend/core/templates/core/includes/toolbar_query_choice_links.html](../backend/core/templates/core/includes/toolbar_query_choice_links.html)
 - [backend/core/templates/core/includes/toolbar_query_options.html](../backend/core/templates/core/includes/toolbar_query_options.html)
+- [backend/core/templates/core/includes/toolbar_query_single_field.html](../backend/core/templates/core/includes/toolbar_query_single_field.html)
 - [backend/core/templates/core/includes/toolbar_search_toggle.html](../backend/core/templates/core/includes/toolbar_search_toggle.html)
 - [backend/core/templates/core/includes/trash_icon.html](../backend/core/templates/core/includes/trash_icon.html)
 - [backend/core/templates/core/includes/workplace_management_sidebar.html](../backend/core/templates/core/includes/workplace_management_sidebar.html)
@@ -1576,6 +1579,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [frontend/app/src/shared/SharingDialog.tsx](../frontend/app/src/shared/SharingDialog.tsx)
 - [frontend/app/src/shared/StatusGroup.tsx](../frontend/app/src/shared/StatusGroup.tsx)
 - [frontend/app/src/shared/TaskPriority.tsx](../frontend/app/src/shared/TaskPriority.tsx)
+- [frontend/app/src/shared/ToolbarQueryPanel.tsx](../frontend/app/src/shared/ToolbarQueryPanel.tsx)
 - [frontend/app/src/shared/WidgetCatalog.tsx](../frontend/app/src/shared/WidgetCatalog.tsx)
 - [frontend/app/src/shared/WorkspaceNameButton.tsx](../frontend/app/src/shared/WorkspaceNameButton.tsx)
 - [frontend/app/src/shared/api.ts](../frontend/app/src/shared/api.ts)
@@ -1690,6 +1694,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [frontend/app/tests/item-filtering.test.mjs](../frontend/app/tests/item-filtering.test.mjs)
 - [frontend/app/tests/kanban-flow.test.mjs](../frontend/app/tests/kanban-flow.test.mjs)
 - [frontend/app/tests/load-more-page.test.mjs](../frontend/app/tests/load-more-page.test.mjs)
+- [frontend/app/tests/local-directory-query.test.mjs](../frontend/app/tests/local-directory-query.test.mjs)
 - [frontend/app/tests/member-toolbar.test.mjs](../frontend/app/tests/member-toolbar.test.mjs)
 - [frontend/app/tests/modal-lifecycle.test.mjs](../frontend/app/tests/modal-lifecycle.test.mjs)
 - [frontend/app/tests/module-accessibility.test.mjs](../frontend/app/tests/module-accessibility.test.mjs)
@@ -2419,7 +2424,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/spaces/test_backlog_window.py](../backend/spaces/test_backlog_window.py).
 
-- `BacklogWindowTests`: 9 metod testowych.
+- `BacklogWindowTests`: 10 metod testowych.
 
 ### backend/spaces/test_board_create.py
 
@@ -2480,7 +2485,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/spaces/test_list_window.py](../backend/spaces/test_list_window.py).
 
-- `ListWindowTests`: 16 metod testowych.
+- `ListWindowTests`: 17 metod testowych.
 
 ### backend/spaces/test_management.py
 
@@ -2498,7 +2503,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/spaces/test_reports.py](../backend/spaces/test_reports.py).
 
-- `SpaceReportsTests`: 11 metod testowych.
+- `SpaceReportsTests`: 12 metod testowych.
 
 ### backend/spaces/test_schedule_migration.py
 
@@ -2541,7 +2546,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 Źródło: [backend/spaces/test_summary.py](../backend/spaces/test_summary.py).
 
 - `StatusArcGeometryTests`: 6 metod testowych.
-- `SpaceSummaryTests`: 15 metod testowych.
+- `SpaceSummaryTests`: 17 metod testowych.
 
 ### backend/spaces/test_tags.py
 

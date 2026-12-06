@@ -173,7 +173,8 @@ wykonawcy zadania, a nie autora wpisu czasu. Wybór okresu zmienia aktywność,
 ale nie ogranicza bieżącego stanu do zadań utworzonych w tym okresie.
 
 Filtry `report_period` i `report_sprint` (wszystkie, bez sprintu, konkretny
-sprint) współpracują ze wspólnymi filtrami zadań. Niewłaściwy lub obcy sprint
+sprint) współpracują ze wspólnymi filtrami zadań. Wykonawców wybiera się
+w panelu „Filtruj”. Niewłaściwy lub obcy sprint
 daje pusty wynik z komunikatem, bez rozszerzenia zakresu. Adresy filtrów
 zachowują kontekst Workspace. Eksport `report_export=csv` pobiera pełny
 bieżący przefiltrowany zakres, również powyżej 100 zadań; ponownie sprawdza
@@ -636,7 +637,21 @@ numeryczne warianty adresów. Nie wymagają nowych modeli ani migracji.
   Usunięte menu działań nie otrzymało zastępczych kontrolek.
   Pasek ma dwa istniejące menu: „Sortowanie” i „Filtrowanie”,
   bez osobnej wyszukiwarki. Filtry obejmują typ, wykonawcę, status, priorytet i blokadę;
-  można je łączyć, przeszukiwać opcje i wyczyścić warunki.
+  można je łączyć i wyczyścić. Panel „Filtruj” pokazuje po lewej listę pól
+  z aktywnymi wartościami. Po prawej wyświetla wyszukiwarkę wartości
+  wybranego pola i listę z oznaczeniami typów oraz statusów. Początkowo
+  pokazuje pierwsze pole z ustawionym warunkiem albo pierwsze dostępne
+  pole. Na telefonie wybranie pola otwiera jego wartości, a strzałka wraca
+  do listy pól. Zaznaczenie lub odznaczenie wartości odświeża wyniki
+  bez zamykania panelu.
+  Zadanie może pasować do dowolnej zaznaczonej wartości danego pola i musi
+  spełnić warunki wszystkich filtrowanych pól. Pierwsza opcja, np.
+  „Wszystkie statusy”, usuwa wyłącznie warunek danego pola. „Wyczyść
+  wszystkie filtry” usuwa zaznaczenia i odświeża wyniki. Zmiana filtrów
+  zachowuje wyszukiwanie, sortowanie i bieżący widok.
+  Panel „Sortuj” ma po lewej wyszukiwarkę i pola sortowania, a po prawej
+  kierunek. Zmiana pola lub kierunku od razu aktualizuje wyniki i pozostawia
+  panel otwarty. Na telefonie wybór pola otwiera widok kierunków.
   `spaces/item_query.py` sortuje dostępne wyniki przed ograniczeniem okna po kolejności
   ręcznej, numerze klucza, tytule, priorytecie, terminie, dacie utworzenia,
   rozpoczęcia lub punktach, rosnąco albo malejąco. Puste wartości są na końcu,
@@ -675,8 +690,9 @@ numeryczne warianty adresów. Nie wymagają nowych modeli ani migracji.
   Menu „Filtrowanie” jest wspólne z zadaniami: typ zgłoszenia, wykonawca,
   status, priorytet i blokadę. Filtry łączą się, obejmują wszystkie liczniki,
   wykresy i aktywność oraz zachowują warunki w odnośnikach do zadań.
-  Licznik pokazuje liczbę aktywnych filtrów; „Wyczyść” przywraca pełny dostępny
-  zakres. Zmiana filtrów nie zmienia osobistego układu gadżetów.
+  Licznik pokazuje liczbę pól z filtrem. Wyczyszczenie filtrów
+  przywraca pełny dostępny zakres. Zmiana filtrów
+  nie zmienia osobistego układu gadżetów.
   Domyślnie pokazuje cztery liczniki zakończonych, zaktualizowanych i utworzonych
   zadań w ostatnich 7 dniach oraz otwartych z terminem w najbliższych 7 dniach.
   Aktualizacja wynika z historii `SpaceTaskActivity` (dowolna akcja poza utworzeniem);
