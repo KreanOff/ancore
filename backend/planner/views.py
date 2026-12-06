@@ -1,4 +1,4 @@
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
@@ -7,11 +7,11 @@ from core.frontend import render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
-from workplaces.services import workspace_owner
+from workplaces.policy import module_enabled
+from workplaces.services import scoped_workplace_app_path, workspace_owner
 
 from .forms import CalendarEventForm
 from .models import CalendarEvent
-from workplaces.services import scoped_workplace_app_path
 
 
 def _active_workplace(request):
@@ -45,12 +45,11 @@ def _parse_range_param(value):
         cleaned = cleaned[:-1] + '+00:00'
     try:
         parsed = datetime.fromisoformat(cleaned)
-    except ValueError:
+        if timezone.is_naive(parsed):
+            parsed = timezone.make_aware(parsed)
+        return parsed.astimezone(UTC)
+    except (ValueError, OverflowError):
         return None
-    tz = timezone.get_current_timezone()
-    if timezone.is_naive(parsed):
-        return timezone.make_aware(parsed, tz)
-    return parsed.astimezone(tz)
 
 
 @login_required
@@ -110,21 +109,28 @@ def events_list(request):
     if not start or not end or start > end or end - start > timedelta(days=370):
         return JsonResponse({'status': 'error', 'message': 'Podaj prawidłowy zakres dat, nie dłuższy niż rok.'}, status=400)
 
+    workplace = _active_workplace(request)
     events = _filter_workplace(CalendarEvent.objects.filter(
         user=workspace_owner(request),
         start__lte=end,
         end__gte=start,
-    ), _active_workplace(request))
-    payload = [_event_payload(event) for event in events]
-    from spaces.services import visible_items, task_url
-    for item in visible_items(request).filter(task__due_at__gte=start, task__due_at__lte=end).exclude(task__status='closed'):
-        due = timezone.localtime(item.task.due_at).isoformat()
-        payload.append({'id': f'space_tasks:{item.task_id}', 'source': 'tasks', 'title': f'{item.key} · {item.task.title}',
-                        'description': item.task.description, 'start': due, 'end': due, 'all_day': False, 'color': 'blue',
-                        'status': item.task.status, 'url': task_url(request, item.task)})
+    ), workplace)
+    entries = [(event.start.astimezone(UTC), _event_payload(event)) for event in events]
+    if workplace and module_enabled(workplace, 'spaces'):
+        from spaces.services import task_url, visible_items
+        items = visible_items(request).filter(task__due_at__gte=start, task__due_at__lte=end).exclude(task__status='closed')
+        for item in items:
+            due = item.task.due_at.astimezone(UTC)
+            local_due = timezone.localtime(due).isoformat()
+            entries.append((due, {
+                'id': f'space_tasks:{item.task_id}', 'source': 'tasks', 'title': f'{item.key} · {item.task.title}',
+                'description': item.task.description, 'start': local_due, 'end': local_due, 'all_day': False, 'color': 'blue',
+                'status': item.task.status, 'url': task_url(request, item.task),
+            }))
+    entries.sort(key=lambda entry: (entry[0], str(entry[1]['id'])))
     response = JsonResponse({
         'status': 'success',
-        'events': sorted(payload, key=lambda item: (item['start'], str(item['id']))),
+        'events': [payload for _, payload in entries],
     })
     response['Cache-Control'] = 'no-store'
     return response

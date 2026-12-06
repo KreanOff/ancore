@@ -1,7 +1,9 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
+from urllib.parse import urlencode
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import Client, TestCase
+from django.urls import reverse
 from django.utils import timezone
 
 from spaces.models import SpaceTask
@@ -24,6 +26,16 @@ class TaskCalendarTests(TestCase):
         self.due = timezone.now().replace(microsecond=0)
         self.url = scoped_workplace_app_path(self.workspace, 'calendar', 'events/')
         self.params = {'start': (self.due - timedelta(days=1)).isoformat(), 'end': (self.due + timedelta(days=1)).isoformat()}
+
+    def calendar_feed(self, params, *, scoped, delegated):
+        client = Client()
+        client.force_login(self.member)
+        target = self.url if scoped else reverse('planner:events')
+        if not delegated:
+            return client.get(target, params)
+        api = (scoped_workplace_app_path(self.workspace, 'api', 'v1/page/')
+               if scoped else reverse('react-page'))
+        return client.get(api, {'url': f'{target}?{urlencode(params)}'})
 
     def test_events_and_space_tasks_have_distinct_identity_and_stable_links(self):
         event = CalendarEvent.objects.create(user=self.owner, workplace=self.workspace, title='Spotkanie', start=self.due, end=self.due + timedelta(hours=1))
@@ -59,3 +71,46 @@ class TaskCalendarTests(TestCase):
         for params in [{}, {'start': 'x', 'end': 'y'}, {'start': self.params['end'], 'end': self.params['start']},
                        {'start': self.due.isoformat(), 'end': (self.due + timedelta(days=500)).isoformat()}]:
             self.assertEqual(self.client.get(self.url, params).status_code, 400)
+
+    def test_disabling_spaces_hides_deadlines_and_keeps_events(self):
+        event = CalendarEvent.objects.create(
+            user=self.owner, workplace=self.workspace, title='Spotkanie',
+            start=self.due, end=self.due + timedelta(hours=1),
+        )
+        task = SpaceTask.objects.create(space=self.space, created_by=self.owner, title='Termin', due_at=self.due)
+        for disabled in (False, True, False):
+            self.workspace.disabled_modules = ['spaces'] if disabled else []
+            self.workspace.save(update_fields=['disabled_modules'])
+            expected = [event.pk] if disabled else [event.pk, f'space_tasks:{task.pk}']
+            for scoped in (False, True):
+                for delegated in (False, True):
+                    with self.subTest(disabled=disabled, scoped=scoped, delegated=delegated):
+                        response = self.calendar_feed(self.params, scoped=scoped, delegated=delegated)
+                        self.assertEqual(response.status_code, 200)
+                        self.assertEqual([entry['id'] for entry in response.json()['events']], expected)
+
+    def test_fall_back_ranges_and_order_use_actual_instants(self):
+        first = datetime.fromisoformat('2026-10-25T02:45:00+02:00')
+        second = datetime.fromisoformat('2026-10-25T02:15:00+01:00')
+        event = CalendarEvent.objects.create(
+            user=self.owner, workplace=self.workspace, title='Spotkanie', start=first, end=first,
+        )
+        task = SpaceTask.objects.create(space=self.space, created_by=self.owner, title='Termin', due_at=second)
+        valid_ranges = (
+            {'start': first.isoformat(), 'end': second.isoformat()},
+            {'start': '2026-10-25T02:00:00+02:00', 'end': '2026-10-25T03:00:00+01:00'},
+        )
+        expected = [(event.pk, first.isoformat()), (f'space_tasks:{task.pk}', second.isoformat())]
+        invalid_range = {'start': second.isoformat(), 'end': first.isoformat()}
+        with timezone.override('Europe/Warsaw'):
+            for scoped in (False, True):
+                for delegated in (False, True):
+                    for params in valid_ranges:
+                        with self.subTest(params=params, scoped=scoped, delegated=delegated):
+                            response = self.calendar_feed(params, scoped=scoped, delegated=delegated)
+                            self.assertEqual(response.status_code, 200)
+                            actual = [(entry['id'], entry['start']) for entry in response.json()['events']]
+                            self.assertEqual(actual, expected)
+                    with self.subTest(params=invalid_range, scoped=scoped, delegated=delegated):
+                        response = self.calendar_feed(invalid_range, scoped=scoped, delegated=delegated)
+                        self.assertEqual(response.status_code, 400)
