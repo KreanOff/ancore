@@ -29,7 +29,7 @@ export function IconColorField({
       <div className="documents-color-control">
         <span className="documents-color-preview" aria-hidden="true">
           {kind === 'library' ? (
-            <DriveIcon color={previewColor} />
+            <DriveIcon color={previewColor} illustrated />
           ) : (
             <FolderIcon color={previewColor} />
           )}

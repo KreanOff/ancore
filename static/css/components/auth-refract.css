@@ -1,4 +1,4 @@
-/* Account screens use Material artwork with the Refract animation as a light overlay. */
+/* Account screens use the Refract water animation with a matching still frame. */
 
 :root {
     --refract-paper: oklch(98.2% 0.006 95);
@@ -60,8 +60,7 @@ body.auth-page--refract {
     border-width: 0 0 4px 4px;
     border-radius: 0 0 0 44px;
     outline: 1px solid var(--refract-rule);
-    background: var(--refract-water) url('../../img/auth/material-account-background.webp') center / cover no-repeat;
-    isolation: isolate;
+    background: var(--refract-water) url('../../img/auth/refract-water.webp') center / cover no-repeat;
     pointer-events: none;
 }
 
@@ -79,11 +78,10 @@ body.auth-page--refract {
     inline-size: 100%;
     block-size: 100%;
     opacity: 0;
-    mix-blend-mode: soft-light;
 }
 
 .auth-page--refract [data-auth-water-ready] {
-    opacity: 0.3;
+    opacity: 1;
 }
 
 body.auth-page--refract .auth-shell {

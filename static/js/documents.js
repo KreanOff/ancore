@@ -131,7 +131,7 @@
     function initDocumentColors(options) {
         function update(input) {
             const picker = input.closest('[data-document-color-picker]');
-            const icon = picker?.querySelector('[data-document-color-preview] :is(svg, .documents-folder-icon)');
+            const icon = picker?.querySelector('[data-document-color-preview] > :is(.documents-drive-icon, .documents-folder-icon)');
             if (!icon || !/^#[0-9a-f]{6}$/i.test(input.value)) return;
             icon.style.setProperty('--documents-icon-color', input.value);
         }
