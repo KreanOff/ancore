@@ -88,6 +88,12 @@ Thumbs.db
 /docs/_build/
 /site/
 
+# Lokalne instrukcje agenta i pliki Spec Kit
+/AGENTS.md
+/.agents/skills/speckit-*/
+/.specify/
+/specs/
+
 # Lokalne katalogi i skrypty spoza aplikacji
 /obsidian-vault/
 /platform-develop/

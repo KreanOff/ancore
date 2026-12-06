@@ -31,10 +31,13 @@ ancore/
 │   ├── update_code_index.py generator indeksu dokumentacji
 │   └── start_office.sh      zgodność starszego polecenia ONLYOFFICE
 ├── docs/                    dokumentacja i generowany CODE_INDEX.md
+├── .agents/skills/speckit-*/ lokalne umiejętności Spec Kit dla Codexa
+├── .specify/                lokalna konfiguracja, szablony i skrypty Spec Kit
+├── specs/                   lokalne specyfikacje i plany Spec Kit
 ├── .editorconfig            format plików
 ├── .gitignore               wykluczenia z repozytorium
 ├── .dockerignore            wykluczenia z kontekstu budowania
-├── AGENTS.md                zasady pracy nad projektem
+├── AGENTS.md                lokalne instrukcje pracy agenta
 ├── README.md                start i mapa dokumentacji
 ├── ancore-install.sh        publiczne polecenia produkcji
 ├── manage.py                publiczne polecenia Django
@@ -59,6 +62,7 @@ Szablony, testy i migracje pozostają przy swoich aplikacjach.
 | Bieżące środowisko i zależności | `.venv/`, `node_modules/` | Lokalne; odtwarzane z zależności i lockfile |
 | Cache narzędzi | `.cache/`, `__pycache__/` | Lokalne pliki odtwarzalne |
 | Ustawienia VS Code | `.vscode/` | Lokalne, poza Git |
+| Instrukcje agenta i pliki Spec Kit | `AGENTS.md`, `.agents/skills/speckit-*/`, `.specify/`, `specs/` | Lokalne, poza Git |
 | Konfiguracja z sekretami | `.env`, `.env.office`, `deploy/.env` | Prywatne pliki lokalne; nie nadpisywać przy porządkowaniu |
 | Uploady | `media/`, `private_documents/` lub skonfigurowane ścieżki | Trwałe dane. W produkcji kontener `storage` zapisuje je w wolumenach `media` i `private` |
 | Archiwa i certyfikaty starszych instalacji | `deploy/backups/`, `deploy/certs/` | Prywatne dane poza Git/buildem; nowy instalator ich nie tworzy |
@@ -71,6 +75,17 @@ Nieużywaną kopię poprzedniego środowiska Python (`venv.bak/`, następnie
 `.local/venv-backups/`) usunięto 22.10.2026 na polecenie użytkownika.
 Bieżące środowisko aplikacji znajduje się w `.venv/`. Puste katalogi `.local/`
 i `.cache/` również usunięto; nie są wymagane do uruchomienia aplikacji.
+
+## Spec Kit w Codexie
+
+Po lokalnej instalacji Spec Kit konfiguracja integracji Codexa znajduje się
+w `.specify/`, a jej polecenia w `.agents/skills/`. Stan integracji sprawdzisz przez
+`specify integration status` w katalogu głównym repozytorium.
+
+Lokalna konstytucja projektu znajduje się w `.specify/memory/constitution.md`.
+Do jej aktualizacji służy `$speckit-constitution`. W czacie Codexa nową funkcję
+zacznij od `$speckit-specify`, następnie użyj `$speckit-plan` i `$speckit-tasks`.
+Pliki funkcji powstają w `specs/`.
 
 ## Zasady dalszego porządkowania
 

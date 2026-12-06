@@ -30,8 +30,8 @@ w `static/`. Główne instrukcje startu i mapa repozytorium są w
    oraz utworzenie administratora. Obrazy są budowane na serwerze, a dane
    trafiają do trwałych wolumenów.
 
-Instrukcje agenta znajdują się w [AGENTS.md](../AGENTS.md). Ten plik kieruje
-do szczegółowych opisów i wymaga zachowania istniejących wzorców.
+Lokalny plik `AGENTS.md` może zawierać instrukcje pracy agenta i odsyłać
+do szczegółowych opisów projektu.
 
 Przestrzenie, niezależne zadania `SpaceTask` i sprinty: [Przestrzenie](SPACES.md).
 
