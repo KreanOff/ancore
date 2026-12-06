@@ -539,7 +539,8 @@ export default function DirectoryPage(props: PageProps) {
               </section>
             ) : (
               <EmptyState
-                illustration="spaces"
+                src={data.empty_illustration}
+                showIllustration={!searchTerm && !status}
                 title={
                   data.rows.length ? 'Nie znaleziono Workspace.' : 'Nie masz jeszcze miejsca pracy.'
                 }

@@ -105,10 +105,10 @@
                         <button type="button" class="tasks-filter-button work-list-more app-load-more" data-workplaces-load-more hidden>Pokaż więcej</button>
                     </div>
                 </section>
-                <div class="tasks-empty-state tasks-empty-state--illustrated" role="status" data-workplaces-no-results hidden><span class="tasks-empty-state__illustration tasks-empty-state__illustration--spaces" aria-hidden="true"></span><div class="tasks-empty-state__copy"><h2>Nie znaleziono Workspace.</h2><p>Zmień wyszukiwaną nazwę lub wyczyść wyszukiwanie.</p></div></div>
+                <div class="tasks-empty-state tasks-empty-state--text-only" role="status" data-workplaces-no-results hidden><div class="tasks-empty-state__copy"><h2>Nie znaleziono Workspace.</h2><p>Zmień wyszukiwanie lub wyczyść filtr.</p></div></div>
                 {% else %}
                 <div class="tasks-empty-state tasks-empty-state--illustrated" role="status">
-                    <span class="tasks-empty-state__illustration tasks-empty-state__illustration--spaces" aria-hidden="true"></span>
+                    <img class="tasks-empty-state__illustration" src="{% static 'img/empty-states/workspaces-empty.webp' %}" alt="" width="720" height="540" draggable="false">
                     <div class="tasks-empty-state__copy">
                         <h2>Nie masz jeszcze miejsca pracy.</h2>
                         <p>Dodaj pierwsze miejsce pracy.</p>

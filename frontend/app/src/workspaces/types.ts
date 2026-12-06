@@ -43,6 +43,7 @@ export interface SharingTeam {
   members: Person[];
   link_form?: FormSchema | null;
   link_create_url?: string;
+  invite_empty_illustration?: string;
   invite_links?: {
     id: string;
     url: string;
@@ -76,6 +77,7 @@ export interface SharingData {
 }
 export interface DirectoryData {
   base_url: string;
+  empty_illustration: string;
   rows: Workspace[];
   create_form: WorkspaceForm;
   create_open: boolean;

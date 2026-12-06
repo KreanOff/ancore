@@ -1,4 +1,5 @@
 import { Toolbar } from '../shared/DirectoryToolbar';
+import { EmptyState } from '../shared/EmptyState';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { Modal } from '../shared/Modal';
@@ -402,15 +403,27 @@ export default function TeamSettings({
                   </tbody>
                 </table>
               </div>
-              <div className="workplace-invite-links__footer">
-                {!matchingLinks.length ? (
-                  <p className="workplace-team__hint" role="status">
-                    {team.invite_links?.length
-                      ? 'Nie znaleziono linków do dołączenia.'
-                      : 'Brak aktywnych linków do dołączenia.'}
-                  </p>
-                ) : null}
-              </div>
+              {team.invite_empty_illustration ? (
+                <EmptyState
+                  src={team.invite_empty_illustration}
+                  title="Brak aktywnych linków do dołączenia."
+                  description={
+                    team.can_manage
+                      ? 'Utwórz link, aby zaprosić inne osoby.'
+                      : 'Tworzenie linków jest niedostępne przy dziedziczonym dostępie.'
+                  }
+                />
+              ) : (
+                <div className="workplace-invite-links__footer">
+                  {!matchingLinks.length ? (
+                    <p className="workplace-team__hint" role="status">
+                      {team.invite_links?.length
+                        ? 'Nie znaleziono linków do dołączenia.'
+                        : 'Brak aktywnych linków do dołączenia.'}
+                    </p>
+                  ) : null}
+                </div>
+              )}
             </div>
           </section>
         ) : null}

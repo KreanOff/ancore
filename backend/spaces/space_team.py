@@ -19,7 +19,7 @@ from workplaces.policy import read_only
 from workplaces.services import workplace_people
 from workplaces.team_views import TeamRoleSelect
 from .models import Space, SpaceMembership
-from .services import manage_configuration, manage_space, space_settings_url, space_url, visible_spaces
+from .services import manage_configuration, manage_space, space_settings_filters, space_settings_url, space_url, visible_spaces
 
 
 class ShareForm(forms.Form):
@@ -57,6 +57,11 @@ def can_manage_space_sharing(request, space):
     return not read_only(request) and manage_space(request, space)
 
 
+def sharing_settings_query(request):
+    from workplaces.sharing import encode_sharing_settings_query
+    return encode_sharing_settings_query(space_settings_filters(request))
+
+
 def sharing_target(request, space):
     from documents.sharing import invalidate_space_drive_office_sessions
     from workplaces.sharing import SharingTarget
@@ -77,7 +82,7 @@ def sharing_target(request, space):
         owner=space.private_owner or space.user, memberships=None if inherited else space.memberships,
         can_manage=can_manage_space_sharing(request, space),
         can_view=visible_spaces(request).filter(pk=space.pk).exists(),
-        inherited=inherited, settings_items=settings_items,
+        inherited=inherited, settings_items=settings_items, settings_query=sharing_settings_query(request),
         notice='Przestrzeń publiczna dziedziczy dostęp z Workspace.' if inherited else '',
         write_revoked=lambda: invalidate_space_drive_office_sessions(space),
     )

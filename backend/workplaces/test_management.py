@@ -1,9 +1,12 @@
 """Managing another Workspace must preserve the active business-data context."""
+from datetime import timedelta
 from urllib.parse import urlencode
 
 from django.contrib.auth import get_user_model
+from django.templatetags.static import static
 from django.test import Client, TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from .models import WorkplaceInviteLink, WorkplaceMembership, create_workplace_for_user
 from .services import workplace_management_url, scoped_workplace_app_path
@@ -29,6 +32,23 @@ class WorkspaceManagementTests(TestCase):
 
     def assert_active_unchanged(self):
         self.assertEqual(self.client.session['active_workplace_id'], self.active.pk)
+
+    def test_workspace_directory_uses_its_illustration_only_without_rows(self):
+        url = reverse('workplaces:workplaces')
+        image_url = static('img/empty-states/workspaces-empty.webp')
+        illustration = f'src="{image_url}"'
+        populated = self.client.get(url)
+        self.assertContains(populated, 'data-workplace-row ')
+        self.assertNotContains(populated, illustration)
+
+        newcomer = get_user_model().objects.create_user(username='newcomer', email='newcomer@example.test')
+        client = Client()
+        client.force_login(newcomer)
+        empty = client.get(url)
+        self.assertContains(empty, 'Nie masz jeszcze miejsca pracy.')
+        self.assertContains(empty, illustration, count=1)
+        self.assertEqual(empty.context['frontend_bootstrap']['data']['rows'], [])
+        self.assertEqual(empty.context['frontend_bootstrap']['data']['empty_illustration'], image_url)
 
     def test_members_tab_shows_only_selected_team(self):
         response = self.client.get(workplace_management_url(self.selected))
@@ -205,6 +225,38 @@ class WorkspaceManagementTests(TestCase):
         self.assertContains(response, str(selected.token))
         self.assertNotContains(response, str(other.token))
         self.assertEqual(response.context['workplace_edit_tab'], 'links')
+        self.assert_active_unchanged()
+
+    def test_links_show_illustration_only_without_active_links(self):
+        now = timezone.now()
+        WorkplaceInviteLink.objects.create(workplace=self.selected, expires_at=now - timedelta(days=1))
+        WorkplaceInviteLink.objects.create(workplace=self.selected, revoked_at=now)
+        exhausted = WorkplaceInviteLink.objects.create(workplace=self.selected, max_uses=1, uses=1)
+        WorkplaceInviteLink.objects.create(workplace=self.active)
+        target = workplace_management_url(self.selected, 'links')
+        illustration_url = static('img/empty-states/invite-links-empty.webp')
+        endpoints = (reverse('react-page'), scoped_workplace_app_path(self.active, 'api', 'v1/page/'))
+
+        empty_page = self.client.get(target)
+        self.assertContains(empty_page, f'src="{illustration_url}"')
+        self.assertContains(empty_page, 'Utwórz link, aby zaprosić inne osoby.')
+        self.assertNotContains(empty_page, str(exhausted.token))
+        for endpoint in endpoints:
+            with self.subTest(endpoint=endpoint):
+                response = self.client.get(endpoint, {'url': target}, follow=True)
+                self.assertEqual(response.status_code, 200)
+                team = response.json()['data']['team']
+                self.assertEqual(team['invite_links'], [])
+                self.assertEqual(team['invite_empty_illustration'], illustration_url)
+
+        link = WorkplaceInviteLink.objects.create(workplace=self.selected, max_uses=2, uses=1)
+        active_page = self.client.get(target)
+        self.assertNotContains(active_page, f'src="{illustration_url}"')
+        self.assertContains(active_page, str(link.token))
+        self.assertNotContains(active_page, str(exhausted.token))
+        team = self.client.get(endpoints[1], {'url': target}).json()['data']['team']
+        self.assertEqual([row['id'] for row in team['invite_links']], [str(link.pk)])
+        self.assertFalse(team['invite_empty_illustration'])
         self.assert_active_unchanged()
 
     def test_settings_can_return_to_workspace_directory(self):

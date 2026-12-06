@@ -1,5 +1,6 @@
 """Workspace management contracts; selection never changes the active Workspace."""
 from django.template.defaultfilters import date
+from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
 
@@ -82,6 +83,7 @@ def resource_sharing_page(request, context):
             'add_url': context['add_url'], 'add_selected': context['add_selected'],
             'candidates_url': context['candidates_url'], 'link_form': schema(context['link_form']),
             'link_create_url': context['link_create_url'],
+            'invite_empty_illustration': context['invite_empty_illustration'],
             'invite_links': [invite_link_payload(link, link.address, link.revoke_url) for link in context['invite_links']],
         },
     }}
@@ -111,13 +113,15 @@ def directory_page(request, context):
             from .invitations import InviteLinkForm
             team['link_form'] = schema(InviteLinkForm())
             team['link_create_url'] = path('invite-link-create', selected.pk)
+            team['invite_empty_illustration'] = context['invite_empty_illustration']
             team['invite_links'] = [invite_link_payload(
                 link, request.build_absolute_uri(path('join-link', link.token)),
                 path('invite-link-revoke', selected.pk, link.pk),
-            ) for link in selected.invite_links.filter(revoked_at__isnull=True, expires_at__gt=timezone.now()).order_by('-pk')]
+            ) for link in context['invite_links']]
     title = f'Ustawienia Workspace · {selected.name}' if context['workplace_edit_modal_open'] and selected else 'Workspace'
     return {'type': 'workspace-directory', 'title': title, 'data': {
         'base_url': path('workplaces'),
+        'empty_illustration': static('img/empty-states/workspaces-empty.webp'),
         'rows': [{'id': str(item.pk), 'name': item.name, 'code': item.code, 'description': item.description,
                   'avatar': workplace_avatar(item), 'members': item.team_member_count, 'role': item.viewer_role_label,
                   'can_manage': item.can_manage_team, 'active': item.pk == getattr(context['active_workplace'], 'pk', None),

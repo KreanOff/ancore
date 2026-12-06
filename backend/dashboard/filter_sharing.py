@@ -13,9 +13,10 @@ from accounts.avatar import account_avatar
 from core.frontend import form_payload
 from workplaces.models import Workplace
 from workplaces.services import workplace_people
+from workplaces.sharing import encode_sharing_settings_query
 from workplaces.team_views import TeamRoleSelect
 from .models import SavedTaskFilter, SavedTaskFilterMembership
-from .filters import can_manage_filter, filter_role, filter_settings_url, filter_url
+from .filters import can_manage_filter, filter_role, filter_settings_directory_filters, filter_settings_url, filter_url
 from .sharing_target import settings_target
 
 
@@ -24,6 +25,7 @@ def sharing_target(request, saved_filter):
         request, saved_filter, role=filter_role(request, saved_filter), label='Filtr',
         settings_url=filter_settings_url(request, saved_filter), destination_url=filter_url(request, f'{saved_filter.pk}/'),
         back_url=filter_settings_url(request),
+        settings_query=encode_sharing_settings_query(filter_settings_directory_filters(request)),
     )
 
 

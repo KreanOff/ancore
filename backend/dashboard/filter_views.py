@@ -18,14 +18,14 @@ from spaces.models import SpaceTask
 from spaces.views import decorate_items
 from workplaces.policy import read_only
 from workplaces.services import workplace_settings_url, workspace_owner
-from workplaces.sharing import revoke_resource_links, sharing_url
+from workplaces.sharing import encode_sharing_settings_query, revoke_resource_links, sharing_url
 from .directory_toolbar import DIRECTORY_SORTS, directory_toolbar
 from .filter_forms import BasicTaskSearchForm, SavedTaskFilterForm, FilterSettingsForm
 from .filter_search import (
     BASIC_SORTS, QUICK_SEARCH_LIMIT, Compiler, QueryError, apply_query, basic_query, compose_quick_search, parse_query,
 )
 from .filters import (
-    can_edit_filter_query, can_manage_filter, decorate_filter, filter_settings_query,
+    can_edit_filter_query, can_manage_filter, decorate_filter, filter_settings_directory_filters, filter_settings_query,
     filter_settings_url, filter_url, visible_filters,
 )
 from .identifiers import lock_catalog_workspace
@@ -282,12 +282,13 @@ def settings_return_url(request, item, management):
 
 def render_settings(request, item, form, action, list_url, *, tab='main', status=200):
     base = filter_settings_url(request, item)
+    sharing_query = encode_sharing_settings_query(filter_settings_directory_filters(request))
     links = [
         {'key': 'main', 'label': 'Ustawienia', 'icon': 'settings', 'url': f'{base}#main'},
         {'key': 'members', 'label': 'Udostępnienia', 'icon': 'users', 'external': True,
-         'url': sharing_url(request.workplace, 'filters', item.pk)},
+         'url': sharing_url(request.workplace, 'filters', item.pk, settings_query=sharing_query)},
         {'key': 'links', 'label': 'Linki do dołączenia', 'icon': 'link', 'external': True,
-         'url': sharing_url(request.workplace, 'filters', item.pk, view='links')},
+         'url': sharing_url(request.workplace, 'filters', item.pk, view='links', settings_query=sharing_query)},
     ]
     response = render(request, 'dashboard/filters/form_page.html', {
         'modal': {'form': form, 'title': 'Ustawienia filtra', 'action': action},

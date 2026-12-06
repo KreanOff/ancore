@@ -47,6 +47,36 @@ Prompt użyty do wygenerowania
 Use case: illustration-story. Create one standalone decorative empty-state illustration for the Polish Ancore web app screen called “Wybierz dysk” (choose a storage drive). Asset only. Subject: a small friendly physical data drive in the foreground with a single partly open file folder tucked just behind it, making storage and files immediately legible. Original Material Design 3-inspired illustration, clean flat vector-like construction, softly rounded geometric shapes, one restrained subtle layer of visual elevation, three-quarter angle kept subtle. Drive is a rounded light icy-blue elongated rectangle with a slightly darker side and one small blue status light. The folder is pale sky blue with a medium blue accent, deep slate blue only in small details. A few exceptionally restrained tonal details, graphic hierarchy readable at 150 pixels wide; no decorative sparkles, no dots outside the silhouette, no lettering or marks, no captions or UI, no logo. Center the paired objects as a single tightly composed compact cluster, landscape silhouette about 1.65:1, straight and balanced, filling most of the canvas width. Real transparent background, no solid backdrop, no scene or material outside the two objects except a very faint small contact shadow if needed. No card or circular backdrop, no white border or matte. Pixel-crisp edges, calm practical enterprise-product feel.
 ```
 
+## Pusta lista Workspace
+
+`workspaces-empty.webp` przedstawia otwarty folder z kartami zespołu.
+Wygenerowano ją we wbudowanym ImageGen z `filters-empty.webp` jako referencją
+stylu i zapisano jako WebP 720 × 540 px z kanałem alfa (quality=90).
+
+```text
+Use case: illustration-story. Create one original standalone decorative empty-state illustration for the Workspace directory in Ancore, a Polish productivity web app. Use the supplied funnel illustration solely as reference for its light icy blue, sky blue and medium cobalt tonal palette and clean soft rounded Material Design 3 geometry. Subject: a large open icy blue workspace folder viewed at a slight three-quarter angle. Two overlapping rounded pale blue team cards tucked inside. A single small medium-blue circular badge showing two simple pale head-and-shoulder silhouettes overlaps the folder's lower-right corner, to suggest a shared place of work. The folder is the largest object. Use soft matte planes with crisp readable edges, limited restrained tonal depth and a very small local contact shadow, with muted teal allowed on one small strip. Compact centered landscape cluster, visible around 74% canvas width, with generous clear margins. True transparent alpha. No typography, letters, digits, logo, background tile, interface mockup, realistic people, extra floating decorative ornaments or checkerboard. Output only the illustration asset.
+```
+
+## Puste listy linków do dołączenia
+
+`invite-links-empty.webp` przedstawia ogniwa linku i kartę zaproszenia
+w ustawieniach Workspace, Przestrzeni i Pulpitu. Wariant
+`drive-invite-links-empty.webp` łączy ogniwa z motywem dysku.
+Obie ilustracje wygenerowano w ImageGen z `drives-empty.webp` jako
+referencją stylu i zapisano jako WebP 720 × 540 px z kanałem alfa.
+
+Prompt dla list linków Workspace, Przestrzeni i Pulpitu
+
+```text
+Create an original standalone decorative empty-state illustration for “Linki do dołączenia” (join links / invitation URLs) in the settings of Ancore, a Polish productivity web app. Use the supplied Ancore illustration only as a visual style reference for its icy-blue, sky-blue, medium-blue colors, friendly rounded flat Material Design 3 geometry and clean layered matte surfaces. Subject: two bold, perfectly readable open-centered interlocking rounded oblong hyperlink chain loops in two different blues, angled diagonally from lower left to upper right. Set them in front of one small light ivory-blue rounded blank invitation card tucked diagonally behind the chain on the right, with at most two short abstract pale blue marks. No drive; this artwork is for inviting people to any workspace, space or dashboard. Crisp distinct edges and no ambient bloom, halo, glow or background gradients. Only a tiny subtle local contact shadow where objects touch, if needed. The objects fill about 78 percent width in a landscape centered grouping. Keep the surrounding canvas and visible holes truly transparent, with all objects fully visible and clear margins. Transparent alpha background. No page mockup, tile, caption, letters, digits, logo, people, sparkle or watermark.
+```
+
+Prompt dla listy linków Dysku
+
+```text
+Create one original standalone decorative empty-state illustration for the 'Linki do dołączenia' tab in the settings of a drive in Ancore, a Polish productivity web app. Use the supplied Ancore drive illustration solely as a style and palette reference. Subject: two large interlocking rounded oblong hyperlink chain loops, one icy sky blue and one medium blue, tilted diagonally as a single readable unit in the foreground, with a much smaller pale blue storage drive neatly tucked behind/below the links to connect the idea to entering a shared drive. Friendly clean Material Design 3 geometry, smooth soft two- or three-tone planar surfaces, lightly rounded edges, restrained depth and contact shadow, limited icy blue / sky blue / medium periwinkle palette, dark navy limited to tiny details. Compact landscape silhouette, visually centered with all elements fully visible and clear transparent surrounding margins, legible at small sizes on white or dark app backgrounds. Genuine transparent alpha background, no solid surface or outer tile. Illustration only, no UI, lettering, numerals, branding, people, floating decorations or watermark.
+```
+
 ## Pusty czat zadania
 
 `task-comments-empty.webp` przedstawia dwa dymki rozmowy w odcieniach błękitu.
@@ -65,7 +95,7 @@ Poniższe sekcje dokumentują poprzednie wersje plików i ich prompty.
 ### Pusty katalog filtrów
 
 `filters-empty.webp` jest dekoracyjną ilustracją pustego katalogu i zarządzania
-filtrami, także przy braku wyników wyszukiwania. Ma rozmiar 720 × 540 px,
+filtrami. Katalog pokazuje ją również przy braku wyników wyszukiwania. Ma rozmiar 720 × 540 px,
 przezroczystość RGBA i wyświetla się do szerokości 440px we wspólnym wariancie
 `tasks-empty-state--illustrated`. Powstała 18 października 2026 przez wbudowane
 narzędzie imagegen z `spaces-empty.webp` jako referencją stylu. PNG zmniejszono

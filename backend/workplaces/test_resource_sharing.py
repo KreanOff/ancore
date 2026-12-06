@@ -1,12 +1,15 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from threading import Barrier
+from urllib.parse import urlencode
 
 from django.contrib.auth import get_user_model
 from django.db import close_old_connections
+from django.templatetags.static import static
 from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import escape
 
 from dashboard.models import Dashboard, SavedTaskFilter
 from documents.models import DocumentLibrary
@@ -82,6 +85,105 @@ class ResourceSharingTests(TestCase):
                     for sidebar in (page.context[f'{menu}_sidebar'], nav.json()['shell'][menu]):
                         self.assertEqual([item['key'] for item in sidebar['links']], expected_order)
                         self.assertEqual(sidebar['tab'], tab)
+
+    def test_resource_sharing_keeps_the_settings_directory_context(self):
+        cases = (
+            ('filters', 'filters', 'filter', self.saved_filter.pk, 'filter_settings', 'members',
+             {'q': 'testowy', 'filter_visibility': 'private', 'sort': '-name', 'limit': '40'}),
+            ('dashboards', 'pulpits', 'pulpit', self.dashboard.slug, 'pulpit_settings', 'access',
+             {'q': 'testowy', 'visibility': 'private', 'sort': '-name', 'limit': '40'}),
+            ('documents', 'drives', 'drive', self.library.pk, 'drive_settings', 'members',
+             {'q': 'testowy', 'limit': '40', 'visibility': 'private', 'sort': 'name_desc'}),
+        )
+        navigation = scoped_workplace_app_path(self.workplace, 'api', 'v1/navigation/')
+        for kind, section, object_key, identifier, sidebar, members_key, filters in cases:
+            with self.subTest(kind=kind):
+                item = self.targets[kind]
+                parent = workplace_settings_url(self.workplace, urlencode({'section': section, **filters}))
+                settings = workplace_settings_url(
+                    self.workplace, urlencode({'section': section, object_key: identifier, **filters}),
+                )
+                native = self.client.get(settings)
+                self.assertEqual(native.status_code, 200)
+                links = {item['key']: item['url'] for item in native.context[f'{sidebar}_sidebar']['links']}
+                members_page = self.client.get(links[members_key])
+                self.assertEqual(members_page.status_code, 200)
+                self.assertEqual(members_page.context['settings_parent_url'], parent)
+                self.assertContains(members_page, f'href="{escape(parent)}"')
+
+                query = '?' + urlencode({'return_to': 'settings', **filters})
+                members_url = sharing_url(self.workplace, kind, item.pk)
+                links_url = sharing_url(self.workplace, kind, item.pk, 'links')
+                self.assertEqual(links[members_key], members_url + query)
+                self.assertEqual(links['links'], links_url + query)
+                for endpoint in [reverse('react-navigation'), navigation]:
+                    with self.subTest(endpoint=endpoint):
+                        payload = self.client.get(endpoint, {'url': settings}, follow=True).json()
+                        react_links = {item['key']: item['url'] for item in payload['shell'][sidebar]['links']}
+                        self.assertEqual(react_links, links)
+                        sharing = self.client.get(endpoint, {'url': links['links']}, follow=True).json()
+                        self.assertEqual(sharing['shell']['settings_back']['url'], parent)
+                        self.assertEqual(sharing['page']['data']['members_url'], members_url + query)
+                        self.assertEqual(sharing['page']['data']['settings_url'], settings)
+
+                links_page = self.client.get(members_page.context['links_url'])
+                self.assertEqual(links_page.context['settings_parent_url'], parent)
+                create = self.client.post(links_page.context['link_create_url'], {
+                    'role': 'observer', 'days': 7, 'max_uses': 1,
+                })
+                self.assertRedirects(create, links_url + query)
+                available = self.client.get(create.url).context['invite_links']
+                self.assertEqual(len(available), 1)
+                self.assertRedirects(self.client.post(available[0].revoke_url), links_url + query)
+                direct = self.client.get(members_url, filters)
+                self.assertEqual(direct.context['settings_parent_url'],
+                                 workplace_settings_url(self.workplace, f'section={section}'))
+
+        linked_drive = DocumentLibrary.objects.get(space=self.space)
+        inherited = self.client.get(sharing_url(self.workplace, 'documents', linked_drive.pk))
+        self.assertEqual(inherited.context['settings_parent_url'],
+                         scoped_workplace_app_path(self.workplace, 'documents') + f'?library={linked_drive.pk}')
+        self.assertEqual(inherited.context['sharing_target'].notice_url, sharing_url(self.workplace, 'spaces', self.space.pk))
+        self.assertFalse(inherited.context['can_manage_team'])
+        self.assertEqual(inherited.context['links_url'], '')
+
+    def test_empty_invite_links_have_illustrations_for_drives_spaces_and_dashboards(self):
+        drive_image = static('img/empty-states/drive-invite-links-empty.webp')
+        shared_image = static('img/empty-states/invite-links-empty.webp')
+        drive_links = sharing_url(self.workplace, 'documents', self.library.pk, 'links')
+        drive_members = sharing_url(self.workplace, 'documents', self.library.pk)
+        space_links = sharing_url(self.workplace, 'spaces', self.space.pk, 'links')
+        dashboard_links = sharing_url(self.workplace, 'dashboards', self.dashboard.pk, 'links')
+        filter_links = sharing_url(self.workplace, 'filters', self.saved_filter.pk, 'links')
+
+        def check_illustration(url, expected, *, active_links=()):
+            page = self.client.get(url)
+            if expected:
+                self.assertContains(page, f'src="{expected}"')
+            else:
+                self.assertNotContains(page, 'tasks-empty-state__illustration')
+            api = self.client.get(self.api, {'url': url})
+            self.assertEqual(api.status_code, 200)
+            team = api.json()['data']['team']
+            self.assertEqual(team['invite_empty_illustration'], expected)
+            self.assertEqual([link['id'] for link in team['invite_links']], [str(link.pk) for link in active_links])
+            return page
+
+        expired = self.library.invite_links.create(expires_at=timezone.now() - timedelta(days=1))
+        exhausted = self.library.invite_links.create(max_uses=1, uses=1)
+        check_illustration(drive_links, drive_image)
+        check_illustration(space_links, shared_image)
+        check_illustration(dashboard_links, shared_image)
+        check_illustration(drive_members, '')
+        check_illustration(filter_links, '')
+        link = self.create_link('documents', self.library)
+        active_page = check_illustration(drive_links, '', active_links=[link])
+        self.assertContains(active_page, str(link.token))
+        self.assertNotContains(active_page, str(exhausted.token))
+        self.assertNotContains(active_page, str(expired.token))
+        link.revoked_at = timezone.now()
+        link.save(update_fields=['revoked_at'])
+        check_illustration(drive_links, drive_image)
 
     def test_member_and_join_lifecycle_in_all_resource_types(self):
         for kind, item in self.targets.items():
@@ -205,9 +307,15 @@ class ResourceSharingTests(TestCase):
         response = self.client.get(sharing_url(self.workplace, 'documents', self.library.pk))
         self.assertContains(response, 'Dostęp z Workspace')
         self.assertNotContains(response, 'Dodaj osoby')
-        response = self.client.get(sharing_url(self.workplace, 'documents', self.library.pk, 'links'))
+        links_url = sharing_url(self.workplace, 'documents', self.library.pk, 'links')
+        response = self.client.get(links_url)
         self.assertContains(response, 'Dysk dziedziczy dostęp z Workspace')
+        self.assertContains(response, 'Tworzenie linków jest niedostępne przy dziedziczonym dostępie.')
+        self.assertNotContains(response, 'Utwórz link, aby zaprosić inne osoby.')
         self.assertNotContains(response, 'Utwórz link do dołączenia')
+        team = self.client.get(self.api, {'url': links_url}).json()['data']['team']
+        self.assertFalse(team['can_manage'])
+        self.assertFalse(team['link_create_url'])
         self.assertEqual(self.client.post(self.action('documents', self.library, 'link-create'), {
             'role': 'member', 'days': 1, 'max_uses': 1,
         }).status_code, 403)

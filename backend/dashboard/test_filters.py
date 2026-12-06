@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 from urllib.parse import parse_qs, urlsplit
 
 from django.contrib.auth import get_user_model
+from django.templatetags.static import static
 from django.test import Client, RequestFactory, TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -91,6 +92,32 @@ class TaskFilterTests(TestCase):
                 response = self.client.get(url, follow=True)
                 self.assertEqual([row.pk for row in response.context['filters']], [self.saved.pk, shared.pk])
                 self.assertNotContains(response, 'aria-label="Katalog filtrów"')
+
+    def test_settings_directory_illustrates_only_the_unfiltered_empty_list(self):
+        illustration_url = static('img/empty-states/filters-empty.webp')
+        illustration = f'src="{illustration_url}"'
+        scoped_settings = scoped_workplace_app_path(self.workplace, 'settings')
+        for url in [reverse('settings'), scoped_settings]:
+            with self.subTest(url=url):
+                response = self.client.get(url, {'section': 'filters'}, follow=True)
+                self.assertContains(response, f'data-filter-directory-row="{self.saved.pk}"')
+                self.assertNotContains(response, illustration)
+
+                for params in [{'q': 'nieistniejący'}, {'filter_visibility': 'workspace'}]:
+                    with self.subTest(params=params):
+                        response = self.client.get(url, {'section': 'filters', **params}, follow=True)
+                        self.assertContains(response, 'Brak pasujących filtrów')
+                        self.assertNotContains(response, illustration)
+
+        self.assertContains(self.client.get(self.url(), {'q': 'nieistniejący'}), illustration)
+
+        empty_workplace = create_workplace_for_user(self.owner, 'Workspace bez filtrów')
+        empty_settings = scoped_workplace_app_path(empty_workplace, 'settings')
+        for url in [empty_settings, reverse('settings')]:
+            with self.subTest(url=url):
+                response = self.client.get(url, {'section': 'filters'}, follow=True)
+                self.assertContains(response, 'Brak filtrów, którymi możesz zarządzać.')
+                self.assertContains(response, illustration, count=1)
 
     def test_retired_management_redirects_without_exposing_other_users_filters(self):
         shared = SavedTaskFilter.objects.create(owner=self.owner, workplace=self.workplace, created_by=self.member,

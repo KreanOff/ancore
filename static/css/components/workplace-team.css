@@ -50,6 +50,8 @@
 .tasks-modal [data-project-access-panel] [hidden] { display: none; }
 .workplace-team__hint { margin: 0 0 var(--app-modal-field-gap); font-size: var(--font-size-sm); line-height: 1.5; }
 .workplace-invite-links { flex: 1; min-height: 0; overflow: auto; }
+.workplace-invite-links:has(> .tasks-empty-state--illustrated) { display: flex; flex-direction: column; }
+.workplace-invite-links:has(> .tasks-empty-state--illustrated) > :is(.app-toolbar, .workplace-invite-links__scroll) { flex-shrink: 0; }
 .workplace-invite-links__scroll { overflow-x: auto; }
 .workplace-invite-links__scroll:focus-visible { outline: 2px solid var(--system-interaction); outline-offset: -2px; }
 .workplace-invite-link-table { table-layout: fixed; min-width: calc(40rem + var(--data-table-control-width)); }

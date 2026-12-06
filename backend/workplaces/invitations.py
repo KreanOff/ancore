@@ -5,6 +5,7 @@ from urllib.parse import urlsplit
 from django import forms
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
+from django.db.models import F
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
@@ -15,6 +16,14 @@ from accounts.models import RegistrationSettings
 from core.frontend import render
 from .models import Workplace, WorkplaceInviteLink, WorkplaceInviteLinkUse, WorkplaceMembership
 from .services import can_manage_team, set_active_workplace, enable_workspace_url_scope, scoped_workplace_app_path, workplace_management_url
+
+
+def active_invite_links(links):
+    return links.filter(
+        revoked_at__isnull=True,
+        expires_at__gt=timezone.now(),
+        uses__lt=F('max_uses'),
+    ).order_by('-pk')
 
 
 def pending_join_url(request):

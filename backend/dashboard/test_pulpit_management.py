@@ -1,6 +1,9 @@
+from urllib.parse import parse_qs, urlsplit
+
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 
+from core.list_window import LIST_BATCH_SIZE
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
 from workplaces.services import ACTIVE_WORKPLACE_SESSION_KEY, scoped_workplace_app_path, workplace_settings_url
 from .models import Dashboard, DashboardGadget
@@ -74,10 +77,20 @@ class PulpitManagementTests(TestCase):
         self.assertContains(response, 'Brak pasujących pulpitów')
         for number in range(31):
             Dashboard.objects.create(owner=self.owner, workplace=self.workspace, created_by=self.owner, name=f'Wydanie {number}')
-        response = self.client.get(self.url(), {'q': 'Wydanie', 'visibility': 'private', 'page': 2}, follow=True)
-        self.assertEqual(response.context['page'].paginator.count, 31)
-        self.assertEqual(len(response.context['page']), 1)
-        self.assertContains(response, 'q=Wydanie&amp;visibility=private&amp;page=1')
+        params = {'q': 'Wydanie', 'visibility': 'private'}
+        first = self.client.get(self.url(), params, follow=True)
+        first_window = list(first.context['page'])
+        self.assertEqual(len(first_window), LIST_BATCH_SIZE)
+        next_url = first.context['next_url']
+        self.assertContains(first, 'Pokaż więcej')
+        self.assertEqual(parse_qs(urlsplit(next_url).query), {'q': ['Wydanie'], 'visibility': ['private'], 'limit': ['31']})
+        expanded = self.client.get(next_url)
+        legacy = self.client.get(self.url(), {**params, 'page': 2}, follow=True)
+        self.assertEqual(expanded.context['page'].paginator.count, 31)
+        self.assertEqual(len(expanded.context['page']), 31)
+        self.assertEqual(list(expanded.context['page'])[:LIST_BATCH_SIZE], first_window)
+        self.assertEqual(list(legacy.context['page']), list(expanded.context['page']))
+        self.assertFalse(expanded.context['next_url'])
 
     def test_gadget_editor_and_mutations_keep_management_filters(self):
         filters = '?q=Plan&visibility=private&favorite=starred&page=2'
@@ -233,3 +246,20 @@ class PulpitManagementTests(TestCase):
         self.assertContains(response, 'Brak pulpitów')
         self.assertContains(response, 'Utwórz pulpit')
         self.assertTrue(Dashboard.objects.filter(workplace=empty, created_by=self.owner, is_default=True).exists())
+
+    def test_settings_directory_shows_illustration_only_on_unfiltered_empty_list(self):
+        image_class = 'pulpit-directory-empty-state__illustration'
+        settings = workplace_settings_url(self.workspace, 'section=pulpits')
+        self.assertNotContains(self.client.get(settings), image_class)
+        filtered = self.client.get(settings + '&q=nieznana')
+        self.assertContains(filtered, 'Brak pasujących pulpitów')
+        self.assertNotContains(filtered, image_class)
+        catalog = scoped_workplace_app_path(self.workspace, 'dashboards')
+        self.assertContains(self.client.get(catalog, {'q': 'nieznana'}), image_class)
+
+        empty = create_workplace_for_user(self.owner, 'Pusty katalog ustawień')
+        WorkplaceMembership.objects.create(workplace=empty, user=self.member)
+        self.login(self.member)
+        response = self.client.get(workplace_settings_url(empty, 'section=pulpits'))
+        self.assertContains(response, 'Brak pulpitów, którymi możesz zarządzać.')
+        self.assertContains(response, image_class)

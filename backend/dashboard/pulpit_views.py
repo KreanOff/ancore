@@ -17,7 +17,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from workplaces.models import SidebarFavorite
 from workplaces.policy import module_enabled, read_only
 from workplaces.services import scoped_workplace_app_path, workplace_role, workspace_owner
-from workplaces.sharing import revoke_resource_links, sharing_url
+from workplaces.sharing import encode_sharing_settings_query, revoke_resource_links, sharing_url
 from spaces.services import visible_spaces
 from spaces.access import visible_to
 from spaces.models import SpaceTask
@@ -27,7 +27,7 @@ from .models import Dashboard, DashboardGadget, DashboardMembership, DefaultDash
 from .pulpit_forms import DashboardAccessForm, DashboardForm, DashboardSettingsForm, GadgetForm
 from .pulpits import (
     app_url, can_edit_dashboard, can_manage_dashboard, dashboard_directory_filters,
-    dashboard_settings_url, dashboard_url, decorate_dashboard, decorate_gadget,
+    dashboard_settings_filters, dashboard_settings_url, dashboard_url, decorate_dashboard, decorate_gadget,
     default_dashboard, detail_context, gadget_data, visible_dashboards,
 )
 from .recent import remember_view
@@ -197,12 +197,13 @@ def editor_navigation_context(request, dashboard, section, management=False, fro
     }
     if section in {'settings', 'access'}:
         from .pulpit_sharing import payload, team_url
+        sharing_query = encode_sharing_settings_query(dashboard_settings_filters(request, keep_filters=keep_filters))
         links = [
             {key: sections[1][key] for key in ('key', 'label', 'icon', 'url')},
             {'key': 'access', 'label': 'Udostępnienia', 'icon': 'users', 'external': True,
-             'url': sharing_url(request.workplace, 'dashboards', dashboard.pk)},
+             'url': sharing_url(request.workplace, 'dashboards', dashboard.pk, settings_query=sharing_query)},
             {'key': 'links', 'label': 'Linki do dołączenia', 'icon': 'link', 'external': True,
-             'url': sharing_url(request.workplace, 'dashboards', dashboard.pk, view='links')},
+             'url': sharing_url(request.workplace, 'dashboards', dashboard.pk, view='links', settings_query=sharing_query)},
         ]
         context.update({
             'sidebar_mode': 'pulpit-settings',

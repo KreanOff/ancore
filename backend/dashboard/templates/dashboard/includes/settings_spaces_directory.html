@@ -58,8 +58,8 @@
             {% include 'core/includes/load_more.html' with next_url=settings_spaces_next loaded=settings_spaces_page.end_index total=settings_spaces_page.paginator.count only %}
         </div>
         {% else %}
-        <div class="tasks-empty-state tasks-empty-state--illustrated" role="status">
-            <span class="tasks-empty-state__illustration tasks-empty-state__illustration--spaces" aria-hidden="true"></span>
+        <div class="tasks-empty-state {% if settings_query or settings_toolbar.filter.active %}tasks-empty-state--text-only{% else %}tasks-empty-state--illustrated{% endif %}" role="status">
+            {% if not settings_query and not settings_toolbar.filter.active %}<span class="tasks-empty-state__illustration tasks-empty-state__illustration--spaces" aria-hidden="true"></span>{% endif %}
             <div class="tasks-empty-state__copy">
                 <h2>{% if settings_query or settings_toolbar.filter.active %}Nie znaleziono przestrzeni.{% else %}Brak dostępnych przestrzeni w tym Workspace.{% endif %}</h2>
                 <p>{% if settings_query or settings_toolbar.filter.active %}Zmień filtry lub wyszukiwanie.{% else %}Tutaj pojawią się przestrzenie dostępne do zarządzania w tym Workspace.{% endif %}</p>

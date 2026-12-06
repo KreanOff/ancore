@@ -16,14 +16,19 @@ def filter_settings_query(query):
     return {key: query[key] for key in ('q', 'filter_visibility', 'sort', 'page', 'limit') if query.get(key)}
 
 
+def filter_settings_directory_filters(request, *, keep_filters=False):
+    if keep_filters or request.GET.get('section') == 'filters' or request.GET.get('return_to') == 'settings':
+        return filter_settings_query(request.GET)
+    return {}
+
+
 def filter_settings_url(request, item=None, tab=None, *, keep_filters=False):
     params = {'section': 'filters'}
     if item is not None:
         params['filter'] = item.pk
     if tab and tab != 'main':
         params['tab'] = tab
-    if keep_filters or request.GET.get('section') == 'filters' or request.GET.get('return_to') == 'settings':
-        params.update(filter_settings_query(request.GET))
+    params.update(filter_settings_directory_filters(request, keep_filters=keep_filters))
     return workplace_settings_url(request.workplace, urlencode(params))
 
 

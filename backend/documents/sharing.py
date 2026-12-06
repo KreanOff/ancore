@@ -28,8 +28,8 @@ def can_manage_library_sharing(request, library):
 
 
 def sharing_target(request, library):
-    from workplaces.sharing import SharingTarget, sharing_url
-    from .views import library_settings_url
+    from workplaces.sharing import SharingTarget, encode_sharing_settings_query, sharing_url
+    from .views import library_settings_filters, library_settings_url
 
     workspace = library.workplace
     destination_url = scoped_workplace_app_path(workspace, 'documents') + f'?library={library.pk}'
@@ -48,10 +48,12 @@ def sharing_target(request, library):
         )
     inherited = library.visibility == DocumentLibrary.Visibility.WORKSPACE
     writable = writable_libraries(workspace, library.owner_id, request.user).filter(pk=library.pk).exists()
+    filters = library_settings_filters(request) if writable and request.GET.get('return_to') == 'settings' else {}
     return SharingTarget(
         **shared, owner=library.created_by or library.owner,
-        settings_url=library_settings_url(request, library.pk) if writable else '',
-        back_url=library_settings_url(request) if writable else destination_url,
+        settings_url=library_settings_url(request, library.pk, **filters) if writable else '',
+        back_url=library_settings_url(request, **filters) if writable else destination_url,
+        settings_query=encode_sharing_settings_query(filters),
         memberships=None if inherited else library.memberships, inherited=inherited,
         can_manage=can_manage_library_sharing(request, library),
         notice='Dysk dziedziczy dostęp z Workspace.' if inherited else '',

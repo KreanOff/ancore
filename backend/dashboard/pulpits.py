@@ -83,14 +83,19 @@ def dashboard_directory_filters(request):
     return {key: request.GET[key] for key in ('q', 'visibility', 'favorite', 'sort', 'page', 'limit') if request.GET.get(key)}
 
 
+def dashboard_settings_filters(request, *, keep_filters=False):
+    if keep_filters or request.GET.get('section') == 'pulpits' or request.GET.get('return_to') == 'settings':
+        return dashboard_directory_filters(request)
+    return {}
+
+
 def dashboard_settings_url(request, dashboard=None, tab=None, *, keep_filters=False):
     params = {'section': 'pulpits'}
     if dashboard is not None:
         params['pulpit'] = dashboard.slug
     if tab == 'access':
         params['tab'] = tab
-    if keep_filters or request.GET.get('section') == 'pulpits':
-        params.update(dashboard_directory_filters(request))
+    params.update(dashboard_settings_filters(request, keep_filters=keep_filters))
     return workplace_settings_url(request.workplace, urlencode(params))
 
 

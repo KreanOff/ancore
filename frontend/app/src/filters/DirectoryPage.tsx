@@ -238,6 +238,7 @@ export default function DirectoryPage(props: PageProps) {
               <EmptyState
                 className="tasks-empty-state--centered"
                 src={data.illustration}
+                showIllustration={!settings || !filtered}
                 title={
                   filtered
                     ? 'Brak pasujących filtrów'

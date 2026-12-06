@@ -4,7 +4,7 @@ from workplaces.policy import read_only
 from workplaces.sharing import SharingTarget
 
 
-def settings_target(request, item, *, role, label, settings_url, destination_url, back_url):
+def settings_target(request, item, *, role, label, settings_url, destination_url, back_url, settings_query):
     visibility = item.Visibility
     inherited = item.visibility == visibility.WORKSPACE
     guest = read_only(request)
@@ -27,6 +27,7 @@ def settings_target(request, item, *, role, label, settings_url, destination_url
         memberships=None if inherited else item.memberships,
         can_manage=can_manage, can_view=bool(role) and not guest,
         inherited=inherited, direct_members=item.visibility == visibility.SELECTED,
+        settings_query=settings_query if can_manage else '',
         notice='Dostęp mają aktywni członkowie Workspace. Aby udostępniać wybranym osobom, zapisz widoczność „Prywatny — wybrane osoby” w sekcji „Ustawienia”.' if inherited else '',
         prepare_add=prepare_add, changed=changed,
     )

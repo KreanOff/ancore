@@ -193,8 +193,7 @@ def team_context(request, workplace, add_form=None):
     members = list(workplace.memberships.filter(is_active=True).select_related('user').order_by('role', 'user__email'))
     members.sort(key=lambda member: (member.user_id != workplace.owner_id, member.role != 'admin', member.user.email))
     role = workplace_role(request.user, workplace)
-    from .invitations import InviteLinkForm
-    from django.utils import timezone
+    from .invitations import InviteLinkForm, active_invite_links
     for member in members:
         member.can_change = member.user_id != workplace.owner_id and (
             role == 'owner' or (role == 'admin' and member.role in {'member', 'guest'})
@@ -209,7 +208,7 @@ def team_context(request, workplace, add_form=None):
         'add_selected': add_form.selected_ids if add_form is not None else [],
         'can_manage_team': role in {'owner', 'admin'}, 'is_team_owner': role == 'owner',
         'link_form': InviteLinkForm() if role in {'owner', 'admin'} else None,
-        'invite_links': workplace.invite_links.filter(revoked_at__isnull=True, expires_at__gt=timezone.now()).order_by('-pk') if role in {'owner', 'admin'} else [],
+        'invite_links': active_invite_links(workplace.invite_links) if role in {'owner', 'admin'} else [],
     }
 
 

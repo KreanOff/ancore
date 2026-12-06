@@ -65,14 +65,15 @@ DIRECTORY_SORTS = {
 
 def settings_context(request, space, tab='main'):
     from workplaces.sharing import sharing_url
-    from .space_team import can_manage_space_sharing
+    from .space_team import can_manage_space_sharing, sharing_settings_query
 
     base = space_settings_url(request, space)
     sections = [('main', 'Ustawienia', 'settings'), ('members', 'Udostępnienia', 'users')]
-    sharing = {'members': sharing_url(request.workplace, 'spaces', space.pk)}
+    query = sharing_settings_query(request)
+    sharing = {'members': sharing_url(request.workplace, 'spaces', space.pk, settings_query=query)}
     if can_manage_space_sharing(request, space):
         sections.append(('links', 'Linki do dołączenia', 'link'))
-        sharing['links'] = sharing_url(request.workplace, 'spaces', space.pk, 'links')
+        sharing['links'] = sharing_url(request.workplace, 'spaces', space.pk, 'links', settings_query=query)
     if not read_only(request) and manage_configuration(request, space):
         sections.extend([('types', 'Typy zgłoszeń', 'layers'), ('categories', 'Kategorie', 'list'),
                          ('groups', 'Grupy', 'folder'), ('statuses', 'Proces pracy', 'workflow')])

@@ -328,6 +328,7 @@ class SettingsSpacesCategoryTests(TestCase):
         response = self.client.get(target)
         self.assertEqual(response.context['settings_category'], 'spaces')
         self.assertEqual(len(response.context['settings_spaces']), 20)
+        self.assertNotContains(response, 'tasks-empty-state__illustration--spaces')
         self.assertEqual(response.context['settings_spaces_page'].paginator.count, 25)
         self.assertContains(response, 'data-settings-category="spaces" aria-current="page"')
         self.assertNotContains(response, 'data-settings-category="all" aria-current="page"')
@@ -374,6 +375,7 @@ class SettingsSpacesCategoryTests(TestCase):
         response = self.client.get(self.settings_url + '?section=spaces')
         self.assertEqual(response.context['settings_spaces'], [])
         self.assertContains(response, 'Brak dostępnych przestrzeni w tym Workspace.')
+        self.assertContains(response, 'tasks-empty-state__illustration--spaces')
         self.assertNotContains(response, 'data-settings-category="spaces"')
         section = response.content.decode().split('data-settings-spaces-directory', 1)[1].split('id="app-notifications"', 1)[0]
         self.assertNotIn('Pokaż więcej', section)
@@ -437,6 +439,7 @@ class SettingsSpacesCategoryTests(TestCase):
         missing = self.client.get(self.settings_url, {'section': 'spaces', 'q': 'nieistniejąca wartość'})
         self.assertEqual(missing.context['settings_spaces'], [])
         self.assertContains(missing, 'Nie znaleziono przestrzeni.')
+        self.assertNotContains(missing, 'tasks-empty-state__illustration--spaces')
         self.assertContains(missing, 'value="nieistniejąca wartość"')
 
     def test_load_more_preserves_search_and_section_and_keeps_existing_rows(self):

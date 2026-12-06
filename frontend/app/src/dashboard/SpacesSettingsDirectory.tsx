@@ -360,6 +360,7 @@ export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
           </div>
         ) : (
           <EmptyState
+            showIllustration={!filtered}
             illustration="spaces"
             title={
               filtered

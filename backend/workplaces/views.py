@@ -10,6 +10,7 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from core.frontend import render
 from django.template.loader import render_to_string
+from django.templatetags.static import static
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST, require_http_methods
@@ -150,6 +151,8 @@ def render_workplaces(request, *, form=None, workplace_create_modal_open=False, 
         'edit_form': edit_form,
         'avatar_edit_form': avatar_edit_form,
         **selected_team_context,
+        'invite_empty_illustration': static('img/empty-states/invite-links-empty.webp')
+        if workplace_edit_tab == 'links' and not selected_team_context['invite_links'] else '',
         'management_view': management_view,
         'show_links': workplace_edit_tab == 'links',
     }, status=400 if invalid and getattr(request, '_react_api', False) else 200)

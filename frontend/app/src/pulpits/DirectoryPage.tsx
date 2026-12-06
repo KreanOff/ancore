@@ -259,6 +259,7 @@ export default function DirectoryPage(props: PageProps) {
             ) : (
               <EmptyState
                 className="pulpit-directory-empty-state"
+                showIllustration={!settings || !filtered}
                 src={data.illustration}
                 title={filtered ? 'Brak pasujących pulpitów' : 'Brak pulpitów'}
                 description={

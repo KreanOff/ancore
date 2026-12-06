@@ -5,6 +5,7 @@ from html.parser import HTMLParser
 from django.contrib.auth import get_user_model
 from django.http import QueryDict
 from django.test import TestCase
+from django.urls import reverse
 from django.utils.html import escape
 
 from spaces.defaults import ISSUE_TYPE_ICONS
@@ -38,9 +39,12 @@ class SpaceSettingsFrontendTests(TestCase):
 
     def settings_url(self, tab=None):
         query = f'section=spaces&space={self.space.slug}'
-        if tab:
+        if tab and tab != 'main':
             query += f'&tab={tab}'
         return scoped_workplace_app_path(self.workspace, 'settings', query_string=query)
+
+    def sharing_url(self, tab='members'):
+        return reverse('workplaces:resource-sharing', args=[self.workspace.slug, 'spaces', self.space.pk, tab])
 
     def test_edit_avatar_and_members_open_matching_tab_in_same_space(self):
         self.client.force_login(self.owner)
@@ -126,8 +130,18 @@ class SpaceSettingsFrontendTests(TestCase):
                     })
                     self.assertTrue(shell['settings_active'])
                     self.assertEqual(shell['space_settings']['tab'], tab)
-                    self.assertEqual([link['key'] for link in shell['space_settings']['links']], ['main', 'members', 'types', 'categories', 'groups', 'statuses'])
-                    self.assertTrue(all(link['url'] == f'{self.settings_url()}#{link["key"]}' for link in shell['space_settings']['links']))
+                    links = shell['space_settings']['links']
+                    self.assertEqual([link['key'] for link in links], ['main', 'members', 'links', 'types', 'categories', 'groups', 'statuses'])
+                    for link in links:
+                        key = link['key']
+                        if key in {'members', 'links'}:
+                            self.assertTrue(link['external'])
+                            self.assertEqual(link['url'], self.sharing_url(key))
+                            self.assertEqual(link['fallback_url'], self.sharing_url(key))
+                        else:
+                            self.assertFalse(link['external'])
+                            self.assertEqual(link['url'], f'{self.settings_url()}#{key}')
+                            self.assertEqual(link['fallback_url'], f'{self.settings_url(key)}#{key}')
 
     def test_observer_sidebar_has_only_readable_sections(self):
         self.client.force_login(self.observer)
@@ -244,7 +258,9 @@ class SpaceSettingsFrontendTests(TestCase):
                     )
                     self.assertLess(menu.index('data-settings-back'), menu.index('data-space-settings-tab'))
                     self.assertIn('data-settings-back aria-label="Wróć"', menu)
-                    self.assertEqual(menu.count('sidebar-primary-link--standalone'), 7)
+                    self.assertEqual(menu.count('sidebar-primary-link--standalone'), 8)
+                    self.assertIn(f'href="{self.sharing_url()}" data-space-settings-tab="members"', menu)
+                    self.assertIn(f'href="{self.sharing_url("links")}" data-space-settings-tab="links"', menu)
                     self.assertNotIn('data-settings-category', menu)
                     self.assertNotContains(response, 'aria-labelledby="work-modal-title"')
                     self.assertNotContains(response, 'aria-label="Widoki przestrzeni"')
@@ -276,18 +292,26 @@ class SpaceSettingsFrontendTests(TestCase):
         base = scoped_workplace_app_path(self.workspace, 'space', self.space.slug + '/')
         main = self.client.get(self.settings_url())
         self.assertNotContains(main, 'data-space-settings-form')
-        self.assertContains(main, escape(self.settings_url('members') + '#members'))
-        response = self.client.get(self.settings_url('members'))
+        self.assertContains(main, f'href="{self.sharing_url()}" data-space-settings-tab="members"')
+        self.assertNotContains(main, 'data-space-settings-tab="links"')
+        response = self.client.get(self.sharing_url())
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'aria-label="Członkowie przestrzeni"')
+        self.assertContains(response, 'aria-label="Członkowie zespołu"')
         self.assertContains(response, self.owner.email)
         self.assertContains(response, self.admin.email)
         self.assertContains(response, self.observer.email)
-        self.assertContains(response, 'title="Zmień rolę" disabled><i data-icon="pencil"')
-        self.assertContains(response, 'title="Usuń dostęp wybranych osób" disabled><i data-icon="trash-2"')
-        self.assertNotContains(response, f'action="{base}members/')
+        self.assertFalse(response.context['can_manage_team'])
+        self.assertEqual(response.context['resource_sharing_sidebar']['tab'], 'members')
+        self.assertNotContains(response, 'data-workplace-member-url=')
         self.assertNotContains(response, 'data-space-settings-form')
-        self.assertEqual(response.context['space_settings_sidebar']['tab'], 'members')
+        self.assertEqual(self.client.get(self.sharing_url('links')).status_code, 403)
+
+        legacy = self.client.get(self.settings_url('members'))
+        self.assertContains(legacy, 'aria-label="Członkowie przestrzeni"')
+        self.assertContains(legacy, 'title="Zmień rolę" disabled><i data-icon="pencil"')
+        self.assertContains(legacy, 'title="Usuń dostęp wybranych osób" disabled><i data-icon="trash-2"')
+        self.assertNotContains(legacy, f'action="{base}members/')
+        self.assertEqual(legacy.context['space_settings_sidebar']['tab'], 'members')
 
     def test_native_sharing_actions_follow_space_roles(self):
         self.client.force_login(self.admin)
@@ -390,8 +414,31 @@ class SpaceSettingsFrontendTests(TestCase):
         shell = self.client.get(api, {'url': target}).json()['shell']
         self.assertEqual(shell['settings_back']['url'], parent + filters)
         links = {item['key']: item for item in shell['space_settings']['links']}
-        self.assertEqual(links['members']['url'], self.settings_url() + filters + '#members')
-        self.assertEqual(links['members']['fallback_url'], self.settings_url('members') + filters + '#members')
+        response = self.client.get(links['members']['url'])
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['settings_parent_url'], parent + filters)
+        self.assertContains(response, f'href="{escape(parent + filters)}"')
+
+        members_url = self.sharing_url()
+        links_url = self.sharing_url('links')
+        directory_query = '?return_to=settings' + filters
+        for key, url in [('members', members_url), ('links', links_url)]:
+            self.assertEqual(links[key]['url'], url + directory_query)
+            self.assertEqual(links[key]['fallback_url'], url + directory_query)
+            self.assertTrue(links[key]['external'])
+        sharing_tabs = {item['key']: item['url'] for item in response.context['resource_sharing_sidebar']['links']}
+        self.assertEqual(sharing_tabs['links'], links_url + directory_query)
+        self.assertEqual(sharing_tabs['main'], self.settings_url() + filters)
+        links_page = self.client.get(sharing_tabs['links'])
+        self.assertEqual(links_page.context['settings_parent_url'], parent + filters)
+        result = self.client.get(api, {'url': sharing_tabs['links']}).json()
+        self.assertEqual(result['shell']['settings_back']['url'], parent + filters)
+        self.assertEqual(result['page']['data']['members_url'], members_url + directory_query)
+
+        create = self.client.post(links_page.context['link_create_url'], {'role': 'observer', 'days': 7, 'max_uses': 1})
+        self.assertRedirects(create, links_url + directory_query)
+        direct = self.client.get(members_url)
+        self.assertEqual(direct.context['settings_parent_url'], parent)
 
     def test_native_configuration_error_keeps_removed_sections_closed(self):
         self.client.force_login(self.owner)

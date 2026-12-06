@@ -921,6 +921,25 @@
     padding: 0 1.5rem !important;
 }
 
+.tasks-empty-state.tasks-empty-state--text-only {
+    width: 100%;
+    padding: 24px !important;
+    color: var(--text-primary);
+}
+
+.tasks-empty-state--text-only h2 {
+    margin: 0;
+    font-size: var(--font-size-base);
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.tasks-empty-state--text-only p {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    line-height: 1.4;
+}
+
 /* Full-page illustrated empty states share one size and fill the content area. */
 .tasks-empty-state.tasks-empty-state--illustrated {
     width: 100%;

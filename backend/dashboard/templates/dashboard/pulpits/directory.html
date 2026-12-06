@@ -28,8 +28,10 @@
     </section>
     {% include 'spaces/pagination.html' %}
     {% else %}
-    <div class="tasks-empty-state tasks-empty-state--illustrated pulpit-directory-empty-state" role="status">
+    <div class="tasks-empty-state {% if not settings_directory or not query and not visibility_filter %}tasks-empty-state--illustrated{% else %}tasks-empty-state--text-only{% endif %} pulpit-directory-empty-state" role="status">
+        {% if not settings_directory or not query and not visibility_filter %}
         <img class="tasks-empty-state__illustration pulpit-directory-empty-state__illustration" src="{% static 'img/empty-states/dashboard-empty.webp' %}" alt="" width="1448" height="1086" draggable="false">
+        {% endif %}
         <div class="tasks-empty-state__copy">
             <h2>{% if query or visibility_filter %}Brak pasujących pulpitów{% else %}Brak pulpitów{% endif %}</h2>
             <p>{% if query or visibility_filter %}Zmień wyszukiwanie lub filtry.{% elif settings_directory %}Brak pulpitów, którymi możesz zarządzać.{% else %}Utwórz pulpit z własnymi gadżetami.{% endif %}</p>

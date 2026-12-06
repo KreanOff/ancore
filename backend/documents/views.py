@@ -242,7 +242,7 @@ def _catalog_return_url(request):
     return _url(request, **_library_index_parameters(request, _library_index_query(request)))
 
 
-def _library_settings_filters(request):
+def library_settings_filters(request):
     query = request.GET.get('q', '').strip()[:120]
     limit = request.GET.get('limit', '')
     visibility = request.GET.get('visibility', '')
@@ -476,23 +476,24 @@ def _form_success(request, url):
     return redirect(url)
 
 
-def _library_settings_links(request, library, url):
-    from workplaces.sharing import sharing_url
+def _library_settings_links(request, library, url, filters):
+    from workplaces.sharing import encode_sharing_settings_query, sharing_url
     from .sharing import can_manage_library_sharing
 
+    sharing_query = encode_sharing_settings_query(filters)
     links = [
         {'key': 'main', 'label': 'Ustawienia', 'icon': 'settings', 'url': url},
         {'key': 'members', 'label': 'Udostępnienia', 'icon': 'users', 'external': True,
-         'url': sharing_url(request.workplace, 'documents', library.pk)},
+         'url': sharing_url(request.workplace, 'documents', library.pk, settings_query=sharing_query)},
     ]
     if can_manage_library_sharing(request, library):
         links.append({'key': 'links', 'label': 'Linki do dołączenia', 'icon': 'link', 'external': True,
-                      'url': sharing_url(request.workplace, 'documents', library.pk, 'links')})
+                      'url': sharing_url(request.workplace, 'documents', library.pk, 'links', settings_query=sharing_query)})
     return links
 
 
 def _library_settings_page(request, library, form):
-    filters = _library_settings_filters(request)
+    filters = library_settings_filters(request)
     url = library_settings_url(request, library.pk, **filters)
     return render(request, 'documents/settings.html', {
         'library': library, 'form': form,
@@ -501,7 +502,7 @@ def _library_settings_page(request, library, form):
         'sidebar_mode': 'drive-settings', 'settings_category': 'drives',
         'drive_settings_sidebar': {
             'name': library.name, 'tab': 'main',
-            'links': _library_settings_links(request, library, url),
+            'links': _library_settings_links(request, library, url, filters),
         },
     }, status=400 if form.is_bound and form.errors else 200)
 
@@ -567,13 +568,14 @@ def _save_library(request, instance=None, *, from_settings=False):
                 raise
         else:
             if from_settings:
-                url = library_settings_url(request, item.pk, **_library_settings_filters(request))
+                filters = library_settings_filters(request)
+                url = library_settings_url(request, item.pk, **filters)
                 if getattr(request, '_react_api', False):
                     saved_form = LibraryForm(instance=item, owner=item.owner,
                                              workplace=request.workplace, actor=request.user,
                                              separate_sharing=True)
                     return JsonResponse({'url': url, 'form': form_payload(saved_form),
-                                         'settings_links': _library_settings_links(request, item, url)})
+                                         'settings_links': _library_settings_links(request, item, url, filters)})
                 messages.success(request, 'Zapisano dysk.')
                 return redirect(url)
             messages.success(request, 'Zapisano dysk.' if instance else 'Utworzono dysk.')
@@ -638,7 +640,7 @@ def library_delete(request, pk):
         raise PermissionDenied('Dysk przestrzeni jest zarządzany przez przestrzeń.')
     _require_library_write(request, item.pk)
     if request.GET.get('return_to') == 'settings':
-        return_url = library_settings_url(request, **_library_settings_filters(request))
+        return_url = library_settings_url(request, **library_settings_filters(request))
     else:
         return_url = _catalog_return_url(request)
     try:

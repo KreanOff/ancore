@@ -134,10 +134,11 @@ class PulpitSettingsPageTests(PulpitSharingFixture, TestCase):
                     self.assertEqual(result['shell']['settings_category'], 'pulpits')
                     sidebar = result['shell']['pulpit_settings']
                     self.assertEqual(sidebar['tab'], section)
+                    settings_query = 'return_to=settings&q=Plan&page=2'
                     self.assertEqual([row['url'] for row in sidebar['links']],
                                      [self.settings_url('settings', q='Plan', page=2),
-                                      sharing_url(self.workspace, 'dashboards', self.dashboard.pk),
-                                      sharing_url(self.workspace, 'dashboards', self.dashboard.pk, view='links')])
+                                      sharing_url(self.workspace, 'dashboards', self.dashboard.pk, settings_query=settings_query),
+                                      sharing_url(self.workspace, 'dashboards', self.dashboard.pk, 'links', settings_query=settings_query)])
                     return_url = scoped_workplace_app_path(self.workspace, 'dashboards') + '?q=Plan&page=2'
                     self.assertEqual(result['page']['data']['return_url'], return_url)
                     self.assertEqual(result['shell']['settings_back'], {'url': self.settings_url(q='Plan', page=2), 'label': 'Wróć'})

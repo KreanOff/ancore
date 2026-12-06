@@ -57,10 +57,19 @@
             </tbody>
         </table>
     </div>
-    <div class="workplace-invite-links__footer">
+    {% if invite_empty_illustration %}
+    <div class="tasks-empty-state tasks-empty-state--illustrated" role="status">
+        <img class="tasks-empty-state__illustration" src="{{ invite_empty_illustration }}" alt="" width="720" height="540" draggable="false">
+        <div class="tasks-empty-state__copy">
+            <h2>Brak aktywnych linków do dołączenia.</h2>
+            <p>{% if can_manage_team %}Utwórz link, aby zaprosić inne osoby.{% else %}Tworzenie linków jest niedostępne przy dziedziczonym dostępie.{% endif %}</p>
+        </div>
+    </div>
+    {% endif %}
+    <div class="workplace-invite-links__footer"{% if invite_empty_illustration %} hidden{% endif %}>
         {% if invite_links %}
             <p class="workplace-team__hint" data-workplace-invite-empty hidden>Nie znaleziono linków do dołączenia.</p>
-        {% else %}
+        {% elif not invite_empty_illustration %}
             <p class="workplace-team__hint">Brak aktywnych linków do dołączenia.</p>
         {% endif %}
         <p class="workplace-team__hint" data-workplace-invite-copy-status role="status"></p>

@@ -424,11 +424,16 @@ class ReactNavigationTests(TestCase):
         self.assertEqual(detail['shell']['settings_back']['url'], filtered)
         sidebar = detail['shell']['filter_settings']
         self.assertEqual(sidebar['tab'], 'main')
-        self.assertEqual([link['key'] for link in sidebar['links']], ['main', 'members'])
-        members = sidebar['links'][1]
-        self.assertTrue(members['url'].endswith('#members'))
-        self.assertEqual(self.nav(members['fallback_url']).json()['page']['data']['tab'], 'members')
-        self.assertContains(self.client.get(members['fallback_url']), 'data-filter-settings-tab="members"')
+        self.assertEqual([link['key'] for link in sidebar['links']], ['main', 'members', 'links'])
+        for link in sidebar['links'][1:]:
+            with self.subTest(tab=link['key']):
+                path = reverse('workplaces:resource-sharing', args=[self.workspace.slug, 'filters', shared.pk, link['key']])
+                self.assertEqual(urlsplit(link['url']).path, path)
+                self.assertTrue(link['external'])
+                page = self.nav(link['url']).json()['page']
+                self.assertEqual(page['type'], 'resource-sharing')
+                self.assertEqual(page['data']['tab'], link['key'])
+                self.assertEqual(self.client.get(link['url']).context['sharing_tab'], link['key'])
 
         result_url = scoped_workplace_app_path(self.workspace, 'filters', f'{personal.pk}/')
         personal.favorited_by.add(self.member)

@@ -3,6 +3,7 @@ from copy import copy
 from dataclasses import dataclass, field
 from importlib import import_module
 from types import SimpleNamespace
+from urllib.parse import urlencode
 
 from django import forms
 from django.apps import apps
@@ -13,6 +14,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
+from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -20,7 +22,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from accounts.models import RegistrationSettings
 from core.frontend import form_payload, render
-from .invitations import InviteLinkForm
+from .invitations import InviteLinkForm, active_invite_links
 from .models import ResourceInviteLink, Workplace
 from .policy import module_enabled
 from .services import enable_workspace_url_scope, set_active_workplace, workplace_people, workplace_role
@@ -62,6 +64,7 @@ class SharingTarget:
     inherited_members: object = None
     direct_members: bool = True
     settings_items: list = field(default_factory=list)
+    settings_query: str = ''
     prepare_add: object = noop
     changed: object = noop
     write_revoked: object = noop
@@ -81,8 +84,17 @@ class SharingTarget:
         return self.memberships.all() if self.direct_members else self.memberships.none()
 
 
-def sharing_url(workplace, kind, resource_id, view='members'):
-    return reverse('workplaces:resource-sharing', args=[workplace.slug, kind, resource_id, view])
+def _resource_path(name, args, settings_query=''):
+    url = reverse(f'workplaces:resource-{name}', args=args)
+    return f'{url}?{settings_query}' if settings_query else url
+
+
+def encode_sharing_settings_query(filters):
+    return urlencode({'return_to': 'settings', **filters}) if filters else ''
+
+
+def sharing_url(workplace, kind, resource_id, view='members', *, settings_query=''):
+    return _resource_path('sharing', [workplace.slug, kind, resource_id, view], settings_query)
 
 
 def revoke_resource_links(kind, resource):
@@ -163,7 +175,7 @@ def directory_members(request, target, kind):
             target.is_owner(request.user) or member.role in {'member', 'observer'}
         )
         member.change_url = (
-            reverse('workplaces:resource-member', args=[target.workspace.slug, kind, target.object.pk, member.pk])
+            _resource_path('member', [target.workspace.slug, kind, target.object.pk, member.pk], target.settings_query)
             if member.can_change else ''
         )
     return members
@@ -175,8 +187,11 @@ def render_sharing(request, kind, target, view, *, add_form=None, link_form=None
     if view not in {'members', 'links'}:
         raise Http404
     key = [target.workspace.slug, kind, target.object.pk]
-    members_url = sharing_url(target.workspace, kind, target.object.pk)
-    links_url = sharing_url(target.workspace, kind, target.object.pk, 'links') if target.can_manage else ''
+    members_url = sharing_url(target.workspace, kind, target.object.pk, settings_query=target.settings_query)
+    links_url = (
+        sharing_url(target.workspace, kind, target.object.pk, 'links', settings_query=target.settings_query)
+        if target.can_manage else ''
+    )
     nav = [{'key': 'main', 'label': 'Ustawienia', 'icon': 'settings', 'url': target.settings_url}] if target.settings_url else []
     nav.append({'key': 'members', 'label': 'Udostępnienia', 'icon': 'users', 'url': members_url})
     if links_url:
@@ -184,29 +199,33 @@ def render_sharing(request, kind, target, view, *, add_form=None, link_form=None
     nav.extend({**item, 'key': item.get('key', f'settings-{index}')} for index, item in enumerate(target.settings_items))
     invite_links = []
     if target.manageable:
-        now = timezone.now()
-        invite_links = list(target.object.invite_links.filter(revoked_at__isnull=True, expires_at__gt=now).order_by('-pk'))
+        invite_links = list(active_invite_links(target.object.invite_links))
         for link in invite_links:
             link.address = request.build_absolute_uri(reverse('workplaces:resource-join-link', args=[link.token]))
-            link.revoke_url = reverse('workplaces:resource-link-revoke', args=[*key, link.pk])
+            link.revoke_url = _resource_path('link-revoke', [*key, link.pk], target.settings_query)
         if add_form is None:
             add_form = ResourceMemberForm(target=target, actor=request.user)
         if link_form is None:
             link_form = InviteLinkForm(roles=ResourceInviteLink.Role.choices)
     settings_name = {'spaces': 'przestrzeni', 'documents': 'dysku', 'dashboards': 'pulpitu', 'filters': 'filtra'}[kind]
+    invite_empty_illustration = ''
+    if view == 'links' and not invite_links and kind in {'documents', 'spaces', 'dashboards'}:
+        image = 'drive-invite-links-empty.webp' if kind == 'documents' else 'invite-links-empty.webp'
+        invite_empty_illustration = static(f'img/empty-states/{image}')
     return render(request, 'workplaces/resource_sharing.html', {
         'sharing_title': f'Ustawienia {settings_name} · {target.name}', 'sharing_target': target,
         'sidebar_mode': 'resource-sharing', 'settings_parent_url': target.back_url or target.destination_url,
         'resource_sharing_sidebar': {'tab': view, 'links': nav}, 'sharing_tab': view,
         'members_url': members_url, 'links_url': links_url, 'members': directory_members(request, target, kind),
         'can_manage_team': target.manageable, 'is_team_owner': target.is_owner(request.user),
-        'add_url': reverse('workplaces:resource-add', args=key) if target.manageable else '',
+        'add_url': _resource_path('add', key, target.settings_query) if target.manageable else '',
         'candidates_url': reverse('workplaces:resource-candidates', args=key) if target.manageable else '',
         'add_form': add_form, 'add_selected': add_form.selected_ids if add_form else [],
         'member_directory_filters': [('', 'Każda rola'), ('owner', 'Właściciel'), *ROLE_CHOICES],
         'member_directory_sorts': [('', 'Kolejność domyślna'), ('name', 'Nazwa A-Z'), ('-name', 'Nazwa Z-A')],
         'invite_links': invite_links, 'link_form': link_form,
-        'link_create_url': reverse('workplaces:resource-link-create', args=key) if target.manageable else '',
+        'invite_empty_illustration': invite_empty_illustration,
+        'link_create_url': _resource_path('link-create', key, target.settings_query) if target.manageable else '',
         'invite_directory_filters': [('', 'Każda rola'), *ResourceInviteLink.Role.choices],
         'invite_directory_sorts': [('', 'Najnowsze'), ('oldest', 'Najstarsze')],
     }, status=status)
@@ -244,7 +263,7 @@ def add_resource_members(request, workplace_slug, kind, resource_id):
             target.memberships.create(user=user, role=form.cleaned_data['role'])
         target.changed()
     messages.success(request, 'Dodano osoby.')
-    return redirect(sharing_url(target.workspace, kind, resource_id))
+    return redirect(sharing_url(target.workspace, kind, resource_id, settings_query=target.settings_query))
 
 
 @login_required
@@ -271,7 +290,7 @@ def update_resource_member(request, workplace_slug, kind, resource_id, member_id
         target.changed()
         if previous_role != 'observer' and (action == 'remove' or role == 'observer'):
             target.write_revoked()
-    return redirect(sharing_url(target.workspace, kind, resource_id))
+    return redirect(sharing_url(target.workspace, kind, resource_id, settings_query=target.settings_query))
 
 
 @login_required
@@ -285,7 +304,7 @@ def create_resource_link(request, workplace_slug, kind, resource_id):
                 return JsonResponse({'message': 'Sprawdź ustawienia linku.', 'data': {'form': form_payload(form)}}, status=400)
             return render_sharing(request, kind, target, 'links', link_form=form, status=400)
         target.object.invite_links.create(**form.link_values(request.user))
-    return redirect(sharing_url(target.workspace, kind, resource_id, 'links'))
+    return redirect(sharing_url(target.workspace, kind, resource_id, 'links', settings_query=target.settings_query))
 
 
 @login_required
@@ -296,7 +315,7 @@ def revoke_resource_link(request, workplace_slug, kind, resource_id, link_id):
         link = get_object_or_404(target.object.invite_links, pk=link_id)
         link.revoked_at = timezone.now()
         link.save(update_fields=['revoked_at'])
-    return redirect(sharing_url(target.workspace, kind, resource_id, 'links'))
+    return redirect(sharing_url(target.workspace, kind, resource_id, 'links', settings_query=target.settings_query))
 
 
 def redeem_link(request, invitation, kind, resource):
