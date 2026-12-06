@@ -105,7 +105,7 @@ class SpaceSummaryTests(TestCase):
 
     def overview_url(self, filters=None, scoped=True):
         base = scoped_workplace_app_path(self.workspace, 'space', self.space.slug + '/') if scoped else f'/space/{self.space.slug}/'
-        return base + ('?' + urlencode(filters) if filters else '')
+        return base + ('?' + urlencode(filters, doseq=True) if filters else '')
 
     def page_data(self, filters=None, scoped=True):
         api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/') if scoped else '/api/v1/page/'
@@ -177,6 +177,68 @@ class SpaceSummaryTests(TestCase):
                     self.assertNotContains(html, 'tasks-project-sort-builder')
                     self.assertEqual(html.context['item_filter_count'], len(filters))
 
+    def test_multiple_values_combine_with_acl_and_follow_summary_drilldowns(self):
+        selected = self.filter_fixture()
+        second = SpaceTask.objects.get(space=self.space, title='Zadanie pozostałe')
+        self.task(priority='urgent', assignee=self.other)
+        self.task(priority='medium', assignee=self.member)
+        SpaceTask.objects.filter(pk=selected.pk).update(blocked_at=self.now)
+        filters = {
+            'work_type': ['bug', 'task', 'bug'],
+            'assignee': ['me', 'unassigned', 'invalid'],
+            'status': ['review', 'closed', 'invalid'],
+            'priority': ['urgent', 'low'],
+            'blocked': ['yes', 'no', 'invalid'],
+        }
+        expected = {
+            'work_type': ['bug', 'task'],
+            'assignee': ['me', 'unassigned'],
+            'status': ['review', 'closed'],
+            'priority': ['urgent', 'low'],
+            'blocked': ['yes', 'no'],
+        }
+        for scoped in (False, True):
+            with self.subTest(scoped=scoped):
+                overview = self.page_data(filters, scoped)
+                self.assertEqual(overview['summary']['total'], 2)
+                self.assertEqual(overview['filter_values'], expected)
+                self.assertEqual(overview['filters']['work_type'], 'bug')
+                self.assertEqual(overview['filters']['status'], 'invalid')
+                list_data = self.page_data({**filters, 'view': 'list'}, scoped)
+                self.assertEqual({row['id'] for row in list_data['items']}, {selected.work_item.pk, second.work_item.pk})
+                for key, counts in (('yes', 1), ('no', 1), ('invalid', 2)):
+                    filtered = self.page_data({**filters, 'blocked': key}, scoped)
+                    self.assertEqual(filtered['summary']['total'], counts)
+                html = self.response(self.overview_url(filters, scoped))
+                self.assertEqual(html.context['item_filter_values'], expected)
+                self.assertEqual(html.context['item_filter_count'], len(expected))
+                self.assertContains(html, '<option value="urgent" selected>Pilny</option>', html=True)
+                self.assertContains(html, '<option value="low" selected>Niski</option>', html=True)
+                metric_url = overview['summary']['metrics'][0]['url']
+                self.assertEqual(parse_qs(urlsplit(metric_url).query)['status'], filters['status'])
+                status_url = next(row['url'] for row in overview['summary']['statuses'] if row['key'] == 'review')
+                params = parse_qs(urlsplit(status_url).query)
+                self.assertEqual(params['status'], ['review'])
+                self.assertEqual(params['priority'], filters['priority'])
+                self.assertEqual(params['work_type'], filters['work_type'])
+                self.assertEqual([row.pk for row in self.response(status_url).context['items']], [selected.work_item.pk])
+
+    def test_unavailable_values_do_not_broaden_legacy_restrictions(self):
+        self.filter_fixture()
+        filters = {'work_type': 'unknown', 'assignee': str(self.other.pk), 'status': 'invalid'}
+        html = self.response(self.overview_url(filters))
+        self.assertEqual(html.context['summary']['total'], 0)
+        self.assertEqual(html.context['item_filter_unavailable_values'], {
+            'work_type': ['unknown'], 'assignee': [str(self.other.pk)],
+        })
+        self.assertContains(html, '<option value="unknown" selected hidden>Niedostępny typ zgłoszenia</option>', html=True)
+        self.assertEqual(self.page_data({'work_type': 'unknown'})['summary']['total'], 0)
+        self.assertEqual(self.page_data({'assignee': str(self.other.pk)})['summary']['total'], 0)
+        data = self.page_data({'assignee': f'0{self.member.pk}', 'status': 'invalid'})
+        self.assertEqual(data['summary']['total'], 1)
+        self.assertEqual(data['filter_values']['assignee'], [str(self.member.pk)])
+        self.assertEqual(data['filter_values']['status'], [])
+
     def test_filtered_drilldowns_and_clear_keep_other_filters_and_access_scope(self):
         selected = self.filter_fixture()
         filters = {'view': 'overview', 'q': 'Zadanie', 'work_type': 'bug', 'assignee': 'me',
@@ -197,7 +259,7 @@ class SpaceSummaryTests(TestCase):
                         self.assertEqual(params[key], [filters[key]])
                     self.assertIn(params['assignee'][0], ('me', str(self.member.pk)))
                     self.assertNotIn('page', params)
-            clear = re.search(r'class="tasks-project-query-panel__clear" href="([^"]+)">Wyczyść', response.content.decode())
+            clear = re.search(r'class="tasks-project-query-panel__clear" href="([^"]+)">Wyczyść wszystkie filtry</a>', response.content.decode())
             self.assertIsNotNone(clear)
             clear_url = urljoin(self.overview_url(filters, scoped), unescape(clear.group(1)))
             self.assertEqual(parse_qs(urlsplit(clear_url).query), {'view': ['overview'], 'q': ['Zadanie']})

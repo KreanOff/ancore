@@ -147,12 +147,15 @@ class BoardOrderTests(TestCase):
         self.assertEqual(self.first.status, 'new')
 
     def test_filters_are_preserved_and_excluded_source_and_anchor_are_rejected(self):
-        query = '?q=Visible&priority=medium&view=board'
+        SpaceTask.objects.filter(pk=self.first.task_id).update(priority='high')
+        SpaceTask.objects.filter(pk=self.last.task_id).update(priority='urgent')
+        query = '?q=Visible&priority=high&priority=urgent&view=board'
         response = self.move(self.last, before=self.first, query=query, plain=True)
         self.assertEqual(response.status_code, 200)
         self.middle.refresh_from_db()
         self.assertEqual(self.middle.rank, 200)
-        self.assertEqual(parse_qs(urlsplit(response.json()['url']).query), {'q': ['Visible'], 'priority': ['medium'], 'view': ['board']})
+        self.assertEqual(parse_qs(urlsplit(response.json()['url']).query),
+                         {'q': ['Visible'], 'priority': ['high', 'urgent'], 'view': ['board']})
         self.assertEqual(self.move(self.middle, before=self.first, query=query).status_code, 400)
         self.assertEqual(self.move(self.last, before=self.middle, after=self.first, query=query).status_code, 400)
 

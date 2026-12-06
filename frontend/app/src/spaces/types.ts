@@ -189,6 +189,8 @@ export interface DetailData {
   };
   summary_filter_label: string;
   filter_options: Record<string, [string, string][]>;
+  filter_values?: Partial<Record<string, string[]>>;
+  status_appearance?: Record<string, { color: string; icon: string }>;
   type_icons?: Record<string, string>;
   type_colors?: Record<string, string>;
   members: {

@@ -166,10 +166,12 @@ function data(total = 8, sprint = 'all') {
     },
   };
 }
-function reportApp(value = data(), refresh = async () => {}) {
+function reportApp(value = data(), refresh = async () => {}, assignees = '') {
   return harness('default', {
     data: value,
-    url: '/workplaces/example/space/product/?view=reports&report_period=7&report_sprint=none&status=new&page=3&list_limit_new=40&timeline_limit=40',
+    url:
+      '/workplaces/example/space/product/?view=reports&report_period=7&report_sprint=none&status=new&page=3&list_limit_new=40&timeline_limit=40' +
+      assignees,
     refresh,
   });
 }
@@ -198,8 +200,11 @@ test('empty report distinguishes a new space from an actively filtered result', 
   );
 });
 
-test('period and assignee changes preserve scoped report filters and remove stale paging', () => {
-  const app = reportApp();
+test('period changes preserve multiple report assignees and remove stale paging', () => {
+  const value = data();
+  value.filters.assignee = '8';
+  value.filter_values = { assignee: ['unassigned', '8'] };
+  const app = reportApp(value, undefined, '&assignee=unassigned&assignee=8');
   const tree = app.render();
   nodes(tree)
     .find((node) => node.props?.name === 'report_period')
@@ -212,15 +217,32 @@ test('period and assignee changes preserve scoped report filters and remove stal
   assert.equal(target.searchParams.get('view'), 'reports');
   for (const key of ['page', 'list_limit_new', 'timeline_limit'])
     assert.equal(target.searchParams.has(key), false);
-  nodes(tree)
-    .find((node) => node.props?.name === 'assignee')
-    .props.onChange('unassigned');
-  assert.equal(
-    new URL(app.navigations[1], 'http://localhost').searchParams.get('assignee'),
-    'unassigned',
-  );
+  assert.deepEqual(target.searchParams.getAll('assignee'), ['unassigned', '8']);
+  assert.match(text(tree), /Nieprzypisane, Jan Kowalski/);
   const exported = nodes(tree).find((node) => node.type === 'a' && node.props.download);
   assert.equal(exported.props.href, data().reports.export_url);
+});
+
+test('report filters remain usable during live refresh and clear the report in place', () => {
+  const app = reportApp(data(0, 'none'));
+  const changed = [];
+  const tree = app.render({
+    filterLoading: true,
+    onFilterUrlChange: async (target) => changed.push(target),
+  });
+  const filter = nodes(tree).find((node) => node.type?.name === 'ItemFiltering');
+  const clear = nodes(tree).find((node) => node.type === 'a' && text(node) === 'Wyczyść filtry');
+  assert.equal(typeof filter.props.onFilterUrlChange, 'function');
+  assert.equal(
+    nodes(tree).some((node) => node.type === 'fieldset' && nodes(node).includes(filter)),
+    false,
+  );
+  assert.equal(button(tree, 'Odśwież').props.disabled, true);
+  let intercepted = false;
+  clear.props.onClick({ button: 0, preventDefault: () => (intercepted = true) });
+  assert.equal(intercepted, true);
+  assert.deepEqual(changed, [clear.props.href]);
+  assert.deepEqual(app.navigations, []);
 });
 
 test('trend provides an accessible chart and a complete table including zero-activity days', () => {

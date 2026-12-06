@@ -103,11 +103,13 @@ function harness(data = board()) {
     require,
     ...kanbanModule.exports,
     AbortController,
+    AbortSignal,
     Error,
     FormData,
     HTMLElement,
     Set,
     URL,
+    queueMicrotask,
     location: { origin: 'http://localhost' },
     window: surface,
     document: surface,
@@ -135,6 +137,7 @@ function harness(data = board()) {
     Avatar: 'Avatar',
     Icon: 'Icon',
     ItemToolbar: 'ItemToolbar',
+    hasItemFilters: () => false,
     ItemCard: 'ItemCard',
     StatusGroup: 'StatusGroup',
     FormDialog: 'FormDialog',
@@ -169,6 +172,7 @@ function harness(data = board()) {
     buttons,
     activateEffects: () => effects.splice(0).map((effect) => effect()),
     focus: () => listeners.get('focus')?.(),
+    leave: (event) => listeners.get('ancore:before-navigate')?.(event),
   };
 }
 
@@ -355,4 +359,28 @@ test('returning focus refreshes the board and pauses while a modal or request is
   );
   cleanup.forEach((close) => close?.());
   assert.equal(app.focus(), undefined, 'unmount removes the focus listener');
+});
+
+test('accepted navigation cancels a late filter update without altering the current history', async () => {
+  const app = harness();
+  const toolbar = app.render().find((node) => node.type === 'ItemToolbar');
+  const cleanup = app.activateEffects();
+  app.controls.response = { type: 'space-detail', data: board() };
+  let resolve;
+  app.controls.wait = new Promise((done) => (resolve = done));
+  const refresh = toolbar.props.onFilterUrlChange(app.initial.url + '&priority=high');
+  app.leave({ defaultPrevented: true });
+  await Promise.resolve();
+  assert.equal(
+    app.requests[0].signal.aborted,
+    false,
+    'a canceled navigation leaves the request running',
+  );
+  app.leave({ defaultPrevented: false });
+  await Promise.resolve();
+  assert.equal(app.requests[0].signal.aborted, true);
+  resolve();
+  await refresh;
+  assert.deepEqual(app.locations, []);
+  cleanup.forEach((close) => close?.());
 });

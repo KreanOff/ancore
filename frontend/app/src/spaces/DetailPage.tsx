@@ -1,4 +1,3 @@
-import { setPageLocation } from '../shared/page';
 import { type DragEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Avatar } from '../shared/Avatar';
 import { Icon } from '../shared/Icon';
@@ -8,9 +7,15 @@ import { Select } from '../shared/Select';
 import { StatusGroup } from '../shared/StatusGroup';
 import { FormDialog, type FormDialogData } from '../forms/FormDialog';
 import { errorMessage } from '../shared/api';
-import { type Page, type PageProps, navigate, pageRequest } from '../shared/page';
+import { type Page, type PageProps, navigate, pageRequest, setPageLocation } from '../shared/page';
 import { ItemCard, ItemRow } from './Item';
-import { ItemFiltering, ItemSummaryFilter, ItemToolbar } from './ItemToolbar';
+import {
+  hasItemFilters,
+  ItemFiltering,
+  ItemSummaryFilter,
+  ItemToolbar,
+  type FilterUrlChange,
+} from './ItemToolbar';
 import Summary from './Summary';
 import SettingsPage from './SettingsPage';
 import { SpaceHeader } from './SpaceHeader';
@@ -19,10 +24,19 @@ import { useItemMotion } from './useItemMotion';
 import Timeline from './TimelineView';
 import ReportsView from './ReportsView';
 import { boardMoveError, wipReached } from './kanban';
+
+type ItemQueryOperation = NonNullable<Parameters<FilterUrlChange>[1]>;
+
 export default function DetailPage({ initial, csrfToken }: PageProps) {
   const [data, setData] = useState(initial.data as DetailData),
     [modal, setModal] = useState<FormDialogData | null>((initial.data as DetailData).modal),
-    [busy, setBusy] = useState(false),
+    [operationBusy, setBusy] = useState(false),
+    [queryLoading, setQueryLoading] = useState(false),
+    [queryError, setQueryError] = useState<{
+      target: string;
+      operation: ItemQueryOperation;
+      message: string;
+    } | null>(null),
     [error, setError] = useState(''),
     [notice, setNotice] = useState(''),
     [loadingStatus, setLoadingStatus] = useState(''),
@@ -35,28 +49,171 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     setNotice('Anulowano przeciąganie zadania.');
   });
   const life = useRef(new AbortController()),
+    queryRequest = useRef<{
+      controller: AbortController;
+      target: string;
+      completion: Promise<void>;
+      sortRequested: boolean;
+    } | null>(null),
+    backgroundRead = useRef<AbortController | null>(null),
+    resultsLocked = useRef<Promise<void> | null>(null),
     modalReturnFocus = useRef<HTMLElement | null>(null),
     pending = useRef(false),
     currentUrl = useRef(initial.url),
     listScroll = useRef<number | null>(null);
+  const busy = operationBusy || queryLoading;
   const refreshState = useRef({ data, modal, dragged, busy });
   refreshState.current = { data, modal, dragged, busy };
-  useEffect(() => () => life.current.abort(), []);
-  async function refreshBoard() {
+  useEffect(() => {
+    function beforeNavigate(event: Event) {
+      const request = queryRequest.current;
+      if (request) {
+        queueMicrotask(() => {
+          if (!event.defaultPrevented) request.controller.abort();
+        });
+      }
+    }
+    document.addEventListener('ancore:before-navigate', beforeNavigate);
+    return () => {
+      document.removeEventListener('ancore:before-navigate', beforeNavigate);
+      life.current.abort();
+      queryRequest.current?.controller.abort();
+      backgroundRead.current?.abort();
+    };
+  }, []);
+  function lockResults() {
+    if (pending.current || queryRequest.current || resultsLocked.current) return null;
+    let unlock!: () => void;
+    resultsLocked.current = new Promise((resolve) => {
+      unlock = resolve;
+    });
+    return () => {
+      resultsLocked.current = null;
+      unlock();
+    };
+  }
+  function beginResultRead() {
+    backgroundRead.current?.abort();
+    const request = new AbortController();
+    backgroundRead.current = request;
+    return request;
+  }
+  async function readResults(target: string, signal: AbortSignal, message: string) {
     const page = await pageRequest<Page>(
       initial.api_url,
-      currentUrl.current,
+      target,
       csrfToken,
-      life.current.signal,
+      AbortSignal.any([signal, life.current.signal]),
     );
     const next = page.data as DetailData;
-    if (page.type !== 'space-detail' || next.space.id !== data.space.id || next.view !== data.view)
-      throw new Error('Nie udało się odświeżyć tablicy. Spróbuj ponownie.');
+    if (
+      page.type !== 'space-detail' ||
+      next?.space?.id !== data.space.id ||
+      next.view !== data.view
+    )
+      throw new Error(message);
+    return next;
+  }
+  async function refreshCurrentResults(message: string) {
+    if (queryRequest.current) return false;
+    const request = beginResultRead();
+    try {
+      const next = await readResults(currentUrl.current, request.signal, message);
+      if (request.signal.aborted || life.current.signal.aborted) return false;
+      setData(next);
+      setSelected(
+        (current) =>
+          new Set([...current].filter((id) => next.items.some((item) => item.id === id))),
+      );
+      return true;
+    } catch (exception) {
+      if (request.signal.aborted || life.current.signal.aborted) return false;
+      throw exception;
+    } finally {
+      if (backgroundRead.current === request) backgroundRead.current = null;
+    }
+  }
+  function mergeItemQuery(target: string, operation: ItemQueryOperation, pendingTarget: string) {
+    const incoming = new URL(target, location.origin);
+    const pending = new URL(pendingTarget, location.origin);
+    if (incoming.pathname !== pending.pathname) return target;
+    const [next, sort] = operation === 'sort' ? [pending, incoming] : [incoming, pending];
+    const [first, ...others] = sort.searchParams.getAll('sort');
+    if (first === undefined) next.searchParams.delete('sort');
+    else {
+      next.searchParams.set('sort', first);
+      for (const value of others) next.searchParams.append('sort', value);
+    }
+    return next.pathname + next.search;
+  }
+  async function updateItemQuery(target: string, operation: ItemQueryOperation = 'filter') {
     if (life.current.signal.aborted) return;
-    setData(next);
-    setSelected(
-      (current) => new Set([...current].filter((id) => next.items.some((item) => item.id === id))),
-    );
+    const previous = queryRequest.current;
+    const pending = previous && !previous.controller.signal.aborted ? previous : null;
+    const sorting = operation === 'sort';
+    const sortRequested = sorting || !!pending?.sortRequested;
+    if (pending && sortRequested) target = mergeItemQuery(target, operation, pending.target);
+    previous?.controller.abort();
+    backgroundRead.current?.abort();
+    const controller = new AbortController();
+    let finish!: () => void;
+    const completion = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const request = { controller, target, completion, sortRequested };
+    queryRequest.current = request;
+    setQueryError(null);
+    setQueryLoading(true);
+    try {
+      // Start after any in-flight save so the new results include its changes.
+      if (resultsLocked.current) await resultsLocked.current;
+      if (controller.signal.aborted) return;
+      const next = await readResults(
+        target,
+        controller.signal,
+        sorting
+          ? 'Odpowiedź nie zawiera zadań tej Przestrzeni. Spróbuj ponownie.'
+          : 'Nie udało się wczytać wyników filtrowania. Spróbuj ponownie.',
+      );
+      if (controller.signal.aborted || life.current.signal.aborted) return;
+      if (target !== currentUrl.current) {
+        setPageLocation(target, true);
+        currentUrl.current = target;
+      }
+      setData((current) => {
+        // A query refresh does not replace the summary editor's current layout draft.
+        const dashboard = current.summary?.dashboard;
+        if (next.summary && dashboard?.revision === next.summary.dashboard.revision)
+          return { ...next, summary: { ...next.summary, dashboard } };
+        return next;
+      });
+      setSelected(new Set());
+      setDestination('');
+      setListError(null);
+      setNotice(sorting ? 'Zaktualizowano kolejność zadań.' : 'Zaktualizowano wyniki filtrowania.');
+    } catch (exception) {
+      if (!controller.signal.aborted && !life.current.signal.aborted) {
+        const reason =
+          exception instanceof Error && exception.name === 'TimeoutError'
+            ? 'Serwer nie odpowiedział na czas. Spróbuj ponownie.'
+            : errorMessage(exception);
+        setQueryError({
+          target,
+          operation,
+          message: sorting ? `Nie udało się posortować zadań. ${reason}` : reason,
+        });
+      }
+    } finally {
+      const current = queryRequest.current;
+      if (current === request) {
+        queryRequest.current = null;
+        if (!life.current.signal.aborted) setQueryLoading(false);
+      } else if (current) {
+        // Keep the earlier controls' pending values until the merged request settles.
+        await current.completion;
+      }
+      finish();
+    }
   }
   useEffect(() => {
     async function refreshOnFocus() {
@@ -65,6 +222,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
         document.visibilityState !== 'visible' ||
         current.data.view !== 'board' ||
         pending.current ||
+        queryRequest.current ||
         current.busy ||
         current.modal ||
         current.dragged ||
@@ -74,8 +232,10 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
       pending.current = true;
       setBusy(true);
       try {
-        await refreshBoard();
-        if (!life.current.signal.aborted) setError('');
+        const refreshed = await refreshCurrentResults(
+          'Nie udało się odświeżyć tablicy. Spróbuj ponownie.',
+        );
+        if (refreshed) setError('');
       } catch (exception) {
         if (!life.current.signal.aborted) setError(errorMessage(exception));
       } finally {
@@ -99,26 +259,20 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
   async function loadMore(
     column: Pick<Status, 'key' | 'label' | 'count' | 'loaded_count' | 'more_url'>,
   ) {
-    if (pending.current || !column.more_url) return;
+    if (pending.current || queryRequest.current || resultsLocked.current || !column.more_url)
+      return;
+    const request = beginResultRead();
     pending.current = true;
     setBusy(true);
     setLoadingStatus(column.key);
     setListError(null);
     try {
-      const page = await pageRequest<Page>(
-        initial.api_url,
+      const next = await readResults(
         column.more_url,
-        csrfToken,
-        life.current.signal,
+        request.signal,
+        'Nie udało się wczytać zadań. Spróbuj ponownie.',
       );
-      if (life.current.signal.aborted) return;
-      const next = page.data as DetailData;
-      if (
-        page.type !== 'space-detail' ||
-        next.view !== data.view ||
-        next.space.id !== data.space.id
-      )
-        throw new Error('Nie udało się wczytać zadań. Spróbuj ponownie.');
+      if (request.signal.aborted || life.current.signal.aborted) return;
       listScroll.current = motion.root.current?.scrollTop ?? null;
       currentUrl.current = column.more_url;
       setPageLocation(currentUrl.current);
@@ -145,7 +299,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
         `${column.label}: wczytano ${group?.loaded_count ?? 0} z ${group?.count ?? 0} zadań.`,
       );
     } catch (exception) {
-      if (!life.current.signal.aborted)
+      if (!request.signal.aborted && !life.current.signal.aborted)
         setListError({
           key: column.key,
           message:
@@ -154,6 +308,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
               : errorMessage(exception),
         });
     } finally {
+      if (backgroundRead.current === request) backgroundRead.current = null;
       pending.current = false;
       if (!life.current.signal.aborted) {
         setBusy(false);
@@ -162,7 +317,8 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     }
   }
   async function openForm(url: string) {
-    if (pending.current) return;
+    const unlock = lockResults();
+    if (!unlock) return;
     modalReturnFocus.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     pending.current = true;
@@ -171,12 +327,13 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     try {
       const page = await pageRequest<Page>(initial.api_url, url, csrfToken, life.current.signal);
       if (page.type !== 'form') throw new Error('Nie udało się otworzyć formularza.');
-      setModal(page.data as FormDialogData);
+      if (!queryRequest.current) setModal(page.data as FormDialogData);
     } catch (exception) {
       if (!life.current.signal.aborted) setError(errorMessage(exception));
     } finally {
       pending.current = false;
       setBusy(false);
+      unlock();
     }
   }
 
@@ -185,7 +342,8 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     values: Record<string, string> | FormData,
     optimistic?: DetailData,
   ) {
-    if (pending.current) return;
+    const unlock = lockResults();
+    if (!unlock) return;
     pending.current = true;
     setBusy(true);
     setError('');
@@ -226,6 +384,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
       pending.current = false;
       setBusy(false);
       setDragged(null);
+      unlock();
     }
   }
   function toggle(item: Item, checked: boolean) {
@@ -366,7 +525,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     busy,
   };
   const tableView = ['list', 'board', 'backlog', 'timeline'].includes(data.view),
-    filtered = Object.values(data.filters).some(Boolean);
+    filtered = hasItemFilters(data);
   const selectableView = data.view === 'list' || data.view === 'backlog';
   const selectedItem =
     selectableView && selected.size === 1
@@ -609,6 +768,18 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
             </button>
           </div>
         ) : null}
+        {queryError ? (
+          <div className="tasks-modal__errors" role="alert">
+            {queryError.message}
+            <button
+              type="button"
+              className="tasks-filter-button"
+              onClick={() => void updateItemQuery(queryError.target, queryError.operation)}
+            >
+              {queryError.operation === 'sort' ? 'Ponów sortowanie' : 'Ponów filtrowanie'}
+            </button>
+          </div>
+        ) : null}
         <span className="u-sr-only" role="status" aria-live="polite">
           {notice}
         </span>
@@ -623,6 +794,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
             <ItemToolbar
               data={data}
               url={currentUrl.current}
+              onFilterUrlChange={updateItemQuery}
               selectionCount={selectableView ? selected.size : 0}
               switchOnSelection={selectableView}
               actions={
@@ -706,8 +878,16 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
               data={data.summary}
               filters={
                 <>
-                  <ItemFiltering data={data} url={initial.url} />
-                  <ItemSummaryFilter data={data} url={initial.url} />
+                  <ItemFiltering
+                    data={data}
+                    url={currentUrl.current}
+                    onFilterUrlChange={updateItemQuery}
+                  />
+                  <ItemSummaryFilter
+                    data={data}
+                    url={currentUrl.current}
+                    onFilterUrlChange={updateItemQuery}
+                  />
                 </>
               }
               software={data.space.kind === 'software'}
@@ -715,13 +895,9 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
               csrfToken={csrfToken}
               readOnly={!!initial.read_only}
               refresh={async () => {
-                const page = await pageRequest<Page>(
-                  initial.api_url,
-                  initial.url,
-                  csrfToken,
-                  life.current.signal,
+                await refreshCurrentResults(
+                  'Nie udało się odświeżyć podsumowania. Spróbuj ponownie.',
                 );
-                if (!life.current.signal.aborted) setData(page.data as DetailData);
               }}
             />
           ) : null}
@@ -875,6 +1051,8 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
               url={currentUrl.current}
               csrfToken={csrfToken}
               busy={busy}
+              onFilterUrlChange={updateItemQuery}
+              lockResults={lockResults}
               moreControl={(locked) =>
                 data.timeline
                   ? moreControl({ ...data.timeline, key: 'timeline', label: 'Oś czasu' }, locked)
@@ -892,20 +1070,11 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
             <ReportsView
               data={data}
               url={currentUrl.current}
-              refresh={async () => {
-                const page = await pageRequest<Page>(
-                  initial.api_url,
-                  currentUrl.current,
-                  csrfToken,
-                  life.current.signal,
-                );
-                if (
-                  page.type !== 'space-detail' ||
-                  (page.data as DetailData).space.id !== data.space.id
-                )
-                  throw new Error('Nie udało się odświeżyć raportu. Spróbuj ponownie.');
-                if (!life.current.signal.aborted) setData(page.data as DetailData);
-              }}
+              filterLoading={queryLoading}
+              onFilterUrlChange={updateItemQuery}
+              refresh={() =>
+                refreshCurrentResults('Nie udało się odświeżyć raportu. Spróbuj ponownie.')
+              }
             />
           ) : null}
         </div>

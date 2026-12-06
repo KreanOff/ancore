@@ -14,7 +14,7 @@ import { Icon } from '../shared/Icon';
 import { Modal } from '../shared/Modal';
 import { errorMessage, request } from '../shared/api';
 import { navigate } from '../shared/page';
-import { ItemToolbar } from './ItemToolbar';
+import { hasItemFilters, ItemToolbar, type FilterUrlChange } from './ItemToolbar';
 import { TimelineItemRow } from './Item';
 import { dateLabel, type DetailData, type Item } from './types';
 import {
@@ -113,6 +113,8 @@ interface Props {
   url: string;
   csrfToken: string;
   busy: boolean;
+  onFilterUrlChange: FilterUrlChange;
+  lockResults: () => (() => void) | null;
   moreControl: (locked: boolean) => ReactNode;
   onUpdate: (item: Item) => void;
 }
@@ -128,7 +130,16 @@ interface Gesture {
   pointerId: number;
   element: HTMLElement;
 }
-export default function Timeline({ data, url, csrfToken, busy, moreControl, onUpdate }: Props) {
+export default function Timeline({
+  data,
+  url,
+  csrfToken,
+  busy,
+  onFilterUrlChange,
+  lockResults,
+  moreControl,
+  onUpdate,
+}: Props) {
   const [scale, setScale] = useState<TimelineScale>('weeks');
   const [anchor, setAnchor] = useState(() => {
     const dates = data.items.flatMap((item) => {
@@ -227,6 +238,8 @@ export default function Timeline({ data, url, csrfToken, busy, moreControl, onUp
     mode: 'days' | 'time' = 'days',
   ): Promise<boolean> {
     if (pending.current || busy || !item.editable || !item.update_dates_url) return false;
+    const unlock = lockResults();
+    if (!unlock) return false;
     pending.current = true;
     setSaving(item.id);
     setError('');
@@ -262,6 +275,7 @@ export default function Timeline({ data, url, csrfToken, busy, moreControl, onUp
       return false;
     } finally {
       pending.current = false;
+      unlock();
       if (!life.current.signal.aborted) {
         setSaving(null);
         setPreview(null);
@@ -315,7 +329,11 @@ export default function Timeline({ data, url, csrfToken, busy, moreControl, onUp
       setPreview(null);
       return;
     }
-    void save(current.item, ...movedDates(current.item, current.preview, current.mode));
+    void save(current.item, ...movedDates(current.item, current.preview, current.mode)).then(
+      (saved) => {
+        if (!saved && !life.current.signal.aborted) setPreview(null);
+      },
+    );
   }
   function edit(item: Item) {
     setError('');
@@ -350,6 +368,7 @@ export default function Timeline({ data, url, csrfToken, busy, moreControl, onUp
       <ItemToolbar
         data={data}
         url={url}
+        onFilterUrlChange={onFilterUrlChange}
         search={
           <form
             className="tasks-search-field work-view-toolbar-search"
@@ -620,7 +639,7 @@ export default function Timeline({ data, url, csrfToken, busy, moreControl, onUp
           illustration="work"
           title="Brak zadań na osi czasu"
           description={
-            Object.values(data.filters).some(Boolean)
+            hasItemFilters(data)
               ? 'Zmień kryteria wyszukiwania lub filtry, aby zobaczyć zadania.'
               : 'Zadania tej Przestrzeni pojawią się tutaj. Terminy możesz ustawić bezpośrednio na osi czasu.'
           }

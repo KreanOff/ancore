@@ -15,13 +15,13 @@ from django.http import StreamingHttpResponse
 from django.utils import timezone
 
 from accounts.avatar import account_avatar
+from .item_query import item_filter_parameters
 from .models import SpaceTask, SpaceTaskWorkLog
 from .services import space_url, task_url
 from .summary import materialized_summary_items
 
 
 REPORT_PERIODS = (7, 30, 90)
-REPORT_FILTERS = ('q', 'work_type', 'assignee', 'status', 'priority', 'summary', 'blocked')
 
 
 def report_scope(request, space, items):
@@ -55,9 +55,9 @@ def percent(value, total):
 
 
 def report_url(request, space, **changes):
-    params = {key: request.GET[key] for key in (*REPORT_FILTERS, 'report_period', 'report_sprint') if request.GET.get(key)}
+    params = item_filter_parameters(request, 'q', 'summary', 'report_period', 'report_sprint')
     params.update(view='reports', **changes)
-    return space_url(request, space) + '?' + urlencode({key: value for key, value in params.items() if value != ''})
+    return space_url(request, space) + '?' + urlencode({key: value for key, value in params.items() if value != ''}, doseq=True)
 
 
 def space_reports(request, space, items, now=None):

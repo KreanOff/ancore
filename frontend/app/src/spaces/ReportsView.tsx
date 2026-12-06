@@ -7,7 +7,7 @@ import { Icon } from '../shared/Icon';
 import { Select } from '../shared/Select';
 import { errorMessage } from '../shared/api';
 import { navigate } from '../shared/page';
-import { ItemFiltering } from './ItemToolbar';
+import { ItemFiltering, itemFilterValues } from './ItemToolbar';
 import { dateLabel, type DetailData } from './types';
 
 export interface ReportsData {
@@ -346,11 +346,15 @@ function TrendChart({ report }: { report: ReportsData }) {
 export default function ReportsView({
   data,
   url,
+  filterLoading,
+  onFilterUrlChange,
   refresh,
 }: {
   data: DetailData;
   url: string;
-  refresh: () => Promise<void>;
+  filterLoading: boolean;
+  onFilterUrlChange: (target: string) => Promise<void>;
+  refresh: () => Promise<boolean | void>;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -365,14 +369,14 @@ export default function ReportsView({
   }, []);
   const report = data.reports;
   async function reload() {
-    if (pending.current) return;
+    if (pending.current || filterLoading) return;
     pending.current = true;
     setBusy(true);
     setError('');
     setNotice('');
     try {
-      await refresh();
-      if (mounted.current) setNotice('Raport został odświeżony.');
+      const refreshed = await refresh();
+      if (refreshed !== false && mounted.current) setNotice('Raport został odświeżony.');
     } catch (exception) {
       if (mounted.current) setError(errorMessage(exception));
     } finally {
@@ -380,13 +384,15 @@ export default function ReportsView({
       if (mounted.current) setBusy(false);
     }
   }
-  const activeFilters = Object.entries(data.filters).filter(([, value]) => value);
+  const activeFilters = Object.keys(data.filters)
+    .map((key) => [key, itemFilterValues(data, key)] as const)
+    .filter(([, values]) => values.length > 0);
   const hasFilters =
     activeFilters.length > 0 ||
     (!!report?.filters.report_sprint && report.filters.report_sprint !== 'all');
   const snapshot = report?.snapshot;
   return (
-    <div className="work-reports" aria-busy={busy}>
+    <div className="work-reports" aria-busy={busy || filterLoading}>
       <ViewToolbar
         className="app-toolbar--embedded"
         listType="Zadania"
@@ -396,7 +402,7 @@ export default function ReportsView({
             <button
               type="button"
               className="tasks-filter-button"
-              disabled={busy}
+              disabled={busy || filterLoading}
               onClick={() => void reload()}
             >
               <Icon name="refresh-cw" />
@@ -418,8 +424,8 @@ export default function ReportsView({
       >
         {report ? (
           <>
+            <ItemFiltering data={data} url={url} onFilterUrlChange={onFilterUrlChange} />
             <fieldset disabled={busy} className="work-view-toolbar-fields">
-              <ItemFiltering data={data} url={url} />
               <Select
                 hideLabel
                 label="Okres aktywności"
@@ -438,31 +444,44 @@ export default function ReportsView({
                   onChange={(value) => navigate(reportUrl(url, 'report_sprint', value))}
                 />
               ) : null}
-              <Select
-                hideLabel
-                label="Wykonawca"
-                name="assignee"
-                value={data.filters.assignee || ''}
-                options={data.filter_options.assignee || [['', 'Wszyscy wykonawcy']]}
-                onChange={(value) => navigate(reportUrl(url, 'assignee', value))}
-              />
             </fieldset>
             {activeFilters.length ? (
               <div className="app-toolbar__summary" aria-label="Aktywne filtry">
-                {activeFilters.map(([key, value]) => (
+                {activeFilters.map(([key, values]) => (
                   <span key={key}>
                     {key === 'summary'
                       ? data.summary_filter_label
                       : key === 'q'
-                        ? `Szukaj: ${value}`
-                        : data.filter_options[key]?.find(([option]) => option === value)?.[1] ||
-                          value}
+                        ? `Szukaj: ${values[0]}`
+                        : values
+                            .map(
+                              (value) =>
+                                data.filter_options[key]?.find(
+                                  ([option]) => option === value,
+                                )?.[1] || value,
+                            )
+                            .join(', ')}
                   </span>
                 ))}
               </div>
             ) : null}
             {hasFilters ? (
-              <a className="tasks-filter-button" href={report.reset_url}>
+              <a
+                className="tasks-filter-button"
+                href={report.reset_url}
+                onClick={(event) => {
+                  if (
+                    event.button ||
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.altKey ||
+                    event.shiftKey
+                  )
+                    return;
+                  event.preventDefault();
+                  void onFilterUrlChange(report.reset_url);
+                }}
+              >
                 <Icon name="x" />
                 Wyczyść filtry
               </a>

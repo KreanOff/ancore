@@ -12,36 +12,112 @@
     {% else %}{% include 'core/includes/toolbar_list_count.html' with list_type='Zadania' list_count=item_count only %}{% endif %}
     <div class="app-toolbar__controls tasks-filterbar-left work-view-toolbar-controls">
 {% endif %}
-        <details class="tasks-directory-filter-aggregate tasks-project-filter-builder" data-directory-filter-aggregate>
-            <summary class="tasks-filter-button tasks-project-query-trigger{% if item_filter_count %} is-active{% endif %}"><i data-icon="list-filter" aria-hidden="true"></i><span>Filtruj</span>{% if item_filter_count %}<span class="tasks-project-query-count">{{ item_filter_count }}</span>{% endif %}<i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
-            <div class="tasks-project-query-panel tasks-directory-filter-aggregate__panel">
-                <header class="tasks-project-query-panel__header tasks-project-query-panel__header--main"><i data-icon="list-filter" aria-hidden="true"></i><strong>Filtrowanie zadań</strong><a class="tasks-project-query-panel__clear" href="{% querystring item_query_params work_type=None assignee=None status=None priority=None summary=None blocked=None page=None %}">Wyczyść</a></header>
-                <div class="tasks-project-filter-detail__body">
-        <select class="tasks-inline-select"{% if not toolbar_controls_only %} form="space-item-filters"{% endif %} name="work_type" aria-label="Typ zgłoszenia"><option value="">Wszystkie typy</option>{% for type in type_options %}<option value="{{ type.key }}" data-ancore-option-icon="{{ type.icon }}" data-ancore-option-preview="work-filter-type-{{ forloop.counter }}"{% if type_filter == type.key %} selected{% endif %}>{{ type.label }}</option>{% endfor %}</select>
-        {% for type in type_options %}<template id="work-filter-type-{{ forloop.counter }}">{% include 'spaces/type_option.html' with icon=type.icon type_color=type.color only %}</template>{% endfor %}
-        {% if not hide_assignee %}<select class="tasks-inline-select"{% if not toolbar_controls_only %} form="space-item-filters"{% endif %} name="assignee" aria-label="Wykonawca"><option value="">Wszyscy wykonawcy</option><option value="me" data-ancore-option-preview="work-filter-current-user"{% if assignee_filter == 'me' %} selected{% endif %}>Przypisane do mnie</option>{% if space %}<option value="unassigned"{% if assignee_filter == 'unassigned' %} selected{% endif %}>Nieprzypisane</option>{% for person in assignee_options %}<option value="{{ person.pk }}" data-ancore-option-preview="work-filter-user-{{ person.pk }}"{% if assignee_filter == person.pk|stringformat:'s' %} selected{% endif %}>{{ person.get_full_name|default:person.email }}</option>{% endfor %}{% endif %}</select>
-        {% user_avatar request.user as current_avatar %}<template id="work-filter-current-user">{% include 'accounts/includes/user_avatar.html' with avatar=current_avatar avatar_class='tasks-issue-mini-avatar' only %}</template>
-        {% for person in assignee_options %}{% user_avatar person as person_avatar %}<template id="work-filter-user-{{ person.pk }}">{% include 'accounts/includes/user_avatar.html' with avatar=person_avatar avatar_class='tasks-issue-mini-avatar' only %}</template>{% endfor %}{% endif %}
-        {% if space %}
-        <select class="tasks-inline-select"{% if not toolbar_controls_only %} form="space-item-filters"{% endif %} name="status" aria-label="Status"><option value="">Wszystkie statusy</option>{% for status in space.statuses %}<option value="{{ status.key }}" data-ancore-option-preview="work-filter-status-{{ forloop.counter }}"{% if status_filter == status.key %} selected{% endif %}>{{ status.label }}</option>{% endfor %}</select>
-        {% for status in space.statuses %}<template id="work-filter-status-{{ forloop.counter }}">{% include 'core/includes/select_status.html' with category=status.category status=status only %}</template>{% endfor %}
-        <select class="tasks-inline-select"{% if not toolbar_controls_only %} form="space-item-filters"{% endif %} name="priority" aria-label="Priorytet"><option value="">Wszystkie priorytety</option>{% for key, label in priority_options %}<option value="{{ key }}"{% if priority_filter == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-        <select class="tasks-inline-select"{% if not toolbar_controls_only %} form="space-item-filters"{% endif %} name="blocked" aria-label="Blokada"><option value="">Wszystkie zadania</option><option value="yes"{% if request.GET.blocked == 'yes' %} selected{% endif %}>Zablokowane</option><option value="no"{% if request.GET.blocked == 'no' %} selected{% endif %}>Bez blokady</option></select>
-        {% endif %}
-                    <button class="tasks-filter-button" type="submit"{% if not toolbar_controls_only %} form="space-item-filters"{% endif %}>Zastosuj filtry</button>
-                </div>
+        <details class="tasks-directory-filter-aggregate tasks-project-filter-builder" data-directory-filter-aggregate data-space-task-filters>
+            <summary class="tasks-filter-button tasks-project-query-trigger{% if not filters_only %} space-task-query-trigger--compact{% endif %}{% if item_filter_count %} is-active{% endif %}" title="Filtrowanie zadań" aria-label="Filtrowanie zadań"><i data-icon="list-filter" aria-hidden="true"></i><span>Filtruj</span>{% if item_filter_count %}<span class="tasks-project-query-count">{{ item_filter_count }}</span>{% endif %}<i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
+            <div id="space-item-filter-panel" class="tasks-project-query-panel tasks-directory-filter-aggregate__panel">
+                <section class="space-task-query__fields" aria-labelledby="space-item-filter-title">
+                    <strong id="space-item-filter-title" class="u-sr-only">Filtrowanie zadań</strong>
+                    <div class="tasks-project-filter-field-list" data-space-filter-fields hidden></div>
+                </section>
+                <section id="space-item-filter-options" class="space-task-query__options">
+                    <header class="tasks-project-query-panel__header tasks-project-query-panel__header--main space-task-query__options-header" data-space-filter-options-header hidden>
+                        <button class="tasks-project-query-panel__back space-task-query__back" type="button" aria-label="Wróć do pól filtrów"><i data-icon="arrow-left" aria-hidden="true"></i></button>
+                        <strong id="space-item-filter-options-title"></strong>
+                    </header>
+                    <label class="tasks-project-query-search space-task-query__search" hidden><i data-icon="search" aria-hidden="true"></i><input type="search" data-space-filter-search="options" placeholder="Szukaj opcji" aria-label="Szukaj opcji" autocomplete="off"></label>
+                    <div class="tasks-project-filter-choice-list" data-space-filter-options role="group" aria-labelledby="space-item-filter-options-title" hidden></div>
+                    <div class="tasks-project-filter-detail__body" data-space-filter-native>
+                        <select class="tasks-inline-select"{% if not toolbar_controls_only %} form="space-item-filters"{% endif %} name="work_type" aria-label="Typ zgłoszenia" data-space-filter-icon="shapes" data-space-filter-placeholder="Szukaj typu zgłoszenia" multiple size="4">
+                            <option value="">Wszystkie typy</option>
+                            {% for type in type_options %}<option value="{{ type.key }}" data-ancore-option-icon="{{ type.icon }}" data-ancore-option-preview="work-filter-type-{{ forloop.counter }}"{% if type.key in item_filter_values.work_type %} selected{% endif %}>{{ type.label }}</option>{% endfor %}
+                            {% for value in item_filter_unavailable_values.work_type %}<option value="{{ value }}" selected hidden>Niedostępny typ zgłoszenia</option>{% endfor %}
+                        </select>
+                        {% for type in type_options %}<template id="work-filter-type-{{ forloop.counter }}">{% include 'spaces/type_option.html' with icon=type.icon type_color=type.color only %}</template>{% endfor %}
+                        <select class="tasks-inline-select"{% if not toolbar_controls_only %} form="space-item-filters"{% endif %} name="assignee" aria-label="Wykonawca" data-space-filter-icon="user-round" data-space-filter-placeholder="Szukaj wykonawcy" multiple size="4">
+                            <option value="">Wszyscy wykonawcy</option>
+                            <option value="me" data-ancore-option-preview="work-filter-current-user"{% if 'me' in item_filter_values.assignee %} selected{% endif %}>Przypisane do mnie</option>
+                            {% if space %}
+                                <option value="unassigned"{% if 'unassigned' in item_filter_values.assignee %} selected{% endif %}>Nieprzypisane</option>
+                                {% for person in assignee_options %}<option value="{{ person.pk }}" data-ancore-option-preview="work-filter-user-{{ person.pk }}"{% if person.pk|stringformat:'s' in item_filter_values.assignee %} selected{% endif %}>{{ person.get_full_name|default:person.email }}</option>{% endfor %}
+                            {% endif %}
+                            {% for value in item_filter_unavailable_values.assignee %}<option value="{{ value }}" selected hidden>Niedostępny wykonawca</option>{% endfor %}
+                        </select>
+                        {% user_avatar request.user as current_avatar %}<template id="work-filter-current-user">{% include 'accounts/includes/user_avatar.html' with avatar=current_avatar avatar_class='tasks-issue-mini-avatar' only %}</template>
+                        {% for person in assignee_options %}{% user_avatar person as person_avatar %}<template id="work-filter-user-{{ person.pk }}">{% include 'accounts/includes/user_avatar.html' with avatar=person_avatar avatar_class='tasks-issue-mini-avatar' only %}</template>{% endfor %}
+                        {% if space %}
+                            <select class="tasks-inline-select"{% if not toolbar_controls_only %} form="space-item-filters"{% endif %} name="status" aria-label="Status" data-space-filter-icon="list" data-space-filter-placeholder="Szukaj statusu" multiple size="4">
+                                <option value="">Wszystkie statusy</option>
+                                {% for status in space.statuses %}<option value="{{ status.key }}" data-ancore-option-preview="work-filter-status-{{ forloop.counter }}"{% if status.key in item_filter_values.status %} selected{% endif %}>{{ status.label }}</option>{% endfor %}
+                            </select>
+                            {% for status in space.statuses %}
+                                <template id="work-filter-status-{{ forloop.counter }}">
+                                    {% include 'core/includes/select_status.html' with category=status.category status=status only %}
+                                    <span class="tasks-status-badge" style="{{ status|status_style }}"><i data-icon="{{ status|status_icon }}" aria-hidden="true"></i><span>{{ status.label }}</span></span>
+                                </template>
+                            {% endfor %}
+                            <select class="tasks-inline-select"{% if not toolbar_controls_only %} form="space-item-filters"{% endif %} name="priority" aria-label="Priorytet" data-space-filter-icon="flag" data-space-filter-placeholder="Szukaj priorytetu" multiple size="4">
+                                <option value="">Wszystkie priorytety</option>
+                                {% for key, label in priority_options %}<option value="{{ key }}"{% if key in item_filter_values.priority %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                            </select>
+                            <select class="tasks-inline-select"{% if not toolbar_controls_only %} form="space-item-filters"{% endif %} name="blocked" aria-label="Blokada" data-space-filter-icon="circle-alert" data-space-filter-placeholder="Szukaj opcji blokady" multiple size="3">
+                                <option value="">Wszystkie zadania</option>
+                                <option value="yes"{% if 'yes' in item_filter_values.blocked %} selected{% endif %}>Zablokowane</option>
+                                <option value="no"{% if 'no' in item_filter_values.blocked %} selected{% endif %}>Bez blokady</option>
+                            </select>
+                        {% endif %}
+                    </div>
+                </section>
+                <footer class="space-task-query__footer">
+                    <a{% if not item_filter_count %} hidden{% endif %} class="tasks-project-query-panel__clear" href="{% querystring item_query_params work_type=None assignee=None status=None priority=None summary=None blocked=None page=None %}">Wyczyść wszystkie filtry</a>
+                    <button class="tasks-filter-button app-action-primary space-task-filter__apply" type="submit"{% if not toolbar_controls_only %} form="space-item-filters"{% endif %}>Zastosuj filtry</button>
+                    <p class="space-task-query__message" data-space-query-status role="status" hidden>Nie udało się odświeżyć wyników. Spróbuj ponownie.</p>
+                </footer>
             </div>
         </details>
-        {% if not filters_only %}<details class="tasks-directory-filter-aggregate tasks-project-sort-builder" data-directory-filter-aggregate>
-            <summary class="tasks-filter-button tasks-project-query-trigger"><i data-icon="arrow-up-down" aria-hidden="true"></i><span>Sortuj</span><span class="tasks-project-sort-current">{{ item_sort.label }}</span><i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
-            <div class="tasks-project-query-panel tasks-directory-filter-aggregate__panel">
-                <header class="tasks-project-query-panel__header tasks-project-query-panel__header--main"><i data-icon="arrow-up-down" aria-hidden="true"></i><strong>Sortowanie zadań</strong><a class="tasks-project-query-panel__clear" href="{% querystring item_query_params sort=None page=None %}">Domyślnie</a></header>
-                <div class="tasks-project-filter-choice-list">
-                    {% for field in item_sort.fields %}
-                    <a class="tasks-project-filter-choice{% if item_sort.field == field.value and item_sort.direction == 'asc' %} is-active{% endif %}" href="{% querystring item_query_params sort=field.value|add:'_asc' page=None %}">{{ field.label }} · rosnąco</a>
-                    <a class="tasks-project-filter-choice{% if item_sort.field == field.value and item_sort.direction == 'desc' %} is-active{% endif %}" href="{% querystring item_query_params sort=field.value|add:'_desc' page=None %}">{{ field.label }} · malejąco</a>
-                    {% endfor %}
+        {% if not filters_only %}<details class="tasks-directory-filter-aggregate tasks-project-sort-builder" data-directory-filter-aggregate data-space-task-sort data-space-sort-field-current="{{ item_sort.field }}" data-space-sort-direction-current="{{ item_sort.direction }}" data-space-sort-default="{{ item_sort.default }}">
+            <summary class="tasks-filter-button tasks-project-query-trigger space-task-query-trigger--compact{% if item_sort.value != item_sort.default %} is-active{% endif %}" title="Sortowanie: {{ item_sort.label }}, {% if item_sort.direction == 'asc' %}rosnąco{% else %}malejąco{% endif %}" aria-label="Sortowanie: {{ item_sort.label }}, {% if item_sort.direction == 'asc' %}rosnąco{% else %}malejąco{% endif %}">
+                <i data-icon="arrow-up-down" aria-hidden="true"></i><span>Sortuj</span><span class="tasks-project-sort-current">{{ item_sort.label }}</span>
+                {% if item_sort.value != item_sort.default %}<span class="tasks-project-query-count" aria-label="Aktywne sortowanie">1</span>{% endif %}
+                <i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i>
+            </summary>
+            <div id="space-item-sort-panel" class="tasks-project-query-panel tasks-directory-filter-aggregate__panel">
+                <section class="space-task-query__fields" aria-labelledby="space-item-sort-title" hidden>
+                    <strong id="space-item-sort-title" class="u-sr-only">Sortowanie zadań</strong>
+                    <label class="tasks-project-query-search space-task-query__search"><i data-icon="search" aria-hidden="true"></i><input type="search" data-space-sort-search placeholder="Szukaj pola" aria-label="Szukaj pola sortowania" autocomplete="off"></label>
+                    <div class="tasks-project-filter-field-list" role="radiogroup" aria-label="Pole sortowania">
+                        {% for field in item_sort.fields %}
+                            <button type="button" data-space-sort-field="{{ field.value }}" role="radio" aria-checked="{% if item_sort.field == field.value %}true{% else %}false{% endif %}">
+                                <span class="tasks-project-query-field-icon"><i data-icon="{{ field.icon }}" aria-hidden="true"></i></span>
+                                <span><strong>{{ field.label }}</strong></span>
+                                <i data-icon="chevron-right" aria-hidden="true"></i>
+                            </button>
+                        {% endfor %}
+                        <p class="tasks-project-filter-menu-empty" data-space-sort-empty role="status" hidden>Brak pasujących pól</p>
+                    </div>
+                </section>
+                <section class="space-task-query__options" hidden>
+                    <header class="tasks-project-query-panel__header tasks-project-query-panel__header--main space-task-query__options-header">
+                        <button class="tasks-project-query-panel__back space-task-query__back" type="button" aria-label="Wróć do pól sortowania"><i data-icon="arrow-left" aria-hidden="true"></i></button>
+                        <strong id="space-item-sort-direction-title">Kierunek sortowania</strong>
+                    </header>
+                    <div class="tasks-project-filter-choice-list" role="radiogroup" aria-labelledby="space-item-sort-direction-title">
+                        <button class="tasks-project-filter-choice" type="button" data-space-sort-direction="asc" role="radio" aria-checked="{% if item_sort.direction == 'asc' %}true{% else %}false{% endif %}"><span class="space-task-query__indicator" aria-hidden="true"></span><span><i data-icon="arrow-up-narrow-wide" aria-hidden="true"></i>Rosnąco</span></button>
+                        <button class="tasks-project-filter-choice" type="button" data-space-sort-direction="desc" role="radio" aria-checked="{% if item_sort.direction == 'desc' %}true{% else %}false{% endif %}"><span class="space-task-query__indicator" aria-hidden="true"></span><span><i data-icon="arrow-down-wide-narrow" aria-hidden="true"></i>Malejąco</span></button>
+                    </div>
+                </section>
+                <div data-space-sort-native>
+                    <header class="tasks-project-query-panel__header tasks-project-query-panel__header--main"><i data-icon="arrow-up-down" aria-hidden="true"></i><strong>Sortowanie zadań</strong></header>
+                    <div class="tasks-project-filter-choice-list">
+                        {% for field in item_sort.fields %}
+                            <a class="tasks-project-filter-choice{% if item_sort.field == field.value and item_sort.direction == 'asc' %} is-active{% endif %}" href="{% querystring item_query_params sort=field.value|add:'_asc' page=None %}">{{ field.label }} · rosnąco</a>
+                            <a class="tasks-project-filter-choice{% if item_sort.field == field.value and item_sort.direction == 'desc' %} is-active{% endif %}" href="{% querystring item_query_params sort=field.value|add:'_desc' page=None %}">{{ field.label }} · malejąco</a>
+                        {% endfor %}
+                    </div>
                 </div>
+                <footer class="space-task-query__footer">
+                    <a class="tasks-project-query-panel__clear" href="{% querystring item_query_params sort=None page=None %}">Domyślnie</a>
+                    <p class="space-task-query__message" data-space-query-status role="status" hidden>Nie udało się odświeżyć wyników. Spróbuj ponownie.</p>
+                </footer>
             </div>
         </details>{% endif %}
         {% if summary_filter %}<div class="app-toolbar__summary" role="status"><span>{{ summary_filter_label }}</span><a class="tasks-filter-button" href="{% querystring item_query_params summary=None page=None %}" aria-label="Usuń filtr: {{ summary_filter_label }}"><i data-icon="x" aria-hidden="true"></i>Usuń filtr</a></div>{% endif %}

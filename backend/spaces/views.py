@@ -39,8 +39,8 @@ from .dashboard import dashboard_payload
 from .forms import CategoryForm, CustomFieldForm, GroupForm, ItemForm, MemberForm, SpaceAvatarForm, SpaceDeleteForm, SpaceForm, SprintCloseForm, SprintForm, StatusForm, SubtaskForm, TypeForm
 from .models import Space, SpaceConfiguration, Sprint, WorkItem
 from .services import app_url, can_manage_spaces, decorate_directory_spaces, manage_configuration, manage_space, record, set_status, space_settings_filters, space_settings_url, space_url, task_subtasks_url, task_url, transition_allowed, update_sprint, visible_items, visible_spaces
-from .summary import filter_summary_items, materialized_summary_items, space_summary
-from .item_query import item_sort, order_items
+from .summary import SUMMARY_SCOPES, materialized_summary_items, space_summary, summary_scope
+from .item_query import filter_item_values, item_filter_values, item_sort, order_items
 from .list_window import group_limit, list_url, list_window, more_url, timeline_more_url
 from .reports import report_csv, space_reports
 
@@ -123,7 +123,7 @@ def decorate_items(request, items):
     return result
 
 
-def issue_type_filters(request, space=None):
+def issue_type_options(request, space=None):
     configurations = [space.configuration.settings] if space else [
         template_settings(),
         *visible_spaces(request).values_list('configuration__settings', flat=True),
@@ -132,7 +132,7 @@ def issue_type_filters(request, space=None):
     for config in configurations:
         for row in config['types']:
             options.setdefault(row['key'], {**row, 'icon': issue_type_icon(row['key'], row.get('icon')), 'color': configuration_name_color('types', row)})
-    return list(options.values()), request.GET.get('work_type', '').strip()[:40]
+    return list(options.values())
 
 
 def index_context(request):
@@ -221,12 +221,15 @@ def filtered_space_items(request, space, items, now):
     query = request.GET.get('q', '').strip()[:120]
     if query:
         items = items.filter(Q(task__title__icontains=query) | Q(key__icontains=query))
-    work_type = request.GET.get('work_type', '').strip()[:40]
-    if work_type:
-        items = items.filter(work_type=work_type)
-    if request.GET.get('blocked') in {'yes', 'no'}:
-        items = items.filter(task__blocked_at__isnull=request.GET['blocked'] == 'no')
-    return filter_summary_items(request, space, items, now)
+    selected = item_filter_values(request, space)
+    items = filter_item_values(items, selected, request.user.pk)
+    summary = request.GET.get('summary', '')
+    summary_label = SUMMARY_SCOPES.get(summary, '')
+    return summary_scope(items, summary, now), {
+        'item_filter_values': selected,
+        'summary_filter': summary if summary_label else '',
+        'summary_filter_label': summary_label,
+    }
 
 
 def items_for_view(space, items, view, active_sprint=None):
@@ -309,9 +312,14 @@ def detail_context(request, space, view):
     # Keep the live ACL scope separate from the outer person lookup, as for
     # summaries: stale PostgreSQL estimates must not multiply permission joins.
     assignee_options = get_user_model().objects.filter(pk__in=materialized_summary_items(items).order_by().values('task__assignee_id')).order_by('first_name', 'last_name', 'pk')
-    type_options, type_filter = issue_type_filters(request, space)
+    type_options = issue_type_options(request, space)
     now = timezone.now()
     items, summary_filters = filtered_space_items(request, space, items, now)
+    selected = summary_filters['item_filter_values']
+    type_keys = {row['key'] for row in type_options}
+    assignee_keys = {'me', 'unassigned'}
+    if view != 'tags' and not assignee_keys.issuperset(selected['assignee']):
+        assignee_keys.update(str(person.pk) for person in assignee_options)
     item_query_params = request.GET.copy()
     for key in list(item_query_params):
         if key == 'timeline_limit' or key.startswith(('list_limit_', 'backlog_limit_')):
@@ -320,10 +328,12 @@ def detail_context(request, space, view):
         **summary_filters, 'query': query, 'assignee_options': assignee_options,
         'item_query_params': item_query_params,
         'priority_options': SpaceTask.PRIORITY_CHOICES,
-        'type_options': type_options, 'type_filter': type_filter,
-        'item_filter_count': sum(bool(value) for value in (
-            type_filter, request.GET.get('blocked') in {'yes', 'no'}, *[summary_filters[key] for key in ('assignee_filter', 'status_filter', 'priority_filter', 'summary_filter')],
-        )),
+        'type_options': type_options,
+        'item_filter_unavailable_values': {
+            'work_type': [value for value in selected['work_type'] if value not in type_keys],
+            'assignee': [value for value in selected['assignee'] if value not in assignee_keys],
+        },
+        'item_filter_count': sum(bool(values) for values in selected.values()) + bool(summary_filters['summary_filter']),
     }
     if view in {'overview', 'tags', 'reports'}:
         return {

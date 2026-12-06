@@ -53,7 +53,7 @@ class BacklogWindowTests(TestCase):
     def url(self, scoped=True, **params):
         path = (scoped_workplace_app_path(self.workspace, 'space', self.space.slug + '/')
                 if scoped else f'/space/{self.space.slug}/')
-        return path + '?' + urlencode({'view': 'backlog', **params})
+        return path + '?' + urlencode({'view': 'backlog', **params}, doseq=True)
 
     def page(self, url=None, *, scoped=True, **params):
         api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/') if scoped else '/api/v1/page/'
@@ -140,6 +140,16 @@ class BacklogWindowTests(TestCase):
         self.assertEqual(empty['backlog_more_url'], '')
         self.assertEqual(empty['backlog_totals']['total'], 0)
 
+    def test_native_empty_states_name_active_blocked_filter(self):
+        blocked_query = {'blocked': ['yes', 'invalid']}
+        backlog = self.client.get(self.url(**blocked_query))
+        self.assertContains(backlog, 'Brak zadań pasujących do filtrów.')
+        self.assertContains(backlog, 'Nie znaleziono zadań do zaplanowania.')
+        self.assertNotContains(backlog, 'Backlog jest pusty.')
+        task_list = self.client.get(self.url(view='list', **blocked_query))
+        self.assertContains(task_list, 'Nie znaleziono zadań.')
+        self.assertNotContains(task_list, 'Nie ma jeszcze zadań.')
+
     def test_malformed_and_huge_limits_are_bounded_by_visible_group_total(self):
         for value, expected in [('', 20), ('bad', 20), ('-10', 20), ('1.5', 20), ('١٠٠', 20),
                                 ('0', 20), ('19', 20), ('40', 40), ('00040', 40), ('9' * 5000, 121)]:
@@ -170,13 +180,17 @@ class BacklogWindowTests(TestCase):
     def test_sort_and_filter_links_reset_both_sets_of_limits(self):
         response = self.client.get(self.url(backlog_limit_backlog=60, list_limit_new=60,
                                            **{f'backlog_limit_sprint_{self.active.pk}': 21},
-                                           sort='title_desc', priority='high', q='Praca'))
-        for label in ('Tytuł · rosnąco', 'Wyczyść'):
+                                           sort='title_desc', priority=['high', 'low'], q='Praca'))
+        for label in ('Tytuł · rosnąco', 'Wyczyść wszystkie filtry'):
             match = re.search(r'href="([^"]+)">' + re.escape(label) + r'</a>', response.content.decode())
             self.assertIsNotNone(match)
             params = parse_qs(urlsplit(unescape(match.group(1))).query)
             self.assertFalse(any(key.startswith(('backlog_limit_', 'list_limit_')) for key in params))
             self.assertEqual(params['q'], ['Praca'])
+            if label == 'Tytuł · rosnąco':
+                self.assertEqual(params['priority'], ['high', 'low'])
+            else:
+                self.assertNotIn('priority', params)
 
     def test_create_and_planning_urls_keep_loaded_groups_without_stale_page(self):
         data = self.page(backlog_limit_backlog=40, page=2, q='Praca',

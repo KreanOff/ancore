@@ -15,13 +15,19 @@ const bundle = await build({
 });
 const require = createRequire(import.meta.url);
 
-function harness(data, url = '/space/produkt/?view=overview') {
+function harness(data, url = '/space/produkt/?view=overview', component = 'ItemFiltering') {
   const states = [],
+    refs = [],
+    requests = [],
     navigations = [];
   let cursor = 0,
-    closed = 0;
+    refCursor = 0;
   const react = {
     ...require('react'),
+    useId: () => 'filter-options',
+    useRef(initial) {
+      return (refs[refCursor++] ||= { current: initial });
+    },
     useState(initial) {
       const index = cursor++;
       if (!(index in states)) states[index] = initial;
@@ -39,6 +45,7 @@ function harness(data, url = '/space/produkt/?view=overview') {
     exports: module.exports,
     URL,
     location: { origin: 'http://localhost' },
+    requestAnimationFrame: () => {},
     require: (name) =>
       name === 'react'
         ? react
@@ -48,17 +55,43 @@ function harness(data, url = '/space/produkt/?view=overview') {
   });
   return {
     navigations,
-    get closed() {
-      return closed;
-    },
+    requests,
     render(next = {}) {
       cursor = 0;
+      refCursor = 0;
       data = { ...data, ...next };
-      const filter = module.exports.ItemFiltering({ data, url });
+      const filter = module.exports[component]({
+        data,
+        sort: data.sort,
+        url,
+        onFilterUrlChange(target) {
+          navigations.push(target);
+          return new Promise((resolve, reject) => requests.push({ resolve, reject }));
+        },
+      });
       const dropdown = filter.type(filter.props);
-      return { dropdown, menu: dropdown.props.children(() => closed++) };
+      return { dropdown, menu: dropdown.props.children };
     },
   };
+}
+
+function sortHarness() {
+  const sort = {
+    value: 'rank_asc',
+    default: 'rank_asc',
+    field: 'rank',
+    direction: 'asc',
+    label: 'Kolejność ręczna',
+    fields: [
+      { value: 'rank', label: 'Kolejność ręczna', icon: 'list-ordered' },
+      { value: 'title', label: 'Tytuł', icon: 'align-left' },
+    ],
+  };
+  return harness(
+    { sort },
+    '/workplaces/przyklad/space/produkt/?view=list&status=new&status=closed&q=Projekt&list_limit_new=40',
+    'ItemSorting',
+  );
 }
 
 function nodes(element) {
@@ -80,14 +113,22 @@ function button(tree, label) {
   assert.ok(match, `Missing button: ${label}`);
   return match;
 }
-function search(tree, value) {
-  const input = nodes(tree).find((node) => node.type === 'input');
+function search(tree, label, value) {
+  const input = nodes(tree).find(
+    (node) => node.type === 'input' && node.props['aria-label'] === label,
+  );
   assert.ok(input);
   if (value !== undefined) input.props.onChange({ target: { value } });
   return input;
 }
+function fieldButtons(tree) {
+  return nodes(tree).filter((node) => node.type === 'button' && node.props['data-filter-field']);
+}
+function optionsPane(tree) {
+  return nodes(tree).find((node) => node.props?.className === 'space-task-query__options');
+}
 function choices(tree) {
-  return nodes(tree).filter((node) => node.type === 'button' && node.props.role === 'radio');
+  return nodes(tree).filter((node) => node.type === 'button' && node.props.role === 'checkbox');
 }
 function freeze(value) {
   if (value && typeof value === 'object') {
@@ -108,6 +149,7 @@ function data(filters = {}) {
       ...filters,
     },
     summary_filter_label: 'Otwarte zadania',
+    status_appearance: { closed: { color: '#8a909a', icon: 'circle-check' } },
     filter_options: {
       work_type: [
         ['', 'Wszystkie typy'],
@@ -142,16 +184,21 @@ test('filter-only component exposes its fields without sorting controls or a sor
   assert.equal(dropdown.props.triggerClassName.includes('is-active'), false);
   assert.equal(text(dropdown.props.trigger), 'Filtruj');
   assert.deepEqual(
-    nodes(menu)
-      .filter((node) => node.type === 'button')
-      .map((node) => node.props['aria-label']),
+    fieldButtons(menu).map((node) => node.props['aria-label']),
     ['Filtr: Typ zgłoszenia', 'Filtr: Wykonawca', 'Filtr: Status', 'Filtr: Priorytet'],
   );
-  assert.equal(search(menu).props['aria-label'], 'Szukaj pola');
-  assert.doesNotMatch(text(menu) + text(dropdown.props.trigger), /Sortowanie|Domyślnie|Wyczyść/);
+  assert.equal(nodes(menu).filter((node) => node.type === 'input').length, 1);
+  assert.equal(search(optionsPane(menu), 'Szukaj typu zgłoszenia').props.value, '');
+  assert.equal(button(menu, 'Filtr: Typ zgłoszenia').props['aria-pressed'], true);
+  assert.deepEqual(choices(menu).map(text), ['Wszystkie typy', 'Zadanie', 'Błąd']);
+  assert.doesNotMatch(
+    text(menu) + text(dropdown.props.trigger),
+    /Sortowanie|Domyślnie|Zastosuj filtry/,
+  );
+  assert.equal(button(menu, 'Wyczyść wszystkie filtry').props['aria-disabled'], true);
 });
 
-test('active count and selected field labels include the summary drill-down and ignore free text', () => {
+test('active count includes the summary drill-down and field labels remain on one line', () => {
   const { dropdown, menu } = harness(
     data({
       work_type: 'bug',
@@ -166,58 +213,59 @@ test('active count and selected field labels include the summary drill-down and 
   );
   assert.equal(text(count), '5');
   assert.equal(dropdown.props.triggerClassName.includes('is-active'), true);
-  for (const [field, selected] of [
-    ['Typ zgłoszenia', 'Błąd'],
-    ['Wykonawca', 'Żaneta Śliwa'],
-    ['Status', 'Gotowe'],
-    ['Priorytet', 'Wysoki'],
-  ]) {
-    assert.equal(text(button(menu, `Filtr: ${field}`)), field + selected);
+  for (const field of ['Typ zgłoszenia', 'Wykonawca', 'Status', 'Priorytet']) {
+    assert.equal(text(button(menu, `Filtr: ${field}`)), field);
   }
-  assert.equal(text(button(menu, 'Usuń filtr: Otwarte zadania')), 'PodsumowanieOtwarte zadania');
-  assert.ok(button(menu, 'Wyczyść'));
+  assert.equal(text(button(menu, 'Usuń filtr: Otwarte zadania')), 'Podsumowanie');
+  const footer = nodes(menu).find((node) => node.props?.className === 'space-task-query__footer');
+  assert.ok(button(footer, 'Wyczyść wszystkie filtry'));
 });
 
-test('field and option search, empty states, back and reopening use the same filter callbacks', () => {
+test('option search leaves the fields visible and clears when changing fields', () => {
   const app = harness(data({ priority: 'high' }));
   let view = app.render();
-  search(view.menu, '  prIO  ');
-  view = app.render();
-  assert.equal(
-    nodes(view.menu).filter(
-      (node) => node.type === 'button' && node.props['aria-label']?.startsWith('Filtr:'),
-    ).length,
-    1,
-  );
+  assert.equal(button(view.menu, 'Filtr: Priorytet').props['aria-pressed'], true);
   button(view.menu, 'Filtr: Priorytet').props.onClick();
   view = app.render();
-  assert.equal(search(view.menu).props.value, '');
-  assert.equal(search(view.menu).props['aria-label'], 'Szukaj opcji');
+  assert.equal(optionsPane(view.menu).props['data-space-query-show-options'], '');
   assert.deepEqual(choices(view.menu).map(text), ['Wszystkie priorytety', 'Wysoki', 'Niski']);
   assert.equal(button(view.menu, 'Wysoki').props['aria-checked'], true);
-  search(view.menu, '  WYS  ');
+  search(view.menu, 'Szukaj priorytetu', '  WYS  ');
   assert.deepEqual(choices(app.render().menu).map(text), ['Wysoki']);
-  search(app.render().menu, 'nieistniejąca opcja');
+  search(app.render().menu, 'Szukaj priorytetu', 'nieistniejąca opcja');
   assert.match(text(app.render().menu), /Brak pasujących opcji/);
-  button(app.render().menu, 'Wróć do pól filtrów').props.onClick();
+  assert.equal(fieldButtons(app.render().menu).length, 4);
+  button(app.render().menu, 'Filtr: Status').props.onClick();
   view = app.render();
-  assert.equal(search(view.menu).props.value, '');
-  search(view.menu, 'nieistniejące pole');
-  assert.match(text(app.render().menu), /Brak pasujących pól/);
+  assert.equal(fieldButtons(view.menu).length, 4);
+  assert.equal(button(view.menu, 'Filtr: Status').props['aria-pressed'], true);
+  assert.equal(search(view.menu, 'Szukaj statusu').props.value, '');
+  assert.deepEqual(choices(view.menu).map(text), [
+    'Wszystkie statusy',
+    'Do zrobienia',
+    'W toku',
+    'Gotowe',
+  ]);
+  const statusBadge = nodes(button(view.menu, 'Gotowe')).find(
+    (node) => node.props?.className === 'tasks-status-badge',
+  );
+  assert.equal(statusBadge.props.style['--tasks-status-color'], '#8a909a');
+  search(view.menu, 'Szukaj statusu', 'gotowe');
+  button(app.render().menu, 'Wróć do pól filtrów').props.onClick();
+  assert.equal(optionsPane(app.render().menu).props['data-space-query-show-options'], undefined);
   app.render().dropdown.props.onOpen();
   view = app.render();
-  assert.equal(search(view.menu).props.value, '');
+  assert.equal(search(view.menu, 'Szukaj priorytetu').props.value, '');
   assert.ok(button(view.menu, 'Filtr: Status'));
-  assert.equal(app.closed, 0);
   assert.deepEqual(app.navigations, []);
 });
 
-test('each filter option preserves a scoped overview URL and combined parameters while resetting page', () => {
+test('adding a value to each filter preserves its existing values and the scoped URL', () => {
   const path = '/workplaces/w_0123456789abcdefghijklmnop/space/produkt/';
   const existing = { work_type: 'task', assignee: 'me', status: 'new', priority: 'low' };
   const url =
     path +
-    '?view=overview&q=Projekt&summary=open&sort=title_desc&other=keep&page=4&' +
+    '?view=overview&q=Projekt&summary=open&sort=title_desc&other=keep&page=4&list_limit_new=40&backlog_limit_backlog=40&timeline_limit=40&' +
     new URLSearchParams(existing);
   for (const [field, label, key, value] of [
     ['Typ zgłoszenia', 'Błąd', 'work_type', 'bug'],
@@ -226,10 +274,12 @@ test('each filter option preserves a scoped overview URL and combined parameters
     ['Priorytet', 'Wysoki', 'priority', 'high'],
   ]) {
     const app = harness(data({ ...existing, summary: 'open' }), url);
+    assert.equal(text(button(app.render().menu, `Filtr: ${field}`)), field);
     button(app.render().menu, `Filtr: ${field}`).props.onClick();
     button(app.render().menu, label).props.onClick();
-    assert.equal(app.closed, 1);
     assert.equal(app.navigations.length, 1);
+    assert.equal(button(app.render().menu, label).props['aria-checked'], true);
+    assert.equal(text(button(app.render().menu, `Filtr: ${field}`)), field);
     const target = new URL(app.navigations[0], 'http://localhost');
     assert.equal(target.pathname, path);
     assert.deepEqual(Object.fromEntries(target.searchParams), {
@@ -241,7 +291,46 @@ test('each filter option preserves a scoped overview URL and combined parameters
       ...existing,
       [key]: value,
     });
+    assert.deepEqual(target.searchParams.getAll(key), [existing[key], value]);
   }
+});
+
+test('live requests accumulate multiple values across fields while earlier results are pending', async () => {
+  const app = harness(
+    { ...data({ status: 'in_progress' }), filter_values: { status: ['new', 'in_progress'] } },
+    '/space/produkt/?view=list&status=new&status=in_progress&list_limit_new=40',
+  );
+  let menu = app.render().menu;
+  assert.equal(button(menu, 'Do zrobienia').props['aria-checked'], true);
+  assert.equal(button(menu, 'W toku').props['aria-checked'], true);
+  button(menu, 'W toku').props.onClick();
+  button(app.render().menu, 'Gotowe').props.onClick();
+  button(app.render().menu, 'Filtr: Priorytet').props.onClick();
+  button(app.render().menu, 'Wysoki').props.onClick();
+  button(app.render().menu, 'Filtr: Status').props.onClick();
+  menu = app.render().menu;
+  assert.equal(button(menu, 'Do zrobienia').props['aria-checked'], true);
+  assert.equal(button(menu, 'W toku').props['aria-checked'], false);
+  assert.equal(button(menu, 'Gotowe').props['aria-checked'], true);
+  const targets = app.navigations.map((href) => new URL(href, 'http://localhost'));
+  assert.deepEqual(
+    targets.map((target) => target.searchParams.getAll('status')),
+    [['new'], ['new', 'closed'], ['new', 'closed']],
+  );
+  assert.equal(targets[2].searchParams.get('priority'), 'high');
+  assert.equal(targets[2].searchParams.has('list_limit_new'), false);
+
+  app.requests[0].resolve();
+  await Promise.resolve();
+  app.render().dropdown.props.onOpen();
+  menu = app.render().menu;
+  assert.equal(button(menu, 'W toku').props['aria-checked'], false);
+  assert.equal(button(menu, 'Gotowe').props['aria-checked'], true);
+  app.requests[2].reject(new Error('Network failed'));
+  await Promise.resolve();
+  menu = app.render().menu;
+  assert.equal(button(menu, 'W toku').props['aria-checked'], true);
+  assert.equal(button(menu, 'Gotowe').props['aria-checked'], false);
 });
 
 test('all-options clears only the chosen filter and clear-all retains search, view and sorting', () => {
@@ -263,27 +352,26 @@ test('all-options clears only the chosen filter and clear-all retains search, vi
   assert.equal(target.searchParams.get('summary'), 'open');
   assert.equal(target.searchParams.has('page'), false);
   app.render().dropdown.props.onOpen();
-  button(app.render().menu, 'Wyczyść').props.onClick();
+  button(app.render().menu, 'Wyczyść wszystkie filtry').props.onClick();
+  assert.equal(app.navigations.length, 2);
   target = new URL(app.navigations[1], 'http://localhost');
   assert.deepEqual(Object.fromEntries(target.searchParams), {
     view: 'list',
     q: 'Projekt',
     sort: 'priority_desc',
   });
-  assert.equal(app.closed, 2);
 });
 
-test('summary drill-down can be searched and removed without clearing the other filters', () => {
+test('summary drill-down remains removable during option search without clearing the other filters', () => {
   const app = harness(
     data({ status: 'new', summary: 'open' }),
     '/space/produkt/?view=overview&status=new&summary=open&page=2',
   );
-  search(app.render().menu, '  OTWARTE  ');
+  search(app.render().menu, 'Szukaj statusu', 'nieistniejąca opcja');
   const menu = app.render().menu;
-  assert.equal(nodes(menu).filter((node) => node.type === 'button').length, 2);
+  assert.equal(fieldButtons(menu).length, 4);
   button(menu, 'Usuń filtr: Otwarte zadania').props.onClick();
   assert.equal(app.navigations[0], '/space/produkt/?view=overview&status=new');
-  assert.equal(app.closed, 1);
 });
 
 test('block filtering combines with existing board filters and clear-all removes it', () => {
@@ -308,8 +396,74 @@ test('block filtering combines with existing board filters and clear-all removes
   button(app.render().menu, 'Filtr: Blokada').props.onClick();
   assert.equal(button(app.render().menu, 'Zablokowane').props['aria-checked'], true);
   button(app.render().menu, 'Bez blokady').props.onClick();
-  assert.equal(app.navigations[0], '/space/produkt/?view=board&priority=high&blocked=no');
+  assert.equal(button(app.render().menu, 'Zablokowane').props['aria-checked'], true);
+  button(app.render().menu, 'Zablokowane').props.onClick();
+  assert.deepEqual(new URL(app.navigations[0], 'http://localhost').searchParams.getAll('blocked'), [
+    'yes',
+    'no',
+  ]);
+  assert.equal(app.navigations[1], '/space/produkt/?view=board&priority=high&blocked=no');
   app.render().dropdown.props.onOpen();
-  button(app.render().menu, 'Wyczyść').props.onClick();
-  assert.equal(app.navigations[1], '/space/produkt/?view=board');
+  button(app.render().menu, 'Wyczyść wszystkie filtry').props.onClick();
+  assert.equal(app.navigations[2], '/space/produkt/?view=board');
+});
+
+test('sorting changes the field and direction in place, keeping filters and restarting the result window', async () => {
+  const app = sortHarness();
+  let view = app.render();
+  assert.match(view.dropdown.props.menuClass, /space-task-query space-task-sort/);
+  assert.doesNotMatch(view.dropdown.props.triggerClassName, /\bis-active\b/);
+  assert.equal(button(view.menu, 'Kolejność ręczna').props['aria-checked'], true);
+  search(view.menu, 'Szukaj pola sortowania', 'tyt');
+  view = app.render();
+  assert.doesNotMatch(text(view.menu), /Kolejność ręczna/);
+  button(view.menu, 'Tytuł').props.onClick();
+  view = app.render();
+  assert.match(view.dropdown.props.triggerClassName, /\bis-active\b/);
+  const badge = nodes(view.dropdown.props.trigger).find(
+    (node) => node.props?.className === 'tasks-project-query-count',
+  );
+  assert.equal(text(badge), '1');
+  assert.equal(search(view.menu, 'Szukaj pola sortowania').props.value, 'tyt');
+  assert.equal(button(view.menu, 'Tytuł').props['aria-checked'], true);
+  assert.equal(button(view.menu, 'Rosnąco').props['aria-checked'], true);
+  button(view.menu, 'Malejąco').props.onClick();
+  const targets = app.navigations.map((href) => new URL(href, 'http://localhost'));
+  assert.deepEqual(
+    targets.map((target) => target.searchParams.get('sort')),
+    ['title_asc', 'title_desc'],
+  );
+  for (const target of targets) {
+    assert.equal(target.pathname, '/workplaces/przyklad/space/produkt/');
+    assert.deepEqual(target.searchParams.getAll('status'), ['new', 'closed']);
+    assert.equal(target.searchParams.get('q'), 'Projekt');
+    assert.equal(target.searchParams.has('list_limit_new'), false);
+  }
+  app.requests[0].resolve();
+  await Promise.resolve();
+  view = app.render();
+  assert.equal(button(view.menu, 'Malejąco').props['aria-checked'], true);
+  assert.equal(optionsPane(view.menu).props['data-space-query-show-options'], '');
+  button(view.menu, 'Wróć do pól sortowania').props.onClick();
+  assert.equal(optionsPane(app.render().menu).props['data-space-query-show-options'], undefined);
+  assert.equal(app.navigations.length, 2);
+});
+
+test('sorting reset removes the sort parameter and displays the default while loading', () => {
+  const app = sortHarness();
+  button(app.render().menu, 'Tytuł').props.onClick();
+  button(app.render().menu, 'Domyślnie').props.onClick();
+  const target = new URL(app.navigations[1], 'http://localhost');
+  assert.equal(target.searchParams.has('sort'), false);
+  assert.deepEqual(target.searchParams.getAll('status'), ['new', 'closed']);
+  const view = app.render();
+  assert.equal(view.dropdown.props.label, 'Sortowanie: Kolejność ręczna, rosnąco');
+  assert.doesNotMatch(view.dropdown.props.triggerClassName, /\bis-active\b/);
+  assert.equal(
+    nodes(view.dropdown.props.trigger).some(
+      (node) => node.props?.className === 'tasks-project-query-count',
+    ),
+    false,
+  );
+  assert.equal(button(view.menu, 'Kolejność ręczna').props['aria-checked'], true);
 });

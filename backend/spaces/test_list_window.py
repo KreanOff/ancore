@@ -48,7 +48,7 @@ class ListWindowTests(TestCase):
     def url(self, scoped=True, **params):
         path = (scoped_workplace_app_path(self.workspace, 'space', self.space.slug + '/')
                 if scoped else f'/space/{self.space.slug}/')
-        return path + '?' + urlencode({'view': 'list', **params})
+        return path + '?' + urlencode({'view': 'list', **params}, doseq=True)
 
     def page(self, url=None, *, scoped=True, **params):
         api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/') if scoped else '/api/v1/page/'
@@ -133,6 +133,20 @@ class ListWindowTests(TestCase):
         self.assertEqual(empty['item_count'], 0)
         self.assertEqual(empty['items'], [])
         self.assertTrue(all(column['count'] == 0 and column['more_url'] == '' for column in empty['columns']))
+
+    def test_show_more_and_task_actions_preserve_repeated_filters(self):
+        filters = {'status': ['new', 'in_progress'], 'priority': ['high', 'low']}
+        data = self.page(sort='number_desc', **filters)
+        self.assertEqual(set(row['status'] for row in data['items']), set(filters['status']))
+        target = self.columns(data)['new']['more_url']
+        for url in (target, data['items'][0]['action_url'], data['items'][0]['edit_url']):
+            params = parse_qs(urlsplit(url).query)
+            for key, values in filters.items():
+                self.assertEqual(params[key], values)
+            self.assertEqual(params['sort'], ['number_desc'])
+        more = self.page(target)
+        self.assertEqual(more['filter_values'], data['filter_values'])
+        self.assertEqual(self.group_ids(more)[:20], self.group_ids(data))
 
     def test_invalid_and_oversized_limits_are_bounded_by_visible_rows(self):
         for value in ('', '-1', '0', '5', 'abc', '20.5', '９９', '0' * 200):
@@ -309,7 +323,7 @@ class ListWindowTests(TestCase):
     def test_timeline_html_sort_and_filter_links_restart_at_twenty(self):
         response = self.client.get(self.url(view='timeline', timeline_limit=60,
                                            sort='title_desc', priority='high', q='Praca'))
-        for label in ('Tytuł · rosnąco', 'Wyczyść'):
+        for label in ('Tytuł · rosnąco', 'Wyczyść wszystkie filtry'):
             with self.subTest(label=label):
                 match = re.search(r'href="([^"]+)">' + re.escape(label) + r'</a>', response.content.decode())
                 self.assertIsNotNone(match)
@@ -324,7 +338,7 @@ class ListWindowTests(TestCase):
         response = self.client.get(self.url(list_limit_new=60, list_limit_in_progress=21,
                                            sort='title_desc', priority='high', q='Praca'))
         html = response.content.decode()
-        for label, expected_sort, expected_count in [('Tytuł · rosnąco', 'title_asc', 61), ('Wyczyść', 'title_desc', 121)]:
+        for label, expected_sort, expected_count in [('Tytuł · rosnąco', 'title_asc', 61), ('Wyczyść wszystkie filtry', 'title_desc', 121)]:
             with self.subTest(label=label):
                 match = re.search(r'href="([^"]+)">' + re.escape(label) + r'</a>', html)
                 self.assertIsNotNone(match)
@@ -339,7 +353,7 @@ class ListWindowTests(TestCase):
                 self.assertEqual((column['loaded_count'], column['count']), (20, expected_count))
 
         overview = self.client.get(self.url(view='overview', priority='high', list_limit_new=60))
-        match = re.search(r'href="([^"]+)">Wyczyść</a>', overview.content.decode())
+        match = re.search(r'href="([^"]+)">Wyczyść wszystkie filtry</a>', overview.content.decode())
         self.assertIsNotNone(match)
         params = parse_qs(urlsplit(unescape(match.group(1))).query)
         self.assertEqual(params, {'view': ['overview']})

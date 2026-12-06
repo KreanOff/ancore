@@ -736,6 +736,15 @@
 .work-configuration-name > :is(.tasks-project-value-badge, .tasks-issue-type, .tasks-status-badge) { max-width: 100%; vertical-align: middle; }
 .work-configuration-badge-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .tasks-project-filter-choice > .tasks-issue-type { max-width: 100%; justify-self: start; }
+
+:is([data-space-task-filters], [data-space-task-sort]) > .tasks-directory-filter-aggregate__panel:not(.space-task-query) {
+    overflow-y: auto;
+}
+
+[data-space-filter-native] > select[multiple] {
+    min-height: calc(var(--dropdown-menu-item-height) * 3);
+}
+
 .work-configuration .errorlist { color: var(--text-primary); padding-left: 16px; }
 .work-page :is(a,button,select,input):not(.tasks-issue-close):focus-visible { outline: 2px solid var(--system-accent); outline-offset: 2px; }
 @media (max-width: 767px) {

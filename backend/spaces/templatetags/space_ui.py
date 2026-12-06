@@ -1,7 +1,8 @@
 from django import template
-from spaces.defaults import configuration_name_color
+from spaces.defaults import configuration_name_color, status_icon
 
 register = template.Library()
+register.filter('status_icon', status_icon)
 
 
 @register.filter

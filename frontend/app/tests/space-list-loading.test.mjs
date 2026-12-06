@@ -32,10 +32,24 @@ async function callbacks(file, names) {
   ).code;
 }
 
-const detailCallbacks = await callbacks('spaces/DetailPage.tsx', ['loadMore', 'act']);
+const detailCallbacks = await callbacks('spaces/DetailPage.tsx', [
+  'lockResults',
+  'beginResultRead',
+  'readResults',
+  'refreshCurrentResults',
+  'mergeItemQuery',
+  'updateItemQuery',
+  'loadMore',
+  'act',
+]);
 const detailRender = await callbacks('spaces/DetailPage.tsx', ['DetailPage']);
 const loadMoreRender = await callbacks('shared/LoadMore.tsx', ['LoadMore']);
-const queryCallbacks = await callbacks('spaces/ItemToolbar.tsx', ['changeQuery']);
+const queryCallbacks = await callbacks('spaces/ItemToolbar.tsx', [
+  'itemQueryUrl',
+  'changeQuery',
+  'hasItemFilters',
+  'itemFilterValues',
+]);
 const require = createRequire(import.meta.url);
 const path = '/workplaces/w_0123456789abcdefghijklmnop/space/produkt/';
 const initialUrl = path + '?view=list&assignee=me&sort=title_asc';
@@ -67,6 +81,7 @@ function execute(code, context) {
     exports: module.exports,
     require,
     AbortController,
+    AbortSignal,
     Error,
     FormData,
     Set,
@@ -201,20 +216,31 @@ function harness(initialData = data(), url = initialUrl) {
       currentUrl: { current: url },
       listScroll: { current: null },
       life: { current: new AbortController() },
+      queryRequest: { current: null },
+      backgroundRead: { current: null },
+      resultsLocked: { current: null },
       pending: { current: false },
       selected: new Set([1, 101]),
+      destination: 'board',
       notice: '',
       error: '',
       listError: null,
       loadingStatus: '',
       busy: false,
+      queryLoading: false,
+      queryError: null,
       nextData: data(40),
       responseType: 'space-detail',
       fail: false,
       motion: { root: { current: { scrollTop: 360 } }, capture() {}, prepareDrop() {} },
-      setPageLocation: (url) => locations.push(url),
+      setPageLocation: (url, push) => {
+        locations.push(url);
+        context.locationPush = push;
+      },
       pageRequest: async (api, url, token, signal, body) => {
-        requests.push({ api, url, token, signal, body });
+        const request = { api, url, token, signal, body };
+        requests.push(request);
+        if (context.requestResult) return context.requestResult(request);
         if (context.wait) await context.wait;
         if (context.fail) throw context.failure || new Error('Brak połączenia');
         return { type: context.responseType, url, data: context.nextData };
@@ -226,6 +252,9 @@ function harness(initialData = data(), url = initialUrl) {
     'ListError',
     'Data',
     'Selected',
+    'Destination',
+    'QueryLoading',
+    'QueryError',
     'Notice',
     'Error',
     'Dragged',
@@ -237,6 +266,169 @@ function harness(initialData = data(), url = initialUrl) {
   }
   return { context, requests, locations, ...execute(detailCallbacks, context) };
 }
+
+test('filter results update the latest URL and keep older responses out of the mounted page', async () => {
+  const app = harness();
+  const old = deferred(),
+    latest = deferred(),
+    oldTarget = initialUrl + '&status=new',
+    latestTarget = oldTarget + '&status=review';
+  app.context.requestResult = ({ url }) => (url === oldTarget ? old.promise : latest.promise);
+  const oldRefresh = app.updateItemQuery(oldTarget);
+  const latestRefresh = app.updateItemQuery(latestTarget);
+  let oldSettled = false;
+  void oldRefresh.then(() => {
+    oldSettled = true;
+  });
+  assert.equal(app.requests[0].signal.aborted, true);
+  assert.equal(app.context.queryLoading, true);
+  assert.deepEqual(app.locations, []);
+  old.resolve({ type: 'space-detail', data: data(3) });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(
+    oldSettled,
+    false,
+    'pending controls retain their selections until the successor finishes',
+  );
+  assert.equal(app.context.queryLoading, true);
+  assert.deepEqual(app.locations, []);
+
+  const filtered = data(5);
+  latest.resolve({ type: 'space-detail', data: filtered });
+  await Promise.all([oldRefresh, latestRefresh]);
+  assert.equal(app.context.data, filtered);
+  assert.equal(app.context.currentUrl.current, latestTarget);
+  assert.equal(app.context.locationPush, true);
+  assert.deepEqual(app.locations, [latestTarget]);
+  assert.deepEqual([...app.context.selected], []);
+  assert.equal(app.context.destination, '');
+  assert.equal(app.context.queryLoading, false);
+});
+
+for (const sortFirst of [true, false]) {
+  test(`rapid ${sortFirst ? 'sort then filter' : 'filter then sort'} retains both changes`, async () => {
+    const app = harness();
+    const older = deferred();
+    const filtered = initialUrl + '&status=new&status=review';
+    const sorted = sortFirst
+      ? initialUrl.replace('title_asc', 'number_desc')
+      : initialUrl.replace('&sort=title_asc', '');
+    const first = sortFirst ? sorted : filtered;
+    const second = sortFirst ? filtered : sorted;
+    app.context.requestResult = ({ url }) =>
+      url === first ? older.promise : { type: 'space-detail', data: data(5) };
+    const firstRefresh = app.updateItemQuery(first, sortFirst ? 'sort' : 'filter');
+    await app.updateItemQuery(second, sortFirst ? 'filter' : 'sort');
+    older.resolve({ type: 'space-detail', data: data(3) });
+    await firstRefresh;
+    assert.equal(app.requests[0].signal.aborted, true);
+    const params = new URL(app.locations[0], 'http://localhost').searchParams;
+    assert.deepEqual(params.getAll('status'), ['new', 'review']);
+    assert.equal(params.get('sort'), sortFirst ? 'number_desc' : null);
+    assert.equal(params.get('assignee'), 'me');
+    assert.equal(app.locations.length, 1);
+  });
+}
+
+test('a failed sort keeps the applied URL and retries with the sorting action', async () => {
+  const app = harness();
+  const previous = app.context.data;
+  const target = initialUrl.replace('title_asc', 'number_desc');
+  app.context.fail = true;
+  await app.updateItemQuery(target, 'sort');
+  assert.equal(app.context.data, previous);
+  assert.equal(app.context.currentUrl.current, initialUrl);
+  assert.deepEqual(app.locations, []);
+  assert.equal(app.context.queryError.operation, 'sort');
+  assert.match(app.context.queryError.message, /Nie udało się posortować zadań/);
+  app.context.fail = false;
+  await app.updateItemQuery(app.context.queryError.target, app.context.queryError.operation);
+  assert.deepEqual(app.locations, [target]);
+  assert.equal(app.context.notice, 'Zaktualizowano kolejność zadań.');
+});
+
+test('a failed filter refresh keeps applied results and URL until the same request is retried', async () => {
+  const app = harness();
+  const previous = app.context.data;
+  const target = initialUrl + '&status=new';
+  app.context.fail = true;
+  await app.updateItemQuery(target);
+  assert.equal(app.context.data, previous);
+  assert.equal(app.context.currentUrl.current, initialUrl);
+  assert.deepEqual(app.locations, []);
+  assert.equal(app.context.queryError.message, 'Brak połączenia');
+  app.context.fail = false;
+  await app.updateItemQuery(app.context.queryError.target);
+  assert.deepEqual(
+    app.requests.map(({ url }) => url),
+    [target, target],
+  );
+  assert.equal(app.context.queryError, null);
+  assert.equal(app.context.currentUrl.current, target);
+});
+
+test('a filter refresh supersedes a pending load without publishing its expanded window', async () => {
+  const app = harness();
+  const older = deferred();
+  const target = initialUrl + '&priority=high';
+  const next = data(5);
+  app.context.requestResult = ({ url }) =>
+    url === target ? { type: 'space-detail', data: next } : older.promise;
+  const more = app.loadMore(app.context.data.columns[0]);
+  await app.updateItemQuery(target);
+  assert.equal(app.requests[0].signal.aborted, true);
+  older.resolve({ type: 'space-detail', data: data(40) });
+  await more;
+  assert.equal(app.context.data, next);
+  assert.deepEqual(app.locations, [target]);
+  assert.equal(app.context.listError, null);
+});
+
+test('a passive board refresh cannot overwrite newer filtered data', async () => {
+  const boardUrl = path + '?view=board';
+  const previous = { ...data(), view: 'board' };
+  const app = harness(previous, boardUrl);
+  const older = deferred();
+  const target = boardUrl + '&priority=high';
+  const next = { ...data(5), view: 'board' };
+  app.context.requestResult = ({ url }) =>
+    url === target ? { type: 'space-detail', data: next } : older.promise;
+  const refresh = app.refreshCurrentResults('Nie udało się odświeżyć tablicy.');
+  await app.updateItemQuery(target);
+  assert.equal(app.requests[0].signal.aborted, true);
+  older.resolve({ type: 'space-detail', data: previous });
+  assert.equal(await refresh, false);
+  assert.equal(app.context.data, next);
+  assert.deepEqual(app.locations, [target]);
+});
+
+test('a pending write completes before the latest filtered view reads its results', async () => {
+  const app = harness();
+  const saving = deferred();
+  const writeUrl = path + 'items/4/action/';
+  const firstTarget = initialUrl + '&status=new';
+  const latestTarget = firstTarget + '&status=review';
+  const next = data(5);
+  app.context.requestResult = ({ url }) =>
+    url === writeUrl
+      ? saving.promise
+      : { type: 'space-detail', data: url === latestTarget ? next : data(40) };
+  const action = app.act(writeUrl, { action: 'delete' });
+  const firstRefresh = app.updateItemQuery(firstTarget);
+  const latestRefresh = app.updateItemQuery(latestTarget);
+  assert.deepEqual(
+    app.requests.map(({ url }) => url),
+    [writeUrl],
+  );
+  saving.resolve({ saved: true });
+  await Promise.all([action, firstRefresh, latestRefresh]);
+  assert.deepEqual(
+    app.requests.map(({ url }) => url),
+    [writeUrl, initialUrl, latestTarget],
+  );
+  assert.equal(app.context.data, next);
+  assert.deepEqual(app.locations, [latestTarget]);
+});
 
 test('timeline loads 20, 40, then the remaining tasks with an accurate completion announcement', async () => {
   const app = harness(timelineData(), timelineUrl);
@@ -589,6 +781,7 @@ for (const view of ['list', 'backlog', 'timeline']) {
 }
 
 const { LoadMore } = execute(loadMoreRender, {});
+const { hasItemFilters } = execute(queryCallbacks, {});
 
 function nodes(element) {
   if (!element || typeof element !== 'object') return [];
@@ -608,6 +801,7 @@ function renderDetail(initialData, url = initialUrl) {
     Avatar: 'Avatar',
     Icon: 'Icon',
     ItemToolbar: 'ItemToolbar',
+    hasItemFilters,
     Timeline: 'Timeline',
     StatusGroup: 'StatusGroup',
     ItemRow: 'ItemRow',

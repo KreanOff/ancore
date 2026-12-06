@@ -44,7 +44,7 @@ class SpaceReportsTests(TestCase):
 
     def url(self, scoped=True, **query):
         base = scoped_workplace_app_path(self.workspace, 'space', f'{self.space.slug}/') if scoped else f'/space/{self.space.slug}/'
-        return base + '?' + urlencode({'view': 'reports', **query})
+        return base + '?' + urlencode({'view': 'reports', **query}, doseq=True)
 
     def page(self, scoped=True, **query):
         response = self.client.get(scoped_workplace_app_path(self.workspace, 'api', 'v1/page/'), {'url': self.url(scoped, **query)})
@@ -131,6 +131,31 @@ class SpaceReportsTests(TestCase):
             self.assertEqual(parsed['report_sprint'], [str(self.sprint.pk)])
         self.assertEqual(self.report(report_sprint='none')['snapshot']['total'], 1)
         self.assertEqual(self.report(assignee='unassigned')['snapshot']['total'], 1)
+
+    def test_multi_value_report_links_keep_matching_export_scope(self):
+        first = self.task('Pierwsze', priority='high', assignee=self.member, sprint=self.sprint)
+        second = self.task('Drugie', priority='low', sprint=self.sprint)
+        self.task('Poza priorytetami', priority='urgent', sprint=self.sprint)
+        self.task('Poza sprintem', priority='low')
+        self.task('Ukryte', priority='high', assignee=self.member, sprint=self.sprint,
+                  visibility='private', private_owner=self.owner)
+        filters = {'report_sprint': str(self.sprint.pk), 'assignee': ['me', 'unassigned'], 'priority': ['high', 'low']}
+        report = self.report(**filters)
+        self.assertEqual(report['snapshot']['total'], 2)
+        export_url = report['export_url']
+        params = parse_qs(urlsplit(export_url).query)
+        self.assertEqual(params['assignee'], filters['assignee'])
+        self.assertEqual(params['priority'], filters['priority'])
+        self.assertEqual(params['report_sprint'], [filters['report_sprint']])
+        response = self.client.get(export_url)
+        self.assertEqual(response.status_code, 200)
+        body = b''.join(response.streaming_content).decode('utf-8-sig')
+        rows = list(csv.reader(io.StringIO(body), delimiter=';'))
+        self.assertEqual({row[0] for row in rows[1:]}, {first.work_item.key, second.work_item.key})
+        low_url = next(row['url'] for row in report['priorities'] if row['key'] == 'low')
+        params = parse_qs(urlsplit(low_url).query)
+        self.assertEqual(params['assignee'], filters['assignee'])
+        self.assertEqual(params['priority'], ['low'])
 
     def test_invalid_foreign_sprint_fails_closed_and_period_defaults(self):
         self.task(sprint=self.sprint)

@@ -1,5 +1,6 @@
 import { issueTypeBadgeStyle } from '../shared/issue-type-color';
-import { type ReactNode, useState } from 'react';
+import { statusColorStyle } from '../shared/status-color';
+import { type ReactNode, useId, useRef, useState } from 'react';
 import { ViewToolbar } from './ViewToolbar';
 import { ToolbarFilter, ToolbarSort } from '../shared/DirectoryToolbar';
 import { Icon } from '../shared/Icon';
@@ -7,26 +8,51 @@ import { navigate } from '../shared/page';
 import type { DetailData } from './types';
 
 const FILTERS = [
-  { key: 'work_type', label: 'Typ zgłoszenia', icon: 'shapes' },
-  { key: 'assignee', label: 'Wykonawca', icon: 'user-round' },
-  { key: 'status', label: 'Status', icon: 'list' },
-  { key: 'priority', label: 'Priorytet', icon: 'flag' },
-  { key: 'blocked', label: 'Blokada', icon: 'circle-alert' },
-];
+  { key: 'work_type', label: 'Typ zgłoszenia', icon: 'shapes', search: 'Szukaj typu zgłoszenia' },
+  { key: 'assignee', label: 'Wykonawca', icon: 'user-round', search: 'Szukaj wykonawcy' },
+  { key: 'status', label: 'Status', icon: 'list', search: 'Szukaj statusu' },
+  { key: 'priority', label: 'Priorytet', icon: 'flag', search: 'Szukaj priorytetu' },
+  { key: 'blocked', label: 'Blokada', icon: 'circle-alert', search: 'Szukaj opcji blokady' },
+] as const;
+type FilterKey = (typeof FILTERS)[number]['key'];
+const FILTER_KEYS = [...FILTERS.map(({ key }) => key), 'summary'] as const;
+type FilterKeyWithSummary = (typeof FILTER_KEYS)[number];
+type FilterSelection = Partial<Record<FilterKeyWithSummary, string[]>>;
+export type FilterUrlChange = (target: string, operation?: 'filter' | 'sort') => Promise<void>;
 const matches = (text: string, query: string) =>
   text.toLocaleLowerCase('pl').includes(query.trim().toLocaleLowerCase('pl'));
 
-function changeQuery(url: string, values: Record<string, string>) {
+export function itemFilterValues(data: Pick<DetailData, 'filters' | 'filter_values'>, key: string) {
+  const legacy = data.filters[key];
+  return data.filter_values?.[key] ?? (legacy ? [legacy] : []);
+}
+
+export function hasItemFilters(data: Pick<DetailData, 'filters' | 'filter_values'>) {
+  return Object.keys(data.filters).some((key) => itemFilterValues(data, key).length > 0);
+}
+
+function itemQueryUrl(url: string, values: Record<string, string | readonly string[]>) {
   const next = new URL(url, location.origin);
   next.searchParams.delete('page');
   next.searchParams.delete('timeline_limit');
   [...next.searchParams.keys()]
     .filter((key) => key.startsWith('list_limit_') || key.startsWith('backlog_limit_'))
     .forEach((key) => next.searchParams.delete(key));
-  Object.entries(values).forEach(([key, value]) =>
-    value ? next.searchParams.set(key, value) : next.searchParams.delete(key),
-  );
-  navigate(next.pathname + next.search);
+  for (const [key, value] of Object.entries(values)) {
+    if (typeof value === 'string' && value) {
+      next.searchParams.set(key, value);
+    } else {
+      next.searchParams.delete(key);
+      if (typeof value !== 'string') {
+        value.forEach((item) => next.searchParams.append(key, item));
+      }
+    }
+  }
+  return next.pathname + next.search;
+}
+
+function changeQuery(url: string, values: Record<string, string | readonly string[]>) {
+  navigate(itemQueryUrl(url, values));
 }
 
 export function ItemToolbar({
@@ -38,9 +64,11 @@ export function ItemToolbar({
   selectionCount,
   selectionActions,
   switchOnSelection,
+  onFilterUrlChange,
 }: {
   data: DetailData;
   url: string;
+  onFilterUrlChange: FilterUrlChange;
   children?: ReactNode;
   actions?: ReactNode;
   search?: ReactNode;
@@ -48,9 +76,6 @@ export function ItemToolbar({
   selectionActions?: ReactNode;
   switchOnSelection?: boolean;
 }) {
-  const [sortQuery, setSortQuery] = useState('');
-  const sortFields = data.sort.fields.filter(({ label }) => matches(label, sortQuery));
-
   const change = (values: Record<string, string>) => changeQuery(url, values);
 
   return (
@@ -91,112 +116,198 @@ export function ItemToolbar({
         )
       }
     >
-      <ItemFiltering data={data} url={url} />
-      <ToolbarSort
-        label={`Sortowanie: ${data.sort.label}, ${data.sort.direction === 'asc' ? 'rosnąco' : 'malejąco'}`}
-        current={data.sort.label}
-        role="dialog"
-        className="tasks-project-sort-builder"
-        menuClass="tasks-project-query-panel tasks-project-sort-panel"
-        onOpen={() => setSortQuery('')}
-      >
-        {(close) => (
-          <>
-            <header className="tasks-project-query-panel__header tasks-project-query-panel__header--main">
-              <span className="tasks-project-query-panel__title-icon">
-                <Icon name="arrow-up-down" />
-              </span>
-              <strong>Sortowanie zadań</strong>
-              <button
-                type="button"
-                className="tasks-project-query-panel__clear"
-                onClick={() => {
-                  close();
-                  change({ sort: '' });
-                }}
-              >
-                Domyślnie
-              </button>
-            </header>
-            <div
-              className="tasks-project-sort-directions"
-              role="radiogroup"
-              aria-label="Kierunek sortowania"
-            >
-              {['asc', 'desc'].map((direction) => (
-                <button
-                  key={direction}
-                  type="button"
-                  role="radio"
-                  aria-checked={data.sort.direction === direction}
-                  className={data.sort.direction === direction ? 'is-active' : ''}
-                  onClick={() => {
-                    close();
-                    change({ sort: `${data.sort.field}_${direction}` });
-                  }}
-                >
-                  <Icon
-                    name={direction === 'asc' ? 'arrow-up-narrow-wide' : 'arrow-down-wide-narrow'}
-                  />
-                  {direction === 'asc' ? 'Rosnąco' : 'Malejąco'}
-                </button>
-              ))}
-            </div>
-            <label className="tasks-project-query-search">
-              <Icon name="search" />
-              <input
-                type="search"
-                placeholder="Szukaj pola sortowania"
-                aria-label="Szukaj pola sortowania"
-                value={sortQuery}
-                onChange={(event) => setSortQuery(event.target.value)}
-              />
-            </label>
-            <div
-              className="tasks-project-sort-field-list"
-              role="radiogroup"
-              aria-label="Pole sortowania"
-            >
-              {sortFields.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={data.sort.field === option.value}
-                  className={data.sort.field === option.value ? 'is-active' : ''}
-                  onClick={() => {
-                    close();
-                    change({ sort: `${option.value}_${data.sort.direction}` });
-                  }}
-                >
-                  <span className="tasks-project-query-field-icon">
-                    <Icon name={option.icon} />
-                  </span>
-                  <span>{option.label}</span>
-                  <Icon name="check" />
-                </button>
-              ))}
-              {!sortFields.length ? (
-                <p className="tasks-project-filter-menu-empty" role="status">
-                  Brak pasujących pól
-                </p>
-              ) : null}
-            </div>
-          </>
-        )}
-      </ToolbarSort>
+      <ItemFiltering data={data} url={url} onFilterUrlChange={onFilterUrlChange} />
+      <ItemSorting sort={data.sort} url={url} onFilterUrlChange={onFilterUrlChange} />
       {children}
-      <ItemSummaryFilter data={data} url={url} />
+      <ItemSummaryFilter data={data} url={url} onFilterUrlChange={onFilterUrlChange} />
     </ViewToolbar>
+  );
+}
+
+const SORT_DIRECTIONS = [
+  { value: 'asc', label: 'Rosnąco', icon: 'arrow-up-narrow-wide' },
+  { value: 'desc', label: 'Malejąco', icon: 'arrow-down-wide-narrow' },
+] as const;
+
+export function ItemSorting({
+  sort,
+  url,
+  onFilterUrlChange,
+}: {
+  sort: DetailData['sort'];
+  url: string;
+  onFilterUrlChange: FilterUrlChange;
+}) {
+  const [query, setQuery] = useState('');
+  const [showDirections, setShowDirections] = useState(false);
+  const [pending, setPending] = useState<{ value: string } | null>(null);
+  const request = useRef<typeof pending>(null);
+  const visibleValue = (pending?.value ?? sort.value) || sort.default;
+  const active = visibleValue !== sort.default;
+  const separator = visibleValue.lastIndexOf('_');
+  const field = visibleValue.slice(0, separator);
+  const direction = visibleValue.slice(separator + 1);
+  const label = sort.fields.find((option) => option.value === field)?.label ?? sort.label;
+  const sortLabel = `Sortowanie: ${label}, ${direction === 'asc' ? 'rosnąco' : 'malejąco'}`;
+  const fields = sort.fields.filter((option) => matches(option.label, query));
+  const search = useRef<HTMLInputElement>(null);
+  const fieldList = useRef<HTMLDivElement>(null);
+  const directionList = useRef<HTMLDivElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
+  const directionsId = useId();
+
+  function applySort(value: string) {
+    if (value && value === visibleValue) return;
+    const change = { value };
+    request.current = change;
+    setPending(change);
+    const finish = () => {
+      if (request.current !== change) return;
+      request.current = null;
+      setPending(null);
+    };
+    void onFilterUrlChange(itemQueryUrl(url, { sort: value }), 'sort').then(finish, finish);
+  }
+
+  return (
+    <ToolbarSort
+      label={sortLabel}
+      current={label}
+      active={active}
+      triggerProps={{ title: sortLabel }}
+      role="dialog"
+      className="tasks-project-sort-builder"
+      menuClass="tasks-project-query-panel space-task-query space-task-sort"
+      onOpen={() => {
+        setQuery('');
+        setShowDirections(false);
+      }}
+    >
+      <div className="space-task-query__fields">
+        <label className="tasks-project-query-search space-task-query__search">
+          <Icon name="search" />
+          <input
+            ref={search}
+            type="search"
+            placeholder="Szukaj pola"
+            aria-label="Szukaj pola sortowania"
+            autoComplete="off"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
+        <div
+          className="tasks-project-filter-field-list"
+          role="radiogroup"
+          aria-label="Pole sortowania"
+          ref={fieldList}
+        >
+          {fields.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={field === option.value}
+              aria-controls={directionsId}
+              onClick={() => {
+                applySort(`${option.value}_${direction}`);
+                setShowDirections(true);
+                requestAnimationFrame(() => {
+                  if (back.current?.getClientRects().length)
+                    directionList.current
+                      ?.querySelector<HTMLButtonElement>('[aria-checked="true"]')
+                      ?.focus({ preventScroll: true });
+                });
+              }}
+            >
+              <span className="tasks-project-query-field-icon">
+                <Icon name={option.icon} />
+              </span>
+              <span>
+                <strong>{option.label}</strong>
+              </span>
+              <Icon name="chevron-right" />
+            </button>
+          ))}
+          {!fields.length ? (
+            <p className="tasks-project-filter-menu-empty" role="status">
+              Brak pasujących pól
+            </p>
+          ) : null}
+        </div>
+      </div>
+      <div
+        id={directionsId}
+        className="space-task-query__options"
+        data-space-query-show-options={showDirections ? '' : undefined}
+      >
+        <header className="tasks-project-query-panel__header tasks-project-query-panel__header--main space-task-query__options-header">
+          <button
+            ref={back}
+            type="button"
+            className="tasks-project-query-panel__back space-task-query__back"
+            aria-label="Wróć do pól sortowania"
+            onClick={() => {
+              setShowDirections(false);
+              requestAnimationFrame(() => {
+                const checked =
+                  fieldList.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]');
+                (checked ?? search.current)?.focus({ preventScroll: true });
+              });
+            }}
+          >
+            <Icon name="arrow-left" />
+          </button>
+          <strong>Kierunek sortowania</strong>
+        </header>
+        <div
+          className="tasks-project-filter-choice-list"
+          role="radiogroup"
+          aria-label="Kierunek sortowania"
+          ref={directionList}
+        >
+          {SORT_DIRECTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={direction === option.value}
+              className={`tasks-project-filter-choice${direction === option.value ? ' is-active' : ''}`}
+              onClick={() => applySort(`${field}_${option.value}`)}
+            >
+              <span className="space-task-query__indicator" aria-hidden="true" />
+              <span>
+                <Icon name={option.icon} />
+                <span>{option.label}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <footer className="space-task-query__footer">
+        <button
+          type="button"
+          className="tasks-project-query-panel__clear"
+          aria-disabled={!active}
+          onClick={() => {
+            if (active) applySort('');
+          }}
+        >
+          Domyślnie
+        </button>
+      </footer>
+    </ToolbarSort>
   );
 }
 
 export function ItemSummaryFilter({
   data,
   url,
+  onFilterUrlChange,
 }: {
   data: Pick<DetailData, 'filters' | 'summary_filter_label'>;
   url: string;
+  onFilterUrlChange: FilterUrlChange;
 }) {
   if (!data.filters.summary) return null;
   return (
@@ -206,7 +317,7 @@ export function ItemSummaryFilter({
         type="button"
         className="tasks-filter-button"
         aria-label={`Usuń filtr: ${data.summary_filter_label}`}
-        onClick={() => changeQuery(url, { summary: '' })}
+        onClick={() => void onFilterUrlChange(itemQueryUrl(url, { summary: '' }))}
       >
         <Icon name="x" />
         Usuń filtr
@@ -218,183 +329,233 @@ export function ItemSummaryFilter({
 export function ItemFiltering({
   data,
   url,
+  onFilterUrlChange,
 }: {
   data: Pick<
     DetailData,
-    'filters' | 'filter_options' | 'type_icons' | 'type_colors' | 'summary_filter_label'
+    | 'filters'
+    | 'filter_options'
+    | 'filter_values'
+    | 'type_icons'
+    | 'type_colors'
+    | 'status_appearance'
+    | 'summary_filter_label'
   >;
   url: string;
+  onFilterUrlChange: FilterUrlChange;
 }) {
-  const [field, setField] = useState<(typeof FILTERS)[number] | null>(null);
-  const [filterQuery, setFilterQuery] = useState('');
-  const availableFilters = FILTERS.filter(
-    ({ key }) => key !== 'blocked' || data.filter_options.blocked,
-  );
+  const [panelField, setPanelField] = useState<{ key: FilterKey | null; showOptions: boolean }>({
+    key: null,
+    showOptions: false,
+  });
+  const [optionQuery, setOptionQuery] = useState('');
+  const [pendingValues, setPendingValues] = useState<FilterSelection>({});
+  const pendingRef = useRef<FilterSelection>({});
+  const applied = (key: string) => itemFilterValues(data, key);
+  const selected = (key: FilterKeyWithSummary) => pendingValues[key] ?? applied(key);
+  const availableFilters = FILTERS.filter(({ key }) => data.filter_options[key]?.length);
+  const defaultField =
+    availableFilters.find(({ key }) => selected(key).length) ?? availableFilters[0];
+  const field = availableFilters.find(({ key }) => key === panelField.key) ?? defaultField;
   const active =
-    availableFilters.filter(({ key }) => data.filters[key]).length + (data.filters.summary ? 1 : 0);
+    availableFilters.filter(({ key }) => selected(key).length).length +
+    (selected('summary').length ? 1 : 0);
+  const selectedOptions = field ? selected(field.key) : [];
   const options = field
-    ? data.filter_options[field.key].filter(([, label]) => matches(label, filterQuery))
+    ? data.filter_options[field.key].filter(([, label]) => matches(label, optionQuery))
     : [];
-  const fields = availableFilters.filter(({ label }) => matches(label, filterQuery));
-  const change = (values: Record<string, string>) => changeQuery(url, values);
+  const fieldsRef = useRef<HTMLDivElement>(null);
+  const optionSearchRef = useRef<HTMLInputElement>(null);
+  const clearRef = useRef<HTMLButtonElement>(null);
+  const optionsId = useId();
+
+  function applyFilters(changes: FilterSelection) {
+    const updated = { ...pendingRef.current, ...changes };
+    pendingRef.current = updated;
+    setPendingValues(updated);
+    const finish = () => {
+      if (pendingRef.current !== updated) return;
+      pendingRef.current = {};
+      setPendingValues({});
+    };
+    void onFilterUrlChange(itemQueryUrl(url, updated)).then(finish, finish);
+  }
+
+  function toggleOption(key: FilterKey, value: string) {
+    const values = pendingRef.current[key] ?? applied(key);
+    if (!value && !values.length) return;
+    const next = !value
+      ? []
+      : values.includes(value)
+        ? values.filter((item) => item !== value)
+        : [...values, value];
+    applyFilters({ [key]: next });
+  }
+
   return (
     <ToolbarFilter
       label="Filtrowanie zadań"
       activeCount={active}
+      triggerProps={{ title: 'Filtruj zadania' }}
       layer
-      searchable
       className="tasks-project-filter-builder"
-      menuClass="tasks-project-query-panel tasks-project-filter-panel"
+      menuClass="tasks-project-query-panel tasks-project-filter-panel space-task-query space-task-filter"
       onOpen={() => {
-        setField(null);
-        setFilterQuery('');
+        setPanelField({ key: defaultField?.key ?? null, showOptions: false });
+        setOptionQuery('');
       }}
     >
-      {(close) => (
-        <>
-          <header className="tasks-project-query-panel__header tasks-project-query-panel__header--main">
-            {field ? (
+      <>
+        <div className="space-task-query__fields" role="group" aria-label="Pola filtrów">
+          <div className="tasks-project-filter-field-list" ref={fieldsRef}>
+            {availableFilters.map((option) => (
               <button
+                key={option.key}
                 type="button"
-                className="tasks-project-query-panel__back"
-                aria-label="Wróć do pól filtrów"
+                data-filter-field={option.key}
+                aria-label={`Filtr: ${option.label}`}
+                aria-pressed={field?.key === option.key}
+                aria-controls={optionsId}
                 onClick={() => {
-                  setField(null);
-                  setFilterQuery('');
-                }}
-              >
-                <Icon name="arrow-left" />
-              </button>
-            ) : (
-              <span className="tasks-project-query-panel__title-icon">
-                <Icon name="list-filter" />
-              </span>
-            )}
-            <strong>{field?.label || 'Filtrowanie zadań'}</strong>
-            {active && !field ? (
-              <button
-                type="button"
-                className="tasks-project-query-panel__clear"
-                onClick={() => {
-                  close();
-                  change(
-                    Object.fromEntries(
-                      [...FILTERS.map(({ key }) => key), 'summary'].map((key) => [key, '']),
-                    ),
+                  setPanelField({ key: option.key, showOptions: true });
+                  if (field?.key !== option.key) setOptionQuery('');
+                  requestAnimationFrame(() =>
+                    optionSearchRef.current?.focus({ preventScroll: true }),
                   );
                 }}
               >
-                Wyczyść
+                <span className="tasks-project-query-field-icon">
+                  <Icon name={option.icon} />
+                </span>
+                <span>
+                  <strong>{option.label}</strong>
+                </span>
+                <Icon name="chevron-right" />
+              </button>
+            ))}
+            {selected('summary').length ? (
+              <button
+                type="button"
+                aria-label={`Usuń filtr: ${data.summary_filter_label}`}
+                onClick={() => {
+                  applyFilters({ summary: [] });
+                  requestAnimationFrame(() => clearRef.current?.focus({ preventScroll: true }));
+                }}
+              >
+                <span className="tasks-project-query-field-icon">
+                  <Icon name="chart-no-axes-combined" />
+                </span>
+                <span>
+                  <strong>Podsumowanie</strong>
+                </span>
+                <Icon name="x" />
               </button>
             ) : null}
-          </header>
-          <label className="tasks-project-query-search">
-            <Icon name="search" />
-            <input
-              type="search"
-              placeholder={field ? 'Szukaj opcji' : 'Szukaj pola'}
-              aria-label={field ? 'Szukaj opcji' : 'Szukaj pola'}
-              value={filterQuery}
-              onChange={(event) => setFilterQuery(event.target.value)}
-            />
-          </label>
+            {!availableFilters.length && !selected('summary').length ? (
+              <p className="tasks-project-filter-menu-empty" role="status">
+                Brak dostępnych pól
+              </p>
+            ) : null}
+          </div>
+        </div>
+        <div
+          id={optionsId}
+          className="space-task-query__options"
+          data-space-query-show-options={panelField.showOptions ? '' : undefined}
+        >
           {field ? (
-            <div
-              className="tasks-project-filter-choice-list"
-              role="radiogroup"
-              aria-label={field.label}
-            >
-              {options.map(([value, label]) => (
+            <>
+              <header className="tasks-project-query-panel__header tasks-project-query-panel__header--main space-task-query__options-header">
                 <button
-                  key={value}
                   type="button"
-                  role="radio"
-                  aria-checked={(data.filters[field.key] || '') === value}
-                  className={`tasks-project-filter-choice${(data.filters[field.key] || '') === value ? ' is-active' : ''}`}
+                  className="tasks-project-query-panel__back space-task-query__back"
+                  aria-label="Wróć do pól filtrów"
                   onClick={() => {
-                    close();
-                    change({ [field.key]: value });
+                    setPanelField({ key: field.key, showOptions: false });
+                    setOptionQuery('');
+                    requestAnimationFrame(() => {
+                      fieldsRef.current
+                        ?.querySelector<HTMLButtonElement>(`[data-filter-field="${field.key}"]`)
+                        ?.focus({ preventScroll: true });
+                    });
                   }}
                 >
-                  {field.key === 'work_type' ? (
-                    <span
-                      className="tasks-issue-type"
-                      style={issueTypeBadgeStyle(data.type_colors?.[value])}
+                  <Icon name="arrow-left" />
+                </button>
+                <strong>{field.label}</strong>
+              </header>
+              <label className="tasks-project-query-search space-task-query__search">
+                <Icon name="search" />
+                <input
+                  ref={optionSearchRef}
+                  type="search"
+                  placeholder={field.search}
+                  aria-label={field.search}
+                  autoComplete="off"
+                  value={optionQuery}
+                  onChange={(event) => setOptionQuery(event.target.value)}
+                />
+              </label>
+              <div
+                className="tasks-project-filter-choice-list"
+                role="group"
+                aria-label={field.label}
+              >
+                {options.map(([value, label]) => {
+                  const checked = value ? selectedOptions.includes(value) : !selectedOptions.length;
+                  const status = field.key === 'status' ? data.status_appearance?.[value] : null;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      role="checkbox"
+                      aria-checked={checked}
+                      className={`tasks-project-filter-choice${checked ? ' is-active' : ''}`}
+                      onClick={() => toggleOption(field.key, value)}
                     >
-                      <Icon name={data.type_icons?.[value] || 'shapes'} />
-                      <span>{label}</span>
-                    </span>
-                  ) : (
-                    <span>{label}</span>
-                  )}
-                  <Icon name="check" />
-                </button>
-              ))}
-              {!options.length ? (
-                <p className="tasks-project-filter-menu-empty" role="status">
-                  Brak pasujących opcji
-                </p>
-              ) : null}
-            </div>
-          ) : (
-            <div className="tasks-project-filter-field-list">
-              {fields.map((option) => (
-                <button
-                  key={option.key}
-                  type="button"
-                  aria-label={`Filtr: ${option.label}`}
-                  onClick={() => {
-                    setField(option);
-                    setFilterQuery('');
-                  }}
-                >
-                  <span className="tasks-project-query-field-icon">
-                    <Icon name={option.icon} />
-                  </span>
-                  <span>
-                    <strong>{option.label}</strong>
-                    {data.filters[option.key] ? (
-                      <small>
-                        {
-                          data.filter_options[option.key].find(
-                            ([value]) => value === data.filters[option.key],
-                          )?.[1]
-                        }
-                      </small>
-                    ) : null}
-                  </span>
-                  <Icon name="chevron-right" />
-                </button>
-              ))}
-              {data.filters.summary && matches(data.summary_filter_label, filterQuery) ? (
-                <button
-                  type="button"
-                  aria-label={`Usuń filtr: ${data.summary_filter_label}`}
-                  onClick={() => {
-                    close();
-                    change({ summary: '' });
-                  }}
-                >
-                  <span className="tasks-project-query-field-icon">
-                    <Icon name="chart-no-axes-combined" />
-                  </span>
-                  <span>
-                    <strong>Podsumowanie</strong>
-                    <small>{data.summary_filter_label}</small>
-                  </span>
-                  <Icon name="x" />
-                </button>
-              ) : null}
-              {!fields.length &&
-              !(data.filters.summary && matches(data.summary_filter_label, filterQuery)) ? (
-                <p className="tasks-project-filter-menu-empty" role="status">
-                  Brak pasujących pól
-                </p>
-              ) : null}
-            </div>
-          )}
-        </>
-      )}
+                      <span className="space-task-query__indicator" aria-hidden="true" />
+                      {field.key === 'work_type' && value ? (
+                        <span
+                          className="tasks-issue-type"
+                          style={issueTypeBadgeStyle(data.type_colors?.[value])}
+                        >
+                          <Icon name={data.type_icons?.[value] || 'shapes'} />
+                          <span>{label}</span>
+                        </span>
+                      ) : status ? (
+                        <span className="tasks-status-badge" style={statusColorStyle(status.color)}>
+                          <Icon name={status.icon} />
+                          <span>{label}</span>
+                        </span>
+                      ) : (
+                        <span>{label}</span>
+                      )}
+                    </button>
+                  );
+                })}
+                {!options.length ? (
+                  <p className="tasks-project-filter-menu-empty" role="status">
+                    Brak pasujących opcji
+                  </p>
+                ) : null}
+              </div>
+            </>
+          ) : null}
+        </div>
+        <footer className="space-task-query__footer">
+          <button
+            ref={clearRef}
+            type="button"
+            className="tasks-project-query-panel__clear"
+            aria-disabled={!active}
+            onClick={() => {
+              if (active) applyFilters(Object.fromEntries(FILTER_KEYS.map((key) => [key, []])));
+            }}
+          >
+            Wyczyść wszystkie filtry
+          </button>
+        </footer>
+      </>
     </ToolbarFilter>
   );
 }

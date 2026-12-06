@@ -1,7 +1,7 @@
 (function () {
     if (window.ancoreWorkLoaded) return;
     window.ancoreWorkLoaded = true;
-    let controller, boardArrival;
+    let controller, boardArrival, taskQueryArrival;
 
     function syncToolbarCount(toolbar, count) {
         const label = toolbar.querySelector('[data-toolbar-selection-count]');
@@ -14,6 +14,447 @@
         if (url) link.href = url;
         else link.removeAttribute('href');
         link.hidden = !url;
+    }
+
+    function bindTaskQueryPopup(details, panel, titleId, restore, prepareOpen, signal) {
+        const trigger = details.querySelector('summary');
+        const layer = window.AncoreDropdownLayer;
+        let open = false;
+        panel.setAttribute('role', 'dialog');
+        panel.setAttribute('aria-labelledby', titleId);
+        trigger.setAttribute('aria-haspopup', 'dialog');
+        trigger.setAttribute('aria-controls', panel.id);
+
+        function synchronize(arrival) {
+            trigger.setAttribute('aria-expanded', String(details.open));
+            if (details.open === open) return;
+            open = details.open;
+            if (!open) {
+                layer?.hide(panel);
+                return;
+            }
+            const focus = prepareOpen(arrival);
+            layer?.open(panel, trigger, () => { details.open = false; });
+            focus?.focus({ preventScroll: true });
+        }
+
+        details.addEventListener('toggle', () => synchronize(), { signal });
+        details.addEventListener('keydown', event => {
+            if (event.key === 'Enter' && event.target.matches('input[type="search"]')) {
+                event.preventDefault();
+                return;
+            }
+            if (event.key === 'Escape' && details.open) {
+                event.preventDefault();
+                details.open = false;
+                trigger.focus({ preventScroll: true });
+                return;
+            }
+            if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+            const button = event.target.closest('button');
+            const list = button?.closest('.tasks-project-filter-field-list, .tasks-project-filter-choice-list');
+            if (!list) return;
+            const visible = [...list.querySelectorAll('button:not([hidden])')];
+            const index = visible.indexOf(button);
+            const step = event.key === 'ArrowDown' ? 1 : -1;
+            const next = event.key === 'Home' ? 0
+                : event.key === 'End' ? visible.length - 1
+                    : (index + step + visible.length) % visible.length;
+            event.preventDefault();
+            visible[next]?.focus();
+        }, { signal });
+        signal.addEventListener('abort', () => layer?.hide(panel), { once: true });
+        if (restore) details.open = restore.open;
+        synchronize(restore);
+        if (restore?.focus === 'trigger' && !details.open) trigger.focus({ preventScroll: true });
+    }
+
+    function initTaskQueries(page, signal) {
+        const content = page.querySelector('.work-content--items');
+        if (!content) return;
+        const arrival = taskQueryArrival;
+        taskQueryArrival = null;
+        const panels = {};
+        let request, desiredUrl;
+
+        async function refresh(source, change) {
+            request?.abort();
+            const active = new AbortController();
+            request = active;
+            const requestSignal = AbortSignal.any([signal, active.signal, AbortSignal.timeout(20000)]);
+            const url = new URL(desiredUrl || location.href);
+            url.searchParams.delete('page');
+            url.searchParams.delete('timeline_limit');
+            [...url.searchParams.keys()].filter(key => key.startsWith('list_limit_') || key.startsWith('backlog_limit_'))
+                .forEach(key => url.searchParams.delete(key));
+            change(url.searchParams);
+            desiredUrl = url;
+            Object.values(panels).forEach(({ status }) => { status.hidden = true; });
+            try {
+                const response = await fetch(url.href, { credentials: 'same-origin', signal: requestSignal });
+                const html = await response.text();
+                requestSignal.throwIfAborted();
+                const nextDocument = new DOMParser().parseFromString(html, 'text/html');
+                const nextContent = nextDocument.querySelector('[data-work-page] .work-content--items');
+                const form = content.querySelector('.space-task-filter__apply')?.form;
+                const nextForm = nextContent?.querySelector('.space-task-filter__apply')?.form;
+                if (!response.ok || response.redirected || !nextForm) {
+                    throw new Error('Nie udało się odświeżyć wyników.');
+                }
+                for (const name of ['q', 'report_period', 'report_sprint']) {
+                    const input = form?.elements.namedItem(name);
+                    const nextInput = nextForm.elements.namedItem(name);
+                    if (input && nextInput) nextInput.value = input.value;
+                }
+                taskQueryArrival = Object.fromEntries(Object.entries(panels).map(([key, { capture }]) => [key, capture()]));
+                const bootstrap = document.getElementById('ancore-page-data');
+                const nextBootstrap = nextDocument.getElementById('ancore-page-data');
+                if (bootstrap && nextBootstrap) bootstrap.textContent = nextBootstrap.textContent;
+                content.replaceWith(nextContent);
+                if (window.AncoreApp?.setLocation) window.AncoreApp.setLocation(url.href, false);
+                else window.history.replaceState(window.history.state, '', url.href);
+                window.AncoreIcons?.render(nextContent);
+                document.dispatchEvent(new CustomEvent('ancore:content-loaded', { detail: { url: url.href } }));
+            } catch (error) {
+                if (signal.aborted || request !== active || error.name === 'AbortError') return;
+                desiredUrl = null;
+                Object.values(panels).forEach(({ reset }) => reset());
+                panels[source].status.hidden = false;
+            }
+        }
+
+        const query = { arrival, panels, refresh };
+        initTaskFilters(content.querySelector('[data-space-task-filters]'), query, signal);
+        initTaskSort(content.querySelector('[data-space-task-sort]'), query, signal);
+    }
+
+    function initTaskFilters(details, query, signal) {
+        if (!details) return;
+        const trigger = details.querySelector('summary');
+        const panel = details.querySelector('.tasks-project-query-panel');
+        const native = panel.querySelector('[data-space-filter-native]');
+        const fieldList = panel.querySelector('[data-space-filter-fields]');
+        const optionList = panel.querySelector('[data-space-filter-options]');
+        const optionPane = optionList.closest('.space-task-query__options');
+        const optionSearch = panel.querySelector('[data-space-filter-search="options"]');
+        const optionHeader = panel.querySelector('[data-space-filter-options-header]');
+        const optionTitle = optionHeader.querySelector('strong');
+        const apply = panel.querySelector('.space-task-filter__apply');
+        const clear = panel.querySelector('.tasks-project-query-panel__clear');
+        const status = panel.querySelector('[data-space-query-status]');
+        const form = apply.form;
+        const summary = form.elements.namedItem('summary');
+        const back = panel.querySelector('.space-task-query__back');
+        let current;
+        let keepSummary = Boolean(summary?.value);
+
+        const element = (tag, text, className) => {
+            const node = document.createElement(tag);
+            if (text) node.textContent = text;
+            if (className) node.className = className;
+            return node;
+        };
+        const icon = name => {
+            const node = element('i');
+            node.dataset.icon = name;
+            node.setAttribute('aria-hidden', 'true');
+            return node;
+        };
+        const optionEmpty = element('p', 'Brak pasujących opcji', 'tasks-project-filter-menu-empty');
+        optionEmpty.setAttribute('role', 'status');
+        const normalized = value => value.trim().toLocaleLowerCase('pl');
+
+        const fields = [...native.querySelectorAll('select')].map(select => {
+            const label = select.getAttribute('aria-label');
+            const button = element('button');
+            button.type = 'button';
+            button.setAttribute('aria-label', `Filtr: ${label}`);
+            button.setAttribute('aria-controls', optionPane.id);
+            const symbol = element('span', '', 'tasks-project-query-field-icon');
+            const name = element('span');
+            symbol.append(icon(select.dataset.spaceFilterIcon));
+            name.append(element('strong', label));
+            button.append(symbol, name, icon('chevron-right'));
+            const field = { select, label, button, values: new Set() };
+            button.addEventListener('click', () => showField(field, true), { signal });
+            return field;
+        });
+        if (!fields.length) return;
+
+        function resetSelections() {
+            fields.forEach(field => {
+                field.values = new Set([...field.select.selectedOptions].map(option => option.value).filter(Boolean));
+            });
+            keepSummary = Boolean(summary?.value);
+        }
+
+        function syncSelection() {
+            const active = keepSummary || fields.some(({ values }) => values.size > 0);
+            clear.setAttribute('aria-disabled', String(!active));
+            optionList.querySelectorAll('[data-space-filter-value]').forEach(button => {
+                const value = button.dataset.spaceFilterValue;
+                const checked = value ? current.values.has(value) : current.values.size === 0;
+                button.setAttribute('aria-checked', String(checked));
+                button.classList.toggle('is-active', checked);
+            });
+        }
+
+        function capturePanel() {
+            const focus = document.activeElement;
+            return {
+                open: details.open,
+                field: current?.select.name,
+                search: optionSearch.value,
+                scroll: optionList.scrollTop,
+                options: optionPane.hasAttribute('data-space-query-show-options'),
+                focus: focus === trigger ? 'trigger' : focus === optionSearch ? 'search' : focus === clear ? 'clear'
+                    : focus === back ? 'back' : null,
+                focusField: fields.find(({ button }) => button === focus)?.select.name,
+                focusValue: (focus instanceof HTMLElement && optionList.contains(focus)) ? focus.dataset.spaceFilterValue : undefined,
+            };
+        }
+
+        function refreshResults() {
+            void query.refresh('filter', params => {
+                fields.forEach(({ select, values }) => {
+                    params.delete(select.name);
+                    values.forEach(value => params.append(select.name, value));
+                });
+                if (!keepSummary) params.delete('summary');
+            });
+        }
+
+        function searchOptions() {
+            const term = normalized(optionSearch.value);
+            const options = [...optionList.querySelectorAll('button')];
+            options.forEach(option => { option.hidden = !normalized(option.textContent).includes(term); });
+            optionEmpty.hidden = options.some(option => !option.hidden);
+            optionList.scrollTop = 0;
+        }
+
+        function showField(field, explicit = false) {
+            current = field;
+            fields.forEach(({ button }) => {
+                const active = button === field.button;
+                button.classList.toggle('is-active', active);
+                button.setAttribute('aria-pressed', String(active));
+            });
+            optionTitle.textContent = field.label;
+            optionSearch.placeholder = field.select.dataset.spaceFilterPlaceholder;
+            optionSearch.setAttribute('aria-label', optionSearch.placeholder);
+            optionSearch.value = '';
+            const options = [...field.select.options].filter(option => !option.hidden).map(option => {
+                const button = element('button', '', 'tasks-project-filter-choice');
+                button.type = 'button';
+                button.dataset.spaceFilterValue = option.value;
+                button.setAttribute('role', 'checkbox');
+                const indicator = element('span', '', 'space-task-query__indicator');
+                indicator.setAttribute('aria-hidden', 'true');
+                const previewId = option.dataset.ancoreOptionPreview;
+                const preview = previewId ? document.getElementById(previewId)?.content : null;
+                const badge = preview?.querySelector('.tasks-status-badge');
+                const title = badge ? badge.cloneNode(true) : element('span');
+                if (!badge) {
+                    if (preview?.firstElementChild) title.append(preview.firstElementChild.cloneNode(true));
+                    title.append(element('span', option.label));
+                }
+                button.append(indicator, title);
+                return button;
+            });
+            optionList.replaceChildren(...options, optionEmpty);
+            syncSelection();
+            searchOptions();
+            window.AncoreIcons?.render(optionList);
+            optionPane.toggleAttribute('data-space-query-show-options', explicit);
+            if (explicit) optionSearch.focus({ preventScroll: true });
+        }
+
+        function prepareOpen(restore) {
+            showField(fields.find(({ select }) => select.name === restore?.field)
+                || fields.find(({ values }) => values.size > 0) || fields[0]);
+            if (restore) {
+                optionPane.toggleAttribute('data-space-query-show-options', restore.options);
+                optionSearch.value = restore.search;
+                searchOptions();
+                optionList.scrollTop = restore.scroll;
+            }
+            const initialControl = optionSearch.getClientRects().length ? optionSearch : current.button;
+            if (!restore) return initialControl;
+            const targets = { trigger, search: optionSearch, clear, back };
+            const option = [...optionList.querySelectorAll('button')].find(button => button.dataset.spaceFilterValue === restore.focusValue);
+            const field = fields.find(({ select }) => select.name === restore.focusField)?.button;
+            return targets[restore.focus] || option || field;
+        }
+
+        resetSelections();
+        fieldList.replaceChildren(...fields.map(({ button }) => button));
+        native.hidden = true;
+        apply.hidden = true;
+        [fieldList, optionList, optionHeader, optionSearch.parentElement, clear]
+            .forEach(node => { node.hidden = false; });
+        panel.classList.add('space-task-query', 'space-task-filter');
+        clear.setAttribute('role', 'button');
+        window.AncoreIcons?.render(fieldList);
+        back.addEventListener('click', () => {
+            optionPane.removeAttribute('data-space-query-show-options');
+            current.button.focus({ preventScroll: true });
+        }, { signal });
+        optionSearch.addEventListener('input', searchOptions, { signal });
+        clear.addEventListener('click', event => {
+            event.preventDefault();
+            if (clear.getAttribute('aria-disabled') === 'true') return;
+            fields.forEach(({ values }) => values.clear());
+            keepSummary = false;
+            syncSelection();
+            refreshResults();
+        }, { signal });
+        clear.addEventListener('keydown', event => {
+            if (event.key !== ' ') return;
+            event.preventDefault();
+            clear.click();
+        }, { signal });
+        optionList.addEventListener('click', event => {
+            const option = event.target.closest('[data-space-filter-value]');
+            if (!option) return;
+            const value = option.dataset.spaceFilterValue;
+            if (!value && current.values.size === 0) return;
+            if (!value) current.values.clear();
+            else if (!current.values.delete(value)) current.values.add(value);
+            syncSelection();
+            refreshResults();
+        }, { signal });
+        query.panels.filter = {
+            status, capture: capturePanel,
+            reset() { resetSelections(); syncSelection(); },
+        };
+        bindTaskQueryPopup(details, panel, 'space-item-filter-title', query.arrival?.filter, prepareOpen, signal);
+    }
+
+    function initTaskSort(details, query, signal) {
+        if (!details) return;
+        const trigger = details.querySelector('summary');
+        const panel = details.querySelector('.tasks-project-query-panel');
+        const fieldsPane = panel.querySelector('.space-task-query__fields');
+        const fieldList = fieldsPane.querySelector('.tasks-project-filter-field-list');
+        const options = panel.querySelector('.space-task-query__options');
+        const search = panel.querySelector('[data-space-sort-search]');
+        const empty = panel.querySelector('[data-space-sort-empty]');
+        const back = panel.querySelector('.space-task-query__back');
+        const clear = panel.querySelector('.tasks-project-query-panel__clear');
+        const status = panel.querySelector('[data-space-query-status]');
+        const fields = [...panel.querySelectorAll('[data-space-sort-field]')];
+        const directions = [...panel.querySelectorAll('[data-space-sort-direction]')];
+        const controls = { trigger, search, clear, back };
+        const initialField = details.dataset.spaceSortFieldCurrent;
+        const initialDirection = details.dataset.spaceSortDirectionCurrent;
+        const defaultSort = details.dataset.spaceSortDefault;
+        const separator = defaultSort.lastIndexOf('_');
+        const defaultField = defaultSort.slice(0, separator);
+        const defaultDirection = defaultSort.slice(separator + 1);
+        let field = initialField;
+        let direction = initialDirection;
+
+        function searchFields() {
+            const term = search.value.trim().toLocaleLowerCase('pl');
+            fields.forEach(button => { button.hidden = !button.textContent.toLocaleLowerCase('pl').includes(term); });
+            empty.hidden = fields.some(button => !button.hidden);
+        }
+
+        function syncSort() {
+            fields.forEach(button => {
+                const checked = button.dataset.spaceSortField === field;
+                button.setAttribute('aria-checked', String(checked));
+                button.classList.toggle('is-active', checked);
+            });
+            directions.forEach(button => {
+                const checked = button.dataset.spaceSortDirection === direction;
+                button.setAttribute('aria-checked', String(checked));
+                button.classList.toggle('is-active', checked);
+            });
+            clear.setAttribute('aria-disabled', String(field === defaultField && direction === defaultDirection));
+        }
+
+        function focusField() {
+            const selected = fields.find(button => button.dataset.spaceSortField === field && !button.hidden) || search;
+            selected.focus({ preventScroll: true });
+        }
+
+        function applySort() {
+            syncSort();
+            void query.refresh('sort', params => params.set('sort', `${field}_${direction}`));
+        }
+
+        query.panels.sort = {
+            status,
+            capture() {
+                const focus = document.activeElement;
+                return {
+                    open: details.open,
+                    options: options.hasAttribute('data-space-query-show-options'),
+                    search: search.value,
+                    scroll: fieldList.scrollTop,
+                    focus: Object.keys(controls).find(key => controls[key] === focus),
+                    field: fields.find(button => button === focus)?.dataset.spaceSortField,
+                    direction: directions.find(button => button === focus)?.dataset.spaceSortDirection,
+                };
+            },
+            reset() {
+                field = initialField;
+                direction = initialDirection;
+                syncSort();
+            },
+        };
+
+        panel.classList.add('space-task-query', 'space-task-sort');
+        panel.querySelector('[data-space-sort-native]').hidden = true;
+        fieldsPane.hidden = false;
+        options.hidden = false;
+        clear.setAttribute('role', 'button');
+        syncSort();
+        search.addEventListener('input', searchFields, { signal });
+        fields.forEach(button => button.addEventListener('click', () => {
+            options.setAttribute('data-space-query-show-options', '');
+            if (field !== button.dataset.spaceSortField) {
+                field = button.dataset.spaceSortField;
+                applySort();
+            }
+            if (!button.getClientRects().length) {
+                directions.find(item => item.dataset.spaceSortDirection === direction)?.focus({ preventScroll: true });
+            }
+        }, { signal }));
+        directions.forEach(button => button.addEventListener('click', () => {
+            if (direction === button.dataset.spaceSortDirection) return;
+            direction = button.dataset.spaceSortDirection;
+            applySort();
+        }, { signal }));
+        clear.addEventListener('click', event => {
+            event.preventDefault();
+            if (clear.getAttribute('aria-disabled') === 'true') return;
+            field = defaultField;
+            direction = defaultDirection;
+            syncSort();
+            void query.refresh('sort', params => params.delete('sort'));
+        }, { signal });
+        clear.addEventListener('keydown', event => {
+            if (event.key !== ' ') return;
+            event.preventDefault();
+            clear.click();
+        }, { signal });
+        back.addEventListener('click', () => {
+            options.removeAttribute('data-space-query-show-options');
+            focusField();
+        }, { signal });
+
+        bindTaskQueryPopup(details, panel, 'space-item-sort-title', query.arrival?.sort, restore => {
+            options.toggleAttribute('data-space-query-show-options', Boolean(restore?.options));
+            search.value = restore?.search || '';
+            searchFields();
+            fieldList.scrollTop = restore?.scroll || 0;
+            if (!restore) return search;
+            return controls[restore.focus]
+                || fields.find(button => button.dataset.spaceSortField === restore.field)
+                || directions.find(button => button.dataset.spaceSortDirection === restore.direction);
+        }, signal);
     }
 
     function initListSelection(page, toolbar, signal) {
@@ -332,6 +773,7 @@
             mount.observe(reactHost.parentNode, { childList: true });
             signal.addEventListener('abort', () => mount.disconnect(), { once: true });
         }
+        initTaskQueries(page, signal);
         initConfigurationList(page, signal);
         const host = document.querySelector('[data-work-modal-host]');
         if (!host) return;

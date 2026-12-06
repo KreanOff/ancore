@@ -198,6 +198,7 @@ function harness(initialItem = item()) {
     url: pageUrl,
     csrfToken: 'timeline-csrf',
     busy: false,
+    lockResults: () => () => {},
     moreControl: () => null,
     onUpdate: (next) => updates.push(next),
   };

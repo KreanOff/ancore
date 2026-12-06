@@ -14,6 +14,7 @@ from accounts.avatar import account_avatar
 from .models import SpaceTask, SpaceTaskActivity
 from .defaults import configuration_name_color, issue_type_icon
 from .access import visible_to
+from .item_query import item_filter_parameters
 from .services import app_url, space_url, task_url
 
 
@@ -65,33 +66,6 @@ def summary_scope(items, scope, now):
     return items
 
 
-def filter_summary_items(request, space, items, now):
-    """Validate drill-down parameters; filtering never broadens the input ACL."""
-    status = request.GET.get('status', '')
-    status = status if status in {row['key'] for row in space.statuses} else ''
-    priority = request.GET.get('priority', '')
-    priority = priority if priority in dict(SpaceTask.PRIORITY_CHOICES) else ''
-    scope = request.GET.get('summary', '')
-    scope = scope if scope in SUMMARY_SCOPES else ''
-    assignee = request.GET.get('assignee', '')
-    if assignee == 'me':
-        items = items.filter(task__assignee=request.user)
-    elif assignee == 'unassigned':
-        items = items.filter(task__assignee__isnull=True)
-    elif assignee.isdecimal() and len(assignee) < 19:
-        items = items.filter(task__assignee_id=int(assignee))
-    else:
-        assignee = ''
-    if status:
-        items = items.filter(status=status)
-    if priority:
-        items = items.filter(task__priority=priority)
-    return summary_scope(items, scope, now), {
-        'status_filter': status, 'priority_filter': priority, 'assignee_filter': assignee,
-        'summary_filter': scope, 'summary_filter_label': SUMMARY_SCOPES.get(scope, ''),
-    }
-
-
 def materialized_summary_items(items):
     """Keep the ACL/filter query separate from grouped summary joins.
 
@@ -117,10 +91,10 @@ def space_summary(request, space, items, now=None):
     items = materialized_summary_items(items)
     base = space_url(request, space)
     # Preserve the existing space filters when following a chart or counter.
-    params = {key: request.GET[key] for key in ('q', 'work_type', 'group', 'assignee', 'status', 'priority', 'blocked') if request.GET.get(key)}
+    params = item_filter_parameters(request, 'q', 'group')
 
     def list_url(**filters):
-        return base + '?' + urlencode({**params, 'view': 'list', **filters})
+        return base + '?' + urlencode({**params, 'view': 'list', **filters}, doseq=True)
 
     metrics = []
     for key, label, icon in (

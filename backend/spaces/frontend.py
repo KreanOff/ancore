@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from core.frontend import form_payload, pagination_payload
 from .avatars import space_avatar
-from .defaults import ISSUE_TYPE_ICONS, classification_label, status_appearance
+from .defaults import ISSUE_TYPE_ICONS, classification_label, configuration_name_color, status_appearance, status_icon
 
 
 def space_payload(space):
@@ -101,6 +101,7 @@ def detail_page(request, context):
     from .item_query import item_sort
     from .space_team import payload as space_team_payload
     space = context['space']
+    statuses = space.statuses
     space.url = context['space_url']
     if context['view'] == 'settings':
         space.settings_url = context['space_settings_url']
@@ -121,14 +122,19 @@ def detail_page(request, context):
         'backlog_loaded_count': context.get('backlog_loaded_count', 0), 'backlog_more_url': context.get('backlog_more_url', ''),
         'pagination': pagination_payload(request, context.get('page')),
         'filters': {key: request.GET.get(key, '') for key in ('q', 'work_type', 'assignee', 'status', 'priority', 'summary', 'blocked')},
+        'filter_values': context.get('item_filter_values', {}),
         'summary_filter_label': context.get('summary_filter_label', ''),
         'sort': item_sort(request, context['view']),
         'type_icons': {row['key']: row['icon'] for row in context.get('type_options', [])},
         'type_colors': {row['key']: row['color'] for row in context.get('type_options', [])},
+        'status_appearance': {
+            row['key']: {'color': configuration_name_color('statuses', row), 'icon': status_icon(row)}
+            for row in statuses
+        },
         'filter_options': {
             'work_type': [['', 'Wszystkie typy']] + [[row['key'], row['label']] for row in context.get('type_options', [])],
             'assignee': [['', 'Wszyscy wykonawcy'], ['me', 'Przypisane do mnie'], ['unassigned', 'Nieprzypisane']] + [[str(person.pk), person.get_full_name() or person.email] for person in context.get('assignee_options', [])],
-            'status': [['', 'Wszystkie statusy']] + [[row['key'], row['label']] for row in space.statuses],
+            'status': [['', 'Wszystkie statusy']] + [[row['key'], row['label']] for row in statuses],
             'priority': [['', 'Wszystkie priorytety']] + [list(row) for row in context.get('priority_options', [])],
             'blocked': [['', 'Wszystkie zadania'], ['yes', 'Zablokowane'], ['no', 'Bez blokady']],
         },
