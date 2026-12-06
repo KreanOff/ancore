@@ -1,11 +1,17 @@
 # Tapeta ekranów kont, baner profilu i wcześniejsze warianty
 
-## Aktualne grafiki Material Design 3
+## Tło ekranów kont Hallmark Refract
 
-`material-account-background.webp` (720 × 826 px) pokrywa tło logowania,
-rejestracji, wyboru i tworzenia Workspace. Shader Hallmark Refract nakłada
-światło jako półprzezroczystą warstwę. Przy ograniczonym ruchu, bez WebGL
-lub JavaScriptu tło pokazuje samą grafikę.
+Animacja Hallmark Refract wypełnia tło logowania, rejestracji, wyboru
+i tworzenia Workspace oraz zaproszenia. Przy ograniczonym ruchu, bez WebGL
+lub JavaScriptu tło pokazuje `refract-water.webp`, klatkę z tego samego shadera.
+Pochodzenie i licencję opisuje
+[Hallmark Refract](../../vendor/hallmark-refract/README.md).
+
+## Poprzednie tło kont i domyślny baner Material Design 3
+
+`material-account-background.webp` (720 × 826 px) to poprzednia tapeta
+kont, nad którą animacja Refract była wyświetlana półprzezroczyście.
 
 `material-profile-banner.webp` (1600 × 400 px) to domyślny baner profilu.
 Jego proporcje odpowiadają kadrowi profilu. Obie grafiki powstały we
@@ -18,13 +24,6 @@ Prompt tła kont
 Prompt domyślnego banera
 
 > Use case: stylized-concept. An original decorative default user profile banner for Ancore, a Polish productivity web app. Extremely wide 4:1 horizontal composition purpose-built for profile cover; keep the most interesting sweeping layers in the central horizontal 45 percent of image height, across the full width, so it remains strong if cropped to 4:1. Material Design 3 inspired: a few large overlapping smoothly rounded geometric paper planes and partial arcs, matte color surfaces and just a faint natural shadow where they overlap. Luminous icy blue and sky blue with medium powder-blue depth, a subdued soft periwinkle highlight near the right third. Keep the left and lower-left softly blue with a quiet area for a separate avatar. No photorealism, texture, waves of satin, typography, logos, people, literal interface, watermarks or border. Fully opaque full bleed. Wide panoramic abstract graphic.
-
-## Pierwotna klatka Hallmark Refract
-
-`refract-water.webp` to klatka z oryginalnego shadera Hallmark Refract.
-Ekrany kont wcześniej pokazywały ją jako statyczny odpowiednik animacji.
-Pochodzenie i licencję opisuje
-[Hallmark Refract](../../vendor/hallmark-refract/README.md).
 
 ## Poprzednia tapeta ekranów kont
 

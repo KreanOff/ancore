@@ -103,24 +103,29 @@ Zarządzanie wybranym Workspace nie przełącza aktywnego kontekstu. Znacznik
 Członek i gość odczytują ustawienia oraz skład bez operacji zarządzania.
 Strzałka w nagłówku wraca do katalogu Workspace i wspólnego menu Ustawień.
 
-„Dodaj osobę” od razu nadaje dostęp istniejącemu, aktywnemu kontu Ancore.
+„Dodaj osoby” pozwala wybrać jedno lub więcej istniejących, aktywnych kont
+Ancore. Po wybraniu wyniku można wyszukać kolejne konto lub usunąć osobę
+z listy wyboru. Jeden zapis nadaje dostęp wszystkim z tą samą rolą.
 Picker wyszukuje od 2 znaków imienia, drugiego imienia, nazwiska, ID konta lub
-e-maila; pokazuje do 10 wyników z awatarem, nazwą i adresem. POST przekazuje
-`user_id` wybranego konta. Bez JavaScriptu w zakładce „Udostępnienia” dostępny
-jest zwykły formularz przyjmujący dokładne ID Ancore, np. `@jan.nowak`.
+e-maila. Pokazuje do 10 wyników z awatarem, nazwą i adresem. Każde konto
+wymaga wybrania wyniku, także po wpisaniu dokładnego e-maila. POST przekazuje
+osobną wartość `user_id` dla każdego konta i jedną wartość `role`.
+Bez JavaScriptu w zakładce „Udostępnienia” dostępny jest formularz dla jednej
+osoby, który przyjmuje dokładne ID Ancore, np. `@jan.nowak`.
 Sam adres e-mail nie tworzy członkostwa ani zaproszenia dla przyszłego konta.
 Podpowiedzi pomijają właściciela, nieaktywne konta i aktywnych członków.
 Administrator nie dostaje także kont z rolą administratora lub właściciela,
 również przy nieaktywnym członkostwie. Zapis ponownie sprawdza konto,
-członkostwo i uprawnienia pod blokadą Workspace; może reaktywować dozwolone,
-nieaktywne członkostwo. GET `/workplaces/<pk>/team/candidates/` wymaga
+członkostwo i uprawnienia pod blokadą Workspace. Może reaktywować dozwolone,
+nieaktywne członkostwa. Jeśli choć jednej osoby nie można dodać, cały zapis
+kończy się błędem bez zmiany członkostw. GET `/workplaces/<pk>/team/candidates/` wymaga
 zarządzania wybranym Workspace, nie zapisuje danych i nie jest cache'owany.
 
 Właściciel dodaje konta oraz zmienia ich role na `admin`, `member` lub `guest`.
 Administrator dodaje wyłącznie członków i gości oraz może odbierać im dostęp;
 nie zmienia ról ani nie zarządza administratorem, także nieaktywnym.
 Właściciel pozostaje chroniony. GET `/workplaces/<pk>/team/` przekierowuje do
-katalogu, a POST dodaje osobę. Po zapisie otwiera się sekcja „Udostępnienia”.
+katalogu, a POST dodaje wybrane osoby. Po zapisie otwiera się sekcja „Udostępnienia”.
 Błąd zachowuje formularz. Menu wiersza oraz jego osobna kolumna zostały usunięte. Nie dodano
 zastępczych wejść do zmiany roli i odebrania dostępu; opisane uprawnienia
 i istniejące endpointy tych operacji pozostają aktywne.
@@ -132,7 +137,7 @@ lub członka na gościa także unieważnia sesje Dysku i Dokumentów, w tym podp
 gościa przez wspólną sesję innej osoby. Przejścia administrator ↔ członek,
 podniesienie roli gościa i ponowny wybór roli gościa zachowują bieżące sesje.
 
-Jedynymi zaproszeniami są linki `WorkplaceInviteLink`. Zakładka „Linki do
+Zaproszenia do Workspace mają postać linków `WorkplaceInviteLink`. Zakładka „Linki do
 dołączenia” pokazuje w tabeli adres, rolę, wykorzystanie limitu i termin
 ważności. Po zaznaczeniu jednego wiersza właściciel lub administrator może
 skopiować lub unieważnić link na pasku nad tabelą. W formularzu tworzenia
@@ -152,6 +157,27 @@ komentarze, wzmianki i osobiste przypomnienia zadań Przestrzeni. Dodawanie osó
 i linki nie korzystają z SMTP. Stare trasy odpowiedzi, anulowania, ponowienia
 wysyłki i dołączania przez token e-mail są usunięte; stare parametry katalogu
 nie odtwarzają dawnego przepływu.
+
+## Udostępnianie Przestrzeni, Dysków, Pulpitów i Filtrów
+
+W ustawieniach zasobu „Udostępnienia” pokazują osoby, role i daty dołączenia.
+Właściciel i administrator mogą dodać kilka osób naraz, zmienić rolę lub odebrać
+dostęp. Tylko właściciel nadaje rolę administratora i zarządza jego dostępem.
+Ustawienia widoczności pozostają w module, a tabela pokazuje dostęp dziedziczony,
+gdy zasób jest dostępny dla całego Workspace. Dysk przypisany do Przestrzeni
+korzysta z jej ról i linków.
+
+„Linki do dołączenia” działają dla prywatnych Przestrzeni, samodzielnych
+prywatnych Dysków, Pulpitów i Filtrów. Właściciel lub administrator tworzy,
+kopiuje i unieważnia linki z rolą członka lub obserwatora. Ważność wynosi od
+1 do 30 dni, a limit od 1 do 1000 użyć. Przejście na widoczność całego Workspace
+unieważnia wcześniejsze linki. Gość pozostaje w zakresie odczytu Workspace.
+
+Potwierdzenie linku wymaga zalogowania i aktywnego dostępu do Workspace zasobu.
+Nadaje wyłącznie rolę w tym zasobie i otwiera go w odpowiednim Workspace.
+Otwarcie linku przez GET pozostawia członkostwa bez zmian. POST sprawdza
+ważność, limit i rolę Workspace pod blokadą. Istniejące członkostwo zachowuje
+swoją rolę. Wykorzystany link nie przywróci odebranego dostępu tej samej osobie.
 
 ## Zakres danych i tożsamość
 
@@ -246,7 +272,7 @@ Ustawienie domyślnego Workspace jest osobistą preferencją konta, dostępną
 również członkowi i gościowi. Nie zmienia wspólnych danych, ról ani aktywnego
 kontekstu. Logowanie wybiera wskazane środowisko dopiero po ponownym sprawdzeniu
 członkostwa; usunięcie lub wyłączenie członkostwa uniemożliwia taki wybór.
-Dodanie wybranego istniejącego konta od razu nadaje mu dostęp. Dołączenie
+Dodanie wybranych istniejących kont od razu nadaje im dostęp. Dołączenie
 przez link wymaga potwierdzenia i przełącza kontekst osoby dołączającej.
 API podpowiedzi osób udostępnia dane zamiast HTML. [Kontrakt migracji](FRONTEND.md).
 

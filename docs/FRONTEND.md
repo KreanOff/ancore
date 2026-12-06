@@ -359,7 +359,7 @@ zadań. To wyłącznie dane prezentacji; nie ma nowych pól ani migracji.
 
 
 [`spaces/SettingsPage.tsx`](../frontend/app/src/spaces/SettingsPage.tsx) łączy
-pola główne, członków, awatar oraz konfigurację zadań na osobnej stronie.
+pola główne, awatar oraz konfigurację zadań na osobnej stronie.
 Nagłówek używa wspólnego `SpaceHeader` z tytułem
 „Ustawienia przestrzeni · nazwa”. `navigationContent` pozwala umieścić podzakładki
 „Stany”/„Mapa” w tej samej powłoce co zwykła nawigacja Przestrzeni,
@@ -367,9 +367,11 @@ z jedną dolną ramką. Przyciski podzakładek należą do `SettingsPage`,
 a `ConfigurationForm` otrzymuje wyłącznie wybrany `workflowView`.
 Powłoka otrzymuje tryb `space-settings` i `space_settings`.
 `shell/Sidebar.tsx` pokazuje „Wróć” i autoryzowane linki do sekcji:
-`main` („Ustawienia”), `members` („Udostępnienia”), `types` („Typy zgłoszeń”)
-i `statuses` („Proces pracy”), a także `categories` („Kategorie”) i `groups`
-(„Grupy”). „Wróć” prowadzi do katalogu ustawień przestrzeni. Słowniki i proces
+`main` („Ustawienia”), `members` („Udostępnienia”), `links` („Linki do dołączenia”),
+`types` („Typy zgłoszeń”) i `statuses` („Proces pracy”), a także `categories`
+(„Kategorie”) i `groups` („Grupy”). „Wróć” prowadzi do katalogu ustawień
+przestrzeni. Udostępnienia i linki otwierają wspólną stronę zarządzania,
+a dostęp do linków wynika z widoczności i roli w Przestrzeni. Słowniki i proces
 zależą od uprawnień konfiguracji. Sekcja `fields` pozostaje ukryta.
 Kategorie i grupy używają `ConfigurationTable`, `TypeFields` oraz tego samego
 zapisu całej konfiguracji z rewizją co typy zgłoszeń. Zatwierdzenie okna zapisuje
@@ -396,9 +398,10 @@ Kontrakt `settings` przekazuje `category=spaces` oraz `spaces` z widocznymi
 przestrzeniami aktywnego Workspace.
 Katalog używa wspólnego `PageHeader`, `DirectoryToolbar`, `Avatar`,
 `app-data-table` i `LoadMore`, zgodnie z katalogiem Workspace. Wiersze zawierają
-identyfikator, nazwę i awatar, klucz, opis, rodzaj, szablon, liczbę widocznych
-zadań oraz adres istniejących ustawień. Nazwa i kliknięcie wiersza prowadzą
-pod ten adres; checkboxy zaznaczają wczytane wiersze bez działań zbiorczych.
+identyfikator, nazwę i awatar, etykietę widoczności (`visibility_label`), klucz,
+opis, rodzaj, szablon, liczbę widocznych zadań oraz adres istniejących ustawień.
+Nazwa i kliknięcie wiersza prowadzą pod ten adres; checkboxy zaznaczają
+wczytane wiersze bez działań zbiorczych.
 Pasek działań udostępnia „Edytuj” i „Usuń” dla jednej zaznaczonej przestrzeni
 z prawem zarządzania, a nagłówek „Utwórz przestrzeń” według dotychczasowych
 zasad tworzenia. Formularze tworzenia i potwierdzenia usunięcia używają wspólnego
@@ -418,6 +421,13 @@ Wspólny `FormSchema` i `FormDialog` renderują go jako zwykły tekst w akapicie
 nad polami; szablon formularza Django zachowuje ten sam układ. `SpaceDeleteForm`
 używa go do widocznego wskazania nazwy i zakresu nieodwracalnej operacji,
 niezależnie od pomocy pojedynczego pola.
+
+Pola kluczy katalogowych przekazują znacznik `data-catalog-key`.
+Wspólny [adapter formularzy](../static/js/catalog-keys.js) pokazuje skrót
+podczas wpisywania nazwy w React i Django. Automatyczna podpowiedź wysyła
+puste pole, żeby Django przydzielił wolny klucz. Ręczna zmiana zachowuje
+wpisaną wartość i podlega tej samej walidacji.
+
 Zmiana wyszukiwania zaczyna okno od nowa; `useLoadMorePage` zachowuje wiersze
 i zaznaczenia podczas doładowania. Widok Ogólne zawiera jedynie skrót do
 katalogu. `settings_spaces_url` wskazuje adres kategorii, a `pagination`
@@ -446,7 +456,8 @@ zachowują bezpośrednie wejście i historię przeglądarki; formularz chroni
 niezapisane zmiany przy opuszczaniu sekcji. Menu zaczyna wizytę rozwinięte,
 tak jak w ustawieniach Przestrzeni, bez nadpisywania preferencji zwykłego menu.
 `PageHeader` zawiera „Ustawienia Workspace · <nazwa>”, a lewe menu powrót do katalogu.
-`Toolbar` umieszcza „Zapisz” i „Anuluj” nad głównym formularzem.
+`Toolbar` umieszcza „Zapisz” i „Anuluj” na środku dolnego paska
+głównego formularza. Pasek pozostaje widoczny podczas przewijania pól.
 Pierwszy render Django zachowuje tę samą stronę i nawigację.
 Formularze, endpointy oraz zakresy dostępu pozostają wspólne z dotychczasowym
 katalogiem; wybór ustawień nie przełącza aktywnego Workspace.
@@ -719,12 +730,11 @@ dla zgodności. Testy backendu obejmują granice segmentów oraz udziały 0% i 1
 `pnpm --dir frontend/app format:check` sprawdza format źródeł;
 `pnpm --dir frontend/app format` go poprawia.
 
-Udostępnianie Przestrzeni używa kontraktu tabeli członków zadań (`team`),
-`shared/Members`, `shared/SharingDialog` i pickera Workspace w trybie
-udostępniania. Django `spaces.space_team` zachowuje zakres Workspace i role;
-odpowiedź zapisu zwraca aktualną tabelę bez dodatkowego odczytu strony.
-`workplace-team.css` jest ładowany również dla ekranów Przestrzeni i formularzy,
-aby wejście bezpośrednie i częściowa nawigacja korzystały z tych samych stylów.
+Przestrzeń i Dysk korzystają ze wspólnej strony „Udostępnienia” i „Linki do
+dołączenia”. Adaptery `spaces.space_team.sharing_target` i
+`documents.sharing.sharing_target` wyznaczają odziedziczony lub bezpośredni
+dostęp. Stary kontrakt Przestrzeni `team` nadal obsługuje dotychczasowe adresy
+i zapis szkicu, a ustawienia nowego dysku zachowują wybór osób przy tworzeniu.
 
 esbuild zapisuje lokalne pliki z hashem, osobne chunki i informacje licencyjne
 w ignorowanym katalogu `static/frontend/`. `manifest.json` wskazuje bieżący
@@ -1135,10 +1145,10 @@ Tworzenie filtra otrzymuje `filter_settings: "create"`. Wspólny `FormDialog`
 otwiera formularz z bieżącymi warunkami niezapisanego wyszukiwania. Edycja
 otrzymuje ekran `filter-settings` pod `settings/?section=filters&filter=<pk>`
 z tym samym schematem formularza i powłoką ustawień Przestrzeni. Lewe menu
-używa trybu `filter-settings`. Przełączanie `#main` i `#members` zachowuje
-zamontowany formularz i szkic. Pierwszy render Django obsługuje
-`tab=members`. „Wróć” i „Anuluj” prowadzą do katalogu ustawień, a wspólna
-blokada nawigacji pyta o porzucenie niezapisanych zmian.
+trybu `filter-settings` prowadzi do wspólnych ekranów udostępnień i linków.
+Adres z `tab=members` nadal otwiera wcześniejszy panel zgodności.
+„Wróć” i „Anuluj” prowadzą do katalogu ustawień, a wspólna blokada
+nawigacji pyta o porzucenie niezapisanych zmian.
 
 `settings/?section=filters` używa ekranu `filter-directory` w wariancie
 katalogu ustawień. Wyniki ograniczają się do filtrów dostępnych do zarządzania
@@ -1180,17 +1190,18 @@ adresy otwierają ten sam edytor. `shared/DashboardCanvas.tsx` zapewnia siatkę
 Pulpity wyświetlają w nagłówku edytowanego kafelka akcję usunięcia ze szkicu.
 `src/pulpits/SettingsPage.tsx` zawiera tabelę dostępów i formularz ustawień
 na osobnej stronie, z układem `space-settings-page` współdzielonym z Przestrzeniami.
-Powłoka `pulpit-settings` otrzymuje `pulpit_settings` z linkami „Ustawienia”
-i „Udostępnienia”. Pierwszy render zapewnia `core/includes/pulpit_settings_sidebar.html`.
+Powłoka `pulpit-settings` otrzymuje `pulpit_settings` z linkami „Ustawienia”,
+„Udostępnienia” i „Linki do dołączenia”. Wspólne ekrany dostępu mają własne
+adresy, a pierwszy render menu zapewnia `core/includes/pulpit_settings_sidebar.html`.
 „Wróć” prowadzi do katalogu ustawień pulpitów.
 Katalog `settings/?section=pulpits` używa widoku `pulpit-directory` z linkami
 do ustawień zarządzanych pulpitów, filtrem, wyszukiwarką i `LoadMore`.
+Kolumna „Klucz” obok nazwy pokazuje istniejący liczbowy identyfikator pulpitu.
 Wejścia z katalogu, podglądu i menu bocznego korzystają ze zwykłej nawigacji JSON.
 Bezpośrednie `edit/` i `access/`, także scoped, zarządzania oraz numeryczne,
-otwierają tę samą stronę. `settings_tabs` zachowuje adresy i filtry, a lokalne
-sekcje używają `#settings` i `#access` pod adresem
-`settings/?section=pulpits&pulpit=<slug>`. Linki pierwszego renderu używają
-`tab=access` dla udostępnień.
+otwierają tę samą stronę. `settings_tabs` zachowuje adresy i filtry, a zgodne
+lokalne sekcje używają `#settings`, `#access` lub `tab=access` pod adresem
+`settings/?section=pulpits&pulpit=<slug>`.
 Zmiana fragmentu i zdarzenie `ancore:pulpit-settings-tab` synchronizują boczne
 menu z historią Wstecz/Dalej i zachowują zamontowany formularz ustawień.
 `useDirtyGuard` chroni niezapisane ustawienia przy wyjściu. Zapis ustawień
@@ -1345,8 +1356,11 @@ stan tworzenia pierwszego dysku od pustych wyników.
 Wiersze samodzielnych dysków z prawem zapisu zawierają adres edycji
 `settings/?section=drives&drive=<pk>` w bieżącym Workspace. Kategoria „Dyski”
 w centrum Ustawień używa tego samego adresu dla każdego dostępnego do edycji
-dysku. Edytor wyświetla schemat `LibraryForm` w pełnej powłoce ustawień, a zapis
-korzysta z dotychczasowej operacji edycji Dysku.
+dysku. React i pierwszy render Django pokazują obok nazwy liczbowy
+identyfikator dysku (`id`) w kolumnie „Klucz”, a następnie `visibility_label`
+w kolumnie „Widoczność”. Edytor wyświetla schemat
+`LibraryForm` w pełnej powłoce ustawień, a zapis korzysta z dotychczasowej
+operacji edycji Dysku.
 Adres usunięcia zawiera `from_catalog=1`. Po usunięciu serwer wraca do indeksu
 w bieżącym Workspace, zachowując parametry zapytania i okien z adresu. Próba usunięcia dysku z
 zawartością zwraca w API `409` i komunikat pod paskiem bez utraty zaznaczenia.
@@ -1429,7 +1443,7 @@ jak w dotychczasowym ekranie. Wybrany Workspace do zarządzania jest niezależny
 od aktywnego kontekstu danych. API wskazuje jawne adresy z identyfikatorem
 Workspace, a oryginalne widoki sprawdzają dostęp i role przy każdym zapisie.
 Jawne przełączenie lub potwierdzenie linku zmienia aktywny Workspace; ręczne
-dodanie osoby nie zmienia kontekstu zarządzającego.
+dodanie osób nie zmienia kontekstu zarządzającego.
 Zarządzanie innym dostępnym Workspace może korzystać z API aktywnego kontekstu;
 nie udostępnia obcych Workspace ani nie rozszerza ACL Przestrzeni.
 
@@ -1437,12 +1451,15 @@ Dane obejmują ograniczone schematy formularzy, awatary i dozwolone akcje.
 Członek otrzymuje ustawienia tylko do odczytu i listę członków, bez formularza
 dodawania i tokenów linków. Administrator dodaje wyłącznie członków i gości;
 nie zarządza właścicielem ani administratorami, także nieaktywnymi.
-`add_form`, `add_url` i `add_open` opisują ręczne dodawanie przez POST `user_id`
-i `role`; wybrane `user_id` jest identyfikatorem konta z pickera. Bez JS można
-wpisać dokładne ID Ancore. Serwer odrzuca niejednoznaczne lub nieaktywne konta.
+`add_form`, `add_url` i `add_open` opisują ręczne dodawanie. POST zawiera
+powtarzane pole `user_id` z identyfikatorami kont z pickera oraz jedną wspólną
+`role`. Bez JS można wpisać jedno dokładne ID Ancore. Serwer waliduje wszystkie
+pozycje i zapisuje je w jednej transakcji.
 Podpowiedzi wymagają co najmniej 2 znaków i mają limit 10; zawierają `id`, nazwę,
 e-mail i awatar, bez HTML w API Reacta. Formularz nie serializuje całego katalogu
-kont. Błędny zapis daje HTTP 400 z zachowanym oknem i polami.
+kont. Błędny zapis daje HTTP 400, utrzymując wybór w otwartym oknie. Pole
+`team.add_selected` zwraca jedynie numeryczne identyfikatory kont, które
+można odtworzyć po pełnym renderze błędu.
 Zakładka `links` korzysta z `link_form`, `link_create_url` i `invite_links`;
 nie zawiera domeny e-mail. Nie ma `incoming`, wysyłania ani odbioru zaproszeń e-mail.
 
@@ -1454,6 +1471,21 @@ odłącza listenery i zwalnia obraz. Formularz zachowuje wybór po błędzie zap
 Zmiany nazw nie zmieniają stałego kodu. Usunięcie członka zachowuje istniejące
 czyszczenie dostępów Przestrzeni i unieważnienie sesji Office.
 Favorites i globalny picker Workspace renderuje trwała powłoka `src/shell`.
+
+### Wspólne ekrany dostępu zasobów
+
+`workplaces.sharing` obsługuje ekrany zasobów pod
+`/workplaces/<slug>/sharing/<moduł>/<pk>/members/` i `links/`. Są dostępne
+przez pierwszy render Django, Page API oraz API nawigacji. Powłoka
+`resource-sharing` używa menu ustawień i adresu powrotu przekazanych przez
+backend. `TeamSettings` współdzieli z Workspace tabele, filtry, picker osób,
+edycję ról i tworzenie linków. Payload `resource-sharing` zawiera zakładkę,
+`team` z dozwolonymi akcjami oraz opcjonalną informację o dziedziczeniu.
+
+Tokeny zasobów otwierają `/workplaces/join-resource/<uuid>/`, obsługiwany także
+przez jawny adapter kont. Odczyt pokazuje ekran dołączenia, a POST zamienia
+poprawny token na grant domenowy pod blokadami Workspace, zasobu i linku.
+Zakres osób i reguły potwierdzenia opisuje [Praca zespołowa](TEAMWORK.md#udostępnianie-przestrzeni-dysków-pulpitów-i-filtrów).
 
 Wiersze katalogu zawierają osobiste `is_default` i `default_url`. Katalog
 pokazuje etykietę „Domyślny”; dawne menu ustawiania preferencji zostało usunięte.
@@ -1518,10 +1550,13 @@ strony przywracają kontrolki, a błąd API katalogu pozwala ponowić operację.
 Kontrakt strony zawiera `read_only`; gość nie otrzymuje uprawnień/URL edycji.
 Ustawienia Workspace zawierają moduły oraz formularz i listę linków zaproszeń.
 
-Logowanie, rejestracja oraz wybór i tworzenie Workspace korzystają ze
-wspólnej powłoki Refract w `src/accounts/AuthLayout.tsx` i `auth_refract.html`.
-Tło WebGL jest osadzone poza korzeniem React, dzięki czemu pozostaje
-stabilne przy montowaniu formularza. Szczegóły zawiera [standard UI](UI.md#konta-w-react).
+Logowanie, rejestracja, wybór i tworzenie Workspace oraz zaproszenie
+korzystają ze wspólnej powłoki Refract w `src/accounts/AuthLayout.tsx`
+i `auth_refract.html`.
+Animowane tło wody Refract jest osadzone poza korzeniem React, dzięki czemu
+pozostaje stabilne przy montowaniu formularza. Przy ograniczonym ruchu,
+bez WebGL lub JavaScriptu tło pokazuje statyczną klatkę `refract-water.webp`.
+Szczegóły zawiera [standard UI](UI.md#konta-w-react).
 Profil pozostaje w `core/base.html`. `ProfilePage.tsx` i pierwszy render Django
 zachowują wyśrodkowaną treść o szerokości ograniczonej przez `--page-max-width`
 oraz wspólne przewijanie całego podsumowania. Sekcja otwierająca łączy baner

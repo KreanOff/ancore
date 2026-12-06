@@ -206,9 +206,9 @@ konfiguracji; pusta wartość przywraca dotychczasową paletę typu/stanu.
 Kategoria „Przestrzenie” w centrum Ustawień pod
 `/workplaces/<slug>/settings/?section=spaces` pokazuje tabelę
 wzorowaną na katalogu Workspace. Kolumny obejmują zaznaczenie, nazwę z awatarem,
-klucz, opis, rodzaj, szablon i liczbę widocznych zadań. Serwer ogranicza
-przestrzenie przez `visible_spaces`, wyszukuje po nazwie, kluczu i opisie
-przed doładowaniem kolejnych 20 wyników.
+widoczność („Prywatna” lub „Publiczna”), klucz, opis, rodzaj, szablon i liczbę
+widocznych zadań. Serwer ogranicza przestrzenie przez `visible_spaces`,
+wyszukuje po nazwie, kluczu i opisie przed doładowaniem kolejnych 20 wyników.
 Katalog korzysta z aktywnego Workspace i uwzględnia włączenie modułu Przestrzeni;
 widok Ogólne centrum Ustawień zawiera tylko skrót do katalogu.
 „Edytuj” otwiera ustawienia jednej zaznaczonej przestrzeni, „Usuń” potwierdzenie
@@ -241,9 +241,9 @@ Zakładki procesu „Stany” i „Mapa” zajmują drugi wiersz tego samego nag
 bez separatora między wierszami, z jedną dolną ramką nad treścią.
 
 Lewe menu wybranej przestrzeni zaczyna się od „Wróć” do katalogu ustawień.
-Poniżej pokazuje dostępne sekcje na jednym poziomie. Są to „Ustawienia”,
-„Udostępnienia”, „Typy zgłoszeń”, „Kategorie”,
-„Grupy” i „Proces pracy”. Proces pracy udostępnia
+Poniżej pokazuje dostępne sekcje na jednym poziomie, w tej samej kolejności
+na każdym ekranie ustawień: „Ustawienia”, „Udostępnienia”, „Linki do dołączenia”,
+„Typy zgłoszeń”, „Kategorie”, „Grupy” i „Proces pracy”. Proces pracy udostępnia
 listę stanów i mapę przejść wraz z limitami WIP oraz zasadami kolumn. Pola dodatkowe
 pozostają ukryte w ustawieniach, ale działają w zadaniach i konfiguracji.
 Sekcje obejmują główny formularz, tabelę członków i listę typów zgłoszeń.
@@ -415,12 +415,13 @@ Marketing, Rekrutacja i Obsługa zgłoszeń. Wybranie kafelka otwiera drugi krok
 z nazwą, kluczem, opisem, sposobem zarządzania, wspólną konfiguracją
 i widocznością. Rodzaj przestrzeni jest automatycznie ustalany na podstawie
 szablonu; oba identyfikatory pozostają walidowanymi polami formularza.
-Podczas wpisywania nazwy kreator podpowiada klucz, np. `ZOLCLAKA` dla „Żółć Łąka”.
-Klucz zaczyna się od litery i składa się z 2–12 wielkich liter A–Z lub cyfr.
-Ręcznie wpisany klucz jest zamieniany na wielkie litery i zachowywany przy zmianie
-nazwy lub szablonu. Wyczyszczenie pola pozwala ponownie wygenerować klucz z nazwy.
-Przy pustym kluczu Django generuje go podczas zapisu. Klucz zajęty w tym Workspace
-powoduje błąd pola i można wpisać inny.
+Podczas wpisywania nazwy kreator podpowiada klucz, np. `ZL` dla „Żółć Łąka”
+lub `MAR` dla „Marketing”. Nowy klucz ma od 1 do 5 wielkich liter A–Z
+i jest krótszy od nazwy, która musi mieć co najmniej dwa znaki.
+Ręcznie wpisany klucz jest zamieniany na wielkie litery. Wyczyszczenie pola
+pozwala ponownie wygenerować klucz z nazwy. Django nadaje wolną propozycję
+podczas zapisu. Ręcznie podany klucz zajęty w tym Workspace powoduje błąd
+pola, któremu towarzyszy wolna propozycja, jeśli jest dostępna.
 „Zmień szablon” zachowuje wpisane dane. Błąd formularza także zachowuje wybór
 i drugi krok, a nieznany szablon ponownie pokazuje kafelki z komunikatem.
 Przejście pomiędzy krokami nie zapisuje niczego w bazie. Dopiero końcowe
@@ -796,9 +797,14 @@ dat zakończenia i historii rzeczywistego autora; cała operacja jest atomowa.
 Zmiana samej kolejności, także w kolumnie zakończonych, zachowuje status
 i datę zakończenia. Niezmienione położenie nie dopisuje historii.
 
-Klucz przestrzeni jest unikalny w Workspace. Zadania otrzymują trwały klucz,
-np. `ANC-12`, z rosnącego licznika przestrzeni. Usunięcie zadania nie zmienia
-kluczy pozostałych. Zadanie pozostaje w swojej przestrzeni; zapis modelu
+Klucz przestrzeni jest unikalny w Workspace. Osoby uprawnione do edycji
+przestrzeni mogą zmienić go w jej ustawieniach. Dotychczasowy klucz zachowuje
+swoje znaczenie w zapisanych filtrach i jest zarezerwowany dla tej przestrzeni.
+Starsze klucze mogą pozostać zapisane w dotychczasowym formacie.
+Zadania otrzymują trwały klucz, np. `ANC-12`, z aktualnego klucza przestrzeni
+i jej rosnącego licznika. Zmiana klucza przestrzeni zachowuje licznik i adresy
+wcześniej utworzonych zadań. Usunięcie zadania zachowuje klucze pozostałych.
+Zadanie pozostaje w swojej przestrzeni; zapis modelu
 odrzuca zmianę przestrzeni, obcego rodzica i cykl podzadań. Nie należy mylić
 klucza z PK ani dawnym, renumerowanym `tasks.Task.task_id`.
 Szczegóły zadań głównych są pod `/space/<slug>/tasks/<klucz>/?view=list`.
@@ -899,12 +905,20 @@ zadania dostępne osobie oglądającej ekran. Przypisanie wykonawcy nie nadaje d
 Prywatną przestrzenią zarządza jej właściciel i administratorzy przestrzeni;
 wyłącznie właściciel zmienia widoczność i role administratorów. Przestrzenią
 publiczną zarządza właściciel/administrator Workspace lub osoba odpowiedzialna.
-Udostępnianie przestrzeni działa od razu przez `SpaceMembership`,
-bez zaproszeń. Role Workspace pozostają niezależne.
+„Udostępnienia” pokazują skład, a prywatna Przestrzeń pozwala zarządzającym
+dodawać aktywne osoby Workspace lub tworzyć „Linki do dołączenia”. Obie
+operacje zapisują `SpaceMembership`. Link nadaje wyłącznie rolę członka lub
+obserwatora w tej Przestrzeni po potwierdzeniu przez uprawnione konto
+Workspace. Własne udostępnienia zadań pozostają niezależne.
+Datę dołączenia zapisuje się przy utworzeniu członkostwa. Starsze wpisy
+bez zapisanej daty mają w tabeli „—”. Publiczna Przestrzeń pokazuje
+dostęp odziedziczony z Workspace. Zarządzający widzą w sekcji linków informację
+o dziedziczeniu. Zmiana widoczności unieważnia istniejące linki.
+
 `space_team.py` udostępnia odczyt tabeli i atomowy zapis widoczności i listy
 osób przez `action=save` pod `space/<slug>/team/`, także w scoped Workspace
-i przez JSON API stron. Każde zatwierdzenie w oknie udostępniania, roli,
-widoczności lub odebrania dostępu wysyła nowy stan wraz z bieżącą rewizją.
+i przez JSON API stron dla dotychczasowych klientów. Zapis szkicu wysyła
+nowy stan wraz z bieżącą rewizją.
 Rewizja hashuje aktualny stan dostępu bez nowego pola modelu. Zapis ze starszą
 rewizją zwraca 409, a zamknięcie okna po konflikcie rozpoczyna odczyt
 aktualnego dostępu. Błędna pozycja powoduje odrzucenie całego zapisu.
@@ -919,7 +933,8 @@ dotychczasowych klientów API. Zapis ponownie sprawdza bieżące członkostwo
 Workspace, uprawnienia i odbiorców pod blokadą transakcyjną; zachowuje
 czyszczenie udostępnień zadań przy odebraniu dostępu.
 Starsze akcje `share`/`role`/`remove` i adres `members/` zachowują zgodność.
-Aktualne UI współdzieli edytor i pięciokolumnową tabelę z Pulpitami.
+Aktualne UI używa wspólnego ekranu udostępniania i linków do dołączenia.
+
 Prywatnym zadaniem zarządza jego właściciel lub administrator zadania;
 tylko właściciel zmienia widoczność i role administratorów. Kandydaci muszą
 mieć bieżący dostęp do przestrzeni i wszystkich rodziców. Zmiana zadania
@@ -962,7 +977,7 @@ Szablon obsługowy zapewnia kolejkę i formularze, bez portalu klientów, SLA
 czy obsługi poczty. Raporty obejmują aktualny postęp, aktywność, czas pracy,
 obciążenie, sprinty i CSV. Nie odtwarzają historycznego burndown ani velocity.
 Automatyzacje, zależności na osi czasu oraz rozszerzone schematy uprawnień
-nie są częścią tej wersji. Klucz, szablon i sposób zarządzania istniejącej
+nie są częścią tej wersji. Szablon i sposób zarządzania istniejącej
 przestrzeni są zablokowane w formularzu — ich zmiana wymaga osobnej migracji
 czynnych zadań. Nowe szczegóły przestrzeni obsługują pliki, komentarze,
 podzadania, czas, prywatność oraz planowanie. Przypomnienia, wzmianki

@@ -29,6 +29,14 @@ wymaga kopii bazy sprzed migracji.
 
 ## Pozostałe migracje przyrostowe
 
+`dashboard.0011_catalog_keys` i `documents.0007_document_library_keys` nadają
+klucze istniejącym Pulpitom, Filtrom i Dyskom w kolejności identyfikatorów
+w obrębie Workspace. Zachowują identyfikatory rekordów, slugi i powiązania.
+Jeśli starsze rekordy wyczerpią krótsze skróty, migracja może użyć dłuższego
+klucza z maksymalnie pięciu liter. `spaces.0008_space_key_alias` dodaje
+tabelę aliasów używaną przy późniejszej zmianie klucza Przestrzeni.
+Migracja zachowuje obecne klucze Przestrzeni i zadań.
+
 `documents.0005_space_drive` dodaje opcjonalne powiązanie jeden do jednego
 `DocumentLibrary.space`. Unikalność nazwy w obrębie Workspace obejmuje dyski
 samodzielne. `documents.0006_backfill_space_drives` dodaje dyski istniejącym
@@ -110,6 +118,21 @@ zachowując jej identyfikator, PK relacji i odbiorców. Dodaje role i datę
 według tego samego wzorca co Pulpity: dotychczasowi odbiorcy są obserwatorami
 z nieznaną datą, a nowe udostępnienia zapisują datę. Cofnięcie usuwa dodatkowe
 kolumny, zachowując relacje. Po backupie zastosuj `manage.py migrate`.
+
+## Udostępnienia zasobów i linki do dołączenia
+
+`documents.0008_document_library_membership_roles` rozwija istniejącą tabelę
+odbiorców Dysku przez `DocumentLibraryMembership`. Zachowuje identyfikatory,
+użytkowników i pary dysk/osoba. Dotychczasowi odbiorcy otrzymują rolę `member`,
+która zachowuje ich prawo zapisu. Data historycznych nadań jest pusta.
+`spaces.0009_space_membership_created_at` zapisuje daty nowych członkostw
+Przestrzeni; istniejące wpisy zachowują pustą datę.
+
+`workplaces.0007_resource_invite_links` tworzy `ResourceInviteLink` i
+`ResourceInviteLinkUse`. Ograniczenie w bazie wymaga dokładnie jednego celu
+z czterech kluczy obcych. Usunięcie zasobu usuwa jego linki i rejestr użyć.
+Rejestr zachowuje unikalność pary link/konto. Istniejące linki Workspace
+pozostają w `WorkplaceInviteLink` i zachowują swoje adresy.
 
 ## Usunięcie zaproszeń e-mail (25.10.2026)
 

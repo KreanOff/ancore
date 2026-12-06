@@ -57,31 +57,34 @@ ze spójnikiem „I” lub „LUB”. „I” ma pierwszeństwo przed „LUB”.
 „Zapisz” zatwierdza warunki. Jeżeli starsza definicja wykracza poza możliwości
 edytora wierszy, formularz informuje o tym i zachowuje jej warunki przy zapisie.
 Przy zapisanym filtrze „Zapisz” aktualizuje zmienione warunki. Pozycja
-„Edytuj filtr” w menu „⋯” otwiera ustawienia nazwy, opisu i udostępniania. „Wyczyść”
+„Edytuj filtr” w menu „⋯” otwiera ustawienia nazwy, klucza, opisu i udostępniania. „Wyczyść”
 zmienia bieżące wyszukiwanie. Zapisana definicja zmienia się po użyciu „Zapisz”.
 Wyniki są odczytywane na nowo przy każdym otwarciu filtra.
 
-Tworzenie filtra używa wspólnego dużego okna z nazwą, opisem, warunkami
+Tworzenie filtra używa wspólnego dużego okna z nazwą, kluczem, opisem, warunkami
 i widocznością „Prywatny — wybrane osoby” lub „Cały Workspace”.
 „Ustawienia Ancore → Filtry” pokazują zapisane filtry bieżącego Workspace,
-którymi użytkownik może zarządzać. Nazwa filtra otwiera jego ustawienia.
+którymi użytkownik może zarządzać. Kolumna „Klucz” obok nazwy pokazuje skrót
+podpowiadany z nazwy przy tworzeniu, np. `PT` dla „Plan tygodnia”. Klucz ma 1–5
+wielkich liter A–Z, jest krótszy od nowej nazwy i jest unikalny wśród filtrów
+Workspace. Właściciel i administrator mogą zmienić klucz w ustawieniach.
+Dotychczasowe adresy filtra używają jego stałego identyfikatora. Nazwa otwiera ustawienia.
 Do tego samego ekranu prowadzą akcje w wynikach i menu bocznym Filtrów.
-Lewe menu zawiera „Wróć” oraz sekcje „Ustawienia” i „Udostępnienia”.
-„Udostępnienia” pokazują wspólną tabelę `Members` z awatarem, nazwą,
-e-mailem, rolą i datą, bez menu wiersza ani jego kolumny. Właściciel ma chroniony
-wiersz. „Udostępnij” otwiera wspólny picker aktywnych osób Workspace
-z wyborem Administrator/Członek/Obserwator. Zapis działa od razu. Usunięte
-wejścia do zmiany roli i odebrania dostępu nie otrzymały zastępczych kontrolek.
-Backend nadal weryfikuje te operacje. Widoczność Workspace pokazuje dostęp odziedziczony.
+Lewe menu zawiera „Wróć”, „Ustawienia”, „Udostępnienia” i „Linki do dołączenia”.
+Udostępnienia korzystają z tabeli i okna „Dodaj osoby” znanych z Workspace.
+Zaznaczenie wiersza udostępnia zmianę roli i odebranie dostępu zgodnie z rolą
+zarządzającego. Wiersz właściciela jest chroniony. Przy widoczności „Cały
+Workspace” tabela pokazuje dostęp odziedziczony.
+Przy prywatnej widoczności „Linki do dołączenia” pozwalają tworzyć i unieważniać
+linki z rolą członka lub obserwatora, limitem użyć i terminem ważności. Link
+pozwala aktywnej osobie z Workspace dołączyć do filtra. Zmiana widoczności
+na „Cały Workspace” unieważnia jego dotychczasowe linki.
 
 Zapis nowego filtra zamyka okno i otwiera jego wyniki lub przywraca katalog
-przy wejściu przez starszy adres zarządzania. Dostęp wybranym osobom można
-nadać podczas edycji zapisanego filtra. Zapis pozostawia użytkownika na
-stronie ustawień. Przełączanie sekcji i operacje udostępniania zachowują szkic
-ustawień. Rewizja formularza przesuwa się po
-udostępnieniu tylko wtedy, gdy odpowiada wcześniejszej rewizji tej operacji;
-starszy szkic po zewnętrznej edycji nadal jest odrzucany. Błędy skupiają pole,
-a opuszczenie strony z niezapisanymi zmianami wymaga potwierdzenia.
+przy wejściu przez starszy adres zarządzania. Zapis ustawień pozostawia
+użytkownika na stronie. Udostępnienia zapisują się od razu i aktualizują rewizję
+filtra. Starszy szkic po zewnętrznej edycji nadal jest odrzucany. Błędy skupiają
+pole, a przejście do innej strony z niezapisanymi zmianami wymaga potwierdzenia.
 „Wróć” i „Anuluj” prowadzą do kategorii Filtry w centrum Ustawień. Wejście
 z przefiltrowanego katalogu ustawień zachowuje wyszukiwanie i zakres wyników.
 
@@ -211,9 +214,10 @@ Adresy zwykłe i scoped są równoważne:
 - /filters/new/ — utworzenie;
 - /filters/<pk>/ — wynik zapisanej definicji;
 - /workplaces/<slug>/settings/?section=filters — katalog ustawień filtrów;
-- /workplaces/<slug>/settings/?section=filters&filter=<pk>#main — ustawienia wybranego filtra, z sekcją udostępnień pod `#members`;
+- /workplaces/<slug>/settings/?section=filters&filter=<pk>#main — ustawienia wybranego filtra i wejścia do wspólnych ekranów udostępnień oraz linków;
+- /workplaces/<slug>/sharing/filters/<pk>/members/ i links/ — wspólna tabela udostępnień i zarządzanie linkami do dołączenia;
 - /filters/<pk>/edit/ i /filters/manage/<pk>/edit/ — przekierowania zgodności dla odczytu oraz dotychczasowe adresy zapisu;
-- /filters/<pk>/team/ i team/candidates/ — tabela, udostępnianie, role i picker;
+- /filters/<pk>/team/ i team/candidates/ — dotychczasowe endpointy tabeli, udostępniania, ról i pickera;
 - /filters/<pk>/save/, favorite/, delete/ — akcje POST;
 - /workplaces/<slug>/filters/... — wariant aktywnego Workspace.
 

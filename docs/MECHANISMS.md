@@ -238,9 +238,19 @@ Dawne modele udostępniania i ich sygnały usunięto. [Role](TEAMWORK.md).
 
 ## 5. Identyfikatory i numeracja
 
-Formularz tworzenia przestrzeni podpowiada klucz z nazwy i pozwala go nadpisać.
-Django zamienia podany klucz na wielkie litery przed walidacją i generuje klucz,
-jeśli pole jest puste. Unikalność `Space.key` obowiązuje w obrębie Workspace.
+Dla Przestrzeni, Dysków, Pulpitów i Filtrów obowiązuje wspólny format klucza:
+od 1 do 5 wielkich liter A–Z, mniej niż znaków w nazwie. Kreator podpowiada
+pierwsze trzy litery jednego słowa albo inicjały kilku słów, po uproszczeniu
+polskich znaków. W nazwach liczbowych korzysta z inicjałów polskich nazw cyfr.
+Nazwa tworzona w formularzu ma co najmniej dwa znaki. Jeśli nazwa nie zawiera
+liter A–Z po uproszczeniu ani cyfr, podpowiedź zaczyna się od inicjału modułu.
+Wpisanie klucza ręcznie zastępuje podpowiedź. Puste pole wybiera podpowiedź
+ponownie, także w ustawieniach istniejącego rekordu. Automatyczny zapis może
+wybrać inny wolny skrót, gdy podpowiedź jest już używana w tym module i Workspace.
+Django zamienia wpisaną wartość na wielkie litery i sprawdza długość oraz
+dostępność klucza. Zmiana samej nazwy zachowuje klucz, o ile mieści się
+w nowym limicie długości. Dotychczasowe klucze Przestrzeni działają
+w zapisanych filtrach dzięki aliasom.
 
 `pk` jest technicznym kluczem rekordu. Trwały klucz zadania, np. `PRO-7`,
 przechowuje `WorkItem.key`; licznik `Space.next_number` jest zwiększany

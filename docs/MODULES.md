@@ -270,15 +270,28 @@ W oknie „Nowy dysk” pole „Widoczność” domyślnie wybiera „Prywatny �
 osoby”. Dostęp do prywatnego dysku ma jego twórca oraz wskazane aktywne osoby
 z tego Workspace. Opcja „Cały Workspace” udostępnia dysk wszystkim aktywnym
 członkom, zgodnie z ich rolą. Foldery i pliki dziedziczą dostęp dysku.
-Dotychczasowe dyski zachowują widoczność „Cały Workspace”. Widoczność i listę
-osób zmienia w „Ustawieniach dysku” twórca, a dla dysków bez zapisanego twórcy
-robi to właściciel Workspace.
+Widoczność zmienia twórca, a dla dysków bez zapisanego twórcy właściciel
+Workspace. Uczestników prywatnego dysku można dodawać w „Udostępnieniach”
+lub przez „Linki do dołączenia”. Właściciel nadaje role, a administrator
+zarządza członkami i obserwatorami. Członek zachowuje dotychczasowe prawo
+zapisu, a obserwator odczytuje zawartość i otwiera edytory w podglądzie.
+Na dysku obejmującym cały Workspace zarządzający widzą informację o dostępie
+dziedziczonym w obu sekcjach.
+„Udostępnienia dysku” są dostępne również w menu otwartego dysku.
+Odebranie aktywnego członkostwa Workspace usuwa indywidualne udostępnienie.
+Zmiana widoczności i edycja uprawnień unieważniają poprzednie sesje edytora,
+aby ich callbacki respektowały bieżący dostęp.
 
 Każda Przestrzeń ma własny dysk o tej samej nazwie. Jest on dostępny w zakładce
 „Dokumenty” Przestrzeni i w panelu „Dyski”. Zawartość jest wspólna dla obu wejść.
 Dostęp i prawo zapisu wynikają z uprawnień Przestrzeni i aktywnego Workspace.
-Nazwa zmienia się razem z nazwą Przestrzeni. Pusty dysk jest usuwany przy usunięciu
-Przestrzeni. Foldery lub pliki, także w koszu, blokują usunięcie Przestrzeni.
+„Udostępnienia dysku” pokazują odziedziczony skład i prowadzą do udostępnień
+Przestrzeni, gdzie można też zarządzać jej linkami do dołączenia.
+Nazwa zmienia się razem z nazwą Przestrzeni. Powiązany dysk otrzymuje własny
+klucz z nazwy, zachowywany przy zmianie nazwy, gdy nadal mieści się w limicie.
+Pole „Klucz dysku” zmienia uprawniony użytkownik w ustawieniach Przestrzeni.
+Pusty dysk jest usuwany przy usunięciu Przestrzeni. Foldery lub pliki, także
+w koszu, blokują usunięcie Przestrzeni.
 
 Plik ma UUID, nazwę, opis, oryginalną nazwę pliku, rozmiar,
 osobiste oznaczenia gwiazdką (`favorited_by`) oraz datę przeniesienia do kosza.
@@ -292,11 +305,17 @@ wyłącznie oznaczenia zalogowanego konta w dostępnym Workspace.
   Nazwa otwiera zawartość dysku. „Edytuj” na liście oraz „Ustawienia dysku”
   w menu otwartego dysku prowadzą do pełnej strony edycji.
   „Ustawienia Ancore → Dyski” pokazuje samodzielne dyski dostępne do edycji
-  w bieżącym Workspace. Nazwa dysku w tym katalogu otwiera jego ustawienia.
+  w bieżącym Workspace. Obok nazwy tabela pokazuje klucz dysku i jego widoczność
+  („Prywatny — wybrane osoby” lub „Cały Workspace”). Nazwa otwiera jego ustawienia.
+  Klucz jest podpowiadany z nazwy i można go zmienić w ustawieniach dysku.
+  Przy nadawaniu lub zmianie klucz musi składać się z 1–5 wielkich liter A–Z,
+  być krótszy od nazwy i unikalny wśród dysków w danym Workspace.
+  Migracja uzupełnia klucze z istniejących nazw.
+  Dotychczasowe adresy dysków i ich plików działają po nadaniu lub zmianie klucza.
 - Dyski używają w panelu bocznym wspólnej ilustracji pionowego dysku
   z `drive_icon.html` i `DriveIcon`. Jej płaskie warstwy w stylu Material 3
   korzystają z odcieni zapisanego koloru (domyślnie niebieskiego).
-  Formularze zawierają nazwę, opis, widoczność i kolor ikony;
+  Formularze zawierają nazwę, klucz, opis, widoczność i kolor ikony;
   dodawanie własnego zdjęcia jest wyłączone, a stare zdjęcia nie są wyświetlane.
 - Foldery Dysku i Dokumentów mają własny kolor zaokrąglonej ikony, wybierany przy tworzeniu
   lub edycji pod przyciskiem ołówka. Domyślnie pozostają żółte; kolor obejmuje
@@ -313,7 +332,7 @@ wyłącznie oznaczenia zalogowanego konta w dostępnym Workspace.
   Kalendarz z planem dnia pozostaje w pozostałych modułach.
 - Adresy plików obsługują `display=list|grid`. Układ jest zapamiętywany w sesji
   dla konta i Workspace. Kafelki pokazują typ, rozmiar, datę i lokalizację pliku.
-  „Nowy folder” jest bezpośrednią akcją w nagłówku dysku.
+  „Prześlij pliki” i „Nowy folder” są zaokrąglonymi przyciskami w nagłówku dysku.
 - Zbiorcze widoki plików Workspace są dostępne przez `view=all|recent|starred|trash`.
 - Listy folderów i plików pokazują „Nazwa”, „Zmodyfikowano” i „Rozmiar”.
   Lista folderów i plików nie powtarza pod nazwą etykiety „Folder” ani rozszerzenia
@@ -542,6 +561,9 @@ Szczegółowe możliwości, zasady zapisu i uruchomienie opisuje
   tabeli co Przestrzenie, z lokalnym zaznaczeniem, bez hamburgera i jego kolumny.
   Każdy członek Workspace może utworzyć pulpit,
   edytować własny i oznaczać dostępny osobistą gwiazdką.
+  Katalog „Pulpity” w Ustawieniach pokazuje klucz podpowiadany z nazwy
+  podczas tworzenia, np. `PD` dla „Pulpit domyślny”. Klucz ma 1–5 wielkich
+  liter A–Z, jest krótszy od nowej nazwy i jest unikalny wśród pulpitów Workspace.
   Przegląd i edytor używają nazwy w URL, np. `/dashboards/plan-zespolu/`
   i `/dashboards/plan-zespolu/gadgets/`, także w zarządzaniu i scoped adresach.
   Segment powstaje z nazwy przy tworzeniu (dla istniejących rekordów przy migracji),
@@ -567,18 +589,20 @@ Szczegółowe możliwości, zasady zapisu i uruchomienie opisuje
   wszystkie dostępne pulpity; właściciel lub administrator otwiera „Ustawienia”
   z menu z wielokropkiem w przeglądzie lub nawigacji oraz z katalogu
   „Pulpity” w Ustawieniach Ancore. Wybrany pulpit otwiera tam sekcje
-  „Ustawienia” i „Udostępnienia”.
-  „Udostępnienia” pokazuje wspólną tabelę osób jak w Przestrzeniach, z przyciskiem
-  „Udostępnij”, wyszukiwaniem osób Workspace i potwierdzanym odebraniem dostępu.
+  „Ustawienia”, „Udostępnienia” i „Linki do dołączenia”. Dwie ostatnie korzystają
+  ze wspólnych tabel i okien Workspace. „Dodaj osoby” wyszukuje aktywne konta
+  bieżącego Workspace, a działania zaznaczenia pozwalają zarządzać ich dostępem.
   Role to Administrator, Członek i Obserwator. Administrator zarządza ustawieniami
   oraz niższymi rolami; członek edytuje gadżety i układ, a obserwator tylko ogląda.
   Twórca pozostaje chronionym właścicielem; tylko on zmienia widoczność i usuwa Pulpit.
-  „Ustawienia” zmienia nazwę, opis, ikonę, domyślny zakres danych, automatyczne
+  „Ustawienia” zmienia nazwę, klucz, opis, ikonę, domyślny zakres danych, automatyczne
   odświeżanie i widoczność. Przy wyborze całego Workspace tabela pokazuje
-  dostęp odziedziczony, a indywidualne udostępnienia są usuwane.
-  Udostępnienie i odebranie zapisują się od razu, bez utraty szkicu ustawień.
-  Ustawienia nie zmieniają układu. Menu przeglądu i nawigacji otwiera tę samą
-  stronę. Przełączanie sekcji zachowuje szkice; zapis pozostawia stronę otwartą.
+  dostęp odziedziczony, a indywidualne udostępnienia i linki są unieważniane.
+  Przy prywatnej widoczności właściciel i administrator mogą tworzyć linki
+  dla aktywnych osób z Workspace, z rolą członka lub obserwatora, limitem użyć
+  i terminem ważności.
+  Udostępnienie i odebranie zapisują się od razu. Menu przeglądu i nawigacji
+  otwiera tę samą stronę, a zapis ustawień pozostawia ją otwartą.
   Błędy walidacji zachowują szkic; wyjście z niezapisanymi zmianami wymaga
   potwierdzenia. Menu katalogu zostało usunięte; nazwa nadal otwiera pulpit,
   a istniejące menu z wielokropkiem w przeglądzie zachowuje usuwanie.

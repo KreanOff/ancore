@@ -18,15 +18,15 @@ oraz [Mechanizmy](MECHANISMS.md).
 | Katalog | Python poza migracjami | Migracje bez init | Szablony HTML | Metody test_* |
 | --- | ---: | ---: | ---: | ---: |
 | [backend/ancore](../backend/ancore) | 6 | 0 | 0 | 0 |
-| [backend/core](../backend/core) | 46 | 0 | 36 | 328 |
+| [backend/core](../backend/core) | 48 | 0 | 36 | 331 |
 | [backend/accounts](../backend/accounts) | 31 | 5 | 12 | 118 |
-| [backend/workplaces](../backend/workplaces) | 33 | 6 | 18 | 171 |
+| [backend/workplaces](../backend/workplaces) | 35 | 7 | 19 | 180 |
 | [backend/tasks](../backend/tasks) | 8 | 1 | 24 | 11 |
-| [backend/dashboard](../backend/dashboard) | 59 | 10 | 48 | 339 |
+| [backend/dashboard](../backend/dashboard) | 61 | 11 | 48 | 345 |
 | [backend/planner](../backend/planner) | 12 | 2 | 1 | 43 |
-| [backend/documents](../backend/documents) | 46 | 6 | 32 | 240 |
+| [backend/documents](../backend/documents) | 47 | 8 | 32 | 246 |
 | [backend/resources](../backend/resources) | 3 | 9 | 0 | 0 |
-| [backend/spaces](../backend/spaces) | 70 | 7 | 48 | 504 |
+| [backend/spaces](../backend/spaces) | 70 | 9 | 48 | 506 |
 
 ## 2. Modele i relacje
 
@@ -80,16 +80,51 @@ Pola zadeklarowane tutaj: `workplace` (ForeignKey), `user` (ForeignKey), `role` 
 
 Metody/properties: `__str__`.
 
+### `InviteLink`
+
+Źródło: [backend/workplaces/models.py](../backend/workplaces/models.py).
+
+Pola zadeklarowane tutaj: `token` (UUIDField), `created_by` (ForeignKey), `max_uses` (PositiveIntegerField), `uses` (PositiveIntegerField), `expires_at` (DateTimeField), `revoked_at` (DateTimeField), `created_at` (DateTimeField).
+
+| Relacja | Cel | Ustawienia |
+| --- | --- | --- |
+| `created_by` | `settings.AUTH_USER_MODEL` | on_delete=models.SET_NULL; null=True |
+
+Metody/properties: `available`.
+
 ### `WorkplaceInviteLink`
 
 Źródło: [backend/workplaces/models.py](../backend/workplaces/models.py).
 
-Pola zadeklarowane tutaj: `workplace` (ForeignKey), `token` (UUIDField), `created_by` (ForeignKey), `role` (CharField), `max_uses` (PositiveIntegerField), `uses` (PositiveIntegerField), `expires_at` (DateTimeField), `revoked_at` (DateTimeField), `created_at` (DateTimeField).
+Pola zadeklarowane tutaj: `workplace` (ForeignKey), `role` (CharField).
 
 | Relacja | Cel | Ustawienia |
 | --- | --- | --- |
 | `workplace` | `Workplace` | on_delete=models.CASCADE; related_name='invite_links' |
-| `created_by` | `settings.AUTH_USER_MODEL` | on_delete=models.SET_NULL; null=True |
+
+### `ResourceInviteLink`
+
+Źródło: [backend/workplaces/models.py](../backend/workplaces/models.py).
+
+Pola zadeklarowane tutaj: `role` (CharField), `space` (ForeignKey), `library` (ForeignKey), `dashboard` (ForeignKey), `saved_filter` (ForeignKey).
+
+| Relacja | Cel | Ustawienia |
+| --- | --- | --- |
+| `space` | `'spaces.Space'` | on_delete=models.CASCADE; related_name='invite_links'; null=True |
+| `library` | `'documents.DocumentLibrary'` | on_delete=models.CASCADE; related_name='invite_links'; null=True |
+| `dashboard` | `'dashboard.Dashboard'` | on_delete=models.CASCADE; related_name='invite_links'; null=True |
+| `saved_filter` | `'dashboard.SavedTaskFilter'` | on_delete=models.CASCADE; related_name='invite_links'; null=True |
+
+### `ResourceInviteLinkUse`
+
+Źródło: [backend/workplaces/models.py](../backend/workplaces/models.py).
+
+Pola zadeklarowane tutaj: `link` (ForeignKey), `user` (ForeignKey), `created_at` (DateTimeField).
+
+| Relacja | Cel | Ustawienia |
+| --- | --- | --- |
+| `link` | `ResourceInviteLink` | on_delete=models.CASCADE; related_name='redemptions' |
+| `user` | `settings.AUTH_USER_MODEL` | on_delete=models.CASCADE |
 
 ### `WorkplaceInviteLinkUse`
 
@@ -151,7 +186,7 @@ Metody/properties: `__str__`.
 
 Źródło: [backend/dashboard/models.py](../backend/dashboard/models.py).
 
-Pola zadeklarowane tutaj: `owner` (ForeignKey), `workplace` (ForeignKey), `created_by` (ForeignKey), `name` (CharField), `description` (TextField), `query` (TextField), `visibility` (CharField), `shared_with` (ManyToManyField), `favorited_by` (ManyToManyField), `revision` (PositiveIntegerField), `created_at` (DateTimeField), `updated_at` (DateTimeField).
+Pola zadeklarowane tutaj: `owner` (ForeignKey), `workplace` (ForeignKey), `created_by` (ForeignKey), `name` (CharField), `key` (CharField), `description` (TextField), `query` (TextField), `visibility` (CharField), `shared_with` (ManyToManyField), `favorited_by` (ManyToManyField), `revision` (PositiveIntegerField), `created_at` (DateTimeField), `updated_at` (DateTimeField).
 
 | Relacja | Cel | Ustawienia |
 | --- | --- | --- |
@@ -161,7 +196,7 @@ Pola zadeklarowane tutaj: `owner` (ForeignKey), `workplace` (ForeignKey), `creat
 | `shared_with` | `settings.AUTH_USER_MODEL` | related_name='shared_task_filters'; through='SavedTaskFilterMembership' |
 | `favorited_by` | `settings.AUTH_USER_MODEL` | related_name='favorite_task_filters' |
 
-Metody/properties: `__str__`.
+Metody/properties: `save`, `__str__`.
 
 ### `SavedTaskFilterMembership`
 
@@ -178,7 +213,7 @@ Pola zadeklarowane tutaj: `savedtaskfilter` (ForeignKey), `user` (ForeignKey), `
 
 Źródło: [backend/dashboard/models.py](../backend/dashboard/models.py).
 
-Pola zadeklarowane tutaj: `owner` (ForeignKey), `workplace` (ForeignKey), `created_by` (ForeignKey), `name` (CharField), `slug` (SlugField), `description` (TextField), `icon` (CharField), `data_scope` (CharField), `scope_spaces` (ManyToManyField), `scope_filter` (ForeignKey), `refresh_interval` (PositiveSmallIntegerField), `visibility` (CharField), `shared_with` (ManyToManyField), `favorited_by` (ManyToManyField), `layout` (CharField), `revision` (PositiveIntegerField), `is_default` (BooleanField), `created_at` (DateTimeField), `updated_at` (DateTimeField).
+Pola zadeklarowane tutaj: `owner` (ForeignKey), `workplace` (ForeignKey), `created_by` (ForeignKey), `name` (CharField), `key` (CharField), `slug` (SlugField), `description` (TextField), `icon` (CharField), `data_scope` (CharField), `scope_spaces` (ManyToManyField), `scope_filter` (ForeignKey), `refresh_interval` (PositiveSmallIntegerField), `visibility` (CharField), `shared_with` (ManyToManyField), `favorited_by` (ManyToManyField), `layout` (CharField), `revision` (PositiveIntegerField), `is_default` (BooleanField), `created_at` (DateTimeField), `updated_at` (DateTimeField).
 
 | Relacja | Cel | Ustawienia |
 | --- | --- | --- |
@@ -249,7 +284,7 @@ Metody/properties: `__str__`.
 
 Źródło: [backend/documents/models.py](../backend/documents/models.py).
 
-Pola zadeklarowane tutaj: `name` (CharField), `color` (CharField), `description` (TextField), `photo` (FileField), `workplace` (ForeignKey), `owner` (ForeignKey), `space` (OneToOneField), `created_by` (ForeignKey), `visibility` (CharField), `shared_with` (ManyToManyField), `created_at` (DateTimeField), `updated_at` (DateTimeField).
+Pola zadeklarowane tutaj: `name` (CharField), `key` (CharField), `color` (CharField), `description` (TextField), `photo` (FileField), `workplace` (ForeignKey), `owner` (ForeignKey), `space` (OneToOneField), `created_by` (ForeignKey), `visibility` (CharField), `shared_with` (ManyToManyField), `created_at` (DateTimeField), `updated_at` (DateTimeField).
 
 | Relacja | Cel | Ustawienia |
 | --- | --- | --- |
@@ -257,9 +292,20 @@ Pola zadeklarowane tutaj: `name` (CharField), `color` (CharField), `description`
 | `owner` | `settings.AUTH_USER_MODEL` | on_delete=models.CASCADE; related_name='document_libraries' |
 | `space` | `'spaces.Space'` | on_delete=models.CASCADE; related_name='drive'; null=True |
 | `created_by` | `settings.AUTH_USER_MODEL` | on_delete=models.SET_NULL; related_name='created_document_libraries'; null=True |
-| `shared_with` | `settings.AUTH_USER_MODEL` | related_name='shared_document_libraries' |
+| `shared_with` | `settings.AUTH_USER_MODEL` | related_name='shared_document_libraries'; through='DocumentLibraryMembership' |
 
-Metody/properties: `__str__`.
+Metody/properties: `save`, `available_key`, `__str__`.
+
+### `DocumentLibraryMembership`
+
+Źródło: [backend/documents/models.py](../backend/documents/models.py).
+
+Pola zadeklarowane tutaj: `documentlibrary` (ForeignKey), `user` (ForeignKey), `role` (CharField), `created_at` (DateTimeField).
+
+| Relacja | Cel | Ustawienia |
+| --- | --- | --- |
+| `documentlibrary` | `DocumentLibrary` | on_delete=models.CASCADE; related_name='memberships' |
+| `user` | `settings.AUTH_USER_MODEL` | on_delete=models.CASCADE; related_name='document_library_memberships' |
 
 ### `Folder`
 
@@ -388,13 +434,26 @@ Pola zadeklarowane tutaj: `name` (CharField), `description` (TextField), `user` 
 | `workplace` | `'workplaces.Workplace'` | on_delete=models.CASCADE |
 | `configuration` | `SpaceConfiguration` | on_delete=models.RESTRICT; related_name='spaces' |
 
-Metody/properties: `save`, `__str__`, `statuses`.
+Metody/properties: `save`, `_resolve_key`, `__str__`, `statuses`.
+
+### `SpaceKeyAlias`
+
+Źródło: [backend/spaces/models.py](../backend/spaces/models.py).
+
+Pola zadeklarowane tutaj: `workplace` (ForeignKey), `space` (ForeignKey), `key` (CharField).
+
+| Relacja | Cel | Ustawienia |
+| --- | --- | --- |
+| `workplace` | `'workplaces.Workplace'` | on_delete=models.CASCADE |
+| `space` | `Space` | on_delete=models.CASCADE; related_name='key_aliases' |
+
+Metody/properties: `reserved`.
 
 ### `SpaceMembership`
 
 Źródło: [backend/spaces/models.py](../backend/spaces/models.py).
 
-Pola zadeklarowane tutaj: `space` (ForeignKey), `user` (ForeignKey), `role` (CharField).
+Pola zadeklarowane tutaj: `space` (ForeignKey), `user` (ForeignKey), `role` (CharField), `created_at` (DateTimeField).
 
 | Relacja | Cel | Ustawienia |
 | --- | --- | --- |
@@ -561,7 +620,7 @@ Wypisane są deklaracje klas, także bazowe klasy i widgety.
 - `MultipleFileField`
 - `UploadForm`
 - `IconColorForm`
-- `LibraryForm` — Meta.fields: `['name', 'color', 'description', 'visibility', 'shared_with']`
+- `LibraryForm` — Meta.fields: `['name', 'key', 'color', 'description', 'visibility', 'shared_with']`
 - `FolderForm` — Meta.fields: `['name', 'color']`
 - `DocumentForm` — Meta.fields: `['title', 'description', 'folder']`
 
@@ -571,7 +630,6 @@ Wypisane są deklaracje klas, także bazowe klasy i widgety.
 
 - `StyledForm`
 - `SpaceAvatarForm`
-- `SpaceKeyField`
 - `SpaceForm`
 - `SpaceDeleteForm`
 - `ItemForm`
@@ -652,6 +710,13 @@ Wypisane są deklaracje klas, także bazowe klasy i widgety.
 | Ścieżka / regex | Widok / include | Nazwa |
 | --- | --- | --- |
 | `'join/<uuid:token>/'` | `invitations.join` | 'join-link' |
+| `'join-resource/<uuid:token>/'` | `sharing.join_resource` | 'resource-join-link' |
+| `'<slug:workplace_slug>/sharing/<str:kind>/<int:resource_id>/members/add/'` | `sharing.add_resource_members` | 'resource-add' |
+| `'<slug:workplace_slug>/sharing/<str:kind>/<int:resource_id>/members/candidates/'` | `sharing.resource_candidates` | 'resource-candidates' |
+| `'<slug:workplace_slug>/sharing/<str:kind>/<int:resource_id>/members/<int:member_id>/'` | `sharing.update_resource_member` | 'resource-member' |
+| `'<slug:workplace_slug>/sharing/<str:kind>/<int:resource_id>/links/create/'` | `sharing.create_resource_link` | 'resource-link-create' |
+| `'<slug:workplace_slug>/sharing/<str:kind>/<int:resource_id>/links/<int:link_id>/revoke/'` | `sharing.revoke_resource_link` | 'resource-link-revoke' |
+| `'<slug:workplace_slug>/sharing/<str:kind>/<int:resource_id>/<str:view>/'` | `sharing.resource_directory` | 'resource-sharing' |
 | `'<int:workplace_id>/invite-links/'` | `invitations.create_link` | 'invite-link-create' |
 | `'<int:workplace_id>/invite-links/<int:link_id>/revoke/'` | `invitations.revoke_link` | 'invite-link-revoke' |
 | `'<int:workplace_id>/team/candidates/'` | `team_views.member_candidates` | 'member-candidates' |
@@ -806,6 +871,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/core/api.py](../backend/core/api.py) — `is_api_request`, `api_error`, `api_view`, `json_object`
 - [backend/core/apps.py](../backend/core/apps.py) — `CoreConfig`
 - [backend/core/avatars.py](../backend/core/avatars.py) — `preset_avatar`
+- [backend/core/catalog_keys.py](../backend/core/catalog_keys.py) — `catalog_name_length`, `catalog_key_candidates`, `available_catalog_key`, `CatalogKeyField`, `clean_catalog_key`
 - [backend/core/comment_images.py](../backend/core/comment_images.py) — `comment_image_storage`, `AttachmentPresentation`
 - [backend/core/dev_frontend.py](../backend/core/dev_frontend.py) — `FrontendBuildError`, `FrontendBuilder`, `FrontendBuildHandler`
 - [backend/core/emoji.py](../backend/core/emoji.py) — `emoji_catalog`, `emoji_index`, `find_emoji`, `validate_emoji`, `emoji_art`, `emoji_payload`, `emoji_picker_config`
@@ -857,14 +923,15 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/workplaces/apps.py](../backend/workplaces/apps.py) — `WorkplacesConfig`
 - [backend/workplaces/context_processors.py](../backend/workplaces/context_processors.py) — `current_workplace`
 - [backend/workplaces/forms.py](../backend/workplaces/forms.py) — `WorkplaceModuleSelect`, `RegistrationWorkspaceForm`, `WorkplaceDeleteForm`, `WorkplaceForm`
-- [backend/workplaces/frontend.py](../backend/workplaces/frontend.py) — `path`, `person`, `join_page`, `schema`, `form_page`, `directory_page`
+- [backend/workplaces/frontend.py](../backend/workplaces/frontend.py) — `path`, `person`, `join_page`, `schema`, `form_page`, `invite_link_payload`, `resource_sharing_page`, `directory_page`
 - [backend/workplaces/invitations.py](../backend/workplaces/invitations.py) — `pending_join_url`, `InviteLinkForm`, `create_link`, `revoke_link`, `join`
 - [backend/workplaces/middleware.py](../backend/workplaces/middleware.py) — `ActiveWorkplaceMiddleware`
-- [backend/workplaces/models.py](../backend/workplaces/models.py) — `generate_workplace_code`, `Workplace`, `WorkplaceMembership`, `invitation_expiry`, `WorkplaceInviteLink`, `WorkplaceInviteLinkUse`, `SidebarFavorite`, `create_workplace_for_user`
+- [backend/workplaces/models.py](../backend/workplaces/models.py) — `generate_workplace_code`, `Workplace`, `WorkplaceMembership`, `invitation_expiry`, `InviteLink`, `WorkplaceInviteLink`, `ResourceInviteLink`, `ResourceInviteLinkUse`, `WorkplaceInviteLinkUse`, `SidebarFavorite`, `create_workplace_for_user`
 - [backend/workplaces/navigation.py](../backend/workplaces/navigation.py) — `sidebar_favorite_catalog`, `sidebar_favorite_is_active`, `sidebar_favorites_for_request`
 - [backend/workplaces/policy.py](../backend/workplaces/policy.py) — `module_enabled`, `read_only`, `module_for_request`, `module_for_path`, `check_access`, `restrict_page`
 - [backend/workplaces/services.py](../backend/workplaces/services.py) — `workplace_management_url`, `workplaces_for_user`, `workplace_role`, `can_manage_team`, `workspace_owner`, `workplace_people`, `default_workplace_for_user`, `ensure_default_workplace`, `set_active_workplace`, `enable_workspace_url_scope`, `workspace_url_scope_enabled`, `scoped_workplace_app_path`, `workplace_settings_url`, `scoped_workplace_segments`, `legacy_app_path_to_scoped`, `get_active_workplace`
-- [backend/workplaces/team_views.py](../backend/workplaces/team_views.py) — `TeamRoleSelect`, `AddMemberForm`, `member_candidates`, `team`, `team_context`, `member_update`
+- [backend/workplaces/sharing.py](../backend/workplaces/sharing.py) — `noop`, `SharingTarget`, `sharing_url`, `revoke_resource_links`, `load_target`, `management_target`, `role_choices`, `available_accounts`, `ResourceMemberForm`, `directory_members`, `render_sharing`, `resource_directory`, `resource_candidates`, `add_resource_members`, `update_resource_member`, `create_resource_link`, `revoke_resource_link`, `redeem_link`, `join_resource`
+- [backend/workplaces/team_views.py](../backend/workplaces/team_views.py) — `TeamRoleSelect`, `AccountIdentitiesInput`, `AccountIdentitiesField`, `resolve_accounts`, `search_accounts`, `AddMemberForm`, `member_candidates`, `team`, `team_context`, `member_update`
 - [backend/workplaces/templatetags/__init__.py](../backend/workplaces/templatetags/__init__.py)
 - [backend/workplaces/templatetags/sidebar_favorites.py](../backend/workplaces/templatetags/sidebar_favorites.py) — `sidebar_favorite_toggle`
 - [backend/workplaces/templatetags/workplace_avatar.py](../backend/workplaces/templatetags/workplace_avatar.py) — `workplace_avatar_seed`, `workplace_avatar`
@@ -891,7 +958,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/dashboard/filter_forms.py](../backend/dashboard/filter_forms.py) — `BasicTaskSearchForm`, `SavedTaskFilterForm`, `FilterSettingsForm`
 - [backend/dashboard/filter_frontend.py](../backend/dashboard/filter_frontend.py) — `filter_payload`, `filter_form_payload`, `filter_team_payload`, `modal_payload`, `settings_page`, `catalog_page`, `rule_fields_payload`, `search_page`
 - [backend/dashboard/filter_search.py](../backend/dashboard/filter_search.py) — `QueryError`, `quote`, `SearchQuery`, `Parser`, `parse_query`, `order_query`, `expression_query`, `compose_quick_search`, `date_value`, `Compiler`, `apply_query`, `basic_query`
-- [backend/dashboard/filter_sharing.py](../backend/dashboard/filter_sharing.py) — `ShareForm`, `payload`, `team_url`, `team`, `candidates`
+- [backend/dashboard/filter_sharing.py](../backend/dashboard/filter_sharing.py) — `sharing_target`, `ShareForm`, `payload`, `team_url`, `team`, `candidates`
 - [backend/dashboard/filter_urls.py](../backend/dashboard/filter_urls.py)
 - [backend/dashboard/filter_views.py](../backend/dashboard/filter_views.py) — `get_filter`, `directory_url`, `catalog_context`, `search_context`, `index`, `manage`, `search`, `lookup`, `mutation_response`, `return_url`, `settings_return_url`, `render_settings`, `settings_page`, `edit`, `save_query`, `favorite`, `delete`
 - [backend/dashboard/filters.py](../backend/dashboard/filters.py) — `filter_url`, `filter_settings_query`, `filter_settings_url`, `visible_filters`, `filter_role`, `can_manage_filter`, `can_edit_filter_query`, `decorate_filter`, `sidebar_filters`
@@ -899,7 +966,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/dashboard/frontend.py](../backend/dashboard/frontend.py) — `for_you_page`, `settings_page`
 - [backend/dashboard/gadget_catalog.py](../backend/dashboard/gadget_catalog.py) — `catalog_entry`, `task_list`, `breakdown`
 - [backend/dashboard/gadget_metrics.py](../backend/dashboard/gadget_metrics.py) — `midnight`, `task_rows`, `metric_row`, `ranked_metrics`, `assignee_metrics`, `type_metrics`, `bucket_metrics`, `work_time_metrics`, `weekly_flow`, `extra_gadget_data`
-- [backend/dashboard/identifiers.py](../backend/dashboard/identifiers.py) — `DashboardSlugConverter`, `unique_dashboard_slug`
+- [backend/dashboard/identifiers.py](../backend/dashboard/identifiers.py) — `DashboardSlugConverter`, `lock_catalog_workspace`, `assign_catalog_key`, `unique_dashboard_slug`
 - [backend/dashboard/models.py](../backend/dashboard/models.py) — `SavedTaskFilter`, `SavedTaskFilterMembership`, `Dashboard`, `DashboardMembership`, `DashboardGadget`, `NotificationState`
 - [backend/dashboard/notification_frontend.py](../backend/dashboard/notification_frontend.py) — `notification_payload`
 - [backend/dashboard/notification_service.py](../backend/dashboard/notification_service.py) — `notification_filters`, `notification_sources`, `filtered_sources`, `notification_summary`, `notification_page`, `change_notification_state`
@@ -907,12 +974,13 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/dashboard/pulpit_frontend.py](../backend/dashboard/pulpit_frontend.py) — `dashboard_payload`, `gadget_payload`, `pulpit_form_payload`, `modal_payload`, `directory_page`, `detail_page`, `edit_page`
 - [backend/dashboard/pulpit_grid.py](../backend/dashboard/pulpit_grid.py) — `overlaps`, `free_position`, `legacy_widgets`, `resolved_widgets`, `place_new_gadget`, `validate_widgets`
 - [backend/dashboard/pulpit_navigation.py](../backend/dashboard/pulpit_navigation.py) — `sidebar_dashboards`
-- [backend/dashboard/pulpit_sharing.py](../backend/dashboard/pulpit_sharing.py) — `ShareForm`, `payload`, `team_url`, `apply_access_draft`, `team`, `candidates`
+- [backend/dashboard/pulpit_sharing.py](../backend/dashboard/pulpit_sharing.py) — `sharing_target`, `ShareForm`, `payload`, `team_url`, `apply_access_draft`, `team`, `candidates`
 - [backend/dashboard/pulpit_urls.py](../backend/dashboard/pulpit_urls.py)
 - [backend/dashboard/pulpit_views.py](../backend/dashboard/pulpit_views.py) — `get_dashboard`, `index_context`, `index`, `search`, `management_url`, `manage`, `detail`, `default`, `editor_navigation_context`, `editor_context`, `gadgets`, `form_response`, `saved_response`, `settings_page`, `edit`, `access`, `delete`, `favorite`, `gadget_edit`, `gadget_delete`, `gadget_quick_add`, `arrange`, `arrange_grid`
 - [backend/dashboard/pulpits.py](../backend/dashboard/pulpits.py) — `app_url`, `visible_dashboards`, `dashboard_role`, `can_edit_dashboard`, `can_manage_dashboard`, `default_dashboard`, `dashboard_url`, `dashboard_directory_filters`, `dashboard_settings_url`, `decorate_dashboard`, `decorate_gadget`, `dashboard_data_scope`, `gadget_data`, `deadline_items`, `detail_context`
 - [backend/dashboard/recent.py](../backend/dashboard/recent.py) — `remember_view`, `recent_views`
 - [backend/dashboard/reminders.py](../backend/dashboard/reminders.py) — `space_reminders_for_user`
+- [backend/dashboard/sharing_target.py](../backend/dashboard/sharing_target.py) — `settings_target`
 - [backend/dashboard/signals.py](../backend/dashboard/signals.py) — `removed_workspace_member`, `disabled_workspace_member`
 - [backend/dashboard/urls.py](../backend/dashboard/urls.py)
 - [backend/dashboard/views.py](../backend/dashboard/views.py) — `global_search`, `settings`, `for_you`, `home`, `notifications`, `notification_action`
@@ -943,13 +1011,14 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/documents/forms.py](../backend/documents/forms.py) — `MultipleFileInput`, `MultipleFileField`, `UploadForm`, `IconColorForm`, `LibraryForm`, `FolderForm`, `DocumentForm`
 - [backend/documents/frontend.py](../backend/documents/frontend.py) — `dates`, `file_payload`, `library_payload`, `modal_payload`, `form_page`, `library_settings_page`, `directory_page`, `text_page`, `suite_page`
 - [backend/documents/location_lock.py](../backend/documents/location_lock.py) — `location_write`
-- [backend/documents/models.py](../backend/documents/models.py) — `document_storage`, `document_upload_path`, `library_photo_upload_path`, `DocumentLibrary`, `sync_space_drive`, `delete_library_photo`, `Folder`, `Document`, `delete_drive_document_file`, `WorkspaceDocumentFolder`, `WorkspaceDocument`, `delete_workspace_document_file`, `OfficeSaveReceipt`, `DriveOfficeSaveReceipt`, `DocumentVersion`, `delete_document_version_file`
+- [backend/documents/models.py](../backend/documents/models.py) — `document_storage`, `document_upload_path`, `library_photo_upload_path`, `DocumentLibrary`, `DocumentLibraryMembership`, `removed_library_recipient`, `disabled_library_recipient`, `sync_space_drive`, `delete_library_photo`, `Folder`, `Document`, `delete_drive_document_file`, `WorkspaceDocumentFolder`, `WorkspaceDocument`, `delete_workspace_document_file`, `OfficeSaveReceipt`, `DriveOfficeSaveReceipt`, `DocumentVersion`, `delete_document_version_file`
 - [backend/documents/move_views.py](../backend/documents/move_views.py) — `MoveForm`, `move`
 - [backend/documents/office_extras.py](../backend/documents/office_extras.py) — `from_template`, `template_toggle`
 - [backend/documents/office_service.py](../backend/documents/office_service.py) — `configured`, `sign`, `verify`, `capability`, `check_capability`, `service_url`, `document_key`, `save_confirmation`, `editor_can_write`, `editor_config`, `NoRedirect`, `download_result`, `force_save`, `validate_ooxml`, `blank_file`, `receipt_digest`, `convert_file`
 - [backend/documents/previews.py](../backend/documents/previews.py) — `inline_type`, `validate_inline`, `OfficePackage`, `build_preview`
 - [backend/documents/query.py](../backend/documents/query.py) — `text_field`, `choice_field`, `query_context`, `apply_text_filters`, `apply_date_filter`, `order_results`
 - [backend/documents/rich_text.py](../backend/documents/rich_text.py) — `DocumentHTML`, `clean_content`, `text_to_content`, `docx_bytes`
+- [backend/documents/sharing.py](../backend/documents/sharing.py) — `invalidate_library_office_sessions`, `invalidate_space_drive_office_sessions`, `can_manage_library_sharing`, `sharing_target`
 - [backend/documents/stars.py](../backend/documents/stars.py) — `with_personal_stars`, `toggle_star`
 - [backend/documents/suite_views.py](../backend/documents/suite_views.py) — `create`, `editor`, `board_frame`, `rename`, `save_board`, `save_office`, `state`, `source`, `callback`, `upgrade_text`, `convert`
 - [backend/documents/urls.py](../backend/documents/urls.py)
@@ -974,18 +1043,18 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/spaces/dashboard.py](../backend/spaces/dashboard.py) — `widget_catalog`, `default_widgets`, `dashboard_payload`, `validate_widgets`, `save_layout`
 - [backend/spaces/defaults.py](../backend/spaces/defaults.py) — `classification_options`, `classification_label`, `issue_type_icon`, `configuration_name_color`, `status_appearance`, `status_icon`, `status_flow_stage`, `template_settings`
 - [backend/spaces/description.py](../backend/spaces/description.py) — `DescriptionParser`, `task_description_html`
-- [backend/spaces/forms.py](../backend/spaces/forms.py) — `StyledForm`, `SpaceAvatarForm`, `SpaceKeyField`, `SpaceForm`, `SpaceDeleteForm`, `ItemForm`, `TaskEditForm`, `SubtaskForm`, `WorkLogForm`, `SprintForm`, `SprintCloseForm`, `MemberForm`, `ConfigurationColorField`, `StatusForm`, `ConfigurationLabelForm`, `TypeForm`, `ClassificationForm`, `CategoryForm`, `GroupForm`, `CustomFieldForm`
+- [backend/spaces/forms.py](../backend/spaces/forms.py) — `StyledForm`, `SpaceAvatarForm`, `SpaceForm`, `SpaceDeleteForm`, `ItemForm`, `TaskEditForm`, `SubtaskForm`, `WorkLogForm`, `SprintForm`, `SprintCloseForm`, `MemberForm`, `ConfigurationColorField`, `StatusForm`, `ConfigurationLabelForm`, `TypeForm`, `ClassificationForm`, `CategoryForm`, `GroupForm`, `CustomFieldForm`
 - [backend/spaces/frontend.py](../backend/spaces/frontend.py) — `space_payload`, `modal_payload`, `form_page`, `directory_page`, `item_payload`, `sprint_payload`, `detail_page`, `configuration_page`, `task_members_payload`, `file_payload`, `activity_payload`, `task_edit_page`, `task_page`
-- [backend/spaces/identifiers.py](../backend/spaces/identifiers.py) — `space_key_from_name`, `unique_space_slug`
+- [backend/spaces/identifiers.py](../backend/spaces/identifiers.py) — `unique_space_slug`
 - [backend/spaces/item_query.py](../backend/spaces/item_query.py) — `item_sort`, `order_items`
 - [backend/spaces/list_window.py](../backend/spaces/list_window.py) — `status_limit`, `group_limit`, `list_window`, `more_url`, `timeline_more_url`, `list_url`
-- [backend/spaces/models.py](../backend/spaces/models.py) — `SpaceConfiguration`, `Space`, `SpaceMembership`, `SpaceDashboardLayout`, `SpaceTask`, `SpaceTaskMembership`, `SpaceTaskActivity`, `SpaceTaskFile`, `SpaceTaskReminder`, `SpaceTaskWorkLog`, `Sprint`, `WorkItem`
+- [backend/spaces/models.py](../backend/spaces/models.py) — `SpaceConfiguration`, `Space`, `SpaceKeyAlias`, `SpaceMembership`, `SpaceDashboardLayout`, `SpaceTask`, `SpaceTaskMembership`, `SpaceTaskActivity`, `SpaceTaskFile`, `SpaceTaskReminder`, `SpaceTaskWorkLog`, `Sprint`, `WorkItem`
 - [backend/spaces/navigation.py](../backend/spaces/navigation.py) — `sidebar_spaces`
 - [backend/spaces/reports.py](../backend/spaces/reports.py) — `report_scope`, `period_window`, `minutes_label`, `percent`, `report_url`, `space_reports`, `safe_csv_cell`, `report_csv`
 - [backend/spaces/schedule.py](../backend/spaces/schedule.py) — `ScheduleDateTimeField`, `local_date`, `validate_range`, `move_to_date`
 - [backend/spaces/services.py](../backend/spaces/services.py) — `app_url`, `space_url`, `space_settings_filters`, `space_settings_url`, `visible_spaces`, `manageable_spaces`, `can_manage_spaces`, `visible_items`, `decorate_directory_spaces`, `manage_space`, `manage_configuration`, `task_url`, `task_subtasks_url`, `create_work_item`, `record`, `transition_allowed`, `set_status`, `update_sprint`
 - [backend/spaces/signals.py](../backend/spaces/signals.py) — `task_metadata`, `removed_workspace_member`, `disabled_workspace_member`, `removed_space_member`, `removed_task_member`, `deleted_space_avatar`, `scoped_related_tags`, `deleted_task_file`, `scoped_space_task_tags`
-- [backend/spaces/space_team.py](../backend/spaces/space_team.py) — `ShareForm`, `team_context`, `access_revision`, `payload`, `apply_access_draft`, `team`, `candidates`
+- [backend/spaces/space_team.py](../backend/spaces/space_team.py) — `ShareForm`, `can_manage_space_sharing`, `sharing_target`, `team_context`, `access_revision`, `payload`, `apply_access_draft`, `team`, `candidates`
 - [backend/spaces/summary.py](../backend/spaces/summary.py) — `status_arc_path`, `summary_scope`, `filter_summary_items`, `materialized_summary_items`, `space_summary`
 - [backend/spaces/tag_frontend.py](../backend/spaces/tag_frontend.py) — `tag_form_payload`, `tags_page`
 - [backend/spaces/task_team.py](../backend/spaces/task_team.py) — `ShareForm`, `team_context`, `payload`, `team`, `candidates`
@@ -1072,6 +1141,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/workplaces/templates/workplaces/includes/workplace_photo_editor.html](../backend/workplaces/templates/workplaces/includes/workplace_photo_editor.html)
 - [backend/workplaces/templates/workplaces/includes/workspace_name_button.html](../backend/workplaces/templates/workplaces/includes/workspace_name_button.html)
 - [backend/workplaces/templates/workplaces/join.html](../backend/workplaces/templates/workplaces/join.html)
+- [backend/workplaces/templates/workplaces/resource_sharing.html](../backend/workplaces/templates/workplaces/resource_sharing.html)
 - [backend/workplaces/templates/workplaces/widgets/module_option.html](../backend/workplaces/templates/workplaces/widgets/module_option.html)
 - [backend/workplaces/templates/workplaces/widgets/module_select.html](../backend/workplaces/templates/workplaces/widgets/module_select.html)
 - [backend/workplaces/templates/workplaces/workplaces.html](../backend/workplaces/templates/workplaces/workplaces.html)
@@ -1306,6 +1376,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [static/js/auth-water.js](../static/js/auth-water.js)
 - [static/js/auth.js](../static/js/auth.js)
 - [static/js/calendar.js](../static/js/calendar.js)
+- [static/js/catalog-keys.js](../static/js/catalog-keys.js)
 - [static/js/collaboration.js](../static/js/collaboration.js)
 - [static/js/comment-images.js](../static/js/comment-images.js)
 - [static/js/custom-select.js](../static/js/custom-select.js)
@@ -1574,7 +1645,9 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [frontend/app/src/workspaces/DirectoryPage.tsx](../frontend/app/src/workspaces/DirectoryPage.tsx)
 - [frontend/app/src/workspaces/JoinPage.tsx](../frontend/app/src/workspaces/JoinPage.tsx)
 - [frontend/app/src/workspaces/Picker.tsx](../frontend/app/src/workspaces/Picker.tsx)
+- [frontend/app/src/workspaces/ResourceSharingPage.tsx](../frontend/app/src/workspaces/ResourceSharingPage.tsx)
 - [frontend/app/src/workspaces/SettingsPage.tsx](../frontend/app/src/workspaces/SettingsPage.tsx)
+- [frontend/app/src/workspaces/TeamSettings.tsx](../frontend/app/src/workspaces/TeamSettings.tsx)
 - [frontend/app/src/workspaces/TeamTable.tsx](../frontend/app/src/workspaces/TeamTable.tsx)
 - [frontend/app/src/workspaces/WorkspaceForm.tsx](../frontend/app/src/workspaces/WorkspaceForm.tsx)
 - [frontend/app/src/workspaces/types.ts](../frontend/app/src/workspaces/types.ts)
@@ -1647,6 +1720,12 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 ## 8. Testy
 
 Liczby dotyczą definicji metod, nie uruchomionych przypadków.
+
+### backend/core/test_catalog_keys.py
+
+Źródło: [backend/core/test_catalog_keys.py](../backend/core/test_catalog_keys.py).
+
+- `CatalogKeyTests`: 2 metod testowych.
 
 ### backend/core/test_comment_images.py
 
@@ -1789,7 +1868,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/core/test_workspace_frontend.py](../backend/core/test_workspace_frontend.py).
 
-- `ReactWorkspaceTests`: 12 metod testowych.
+- `ReactWorkspaceTests`: 13 metod testowych.
 
 ### backend/core/tests.py
 
@@ -1914,7 +1993,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/workplaces/test_manual_members.py](../backend/workplaces/test_manual_members.py).
 
-- `ManualMemberTests`: 6 metod testowych.
+- `ManualMemberTests`: 8 metod testowych.
 - `ManualMemberConcurrencyTests`: 2 metod testowych.
 
 ### backend/workplaces/test_member_candidates.py
@@ -1929,6 +2008,13 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 - `ReadOnlyTextDocumentTests`: 6 metod testowych.
 - `OfficeRoleDowngradeTests`: 2 metod testowych.
+
+### backend/workplaces/test_resource_sharing.py
+
+Źródło: [backend/workplaces/test_resource_sharing.py](../backend/workplaces/test_resource_sharing.py).
+
+- `ResourceSharingTests`: 6 metod testowych.
+- `ResourceLinkRaceTests`: 1 metod testowych.
 
 ### backend/workplaces/test_team.py
 
@@ -1961,6 +2047,13 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 - `SharedTaskStyleTests`: 11 metod testowych.
 
+### backend/dashboard/test_catalog_keys.py
+
+Źródło: [backend/dashboard/test_catalog_keys.py](../backend/dashboard/test_catalog_keys.py).
+
+- `CatalogKeyTests`: 2 metod testowych.
+- `CatalogKeyMigrationTests`: 1 metod testowych.
+
 ### backend/dashboard/test_collaboration.py
 
 Źródło: [backend/dashboard/test_collaboration.py](../backend/dashboard/test_collaboration.py).
@@ -1983,7 +2076,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/dashboard/test_filter_sharing.py](../backend/dashboard/test_filter_sharing.py).
 
-- `FilterSharingTests`: 11 metod testowych.
+- `FilterSharingTests`: 13 metod testowych.
 
 ### backend/dashboard/test_filters.py
 
@@ -2069,7 +2162,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 Źródło: [backend/dashboard/test_pulpit_settings.py](../backend/dashboard/test_pulpit_settings.py).
 
 - `SidebarParser`: 0 metod testowych.
-- `PulpitSettingsPageTests`: 11 metod testowych.
+- `PulpitSettingsPageTests`: 12 metod testowych.
 
 ### backend/dashboard/test_pulpit_sharing.py
 
@@ -2165,13 +2258,13 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/documents/test_drive_settings.py](../backend/documents/test_drive_settings.py).
 
-- `DriveSettingsTests`: 6 metod testowych.
+- `DriveSettingsTests`: 10 metod testowych.
 
 ### backend/documents/test_drive_visibility.py
 
 Źródło: [backend/documents/test_drive_visibility.py](../backend/documents/test_drive_visibility.py).
 
-- `DriveVisibilityTests`: 6 metod testowych.
+- `DriveVisibilityTests`: 7 metod testowych.
 
 ### backend/documents/test_folder_icons.py
 
@@ -2262,7 +2355,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 Źródło: [backend/documents/test_space_drives.py](../backend/documents/test_space_drives.py).
 
 - `SpaceDriveTests`: 7 metod testowych.
-- `SpaceDriveMigrationTests`: 1 metod testowych.
+- `SpaceDriveMigrationTests`: 2 metod testowych.
 
 ### backend/documents/test_suite.py
 
@@ -2502,7 +2595,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/spaces/tests.py](../backend/spaces/tests.py).
 
-- `SpaceTests`: 30 metod testowych.
+- `SpaceTests`: 32 metod testowych.
 
 ## 9. Migracje obecne lokalnie
 
@@ -2524,6 +2617,7 @@ Obecność na tej liście nie oznacza śledzenia w Git lub zastosowania w bazie.
 - [backend/workplaces/migrations/0004_workplaceinvitation_unique_pending_workspace_email.py](../backend/workplaces/migrations/0004_workplaceinvitation_unique_pending_workspace_email.py)
 - [backend/workplaces/migrations/0005_remove_email_invitations.py](../backend/workplaces/migrations/0005_remove_email_invitations.py)
 - [backend/workplaces/migrations/0006_remove_retired_modules.py](../backend/workplaces/migrations/0006_remove_retired_modules.py)
+- [backend/workplaces/migrations/0007_resource_invite_links.py](../backend/workplaces/migrations/0007_resource_invite_links.py)
 
 ### tasks
 
@@ -2541,6 +2635,7 @@ Obecność na tej liście nie oznacza śledzenia w Git lub zastosowania w bazie.
 - [backend/dashboard/migrations/0008_dashboard_gadget_grid.py](../backend/dashboard/migrations/0008_dashboard_gadget_grid.py)
 - [backend/dashboard/migrations/0009_dashboard_gadget_kinds.py](../backend/dashboard/migrations/0009_dashboard_gadget_kinds.py)
 - [backend/dashboard/migrations/0010_expand_gadget_catalog.py](../backend/dashboard/migrations/0010_expand_gadget_catalog.py)
+- [backend/dashboard/migrations/0011_catalog_keys.py](../backend/dashboard/migrations/0011_catalog_keys.py)
 
 ### planner
 
@@ -2555,6 +2650,8 @@ Obecność na tej liście nie oznacza śledzenia w Git lub zastosowania w bazie.
 - [backend/documents/migrations/0004_drive_visibility.py](../backend/documents/migrations/0004_drive_visibility.py)
 - [backend/documents/migrations/0005_space_drive.py](../backend/documents/migrations/0005_space_drive.py)
 - [backend/documents/migrations/0006_backfill_space_drives.py](../backend/documents/migrations/0006_backfill_space_drives.py)
+- [backend/documents/migrations/0007_document_library_keys.py](../backend/documents/migrations/0007_document_library_keys.py)
+- [backend/documents/migrations/0008_document_library_membership_roles.py](../backend/documents/migrations/0008_document_library_membership_roles.py)
 
 ### resources
 
@@ -2577,6 +2674,8 @@ Obecność na tej liście nie oznacza śledzenia w Git lub zastosowania w bazie.
 - [backend/spaces/migrations/0005_kanban_flow.py](../backend/spaces/migrations/0005_kanban_flow.py)
 - [backend/spaces/migrations/0006_task_classification.py](../backend/spaces/migrations/0006_task_classification.py)
 - [backend/spaces/migrations/0007_remove_work_teams.py](../backend/spaces/migrations/0007_remove_work_teams.py)
+- [backend/spaces/migrations/0008_space_key_alias.py](../backend/spaces/migrations/0008_space_key_alias.py)
+- [backend/spaces/migrations/0009_space_membership_created_at.py](../backend/spaces/migrations/0009_space_membership_created_at.py)
 
 ## 10. Narzędzia i wdrożenie
 
