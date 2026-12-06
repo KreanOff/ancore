@@ -2,6 +2,7 @@ import io
 import tarfile
 import tempfile
 from types import SimpleNamespace
+from unittest.mock import patch
 import zipfile
 
 from django.contrib.auth import get_user_model
@@ -56,6 +57,29 @@ class PreviewParserTests(SimpleTestCase):
         result = self.preview('a.csv', b'a,b\n' * 201)
         self.assertEqual(len(result['sheets'][0]['rows']), 200)
         self.assertTrue(result['truncated'])
+
+    def test_csv_byte_limit_keeps_only_complete_records(self):
+        complete = 'Nazwa;Opis\r\n"Żółć";"Pierwsza\r\nDruga"\r\n'.encode()
+        multibyte_letter = 'Ł'.encode()
+        for case, partial, remaining in (
+            ('record boundary', b'', b'B;Kolejny\r\n'),
+            ('unquoted field', b'B;Niepelny', b' opis\r\n'),
+            ('quoted field at newline', b'B;"Poczatek\r\n', b'Koniec"\r\n'),
+            ('malformed quoted field', b'B;"Poczatek\r\nDalsza', b' czesc bez cudzyslowu'),
+            ('middle of UTF-8 letter', b'B;"Poczatek\r\n' + multibyte_letter[:1], multibyte_letter[1:] + b'"\r\n'),
+        ):
+            with self.subTest(case=case), patch('documents.previews.TEXT_LIMIT', len(complete + partial)):
+                result = self.preview('a.csv', complete + partial + remaining)
+                self.assertTrue(result['truncated'])
+                self.assertEqual(result['sheets'][0]['rows'], [
+                    {'number': 1, 'cells': ['Nazwa', 'Opis']},
+                    {'number': 2, 'cells': ['Żółć', 'Pierwsza\r\nDruga']},
+                ])
+
+    def test_csv_keeps_complete_final_record_without_newline(self):
+        result = self.preview('a.csv', b'Nazwa,Opis\nA,"Dwie\nlinie"')
+        self.assertFalse(result['truncated'])
+        self.assertEqual(result['sheets'][0]['rows'][1]['cells'], ['A', 'Dwie\nlinie'])
 
     def test_docx_reads_text_including_tables(self):
         data = package({'word/document.xml': '<w:document xmlns:w="urn:word"><w:body><w:p><w:r><w:t>Zażółć</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>Komórka</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>'})
@@ -158,10 +182,21 @@ class DocumentPreviewTests(TestCase):
 
     def test_list_and_grid_open_preview_and_keep_edit_action(self):
         item = self.document()
+        edit_url = f'{self.base}{item.pk}/'
+        preview_url = f'{edit_url}preview/'
         for display in ['list', 'grid']:
-            response = self.client.get(f'{self.base}?view=all&display={display}')
-            self.assertContains(response, f'{self.base}{item.pk}/preview/')
-            self.assertContains(response, f'aria-label="Edytuj dane: {item.title}"')
+            with self.subTest(display=display):
+                response = self.client.get(f'{self.base}?view=all&display={display}')
+                self.assertContains(response, f'href="{preview_url}"')
+                catalog = response.context['frontend_bootstrap']['data']
+                self.assertEqual(catalog['display'], display)
+                row = next(row for row in catalog['rows'] if row['id'] == str(item.pk))
+                self.assertEqual((row['url'], row['edit_url']), (preview_url, edit_url))
+                if display == 'list':
+                    self.assertContains(response, f'data-document-edit-url="{edit_url}"')
+        preview = self.client.get(preview_url, headers={'X-Document-Modal': 'true'})
+        self.assertContains(preview, f'href="{edit_url}" class="btn btn-secondary" data-document-modal>Edytuj dane')
+        self.assertContains(preview, f'href="{edit_url}download/"')
 
     def test_search_result_opens_preview(self):
         item = self.document('Notatki projektu.txt')

@@ -182,6 +182,19 @@ def _xlsx(file):
                 'note': 'Uproszczony podgląd XLSX: zapisane wartości, bez formatowania i przeliczania formuł. Daty mogą być pokazane jako liczby.'}
 
 
+class _CsvPreviewBoundary(Exception):
+    """Stop reading a CSV at the preview byte limit."""
+
+
+def _csv_lines_before_cutoff(source):
+    for line in source:
+        if not line.endswith(('\n', '\r')):
+            break
+        yield line
+    # A normal EOF would make csv.reader return an unfinished quoted record.
+    raise _CsvPreviewBoundary
+
+
 def _text(file, extension):
     data = file.read(TEXT_LIMIT + 1)
     truncated = len(data) > TEXT_LIMIT
@@ -192,10 +205,14 @@ def _text(file, extension):
         dialect = csv.Sniffer().sniff(text[:8192], delimiters=',;\t|')
     except csv.Error:
         dialect = csv.excel
-    # A cropped byte range may end inside a record. Never present it as complete.
-    if truncated:
-        text = text.rsplit('\n', 1)[0] if '\n' in text else ''
-    rows = list(islice(csv.reader(io.StringIO(text), dialect), ROW_LIMIT + 1))
+    rows = []
+    with io.StringIO(text, newline='') as source:
+        lines = _csv_lines_before_cutoff(source) if truncated else source
+        try:
+            for row in islice(csv.reader(lines, dialect), ROW_LIMIT + 1):
+                rows.append(row)
+        except _CsvPreviewBoundary:
+            pass
     truncated |= len(rows) > ROW_LIMIT or any(len(row) > COLUMN_LIMIT for row in rows)
     return {'kind': 'sheets', 'truncated': truncated, 'sheets': [{
         'name': 'Zawartość CSV', 'rows': [
