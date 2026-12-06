@@ -69,6 +69,25 @@ class GlobalPanelsApiTests(TestCase):
         for name in ('login', 'register'):
             self.assertNotContains(self.client.get(reverse(name)), 'data-react-global-panels')
 
+    def test_mobile_sidebar_without_javascript_controls_existing_navigation(self):
+        calendar_url = scoped_workplace_app_path(self.workspace, 'calendar')
+        fallback = '''
+            <noscript>
+                <details class="mobile-sidebar-disclosure">
+                    <summary class="sidebar-edge-toggle left-sidebar-edge-toggle"
+                             aria-label="Menu boczne" aria-controls="app-sidebar">
+                        <span class="sidebar-edge-toggle__arrow" aria-hidden="true"></span>
+                    </summary>
+                </details>
+            </noscript>
+        '''
+        for path in (reverse('spaces:index'), scoped_workplace_app_path(self.workspace, 'spaces')):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertContains(response, fallback, count=1, html=True)
+                self.assertContains(response, 'id="app-sidebar"', count=1)
+                self.assertContains(response, f'href="{calendar_url}"')
+
     def test_search_and_inbox_require_session_and_actions_require_csrf(self):
         client = Client(enforce_csrf_checks=True)
         for name in ('global_search', 'notifications'):

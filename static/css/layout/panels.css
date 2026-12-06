@@ -243,6 +243,10 @@ body.right-sidebar-resizing .right-sidebar-resizer::after {
     left: calc(var(--app-sidebar-total-width) + 1.5 * var(--app-shell-gap) - 12px);
 }
 
+.mobile-sidebar-disclosure {
+    display: none;
+}
+
 html.sidebar-collapsed .left-sidebar-edge-toggle {
     --edge-arrow-turn: 0deg;
 }
@@ -694,7 +698,8 @@ body.right-sidebar-resizing .sidebar {
         left: 0;
     }
 
-    body.sidebar-open .left-sidebar-edge-toggle {
+    body.sidebar-open .left-sidebar-edge-toggle,
+    .mobile-sidebar-disclosure[open] .left-sidebar-edge-toggle {
         --edge-center: 12px;
         --edge-arrow-turn: 180deg;
         left: calc(var(--sidebar-width) + 1.5 * var(--app-shell-gap) - 12px);
@@ -714,6 +719,44 @@ body.right-sidebar-resizing .sidebar {
 }
 
 @media (scripting: none) and (max-width: 767px) {
+    button.left-sidebar-edge-toggle {
+        display: none;
+    }
+
+    .mobile-sidebar-disclosure {
+        display: block;
+    }
+
+    .mobile-sidebar-disclosure > summary {
+        display: block;
+        list-style: none;
+    }
+
+    .mobile-sidebar-disclosure > summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .mobile-sidebar-disclosure .sidebar-edge-toggle__arrow::before {
+        content: "";
+        position: absolute;
+        inset: 3px auto auto 2px;
+        width: 5px;
+        height: 5px;
+        border: solid var(--text-primary);
+        border-width: 1px 1px 0 0;
+        transform: rotate(45deg);
+    }
+
+    body:has(.mobile-sidebar-disclosure) #app-sidebar:not(:has([data-settings-back])) {
+        visibility: hidden;
+    }
+
+    body:has(.mobile-sidebar-disclosure[open]) #app-sidebar:not(:has([data-settings-back])) {
+        visibility: visible;
+        transform: none;
+        box-shadow: var(--shadow-md);
+    }
+
     body:has([data-app-topbar]):has(#app-sidebar [data-settings-back]) {
         display: grid;
         grid-template: var(--app-topbar-height) auto minmax(0, 1fr) / minmax(0, 1fr);
@@ -734,7 +777,7 @@ body.right-sidebar-resizing .sidebar {
         height: auto;
     }
 
-    body:has(#app-sidebar [data-settings-back]) .left-sidebar-edge-toggle {
+    body:has(#app-sidebar [data-settings-back]) .mobile-sidebar-disclosure {
         display: none;
     }
 }

@@ -216,6 +216,13 @@
         </nav>
     </header>
     <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+    <noscript>
+        <details class="mobile-sidebar-disclosure">
+            <summary class="sidebar-edge-toggle left-sidebar-edge-toggle" aria-label="Menu boczne" aria-controls="app-sidebar">
+                <span class="sidebar-edge-toggle__arrow" aria-hidden="true"></span>
+            </summary>
+        </details>
+    </noscript>
     <aside class="sidebar" id="app-sidebar" data-sidebar-mode="{{ sidebar_mode|default:'workspace' }}">
         <nav class="sidebar-navigation" aria-label="Główne menu" data-sidebar-navigation="workspace"{% if sidebar_mode != 'workspace' %} hidden{% endif %}>
             <section class="sidebar-menu-section sidebar-menu-section--favorites" aria-labelledby="sidebar-favorites-title" data-sidebar-favorites-dropzone>
