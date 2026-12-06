@@ -66,3 +66,34 @@ export function navigate(url: string) {
   if (app && (!app.canNavigatePartially || app.canNavigatePartially(url))) return app.navigate(url);
   location.href = url;
 }
+
+/** Apply one toolbar choice without dropping a different, pending choice. */
+export function mergeQueryChoice(pending: string | undefined, target: string, previous?: string) {
+  if (!pending || !previous) return target;
+  const next = new URL(target, location.origin);
+  const base = new URL(previous, location.origin);
+  const merged = new URL(pending, location.origin);
+  if (next.pathname !== merged.pathname || next.pathname !== base.pathname) return target;
+  for (const key of new Set([...base.searchParams.keys(), ...next.searchParams.keys()])) {
+    const values = next.searchParams.getAll(key);
+    const old = base.searchParams.getAll(key);
+    if (values.length === old.length && values.every((value, index) => value === old[index]))
+      continue;
+    merged.searchParams.delete(key);
+    for (const value of values) merged.searchParams.append(key, value);
+  }
+  return merged.pathname + merged.search;
+}
+
+export function abortReadOnNavigation(current: () => AbortController | null | undefined) {
+  function beforeNavigate(event: Event) {
+    const request = current();
+    if (request) {
+      queueMicrotask(() => {
+        if (!event.defaultPrevented) request.abort();
+      });
+    }
+  }
+  document.addEventListener('ancore:before-navigate', beforeNavigate);
+  return () => document.removeEventListener('ancore:before-navigate', beforeNavigate);
+}

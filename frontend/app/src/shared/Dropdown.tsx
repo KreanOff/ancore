@@ -36,7 +36,7 @@ export function Dropdown({
   positioning?: 'anchor' | 'fixed';
   triggerProps?: Pick<
     ButtonHTMLAttributes<HTMLButtonElement>,
-    'id' | 'aria-describedby' | 'aria-invalid'
+    'id' | 'aria-describedby' | 'aria-invalid' | 'title'
   >;
 }) {
   const [open, setOpen] = useState(false);

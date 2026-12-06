@@ -1,40 +1,38 @@
 <div class="tasks-filter-dropdown tasks-project-sort-builder" data-project-sort-menu data-project-default-sort="{{ default_sort }}" data-current-sort-field="{{ sort_field }}" data-current-sort-direction="{{ sort_direction }}">
-    <button type="button" class="tasks-filter-button tasks-project-query-trigger{% if sort_param %} is-active{% endif %}" aria-label="Sortowanie: {{ sort_label }}" aria-haspopup="dialog" aria-expanded="false" data-task-sort data-sort-direction="{{ sort_direction }}" data-project-sort-toggle>
+    <button type="button" class="tasks-filter-button tasks-project-query-trigger space-task-query-trigger--compact{% if sort_param %} is-active{% endif %}" title="Sortowanie: {{ sort_label }}" aria-label="Sortowanie: {{ sort_label }}" aria-haspopup="dialog" aria-expanded="false" data-task-sort data-sort-direction="{{ sort_direction }}" data-project-sort-toggle>
         <i data-icon="arrow-up-down" aria-hidden="true" data-task-sort-icon></i>
         <span>Sortuj</span>
         <span class="tasks-project-sort-current">{{ sort_label }}</span>
+        {% if sort_param %}<span class="tasks-project-query-count" aria-label="Aktywne sortowanie">1</span>{% endif %}
         <i data-icon="chevron-down" aria-hidden="true" class="tasks-project-query-trigger__chevron"></i>
     </button>
-    <div class="tasks-filter-menu tasks-project-query-panel tasks-project-sort-panel" role="dialog" aria-label="{{ sort_title }}">
-        <header class="tasks-project-query-panel__header tasks-project-query-panel__header--main">
-            <span class="tasks-project-query-panel__title-icon" aria-hidden="true"><i data-icon="arrow-up-down"></i></span>
-            <span>
-                <strong>{{ sort_title }}</strong>
-            </span>
-        </header>
-        <div class="tasks-project-sort-directions" role="radiogroup" aria-label="Kierunek sortowania">
-            <button type="button" class="{% if sort_direction == 'asc' %}is-active{% endif %}" role="radio" aria-checked="{% if sort_direction == 'asc' %}true{% else %}false{% endif %}" data-project-sort-direction-choice="asc">
-                <i data-icon="arrow-up-narrow-wide" aria-hidden="true"></i>
-                Rosnąco
-            </button>
-            <button type="button" class="{% if sort_direction == 'desc' %}is-active{% endif %}" role="radio" aria-checked="{% if sort_direction == 'desc' %}true{% else %}false{% endif %}" data-project-sort-direction-choice="desc">
-                <i data-icon="arrow-down-wide-narrow" aria-hidden="true"></i>
-                Malejąco
-            </button>
+    <div class="tasks-filter-menu tasks-project-query-panel tasks-project-sort-panel space-task-query space-task-sort" role="dialog" aria-label="{{ sort_title }}">
+        <div class="space-task-query__fields">
+            <label class="tasks-project-query-search space-task-query__search">
+                <i data-icon="search" aria-hidden="true"></i>
+                <input type="search" placeholder="Szukaj pola" aria-label="Szukaj pola sortowania" autocomplete="off" data-project-sort-field-search>
+            </label>
+            <div class="tasks-project-filter-field-list" role="radiogroup" aria-label="Pole sortowania">
+                {% for field in sort_fields %}
+                    <button type="button" class="{% if sort_field == field.value %}is-active{% endif %}" role="radio" aria-checked="{% if sort_field == field.value %}true{% else %}false{% endif %}" data-project-sort-field="{{ field.value }}" data-project-sort-field-search-text="{{ field.label|lower }}">
+                        <span class="tasks-project-query-field-icon"><i data-icon="{{ field.icon }}" aria-hidden="true"></i></span>
+                        <span><strong>{{ field.label }}</strong></span>
+                        <i data-icon="chevron-right" aria-hidden="true"></i>
+                    </button>
+                {% endfor %}
+            </div>
+            <span class="tasks-project-filter-menu-empty" data-project-sort-field-empty hidden>Nie znaleziono pola</span>
         </div>
-        <label class="tasks-project-query-search">
-            <i data-icon="search" aria-hidden="true"></i>
-            <input type="search" placeholder="Szukaj pola sortowania" autocomplete="off" data-project-sort-field-search>
-        </label>
-        <div class="tasks-project-sort-field-list" role="radiogroup" aria-label="Pole sortowania">
-            {% for field in sort_fields %}
-            <button type="button" class="{% if sort_field == field.value %}is-active{% endif %}" role="radio" aria-checked="{% if sort_field == field.value %}true{% else %}false{% endif %}" data-project-sort-field="{{ field.value }}" data-project-sort-field-search-text="{{ field.label|lower }}">
-                <span class="tasks-project-query-field-icon"><i data-icon="{{ field.icon }}" aria-hidden="true"></i></span>
-                <span>{{ field.label }}</span>
-                <i data-icon="check" aria-hidden="true"></i>
-            </button>
-            {% endfor %}
+        <div class="space-task-query__options" data-project-sort-options-view>
+            <header class="tasks-project-query-panel__header space-task-query__options-header">
+                <button type="button" class="tasks-project-query-panel__back space-task-query__back" aria-label="Wróć do pól sortowania" data-project-sort-back><i data-icon="arrow-left" aria-hidden="true"></i></button>
+                <strong>Kierunek sortowania</strong>
+            </header>
+            <div class="tasks-project-filter-choice-list" role="radiogroup" aria-label="Kierunek sortowania">
+                <button type="button" class="tasks-project-filter-choice{% if sort_direction == 'asc' %} is-active{% endif %}" role="radio" aria-checked="{% if sort_direction == 'asc' %}true{% else %}false{% endif %}" data-project-sort-direction-choice="asc"><span class="space-task-query__indicator" aria-hidden="true"></span><span><i data-icon="arrow-up-narrow-wide" aria-hidden="true"></i>Rosnąco</span></button>
+                <button type="button" class="tasks-project-filter-choice{% if sort_direction == 'desc' %} is-active{% endif %}" role="radio" aria-checked="{% if sort_direction == 'desc' %}true{% else %}false{% endif %}" data-project-sort-direction-choice="desc"><span class="space-task-query__indicator" aria-hidden="true"></span><span><i data-icon="arrow-down-wide-narrow" aria-hidden="true"></i>Malejąco</span></button>
+            </div>
         </div>
-        <span class="tasks-project-filter-menu-empty" data-project-sort-field-empty hidden>Nie znaleziono pola</span>
+        {% if sort_param %}<footer class="space-task-query__footer"><button type="button" class="tasks-project-query-panel__clear" data-project-sort-value="{{ default_sort }}">Domyślnie</button></footer>{% endif %}
     </div>
 </div>

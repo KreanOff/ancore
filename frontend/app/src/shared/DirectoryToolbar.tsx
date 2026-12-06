@@ -1,63 +1,20 @@
 import {
   forwardRef,
-  type ComponentProps,
+  useRef,
+  useState,
   type FormHTMLAttributes,
   type HTMLAttributes,
   type ReactNode,
 } from 'react';
-import { Dropdown } from './Dropdown';
+import {
+  ToolbarChoiceSort,
+  ToolbarFilterPanel,
+  ToolbarQueryClear,
+  ToolbarQueryValues,
+} from './ToolbarQueryPanel';
+export { ToolbarFilter, ToolbarSort } from './ToolbarQueryPanel';
 import { Icon } from './Icon';
 import { navigate } from './page';
-
-type ToolbarMenuProps = Omit<ComponentProps<typeof Dropdown>, 'trigger'>;
-
-export function ToolbarFilter({
-  active = false,
-  activeCount = 0,
-  ...props
-}: ToolbarMenuProps & { active?: boolean; activeCount?: number }) {
-  return (
-    <Dropdown
-      role="dialog"
-      layer={false}
-      searchable={false}
-      menuClass="tasks-project-query-panel"
-      {...props}
-      triggerClassName={`tasks-filter-button${active || activeCount > 0 ? ' is-active' : ''}`}
-      trigger={
-        <>
-          <Icon name="list-filter" />
-          <span>Filtruj</span>
-          {activeCount > 0 ? (
-            <span
-              className="tasks-project-query-count"
-              aria-label={`Aktywne filtry: ${activeCount}`}
-            >
-              {activeCount}
-            </span>
-          ) : null}
-          <Icon name="chevron-down" className="tasks-project-query-trigger__chevron" />
-        </>
-      }
-    />
-  );
-}
-
-export function ToolbarSort({ current, ...props }: ToolbarMenuProps & { current: string }) {
-  return (
-    <Dropdown
-      {...props}
-      trigger={
-        <>
-          <Icon name="arrow-up-down" />
-          <span>Sortuj</span>
-          <span className="tasks-project-sort-current">{current}</span>
-          <Icon name="chevron-down" className="tasks-project-query-trigger__chevron" />
-        </>
-      }
-    />
-  );
-}
 
 interface QueryChoice {
   label: string;
@@ -66,82 +23,104 @@ interface QueryChoice {
 }
 
 export interface ToolbarQueryOptionsData {
-  filter: { label: string; active: boolean; choices: QueryChoice[] };
+  filter: { label: string; field?: string; active: boolean; choices: QueryChoice[] };
   sort: { label: string; current: string; choices: QueryChoice[] };
 }
 
-function queryChoiceButtons(choices: QueryChoice[], close: () => void) {
-  return choices.map(({ label, url, active }) => (
-    <button
-      key={url}
-      type="button"
-      role="menuitemradio"
-      aria-checked={active}
-      className={active ? 'is-active' : undefined}
-      onClick={() => {
-        close();
-        if (!active) void navigate(url);
-      }}
-    >
-      <span>{label}</span>
-    </button>
-  ));
-}
+export function ToolbarQueryOptions({
+  filter,
+  sort,
+  onChange = navigate,
+  error,
+}: ToolbarQueryOptionsData & {
+  onChange?: (url: string, previous?: string) => unknown;
+  error?: string;
+}) {
+  const activeFilter = filter.choices.find((choice) => choice.active)?.url || '';
+  const activeSort = sort.choices.find((choice) => choice.active)?.url || '';
+  const field = filter.field || 'Filtr';
+  const [pending, setPending] = useState<Partial<Record<'filter' | 'sort', string>>>({});
+  const request = useRef(pending);
 
-export function ToolbarQueryOptions({ filter, sort }: ToolbarQueryOptionsData) {
+  function apply(key: 'filter' | 'sort', url: string, active: string) {
+    const previous = request.current[key] ?? active;
+    if (previous === url) return;
+    const updated = { ...request.current, [key]: url };
+    request.current = updated;
+    setPending(updated);
+    const finish = () => {
+      if (request.current !== updated) return;
+      request.current = {};
+      setPending({});
+    };
+    void Promise.resolve(onChange(url, previous)).then(finish, finish);
+  }
   return (
     <>
-      <ToolbarFilter
+      <ToolbarChoiceFilter
         label={filter.label}
-        active={filter.active}
-        role="menu"
-        menuClass="tasks-filter-menu--wide"
-      >
-        {(close) => queryChoiceButtons(filter.choices, close)}
-      </ToolbarFilter>
-      <ToolbarSort
-        label={sort.label}
-        current={sort.current}
-        searchable={false}
-        menuClass="tasks-sort-menu"
-      >
-        {(close) => queryChoiceButtons(sort.choices, close)}
-      </ToolbarSort>
+        field={field}
+        value={pending.filter ?? activeFilter}
+        options={filter.choices.map(({ label, url }) => ({ label, value: url }))}
+        clearValue={filter.choices[0]?.url}
+        onChange={(url) => apply('filter', url, activeFilter)}
+      />
+      <ToolbarChoiceSort
+        label="Sortowanie"
+        value={pending.sort ?? activeSort}
+        options={sort.choices.map(({ label, url }) => ({ label, value: url }))}
+        defaultValue={sort.choices[0]?.url}
+        onChange={(url) => apply('sort', url, activeSort)}
+      />
+      {error ? (
+        <p className="space-task-query__message" role="status">
+          {error}
+        </p>
+      ) : null}
     </>
   );
 }
 
 export function ToolbarChoiceFilter({
   label,
+  field = 'Filtr',
   value,
   options,
+  clearValue = '',
   onChange,
 }: {
   label: string;
+  field?: string;
   value: string;
   options: readonly { value: string; label: string }[];
+  clearValue?: string;
   onChange: (value: string) => void;
 }) {
+  const active = value !== clearValue;
+  const clear = options.some((item) => item.value === clearValue);
   return (
-    <ToolbarFilter label={label} active={!!value} role="menu" menuClass="">
-      {(close) =>
-        options.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            role="menuitemradio"
-            aria-checked={option.value === value}
-            className={option.value === value ? 'is-active' : undefined}
-            onClick={() => {
-              onChange(option.value);
-              close();
-            }}
-          >
-            <span>{option.label}</span>
-          </button>
-        ))
+    <ToolbarFilterPanel
+      label={label}
+      activeCount={Number(active)}
+      fields={[{ key: 'filter', label: field }]}
+      field="filter"
+      onField={() => {}}
+      footer={
+        clear ? (
+          <ToolbarQueryClear onClick={() => onChange(clearValue)} disabled={!active}>
+            Wyczyść filtry
+          </ToolbarQueryClear>
+        ) : null
       }
-    </ToolbarFilter>
+    >
+      <ToolbarQueryValues
+        label={field}
+        options={options.map((option) => ({ ...option, selected: option.value === value }))}
+        onSelect={(next) => {
+          if (next !== value) onChange(next);
+        }}
+      />
+    </ToolbarFilterPanel>
   );
 }
 

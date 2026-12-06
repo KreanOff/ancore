@@ -1,0 +1,5 @@
+<div class="tasks-project-filter-choice-list" role="group" aria-label="{{ label }}">
+    {% for choice in choices %}
+        {% include 'core/includes/toolbar_query_choice_link.html' with active=choice.active url=choice.url label=choice.label only %}
+    {% endfor %}
+</div>

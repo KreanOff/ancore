@@ -69,7 +69,7 @@ function initTasksPage() {
     const projectFilterBuilder = document.querySelector('[data-project-filter-builder]');
     const projectFilterBuilderToggle = projectFilterBuilder?.querySelector('[data-project-filter-builder-toggle]');
     const projectFilterBuilderPanel = projectFilterBuilder?.querySelector('[data-project-filter-builder-panel]');
-    const projectFilterFieldsView = projectFilterBuilder?.querySelector('[data-project-filter-fields-view]');
+    const projectFilterOptionsView = projectFilterBuilder?.querySelector('[data-project-filter-options-view]');
     const projectFilterFieldSearch = projectFilterBuilder?.querySelector('[data-project-filter-field-search]');
     const projectFilterFieldButtons = projectFilterBuilder?.querySelectorAll('[data-project-filter-field]') || [];
     const projectFilterDetailPanels = projectFilterBuilder?.querySelectorAll('[data-project-filter-detail]') || [];
@@ -80,6 +80,7 @@ function initTasksPage() {
     const projectSortFieldSearch = projectSortMenu?.querySelector('[data-project-sort-field-search]');
     const projectSortFieldButtons = projectSortMenu?.querySelectorAll('[data-project-sort-field]') || [];
     const projectSortDirectionButtons = projectSortMenu?.querySelectorAll('[data-project-sort-direction-choice]') || [];
+    const projectSortOptionsView = projectSortMenu?.querySelector('[data-project-sort-options-view]');
     const directoryFilterAggregates = document.querySelectorAll('[data-directory-filter-aggregate]');
     const usesServerProjectPagination = projectPagination?.dataset.serverPagination === 'true';
     const usesServerDirectoryFilters = usesServerProjectPagination || projectSearchForm?.dataset.serverDirectoryFilters === 'true';
@@ -1723,7 +1724,7 @@ function initTasksPage() {
     }
 
     function closeProjectSortMenu() {
-        window.AncoreDropdownLayer?.hide(projectSortMenu?.querySelector('.tasks-filter-menu[role="menu"]'));
+        window.AncoreDropdownLayer?.hide(projectSortMenu?.querySelector('.tasks-filter-menu[role="menu"], .tasks-project-sort-panel'));
         projectSortMenu?.classList.remove('is-open');
         projectSortToggle?.setAttribute('aria-expanded', 'false');
     }
@@ -1731,10 +1732,31 @@ function initTasksPage() {
     function showProjectFilterFieldsView() {
         if (!projectFilterBuilder) return;
         closeProjectTextFilterOperatorMenus();
-        if (projectFilterFieldsView) projectFilterFieldsView.hidden = false;
+        const selected = [...projectFilterFieldButtons].find(button => button.dataset.projectFilterActive === 'true');
+        showProjectFilterDetail(selected || projectFilterFieldButtons[0]);
+    }
+
+    function showProjectFilterDetail(button, explicit = false) {
+        const field = button?.dataset.projectFilterField;
+        const detail = [...projectFilterDetailPanels].find(panel => panel.dataset.projectFilterDetail === field);
+        projectFilterOptionsView?.toggleAttribute('data-space-query-show-options', explicit);
+        projectFilterFieldButtons.forEach(candidate => candidate.setAttribute('aria-pressed', String(candidate === button)));
         projectFilterDetailPanels.forEach(panel => {
-            panel.hidden = true;
+            panel.hidden = panel !== detail;
         });
+        if (!detail) return;
+        syncProjectTextFilterDetail(detail);
+        const search = detail.querySelector('[data-project-choice-filter-search]');
+        if (search) {
+            search.value = '';
+            filterProjectBuilderList(search, detail.querySelectorAll('[data-project-choice-filter-option]'),
+                detail.querySelector('[data-project-choice-filter-empty]'));
+        }
+        if (explicit) {
+            const control = search || detail.querySelector('[data-project-text-filter-value]:not(:disabled)')
+                || detail.querySelector('[data-project-text-filter-operator-toggle]');
+            control?.focus({ preventScroll: true });
+        }
     }
 
     function closeProjectFilterBuilder() {
@@ -6301,26 +6323,7 @@ function initTasksPage() {
     projectFilterFieldButtons.forEach(button => {
         button.addEventListener('click', function() {
             closeProjectTextFilterOperatorMenus();
-            const field = this.dataset.projectFilterField || '';
-            const detail = projectFilterBuilder?.querySelector(`[data-project-filter-detail="${field}"]`);
-            if (!detail) return;
-            if (projectFilterFieldsView) projectFilterFieldsView.hidden = true;
-            projectFilterDetailPanels.forEach(panel => {
-                panel.hidden = panel !== detail;
-            });
-            syncProjectTextFilterDetail(detail);
-            const searchInput = detail.querySelector('[data-project-choice-filter-search]');
-            if (searchInput) {
-                searchInput.value = '';
-                filterProjectBuilderList(
-                    searchInput,
-                    detail.querySelectorAll('[data-project-choice-filter-option]'),
-                    detail.querySelector('[data-project-choice-filter-empty]')
-                );
-            }
-            setTimeout(() => {
-                (searchInput || detail.querySelector('[data-project-text-filter-value]:not(:disabled)') || detail.querySelector('[data-project-text-filter-operator-toggle]'))?.focus();
-            }, 30);
+            showProjectFilterDetail(this, true);
         }, pageListenerOptions);
     });
 
@@ -6476,11 +6479,21 @@ function initTasksPage() {
         button.addEventListener('click', function() {
             const field = this.dataset.projectSortField || 'name';
             const direction = projectSortMenu?.dataset.currentSortDirection || 'asc';
+            if (field === projectSortMenu?.dataset.currentSortField) {
+                projectSortOptionsView?.setAttribute('data-space-query-show-options', '');
+                [...projectSortDirectionButtons].find(choice => choice.dataset.projectSortDirectionChoice === direction)
+                    ?.focus({ preventScroll: true });
+                return;
+            }
             setProjectSortValue(`${field}_${direction}`);
             closeProjectSortMenu();
             navigateProjectWindow();
         }, pageListenerOptions);
     });
+    projectSortMenu?.querySelector('[data-project-sort-back]')?.addEventListener('click', () => {
+        projectSortOptionsView?.removeAttribute('data-space-query-show-options');
+        projectSortFieldSearch?.focus({ preventScroll: true });
+    }, pageListenerOptions);
 
     if (projectSearchForm && usesServerDirectoryFilters) {
         projectSearchForm.addEventListener('submit', function(event) {
@@ -6570,10 +6583,11 @@ function initTasksPage() {
             directoryFilterAggregates.forEach(aggregate => aggregate.removeAttribute('open'));
             projectSortMenu.classList.toggle('is-open', isOpen);
             projectSortToggle.setAttribute('aria-expanded', String(isOpen));
-            const list = projectSortMenu.querySelector('.tasks-filter-menu[role="menu"]');
+            const list = projectSortMenu.querySelector('.tasks-filter-menu[role="menu"], .tasks-project-sort-panel');
             if (isOpen) window.AncoreDropdownLayer?.open(list, projectSortToggle, closeProjectSortMenu);
             else window.AncoreDropdownLayer?.hide(list);
             if (isOpen && projectSortFieldSearch) {
+                projectSortOptionsView?.removeAttribute('data-space-query-show-options');
                 projectSortFieldSearch.value = '';
                 filterProjectBuilderList(
                     projectSortFieldSearch,

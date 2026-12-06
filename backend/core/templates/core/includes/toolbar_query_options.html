@@ -1,12 +1,26 @@
 <details class="tasks-project-filter-builder tasks-directory-filter-aggregate{% if filter.active %} is-active{% endif %}">
-    <summary class="tasks-filter-button tasks-project-query-trigger" aria-label="{{ filter.label }}"><i data-icon="list-filter" aria-hidden="true"></i><span>Filtruj</span><i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
-    <div class="tasks-project-query-panel tasks-directory-filter-aggregate__panel app-toolbar__query-options" aria-label="{{ filter.label }}">
-        {% for choice in filter.choices %}<a class="tasks-project-menu-button{% if choice.active %} is-active{% endif %}" href="{{ choice.url }}"{% if choice.active %} aria-current="true"{% endif %}>{{ choice.label }}</a>{% endfor %}
+    <summary class="tasks-filter-button tasks-project-query-trigger space-task-query-trigger--compact{% if filter.active %} is-active{% endif %}" title="{{ filter.label }}" aria-label="{{ filter.label }}">
+        <i data-icon="list-filter" aria-hidden="true"></i><span>Filtruj</span>
+        {% if filter.active %}<span class="tasks-project-query-count" aria-label="Aktywne filtry: 1">1</span>{% endif %}
+        <i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i>
+    </summary>
+    <div class="tasks-project-query-panel tasks-directory-filter-aggregate__panel space-task-query space-task-filter">
+        {% include 'core/includes/toolbar_query_single_field.html' with label=filter.label icon='list-filter' only %}
+        <div class="space-task-query__options" data-space-query-show-options>
+            {% include 'core/includes/toolbar_query_choice_links.html' with choices=filter.choices label=filter.label only %}
+        </div>
     </div>
 </details>
-<details class="tasks-project-filter-builder tasks-directory-filter-aggregate">
-    <summary class="tasks-filter-button tasks-project-query-trigger" aria-label="{{ sort.label }}"><i data-icon="arrow-up-down" aria-hidden="true"></i><span>Sortuj</span><span class="tasks-project-sort-current">{{ sort.current }}</span><i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
-    <div class="tasks-project-query-panel tasks-directory-filter-aggregate__panel app-toolbar__query-options" aria-label="{{ sort.label }}">
-        {% for choice in sort.choices %}<a class="tasks-project-menu-button{% if choice.active %} is-active{% endif %}" href="{{ choice.url }}"{% if choice.active %} aria-current="true"{% endif %}>{{ choice.label }}</a>{% endfor %}
+<details class="tasks-project-sort-builder tasks-directory-filter-aggregate">
+    <summary class="tasks-filter-button tasks-project-query-trigger space-task-query-trigger--compact{% if sort.choices and not sort.choices.0.active %} is-active{% endif %}" title="{{ sort.label }}" aria-label="{{ sort.label }}">
+        <i data-icon="arrow-up-down" aria-hidden="true"></i><span>Sortuj</span><span class="tasks-project-sort-current">{{ sort.current }}</span>
+        {% if sort.choices and not sort.choices.0.active %}<span class="tasks-project-query-count" aria-label="Aktywne sortowanie">1</span>{% endif %}
+        <i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i>
+    </summary>
+    <div class="tasks-project-query-panel tasks-directory-filter-aggregate__panel space-task-query space-task-sort">
+        {% include 'core/includes/toolbar_query_single_field.html' with label='Kolejność' icon='arrow-up-down' only %}
+        <div class="space-task-query__options" data-space-query-show-options>
+            {% include 'core/includes/toolbar_query_choice_links.html' with choices=sort.choices label=sort.label only %}
+        </div>
     </div>
 </details>

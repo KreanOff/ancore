@@ -79,6 +79,7 @@ function harness() {
       if (name === 'react') return react;
       if (name === 'test:page')
         return {
+          abortReadOnNavigation: () => () => {},
           pageRequest(...args) {
             return new Promise((resolve, reject) => requests.push({ args, resolve, reject }));
           },

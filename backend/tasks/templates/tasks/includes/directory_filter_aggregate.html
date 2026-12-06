@@ -1,14 +1,13 @@
 <details class="tasks-project-filter-builder tasks-directory-filter-aggregate{% if has_active_filters %} is-active{% endif %}" data-directory-filter-aggregate>
-    <summary class="tasks-filter-button tasks-project-query-trigger" aria-label="Filtruj listę">
+    <summary class="tasks-filter-button tasks-project-query-trigger space-task-query-trigger--compact{% if has_active_filters %} is-active{% endif %}" title="Filtruj listę" aria-label="Filtruj listę">
         <i data-icon="list-filter" aria-hidden="true"></i>
         <span>{{ toolbar_label|default:'Filtruj' }}</span>
         <i data-icon="chevron-down" aria-hidden="true" class="tasks-project-query-trigger__chevron"></i>
     </summary>
-    <div class="tasks-project-query-panel tasks-directory-filter-aggregate__panel" aria-label="Filtry listy" data-directory-filter-aggregate-panel>
-        <header class="tasks-project-query-panel__header tasks-project-query-panel__header--main">
-            <span class="tasks-project-query-panel__title-icon" aria-hidden="true"><i data-icon="list-filter"></i></span>
-            <span><strong>Filtry</strong></span>
-        </header>
-        <div class="tasks-directory-filter-aggregate__controls" data-directory-filter-aggregate-controls></div>
+    <div class="tasks-project-query-panel tasks-directory-filter-aggregate__panel space-task-query space-task-filter" aria-label="Filtry listy" data-directory-filter-aggregate-panel>
+        {% include 'core/includes/toolbar_query_single_field.html' with label='Filtry listy' icon='list-filter' only %}
+        <div class="space-task-query__options" data-space-query-show-options>
+            <div class="tasks-directory-filter-aggregate__controls" data-directory-filter-aggregate-controls></div>
+        </div>
     </div>
 </details>

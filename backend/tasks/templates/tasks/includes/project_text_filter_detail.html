@@ -1,15 +1,9 @@
 <section class="tasks-project-filter-detail" data-project-filter-detail="{{ field }}" hidden>
-    <header class="tasks-project-query-panel__header">
-        <button type="button" class="tasks-project-query-panel__back" aria-label="Wróć do listy pól" data-project-filter-back>
+    <header class="tasks-project-query-panel__header space-task-query__options-header">
+        <button type="button" class="tasks-project-query-panel__back space-task-query__back" aria-label="Wróć do listy pól" data-project-filter-back>
             <i data-icon="arrow-left" aria-hidden="true"></i>
         </button>
-        <span class="tasks-project-query-panel__title-icon" aria-hidden="true">
-            <i data-icon="{{ icon }}"></i>
-        </span>
-        <span>
-            <strong>{{ label }}</strong>
-            <small>Ustaw warunek tekstowy</small>
-        </span>
+        <strong>{{ label }}</strong>
     </header>
     <div class="tasks-project-filter-detail__body">
         <div class="tasks-project-filter-control">

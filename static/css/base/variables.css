@@ -77,6 +77,7 @@
     --page-header-row-height: 45px;
     --page-header-tab-font-size: 13.5px;
     --app-toolbar-control-height: 36px;
+    --app-toolbar-query-trigger-width: 100px;
     --app-toolbar-search-height: var(--app-toolbar-control-height);
     --app-toolbar-search-width: 420px;
     --app-toolbar-gap: 8px;
