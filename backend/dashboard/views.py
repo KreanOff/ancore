@@ -384,7 +384,7 @@ def settings(request):
     from core.list_window import LIST_BATCH_SIZE, window_page, window_url
     from spaces.frontend import space_payload
     from spaces.models import Space
-    from spaces.services import app_url, decorate_directory_spaces, space_settings_url, space_url, visible_spaces
+    from spaces.services import app_url, decorate_directory_spaces, manageable_spaces, space_settings_url, space_url, visible_spaces
     from workplaces.policy import module_enabled, read_only
 
     category = request.GET.get('section')
@@ -471,23 +471,48 @@ def settings(request):
         visibility, order, toolbar_options, toolbar_params = _settings_directory_controls(
             request, category, query, 'visibility', DocumentLibrary.Visibility.choices,
         )
-        drives = writable_libraries(request.workplace, workspace_owner(request), request.user)
-        drives = drives.filter(space__isnull=True).order_by(order, 'pk')
+        owner = workspace_owner(request)
+        drives = visible_libraries(request.workplace, owner, request.user).select_related('space').annotate(
+            effective_visibility=Case(
+                When(space__isnull=True, then='visibility'),
+                When(space__visibility='private', then=Value(DocumentLibrary.Visibility.PRIVATE)),
+                default=Value(DocumentLibrary.Visibility.WORKSPACE),
+            ),
+        ).order_by(order, 'pk')
         if visibility:
-            drives = drives.filter(visibility=visibility)
+            drives = drives.filter(effective_visibility=visibility)
         if query:
             drives = drives.filter(Q(name__icontains=query) | Q(key__icontains=query) | Q(description__icontains=query))
         drives_page = window_page(drives, request)
+        items = list(drives_page)
+        writable_ids = set(writable_libraries(request.workplace, owner, request.user).filter(
+            pk__in=[drive.pk for drive in items if not drive.space_id],
+        ).values_list('pk', flat=True))
+        manageable_space_ids = set()
+        if not read_only(request):
+            manageable_space_ids = set(manageable_spaces(request).filter(
+                pk__in=[drive.space_id for drive in items if drive.space_id],
+            ).values_list('pk', flat=True))
         limit = drives_page.limit if drives_page.limit > LIST_BATCH_SIZE else None
         delete_query = urlencode({'return_to': 'settings', **toolbar_params, **({'q': query} if query else {}),
                                   **({'limit': limit} if limit else {})})
-        settings_drives = [{
-            'id': drive.pk, 'name': drive.name, 'key': drive.key, 'color': drive.color, 'description': drive.description,
-            'visibility_label': drive.get_visibility_display(),
-            **dates(drive.updated_at),
-            'url': library_settings_url(request, drive.pk, q=query, limit=limit, **toolbar_params),
-            'delete_url': scoped_workplace_app_path(request.workplace, 'documents', f'libraries/{drive.pk}/delete/') + '?' + delete_query,
-        } for drive in drives_page]
+        documents_url = scoped_workplace_app_path(request.workplace, 'documents')
+        visibility_labels = dict(DocumentLibrary.Visibility.choices)
+        for drive in items:
+            edit_url = delete_url = ''
+            if drive.pk in writable_ids:
+                edit_url = library_settings_url(request, drive.pk, q=query, limit=limit, **toolbar_params)
+                delete_url = f'{documents_url}libraries/{drive.pk}/delete/?{delete_query}'
+            elif drive.space_id in manageable_space_ids:
+                edit_url = space_settings_url(request, drive.space)
+            settings_drives.append({
+                'id': drive.pk, 'name': drive.name, 'key': drive.key, 'color': drive.color,
+                'description': drive.description, 'space_linked': bool(drive.space_id),
+                'visibility_label': visibility_labels.get(drive.effective_visibility, drive.effective_visibility),
+                **dates(drive.updated_at),
+                'url': edit_url or _search_url(documents_url, library=drive.pk),
+                'edit_url': edit_url, 'delete_url': delete_url,
+            })
     return render(request, 'dashboard/settings.html', {
         'current_account_avatar': account_avatar(request.user),
         'settings_category': category,

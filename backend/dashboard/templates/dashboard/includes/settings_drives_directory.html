@@ -27,6 +27,7 @@
                             <input type="checkbox" class="tasks-row-checkbox" data-select-all-checkbox data-select-all-target="drives" aria-label="Zaznacz wszystkie wczytane dyski">
                         </th>
                         <th scope="col"><span class="documents-column-heading app-table-heading"><i data-icon="hard-drive" aria-hidden="true"></i>Dysk</span></th>
+                        <th scope="col" data-document-column="type"><span class="documents-column-heading app-table-heading"><i data-icon="shapes" aria-hidden="true"></i>Typ</span></th>
                         <th scope="col" data-document-column="key"><span class="documents-column-heading app-table-heading"><i data-icon="hash" aria-hidden="true"></i>Klucz</span></th>
                         <th scope="col" data-document-column="visibility"><span class="documents-column-heading app-table-heading"><i data-icon="lock" aria-hidden="true"></i>Widoczność</span></th>
                         <th scope="col" data-document-column="date"><span class="documents-column-heading app-table-heading"><i data-icon="calendar-clock" aria-hidden="true"></i>Zmodyfikowano</span></th>
@@ -35,16 +36,17 @@
                 </thead>
                 <tbody>
                     {% for drive in settings_drives %}
-                    <tr data-settings-drive-row data-settings-directory-edit-url="{{ drive.url }}" data-settings-directory-delete-url="{{ drive.delete_url }}" data-settings-directory-name="{{ drive.name }}">
+                    <tr data-settings-drive-row data-settings-directory-edit-url="{{ drive.edit_url }}" data-settings-directory-delete-url="{{ drive.delete_url }}" data-settings-directory-name="{{ drive.name }}">
                         <td class="app-table-control" data-column="select">
                             <input type="checkbox" class="tasks-row-checkbox" aria-label="Zaznacz dysk {{ drive.name }}">
                         </td>
                         <td>
-                            <a class="documents-library-entry" href="{{ drive.url }}" title="Ustawienia dysku: {{ drive.name }}">
+                            <a class="documents-library-entry" href="{{ drive.url }}" title="{% if not drive.edit_url %}Otwórz dysk{% elif drive.space_linked %}Ustawienia przestrzeni{% else %}Ustawienia dysku{% endif %}: {{ drive.name }}">
                                 <span class="documents-library-icon">{% include 'documents/includes/drive_icon.html' with color=drive.color illustrated=True only %}</span>
                                 <span class="documents-library-copy"><span class="documents-library-title">{{ drive.name }}</span></span>
                             </a>
                         </td>
+                        <td data-document-column="type">{% if drive.space_linked %}Dysk Przestrzeni{% else %}Samodzielny{% endif %}</td>
                         <td data-document-column="key" title="{{ drive.key }}">{{ drive.key }}</td>
                         <td data-document-column="visibility" title="{{ drive.visibility_label }}">{{ drive.visibility_label }}</td>
                         <td class="documents-date" data-document-column="date" title="Zmodyfikowano: {{ drive.datetime }}">{{ drive.date }}</td>
@@ -55,11 +57,11 @@
             </table>
             {% include 'core/includes/load_more.html' with next_url=settings_drives_next loaded=settings_drives_page.end_index total=settings_drives_page.paginator.count label='Dyski' only %}
             {% else %}
-            <div class="tasks-empty-state tasks-empty-state--illustrated" role="status">
-                <span class="tasks-empty-state__illustration tasks-empty-state__illustration--drives" aria-hidden="true"></span>
+            <div class="tasks-empty-state {% if settings_query or settings_toolbar.filter.active %}tasks-empty-state--text-only{% else %}tasks-empty-state--illustrated{% endif %}" role="status">
+                {% if not settings_query and not settings_toolbar.filter.active %}<span class="tasks-empty-state__illustration tasks-empty-state__illustration--drives" aria-hidden="true"></span>{% endif %}
                 <div class="tasks-empty-state__copy">
-                    <h2>{% if settings_query or settings_toolbar.filter.active %}Nie znaleziono dysków.{% else %}Brak dysków do zarządzania.{% endif %}</h2>
-                    <p>{% if settings_query or settings_toolbar.filter.active %}Zmień filtry lub wyszukiwanie.{% else %}Dyskami powiązanymi z przestrzeniami zarządza się w ustawieniach przestrzeni.{% endif %}</p>
+                    <h2>{% if settings_query or settings_toolbar.filter.active %}Nie znaleziono dysków.{% else %}Brak dostępnych dysków.{% endif %}</h2>
+                    <p>{% if settings_query or settings_toolbar.filter.active %}Zmień filtry lub wyszukiwanie.{% else %}Tutaj pojawią się dostępne dyski samodzielne i dyski Przestrzeni.{% endif %}</p>
                 </div>
             </div>
             {% endif %}

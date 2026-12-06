@@ -6,9 +6,11 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils.html import escape
 
+from spaces.models import SpaceMembership
 from spaces.testing import make_space
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
 from workplaces.services import scoped_workplace_app_path, workplace_settings_url
+from workplaces.sharing import sharing_url
 from .models import DocumentLibrary, Folder
 
 
@@ -31,6 +33,11 @@ class DriveSettingsTests(TestCase):
         )
         space = make_space(user=cls.owner, workplace=cls.workspace, name='Przestrzeń z dyskiem')
         cls.linked = DocumentLibrary.objects.get(space=space)
+        private_space = make_space(
+            user=cls.owner, workplace=cls.workspace, name='Poufna przestrzeń',
+            visibility='private', private_owner=cls.owner,
+        )
+        cls.private_linked = DocumentLibrary.objects.get(space=private_space)
         other_workspace = create_workplace_for_user(cls.owner, 'Drugi Workspace')
         cls.unrelated = DocumentLibrary.objects.create(
             owner=cls.owner, workplace=other_workspace, name='Dysk innego Workspace',
@@ -46,7 +53,7 @@ class DriveSettingsTests(TestCase):
         suffix = f'v1/{endpoint}/'
         return scoped_workplace_app_path(self.workspace, 'api', suffix) if scoped else f'/api/{suffix}'
 
-    def test_hub_lists_writable_standalone_drives_and_keeps_search_on_return(self):
+    def test_hub_lists_both_drive_types_and_keeps_search_on_return(self):
         self.client.force_login(self.owner)
         hub = self.client.get(workplace_settings_url(self.workspace))
         self.assertContains(hub, 'Ustawienia dysków')
@@ -66,23 +73,78 @@ class DriveSettingsTests(TestCase):
         native = self.client.get(self.settings_url())
         self.assertContains(native, '<th scope="col" data-document-column="key">')
         self.assertContains(native, '<th scope="col" data-document-column="visibility">')
-        labels = {self.drive.pk: 'Cały Workspace', self.private.pk: 'Prywatny — wybrane osoby'}
-        for drive in (self.drive, self.private):
+        labels = {
+            self.drive.pk: 'Cały Workspace', self.private.pk: 'Prywatny — wybrane osoby',
+            self.linked.pk: 'Cały Workspace', self.private_linked.pk: 'Prywatny — wybrane osoby',
+        }
+        for drive in (self.drive, self.private, self.linked, self.private_linked):
             self.assertContains(native, f'<td data-document-column="key" title="{drive.key}">{drive.key}</td>', html=True)
             label = labels[drive.pk]
             self.assertContains(native, f'<td data-document-column="visibility" title="{label}">{label}</td>', html=True)
+        self.assertContains(native, 'Samodzielny')
+        self.assertContains(native, 'Dysk Przestrzeni')
+        self.assertNotContains(native, 'tasks-empty-state__illustration--drives')
 
         result = self.client.get(self.api_url(), {'url': self.settings_url()})
         self.assertEqual(result.status_code, 200)
-        self.assertEqual({row['id']: row['visibility_label'] for row in result.json()['data']['drives']},
-                         labels)
-        self.assertEqual({row['id']: row['key'] for row in result.json()['data']['drives']},
-                         {self.drive.pk: 'WD', self.private.pk: 'PD'})
+        rows = {row['id']: row for row in result.json()['data']['drives']}
+        self.assertEqual({pk: row['visibility_label'] for pk, row in rows.items()}, labels)
+        self.assertEqual({pk for pk, row in rows.items() if row['space_linked']}, {self.linked.pk, self.private_linked.pk})
+        linked_settings = workplace_settings_url(
+            self.workspace, urlencode({'section': 'spaces', 'space': self.linked.space.slug}),
+        )
+        self.assertEqual(rows[self.linked.pk]['url'], linked_settings)
+        self.assertEqual(rows[self.linked.pk]['edit_url'], linked_settings)
+        self.assertEqual(rows[self.linked.pk]['delete_url'], '')
 
+    def test_hub_illustrates_an_empty_directory_but_not_an_empty_search(self):
+        self.client.force_login(self.owner)
+        empty_workspace = create_workplace_for_user(self.owner, 'Workspace bez dysków')
+        empty = self.client.get(workplace_settings_url(empty_workspace, 'section=drives'))
+        self.assertContains(empty, 'Brak dostępnych dysków.')
+        self.assertContains(empty, 'tasks-empty-state__illustration--drives')
+
+        missing = self.client.get(self.settings_url(q='nieistniejąca wartość'))
+        self.assertContains(missing, 'Nie znaleziono dysków.')
+        self.assertNotContains(missing, 'tasks-empty-state__illustration--drives')
+
+    def test_hub_filters_both_drive_types_by_effective_visibility(self):
+        self.client.force_login(self.owner)
+        for visibility, expected in (
+            ('workspace', {self.drive.pk, self.linked.pk}),
+            ('private', {self.private.pk, self.private_linked.pk}),
+        ):
+            with self.subTest(visibility=visibility):
+                result = self.client.get(self.api_url(), {'url': self.settings_url(visibility=visibility)})
+                self.assertEqual(result.status_code, 200)
+                self.assertEqual({row['id'] for row in result.json()['data']['drives']}, expected)
+
+    def test_hub_lists_only_visible_drives_and_links_read_only_rows_to_contents(self):
         self.client.force_login(self.member)
         result = self.client.get(self.api_url(), {'url': self.settings_url()})
         self.assertEqual(result.status_code, 200)
-        self.assertEqual([row['id'] for row in result.json()['data']['drives']], [self.drive.pk])
+        rows = {row['id']: row for row in result.json()['data']['drives']}
+        self.assertEqual(set(rows), {self.drive.pk, self.linked.pk})
+        self.assertTrue(rows[self.drive.pk]['edit_url'])
+        self.assertTrue(rows[self.drive.pk]['delete_url'])
+        self.assertEqual(rows[self.linked.pk]['edit_url'], '')
+
+        SpaceMembership.objects.create(space=self.private_linked.space, user=self.guest, role='observer')
+        self.client.force_login(self.guest)
+        native = self.client.get('/settings/?section=drives', follow=True)
+        self.assertContains(native, self.private_linked.name)
+        self.assertNotContains(native, self.private.name)
+        self.assertNotContains(native, self.unrelated.name)
+        result = self.client.get(self.api_url(scoped=False), {'url': self.settings_url()}, follow=True)
+        self.assertEqual(result.status_code, 200)
+        rows = {row['id']: row for row in result.json()['data']['drives']}
+        self.assertEqual(set(rows), {self.drive.pk, self.linked.pk, self.private_linked.pk})
+        documents_url = scoped_workplace_app_path(self.workspace, 'documents')
+        for pk, row in rows.items():
+            self.assertEqual(row['url'], f'{documents_url}?library={pk}')
+            self.assertEqual(row['edit_url'], '')
+            self.assertEqual(row['delete_url'], '')
+        self.assertEqual(self.client.get(rows[self.private_linked.pk]['url']).status_code, 200)
 
     def test_scoped_navigation_and_legacy_settings_addresses_open_full_page(self):
         self.client.force_login(self.owner)
@@ -126,6 +188,12 @@ class DriveSettingsTests(TestCase):
         saved = self.client.post(self.api_url(), updated, query_params={'url': action})
         self.assertEqual(saved.status_code, 200)
         self.assertEqual(saved.json()['url'], target)
+        share_links = {item['key']: item['url'] for item in saved.json()['settings_links']}
+        settings_query = urlencode({'return_to': 'settings', **filters})
+        for section in ('members', 'links'):
+            self.assertEqual(share_links[section], sharing_url(
+                self.workspace, 'documents', self.drive.pk, section, settings_query=settings_query,
+            ))
         self.assertContains(self.client.get(target), 'Ustawienia dysku · Nowa nazwa')
         self.drive.refresh_from_db()
         self.assertEqual((self.drive.name, self.drive.description, self.drive.color),

@@ -22,9 +22,11 @@ interface Drive {
   color: string;
   description: string;
   visibility_label: string;
+  space_linked: boolean;
   date: string;
   datetime: string;
   url: string;
+  edit_url: string;
   delete_url: string;
 }
 
@@ -39,6 +41,7 @@ interface Data {
 
 const headings = [
   ['Dysk', 'hard-drive', undefined],
+  ['Typ', 'shapes', 'type'],
   ['Klucz', 'hash', 'key'],
   ['Widoczność', 'lock', 'visibility'],
   ['Zmodyfikowano', 'calendar-clock', 'date'],
@@ -55,7 +58,7 @@ export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
   const actions = usePageActions({ initial, csrfToken });
   const selectedDrive =
     selection.count === 1 ? drives.find(({ id }) => selection.selected.has(id)) : undefined;
-  const editUrl = initial.read_only ? undefined : selectedDrive?.url;
+  const editUrl = initial.read_only ? undefined : selectedDrive?.edit_url;
   const deleteUrl = initial.read_only ? undefined : selectedDrive?.delete_url;
   const filtered = query || data.toolbar?.filter.active;
 
@@ -172,7 +175,11 @@ export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
                         <a
                           className="documents-library-entry"
                           href={drive.url}
-                          title={`Ustawienia dysku: ${drive.name}`}
+                          title={
+                            drive.edit_url
+                              ? `${drive.space_linked ? 'Ustawienia przestrzeni' : 'Ustawienia dysku'}: ${drive.name}`
+                              : `Otwórz dysk: ${drive.name}`
+                          }
                         >
                           <span className="documents-library-icon">
                             <DriveIcon color={drive.color} illustrated />
@@ -181,6 +188,9 @@ export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
                             <span className="documents-library-title">{drive.name}</span>
                           </span>
                         </a>
+                      </td>
+                      <td data-document-column="type">
+                        {drive.space_linked ? 'Dysk Przestrzeni' : 'Samodzielny'}
                       </td>
                       <td data-document-column="key" title={drive.key}>
                         {drive.key}
@@ -215,12 +225,13 @@ export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
             </>
           ) : (
             <EmptyState
+              showIllustration={!filtered}
               illustration="drives"
-              title={filtered ? 'Nie znaleziono dysków.' : 'Brak dysków do zarządzania.'}
+              title={filtered ? 'Nie znaleziono dysków.' : 'Brak dostępnych dysków.'}
               description={
                 filtered
                   ? 'Zmień filtry lub wyszukiwanie.'
-                  : 'Dyskami powiązanymi z przestrzeniami zarządza się w ustawieniach przestrzeni.'
+                  : 'Tutaj pojawią się dostępne dyski samodzielne i dyski Przestrzeni.'
               }
             />
           )}
