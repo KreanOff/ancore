@@ -108,7 +108,9 @@ Instalacja nie uruchamia backupu ani mechanizmu blokowania żądań na czas kopi
 [ekran startowy w sh](../deploy/cli/bootstrap.sh) pokazuje postęp od sprawdzenia
 Dockera przez ewentualne pobranie obrazu Go i kompilację po sprawdzenie konta.
 Następnie [kreator Bubble Tea](../deploy/cli/tui/main.go) wyświetla formularz
-serwera z IP i portem HTTP (domyślnie 8080). Drugi formularz zbiera e-mail,
+serwera z IP i portem HTTP (domyślnie 8080). Kreator działa na hoście
+i [wykrywa jego IPv4](../deploy/cli/tui/network.go). Zapisany `ANCORE_HOST`
+ma pierwszeństwo przed wykrytą wartością. Drugi formularz zbiera e-mail,
 nazwę użytkownika, imię, nazwisko i hasło z potwierdzeniem. Po zatwierdzeniu
 podsumowania przekazuje odpowiedzi przez potok do `install --from-ui`.
 Wewnętrzny tryb odczytuje pola w ustalonej kolejności bez ponawiania pytań.

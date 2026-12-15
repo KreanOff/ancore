@@ -56,8 +56,8 @@ i sprawdzanie konta administratora. Pełne segmenty paska oznaczają ukończone
 etapy. Ruchomy znacznik wskazuje trwającą pracę, także gdy Docker nie podaje
 rozmiaru pobieranych danych. Następnie otwiera się formularz Bubble Tea.
 
-1. W formularzu „Serwer” podaj IPv4 serwera, np. `192.168.1.20`,
-   i port HTTP (domyślnie `8080`). Oba pola są widoczne od razu.
+1. W formularzu „Serwer” zatwierdź wykryty IPv4 klawiszem Enter lub wpisz
+   własny adres. W drugim polu wybierz port HTTP (domyślnie `8080`).
 2. W formularzu „Administrator” wypełnij na jednym ekranie e-mail do logowania,
    nazwę użytkownika (domyślnie `admin`), imię, nazwisko, hasło i jego potwierdzenie.
 3. W podsumowaniu sprawdź adres i konto. Strzałkami ↑ i ↓ wybierz działanie,
@@ -65,6 +65,15 @@ rozmiaru pobieranych danych. Następnie otwiera się formularz Bubble Tea.
    osobno zmienić hasło. Esc w trakcie edycji odrzuca poprawki.
 4. Zatwierdź „Rozpocznij instalację”. Kiedy usługi i konto będą gotowe,
    zobaczysz adres aplikacji.
+
+Kreator odczytuje IPv4 z aktywnych interfejsów serwera, pomijając pętlę
+zwrotną, adresy link-local i typowe interfejsy Dockera. Jeśli sesja SSH
+udostępnia adres serwera i ten adres jest lokalny, ma on pierwszeństwo.
+Przy kilku adresach kreator sprawdza, który adres źródłowy wybrałby system
+do komunikacji poza siecią lokalną. Jeśli nie może ustalić trasy, proponuje
+pierwszy dostępny adres. Gdy nie wykryje IPv4, trzeba go wpisać ręcznie.
+Przy ponownej instalacji domyślny jest adres zapisany w konfiguracji.
+Jeśli różni się od wykrytego, kreator pokazuje aktualny IPv4 w podpowiedzi.
 
 Tab i ↓ przenoszą do następnego pola, Shift+Tab i ↑ wracają do poprzedniego.
 Enter sprawdza bieżące pole i przechodzi dalej. Przy wyjściu z ostatniego

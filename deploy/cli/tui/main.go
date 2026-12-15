@@ -85,6 +85,7 @@ func run() int {
 		return 1
 	}
 	m := newModel(os.Args[1], os.Args[2], os.Args[3] == "1")
+	m.suggestHost(systemIPv4())
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGHUP)
 	options := []tea.ProgramOption{tea.WithContext(ctx)}
 	if os.Getenv("NO_COLOR") != "" {

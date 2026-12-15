@@ -2729,6 +2729,8 @@ Obecność na tej liście nie oznacza śledzenia w Git lub zastosowania w bazie.
 - [deploy/cli/tui/main.go](../deploy/cli/tui/main.go)
 - [deploy/cli/tui/model.go](../deploy/cli/tui/model.go)
 - [deploy/cli/tui/model_test.go](../deploy/cli/tui/model_test.go)
+- [deploy/cli/tui/network.go](../deploy/cli/tui/network.go)
+- [deploy/cli/tui/network_test.go](../deploy/cli/tui/network_test.go)
 - [deploy/cli/tui/view.go](../deploy/cli/tui/view.go)
 - [deploy/cli/tui/wide.txt](../deploy/cli/tui/wide.txt)
 - [deploy/cli/update.sh](../deploy/cli/update.sh)

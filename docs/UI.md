@@ -501,7 +501,8 @@ Oba widoki korzystają z dwóch wariantów logo Ancore i tego samego wzoru paska
 Pełne bloki oznaczają ukończone etapy, a ruchomy znacznik pokazuje bieżący etap.
 Komunikaty Dockera są ukryte. Panel końcowy z wynikiem pozostaje w terminalu.
 
-„Serwer” pokazuje jednocześnie IPv4 i port HTTP. Przy tworzeniu konta
+„Serwer” pokazuje jednocześnie IPv4 i port HTTP. Enter zatwierdza zapisany
+lub wykryty adres. Wpisanie własnego IPv4 zastępuje propozycję. Przy tworzeniu konta
 „Administrator” pokazuje wszystkie sześć pól na jednym ekranie. Pola tworzą
 dwie kolumny lub jeden pionowy formularz. W niskim oknie etykieta i wartość
 mieszczą się w jednym wierszu. W wąskim oknie tytuł i numer kroku zastępują

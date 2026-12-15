@@ -45,6 +45,7 @@ type model struct {
 	editFrom        int
 	values          [review]string
 	inputs          [review]textinput.Model
+	systemIP        string
 	problem         string
 	actions         []string
 
@@ -82,6 +83,19 @@ func newModel(ip, httpPort string, existing bool) *model {
 }
 
 func (m *model) Init() tea.Cmd { return m.inputs[host].Focus() }
+
+func (m *model) suggestHost(ip string) {
+	m.systemIP = ip
+	if m.values[host] == "" {
+		m.values[host] = ip
+		m.inputs[host].Placeholder = ip
+	}
+	// Show the accepted default at normal contrast, but let typing replace it.
+	styles := m.inputs[host].Styles()
+	styles.Focused.Placeholder = styles.Focused.Text
+	styles.Blurred.Placeholder = styles.Blurred.Text
+	m.inputs[host].SetStyles(styles)
+}
 
 // The ranges are half-open. Editing a profile keeps the saved password.
 func (m *model) fields() (int, int) {
@@ -142,7 +156,7 @@ func (m *model) validate(field int) (string, string) {
 	case host:
 		ip, err := netip.ParseAddr(value)
 		if err != nil || !ip.Is4() || ip.IsMulticast() || ip.IsUnspecified() || value == "255.255.255.255" {
-			problem = "Podaj IPv4, np. 192.168.1.20."
+			problem = "Podaj prawidłowy adres IPv4 serwera."
 		}
 	case port:
 		n, err := strconv.ParseUint(value, 10, 16)

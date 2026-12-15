@@ -71,8 +71,8 @@ func (m *model) heading() string {
 }
 
 var hints = [...]string{
-	"Podaj adres IPv4 bez portu, np. 192.168.1.20.",
-	"Wpisz port od 1 do 65535 lub użyj podanej wartości.",
+	"Podaj adres IPv4 serwera bez portu.",
+	"Wpisz port od 1 do 65535.",
 	"Tego adresu użyjesz do logowania.",
 	"Użyj liter, cyfr lub znaków @ . + - _.",
 	"Podaj imię osoby zarządzającej Ancore.",
@@ -95,7 +95,8 @@ func (m *model) layout() formLayout {
 		columns = 2
 	}
 	// Reserve room for the heading, panel, wrapped hint and key bindings.
-	if m.height < 4*(end-first)/columns+9 {
+	// Keep the full 15 characters of an IPv4 address visible on small screens.
+	if first != host && m.height < 4*(end-first)/columns+9 {
 		label := 10
 		if width >= 45 {
 			label = 25
@@ -165,6 +166,13 @@ func (m *model) form(width int) (string, string) {
 		rows = append(rows, row)
 	}
 	hint := muted.Render(hints[m.field])
+	if m.field == host && m.systemIP != "" {
+		if m.systemIP != m.values[host] || m.inputs[host].Value() != "" {
+			hint = muted.Render("System używa IPv4 " + m.systemIP + ".")
+		} else {
+			hint = muted.Render("Zatwierdź wykryty IPv4 lub wpisz inny.")
+		}
+	}
 	if m.problem != "" {
 		hint = mark.Render("! " + m.problem)
 	}

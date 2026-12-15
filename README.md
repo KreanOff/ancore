@@ -61,8 +61,9 @@ lub kontenera Go na Linuksie. Przy pierwszym uruchomieniu na pasku zobaczysz
 też etap pobierania obrazu Go, jeśli jest potrzebny.
 Polecenia `./ancore-install.sh`, `install` i `setup` uruchamiają ten sam proces.
 
-1. Na ekranie **Serwer** podaj w osobnych polach IPv4, np. `192.168.1.20`,
-   oraz port HTTP (domyślnie `8080`).
+1. Na ekranie **Serwer** zatwierdź wykryty adres IPv4 klawiszem Enter lub
+   wpisz inny adres, np. `192.168.1.20`. W drugim polu wybierz port HTTP
+   (domyślnie `8080`). Przy ponownej instalacji kreator proponuje zapisany adres.
 2. Na ekranie **Administrator** znajdziesz wszystkie pola konta Django.
    Wpisz e-mail do logowania, nazwę użytkownika (domyślnie `admin`), imię,
    nazwisko, hasło i jego potwierdzenie. Oba pola hasła maskują znaki.
