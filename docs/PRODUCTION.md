@@ -1,9 +1,10 @@
 # Instalacja na serwerze
 
 Ancore działa przez HTTP na jednym serwerze Linux. Interaktywny kreator
-**Bubble Tea** zbiera **adres IPv4 serwera**, **port HTTP** i **dane
-administratora Django**. Po sprawdzeniu i potwierdzeniu danych instalator
-generuje konfigurację, buduje aplikację i uruchamia pięć kontenerów.
+**Bubble Tea** zbiera adres IPv4 serwera, port HTTP i dane administratora
+Ancore. Pozwala też skonfigurować Django, PostgreSQL i ONLYOFFICE.
+Po potwierdzeniu podsumowania instalator zapisuje konfigurację, buduje
+aplikację i uruchamia pięć kontenerów.
 
 | Kontener | Rola |
 | --- | --- |
@@ -56,15 +57,30 @@ i sprawdzanie konta administratora. Pełne segmenty paska oznaczają ukończone
 etapy. Ruchomy znacznik wskazuje trwającą pracę, także gdy Docker nie podaje
 rozmiaru pobieranych danych. Następnie otwiera się formularz Bubble Tea.
 
+**Aby przyjąć domyślne ustawienia usług, naciśnij F2 na każdym z ekranów
+Django, PostgreSQL i ONLYOFFICE.** Klawisz F2 zatwierdza cały formularz
+usługi, również po zmianie wybranych pól.
+
 1. W formularzu „Serwer” zatwierdź wykryty IPv4 klawiszem Enter lub wpisz
    własny adres. W drugim polu wybierz port HTTP (domyślnie `8080`).
 2. W formularzu „Administrator” wypełnij na jednym ekranie e-mail do logowania,
    nazwę użytkownika (domyślnie `admin`), imię, nazwisko, hasło i jego potwierdzenie.
-3. W podsumowaniu sprawdź adres i konto. Strzałkami ↑ i ↓ wybierz działanie,
-   a klawiszem Enter je zatwierdź. Możesz edytować serwer, dane konta lub
-   osobno zmienić hasło. Esc w trakcie edycji odrzuca poprawki.
-4. Zatwierdź „Rozpocznij instalację”. Kiedy usługi i konto będą gotowe,
+3. Na ekranie „Django” ustaw klucz aplikacji, wewnętrzny port oraz liczbę
+   procesów i wątków Gunicorna.
+4. W formularzu „PostgreSQL” sprawdź nazwę bazy, port i dwa konta bazy
+   danych. Aplikacja korzysta z osobnej roli o ograniczonych uprawnieniach.
+5. Na ekranie „ONLYOFFICE” ustaw klucz JWT, port zwrotny, pamięć współdzieloną
+   i wersję edytora. Puste pola kluczy i haseł usług oznaczają
+   [generowanie automatyczne](#klucze-i-hasła).
+6. W podsumowaniu sprawdź dane. Strzałkami ↑ i ↓ wybierz działanie i zatwierdź
+   je klawiszem Enter. Możesz poprawić adres, dane konta, hasło lub
+   [ustawienia każdej usługi](#ustawienia-usług). Esc w trakcie edycji odrzuca poprawki.
+7. Zatwierdź „Rozpocznij instalację”. Kiedy usługi i konto będą gotowe,
    zobaczysz adres aplikacji.
+
+Przy ponownej instalacji kreator przechodzi z ekranu serwera do podsumowania,
+pytając po drodze o konto, jeśli nie udało się potwierdzić administratora.
+Formularze usług można wtedy otworzyć z podsumowania.
 
 Kreator odczytuje IPv4 z aktywnych interfejsów serwera, pomijając pętlę
 zwrotną, adresy link-local i typowe interfejsy Dockera. Jeśli sesja SSH
@@ -92,12 +108,74 @@ jeśli okno jest wystarczająco wysokie. Gdy brakuje miejsca na logo, kreator
 pokazuje sam tytuł.
 `NO_COLOR=1` wyłącza kolory i zachowuje obsługę klawiatury.
 
+### Ustawienia usług
+
+Jedyny port publikowany na hoście to port HTTP z formularza „Serwer”
+(`ANCORE_HTTP_PORT`, domyślnie `8080`). Porty poniżej służą do komunikacji
+między kontenerami. Możesz pozostawić te wartości bez zmian, nawet gdy host
+używa takich samych numerów portów do innych celów.
+
+| Ekran | Pole w kreatorze | Zmienna w `deploy/.env` | Domyślnie | Dopuszczalna wartość |
+| --- | --- | --- | --- | --- |
+| Django | SECRET_KEY | `SECRET_KEY` | losowy klucz | 50–256 znaków |
+| Django | Port Django | `DJANGO_PORT` | `8000` | 1024–65535 |
+| Django | Procesy | `WEB_WORKERS` | `2` | 1–32 |
+| Django | Wątki | `WEB_THREADS` | `4` | 1–64 na proces |
+| PostgreSQL | Nazwa bazy | `POSTGRES_DB` | `ancore` | 1–63 znaki |
+| PostgreSQL | Port PostgreSQL | `POSTGRES_PORT` | `5432` | 1024–65535 |
+| PostgreSQL | Użytkownik aplikacji | `POSTGRES_USER` | `ancore` | 1–63 znaki |
+| PostgreSQL | Hasło aplikacji | `POSTGRES_PASSWORD` | losowe hasło | 16–256 znaków |
+| PostgreSQL | Administrator bazy | `POSTGRES_ADMIN_USER` | `postgres` | 1–63 znaki |
+| PostgreSQL | Hasło administratora | `POSTGRES_ADMIN_PASSWORD` | losowe hasło | 16–256 znaków |
+| ONLYOFFICE | ONLYOFFICE_JWT_SECRET | `ONLYOFFICE_JWT_SECRET` | losowy klucz | 32–256 znaków |
+| ONLYOFFICE | Port zwrotny | `ONLYOFFICE_CALLBACK_PORT` | `8081` | 1024–65535 |
+| ONLYOFFICE | Pamięć współdz. (MB) | `ONLYOFFICE_SHM_MB` | `256` | 128–4096 MB |
+| ONLYOFFICE | Wersja ONLYOFFICE | `ONLYOFFICE_IMAGE` | tag `10.0` | tag obrazu, do 128 znaków |
+
+Nazwy bazy i ról PostgreSQL mogą zawierać małe litery od `a` do `z`, cyfry
+i znak `_`. Pierwszy znak to litera lub `_`. Pomiń prefiks `pg_`. Dla bazy
+zastrzeżone są nazwy `postgres`, `template0` i `template1`. Nazwy ról muszą
+się różnić. Nie można użyć `public`, `none`, `current_role`, `current_user`
+ani `session_user`.
+
+W polu wersji ONLYOFFICE wpisz sam tag, np. `10.0`. Instalator zapisze
+`ONLYOFFICE_IMAGE=onlyoffice/documentserver:10.0`. Tag może zawierać litery
+angielskiego alfabetu, cyfry, `_`, `.` i `-`. Kropka i łącznik są dozwolone
+od drugiego znaku. [Ruch między aplikacją a edytorem](#onlyoffice).
+
+Przy istniejącej konfiguracji w podsumowaniu wybierz „Edytuj Django”,
+„Edytuj PostgreSQL” lub „Edytuj ONLYOFFICE”. Zmienisz trzy porty wewnętrzne,
+liczbę procesów i wątków, pamięć współdzieloną oraz wersję edytora.
+Zapisane klucze i hasła, nazwa bazy i nazwy obu ról są zablokowane.
+
+### Klucze i hasła
+
+Przy pierwszej instalacji na każdym ekranie usługi możesz wpisać własny
+klucz lub hasło. Po zatwierdzeniu instalacji konfigurator wygeneruje dla
+każdego pustego pola sekretu osobną losową wartość o długości 96 znaków.
+Kreator maskuje wpisywane znaki i pomija wartości sekretów w podsumowaniu.
+
+Każda ręcznie podana wartość musi być inna i może mieć do 256 drukowalnych
+znaków ASCII. Pomiń spacje, apostrofy i ukośniki odwrotne. Klucz Django
+nie może zaczynać się od `django-insecure-`. Hasło do logowania administratora
+Ancore ustawiasz osobno na ekranie „Administrator”.
+
+Jeśli istnieje `deploy/.env` lub `deploy/.env.production`, instalator zachowuje
+zapisane sekrety. Nazwy i hasła ról PostgreSQL są ustawiane podczas inicjalizacji
+nowego wolumenu. Sama edycja pliku nie zmieni kont w działającej bazie.
+
 ### Tryb tekstowy
 
 `sh ancore-install.sh --plain` pomija kompilację, uruchamia pytania w `sh`
-i wyświetla komunikaty Dockera podczas instalacji.
+i wyświetla komunikaty Dockera podczas instalacji. Przy pierwszej instalacji
+w terminalu po pytaniach o administratora zobaczysz „Dostosować ustawienia usług?”.
+Naciśnij Enter, aby użyć wartości domyślnych i wygenerować sekrety. Wpisz `t`,
+aby przejść po kolei przez pola Django, PostgreSQL i ONLYOFFICE.
+Przy ponownej instalacji tryb tekstowy zachowuje ustawienia usług.
 Ten sam tryb działa automatycznie przy przekierowanym wejściu lub wyjściu,
-braku `TERM` oraz `TERM=dumb`. Zachowuje kolejność odpowiedzi dla skryptów.
+braku `TERM` oraz `TERM=dumb`. Przy przekierowaniu instalator zachowuje kolejność
+odpowiedzi dla skryptów i pomija pytania o usługi. Przy pierwszej instalacji
+używa wtedy wartości domyślnych i generuje sekrety.
 Po ostatniej odpowiedzi od razu rozpoczyna instalację bez podsumowania.
 
 ### Zapis i uruchomienie
@@ -240,8 +318,8 @@ w nowym obrazie; nie wymaga zmiany praw konfiguracji ani wolumenów danych.
 
 ## Konfiguracja i dane
 
-Plik `deploy/.env` ma uprawnienia `0600` i zawiera losowy klucz Django,
-osobne hasła ról PostgreSQL oraz sekret JWT ONLYOFFICE. Przykład pól:
+Plik `deploy/.env` ma uprawnienia `0600` i zawiera klucz Django,
+osobne hasła ról PostgreSQL oraz sekret JWT ONLYOFFICE. Pola opisuje
 [production.env.example](../deploy/production.env.example).
 Sekrety, pliki lokalne i dane nie trafiają do Git ani kontekstu budowania.
 Starszy plik `deploy/.env.production` jest odczytywany, jeśli nie ma `deploy/.env`.
@@ -256,8 +334,13 @@ pliki tymczasowe oraz dane robocze ONLYOFFICE. Nazwa projektu domyślnie wynosi
 `ancore-prod`; przy istniejącej konfiguracji pozostaje zachowana. `stop`
 nie usuwa danych. Nie używaj `docker compose down --volumes`, jeśli mają pozostać.
 
-Backend i magazyn plików działają jako UID/GID 10001. Rola aplikacji `ancore`
-ma ograniczone uprawnienia w PostgreSQL.
+Backend i magazyn plików działają jako UID/GID 10001. W `deploy/.env`
+`POSTGRES_USER` oznacza ograniczoną rolę aplikacji (domyślnie `ancore`).
+Compose przekazuje ją do kontenera bazy jako `ANCORE_DB_USER`. W tym kontenerze
+`POSTGRES_USER` przyjmuje nazwę administratora z `POSTGRES_ADMIN_USER`.
+[Skrypt inicjalizacji](../deploy/postgres/init.sh) odczytuje hasło aplikacji
+z `ANCORE_DB_PASSWORD` wewnątrz klienta
+[`psql` przez `\getenv`](https://www.postgresql.org/docs/17/app-psql.html).
 
 Publiczne proxy aplikacji pokazuje strony błędów 502, 503 i 504, gdy samo
 zwraca któryś z tych kodów. Strony i ich zasoby są częścią obrazu `web`,
@@ -287,19 +370,20 @@ edytowanego pliku Django przekazuje jego zawartość do magazynu.
 
 ## ONLYOFFICE
 
-Nowa instalacja używa obrazu ONLYOFFICE Docs Community
+Domyślnie nowa instalacja używa obrazu ONLYOFFICE Docs Community
 `onlyoffice/documentserver:10.0`. Tag `10.0` wskazuje serię wydań 10.0.
 Na działającym serwerze aktualizacja zachowuje wartość `ONLYOFFICE_IMAGE`
-z `deploy/.env`. Aby przejść na tag `10.0`, wpisz tam
-`ONLYOFFICE_IMAGE=onlyoffice/documentserver:10.0` i uruchom
-`sh ancore-install.sh update --local`.
+z `deploy/.env`. Aby zmienić wersję, uruchom `sh ancore-install.sh`, wybierz
+„Edytuj ONLYOFFICE” w podsumowaniu, podaj tag i zatwierdź instalację.
+Jeśli masz niestandardowy obraz, pozostaw pole wersji bez zmian, aby go zachować.
 
 Przeglądarka używa `/onlyoffice/` pod tym samym adresem HTTP i portem co Ancore.
-Django łączy się z `http://onlyoffice`, a podpisane pobrania i callbacki wracają
-przez wewnętrzny listener `http://web:8081`. Ten port nie jest publikowany i
-obsługuje wyłącznie endpointy edytora oraz readiness.
+Django łączy się z `http://onlyoffice` na porcie 80. Podpisane pobrania
+i wywołania zwrotne edytora trafiają do Nginx w kontenerze `web`
+(domyślnie `http://web:8081`). Port `ONLYOFFICE_CALLBACK_PORT` obsługuje
+również kontrolę gotowości. Jest dostępny tylko wewnątrz sieci Docker.
 JWT pozostaje włączony. Wyniki callbacków są pobierane ze stałego wewnętrznego
-cache po walidacji ścieżki. Szczegóły: [Dokumenty](OFFICE.md).
+cache po walidacji ścieżki. Szczegóły opisuje [integracja edytora](OFFICE.md).
 
 ## Weryfikacja
 
@@ -307,7 +391,7 @@ Testy instalatora, konfiguracji i magazynu plików.
 
 ```sh
 (cd deploy/cli/tui && go test ./... && go vet ./...)
-.venv/bin/python manage.py test core.test_production_installer core.test_production core.test_project_layout core.test_file_storage
+.venv/bin/python manage.py test core.test_production_installer core.test_installer_secrets core.test_production core.test_project_layout core.test_file_storage
 .venv/bin/python scripts/run_tests.py accounts.test_ensure_admin
 .venv/bin/python scripts/update_code_index.py --check
 ```

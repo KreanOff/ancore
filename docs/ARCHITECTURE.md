@@ -73,7 +73,8 @@ AGENTS.md               instrukcje pracy agenta
 ```
 
 `.env` zawiera lokalną konfigurację; `.venv` lokalne środowisko Python.
-Osobny `deploy/.env` generuje instalator produkcji, z losowymi sekretami.
+Instalator produkcji zapisuje w osobnym `deploy/.env` sekrety podane przez
+operatora lub wygenerowane automatycznie.
 Treść uploadów i sekrety nie należą do dokumentacji.
 Pełny indeks źródeł znajduje się w [CODE_INDEX.md](CODE_INDEX.md), a zasady
 dodawania plików w [Organizacji repozytorium](REPOSITORY.md).
@@ -111,9 +112,28 @@ Następnie [kreator Bubble Tea](../deploy/cli/tui/main.go) wyświetla formularz
 serwera z IP i portem HTTP (domyślnie 8080). Kreator działa na hoście
 i [wykrywa jego IPv4](../deploy/cli/tui/network.go). Zapisany `ANCORE_HOST`
 ma pierwszeństwo przed wykrytą wartością. Drugi formularz zbiera e-mail,
-nazwę użytkownika, imię, nazwisko i hasło z potwierdzeniem. Po zatwierdzeniu
-podsumowania przekazuje odpowiedzi przez potok do `install --from-ui`.
-Wewnętrzny tryb odczytuje pola w ustalonej kolejności bez ponawiania pytań.
+nazwę użytkownika, imię, nazwisko i hasło z potwierdzeniem. Przy pierwszej
+instalacji kreator wyświetla kolejno [ustawienia usług](PRODUCTION.md#ustawienia-usług)
+Django, PostgreSQL i ONLYOFFICE. Przy ponownej instalacji powłoka przekazuje
+do formularzy wyłącznie jawne ustawienia. Sekrety i nazwy bazy oraz ról
+pozostają zablokowane, pozostałe pola można edytować z podsumowania.
+
+[Model kreatora](../deploy/cli/tui/model.go) po zatwierdzeniu podsumowania
+przekazuje odpowiedzi przez potok do `install --from-ui`. [Powłoka](../deploy/cli/setup.sh)
+czyta kolejno IP, port HTTP, znacznik nowej konfiguracji, pola usług i opcjonalne
+dane administratora Ancore. Pola usług trafiają przez `docker run -i` na
+standardowe wejście [konfiguratora](../deploy/cli/configure.py).
+
+| Tryb konfiguratora | Dane w potoku |
+| --- | --- |
+| `--services-stdin` | 14 pól nowej instalacji w kolejności formularzy Django, PostgreSQL i ONLYOFFICE |
+| `--runtime-stdin` | 7 pól istniejącej instalacji. Kolejno port Django, procesy, wątki, port PostgreSQL, port zwrotny, pamięć i tag obrazu. Pusta linia zachowuje dotychczasową wartość |
+| `--secrets-stdin` | 4 pola sekretów. Powłoka przesyła cztery puste linie przy domyślnej nowej instalacji w trybie tekstowym |
+
+Konfigurator weryfikuje dane, generuje brakujące klucze i hasła nowej
+instalacji i zapisuje `deploy/.env` z uprawnieniami `0600`. Tryb tekstowy
+przy ponownej instalacji zachowuje konfigurację usług bez przesyłania formularzy.
+
 Kreator aktualizuje pasek po kolejnych znacznikach `ANCORE_STEP` i pokazuje
 wynik po zakończeniu procesu. Surowe logi nie trafiają na ekran. Przy przekierowaniu
 wejścia lub wyjścia, `TERM=dumb`, braku `TERM` lub opcji `--plain` pytania
@@ -143,10 +163,14 @@ i uruchamia usługi ze starej konfiguracji przez `update --local`, bez kolejnego
 pytania. `update --local` służy także do jawnej przebudowy lokalnych źródeł
 bez pobierania kodu. [Kontrakt aktualizacji](PRODUCTION.md#aktualizacja-z-github).
 
-Nginx publikuje wybrany port na `0.0.0.0`. Backend, PostgreSQL, magazyn plików
-i ONLYOFFICE komunikują się przez sieci Docker. Publiczny prefiks ONLYOFFICE
-to `/onlyoffice`, więc edytor używa adresu HTTP aplikacji. Podpisane pobrania
-oraz callbacki korzystają z wewnętrznego listenera `http://web:8081`.
+Nginx publikuje wybrany port HTTP na `0.0.0.0`. Pozostałe połączenia odbywają
+się w sieciach Docker. [Szablon Nginx](../deploy/web/nginx.conf) podstawia tylko
+`DJANGO_PORT` dla Gunicorna i `ONLYOFFICE_CALLBACK_PORT` dla wywołań zwrotnych.
+Magazyn plików zachowuje adres `storage:8000`. [Compose](../deploy/compose.yaml)
+ustawia `POSTGRES_PORT` dla inicjalizacji bazy, serwera, klienta Django
+i kontroli gotowości. Publiczny prefiks `/onlyoffice` używa adresu HTTP
+aplikacji. Django łączy się z `onlyoffice:80`. Podpisane pobrania i wywołania
+zwrotne edytora trafiają do `web` (domyślnie `http://web:8081`).
 Wyniki callbacków są pobierane ze stałego wewnętrznego serwera po walidacji
 ścieżki cache. Szczegóły: [Instalacja](PRODUCTION.md).
 

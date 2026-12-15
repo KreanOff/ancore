@@ -5243,26 +5243,41 @@ lub workerów na podstawie samej konfiguracji modeli.
 ## 8. Wdrożenie
 
 Wariant jednego serwera z trwałymi wolumenami opisuje
-[Instalacja na serwerze](PRODUCTION.md). `./ancore-install.sh` pyta o IP,
-port HTTP i dane administratora Django, następnie buduje i uruchamia
-`web`, `backend`, `storage`, `postgres` i `onlyoffice`. Działający backend
-pozwala pominąć pytania o konto po potwierdzeniu, że aktywny administrator
-z ustawionym hasłem już istnieje.
+[Instalacja na serwerze](PRODUCTION.md). Kreator `./ancore-install.sh`
+zbiera IP, port HTTP i dane administratora Django. Na nowym serwerze pokazuje
+osobne formularze Django, PostgreSQL i ONLYOFFICE. F2 zatwierdza cały
+formularz usługi. Przy ponownej instalacji usługi edytuje się z podsumowania,
+z zachowaniem sekretów oraz nazw bazy i ról. Działający backend pozwala
+pominąć pytania o istniejące konto po potwierdzeniu, że administrator jest
+aktywny i ma ustawione hasło. Po zatwierdzeniu instalator buduje obrazy
+aplikacji i uruchamia `web`, `backend`, `storage`, `postgres` i `onlyoffice`.
+
+Przy zmianie pól sprawdź ich kolejność w [modelu kreatora](../deploy/cli/tui/model.go),
+[obsłudze usług](../deploy/cli/tui/services.go), [powłoce](../deploy/cli/setup.sh)
+i [konfiguratorze](../deploy/cli/configure.py). Pierwsza instalacja przekazuje
+14 pól, a edycja usług 7. Zachowaj puste linie, również na końcu potoku.
+[Przepływ danych](ARCHITECTURE.md) i [lista pól](PRODUCTION.md#ustawienia-usług)
+opisują oba warianty.
 
 Interaktywny instalator korzysta z osobnego modułu Go w `deploy/cli/tui`.
 Poniższe polecenia sprawdzają kreator z Go 1.26 lub nowszym w `PATH`.
 
 ```sh
 (cd deploy/cli/tui && go test ./... && go vet ./...)
-.venv/bin/python manage.py test core.test_production_installer
+.venv/bin/python manage.py test core.test_production_installer core.test_installer_secrets core.test_production
 ```
 
 Testy w pseudoterminalu uruchamiają prawdziwy kreator i zastępcze polecenie
 Docker w katalogach tymczasowych. Sprawdzają też ekran przed uruchomieniem Go,
 przerwanie pobierania obrazu, ukrywanie logów i przywracanie ustawień
-terminala po błędzie. Bez lokalnego Go pomijają scenariusze
+terminala po błędzie. Dla sekretów obejmują wartości automatyczne i ręczne,
+maskowanie, brak wartości w argumentach i środowisku konfiguratora oraz
+zachowanie wcześniejszej konfiguracji. Bez lokalnego Go pomijają scenariusze
 wymagające kompilacji kreatora. Testy powłoki i trybu `--plain` działają
-niezależnie od Go. [Obsługa kreatora i testy wdrożenia](PRODUCTION.md).
+niezależnie od Go. Jeśli dostępne jest polecenie `docker compose` lub
+`docker-compose`, test konfiguracji produkcyjnej sprawdza również model
+Compose dla domyślnych i zmienionych ustawień bez uruchamiania kontenerów.
+[Obsługa kreatora i testy wdrożenia](PRODUCTION.md).
 
 Po przeniesieniu źródeł dodaj katalog `backend/` do ścieżki importów procesu
 serwera. Przykład zmiennej środowiskowej (podstaw rzeczywistą ścieżkę):

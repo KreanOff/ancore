@@ -1,6 +1,9 @@
 """Access and lifecycle guarantees introduced by the production deployment."""
+import json
 import os
 import re
+import runpy
+import shutil
 import subprocess
 import sys
 from unittest.mock import patch
@@ -20,6 +23,70 @@ from documents.forms import MultipleFileField
 
 
 class ProductionConfigurationTests(SimpleTestCase):
+    def test_internal_service_settings_and_legacy_defaults(self):
+        deploy = settings.BASE_DIR / 'deploy'
+        if shutil.which('docker-compose'):
+            compose = ['docker-compose']
+        elif shutil.which('docker') and not subprocess.run(
+                ['docker', 'compose', 'version'], capture_output=True, timeout=10).returncode:
+            compose = ['docker', 'compose']
+        else:
+            self.skipTest('Test konfiguracji usług wymaga Docker Compose.')
+
+        # Render the model without starting a daemon or loading real credentials.
+        env = dict(PATH=os.environ['PATH'], HOME=os.path.expanduser('~'), ANCORE_HTTP_PORT='8090',
+                   ANCORE_HOST='192.0.2.10', ANCORE_PUBLIC_URL='http://192.0.2.10:8090',
+                   SECRET_KEY='test-django', POSTGRES_PASSWORD='test-app',
+                   POSTGRES_ADMIN_PASSWORD='test-admin', ONLYOFFICE_JWT_SECRET='test-office')
+        defaults = dict(DJANGO_PORT='8000', WEB_WORKERS='2', WEB_THREADS='4', POSTGRES_PORT='5432',
+                        POSTGRES_DB='ancore', POSTGRES_USER='ancore', POSTGRES_ADMIN_USER='postgres',
+                        ONLYOFFICE_CALLBACK_PORT='8081', ONLYOFFICE_SHM_MB='256')
+        custom = dict(DJANGO_PORT='8678', WEB_WORKERS='3', WEB_THREADS='5', POSTGRES_PORT='6543',
+                      POSTGRES_DB='team_db', POSTGRES_USER='team_app', POSTGRES_ADMIN_USER='team_admin',
+                      ONLYOFFICE_CALLBACK_PORT='8888', ONLYOFFICE_SHM_MB='384')
+        for overrides in ({}, custom):
+            with self.subTest(overrides=overrides):
+                expected = defaults | overrides
+                result = subprocess.run(
+                    [*compose, '--env-file', os.devnull, '-f', deploy / 'compose.yaml', 'config', '--format', 'json'],
+                    env=env | overrides, capture_output=True, text=True, timeout=15)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                services = json.loads(result.stdout)['services']
+                web = services['web']
+                backend = services['backend']['environment']
+                postgres = services['postgres']
+                db = postgres['environment']
+                self.assertEqual([name for name, service in services.items() if service.get('ports')], ['web'])
+                self.assertEqual(web['ports'][0]['target'], 80)
+                self.assertEqual(web['environment']['DJANGO_PORT'], expected['DJANGO_PORT'])
+                callback = expected['ONLYOFFICE_CALLBACK_PORT']
+                self.assertEqual(web['environment']['ONLYOFFICE_CALLBACK_PORT'], callback)
+                self.assertIn(f'http://127.0.0.1:{callback}/health/ready/', web['healthcheck']['test'])
+                self.assertEqual(backend['ONLYOFFICE_ANCORE_URL'], f'http://web:{callback}')
+                self.assertEqual(backend['ONLYOFFICE_INTERNAL_URL'], 'http://onlyoffice')
+                self.assertEqual(int(services['onlyoffice']['shm_size']), int(expected['ONLYOFFICE_SHM_MB']) * 1024**2)
+                self.assertEqual(services['onlyoffice']['environment']['JWT_SECRET'], backend['ONLYOFFICE_JWT_SECRET'])
+                self.assertEqual(backend['FILE_STORAGE_ADDRESS'], 'storage:8000')
+                self.assertNotIn('DJANGO_PORT', services['storage'].get('environment', {}))
+                with patch.dict(os.environ, backend, clear=True):
+                    gunicorn = runpy.run_path(deploy / 'backend/gunicorn.conf.py')
+                self.assertEqual(gunicorn['bind'], '0.0.0.0:' + expected['DJANGO_PORT'])
+                self.assertEqual(gunicorn['workers'], int(expected['WEB_WORKERS']))
+                self.assertEqual(gunicorn['threads'], int(expected['WEB_THREADS']))
+                self.assertEqual(postgres['command'], ['postgres', '-p', expected['POSTGRES_PORT']])
+                self.assertEqual(db['PGPORT'], expected['POSTGRES_PORT'])
+                self.assertEqual(db['POSTGRES_DB'], expected['POSTGRES_DB'])
+                self.assertEqual(db['POSTGRES_USER'], expected['POSTGRES_ADMIN_USER'])
+                self.assertEqual(db['POSTGRES_PASSWORD'], env['POSTGRES_ADMIN_PASSWORD'])
+                self.assertEqual(db['ANCORE_DB_USER'], expected['POSTGRES_USER'])
+                self.assertEqual(db['ANCORE_DB_PASSWORD'], env['POSTGRES_PASSWORD'])
+                self.assertEqual(backend['DB_NAME'], db['POSTGRES_DB'])
+                self.assertEqual(backend['DB_USER'], db['ANCORE_DB_USER'])
+                self.assertEqual(backend['DB_PASSWORD'], db['ANCORE_DB_PASSWORD'])
+                self.assertEqual(backend['DB_PORT'], db['PGPORT'])
+                for key in ('POSTGRES_DB', 'POSTGRES_USER', 'PGPORT'):
+                    self.assertIn(db[key], postgres['healthcheck']['test'])
+
     @override_settings(MAX_ATTACHMENT_SIZE=DEFAULT_ATTACHMENT_MAX_SIZE, DATA_UPLOAD_MAX_MEMORY_SIZE=20 * 1024 * 1024)
     def test_public_proxy_accepts_maximum_file_batch_with_multipart_overhead(self):
         template = (settings.BASE_DIR / 'deploy/web/nginx.conf').read_text()

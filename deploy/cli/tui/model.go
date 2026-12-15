@@ -21,6 +21,20 @@ const (
 	lastName
 	password
 	confirmation
+	djangoKey
+	djangoPort
+	webWorkers
+	webThreads
+	dbName
+	dbPort
+	dbUser
+	dbPassword
+	dbAdmin
+	dbAdminPassword
+	officeKey
+	officePort
+	officeMemory
+	officeTag
 	review
 	installing
 )
@@ -30,17 +44,24 @@ const (
 	editServer   = "Edytuj serwer"
 	editAccount  = "Edytuj konto"
 	editPassword = "Zmień hasło"
+	editDjango   = "Edytuj Django"
+	editPostgres = "Edytuj PostgreSQL"
+	editOffice   = "Edytuj ONLYOFFICE"
 	cancel       = "Anuluj"
 )
 
 var labels = [...]string{
 	"Adres IP serwera", "Port HTTP", "E-mail administratora", "Nazwa administratora",
 	"Imię administratora", "Nazwisko administratora", "Hasło administratora", "Powtórz hasło",
+	"SECRET_KEY", "Port Django", "Procesy", "Wątki",
+	"Nazwa bazy", "Port PostgreSQL", "Użytkownik aplikacji", "Hasło aplikacji", "Administrator bazy", "Hasło administratora",
+	"ONLYOFFICE_JWT_SECRET", "Port zwrotny", "Pamięć współdz. (MB)", "Wersja ONLYOFFICE",
 }
 
 type model struct {
 	width, height   int
 	existing        bool
+	newConfig       bool
 	field, selected int
 	editFrom        int
 	values          [review]string
@@ -56,25 +77,32 @@ type model struct {
 	result  *installResult
 }
 
-func newModel(ip, httpPort string, existing bool) *model {
+func newModel(ip, httpPort string, existing, newConfig bool) *model {
 	m := &model{
-		width: 80, height: 24, existing: existing, editFrom: -1,
+		width: 80, height: 24, existing: existing, newConfig: newConfig, editFrom: -1,
 		values:  [review]string{host: ip, port: httpPort, username: "admin"},
 		actions: []string{start, editServer}, spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot)),
 	}
 	if !existing {
 		m.actions = append(m.actions, editAccount, editPassword)
 	}
-	m.actions = append(m.actions, cancel)
+	m.actions = append(m.actions, editDjango, editPostgres, editOffice, cancel)
+	copy(m.values[djangoKey:], serviceDefaults[djangoKey:])
 	for i := range m.inputs {
 		input := textinput.New()
 		input.Prompt = ""
 		input.Placeholder = m.values[i]
 		// Accept terminal paste, never query the clipboard on the SSH server.
 		input.KeyMap.Paste.SetEnabled(false)
-		if i >= password {
+		if masked(i) {
 			input.EchoMode = textinput.EchoPassword
 			input.EchoCharacter = '•'
+		}
+		if secretLengths[i] > 0 {
+			input.Placeholder = "Automatycznie"
+			if !newConfig {
+				input.Placeholder = "Zachowano"
+			}
 		}
 		m.inputs[i] = input
 	}
@@ -102,12 +130,18 @@ func (m *model) fields() (int, int) {
 	switch {
 	case m.field < email:
 		return host, email
+	case m.field >= officeKey:
+		return officeKey, review
+	case m.field >= dbName:
+		return dbName, officeKey
+	case m.field >= djangoKey:
+		return djangoKey, dbName
 	case m.editFrom == email:
 		return email, password
 	case m.editFrom == password:
-		return password, review
+		return password, djangoKey
 	default:
-		return email, review
+		return email, djangoKey
 	}
 }
 
@@ -117,9 +151,12 @@ func (m *model) focus(field int) tea.Cmd {
 	}
 	m.field, m.problem, m.selected = field, "", 0
 	if field == review {
+		for i := password; i < review; i++ {
+			if masked(i) {
+				m.inputs[i].Reset()
+			}
+		}
 		m.editFrom = -1
-		m.inputs[password].Reset()
-		m.inputs[confirmation].Reset()
 	}
 	if field < review {
 		m.resizeInputs()
@@ -135,17 +172,32 @@ func (m *model) address() string {
 // Keep the line protocol of ancore_read_wizard. Do not send account fields
 // if ensure_admin --check-only already confirmed an existing administrator.
 func (m *model) answers() string {
-	end := confirmation
-	if m.existing {
-		end = email
+	lines := []string{m.values[host], m.values[port], "0"}
+	if m.newConfig {
+		lines[2] = "1"
+		lines = append(lines, m.values[djangoKey:review]...)
+	} else {
+		for i := djangoKey; i < review; i++ {
+			if m.locked(i) {
+				continue
+			}
+			value := m.values[i]
+			if value == m.inputs[i].Placeholder {
+				value = ""
+			}
+			lines = append(lines, value)
+		}
 	}
-	return strings.Join(m.values[:end], "\n") + "\n"
+	if !m.existing {
+		lines = append(lines, m.values[email:confirmation]...)
+	}
+	return strings.Join(lines, "\n") + "\n"
 }
 
 func (m *model) validate(field int) (string, string) {
 	var problem string
 	value := m.inputs[field].Value()
-	if field < password {
+	if !masked(field) {
 		value = strings.TrimSpace(value)
 		if value == "" {
 			value = m.inputs[field].Placeholder
@@ -189,13 +241,36 @@ func (m *model) validate(field int) (string, string) {
 			problem = "Hasła się różnią. Wpisz je ponownie."
 		}
 		value = "" // Never retain a second copy of the password in the summary.
+	case djangoKey, dbPassword, dbAdminPassword, officeKey:
+		problem = m.validateSecret(field, value)
+	default:
+		if field == officeTag && value == "" && !m.newConfig {
+			return "", ""
+		}
+		problem = validateSetting(field, value)
+		if field == dbAdmin {
+			appUser, _ := m.validate(dbUser)
+			if value == appUser {
+				problem = "Wybierz dwie różne nazwy użytkowników bazy."
+			}
+		}
 	}
 	return value, problem
 }
 
-func (m *model) accept() tea.Cmd {
-	first, end := m.fields()
+func (m *model) nextField() int {
+	_, end := m.fields()
 	next := m.field + 1
+	for next < end && m.locked(next) {
+		next++
+	}
+	return next
+}
+
+func (m *model) accept() tea.Cmd { return m.validateThrough(m.nextField()) }
+
+func (m *model) validateThrough(next int) tea.Cmd {
+	first, end := m.fields()
 	// Tab can skip incomplete inputs. Commit the whole page only after
 	// validating every field, so Esc can always discard a partial edit.
 	if next < end {
@@ -203,6 +278,9 @@ func (m *model) accept() tea.Cmd {
 	}
 	values := m.values
 	for i := first; i < next; i++ {
+		if m.locked(i) {
+			continue
+		}
 		value, problem := m.validate(i)
 		if problem != "" {
 			if i == confirmation {
@@ -218,7 +296,7 @@ func (m *model) accept() tea.Cmd {
 	}
 	if next == end {
 		m.values = values
-		if m.existing || m.editFrom >= 0 {
+		if m.existing || m.editFrom >= 0 || (next == djangoKey && !m.newConfig) {
 			next = review
 		}
 	}
@@ -243,16 +321,31 @@ func (m *model) menu(key string) tea.Cmd {
 			m.editFrom = email
 		case editPassword:
 			m.editFrom = password
+		case editDjango:
+			m.editFrom = djangoKey
+		case editPostgres:
+			m.editFrom = dbName
+		case editOffice:
+			m.editFrom = officeKey
 		case start:
 			m.field = installing
 			m.launch(m.answers())
-			m.values[password], m.values[confirmation] = "", ""
+			clear(m.values[password:])
 			return m.spinner.Tick
 		}
-		cmd := m.focus(m.editFrom)
+		active := m.editFrom
+		for m.locked(active) {
+			active++
+		}
+		cmd := m.focus(active)
 		first, end := m.fields()
-		for i := first; i < min(end, password); i++ {
-			m.inputs[i].Placeholder = ""
+		for i := first; i < end; i++ {
+			if m.locked(i) || i == password || i == confirmation {
+				continue
+			}
+			if i < djangoKey {
+				m.inputs[i].Placeholder = ""
+			}
 			m.inputs[i].SetValue(m.values[i])
 			m.inputs[i].CursorEnd()
 		}
@@ -297,15 +390,22 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, m.focus(review)
 		case "tab", "down":
-			if _, end := m.fields(); m.field+1 < end {
-				return m, m.focus(m.field + 1)
+			if _, end := m.fields(); m.nextField() < end {
+				return m, m.focus(m.nextField())
 			}
 			return m, m.accept()
 		case "enter", "ctrl+j":
 			return m, m.accept()
+		case "f2":
+			if m.field >= djangoKey {
+				_, end := m.fields()
+				return m, m.validateThrough(end)
+			}
 		case "shift+tab", "up":
-			if m.field > max(host, m.editFrom) {
-				return m, m.focus(m.field - 1)
+			for prev := m.field - 1; prev >= max(host, m.editFrom); prev-- {
+				if !m.locked(prev) {
+					return m, m.focus(prev)
+				}
 			}
 		default:
 			m.problem = ""

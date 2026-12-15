@@ -12,7 +12,7 @@ import (
 )
 
 func TestInvalidFields(t *testing.T) {
-	m := newModel("", "8080", false)
+	m := newModel("", "8080", false, true)
 	for _, test := range []struct {
 		field int
 		text  string
@@ -37,13 +37,13 @@ func TestInvalidFields(t *testing.T) {
 }
 
 func TestServerAndAdministratorPages(t *testing.T) {
-	m := newModel("", "8080", false)
+	m := newModel("", "8080", false, true)
 	m.Init()
 	key := func(code rune) { m.Update(tea.KeyPressMsg{Code: code}) }
 	page := func(first, end int) {
 		t.Helper()
 		view := ansi.Strip(m.View().Content)
-		for i, label := range labels {
+		for i, label := range labels[:djangoKey] {
 			if strings.Contains(view, label) != (first <= i && i < end) {
 				t.Fatalf("unexpected visibility of %q on page %d", label, first)
 			}
@@ -65,7 +65,7 @@ func TestServerAndAdministratorPages(t *testing.T) {
 		t.Fatal("port lost on refocus")
 	}
 	key(tea.KeyEnter)
-	page(email, review)
+	page(email, djangoKey)
 	m.inputs[email].SetValue("anna@example.test")
 	key(tea.KeyTab)
 	m.inputs[username].SetValue("anna")
@@ -80,11 +80,11 @@ func TestServerAndAdministratorPages(t *testing.T) {
 	if m.field != firstName || m.problem == "" {
 		t.Fatal("expected the first missing profile field to receive focus")
 	}
-	page(email, review)
+	page(email, djangoKey)
 }
 
 func TestCompactPageKeepsAllInputsAndMasksBothPasswords(t *testing.T) {
-	m := newModel("", "8080", false)
+	m := newModel("", "8080", false, true)
 	m.focus(confirmation)
 	longEmail := strings.Repeat("a", 48) + "@example.test"
 	m.inputs[email].SetValue(longEmail)
@@ -112,7 +112,7 @@ func TestCompactPageKeepsAllInputsAndMasksBothPasswords(t *testing.T) {
 }
 
 func TestPasswordAndDiscardedEdits(t *testing.T) {
-	m := newModel("", "8080", false)
+	m := newModel("", "8080", false, true)
 	m.Init()
 	secret := "  s3cret $ć!  "
 	for _, text := range []string{"192.0.2.10", "", "anna@example.test", "", "Anna", "Żuk", secret, "mistake", secret, secret} {
@@ -122,7 +122,10 @@ func TestPasswordAndDiscardedEdits(t *testing.T) {
 		}
 		m.accept()
 	}
-	initial := "192.0.2.10\n8080\nanna@example.test\nadmin\nAnna\nŻuk\n" + secret + "\n"
+	for range 3 {
+		m.Update(tea.KeyPressMsg{Code: tea.KeyF2})
+	}
+	initial := "192.0.2.10\n8080\n1\n\n8000\n2\n4\nancore\n5432\nancore\n\npostgres\n\n\n8081\n256\n10.0\nanna@example.test\nadmin\nAnna\nŻuk\n" + secret + "\n"
 	if m.field != review || m.answers() != initial || strings.Contains(m.View().Content, secret) {
 		t.Fatal("incorrect review after retrying password")
 	}
@@ -153,10 +156,10 @@ func TestPasswordAndDiscardedEdits(t *testing.T) {
 }
 
 func TestExistingAdministratorAndResize(t *testing.T) {
-	m := newModel("192.0.2.10", "8080", true)
+	m := newModel("192.0.2.10", "8080", true, false)
 	m.accept()
 	m.accept()
-	if m.field != review || m.answers() != "192.0.2.10\n8080\n" || slices.Contains(m.actions, editAccount) || slices.Contains(m.actions, editPassword) {
+	if m.field != review || m.answers() != "192.0.2.10\n8080\n0\n"+strings.Repeat("\n", 7) || slices.Contains(m.actions, editAccount) || slices.Contains(m.actions, editPassword) {
 		t.Fatal("expected server-only setup")
 	}
 	m.Update(tea.WindowSizeMsg{Width: 24, Height: 10})
@@ -171,7 +174,7 @@ func TestExistingAdministratorAndResize(t *testing.T) {
 }
 
 func TestProgressOnlyRelaysExpectedSteps(t *testing.T) {
-	m := newModel("192.0.2.10", "8080", false)
+	m := newModel("192.0.2.10", "8080", false, true)
 	m.field = installing
 	output := strings.Join([]string{
 		"ANCORE_STEP=1", "ANCORE_STEP=1", "ANCORE_STEP=3", "ANCORE_STEP=2",
@@ -202,7 +205,7 @@ func TestProgressOnlyRelaysExpectedSteps(t *testing.T) {
 }
 
 func TestLastStepDoesNotReportSuccessEarly(t *testing.T) {
-	m := newModel("192.0.2.10", "8080", false)
+	m := newModel("192.0.2.10", "8080", false, true)
 	m.step = len(steps)
 	if strings.Count(m.progressBar(40), "█") != 30 {
 		t.Fatal("last step still in progress")
@@ -219,10 +222,10 @@ func TestLastStepDoesNotReportSuccessEarly(t *testing.T) {
 }
 
 func TestLayoutAndProgress(t *testing.T) {
-	m := newModel("192.168.100.100", "65535", false)
+	m := newModel("192.168.100.100", "65535", false, true)
 	m.Init()
 	m.Update(installStep(2))
-	for _, size := range [][2]int{{32, 14}, {42, 18}, {80, 24}, {106, 32}, {120, 40}} {
+	for _, size := range [][2]int{{32, 14}, {32, 25}, {32, 33}, {42, 18}, {80, 24}, {106, 32}, {120, 40}} {
 		width, height := size[0], size[1]
 		m.Update(tea.WindowSizeMsg{Width: width, Height: height})
 		m.result = nil
@@ -234,6 +237,9 @@ func TestLayoutAndProgress(t *testing.T) {
 			}
 			if field == host && width >= 80 && !strings.Contains(view, "██") {
 				t.Error("missing banner")
+			}
+			if field >= djangoKey && field < review && !strings.Contains(view, "Auto") {
+				t.Error("missing automatic option on a service page")
 			}
 		}
 		for _, err := range []error{nil, errors.New("failed")} {

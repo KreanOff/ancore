@@ -18,7 +18,7 @@ oraz [Mechanizmy](MECHANISMS.md).
 | Katalog | Python poza migracjami | Migracje bez init | Szablony HTML | Metody test_* |
 | --- | ---: | ---: | ---: | ---: |
 | [backend/ancore](../backend/ancore) | 6 | 0 | 0 | 0 |
-| [backend/core](../backend/core) | 48 | 0 | 39 | 344 |
+| [backend/core](../backend/core) | 49 | 0 | 39 | 367 |
 | [backend/accounts](../backend/accounts) | 31 | 5 | 12 | 118 |
 | [backend/workplaces](../backend/workplaces) | 35 | 7 | 19 | 186 |
 | [backend/tasks](../backend/tasks) | 8 | 1 | 24 | 11 |
@@ -1813,6 +1813,12 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 - `ReactPageApiTests`: 20 metod testowych.
 
+### backend/core/test_installer_secrets.py
+
+Źródło: [backend/core/test_installer_secrets.py](../backend/core/test_installer_secrets.py).
+
+- `InstallerSecretsTests`: 16 metod testowych.
+
 ### backend/core/test_list_window.py
 
 Źródło: [backend/core/test_list_window.py](../backend/core/test_list_window.py).
@@ -1829,14 +1835,14 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/core/test_production.py](../backend/core/test_production.py).
 
-- `ProductionConfigurationTests`: 4 metod testowych.
+- `ProductionConfigurationTests`: 5 metod testowych.
 - `ServerAddressTests`: 2 metod testowych.
 
 ### backend/core/test_production_installer.py
 
 Źródło: [backend/core/test_production_installer.py](../backend/core/test_production_installer.py).
 
-- `ProductionInstallerTests`: 54 metod testowych.
+- `ProductionInstallerTests`: 60 metod testowych.
 
 ### backend/core/test_project_layout.py
 
@@ -2731,6 +2737,8 @@ Obecność na tej liście nie oznacza śledzenia w Git lub zastosowania w bazie.
 - [deploy/cli/tui/model_test.go](../deploy/cli/tui/model_test.go)
 - [deploy/cli/tui/network.go](../deploy/cli/tui/network.go)
 - [deploy/cli/tui/network_test.go](../deploy/cli/tui/network_test.go)
+- [deploy/cli/tui/secrets_test.go](../deploy/cli/tui/secrets_test.go)
+- [deploy/cli/tui/services.go](../deploy/cli/tui/services.go)
 - [deploy/cli/tui/view.go](../deploy/cli/tui/view.go)
 - [deploy/cli/tui/wide.txt](../deploy/cli/tui/wide.txt)
 - [deploy/cli/update.sh](../deploy/cli/update.sh)

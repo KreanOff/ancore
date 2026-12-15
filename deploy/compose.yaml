@@ -11,6 +11,9 @@ services:
     restart: unless-stopped
     ports:
       - '0.0.0.0:${ANCORE_HTTP_PORT:?Podaj port HTTP}:80'
+    environment:
+      DJANGO_PORT: ${DJANGO_PORT:-8000}
+      ONLYOFFICE_CALLBACK_PORT: ${ONLYOFFICE_CALLBACK_PORT:-8081}
     volumes:
       - static:/srv/static:ro
       - media:/srv/media:ro
@@ -18,7 +21,7 @@ services:
       backend: {condition: service_healthy}
       onlyoffice: {condition: service_healthy}
     healthcheck:
-      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8081/health/ready/']
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:${ONLYOFFICE_CALLBACK_PORT:-8081}/health/ready/']
       interval: 30s
       timeout: 5s
       retries: 3
@@ -32,6 +35,7 @@ services:
     stop_grace_period: 150s
     environment:
       DEBUG: 'false'
+      DJANGO_PORT: ${DJANGO_PORT:-8000}
       SECRET_KEY: ${SECRET_KEY:?Wygeneruj sekret Django}
       ALLOWED_HOSTS: ${ANCORE_HOST:?Podaj adres IP serwera},localhost
       ALLOW_IP_HOSTS: 'false'
@@ -42,16 +46,16 @@ services:
       CSRF_COOKIE_SECURE: 'false'
       SECURE_HSTS_SECONDS: '0'
       DB_HOST: postgres
-      DB_PORT: '5432'
-      DB_NAME: ancore
-      DB_USER: ancore
+      DB_PORT: ${POSTGRES_PORT:-5432}
+      DB_NAME: ${POSTGRES_DB:-ancore}
+      DB_USER: ${POSTGRES_USER:-ancore}
       DB_PASSWORD: ${POSTGRES_PASSWORD:?Wygeneruj hasło bazy}
       FILE_STORAGE_ADDRESS: storage:8000
       STATIC_ROOT: /app/staticfiles
       FILE_UPLOAD_TEMP_DIR: /data/tmp
       ONLYOFFICE_URL: /onlyoffice
       ONLYOFFICE_INTERNAL_URL: http://onlyoffice
-      ONLYOFFICE_ANCORE_URL: http://web:8081
+      ONLYOFFICE_ANCORE_URL: http://web:${ONLYOFFICE_CALLBACK_PORT:-8081}
       ONLYOFFICE_JWT_SECRET: ${ONLYOFFICE_JWT_SECRET:?Wygeneruj sekret ONLYOFFICE}
       WEB_WORKERS: ${WEB_WORKERS:-2}
       WEB_THREADS: ${WEB_THREADS:-4}
@@ -63,7 +67,7 @@ services:
       postgres: {condition: service_healthy}
       storage: {condition: service_healthy}
     healthcheck:
-      test: [CMD, python, -c, 'import urllib.request; r=urllib.request.Request("http://127.0.0.1:8000/health/ready/",headers={"Host": "localhost"}); urllib.request.urlopen(r,timeout=5).read()']
+      test: [CMD, python, -c, 'import os, urllib.request; r=urllib.request.Request("http://127.0.0.1:%s/health/ready/" % os.environ["DJANGO_PORT"], headers={"Host": "localhost"}); urllib.request.urlopen(r,timeout=5).read()']
       start_period: 180s
       interval: 30s
       timeout: 10s
@@ -90,15 +94,19 @@ services:
     image: ${ANCORE_PROJECT:-ancore-prod}-postgres:${ANCORE_RELEASE:-local}
     build: {context: .., dockerfile: deploy/Dockerfile, target: database}
     restart: unless-stopped
+    # The entrypoint uses PGPORT for its temporary, socket-only init server.
+    command: [postgres, -p, '${POSTGRES_PORT:-5432}']
     environment:
-      POSTGRES_DB: ancore
-      POSTGRES_USER: postgres
+      PGPORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_DB: ${POSTGRES_DB:-ancore}
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Wygeneruj hasło administratora bazy}
+      ANCORE_DB_USER: ${POSTGRES_USER:-ancore}
       ANCORE_DB_PASSWORD: ${POSTGRES_PASSWORD:?Wygeneruj hasło aplikacji}
     volumes:
       - postgres:/var/lib/postgresql/data
     healthcheck:
-      test: [CMD-SHELL, 'pg_isready -U postgres -d ancore']
+      test: [CMD, pg_isready, -h, 127.0.0.1, -p, '${POSTGRES_PORT:-5432}', -U, '${POSTGRES_ADMIN_USER:-postgres}', -d, '${POSTGRES_DB:-ancore}']
       interval: 10s
       timeout: 5s
       retries: 12
@@ -116,7 +124,7 @@ services:
       ALLOW_META_IP_ADDRESS: 'false'
       EXAMPLE_ENABLED: 'false'
       WELCOME_PAGE_ENABLED: 'false'
-    shm_size: 256mb
+    shm_size: ${ONLYOFFICE_SHM_MB:-256}mb
     stop_grace_period: 120s
     volumes:
       - office_data:/var/www/onlyoffice/Data

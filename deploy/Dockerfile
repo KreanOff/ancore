@@ -30,7 +30,6 @@ RUN chmod -R a=rX,u+w /app \
     && mkdir -p /data/tmp /app/staticfiles \
     && chown -R ancore:ancore /data /app/staticfiles && chmod 750 /data/*
 USER 10001:10001
-EXPOSE 8000
 ENTRYPOINT ["/bin/sh", "/app/deploy/backend/entrypoint.sh"]
 CMD ["gunicorn", "--config", "/app/deploy/backend/gunicorn.conf.py", "ancore.wsgi:application"]
 
@@ -45,7 +44,10 @@ CMD ["gunicorn", "--config", "/app/gunicorn.conf.py", "file_service:application"
 
 FROM nginx:1.30.6-alpine AS web
 RUN addgroup -g 10001 ancore && addgroup nginx ancore && rm /etc/nginx/conf.d/default.conf
-COPY --chmod=0644 deploy/web/nginx.conf /etc/nginx/conf.d/default.conf
+# Leave Nginx variables (e.g. $http_host) untouched by the image entrypoint.
+ENV DJANGO_PORT=8000 ONLYOFFICE_CALLBACK_PORT=8081 \
+    NGINX_ENVSUBST_FILTER='^(DJANGO_PORT|ONLYOFFICE_CALLBACK_PORT)$'
+COPY --chmod=0644 deploy/web/nginx.conf /etc/nginx/templates/default.conf.template
 COPY --chmod=0644 deploy/web/errors/* /usr/share/nginx/html/ancore-errors/
 COPY --chmod=0644 static/css/base/variables.css static/css/base/fonts.css /usr/share/nginx/html/ancore-error-assets/css/base/
 COPY --chmod=0644 static/css/components/http-error.css static/css/components/buttons.css /usr/share/nginx/html/ancore-error-assets/css/components/

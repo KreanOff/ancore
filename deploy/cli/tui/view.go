@@ -44,30 +44,44 @@ func (m *model) banner(available int) string {
 }
 
 func (m *model) heading() string {
+	// On a repeat installation service pages are optional edits in the review.
+	if m.editFrom >= djangoKey {
+		return accent.Render("› "+map[int]string{djangoKey: "Django", dbName: "PostgreSQL", officeKey: "ONLYOFFICE"}[m.editFrom]) + muted.Render("  /  Edycja")
+	}
+	type page struct {
+		first int
+		title string
+	}
+	pages := []page{{host, "Serwer"}}
+	if !m.existing {
+		pages = append(pages, page{email, "Administrator"})
+	}
+	if m.newConfig {
+		pages = append(pages, page{djangoKey, "Django"}, page{dbName, "PostgreSQL"}, page{officeKey, "ONLYOFFICE"})
+	}
+	pages = append(pages, page{review, "Podsumowanie"}, page{installing, "Instalacja"})
 	stage := 0
-	switch {
-	case m.field == installing:
-		stage = 3
-	case m.field == review:
-		stage = 2
-	case m.field >= email:
-		stage = 1
-	}
-	titles := []string{"Serwer", "Administrator", "Podsumowanie", "Instalacja"}
-	if m.panelWidth() < 65 {
-		return accent.Render(fmt.Sprintf("%d / 4", stage+1)) + "   " + strong.Render(titles[stage])
-	}
-	for i, title := range titles {
-		switch {
-		case i == stage:
-			titles[i] = accent.Render("● " + title)
-		case i < stage:
-			titles[i] = "✓ " + title
-		default:
-			titles[i] = muted.Render("○ " + title)
+	for i, page := range pages {
+		if m.field >= page.first {
+			stage = i
 		}
 	}
-	return strings.Join(titles, muted.Render(" ── "))
+	var titles []string
+	for i, page := range pages {
+		switch {
+		case i == stage:
+			titles = append(titles, accent.Render("● "+page.title))
+		case i < stage:
+			titles = append(titles, "✓ "+page.title)
+		default:
+			titles = append(titles, muted.Render("○ "+page.title))
+		}
+	}
+	heading := strings.Join(titles, muted.Render(" ─ "))
+	if lipgloss.Width(heading) > m.width-2 {
+		return accent.Render(fmt.Sprintf("%d / %d", stage+1, len(pages))) + "   " + strong.Render(pages[stage].title)
+	}
+	return heading
 }
 
 var hints = [...]string{
@@ -79,6 +93,20 @@ var hints = [...]string{
 	"Podaj nazwisko osoby zarządzającej Ancore.",
 	"Minimum 8 znaków. Unikaj popularnych haseł i danych konta.",
 	"Wpisz ponownie to samo hasło.",
+	"Klucz Django · 50–256 znaków. Puste pole generuje klucz.",
+	"Wewnętrzny port HTTP aplikacji Django · 1024–65535.",
+	"Liczba procesów Gunicorna · 1–32.",
+	"Liczba wątków na proces · 1–64.",
+	"Baza danych Ancore · małe litery, cyfry i znak _.",
+	"Wewnętrzny port PostgreSQL · 1024–65535.",
+	"Nazwa roli używanej przez Django do połączenia z bazą.",
+	"Hasło aplikacji · 16–256 znaków. Puste pole generuje hasło.",
+	"Osobna rola do zarządzania bazą PostgreSQL.",
+	"Hasło administratora bazy · 16–256 znaków lub puste pole.",
+	"Klucz JWT · 32–256 znaków. Puste pole generuje klucz.",
+	"Port wewnętrzny Nginx do zapisu dokumentów · 1024–65535.",
+	"Pamięć współdzielona kontenera ONLYOFFICE · 128–4096 MB.",
+	"Tag obrazu onlyoffice/documentserver, np. 10.0.",
 }
 
 // Keep every input visible, even when the terminal is only 14 lines high.
@@ -132,8 +160,11 @@ func (m *model) resizeInputs() {
 
 func (m *model) formField(i int, layout formLayout) string {
 	name := labels[i]
-	if layout.labelWidth == 10 {
-		name = [...]string{"Adres IP", "Port", "E-mail", "Login", "Imię", "Nazwisko", "Hasło", "Powtórz"}[i]
+	if layout.labelWidth == 10 || lipgloss.Width(name)+2 > layout.cellWidth {
+		name = [...]string{"Adres IP", "Port", "E-mail", "Login", "Imię", "Nazwisko", "Hasło", "Powtórz",
+			"Klucz", "Port", "Procesy", "Wątki",
+			"Baza", "Port", "Login", "Hasło", "Admin", "Hasło A.",
+			"JWT", "Zwrotny", "MB", "Wersja"}[i]
 	}
 	label := "  " + name
 	border := lipgloss.Color("8")
@@ -141,9 +172,21 @@ func (m *model) formField(i int, layout formLayout) string {
 		label = accent.Render("› " + name)
 		border = accent.GetForeground()
 	}
-	input := &m.inputs[i]
+	input := m.inputs[i]
+	if i == officeTag && input.Placeholder == "" {
+		// A custom repository or digest has no editable default tag.
+		input.Placeholder = "Zachowaj obraz"
+		if input.Width() < len(input.Placeholder) {
+			input.Placeholder = "Bez zmian"
+		}
+	} else if m.newConfig && secretLengths[i] > 0 && input.Width() < len(input.Placeholder) {
+		input.Placeholder = "Auto"
+	}
 	value := input.View()
-	if i != m.field && i < password && input.Value() != "" {
+	if m.locked(i) {
+		label = muted.Render(label)
+	}
+	if i != m.field && !masked(i) && input.Value() != "" {
 		value = ansi.Truncate(input.Value(), input.Width()+1, "…")
 	}
 	if layout.labelWidth > 0 {
@@ -182,7 +225,12 @@ func (m *model) form(width int) (string, string) {
 		back = "Esc odrzuć"
 	}
 	keys := "Tab / ↑↓ zmień pole   Enter dalej   " + back
-	if lipgloss.Width(keys) > width+6 {
+	if m.field >= djangoKey {
+		keys = "Tab / ↑↓ pole   Enter dalej   F2 zatwierdź stronę   " + back
+		if lipgloss.Width(keys) > width+6 {
+			keys = "Tab pole  F2 OK  " + back
+		}
+	} else if lipgloss.Width(keys) > width+6 {
 		keys = "Tab  Enter dalej  " + back
 	}
 	return strings.Join(rows, "\n"), keys
@@ -195,20 +243,43 @@ func (m *model) summary(width int) (string, string) {
 	}
 	rows := []string{strong.Render(address)}
 	if m.existing {
-		rows = append(rows, "Konto i hasło bez zmian")
+		rows = append(rows, muted.Render("Konto bez zmian"))
 	} else {
-		rows = append(rows, m.values[firstName]+" "+m.values[lastName]+" · "+m.values[username], m.values[email])
-	}
-	for i := range rows {
-		rows[i] = ansi.Truncate(rows[i], width, "…")
-	}
-	rows = append(rows, "")
-	for i, action := range m.actions {
-		if i == m.selected {
-			rows = append(rows, accent.Render("› "+action))
-		} else {
-			rows = append(rows, "  "+action)
+		identity := m.values[firstName] + " " + m.values[lastName] + " · " + m.values[username]
+		if m.height >= 17 {
+			rows = append(rows, ansi.Truncate(identity, width, "…"))
 		}
+		rows = append(rows, ansi.Truncate(m.values[email], width, "…"))
+	}
+	if m.height >= 17 {
+		status := "Klucze i hasła usług bez zmian"
+		if m.newConfig {
+			status = fmt.Sprintf("Własne klucze i hasła %d/4", m.manualCount())
+		}
+		rows = append(rows, muted.Render(ansi.Truncate(status, width, "…")))
+	}
+	version := m.values[officeTag]
+	if version == "" {
+		version = "obraz bez zmian"
+	}
+	details := map[string]string{
+		editDjango:   "port " + m.values[djangoPort] + " · " + m.values[webWorkers] + " × " + m.values[webThreads],
+		editPostgres: "port " + m.values[dbPort] + " · " + m.values[dbName] + " · " + m.values[dbUser],
+		editOffice:   "port zwrotny " + m.values[officePort] + " · " + m.values[officeMemory] + " MB · " + version,
+	}
+	for i, action := range m.actions {
+		label := action
+		if action == start && width < 23 {
+			label = "Instaluj Ancore"
+		}
+		row := "  " + label
+		if i == m.selected {
+			row = accent.Render("› " + label)
+		}
+		if detail := details[action]; detail != "" && width >= 44 {
+			row += muted.Render(strings.Repeat(" ", 24-lipgloss.Width(row)) + ansi.Truncate(detail, width-24, "…"))
+		}
+		rows = append(rows, row)
 	}
 	return strings.Join(rows, "\n"), "↑↓ wybór   Enter zatwierdź   Q anuluj"
 }
@@ -305,8 +376,7 @@ func (m *model) View() tea.View {
 		panel = panel.Padding(0, 2)
 	}
 	box := panel.Render(body)
-	center := func(s string) string { return lipgloss.PlaceHorizontal(width, lipgloss.Center, s) }
-	content := center(m.heading()) + "\n" + box + "\n" + center(muted.Render(keys))
+	content := lipgloss.JoinVertical(lipgloss.Center, m.heading(), box, muted.Render(keys))
 	available := m.height - lipgloss.Height(content)
 	if available > 0 {
 		banner := m.banner(available)

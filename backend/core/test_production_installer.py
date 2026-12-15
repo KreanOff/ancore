@@ -20,9 +20,10 @@ from django.test import SimpleTestCase
 FAKE_DOCKER = r'''
 import hashlib, json, os, pathlib, subprocess, sys
 args = sys.argv[1:]
-secret_digest = os.getenv('INSTALLER_PASSWORD_DIGEST')
-if secret_digest and any(hashlib.sha256(value.encode()).hexdigest() == secret_digest for value in os.environ.values()):
-    sys.exit('Hasło administratora trafiło do środowiska procesu.')
+secret_digests = os.getenv('INSTALLER_SECRET_DIGESTS', '').split()
+if secret_digests and any(hashlib.sha256(line).hexdigest() in secret_digests
+                          for value in os.environb.values() for line in value.splitlines()):
+    sys.exit('Sekret trafił do środowiska procesu.')
 with open(os.environ['INSTALLER_CALLS'], 'a') as output:
     output.write(json.dumps([pathlib.Path(sys.argv[0]).name, *args]) + '\n')
 if pathlib.Path(sys.argv[0]).name == 'ss':
@@ -42,12 +43,14 @@ elif args[0] == 'run':
         print('TEST: go build', file=sys.stderr)
         cache = next(arg.removesuffix(':/out') for arg in args if arg.endswith(':/out'))
         wizard = pathlib.Path(cache) / 'ancore'
-        wizard.write_text('#!/bin/sh\necho "TEST: kreator $2 $3"\nexit 130\n')
+        wizard.write_text('#!/bin/sh\necho "TEST: kreator $2 $3 tag=[${14-missing}]"\nexit 130\n')
         wizard.chmod(0o700)
         sys.exit(0)
     print('TEST: konfigurator Docker.', flush=True)
     index = next(index for index, argument in enumerate(args) if argument.endswith('deploy/cli/configure.py'))
-    sys.exit(subprocess.call([sys.executable, 'deploy/cli/configure.py', *args[index + 1:]]))
+    # Docker forwards standard input to the container only with -i.
+    sys.exit(subprocess.call([sys.executable, 'deploy/cli/configure.py', *args[index + 1:]],
+                             stdin=None if '-i' in args else subprocess.DEVNULL))
 elif args[0] == 'port':
     print(os.getenv('INSTALLER_WEB_PORTS', '80/tcp -> 0.0.0.0:8080'))
 elif args[0] == 'ps':
@@ -72,6 +75,8 @@ elif args[0] == 'compose':
     args.pop(0)
     if args[0] == 'version':
         sys.exit(1 if os.getenv('INSTALLER_STANDALONE') else 0)
+    if '--env-file' in args and any(key in os.environ for key in os.getenv('INSTALLER_EXPECT_UNSET', '').split()):
+        sys.exit('Ustawienia powłoki nadpisują konfigurację Compose.')
     while args[0] in ('--env-file', '-f', '--project-name', '--project-directory'):
         args = args[2:]
     if args[0] == 'up' and '--help' in args:
@@ -108,9 +113,31 @@ else:
 '''
 
 
+def secret_digests(*values):
+    return ' '.join(hashlib.sha256(value.encode()).hexdigest() for value in values if value)
+
+
 class ProductionInstallerTests(SimpleTestCase):
     password = 'Ancore-install!57-private-credential'
     admin_fields = 'admin@example.test\nancore-admin\nAnna\nNowak\n'
+    # In page order, matching the private --services-stdin payload.
+    manual_services = {
+        'SECRET_KEY': 'Ancore-test#Django$1' * 3,
+        'DJANGO_PORT': '8123',
+        'WEB_WORKERS': '3',
+        'WEB_THREADS': '7',
+        'POSTGRES_DB': 'ancore_test',
+        'POSTGRES_PORT': '5544',
+        'POSTGRES_USER': 'ancore_app',
+        'POSTGRES_PASSWORD': 'Application$Test!93',
+        'POSTGRES_ADMIN_USER': 'ancore_owner',
+        'POSTGRES_ADMIN_PASSWORD': 'Postgres-test!42',
+        'ONLYOFFICE_JWT_SECRET': 'Office-jwt$Test9' * 2,
+        'ONLYOFFICE_CALLBACK_PORT': '8199',
+        'ONLYOFFICE_SHM_MB': '512',
+        'ONLYOFFICE_TAG': '10.0.1',
+    }
+    service_secrets = ('SECRET_KEY', 'POSTGRES_PASSWORD', 'POSTGRES_ADMIN_PASSWORD', 'ONLYOFFICE_JWT_SECRET')
 
     def admin_answers(self, password=None):
         password = self.password if password is None else password
@@ -215,11 +242,52 @@ class ProductionInstallerTests(SimpleTestCase):
             time.sleep(0.01)
         self.assertFalse(termios.tcgetattr(slave)[3] & termios.ECHO)
 
-    def terminal_review(self, master, slave):
-        self.terminal_profile(master, wizard=True)
-        self.terminal_password_prompt(master, slave, 'Minimum 8 znaków')
-        os.write(master, (self.password + '\r').encode() * 2)
+    def terminal_credentials(self, master, slave, *, wizard):
+        self.terminal_profile(master, wizard=wizard)
+        if wizard:
+            self.terminal_password_prompt(master, slave, 'Minimum 8 znaków')
+            os.write(master, (self.password + '\r').encode() * 2)
+        else:
+            for label in ('Hasło administratora', 'Powtórz hasło'):
+                self.terminal_password_prompt(master, slave, label)
+                os.write(master, (self.password + '\r').encode())
+
+    def terminal_review(self, master, slave, services=None):
+        self.terminal_credentials(master, slave, wizard=True)
+        # Wait for each page separately so a fast paste cannot bypass a missing page.
+        values = [services.get(key, '') if services else '' for key in self.manual_services]
+        for label, page in (('SECRET_KEY', values[:4]), ('Nazwa bazy', values[4:10]),
+                            ('ONLYOFFICE_JWT_SECRET', values[10:])):
+            self.terminal_password_prompt(master, slave, label)
+            if label == 'SECRET_KEY' and page[0]:
+                os.write(master, page[0].encode())
+                self.terminal_until(master, '••••')
+                page[0] = ''
+            os.write(master, ('\r'.join(page) + '\r').encode())
         self.terminal_until(master, 'Rozpocznij instalację')
+
+    def assert_service_setup(self, expected):
+        run, = self.commands('run')
+        self.assertIn('-i', run)
+        self.assertIn('--services-stdin', run)
+        self.assertEqual(self.admin_input.read_text(), self.admin_fields + self.password + '\n')
+        config = self.config()
+        calls = self.calls.read_text()
+        self.assertNotIn(self.password.encode(), self.terminal_output)
+        self.assertNotIn(self.password, calls)
+        for key, supplied in expected.items():
+            if key == 'ONLYOFFICE_TAG':
+                self.assertEqual(config['ONLYOFFICE_IMAGE'], f"'onlyoffice/documentserver:{supplied}'")
+                continue
+            saved = config[key].strip("'")
+            if supplied:
+                self.assertEqual(saved, supplied, key)
+            else:
+                self.assertIn(key, self.service_secrets)
+                self.assertRegex(saved, r'^[0-9a-f]{96}$')
+            if key in self.service_secrets:
+                self.assertNotIn(saved.encode(), self.terminal_output)
+                self.assertNotIn(saved, calls)
 
     def assert_terminal_restored(self, slave, original):
         state = termios.tcgetattr(slave)
@@ -304,6 +372,7 @@ class ProductionInstallerTests(SimpleTestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertNotIn('\x1b', result.stdout)
         self.assertNotIn('Rozpocznij instalację', result.stdout)
+        self.assertNotIn('Wpisać własne klucze i hasła?', result.stdout)
         self.assertEqual(self.config()['ANCORE_PUBLIC_URL'], "'http://192.0.2.10:8087'")
         self.assertEqual(self.config()['ANCORE_HOST'], "'192.0.2.10'")
         self.assertEqual(self.config()['ANCORE_HTTP_PORT'], "'8087'")
@@ -371,8 +440,7 @@ class ProductionInstallerTests(SimpleTestCase):
         password = '  S3cure!$(touch should-not-exist)`false`\\quoted\'"  '
         answers = ('192.0.2.10\n\n' + self.admin_fields + self.password + '\nwrong-confirmation\n'
                    + password + '\n' + password + '\n')
-        result = self.run_script('install', answers=answers,
-                                 INSTALLER_PASSWORD_DIGEST=hashlib.sha256(password.encode()).hexdigest())
+        result = self.run_script('install', answers=answers, INSTALLER_SECRET_DIGESTS=secret_digests(password))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(self.admin_input.read_text(), self.admin_fields + password + '\n')
         self.assertEqual(result.stdout.count('Hasło administratora'), 2)
@@ -406,8 +474,7 @@ class ProductionInstallerTests(SimpleTestCase):
         self.assertLess(result.stdout.index('Powtórz hasło'), result.stdout.index('TEST: konfigurator Docker.'))
 
     def test_terminal_wizard_confirms_before_configuration_and_restores_echo(self):
-        process, master, slave = self.start_terminal(
-            INSTALLER_PASSWORD_DIGEST=hashlib.sha256(self.password.encode()).hexdigest())
+        process, master, slave = self.start_terminal(INSTALLER_SECRET_DIGESTS=secret_digests(self.password))
         original = termios.tcgetattr(slave)
         self.terminal_review(master, slave)
         self.assertFalse(self.commands('run'))
@@ -421,9 +488,83 @@ class ProductionInstallerTests(SimpleTestCase):
         self.assertIn('█'.encode(), progress)
         self.assertNotIn(b'TEST:', progress)
         self.assert_terminal_restored(slave, original)
-        self.assertNotIn(self.password.encode(), self.terminal_output)
+        self.assert_service_setup({
+            **dict.fromkeys(self.service_secrets, ''), 'DJANGO_PORT': '8000', 'WEB_WORKERS': '2', 'WEB_THREADS': '4',
+            'POSTGRES_DB': 'ancore', 'POSTGRES_PORT': '5432', 'POSTGRES_USER': 'ancore',
+            'POSTGRES_ADMIN_USER': 'postgres', 'ONLYOFFICE_CALLBACK_PORT': '8081',
+            'ONLYOFFICE_SHM_MB': '256', 'ONLYOFFICE_TAG': '10.0',
+        })
+        self.assertNotIn(self.password, (self.root / 'deploy/.env').read_text())
+
+    def test_terminal_wizard_mixes_masked_secrets_with_generated_values_over_stdin(self):
+        services = dict(self.manual_services, POSTGRES_PASSWORD='', WEB_THREADS='', ONLYOFFICE_SHM_MB='')
+        process, master, slave = self.start_terminal(
+            INSTALLER_SECRET_DIGESTS=secret_digests(self.password, *(services[key] for key in self.service_secrets)))
+        original = termios.tcgetattr(slave)
+        self.terminal_review(master, slave, services)
+        self.assertFalse(self.commands('run'))
+        self.assertFalse((self.root / 'deploy/.env').exists())
+        os.write(master, b'\r')
+        self.terminal_until(master, 'Usługi Ancore są gotowe.')
+        self.assertEqual(self.terminal_exit(process), 0)
+        self.assert_terminal_restored(slave, original)
+        self.assert_service_setup(dict(services, WEB_THREADS='4', ONLYOFFICE_SHM_MB='256'))
+
+    def test_terminal_wizard_preserves_legacy_secrets_even_without_running_admin(self):
+        self.prepare()
+        path = self.root / 'deploy/.env'
+        before = path.read_bytes()
+        path.rename(path.with_name('.env.production'))
+        process, master, slave = self.start_terminal(INSTALLER_BACKEND_ID='')
+        self.terminal_credentials(master, slave, wizard=True)
+        self.terminal_until(master, 'Rozpocznij instalację')
+        self.assertNotIn(b'SECRET_KEY', self.terminal_output)
+        os.write(master, b'\r')
+        self.terminal_until(master, 'Usługi Ancore są gotowe.')
+        self.assertEqual(self.terminal_exit(process), 0)
+        self.assertIn('--runtime-stdin', self.commands('run')[0])
         self.assertEqual(self.admin_input.read_text(), self.admin_fields + self.password + '\n')
-        self.assertNotIn(self.password, self.calls.read_text() + (self.root / 'deploy/.env').read_text())
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_terminal_wizard_edits_only_runtime_settings_on_existing_installation(self):
+        self.prepare()
+        before = self.config()
+        process, master, slave = self.start_terminal()
+        original = termios.tcgetattr(slave)
+        self.terminal_until(master, 'Adres IP serwera')
+        os.write(master, b'\r\r')
+        self.terminal_until(master, 'Rozpocznij instalację')
+        pages = (
+            ('Port Django', ('DJANGO_PORT', 'WEB_WORKERS', 'WEB_THREADS')),
+            ('Port PostgreSQL', ('POSTGRES_PORT',)),
+            ('Port zwrotny', ('ONLYOFFICE_CALLBACK_PORT', 'ONLYOFFICE_SHM_MB', 'ONLYOFFICE_TAG')),
+        )
+        expected = before.copy()
+        for index, (label, keys) in enumerate(pages, start=2):
+            # With an existing admin the first two actions are Start and Edit server.
+            os.write(master, b'\x1b[B' * index + b'\r')
+            self.terminal_until(master, label)
+            for key in keys:
+                value = self.manual_services[key]
+                os.write(master, b'\x15' + value.encode() + b'\r')
+                if key == 'ONLYOFFICE_TAG':
+                    expected['ONLYOFFICE_IMAGE'] = f"'onlyoffice/documentserver:{value}'"
+                else:
+                    expected[key] = f"'{value}'"
+            self.terminal_until(master, 'Rozpocznij instalację')
+        self.assertEqual(self.config(), before)
+        self.assertFalse(self.commands('run'))
+        os.write(master, b'\r')
+        self.terminal_until(master, 'Usługi Ancore są gotowe.')
+        self.assertEqual(self.terminal_exit(process), 0)
+        self.assert_terminal_restored(slave, original)
+        run, = self.commands('run')
+        self.assertIn('--runtime-stdin', run)
+        self.assertIn('-i', run)
+        self.assertEqual(self.config(), expected)
+        self.assertFalse(self.admin_input.exists())
+        for key in self.service_secrets:
+            self.assertNotIn(before[key].strip("'").encode(), self.terminal_output)
 
     def start_linux_compiler(self, **environment):
         for name, body in [('uname', 'echo Linux'), ('go', 'echo "TEST: local Go" >&2\nexit 1')]:
@@ -451,6 +592,25 @@ class ProductionInstallerTests(SimpleTestCase):
                                   f'{self.root.resolve()}/.cache/installer:/out'])
         self.assertNotIn('docker.sock', ' '.join(compiler))
         self.assertFalse((self.root / 'deploy/.env').exists())
+
+    def test_terminal_preflight_keeps_pinned_office_image_and_ignores_host_overrides(self):
+        self.prepare()
+        path = self.root / 'deploy/.env'
+        image = 'onlyoffice/documentserver:10.0@sha256:' + 'a' * 64
+        path.write_text(path.read_text().replace('onlyoffice/documentserver:10.0', image))
+        process, master, _ = self.start_linux_compiler(
+            POSTGRES_PORT='invalid', ONLYOFFICE_SHM_MB='invalid', SECRET_KEY='inherited',
+            INSTALLER_EXPECT_UNSET='POSTGRES_PORT ONLYOFFICE_SHM_MB SECRET_KEY',
+        )
+        # The existing admin is detected and the wizard receives an empty tag.
+        self.terminal_until(master, 'TEST: kreator 8080 1 tag=[]')
+        self.assertEqual(self.terminal_exit(process), 130)
+        self.assertNotIn(image.encode(), self.terminal_output)
+        answers = '192.0.2.10\n8080\n0\n' + '\n' * 7
+        result = self.run_script('install', '--from-ui', answers=answers)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.config()['ONLYOFFICE_IMAGE'], f"'{image}'")
+        self.assertIn(['docker', 'image', 'inspect', image], self.recorded_calls())
 
     def test_terminal_preflight_shows_docker_error_and_restores_settings(self):
         process, master, slave = self.start_terminal('install', INSTALLER_NO_ACCESS='1')
@@ -507,12 +667,24 @@ class ProductionInstallerTests(SimpleTestCase):
         self.assertFalse((self.root / 'deploy/.env').exists())
 
     def test_wizard_input_rejects_missing_credentials_before_configuration(self):
-        for suffix in ('', self.admin_fields, self.admin_fields + 'short\n'):
+        # A fresh configuration starts with a flag and fourteen service fields.
+        generated = '1\n' + '\n' * 14
+        for suffix in ('', '1\n\n', generated, generated + self.admin_fields, generated + self.admin_fields + 'short\n'):
             with self.subTest(suffix=suffix):
                 result = self.run_script('install', '--from-ui', answers='192.0.2.10\n8080\n' + suffix)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertFalse(self.commands('run'))
                 self.assertFalse((self.root / 'deploy/.env').exists())
+
+    def test_wizard_refuses_to_replace_configuration_created_after_review(self):
+        self.prepare()
+        path = self.root / 'deploy/.env'
+        before = path.read_bytes()
+        answers = '192.0.2.20\n8090\n1\n' + '\n'.join(self.manual_services.values()) + '\n'
+        result = self.run_script('install', '--from-ui', answers=answers + self.admin_fields + self.password + '\n')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.commands('run'))
+        self.assertEqual(path.read_bytes(), before)
 
     def test_terminal_plain_flag_skips_wizard_in_an_interactive_session(self):
         self.prepare()
@@ -522,7 +694,36 @@ class ProductionInstallerTests(SimpleTestCase):
         self.terminal_until(master, 'Usługi Ancore są gotowe.')
         self.assertEqual(self.terminal_exit(process), 0)
         self.assertNotIn('Rozpocznij instalację'.encode(), self.terminal_output)
+        self.assertNotIn('Dostosować ustawienia usług?'.encode(), self.terminal_output)
         self.assertFalse((self.root / '.cache/installer').exists())
+
+    def test_terminal_plain_flag_hides_manual_secrets_and_restores_echo(self):
+        secrets = [self.manual_services[key] for key in self.service_secrets]
+        process, master, slave = self.start_terminal(
+            '--plain', INSTALLER_SECRET_DIGESTS=secret_digests(self.password, *secrets))
+        original = termios.tcgetattr(slave)
+        self.terminal_credentials(master, slave, wizard=False)
+        self.terminal_until(master, 'Dostosować ustawienia usług?')
+        os.write(master, b't\r')
+        self.terminal_password_prompt(master, slave, 'SECRET_KEY')
+        os.write(master, b'too-short-secret\r')
+        prompts = (
+            'SECRET_KEY', 'Port Django', 'Procesy', 'Wątki',
+            'Nazwa bazy', 'Port PostgreSQL', 'Użytkownik aplikacji', 'POSTGRES_PASSWORD',
+            'Administrator bazy', 'POSTGRES_ADMIN_PASSWORD', 'ONLYOFFICE_JWT_SECRET',
+            'Port zwrotny', 'Pamięć współdz. (MB)', 'Wersja ONLYOFFICE',
+        )
+        for label, value in zip(prompts, self.manual_services.values(), strict=True):
+            if label in self.service_secrets:
+                self.terminal_password_prompt(master, slave, label)
+            else:
+                self.terminal_until(master, label)
+            os.write(master, (value + '\r').encode())
+        self.terminal_until(master, 'Usługi Ancore są gotowe.')
+        self.assertEqual(self.terminal_exit(process), 0)
+        self.assert_terminal_restored(slave, original)
+        self.assertNotIn(b'too-short-secret', self.terminal_output)
+        self.assert_service_setup(self.manual_services)
 
     def test_terminal_edits_server_and_profile_before_one_installation(self):
         process, master, slave = self.start_terminal()
@@ -559,6 +760,7 @@ class ProductionInstallerTests(SimpleTestCase):
         self.assert_terminal_restored(slave, original)
         self.assertNotIn('▟████'.encode(), self.terminal_output)
         self.assertNotIn('Hasło administratora'.encode(), self.terminal_output)
+        self.assertNotIn(b'SECRET_KEY', self.terminal_output)
         self.assertNotIn(b'Edytuj konto', self.terminal_output)
         self.assertEqual(path.read_bytes(), before)
         self.assertFalse(self.commands('run'))
@@ -581,10 +783,9 @@ class ProductionInstallerTests(SimpleTestCase):
     def test_terminal_hides_password_and_restores_echo_after_success(self):
         process, master, slave = self.start_terminal(TERM='dumb')
         original = termios.tcgetattr(slave)
-        self.terminal_profile(master)
-        for label in ('Hasło administratora', 'Powtórz hasło'):
-            self.terminal_password_prompt(master, slave, label)
-            os.write(master, (self.password + '\r').encode())
+        self.terminal_credentials(master, slave, wizard=False)
+        self.terminal_until(master, 'Dostosować ustawienia usług?')
+        os.write(master, b'\r')
         self.terminal_until(master, 'Usługi Ancore są gotowe.')
         self.assertEqual(self.terminal_exit(process), 0)
         self.assertEqual(termios.tcgetattr(slave), original)

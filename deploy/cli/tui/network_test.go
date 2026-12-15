@@ -52,7 +52,7 @@ func TestServerIPDefault(t *testing.T) {
 	for _, test := range []struct{ saved, typed, want string }{
 		{"", "", detected}, {other, "", other}, {"", other, other},
 	} {
-		m := newModel(test.saved, "8080", false)
+		m := newModel(test.saved, "8080", false, true)
 		m.suggestHost(detected)
 		m.Init()
 		m.Update(tea.WindowSizeMsg{Width: 32, Height: 14})
@@ -67,7 +67,7 @@ func TestServerIPDefault(t *testing.T) {
 			t.Fatal("default, saved or manually entered IPv4 lost")
 		}
 	}
-	m := newModel("", "8080", false)
+	m := newModel("", "8080", false, true)
 	m.suggestHost("")
 	m.accept()
 	if m.field != host || m.problem == "" {

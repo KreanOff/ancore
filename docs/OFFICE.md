@@ -203,17 +203,22 @@ dotyczą starszego skryptu `scripts/start_office.sh`.
 | `ONLYOFFICE_URL` | Adres ONLYOFFICE dostępny w przeglądarce; produkcyjny Compose używa względnego `/onlyoffice` |
 | `ONLYOFFICE_INTERNAL_URL` | Adres tego samego ONLYOFFICE osiągalny z Django; domyślnie powyższy |
 | `ONLYOFFICE_ANCORE_URL` | Bazowy adres Ancore osiągalny z serwera dokumentów |
-| `ONLYOFFICE_JWT_SECRET` | Wspólny losowy sekret, minimum 32 znaki, taki sam jak `JWT_SECRET` serwera |
+| `ONLYOFFICE_JWT_SECRET` | Wspólny sekret, minimum 32 znaki, taki sam jak `JWT_SECRET` serwera |
 
-Starszy lokalny Compose jest konfiguracją dla jednego Maca. Produkcyjny
-`ancore-install.sh install` pyta o IP serwera, port HTTP (domyślnie 8080)
-i dane pierwszego administratora Django przed uruchomieniem usług.
-Istniejące aktywne konto administratora z ustawionym hasłem jest zachowane.
-Względny publiczny prefiks `/onlyoffice`
-działa pod tym samym adresem HTTP i portem co Ancore.
-`ONLYOFFICE_INTERNAL_URL=http://onlyoffice` i `ONLYOFFICE_ANCORE_URL=http://web:8081`
-pozostają adresami w wewnętrznej sieci Docker. Django obsługuje podpisane
-pobrania i callbacki edytora i przekazuje dane plików do kontenera `storage`.
+Produkcyjny instalator `sh ancore-install.sh` pokazuje osobny
+[formularz ONLYOFFICE](PRODUCTION.md#ustawienia-usług) po ustawieniach
+Django i PostgreSQL. Przy pierwszej instalacji wpisz klucz JWT lub pozostaw
+pole puste, aby go wygenerować. Domyślne ustawienia to port zwrotny `8081`,
+256 MB pamięci współdzielonej i tag `10.0` obrazu `onlyoffice/documentserver`.
+F2 zatwierdza cały formularz. Przy ponownej instalacji wybierz „Edytuj ONLYOFFICE”
+w podsumowaniu, aby zmienić port, pamięć lub wersję. Klucz JWT pozostaje zachowany.
+
+Publiczny prefiks `/onlyoffice` działa pod tym samym adresem HTTP i portem
+co Ancore. Django używa `ONLYOFFICE_INTERNAL_URL=http://onlyoffice` na porcie 80.
+Na podstawie `ONLYOFFICE_CALLBACK_PORT` Compose ustawia wewnętrzny port
+Nginx i `ONLYOFFICE_ANCORE_URL` (domyślnie `http://web:8081`). Ten port
+pozostaje dostępny tylko w sieci Docker. Django obsługuje podpisane pobrania
+i wywołania zwrotne edytora oraz przekazuje dane plików do kontenera `storage`.
 Nie używaj `127.0.0.1` jako adresu edytora dla klientów na innych komputerach.
 Nie publikuj prywatnego storage przez serwer WWW. Nie włączaj publicznego
 serwera demonstracyjnego ONLYOFFICE ani wyłączania JWT.

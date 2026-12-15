@@ -3,6 +3,7 @@
 # Unset inherited/exported values before starting the compiler or the wizard.
 unset ANCORE_ADMIN_EMAIL ANCORE_ADMIN_USERNAME ANCORE_ADMIN_FIRST_NAME ANCORE_ADMIN_LAST_NAME
 unset ANCORE_ADMIN_PASSWORD ANCORE_PASSWORD_CONFIRM ANCORE_PASSWORD_INPUT
+unset ANCORE_DJANGO_KEY ANCORE_DB_PASS ANCORE_DB_ADMIN_PASS ANCORE_SERVICE_INPUT ANCORE_SERVICE_LINE
 
 # Pregenerated from static/img/logo.png; no graphics tools are needed on the server.
 # Unicode quadrants retain the mark's diagonal cuts and rounded ends.
@@ -69,6 +70,17 @@ ancore_read_wizard() {
     IFS= read -r ANCORE_INPUT_HOST && IFS= read -r ANCORE_INPUT_PORT &&
         ancore_valid_ip "$ANCORE_INPUT_HOST" && ancore_valid_port "$ANCORE_INPUT_PORT" ||
         ancore_fail 'Nieprawidłowy adres lub port z kreatora.'
+    IFS= read -r ANCORE_CONFIG_MODE && [ "$ANCORE_CONFIG_MODE" = "$ANCORE_NEW_CONFIG" ] ||
+        ancore_fail 'Stan konfiguracji zmienił się. Uruchom kreator ponownie.'
+    # New installs supply all fields. Runtime edits omit credentials and DB identities.
+    ANCORE_SERVICE_LINES=7
+    if [ "$ANCORE_NEW_CONFIG" = 1 ]; then ANCORE_SERVICE_LINES=14; fi
+    while [ "$ANCORE_SERVICE_LINES" -gt 0 ]; do
+        IFS= read -r ANCORE_SERVICE_LINE || ancore_fail 'Niepełne ustawienia usług z kreatora.'
+        ancore_append_service_field "$ANCORE_SERVICE_LINE"
+        ANCORE_SERVICE_LINES=$((ANCORE_SERVICE_LINES - 1))
+    done
+    unset ANCORE_SERVICE_LINE
     ANCORE_SKIP_ADMIN=0
     if ! IFS= read -r ANCORE_ADMIN_EMAIL; then
         ancore_existing_admin || ancore_fail 'Nie można potwierdzić konta administratora. Uruchom kreator ponownie.'
@@ -90,6 +102,7 @@ ancore_setup_cleanup() {
         printf '\n'
     fi
     unset ANCORE_ADMIN_PASSWORD ANCORE_PASSWORD_CONFIRM ANCORE_PASSWORD_INPUT
+    unset ANCORE_DJANGO_KEY ANCORE_DB_PASS ANCORE_DB_ADMIN_PASS ANCORE_SERVICE_INPUT ANCORE_SERVICE_LINE
 }
 
 ancore_answer() {
@@ -143,6 +156,116 @@ ancore_select_env() {
     if [ ! -f "$ANCORE_ENV" ] && [ -f "$ANCORE_ROOT/deploy/.env.production" ]; then
         ANCORE_ENV="$ANCORE_ROOT/deploy/.env.production"
     fi
+    ANCORE_NEW_CONFIG=1
+    if [ -f "$ANCORE_ENV" ]; then ANCORE_NEW_CONFIG=0; fi
+}
+
+ancore_read_secret() {
+    while :; do
+        ancore_read_password "$1 (min. $2 znaków)"
+        [ -n "$ANCORE_PASSWORD_INPUT" ] || return 0
+        case "$ANCORE_PASSWORD_INPUT" in
+            *"'"*|*\\*) printf 'Pomiń apostrof i ukośnik odwrotny.\n'; continue ;;
+            "$ANCORE_DJANGO_KEY"|"$ANCORE_DB_PASS"|"$ANCORE_DB_ADMIN_PASS")
+                printf 'Użyj innej wartości dla każdego pola.\n'; continue ;;
+        esac
+        if [ "$1" = SECRET_KEY ]; then
+            case "$ANCORE_PASSWORD_INPUT" in
+                django-insecure-*) printf 'Użyj klucza produkcyjnego Django.\n'; continue ;;
+            esac
+        fi
+        if [ "${#ANCORE_PASSWORD_INPUT}" -ge "$2" ] && [ "${#ANCORE_PASSWORD_INPUT}" -le 256 ] &&
+            printf '%s\n' "$ANCORE_PASSWORD_INPUT" | LC_ALL=C grep -Eq '^[!-~]+$'; then return; fi
+        printf 'Wpisz od %s do 256 drukowalnych znaków ASCII bez spacji.\n' "$2"
+    done
+}
+
+# Retain blank lines, including a blank last field. Command substitution would trim them.
+ancore_append_service_field() {
+    ANCORE_SERVICE_INPUT="${ANCORE_SERVICE_INPUT}$1
+"
+}
+
+ancore_service_number() {
+    while :; do
+        ancore_answer "$1" "$2"
+        case "$ANCORE_ANSWER" in
+            ''|*[!0-9]*|0*) ;;
+            *) if [ "${#ANCORE_ANSWER}" -le 5 ] && [ "$ANCORE_ANSWER" -ge "$3" ] && [ "$ANCORE_ANSWER" -le "$4" ]; then
+                ancore_append_service_field "$ANCORE_ANSWER"
+                return
+            fi ;;
+        esac
+        printf 'Podaj liczbę od %s do %s.\n' "$3" "$4"
+    done
+}
+
+ancore_service_name() {
+    while :; do
+        ancore_answer "$1" "$2"
+        if ! printf '%s\n' "$ANCORE_ANSWER" | LC_ALL=C grep -Eq '^[a-z_][a-z0-9_]{0,62}$'; then
+            printf 'Użyj małych liter a–z, cyfr i znaku _. Zacznij od litery lub _. Maksymalnie 63 znaki.\n'
+            continue
+        fi
+        case "$ANCORE_ANSWER" in pg_*) printf 'Nazwa zastrzeżona.\n'; continue ;; esac
+        if [ "$3" = database ]; then
+            case "$ANCORE_ANSWER" in postgres|template0|template1) printf 'Nazwa bazy jest zastrzeżona.\n'; continue ;; esac
+        else
+            case "$ANCORE_ANSWER" in
+                public|none|current_role|current_user|session_user) printf 'Nazwa roli jest zastrzeżona.\n'; continue ;;
+                "${4:-}") printf 'Użytkownik aplikacji i administrator muszą mieć różne nazwy.\n'; continue ;;
+            esac
+        fi
+        ancore_append_service_field "$ANCORE_ANSWER"
+        return
+    done
+}
+
+ancore_collect_services() {
+    # Preserve the input sequence for unattended installations.
+    [ "$ANCORE_NEW_CONFIG" = 1 ] && [ -t 0 ] && [ -t 1 ] || return 0
+    while :; do
+        ancore_answer 'Dostosować ustawienia usług? (t/N)' 'N'
+        case "$ANCORE_ANSWER" in
+            n|N|nie|Nie) return 0 ;;
+            t|T|tak|Tak) break ;;
+        esac
+    done
+    printf 'Puste pola kluczy i haseł usług oznaczają generowanie automatyczne.\n'
+    printf 'Użyj do 256 drukowalnych znaków ASCII bez spacji, apostrofu i ukośnika odwrotnego.\n'
+    printf '\nDjango\n'
+    ancore_read_secret SECRET_KEY 50
+    ANCORE_DJANGO_KEY=$ANCORE_PASSWORD_INPUT
+    ancore_append_service_field "$ANCORE_DJANGO_KEY"
+    ancore_service_number 'Port Django' 8000 1024 65535
+    ancore_service_number 'Procesy' 2 1 32
+    ancore_service_number 'Wątki' 4 1 64
+
+    printf '\nPostgreSQL\n'
+    ancore_service_name 'Nazwa bazy' ancore database
+    ancore_service_number 'Port PostgreSQL' 5432 1024 65535
+    ancore_service_name 'Użytkownik aplikacji' ancore role
+    ANCORE_APP_ROLE=$ANCORE_ANSWER
+    ancore_read_secret POSTGRES_PASSWORD 16
+    ANCORE_DB_PASS=$ANCORE_PASSWORD_INPUT
+    ancore_append_service_field "$ANCORE_DB_PASS"
+    ancore_service_name 'Administrator bazy' postgres role "$ANCORE_APP_ROLE"
+    ancore_read_secret POSTGRES_ADMIN_PASSWORD 16
+    ANCORE_DB_ADMIN_PASS=$ANCORE_PASSWORD_INPUT
+    ancore_append_service_field "$ANCORE_DB_ADMIN_PASS"
+
+    printf '\nONLYOFFICE\n'
+    ancore_read_secret ONLYOFFICE_JWT_SECRET 32
+    ancore_append_service_field "$ANCORE_PASSWORD_INPUT"
+    unset ANCORE_PASSWORD_INPUT ANCORE_DJANGO_KEY ANCORE_DB_PASS ANCORE_DB_ADMIN_PASS
+    ancore_service_number 'Port zwrotny' 8081 1024 65535
+    ancore_service_number 'Pamięć współdz. (MB)' 256 128 4096
+    while :; do
+        ancore_answer 'Wersja ONLYOFFICE' '10.0'
+        if printf '%s\n' "$ANCORE_ANSWER" | LC_ALL=C grep -Eq '^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$'; then break; fi
+        printf 'Podaj tag obrazu onlyoffice/documentserver, np. 10.0.\n'
+    done
+    ancore_append_service_field "$ANCORE_ANSWER"
 }
 
 ancore_setup_defaults() {
@@ -158,6 +281,7 @@ ancore_setup_defaults() {
 
 ancore_collect_setup() {
     ANCORE_SETUP_MODE=$1
+    ANCORE_DJANGO_KEY='' ANCORE_DB_PASS='' ANCORE_DB_ADMIN_PASS='' ANCORE_SERVICE_INPUT=''
     ANCORE_TERMINAL_STATE=''
     trap 'ancore_setup_cleanup' 0
     trap 'exit 130' INT
@@ -237,6 +361,30 @@ ancore_collect_setup() {
         printf 'Hasła nie są takie same. Wpisz je ponownie.\n'
     done
     unset ANCORE_PASSWORD_CONFIRM
+    ancore_collect_services
+}
+
+ancore_run_configurator() {
+    docker run --rm -i --user "$(id -u):$(id -g)" -e PYTHONDONTWRITEBYTECODE=1 \
+        --volume "$ANCORE_ROOT:$ANCORE_ROOT" --workdir "$ANCORE_ROOT" \
+        python:3.14.8-slim-bookworm python deploy/cli/configure.py \
+        "$ANCORE_INPUT_HOST" "$ANCORE_INPUT_PORT" "$@"
+}
+
+ancore_configure() {
+    if [ -n "$ANCORE_SERVICE_INPUT" ]; then
+        if [ "$ANCORE_NEW_CONFIG" = 1 ]; then
+            set -- --services-stdin
+        else
+            set -- --runtime-stdin
+        fi
+        printf '%s' "$ANCORE_SERVICE_INPUT" | ancore_run_configurator "$@"
+        unset ANCORE_SERVICE_INPUT
+    elif [ "$ANCORE_NEW_CONFIG" = 1 ]; then
+        printf '\n\n\n\n' | ancore_run_configurator --secrets-stdin
+    else
+        ancore_run_configurator </dev/null
+    fi
 }
 
 # Docker build output can contain its own [n/m] lines. Keep wizard events

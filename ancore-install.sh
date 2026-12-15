@@ -61,10 +61,7 @@ ancore_main() {
         install|setup)
             ancore_collect_setup "${1:-}"
             ancore_install_step 1 '[1/3] Przygotowanie konfiguracji instalacji...'
-            docker run --rm --user "$(id -u):$(id -g)" -e PYTHONDONTWRITEBYTECODE=1 \
-                --volume "$ANCORE_ROOT:$ANCORE_ROOT" --workdir "$ANCORE_ROOT" \
-                python:3.14.8-slim-bookworm python deploy/cli/configure.py \
-                "$ANCORE_INPUT_HOST" "$ANCORE_INPUT_PORT" ;;
+            ancore_configure ;;
     esac
     ancore_load_config
     ancore_compose config --quiet

@@ -509,6 +509,27 @@ mieszczą się w jednym wierszu. W wąskim oknie tytuł i numer kroku zastępuj�
 baner i pełną listę etapów. Znak `›` wskazuje aktywne pole lub wybór w menu,
 również przy `NO_COLOR=1`. Oba pola hasła pozostają zamaskowane także po
 zmianie fokusu. Hasło nie pojawia się w podsumowaniu.
+
+Przy pierwszej instalacji po koncie administratora pojawiają się trzy
+[formularze usług](PRODUCTION.md#ustawienia-usług). Każdy zajmuje osobny ekran.
+
+| Ekran | Kolejność pól |
+| --- | --- |
+| Django | Klucz, port Django, procesy, wątki |
+| PostgreSQL | Nazwa bazy, port, użytkownik aplikacji i jego hasło, administrator bazy i jego hasło |
+| ONLYOFFICE | Klucz JWT, port zwrotny, pamięć współdzielona, wersja edytora |
+
+Tab i ↓ przenoszą fokus do następnego pola, Shift+Tab i ↑ do poprzedniego.
+Enter sprawdza pole i przechodzi dalej. F2 sprawdza i zatwierdza cały formularz
+usługi. Po błędzie fokus wraca do pierwszego niepoprawnego pola.
+Klucze i hasła są maskowane. Puste pole sekretu oznacza automatyczne
+generowanie wartości. Podsumowanie pozwala wrócić do każdej usługi bez
+ujawniania sekretów. Esc przy edycji odrzuca poprawki.
+
+Przy ponownej instalacji po serwerze i ewentualnych pytaniach o konto
+kreator pokazuje podsumowanie. Edycja usług pomija zablokowane pola kluczy
+i haseł, nazwy bazy oraz nazw obu ról PostgreSQL.
+
 Zmiany kreatora sprawdzaj w terminalu, w tym po zmianie rozmiaru okna,
 przy poprawianiu pól, anulowaniu i po przerwaniu instalacji.
 

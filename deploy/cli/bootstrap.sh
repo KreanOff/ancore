@@ -162,7 +162,23 @@ ancore_launch_wizard() {
     ancore_setup_defaults
     ANCORE_SKIP_ADMIN=0
     if ancore_existing_admin; then ANCORE_SKIP_ADMIN=1; fi
+    set -- "$ANCORE_DEFAULT_HOST" "$ANCORE_DEFAULT_PORT" "$ANCORE_SKIP_ADMIN" "$ANCORE_NEW_CONFIG"
+    if [ "$ANCORE_NEW_CONFIG" = 0 ]; then
+        # Only non-secret defaults go to the form. Never source the env file.
+        for key in DJANGO_PORT WEB_WORKERS WEB_THREADS POSTGRES_DB POSTGRES_PORT POSTGRES_USER \
+            POSTGRES_ADMIN_USER ONLYOFFICE_CALLBACK_PORT ONLYOFFICE_SHM_MB; do
+            set -- "$@" "$(ancore_config_value "$key")"
+        done
+        # A blank tag preserves a custom image or a reference pinned by digest.
+        ANCORE_IMAGE=$(ancore_config_value ONLYOFFICE_IMAGE)
+        ANCORE_TAG=''
+        case "$ANCORE_IMAGE" in
+            *@*) ;;
+            onlyoffice/documentserver:*) ANCORE_TAG=${ANCORE_IMAGE#onlyoffice/documentserver:} ;;
+        esac
+        set -- "$@" "$ANCORE_TAG"
+    fi
     ancore_bootstrap_close 0
     trap - 0 INT TERM HUP WINCH
-    exec "$ANCORE_TUI_CACHE/ancore" "$ANCORE_DEFAULT_HOST" "$ANCORE_DEFAULT_PORT" "$ANCORE_SKIP_ADMIN"
+    exec "$ANCORE_TUI_CACHE/ancore" "$@"
 }

@@ -40,7 +40,7 @@ oraz uprawnień użytkownika.
 
 ## Instalacja na serwerze
 
-**Kreator w terminalu → serwer → administrator → podsumowanie → instalacja.**
+**Serwer → Administrator → Django → PostgreSQL → ONLYOFFICE → Podsumowanie → Instalacja**
 
 Potrzebujesz serwera Linux z **Docker Engine i Docker Compose**, źródeł projektu
 oraz internetu do pobrania obrazów i zależności. Użytkownik uruchamiający skrypt
@@ -68,18 +68,26 @@ Polecenia `./ancore-install.sh`, `install` i `setup` uruchamiają ten sam proces
    Wpisz e-mail do logowania, nazwę użytkownika (domyślnie `admin`), imię,
    nazwisko, hasło i jego potwierdzenie. Oba pola hasła maskują znaki.
    Tab i strzałki ↑ ↓ zmieniają pole, a Enter przechodzi dalej.
-3. **Sprawdź podsumowanie.** Strzałkami ↑ i ↓ wybierz edycję danych lub
-   „Rozpocznij instalację” i naciśnij Enter. Klawisz Q anuluje instalację
-   przed zapisem konfiguracji.
-4. **Obserwuj postęp.** Kolejne części paska wypełnią się po przygotowaniu
+3. Przy pierwszej instalacji zobaczysz osobne formularze **Django**,
+   **PostgreSQL** i **ONLYOFFICE**. Aby użyć ustawień domyślnych, naciśnij
+   **F2 na każdym z tych ekranów**. Możesz też zmienić wybrane pola.
+   Jeśli zostawisz pole klucza lub hasła usługi puste, instalator wygeneruje wartość.
+   [Pola i wartości domyślne](docs/PRODUCTION.md#ustawienia-usług).
+4. **Sprawdź podsumowanie.** Strzałkami ↑ i ↓ wybierz edycję serwera, konta
+   lub jednej z usług. Aby kontynuować, wybierz „Rozpocznij instalację”
+   i naciśnij Enter. Klawisz Q anuluje instalację przed zapisem konfiguracji.
+5. **Obserwuj postęp.** Kolejne części paska wypełnią się po przygotowaniu
    konfiguracji, zbudowaniu obrazów, uruchomieniu usług i przygotowaniu konta.
    W razie błędu zobaczysz etap i wskazówkę, co sprawdzić.
-5. **Otwórz pokazany adres i zaloguj się utworzonym kontem.** Dla powyższego
+6. **Otwórz pokazany adres i zaloguj się utworzonym kontem.** Dla powyższego
    przykładu będzie to `http://192.168.1.20:8080`.
 
 Polecenie `sh ancore-install.sh --plain` pomija kompilację kreatora i zadaje
-pytania tekstowe. Przy przekierowanym wejściu lub wyjściu oraz przy `TERM=dumb`
-ten tryb włącza się automatycznie. Instalacja rusza po ostatniej odpowiedzi.
+pytania tekstowe. Przy pierwszej instalacji w terminalu wpisz `t` przy pytaniu
+o dostosowanie usług lub naciśnij Enter, żeby przyjąć ustawienia domyślne.
+Tryb tekstowy włącza się automatycznie przy `TERM=dumb`, braku `TERM` lub
+przekierowaniu wejścia albo wyjścia. Przy przekierowaniu pomija pytania
+o usługi. Instalacja rusza po ostatniej odpowiedzi.
 
 Przy ponownej instalacji działający backend pozwala sprawdzić, czy aktywny
 administrator z hasłem już istnieje, i pominąć pytania o konto. Jeśli backend
@@ -112,7 +120,7 @@ Wszystkie polecenia uruchamiaj w katalogu projektu:
 
 | Polecenie | Działanie |
 | --- | --- |
-| `sh ancore-install.sh` | Instalacja lub zmiana IP i portu |
+| `sh ancore-install.sh` | Instalacja lub zmiana adresu i ustawień usług |
 | `sh ancore-install.sh --plain` | Instalacja z pytaniami tekstowymi bez kreatora |
 | `sh ancore-install.sh status` | Stan usług |
 | `sh ancore-install.sh logs` | Logi wszystkich usług |
@@ -149,10 +157,12 @@ historia zatrzymują aktualizację. Do przebudowy obecnych plików bez pobierani
 kodu użyj `sh ancore-install.sh update --local`.
 [Szczegóły aktualizacji i dostępu do prywatnego repozytorium](docs/PRODUCTION.md#aktualizacja-z-github).
 
-- **Konfiguracja:** `deploy/.env` zawiera losowe sekrety instalacji i ma uprawnienia
+- **Konfiguracja** w `deploy/.env` zawiera podane lub wygenerowane sekrety i ma uprawnienia
   `0600`. Hasło administratora Django nie jest w nim zapisywane.
-- **Ponowna instalacja:** zachowuje sekrety, nazwę projektu Compose, konta
-  i wolumeny. Pozwala zmienić IP lub port.
+- **Ponowna instalacja** zachowuje sekrety, nazwę projektu Compose, bazę,
+  konta i wolumeny. Po ekranie serwera i ewentualnych pytaniach o konto
+  trafisz do podsumowania. Możesz tam zmienić porty wewnętrzne, liczbę procesów
+  i wątków Django oraz pamięć i wersję ONLYOFFICE.
 - **Dane:** `stop` nie usuwa bazy ani plików. `docker compose down --volumes`
   usuwa wolumeny — nie używaj tego polecenia, jeśli chcesz zachować dane.
 
@@ -220,7 +230,7 @@ i tymczasowym storage:
 Regresje instalatora i tworzenia administratora:
 
 ```sh
-.venv/bin/python manage.py test core.test_production_installer core.test_production core.test_project_layout
+.venv/bin/python manage.py test core.test_production_installer core.test_installer_secrets core.test_production core.test_project_layout
 .venv/bin/python scripts/run_tests.py accounts.test_ensure_admin
 ```
 

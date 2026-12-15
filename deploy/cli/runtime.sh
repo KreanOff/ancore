@@ -1,5 +1,12 @@
 # Shared operations for ancore-install.sh. POSIX sh; no host Python or Node needed.
 
+# Compose gives shell variables precedence over --env-file. Discard inherited
+# overrides before the wizard checks for an existing administrator.
+unset ANCORE_PROJECT ANCORE_HOST ANCORE_PUBLIC_URL ANCORE_HTTP_PORT ANCORE_RELEASE
+unset SECRET_KEY POSTGRES_PASSWORD POSTGRES_ADMIN_PASSWORD ONLYOFFICE_JWT_SECRET ONLYOFFICE_IMAGE
+unset DJANGO_PORT WEB_WORKERS WEB_THREADS POSTGRES_DB POSTGRES_USER POSTGRES_ADMIN_USER
+unset POSTGRES_PORT ONLYOFFICE_CALLBACK_PORT ONLYOFFICE_SHM_MB
+
 ancore_fail() {
     ANCORE_FAILURE=$*
     echo "Błąd: $*" >&2
@@ -10,6 +17,8 @@ ancore_help() {
     cat <<'HELP'
 Instalacja: sh ancore-install.sh
 Podaj IP serwera, port HTTP i dane administratora.
+Skonfiguruj Django, PostgreSQL i ONLYOFFICE. Puste pola kluczy i haseł usług
+przy pierwszej instalacji oznaczają generowanie automatyczne.
 W terminalu sprawdź podsumowanie i wybierz działanie strzałkami. Enter zatwierdza, Q anuluje.
 Przy przekierowanym wejściu lub wyjściu instalacja rusza po ostatniej odpowiedzi.
 
@@ -68,11 +77,6 @@ ancore_require_docker() {
 
 ancore_load_config() {
     [ -r "$ANCORE_ENV" ] || ancore_fail 'Brak deploy/.env. Uruchom: sh ancore-install.sh'
-    # Compose gives shell variables precedence over --env-file. Keep the saved
-    # project, image tags and credentials authoritative without sourcing a file.
-    unset ANCORE_PROJECT ANCORE_HOST ANCORE_PUBLIC_URL ANCORE_HTTP_PORT ANCORE_RELEASE
-    unset SECRET_KEY POSTGRES_PASSWORD POSTGRES_ADMIN_PASSWORD ONLYOFFICE_JWT_SECRET ONLYOFFICE_IMAGE
-    unset WEB_WORKERS WEB_THREADS
     ANCORE_PROJECT_NAME=$(ancore_config_value ANCORE_PROJECT)
     [ -n "$ANCORE_PROJECT_NAME" ] || ancore_fail 'Brak nazwy projektu w deploy/.env. Uruchom: sh ancore-install.sh'
     case "$(ancore_config_value ANCORE_PUBLIC_URL)" in

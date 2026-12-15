@@ -54,13 +54,19 @@ func readProgress(output io.Reader, send func(tea.Msg)) string {
 			hint = "Wybrany port jest zajęty. Uruchom kreator ponownie i wybierz inny port."
 		case strings.HasPrefix(s, "Błąd: Istniejąca konfiguracja jest niepełna."):
 			hint = "Uzupełnij brakujące sekrety i ANCORE_PROJECT w deploy/.env."
+		case strings.HasPrefix(s, "Błąd: Stan konfiguracji zmienił się."), strings.HasPrefix(s, "Błąd: Konfiguracja już istnieje."):
+			hint = "Stan konfiguracji zmienił się. Uruchom kreator ponownie."
+		case strings.HasPrefix(s, "Błąd: Nieprawidłowe sekrety."):
+			hint = "Sprawdź klucze i hasła usług lub pozostaw ich pola puste."
+		case strings.HasPrefix(s, "Błąd: Nieprawidłowe ustawienia usług."):
+			hint = "Sprawdź ustawienia Django, PostgreSQL i ONLYOFFICE."
 		case strings.HasPrefix(s, "Błąd: Nie można potwierdzić konta administratora."):
 			hint = "Nie można potwierdzić konta administratora. Uruchom kreator ponownie."
 		}
 	}
 }
 
-// Keep credentials on a pipe, never in the command line, environment or a file.
+// Send answers through a pipe, never in the command line or environment.
 func install(ctx context.Context, answers string, send func(tea.Msg)) installResult {
 	cmd := exec.CommandContext(ctx, "sh", "ancore-install.sh", "install", "--from-ui")
 	cmd.Stdin = strings.NewReader(answers)
@@ -80,11 +86,16 @@ func install(ctx context.Context, answers string, send func(tea.Msg)) installRes
 }
 
 func run() int {
-	if len(os.Args) != 4 {
+	// bootstrap.sh passes ten additional, non-secret defaults only for
+	// an existing configuration. Saved secrets never enter the wizard.
+	if (len(os.Args) != 5 || os.Args[4] != "1") && (len(os.Args) != 15 || os.Args[4] != "0") {
 		fmt.Fprintln(os.Stderr, "Uruchom instalację przez sh ancore-install.sh.")
 		return 1
 	}
-	m := newModel(os.Args[1], os.Args[2], os.Args[3] == "1")
+	m := newModel(os.Args[1], os.Args[2], os.Args[3] == "1", os.Args[4] == "1")
+	if !m.newConfig {
+		m.loadServiceDefaults(os.Args[5:])
+	}
 	m.suggestHost(systemIPv4())
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGHUP)
 	options := []tea.ProgramOption{tea.WithContext(ctx)}

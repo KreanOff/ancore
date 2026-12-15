@@ -1,6 +1,6 @@
 import os
 
-bind = '0.0.0.0:8000'
+bind = f"0.0.0.0:{int(os.getenv('DJANGO_PORT', '8000'))}"
 workers = int(os.getenv('WEB_WORKERS', '2'))
 worker_class = 'gthread'
 threads = int(os.getenv('WEB_THREADS', '4'))
