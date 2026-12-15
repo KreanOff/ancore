@@ -43,58 +43,75 @@ type model struct {
 	existing        bool
 	field, selected int
 	editFrom        int
-	beforeEdit      [review]string
 	values          [review]string
-	input           textinput.Model
+	inputs          [review]textinput.Model
 	problem         string
 	actions         []string
 
 	launch  func(string)
 	spinner spinner.Model
 	step    int
-	logs    []string
+	frame   int
 	result  *installResult
 }
 
 func newModel(ip, httpPort string, existing bool) *model {
 	m := &model{
-		width: 80, height: 24, existing: existing, input: textinput.New(), editFrom: -1,
+		width: 80, height: 24, existing: existing, editFrom: -1,
 		values:  [review]string{host: ip, port: httpPort, username: "admin"},
-		actions: []string{start, editServer}, spinner: spinner.New(spinner.WithSpinner(spinner.Dot)),
+		actions: []string{start, editServer}, spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot)),
 	}
 	if !existing {
 		m.actions = append(m.actions, editAccount, editPassword)
 	}
 	m.actions = append(m.actions, cancel)
-	m.input.Prompt = ""
-	// Accept terminal paste, never query the clipboard on the SSH server.
-	m.input.KeyMap.Paste.SetEnabled(false)
-	m.input.SetWidth(m.panelWidth() - 10)
-	m.focus(host)
+	for i := range m.inputs {
+		input := textinput.New()
+		input.Prompt = ""
+		input.Placeholder = m.values[i]
+		// Accept terminal paste, never query the clipboard on the SSH server.
+		input.KeyMap.Paste.SetEnabled(false)
+		if i >= password {
+			input.EchoMode = textinput.EchoPassword
+			input.EchoCharacter = '•'
+		}
+		m.inputs[i] = input
+	}
+	m.resizeInputs()
 	return m
 }
 
-func (m *model) Init() tea.Cmd { return m.input.Focus() }
+func (m *model) Init() tea.Cmd { return m.inputs[host].Focus() }
 
-func (m *model) focus(field int) {
+// The ranges are half-open. Editing a profile keeps the saved password.
+func (m *model) fields() (int, int) {
+	switch {
+	case m.field < email:
+		return host, email
+	case m.editFrom == email:
+		return email, password
+	case m.editFrom == password:
+		return password, review
+	default:
+		return email, review
+	}
+}
+
+func (m *model) focus(field int) tea.Cmd {
+	if m.field < review {
+		m.inputs[m.field].Blur()
+	}
 	m.field, m.problem, m.selected = field, "", 0
 	if field == review {
 		m.editFrom = -1
-		m.beforeEdit = [review]string{}
+		m.inputs[password].Reset()
+		m.inputs[confirmation].Reset()
 	}
-	m.input.Reset()
-	m.input.Placeholder = ""
-	m.input.EchoMode = textinput.EchoNormal
-	if field < password {
-		if m.editFrom >= 0 {
-			m.input.SetValue(m.values[field])
-		} else {
-			m.input.Placeholder = m.values[field]
-		}
-	} else if field == password || field == confirmation {
-		m.input.EchoMode = textinput.EchoPassword
-		m.input.EchoCharacter = '•'
+	if field < review {
+		m.resizeInputs()
+		return m.inputs[field].Focus()
 	}
+	return nil
 }
 
 func (m *model) address() string {
@@ -111,63 +128,87 @@ func (m *model) answers() string {
 	return strings.Join(m.values[:end], "\n") + "\n"
 }
 
-func (m *model) accept() {
-	m.problem = ""
-	value := m.input.Value()
-	if m.field < password {
+func (m *model) validate(field int) (string, string) {
+	var problem string
+	value := m.inputs[field].Value()
+	if field < password {
 		value = strings.TrimSpace(value)
 		if value == "" {
-			value = m.values[m.field]
+			value = m.inputs[field].Placeholder
 		}
 	}
 	size := utf8.RuneCountInString(value)
-	switch m.field {
+	switch field {
 	case host:
 		ip, err := netip.ParseAddr(value)
 		if err != nil || !ip.Is4() || ip.IsMulticast() || ip.IsUnspecified() || value == "255.255.255.255" {
-			m.problem = "Podaj IPv4, np. 192.168.1.20."
+			problem = "Podaj IPv4, np. 192.168.1.20."
 		}
 	case port:
 		n, err := strconv.ParseUint(value, 10, 16)
 		if err != nil || n == 0 || size > 5 {
-			m.problem = "Podaj port od 1 do 65535."
+			problem = "Podaj port od 1 do 65535."
 		}
 		value = strconv.FormatUint(n, 10)
 	case email:
 		user, domain, ok := strings.Cut(value, "@")
 		if !ok || user == "" || !strings.Contains(domain, ".") || strings.Contains(domain, "@") ||
 			strings.HasPrefix(domain, ".") || strings.HasSuffix(domain, ".") || strings.ContainsFunc(value, unicode.IsSpace) {
-			m.problem = "Podaj prawidłowy adres e-mail."
+			problem = "Podaj prawidłowy adres e-mail."
 		}
 	case username:
 		if size == 0 || size > 150 || strings.ContainsFunc(value, func(r rune) bool {
 			return !unicode.IsLetter(r) && !unicode.IsDigit(r) && !strings.ContainsRune("@.+_-", r)
 		}) {
-			m.problem = "Użyj do 150 liter, cyfr lub znaków @ . + - _."
+			problem = "Użyj do 150 liter, cyfr lub znaków @ . + - _."
 		}
 	case firstName, lastName:
 		if size == 0 || size > 150 {
-			m.problem = "Podaj od 1 do 150 znaków."
+			problem = "Podaj od 1 do 150 znaków."
 		}
 	case password:
 		if size < 8 || size > 4096 || strings.Trim(value, "0123456789") == "" {
-			m.problem = "Wpisz 8–4096 znaków, w tym przynajmniej jeden inny niż cyfra."
+			problem = "Wpisz 8–4096 znaków, w tym przynajmniej jeden inny niż cyfra."
 		}
 	case confirmation:
-		if value != m.values[password] {
-			m.focus(password)
-			m.problem = "Hasła się różnią. Wpisz je ponownie."
+		if value != m.inputs[password].Value() {
+			problem = "Hasła się różnią. Wpisz je ponownie."
+		}
+		value = "" // Never retain a second copy of the password in the summary.
+	}
+	return value, problem
+}
+
+func (m *model) accept() tea.Cmd {
+	first, end := m.fields()
+	next := m.field + 1
+	// Tab can skip incomplete inputs. Commit the whole page only after
+	// validating every field, so Esc can always discard a partial edit.
+	if next < end {
+		first = m.field
+	}
+	values := m.values
+	for i := first; i < next; i++ {
+		value, problem := m.validate(i)
+		if problem != "" {
+			if i == confirmation {
+				m.inputs[password].Reset()
+				m.inputs[confirmation].Reset()
+				i = password
+			}
+			cmd := m.focus(i)
+			m.problem = problem
+			return cmd
+		}
+		values[i] = value
+	}
+	if next == end {
+		m.values = values
+		if m.existing || m.editFrom >= 0 {
+			next = review
 		}
 	}
-	if m.problem != "" {
-		return
-	}
-	m.values[m.field] = value
-	next := m.field + 1
-	if (m.field == port && (m.existing || m.editFrom == host)) || (m.field == lastName && m.editFrom == email) {
-		next = review
-	}
-	m.focus(next)
+	return m.focus(next)
 }
 
 func (m *model) menu(key string) tea.Cmd {
@@ -194,8 +235,14 @@ func (m *model) menu(key string) tea.Cmd {
 			m.values[password], m.values[confirmation] = "", ""
 			return m.spinner.Tick
 		}
-		m.beforeEdit = m.values
-		m.focus(m.editFrom)
+		cmd := m.focus(m.editFrom)
+		first, end := m.fields()
+		for i := first; i < min(end, password); i++ {
+			m.inputs[i].Placeholder = ""
+			m.inputs[i].SetValue(m.values[i])
+			m.inputs[i].CursorEnd()
+		}
+		return cmd
 	}
 	return nil
 }
@@ -207,14 +254,14 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.width, m.height = msg.Width, msg.Height
-		m.input.SetWidth(m.panelWidth() - 10)
-		m.input.SetCursor(m.input.Position())
-	case installLine:
-		m.addLog(string(msg))
+		m.resizeInputs()
+	case installStep:
+		m.step, m.frame = int(msg), 0
 	case installResult:
 		m.result = &msg
 		return m, tea.Quit
 	case spinner.TickMsg:
+		m.frame++
 		var cmd tea.Cmd
 		m.spinner, cmd = m.spinner.Update(msg)
 		return m, cmd
@@ -234,18 +281,22 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.editFrom < 0 {
 				return m, tea.Quit
 			}
-			m.values = m.beforeEdit
-			m.focus(review)
-		case "enter", "ctrl+j", "tab", "down":
-			m.accept()
+			return m, m.focus(review)
+		case "tab", "down":
+			if _, end := m.fields(); m.field+1 < end {
+				return m, m.focus(m.field + 1)
+			}
+			return m, m.accept()
+		case "enter", "ctrl+j":
+			return m, m.accept()
 		case "shift+tab", "up":
 			if m.field > max(host, m.editFrom) {
-				m.focus(m.field - 1)
+				return m, m.focus(m.field - 1)
 			}
 		default:
 			m.problem = ""
 			var cmd tea.Cmd
-			m.input, cmd = m.input.Update(msg)
+			m.inputs[m.field], cmd = m.inputs[m.field].Update(msg)
 			return m, cmd
 		}
 	default:
@@ -258,7 +309,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.problem = ""
 			}
 			var cmd tea.Cmd
-			m.input, cmd = m.input.Update(msg)
+			m.inputs[m.field], cmd = m.inputs[m.field].Update(msg)
 			return m, cmd
 		}
 	}

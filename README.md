@@ -55,22 +55,25 @@ cd ancore
 sh ancore-install.sh
 ```
 
-W interaktywnym terminalu otworzy się kreator **Bubble Tea**. Polecenia
-`./ancore-install.sh`, `install` i `setup` uruchamiają ten sam proces.
-Kreator buduje się przy użyciu lokalnego Go lub na Linuksie w kontenerze Go.
-Pierwsze uruchomienie może potrwać dłużej ze względu na pobieranie zależności.
+W interaktywnym terminalu od razu zobaczysz pasek postępu. Instalator
+sprawdzi Dockera i przygotuje kreator **Bubble Tea**. Użyje lokalnego Go
+lub kontenera Go na Linuksie. Przy pierwszym uruchomieniu na pasku zobaczysz
+też etap pobierania obrazu Go, jeśli jest potrzebny.
+Polecenia `./ancore-install.sh`, `install` i `setup` uruchamiają ten sam proces.
 
-1. **Podaj IPv4 serwera**, np. `192.168.1.20`, bez protokołu i portu.
-2. **Podaj port HTTP** — Enter wybiera `8080`.
-3. **Podaj dane administratora Django.** Podaj e-mail do logowania, nazwę
-   użytkownika (domyślnie `admin`), imię, nazwisko i dwukrotnie hasło.
-   Podczas wpisywania hasła w terminalu znaki są ukryte.
-4. **Sprawdź podsumowanie.** Strzałkami ↑ i ↓ wybierz edycję danych lub
+1. Na ekranie **Serwer** podaj w osobnych polach IPv4, np. `192.168.1.20`,
+   oraz port HTTP (domyślnie `8080`).
+2. Na ekranie **Administrator** znajdziesz wszystkie pola konta Django.
+   Wpisz e-mail do logowania, nazwę użytkownika (domyślnie `admin`), imię,
+   nazwisko, hasło i jego potwierdzenie. Oba pola hasła maskują znaki.
+   Tab i strzałki ↑ ↓ zmieniają pole, a Enter przechodzi dalej.
+3. **Sprawdź podsumowanie.** Strzałkami ↑ i ↓ wybierz edycję danych lub
    „Rozpocznij instalację” i naciśnij Enter. Klawisz Q anuluje instalację
    przed zapisem konfiguracji.
-5. **Obserwuj postęp.** Instalator wygeneruje sekrety, zbuduje obrazy
-   i oba frontendy, wykona migracje, sprawdzi gotowość usług i utworzy konto.
-6. **Otwórz pokazany adres i zaloguj się utworzonym kontem.** Dla powyższego
+4. **Obserwuj postęp.** Kolejne części paska wypełnią się po przygotowaniu
+   konfiguracji, zbudowaniu obrazów, uruchomieniu usług i przygotowaniu konta.
+   W razie błędu zobaczysz etap i wskazówkę, co sprawdzić.
+5. **Otwórz pokazany adres i zaloguj się utworzonym kontem.** Dla powyższego
    przykładu będzie to `http://192.168.1.20:8080`.
 
 Polecenie `sh ancore-install.sh --plain` pomija kompilację kreatora i zadaje

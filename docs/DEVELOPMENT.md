@@ -5258,7 +5258,9 @@ Poniższe polecenia sprawdzają kreator z Go 1.26 lub nowszym w `PATH`.
 ```
 
 Testy w pseudoterminalu uruchamiają prawdziwy kreator i zastępcze polecenie
-Docker w katalogach tymczasowych. Bez lokalnego Go pomijają scenariusze
+Docker w katalogach tymczasowych. Sprawdzają też ekran przed uruchomieniem Go,
+przerwanie pobierania obrazu, ukrywanie logów i przywracanie ustawień
+terminala po błędzie. Bez lokalnego Go pomijają scenariusze
 wymagające kompilacji kreatora. Testy powłoki i trybu `--plain` działają
 niezależnie od Go. [Obsługa kreatora i testy wdrożenia](PRODUCTION.md).
 

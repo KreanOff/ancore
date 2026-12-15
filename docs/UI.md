@@ -494,11 +494,20 @@ obecności w treści. Zdjęcia i baner używają istniejących edytorów obrazu.
 
 ## Kreator w terminalu
 
-[Instalator serwerowy](PRODUCTION.md#instalacja) ma osobny interfejs
-[Bubble Tea](../deploy/cli/tui/view.go). Współdzieli z powłoką dwa warianty
-logo Ancore. W wąskim oknie tytuł i numer kroku zastępują baner i pełną
-listę etapów. Wybór w menu wskazuje znak `›`, również przy `NO_COLOR=1`.
-Hasła pozostają zamaskowane i nie pojawiają się w podsumowaniu.
+[Instalator serwerowy](PRODUCTION.md#instalacja) wyświetla
+[ekran przygotowania](../deploy/cli/bootstrap.sh) już podczas sprawdzania Dockera
+i pobierania Go. Po kompilacji interfejs przejmuje [Bubble Tea](../deploy/cli/tui/view.go).
+Oba widoki korzystają z dwóch wariantów logo Ancore i tego samego wzoru paska.
+Pełne bloki oznaczają ukończone etapy, a ruchomy znacznik pokazuje bieżący etap.
+Komunikaty Dockera są ukryte. Panel końcowy z wynikiem pozostaje w terminalu.
+
+„Serwer” pokazuje jednocześnie IPv4 i port HTTP. Przy tworzeniu konta
+„Administrator” pokazuje wszystkie sześć pól na jednym ekranie. Pola tworzą
+dwie kolumny lub jeden pionowy formularz. W niskim oknie etykieta i wartość
+mieszczą się w jednym wierszu. W wąskim oknie tytuł i numer kroku zastępują
+baner i pełną listę etapów. Znak `›` wskazuje aktywne pole lub wybór w menu,
+również przy `NO_COLOR=1`. Oba pola hasła pozostają zamaskowane także po
+zmianie fokusu. Hasło nie pojawia się w podsumowaniu.
 Zmiany kreatora sprawdzaj w terminalu, w tym po zmianie rozmiaru okna,
 przy poprawianiu pól, anulowaniu i po przerwaniu instalacji.
 

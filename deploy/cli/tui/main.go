@@ -5,68 +5,78 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"os/signal"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
-	"unicode"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/colorprofile"
-	"github.com/charmbracelet/x/ansi"
 )
 
-type installLine string
-type installResult struct{ err error }
+type installStep int
+type installResult struct {
+	err  error
+	hint string
+}
 
 var steps = [...]string{"Konfiguracja", "Budowanie obrazów", "Uruchamianie usług", "Konto administratora"}
 
-func (m *model) addLog(line string) {
-	line = strings.TrimSpace(strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) {
-			return -1
+// Drain both streams without relaying Docker output or untrusted text to the
+// terminal. Only the next expected installer marker should trigger a redraw.
+func readProgress(output io.Reader, send func(tea.Msg)) string {
+	reader := bufio.NewReader(output)
+	next := 1
+	hint := ""
+	for {
+		line, more, err := reader.ReadLine()
+		if err != nil {
+			return hint
 		}
-		return r
-	}, ansi.Strip(line)))
-	if line == "" {
-		return
-	}
-	if m.step < len(steps) && line == fmt.Sprintf("ANCORE_STEP=%d", m.step+1) {
-		m.step++
-		return
-	}
-	m.logs = append(m.logs, line)
-	if len(m.logs) > 20 {
-		m.logs = m.logs[1:]
+		if more {
+			// A build may emit arbitrarily long lines. Discard all fragments.
+			for more && err == nil {
+				_, more, err = reader.ReadLine()
+			}
+			continue
+		}
+		s := string(line)
+		switch {
+		case next <= len(steps) && s == "ANCORE_STEP="+strconv.Itoa(next):
+			send(installStep(next))
+			next++
+			hint = ""
+		case strings.HasPrefix(s, "Błąd: Port "):
+			hint = "Wybrany port jest zajęty. Uruchom kreator ponownie i wybierz inny port."
+		case strings.HasPrefix(s, "Błąd: Istniejąca konfiguracja jest niepełna."):
+			hint = "Uzupełnij brakujące sekrety i ANCORE_PROJECT w deploy/.env."
+		case strings.HasPrefix(s, "Błąd: Nie można potwierdzić konta administratora."):
+			hint = "Nie można potwierdzić konta administratora. Uruchom kreator ponownie."
+		}
 	}
 }
 
 // Keep credentials on a pipe, never in the command line, environment or a file.
-func install(ctx context.Context, answers string, send func(tea.Msg)) error {
+func install(ctx context.Context, answers string, send func(tea.Msg)) installResult {
 	cmd := exec.CommandContext(ctx, "sh", "ancore-install.sh", "install", "--from-ui")
 	cmd.Stdin = strings.NewReader(answers)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM) }
 	output, err := cmd.StdoutPipe()
 	if err != nil {
-		return err
+		return installResult{err: err}
 	}
 	cmd.Stderr = cmd.Stdout
 	if err := cmd.Start(); err != nil {
-		return err
+		return installResult{err: err}
 	}
 
-	reader := bufio.NewReader(output)
-	for {
-		line, _, err := reader.ReadLine()
-		if err != nil {
-			break
-		}
-		send(installLine(line))
-	}
-	return cmd.Wait()
+	hint := readProgress(output, send)
+	return installResult{err: cmd.Wait(), hint: hint}
 }
 
 func run() int {
@@ -84,7 +94,7 @@ func run() int {
 	var worker sync.WaitGroup
 	m.launch = func(answers string) {
 		worker.Go(func() {
-			p.Send(installResult{install(ctx, answers, p.Send)})
+			p.Send(install(ctx, answers, p.Send))
 		})
 	}
 	_, err := p.Run()
@@ -101,14 +111,18 @@ func run() int {
 			fmt.Fprintln(os.Stderr, "Anulowano instalację. Konfiguracja nie została zmieniona.")
 		}
 		return 130
-	case m.result.err != nil:
-		fmt.Fprintln(os.Stderr, strings.Join(m.logs, "\n"))
-		fmt.Fprintln(os.Stderr, "Błąd instalacji.", m.result.err)
-		return 1
-	default:
-		fmt.Printf("\n  ✓  Usługi Ancore są gotowe.\n     Adres Ancore: %s\n\n", m.address())
-		return 0
 	}
+	// Bubble Tea has restored the primary screen. Leave the outcome visible.
+	stream, code := os.Stdout, 0
+	if m.result.err != nil {
+		stream, code = os.Stderr, 1
+	}
+	out := colorprofile.NewWriter(stream, nil)
+	if os.Getenv("NO_COLOR") != "" {
+		out.Profile = colorprofile.Ascii
+	}
+	fmt.Fprintln(out, m.resultPanel())
+	return code
 }
 
 func main() { os.Exit(run()) }

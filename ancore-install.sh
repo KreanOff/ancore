@@ -42,7 +42,12 @@ ancore_main() {
         . "$ANCORE_ROOT/deploy/cli/setup.sh"
         case "${1:-}" in
             --from-ui) [ ! -t 0 ] || ancore_fail 'Uruchom kreator przez sh ancore-install.sh.' ;;
-            ''|--plain) ancore_banner ;;
+            ''|--plain)
+                if [ "$#" -eq 0 ] && [ -t 0 ] && [ -t 1 ] && [ "${TERM:-dumb}" != dumb ]; then
+                    . "$ANCORE_ROOT/deploy/cli/bootstrap.sh"
+                    ancore_launch_wizard
+                fi
+                ancore_banner ;;
             *) ancore_fail 'Użyj: sh ancore-install.sh install [--plain].' ;;
         esac
     elif [ "$ANCORE_ACTION" = logs ]; then

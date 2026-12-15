@@ -39,6 +39,7 @@ elif args[0] == 'info':
 elif args[0] == 'run':
     if 'go' in args:
         # Emulate only the output of the Linux compiler container.
+        print('TEST: go build', file=sys.stderr)
         cache = next(arg.removesuffix(':/out') for arg in args if arg.endswith(':/out'))
         wizard = pathlib.Path(cache) / 'ancore'
         wizard.write_text('#!/bin/sh\necho "TEST: kreator $2 $3"\nexit 130\n')
@@ -52,7 +53,21 @@ elif args[0] == 'port':
 elif args[0] == 'ps':
     print(os.getenv('INSTALLER_OTHER_PORTS', ''))
 elif args[0] == 'image':
+    if args[-1].startswith('golang:'):
+        sys.exit(1 if os.getenv('INSTALLER_GO_MISSING') else 0)
     sys.exit(1 if os.getenv('INSTALLER_OFFICE_MISSING') else 0)
+elif args[0] == 'pull':
+    print('TEST: Pulling from library/golang', flush=True)
+    print('TEST: Download complete', file=sys.stderr)
+    if os.getenv('INSTALLER_PULL_PID'):
+        import time
+        marker = pathlib.Path(os.environ['INSTALLER_PULL_PID'])
+        marker.write_text(str(os.getpid()))
+        # Removing the marker also stops this fake if the interruption test fails.
+        deadline = time.monotonic() + 20
+        while marker.exists() and time.monotonic() < deadline:
+            time.sleep(0.05)
+    sys.exit(1 if os.getenv('INSTALLER_PULL_ERROR') else 0)
 elif args[0] == 'compose':
     args.pop(0)
     if args[0] == 'version':
@@ -69,6 +84,7 @@ elif args[0] == 'compose':
         else:
             print('backend web storage postgres onlyoffice')
     elif args[0] == 'build':
+        print('TEST: Docker build', file=sys.stderr)
         sys.exit(1 if os.getenv('INSTALLER_BUILD_ERROR') else 0)
     elif args[0] == 'up':
         sys.exit(1 if os.getenv('INSTALLER_START_ERROR') else 0)
@@ -105,7 +121,7 @@ class ProductionInstallerTests(SimpleTestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name) / 'repo with spaces'
         self.root.mkdir()
-        for name in ('ancore-install.sh', 'deploy/cli/runtime.sh', 'deploy/cli/setup.sh',
+        for name in ('ancore-install.sh', 'deploy/cli/runtime.sh', 'deploy/cli/setup.sh', 'deploy/cli/bootstrap.sh',
                      'deploy/cli/update.sh', 'deploy/cli/configure.py', 'deploy/compose.yaml',
                      'scripts/start_office.sh', 'scripts/office/start.sh'):
             target = self.root / name
@@ -180,9 +196,17 @@ class ProductionInstallerTests(SimpleTestCase):
                 self.terminal_output += os.read(master, 65536)
         self.terminal_offset = position + len(expected)
 
-    def terminal_profile(self, master):
+    def terminal_profile(self, master, *, wizard=False):
         self.terminal_until(master, 'Adres IP serwera')
-        os.write(master, ('192.0.2.10\n\n' + self.admin_fields).replace('\n', '\r').encode())
+        if wizard:
+            self.terminal_until(master, 'Port HTTP')
+        os.write(master, b'192.0.2.10\r\r')
+        if wizard:
+            # Every field must already be on the page before we start typing.
+            for label in ('E-mail administratora', 'Nazwa administratora', 'Imię administratora',
+                          'Nazwisko administratora', 'Hasło administratora', 'Powtórz hasło'):
+                self.terminal_until(master, label)
+        os.write(master, self.admin_fields.replace('\n', '\r').encode())
 
     def terminal_password_prompt(self, master, slave, label):
         self.terminal_until(master, label)
@@ -192,8 +216,7 @@ class ProductionInstallerTests(SimpleTestCase):
         self.assertFalse(termios.tcgetattr(slave)[3] & termios.ECHO)
 
     def terminal_review(self, master, slave):
-        self.terminal_profile(master)
-        # Bubble Tea can redraw only the changed prefix of a field label.
+        self.terminal_profile(master, wizard=True)
         self.terminal_password_prompt(master, slave, 'Minimum 8 znaków')
         os.write(master, (self.password + '\r').encode() * 2)
         self.terminal_until(master, 'Rozpocznij instalację')
@@ -389,22 +412,39 @@ class ProductionInstallerTests(SimpleTestCase):
         self.terminal_review(master, slave)
         self.assertFalse(self.commands('run'))
         self.assertFalse((self.root / 'deploy/.env').exists())
+        before_install = len(self.terminal_output)
         os.write(master, b'\r')
         self.terminal_until(master, 'Usługi Ancore są gotowe.')
         self.assertEqual(self.terminal_exit(process), 0)
+        progress = self.terminal_output[before_install:]
+        self.assertIn('░'.encode(), progress)
+        self.assertIn('█'.encode(), progress)
+        self.assertNotIn(b'TEST:', progress)
         self.assert_terminal_restored(slave, original)
         self.assertNotIn(self.password.encode(), self.terminal_output)
         self.assertEqual(self.admin_input.read_text(), self.admin_fields + self.password + '\n')
         self.assertNotIn(self.password, self.calls.read_text() + (self.root / 'deploy/.env').read_text())
 
-    def test_terminal_linux_compiler_uses_only_wizard_sources_and_cache(self):
-        for name, body in [('uname', 'echo Linux'), ('go', 'exit 1')]:
+    def start_linux_compiler(self, **environment):
+        for name, body in [('uname', 'echo Linux'), ('go', 'echo "TEST: local Go" >&2\nexit 1')]:
             stub = self.bin / name
             stub.write_text('#!/bin/sh\n' + body + '\n')
             stub.chmod(0o700)
-        process, master, _ = self.start_terminal('setup')
+        return self.start_terminal('setup', INSTALLER_GO_MISSING='1', **environment)
+
+    def test_terminal_linux_compiler_uses_only_wizard_sources_and_cache(self):
+        process, master, _ = self.start_linux_compiler()
+        self.terminal_until(master, 'Sprawdzanie Dockera')
+        self.terminal_until(master, 'Pobieranie Go')
+        self.terminal_until(master, 'Kompilacja kreatora')
         self.terminal_until(master, 'TEST: kreator 8080 0')
         self.assertEqual(self.terminal_exit(process), 130)
+        before_wizard = self.terminal_output.split(b'TEST: kreator')[0]
+        self.assertIn('░'.encode(), before_wizard)
+        self.assertIn('▒'.encode(), before_wizard)
+        self.assertNotIn(b'TEST:', before_wizard)
+        pull, = self.commands('pull')
+        self.assertIn('golang:1.26.12-bookworm', pull)
         compiler, = self.commands('run')
         mounts = [compiler[i + 1] for i, arg in enumerate(compiler) if arg == '--volume']
         self.assertEqual(mounts, [f'{self.root.resolve()}/deploy/cli/tui:/src:ro',
@@ -412,10 +452,53 @@ class ProductionInstallerTests(SimpleTestCase):
         self.assertNotIn('docker.sock', ' '.join(compiler))
         self.assertFalse((self.root / 'deploy/.env').exists())
 
+    def test_terminal_preflight_shows_docker_error_and_restores_settings(self):
+        process, master, slave = self.start_terminal('install', INSTALLER_NO_ACCESS='1')
+        original = termios.tcgetattr(slave)
+        self.terminal_until(master, 'Sprawdzanie Dockera')
+        self.terminal_until(master, 'Brak dostępu do Dockera')
+        self.assertNotEqual(self.terminal_exit(process), 0)
+        self.assert_terminal_restored(slave, original)
+        self.assertFalse(self.commands('pull'))
+        self.assertFalse(self.commands('run'))
+
+    def test_terminal_failed_go_download_shows_error_without_raw_logs(self):
+        process, master, slave = self.start_linux_compiler(INSTALLER_PULL_ERROR='1')
+        original = termios.tcgetattr(slave)
+        self.terminal_until(master, 'Nie udało się pobrać')
+        self.assertNotEqual(self.terminal_exit(process), 0)
+        self.assert_terminal_restored(slave, original)
+        self.assertNotIn(b'TEST:', self.terminal_output)
+        self.assertFalse(self.commands('run'))
+        self.assertFalse((self.root / 'deploy/.env').exists())
+
+    def test_terminal_interruption_stops_go_download_and_restores_settings(self):
+        marker = self.bin / 'pull.pid'
+        self.addCleanup(marker.unlink, missing_ok=True)
+        process, master, slave = self.start_linux_compiler(INSTALLER_PULL_PID=str(marker))
+        original = termios.tcgetattr(slave)
+        self.terminal_until(master, 'Pobieranie Go')
+        deadline = time.monotonic() + 5
+        while (not marker.exists() or not marker.stat().st_size) and time.monotonic() < deadline:
+            time.sleep(0.01)
+        pid = int(marker.read_text())
+        termios.tcsetwinsize(slave, (14, 32))
+        process.send_signal(signal.SIGWINCH)
+        self.terminal_until(master, 'Pobieranie Go')
+        self.terminal_until(master, '▒')
+        self.terminal_until(master, '▒')
+        process.send_signal(signal.SIGTERM)
+        self.assertNotEqual(self.terminal_exit(process), 0)
+        self.assert_terminal_restored(slave, original)
+        with self.assertRaises(ProcessLookupError):
+            os.kill(pid, 0)
+        self.assertFalse(self.commands('run'))
+        self.assertFalse((self.root / 'deploy/.env').exists())
+
     def test_terminal_wizard_aborts_when_interrupted_while_typing_password(self):
         process, master, slave = self.start_terminal()
         original = termios.tcgetattr(slave)
-        self.terminal_profile(master)
+        self.terminal_profile(master, wizard=True)
         self.terminal_password_prompt(master, slave, 'Minimum 8 znaków')
         process.send_signal(signal.SIGTERM)
         self.assertNotEqual(self.terminal_exit(process), 0)
@@ -492,6 +575,7 @@ class ProductionInstallerTests(SimpleTestCase):
         self.assert_terminal_restored(slave, original)
         self.assertTrue(self.commands('build'))
         self.assertFalse(self.commands('up'))
+        self.assertNotIn(b'TEST:', self.terminal_output)
         self.assertNotIn('Usługi Ancore są gotowe.'.encode(), self.terminal_output)
 
     def test_terminal_hides_password_and_restores_echo_after_success(self):

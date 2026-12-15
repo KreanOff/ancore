@@ -46,6 +46,7 @@ frontend/board/         izolowany bundle Excalidraw/React i lockfile
 frontend/app/           frontend React/TypeScript aktywnych modułów
 deploy/                 produkcyjny Docker Compose i obrazy usług
   cli/                  wspólne operacje instalacji i konfigurator
+    bootstrap.sh        ekran przygotowania instalatora przed uruchomieniem Go
     tui/                kreator terminalowy Bubble Tea w Go i wspólne logo
   backend/              entrypoint Django, Gunicorn i zależności produkcji
   storage/              wewnętrzna usługa odczytu, zapisu i usuwania plików
@@ -104,12 +105,15 @@ w Django. Osobny endpoint `/health/ready/` backendu sprawdza gotowość bazy.
 Instalacja nie uruchamia backupu ani mechanizmu blokowania żądań na czas kopii.
 
 `ancore-install.sh` jest wspólnym wejściem instalacji i utrzymania. W terminalu
-uruchamia [kreator Bubble Tea](../deploy/cli/tui/main.go) zbudowany lokalnie
-lub w kontenerze Go. Kreator zbiera IP, port HTTP (domyślnie 8080), e-mail,
+[ekran startowy w sh](../deploy/cli/bootstrap.sh) pokazuje postęp od sprawdzenia
+Dockera przez ewentualne pobranie obrazu Go i kompilację po sprawdzenie konta.
+Następnie [kreator Bubble Tea](../deploy/cli/tui/main.go) wyświetla formularz
+serwera z IP i portem HTTP (domyślnie 8080). Drugi formularz zbiera e-mail,
 nazwę użytkownika, imię, nazwisko i hasło z potwierdzeniem. Po zatwierdzeniu
 podsumowania przekazuje odpowiedzi przez potok do `install --from-ui`.
 Wewnętrzny tryb odczytuje pola w ustalonej kolejności bez ponawiania pytań.
-Kreator pokazuje etapy i ostatnie komunikaty procesu. Przy przekierowaniu
+Kreator aktualizuje pasek po kolejnych znacznikach `ANCORE_STEP` i pokazuje
+wynik po zakończeniu procesu. Surowe logi nie trafiają na ekran. Przy przekierowaniu
 wejścia lub wyjścia, `TERM=dumb`, braku `TERM` lub opcji `--plain` pytania
 obsługuje bezpośrednio powłoka `sh`. Oba tryby korzystają z tej samej
 konfiguracji, budowania obrazów aplikacji, startu usług i obsługi konta.

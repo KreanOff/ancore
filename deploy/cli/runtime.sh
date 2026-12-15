@@ -1,6 +1,7 @@
 # Shared operations for ancore-install.sh. POSIX sh; no host Python or Node needed.
 
 ancore_fail() {
+    ANCORE_FAILURE=$*
     echo "Błąd: $*" >&2
     exit 1
 }

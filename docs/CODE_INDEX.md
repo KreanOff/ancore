@@ -18,7 +18,7 @@ oraz [Mechanizmy](MECHANISMS.md).
 | Katalog | Python poza migracjami | Migracje bez init | Szablony HTML | Metody test_* |
 | --- | ---: | ---: | ---: | ---: |
 | [backend/ancore](../backend/ancore) | 6 | 0 | 0 | 0 |
-| [backend/core](../backend/core) | 48 | 0 | 39 | 341 |
+| [backend/core](../backend/core) | 48 | 0 | 39 | 344 |
 | [backend/accounts](../backend/accounts) | 31 | 5 | 12 | 118 |
 | [backend/workplaces](../backend/workplaces) | 35 | 7 | 19 | 186 |
 | [backend/tasks](../backend/tasks) | 8 | 1 | 24 | 11 |
@@ -1836,7 +1836,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/core/test_production_installer.py](../backend/core/test_production_installer.py).
 
-- `ProductionInstallerTests`: 51 metod testowych.
+- `ProductionInstallerTests`: 54 metod testowych.
 
 ### backend/core/test_project_layout.py
 
@@ -2719,6 +2719,7 @@ Obecność na tej liście nie oznacza śledzenia w Git lub zastosowania w bazie.
 - [deploy/backend/entrypoint.sh](../deploy/backend/entrypoint.sh)
 - [deploy/backend/gunicorn.conf.py](../deploy/backend/gunicorn.conf.py)
 - [deploy/backend/requirements.txt](../deploy/backend/requirements.txt)
+- [deploy/cli/bootstrap.sh](../deploy/cli/bootstrap.sh)
 - [deploy/cli/configure.py](../deploy/cli/configure.py)
 - [deploy/cli/runtime.sh](../deploy/cli/runtime.sh)
 - [deploy/cli/setup.sh](../deploy/cli/setup.sh)

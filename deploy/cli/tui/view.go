@@ -81,32 +81,103 @@ var hints = [...]string{
 	"Wpisz ponownie to samo hasło.",
 }
 
+// Keep every input visible, even when the terminal is only 14 lines high.
+type formLayout struct {
+	columns, cellWidth int
+	labelWidth         int // Nonzero for a compact, single-line field.
+}
+
+func (m *model) layout() formLayout {
+	width := m.panelWidth() - 6
+	first, end := m.fields()
+	columns := 1
+	if width >= 54 {
+		columns = 2
+	}
+	// Reserve room for the heading, panel, wrapped hint and key bindings.
+	if m.height < 4*(end-first)/columns+9 {
+		label := 10
+		if width >= 45 {
+			label = 25
+		}
+		return formLayout{columns: 1, cellWidth: width, labelWidth: label}
+	}
+	return formLayout{columns: columns, cellWidth: (width - 2*(columns-1)) / columns}
+}
+
+func (m *model) resizeInputs() {
+	if m.field >= review {
+		return
+	}
+	layout := m.layout()
+	width := layout.cellWidth - 5 // border, padding and cursor
+	if layout.labelWidth > 0 {
+		width = layout.cellWidth - layout.labelWidth - 4
+	}
+	width = max(1, width)
+	first, end := m.fields()
+	for i := first; i < end; i++ {
+		input := &m.inputs[i]
+		if input.Width() != width {
+			// Recalculate the visible range even when the cursor is in the
+			// middle of a long value that used to fit in the wider window.
+			position := input.Position()
+			input.SetWidth(width)
+			input.CursorEnd()
+			input.SetCursor(position)
+		}
+	}
+}
+
+func (m *model) formField(i int, layout formLayout) string {
+	name := labels[i]
+	if layout.labelWidth == 10 {
+		name = [...]string{"Adres IP", "Port", "E-mail", "Login", "Imię", "Nazwisko", "Hasło", "Powtórz"}[i]
+	}
+	label := "  " + name
+	border := lipgloss.Color("8")
+	if i == m.field {
+		label = accent.Render("› " + name)
+		border = accent.GetForeground()
+	}
+	input := &m.inputs[i]
+	value := input.View()
+	if i != m.field && i < password && input.Value() != "" {
+		value = ansi.Truncate(input.Value(), input.Width()+1, "…")
+	}
+	if layout.labelWidth > 0 {
+		return lipgloss.NewStyle().Width(layout.labelWidth).Render(label) + muted.Render(" │ ") + value
+	}
+	box := lipgloss.NewStyle().Width(layout.cellWidth).Padding(0, 1).
+		Border(lipgloss.RoundedBorder()).BorderForeground(border)
+	return label + "\n" + box.Render(value)
+}
+
 func (m *model) form(width int) (string, string) {
-	first, count := host, 2
-	if m.field >= email {
-		first, count = email, 6
+	first, end := m.fields()
+	layout := m.layout()
+	var rows []string
+	for i := first; i < end; i += layout.columns {
+		row := m.formField(i, layout)
+		if layout.columns == 2 {
+			row = lipgloss.JoinHorizontal(lipgloss.Top, row, "  ", m.formField(i+1, layout))
+		}
+		rows = append(rows, row)
 	}
-	if m.editFrom == email {
-		count = 4
-	} else if m.editFrom == password {
-		first, count = password, 2
-	}
-	label := fmt.Sprintf("%s   %d/%d", labels[m.field], m.field-first+1, count)
 	hint := muted.Render(hints[m.field])
 	if m.problem != "" {
 		hint = mark.Render("! " + m.problem)
 	}
-	input := lipgloss.NewStyle().Width(width).Border(lipgloss.RoundedBorder()).
-		BorderForeground(accent.GetForeground()).Render(" " + m.input.View())
+	rows = append(rows, hint)
 	back := "Esc anuluj"
 	if m.editFrom >= 0 {
 		back = "Esc odrzuć"
 	}
-	keys := "Enter dalej   "
-	if m.field > max(host, m.editFrom) && width >= 30 {
-		keys += "↑ wstecz   "
+	keys := "Tab / ↑↓ zmień pole   Enter dalej   " + back
+	if lipgloss.Width(keys) > width+6 {
+		keys = "Tab  Enter dalej  " + back
 	}
-	return strong.Render(label) + "\n" + input + "\n" + hint, keys + back
+	return strings.Join(rows, "\n"), keys
 }
 
 func (m *model) summary(width int) (string, string) {
@@ -134,30 +205,71 @@ func (m *model) summary(width int) (string, string) {
 	return strings.Join(rows, "\n"), "↑↓ wybór   Enter zatwierdź   Q anuluj"
 }
 
-func (m *model) progress(width int) (string, string) {
-	var rows []string
-	if m.step == 0 {
-		rows = append(rows, accent.Render(m.spinner.View()+"Sprawdzanie ustawień"))
+// Solid blocks count finished stages, not elapsed time. The moving mark
+// stays inside the active stage until the installer reports the next one.
+func (m *model) progressBar(width int) string {
+	if m.result != nil && m.result.err == nil {
+		return accent.Render(strings.Repeat("█", width))
 	}
+	done := max(0, m.step-1) * width / len(steps)
+	bar := accent.Render(strings.Repeat("█", done))
+	if m.result == nil {
+		limit := max(1, m.step) * width / len(steps)
+		span := max(1, limit-done-1)
+		offset := m.frame % (2 * span)
+		offset = min(offset, 2*span-offset)
+		bar += muted.Render(strings.Repeat("░", offset)) + accent.Render("▒")
+		done += offset + 1
+	}
+	return bar + muted.Render(strings.Repeat("░", width-done))
+}
+
+func (m *model) progress(width int) (string, string) {
+	title := fmt.Sprintf("Etap %d z %d", m.step, len(steps))
+	if m.step == 0 {
+		title = "Sprawdzanie ustawień"
+	}
+	rows := []string{strong.Render(title), m.progressBar(width), ""}
 	for i, label := range steps {
 		switch {
 		case i+1 < m.step:
-			rows = append(rows, "✓  "+label)
+			rows = append(rows, "✓ "+label)
 		case i+1 == m.step:
 			rows = append(rows, accent.Render(m.spinner.View()+" "+label))
 		default:
-			rows = append(rows, muted.Render("○  "+label))
+			rows = append(rows, muted.Render("○ "+label))
 		}
 	}
-	rows = append(rows, "", muted.Render(strings.Repeat("─", width)))
-	visible := min(6, max(1, m.height-17))
-	for _, line := range m.logs[max(0, len(m.logs)-visible):] {
-		rows = append(rows, ansi.Truncate(line, width, "…"))
-	}
-	for len(rows) < visible+6 {
-		rows = append(rows, "")
-	}
 	return strings.Join(rows, "\n"), "Ctrl+C przerwij instalację"
+}
+
+func (m *model) resultPanel() string {
+	width := max(30, m.panelWidth())
+	padding := min(2, (width-30)/2)
+	title := accent.Render("✓ Usługi Ancore są gotowe.")
+	detail := "Adres Ancore\n" + strong.Render(m.address())
+	if m.result.err != nil {
+		stage := "Sprawdzanie ustawień"
+		if m.step > 0 {
+			stage = steps[m.step-1]
+		}
+		title = mark.Render("✗ Błąd instalacji")
+		hint := m.result.hint
+		if hint == "" {
+			hint = [...]string{
+				"Sprawdź dostęp do Dockera i Docker Compose.",
+				"Sprawdź ustawienia i uprawnienia do zapisu w katalogu deploy.",
+				"Sprawdź połączenie z internetem i dostępne miejsce na dysku.",
+				"Sprawdź usługi i ich logi.\nsh ancore-install.sh status\nsh ancore-install.sh logs",
+				"Sprawdź dane konta i ponów tworzenie administratora.\nsh ancore-install.sh admin",
+			}[m.step]
+		}
+		detail = strong.Render(stage) + "\n" + hint
+	}
+	bar := m.progressBar(width - 2*padding - 2)
+	panel := lipgloss.NewStyle().Width(width).Border(lipgloss.RoundedBorder()).
+		BorderForeground(lipgloss.Color("8")).Padding(1, padding)
+	return lipgloss.PlaceHorizontal(m.width, lipgloss.Center, panel.Render(title+"\n"+bar+"\n\n"+detail))
 }
 
 func (m *model) View() tea.View {

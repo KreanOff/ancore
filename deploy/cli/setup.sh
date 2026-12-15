@@ -1,8 +1,12 @@
 # POSIX sh setup, shared by the terminal wizard and the plain installer.
 
+# Unset inherited/exported values before starting the compiler or the wizard.
+unset ANCORE_ADMIN_EMAIL ANCORE_ADMIN_USERNAME ANCORE_ADMIN_FIRST_NAME ANCORE_ADMIN_LAST_NAME
+unset ANCORE_ADMIN_PASSWORD ANCORE_PASSWORD_CONFIRM ANCORE_PASSWORD_INPUT
+
 # Pregenerated from static/img/logo.png; no graphics tools are needed on the server.
 # Unicode quadrants retain the mark's diagonal cuts and rounded ends.
-ancore_banner() {
+ancore_banner_settings() {
     ANCORE_LOGO_COLOR=''
     ANCORE_LOGO_RESET=''
     if [ -t 1 ] && [ "${TERM:-dumb}" != dumb ] && [ -z "${NO_COLOR:-}" ]; then
@@ -17,10 +21,15 @@ ancore_banner() {
         ANCORE_LOGO_RESET='\033[0m'
     fi
 
+    ANCORE_BANNER_ROWS=24
     ANCORE_BANNER_COLUMNS=${COLUMNS:-80}
     if [ -t 1 ]; then
         # Preserve the terminal descriptor before $() captures stdout in a pipe.
         { ANCORE_TERMINAL_SIZE=$(stty size <&3 2>/dev/null) || ANCORE_TERMINAL_SIZE=''; } 3<&1
+        ANCORE_MEASURED_ROWS=${ANCORE_TERMINAL_SIZE%% *}
+        case "$ANCORE_MEASURED_ROWS" in
+            [1-9]|[1-9][0-9]|[1-9][0-9][0-9]) ANCORE_BANNER_ROWS=$ANCORE_MEASURED_ROWS ;;
+        esac
         ANCORE_MEASURED_COLUMNS=${ANCORE_TERMINAL_SIZE##* }
         case "$ANCORE_MEASURED_COLUMNS" in
             [1-9]|[1-9][0-9]|[1-9][0-9][0-9]) ANCORE_BANNER_COLUMNS=$ANCORE_MEASURED_COLUMNS ;;
@@ -30,6 +39,10 @@ ancore_banner() {
         [0-9]|[0-9][0-9]|[0-9][0-9][0-9]) ;;
         *) ANCORE_BANNER_COLUMNS=80 ;;
     esac
+}
+
+ancore_banner() {
+    ancore_banner_settings
     if [ "$ANCORE_BANNER_COLUMNS" -lt 78 ]; then
         printf '\n  ANCORE · Instalator serwera\n\n'
         return
@@ -38,35 +51,16 @@ ancore_banner() {
     if [ "$ANCORE_BANNER_COLUMNS" -ge 106 ]; then ANCORE_BANNER_VARIANT=wide; fi
 
     printf '\n'
-    # The word uses the terminal's foreground, readable on light and dark themes.
-    while IFS='|' read -r ANCORE_LOGO_LINE ANCORE_WORD_LINE; do
-        printf '  %b%s%b    %s\n' "$ANCORE_LOGO_COLOR" "$ANCORE_LOGO_LINE" \
-            "$ANCORE_LOGO_RESET" "$ANCORE_WORD_LINE"
-    done < "$ANCORE_ROOT/deploy/cli/tui/$ANCORE_BANNER_VARIANT.txt"
+    ancore_banner_art "$ANCORE_BANNER_VARIANT" 2
     printf '\n'
 }
 
-ancore_launch_wizard() {
-    ANCORE_TUI_SOURCE="$ANCORE_ROOT/deploy/cli/tui"
-    ANCORE_TUI_CACHE="$ANCORE_ROOT/.cache/installer"
-    mkdir -p "$ANCORE_TUI_CACHE"
-    printf 'Przygotowanie kreatora instalacji Ancore…\n'
-    # Only the compiler runs in Docker. The wizard needs the host terminal,
-    # not a Docker socket mounted in another container.
-    if ! command -v go >/dev/null 2>&1 ||
-        ! (cd "$ANCORE_TUI_SOURCE" && go build -mod=readonly -buildvcs=false -o "$ANCORE_TUI_CACHE/ancore" .); then
-        [ "$(uname -s)" = Linux ] ||
-            ancore_fail 'Poza Linuksem kreator wymaga lokalnego Go 1.26 lub nowszego. Użyj sh ancore-install.sh --plain.'
-        printf 'Kompilacja kreatora w kontenerze Go…\n'
-        docker run --rm --user "$(id -u):$(id -g)" \
-            --volume "$ANCORE_TUI_SOURCE:/src:ro" --workdir /src \
-            --volume "$ANCORE_TUI_CACHE:/out" -e GOPATH=/out/go -e GOCACHE=/out/cache -e CGO_ENABLED=0 \
-            golang:1.26.12-bookworm go build -mod=readonly -buildvcs=false -o /out/ancore . ||
-            ancore_fail 'Nie udało się zbudować kreatora. Sprawdź Dockera lub użyj sh ancore-install.sh --plain.'
-    fi
-    ANCORE_SKIP_ADMIN=0
-    if ancore_existing_admin; then ANCORE_SKIP_ADMIN=1; fi
-    exec "$ANCORE_TUI_CACHE/ancore" "$ANCORE_DEFAULT_HOST" "$ANCORE_DEFAULT_PORT" "$ANCORE_SKIP_ADMIN"
+ancore_banner_art() {
+    # The word uses the terminal's foreground, readable on light and dark themes.
+    while IFS='|' read -r ANCORE_LOGO_LINE ANCORE_WORD_LINE; do
+        printf '%*s%b%s%b    %s\n' "$2" '' "$ANCORE_LOGO_COLOR" "$ANCORE_LOGO_LINE" \
+            "$ANCORE_LOGO_RESET" "$ANCORE_WORD_LINE"
+    done < "$ANCORE_ROOT/deploy/cli/tui/$1.txt"
 }
 
 # The wizard has already validated each answer. Read its fixed payload once:
@@ -144,25 +138,14 @@ ancore_read_password() {
     printf '\n'
 }
 
-ancore_collect_setup() {
-    ANCORE_SETUP_MODE=$1
-    # Unset inherited/exported values so credentials stay shell-local.
-    unset ANCORE_ADMIN_EMAIL ANCORE_ADMIN_USERNAME ANCORE_ADMIN_FIRST_NAME ANCORE_ADMIN_LAST_NAME
-    unset ANCORE_ADMIN_PASSWORD ANCORE_PASSWORD_CONFIRM ANCORE_PASSWORD_INPUT
-    ANCORE_TERMINAL_STATE=''
-    trap 'ancore_setup_cleanup' 0
-    trap 'exit 130' INT
-    trap 'exit 143' TERM
-    trap 'exit 129' HUP
+ancore_select_env() {
     ANCORE_ORIGINAL_ENV=$ANCORE_ENV
     if [ ! -f "$ANCORE_ENV" ] && [ -f "$ANCORE_ROOT/deploy/.env.production" ]; then
         ANCORE_ENV="$ANCORE_ROOT/deploy/.env.production"
     fi
-    if [ "$ANCORE_SETUP_MODE" = --from-ui ]; then
-        ancore_read_wizard
-        ANCORE_ENV=$ANCORE_ORIGINAL_ENV
-        return
-    fi
+}
+
+ancore_setup_defaults() {
     ANCORE_DEFAULT_HOST=''
     ANCORE_DEFAULT_PORT=8080
     if [ -f "$ANCORE_ENV" ]; then
@@ -171,9 +154,22 @@ ancore_collect_setup() {
         ancore_valid_ip "$ANCORE_DEFAULT_HOST" || ANCORE_DEFAULT_HOST=''
         ancore_valid_port "$ANCORE_DEFAULT_PORT" || ANCORE_DEFAULT_PORT=8080
     fi
-    if [ "$ANCORE_SETUP_MODE" != --plain ] && [ -t 0 ] && [ -t 1 ] && [ "${TERM:-dumb}" != dumb ]; then
-        ancore_launch_wizard
+}
+
+ancore_collect_setup() {
+    ANCORE_SETUP_MODE=$1
+    ANCORE_TERMINAL_STATE=''
+    trap 'ancore_setup_cleanup' 0
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    trap 'exit 129' HUP
+    ancore_select_env
+    if [ "$ANCORE_SETUP_MODE" = --from-ui ]; then
+        ancore_read_wizard
+        ANCORE_ENV=$ANCORE_ORIGINAL_ENV
+        return
     fi
+    ancore_setup_defaults
     while :; do
         ancore_answer 'Adres IP serwera' "$ANCORE_DEFAULT_HOST"
         if ancore_valid_ip "$ANCORE_ANSWER"; then break; fi

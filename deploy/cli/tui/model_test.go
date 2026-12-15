@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -22,16 +23,91 @@ func TestInvalidFields(t *testing.T) {
 		{password, "123456789"}, {password, "abc"},
 	} {
 		m.focus(test.field)
-		m.input.SetValue(test.text)
-		m.accept()
-		if m.field != test.field || m.problem == "" {
+		m.inputs[m.field].SetValue(test.text)
+		if _, problem := m.validate(test.field); problem == "" {
 			t.Errorf("expected a validation error in field %d for %q", test.field, test.text)
 		}
 	}
 	m.focus(email)
+	m.inputs[email].Reset()
 	m.Update(tea.PasteMsg{Content: "anna@example.test\nabc"})
-	if m.input.Value() != "" || m.problem == "" {
+	if m.inputs[m.field].Value() != "" || m.problem == "" {
 		t.Fatal("accepted a multiline paste")
+	}
+}
+
+func TestServerAndAdministratorPages(t *testing.T) {
+	m := newModel("", "8080", false)
+	m.Init()
+	key := func(code rune) { m.Update(tea.KeyPressMsg{Code: code}) }
+	page := func(first, end int) {
+		t.Helper()
+		view := ansi.Strip(m.View().Content)
+		for i, label := range labels {
+			if strings.Contains(view, label) != (first <= i && i < end) {
+				t.Fatalf("unexpected visibility of %q on page %d", label, first)
+			}
+			if m.inputs[i].Focused() != (i == m.field) {
+				t.Fatalf("incorrect focus for field %d", i)
+			}
+		}
+	}
+	page(host, email)
+	key(tea.KeyTab)
+	m.inputs[port].SetValue("8089")
+	key(tea.KeyEnter)
+	if m.field != host || m.problem == "" {
+		t.Fatal("missing IP was not caught on leaving the server page")
+	}
+	m.inputs[host].SetValue("192.0.2.10")
+	key(tea.KeyEnter)
+	if m.inputs[port].Value() != "8089" {
+		t.Fatal("port lost on refocus")
+	}
+	key(tea.KeyEnter)
+	page(email, review)
+	m.inputs[email].SetValue("anna@example.test")
+	key(tea.KeyTab)
+	m.inputs[username].SetValue("anna")
+	key(tea.KeyUp)
+	if m.field != email || !strings.Contains(m.View().Content, "anna@example.test") || m.inputs[username].Value() != "anna" {
+		t.Fatal("draft lost after going back")
+	}
+	for range 5 {
+		key(tea.KeyTab)
+	}
+	key(tea.KeyEnter)
+	if m.field != firstName || m.problem == "" {
+		t.Fatal("expected the first missing profile field to receive focus")
+	}
+	page(email, review)
+}
+
+func TestCompactPageKeepsAllInputsAndMasksBothPasswords(t *testing.T) {
+	m := newModel("", "8080", false)
+	m.focus(confirmation)
+	longEmail := strings.Repeat("a", 48) + "@example.test"
+	m.inputs[email].SetValue(longEmail)
+	m.inputs[email].SetCursor(18)
+	for _, field := range []int{password, confirmation} {
+		m.inputs[field].SetValue("secretABC123")
+	}
+	for _, size := range [][2]int{{32, 14}, {42, 24}, {80, 24}, {200, 55}} {
+		m.Update(tea.WindowSizeMsg{Width: size[0], Height: size[1]})
+		m.focus(email)
+		if lipgloss.Height(m.View().Content) > m.height || m.inputs[email].Position() != 18 || m.inputs[email].Value() != longEmail {
+			t.Errorf("long email overflow or lost cursor at %v", size)
+		}
+		m.focus(confirmation)
+		view := ansi.Strip(m.View().Content)
+		for _, label := range []string{"E-mail", "Imię", "Nazwisko", "Hasło", "Powtórz"} {
+			if !strings.Contains(view, label) {
+				t.Errorf("missing %q at %v", label, size)
+			}
+		}
+		if strings.Contains(view, "ABC") || strings.Count(view, "••••") < 2 {
+			t.Errorf("password masking broken at %v", size)
+		}
 	}
 }
 
@@ -40,7 +116,7 @@ func TestPasswordAndDiscardedEdits(t *testing.T) {
 	m.Init()
 	secret := "  s3cret $ć!  "
 	for _, text := range []string{"192.0.2.10", "", "anna@example.test", "", "Anna", "Żuk", secret, "mistake", secret, secret} {
-		m.input.SetValue(text)
+		m.inputs[m.field].SetValue(text)
 		if strings.Contains(m.View().Content, secret) {
 			t.Fatal("visible password")
 		}
@@ -53,7 +129,7 @@ func TestPasswordAndDiscardedEdits(t *testing.T) {
 	for _, action := range []string{editPassword, editAccount, editServer} {
 		m.selected = slices.Index(m.actions, action)
 		m.menu("enter")
-		m.input.SetValue(map[string]string{editServer: "192.0.2.20", editAccount: "other@example.test", editPassword: "Changed123"}[action])
+		m.inputs[m.field].SetValue(map[string]string{editServer: "192.0.2.20", editAccount: "other@example.test", editPassword: "Changed123"}[action])
 		m.accept()
 		m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
 		if m.field != review || m.answers() != initial {
@@ -63,7 +139,7 @@ func TestPasswordAndDiscardedEdits(t *testing.T) {
 	m.selected = slices.Index(m.actions, editPassword)
 	m.menu("enter")
 	for range 2 {
-		m.input.SetValue("NewSecret123")
+		m.inputs[m.field].SetValue("NewSecret123")
 		m.accept()
 	}
 	var calls []string
@@ -94,18 +170,62 @@ func TestExistingAdministratorAndResize(t *testing.T) {
 	}
 }
 
-func TestLayoutAndProgress(t *testing.T) {
+func TestProgressOnlyRelaysExpectedSteps(t *testing.T) {
 	m := newModel("192.0.2.10", "8080", false)
+	m.field = installing
+	output := strings.Join([]string{
+		"ANCORE_STEP=1", "ANCORE_STEP=1", "ANCORE_STEP=3", "ANCORE_STEP=2",
+		"[3/4] RUN", "\x1b[31mERROR\x1b[0m", strings.Repeat("x", 4096) + "ANCORE_STEP=3",
+		"Błąd: Port 8080 jest zajęty. PRIVATE",
+	}, "\n")
+	var messages []tea.Msg
+	hint := readProgress(strings.NewReader(output), func(msg tea.Msg) {
+		messages = append(messages, msg)
+		m.Update(msg)
+	})
+	if !slices.Equal(messages, []tea.Msg{installStep(1), installStep(2)}) {
+		t.Fatal("only expected step changes should trigger updates")
+	}
+	bar := ansi.Strip(m.progressBar(40))
+	if !strings.HasPrefix(bar, strings.Repeat("█", 10)+"▒") || strings.Contains(m.View().Content, "ERROR") {
+		t.Fatal("expected one complete stage, active marker and no raw logs")
+	}
+	m.frame++
+	if ansi.Strip(m.progressBar(40)) == bar {
+		t.Fatal("stationary marker")
+	}
+	m.result = &installResult{err: errors.New("PRIVATE"), hint: hint}
+	failure := ansi.Strip(m.resultPanel())
+	if !strings.Contains(failure, "Błąd instalacji") || !strings.Contains(failure, steps[1]) || !strings.Contains(failure, "port jest zajęty") || strings.Contains(failure, "PRIVATE") {
+		t.Fatalf("unexpected failure panel %q", failure)
+	}
+}
+
+func TestLastStepDoesNotReportSuccessEarly(t *testing.T) {
+	m := newModel("192.0.2.10", "8080", false)
+	m.step = len(steps)
+	if strings.Count(m.progressBar(40), "█") != 30 {
+		t.Fatal("last step still in progress")
+	}
+	m.result = &installResult{err: errors.New("failed")}
+	if strings.Count(m.progressBar(40), "█") != 30 || strings.Contains(m.resultPanel(), m.address()) {
+		t.Fatal("failure must not show a complete bar or server address")
+	}
+	m.result = &installResult{}
+	success := ansi.Strip(m.resultPanel())
+	if !strings.Contains(success, strings.Repeat("█", 64)) || !strings.Contains(success, m.address()) || !strings.Contains(success, "Usługi Ancore są gotowe.") {
+		t.Fatalf("unexpected success panel %q", success)
+	}
+}
+
+func TestLayoutAndProgress(t *testing.T) {
+	m := newModel("192.168.100.100", "65535", false)
 	m.Init()
-	for _, line := range []string{"ANCORE_STEP=1", "log", "ANCORE_STEP=2", "[3/4] RUN", "\x1b[31mERROR\x1b[0m"} {
-		m.Update(installLine(line))
-	}
-	if m.step != 2 || m.logs[len(m.logs)-1] != "ERROR" {
-		t.Fatal("incorrect progress or log escape handling")
-	}
+	m.Update(installStep(2))
 	for _, size := range [][2]int{{32, 14}, {42, 18}, {80, 24}, {106, 32}, {120, 40}} {
 		width, height := size[0], size[1]
 		m.Update(tea.WindowSizeMsg{Width: width, Height: height})
+		m.result = nil
 		for field := host; field <= installing; field++ {
 			m.focus(field)
 			view := ansi.Strip(m.View().Content)
@@ -114,6 +234,16 @@ func TestLayoutAndProgress(t *testing.T) {
 			}
 			if field == host && width >= 80 && !strings.Contains(view, "██") {
 				t.Error("missing banner")
+			}
+		}
+		for _, err := range []error{nil, errors.New("failed")} {
+			m.result = &installResult{err: err}
+			panel := ansi.Strip(m.resultPanel())
+			if lipgloss.Width(panel) > width || lipgloss.Height(panel) > height {
+				t.Errorf("result overflows %d×%d: %s", width, height, panel)
+			}
+			if err == nil && !strings.Contains(panel, m.address()) {
+				t.Errorf("truncated address at %d×%d", width, height)
 			}
 		}
 	}

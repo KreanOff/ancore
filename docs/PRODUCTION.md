@@ -50,21 +50,31 @@ cd ancore
 Równoważne polecenia to `./ancore-install.sh install` i `./ancore-install.sh setup`.
 Można również użyć `sh ancore-install.sh`.
 
-1. Podaj IPv4 serwera, pod którym użytkownicy będą otwierać Ancore, np. `192.168.1.20`.
-2. Podaj port HTTP; Enter wybiera domyślne `8080`.
-3. Podaj dane administratora: e-mail do logowania, nazwę użytkownika
-   (domyślnie `admin`), imię, nazwisko i dwukrotnie hasło.
-4. W podsumowaniu sprawdź adres i konto. Strzałkami ↑ i ↓ wybierz działanie,
+Ekran „Przygotowanie kreatora” pojawia się przed sprawdzeniem Dockera.
+Pokazuje też pobieranie obrazu Go, jeśli jest potrzebny, kompilację kreatora
+i sprawdzanie konta administratora. Pełne segmenty paska oznaczają ukończone
+etapy. Ruchomy znacznik wskazuje trwającą pracę, także gdy Docker nie podaje
+rozmiaru pobieranych danych. Następnie otwiera się formularz Bubble Tea.
+
+1. W formularzu „Serwer” podaj IPv4 serwera, np. `192.168.1.20`,
+   i port HTTP (domyślnie `8080`). Oba pola są widoczne od razu.
+2. W formularzu „Administrator” wypełnij na jednym ekranie e-mail do logowania,
+   nazwę użytkownika (domyślnie `admin`), imię, nazwisko, hasło i jego potwierdzenie.
+3. W podsumowaniu sprawdź adres i konto. Strzałkami ↑ i ↓ wybierz działanie,
    a klawiszem Enter je zatwierdź. Możesz edytować serwer, dane konta lub
    osobno zmienić hasło. Esc w trakcie edycji odrzuca poprawki.
-5. Zatwierdź „Rozpocznij instalację”. Kiedy usługi i konto będą gotowe,
+4. Zatwierdź „Rozpocznij instalację”. Kiedy usługi i konto będą gotowe,
    zobaczysz adres aplikacji.
 
-W formularzu Enter przechodzi dalej, a ↑ wraca do poprzedniego pola.
+Tab i ↓ przenoszą do następnego pola, Shift+Tab i ↑ wracają do poprzedniego.
+Enter sprawdza bieżące pole i przechodzi dalej. Przy wyjściu z ostatniego
+pola kreator sprawdza cały formularz i zaznacza pierwsze pole wymagające poprawy.
 W podsumowaniu Q anuluje instalację bez zapisu `deploy/.env` i budowania
 obrazów aplikacji. Po zatwierdzeniu ekran pokazuje postęp konfiguracji,
-budowania obrazów, startu usług i przygotowania administratora wraz
-z ostatnimi komunikatami. Ctrl+C przerywa pracę. Jeśli instalacja już się
+budowania obrazów, startu usług i przygotowania administratora. Logi Dockera
+pozostają ukryte. Po zakończeniu w terminalu zostaje panel z adresem Ancore
+lub nazwą etapu i wskazówką dotyczącą błędu.
+Ctrl+C przerywa pracę. Jeśli instalacja już się
 rozpoczęła, przerwanie nie cofa wykonanych operacji.
 
 Kreator dopasowuje się do rozmiaru okna od 32 × 14 znaków. Od 78 kolumn
@@ -75,7 +85,8 @@ pokazuje sam tytuł.
 
 ### Tryb tekstowy
 
-`sh ancore-install.sh --plain` pomija kompilację i uruchamia pytania w `sh`.
+`sh ancore-install.sh --plain` pomija kompilację, uruchamia pytania w `sh`
+i wyświetla komunikaty Dockera podczas instalacji.
 Ten sam tryb działa automatycznie przy przekierowanym wejściu lub wyjściu,
 braku `TERM` oraz `TERM=dumb`. Zachowuje kolejność odpowiedzi dla skryptów.
 Po ostatniej odpowiedzi od razu rozpoczyna instalację bez podsumowania.
