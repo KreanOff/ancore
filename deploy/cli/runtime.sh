@@ -8,9 +8,12 @@ ancore_fail() {
 ancore_help() {
     cat <<'HELP'
 Instalacja: sh ancore-install.sh
-Podaj IP serwera, port HTTP i dane administratora. Potem instalacja przebiega automatycznie.
+Podaj IP serwera, port HTTP i dane administratora.
+W terminalu sprawdź podsumowanie i wybierz działanie strzałkami. Enter zatwierdza, Q anuluje.
+Przy przekierowanym wejściu lub wyjściu instalacja rusza po ostatniej odpowiedzi.
 
-  install / setup  Instalacja i pierwszy administrator; zachowuje dane i hasła.
+  install / setup  Instalacja i pierwszy administrator. Zachowuje dane i hasła.
+  --plain          Pytania tekstowe bez kompilacji kreatora Bubble Tea.
   update [URL [GAŁĄŹ]]  Pobierz kod z GitHub, przebuduj i uruchom.
                        Bez URL skrypt pyta o adres. Enter wybiera oficjalne repozytorium.
                        Bez podania gałęzi skrypt używa nazwy bieżącej gałęzi.

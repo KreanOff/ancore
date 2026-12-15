@@ -10,6 +10,7 @@ cd "$ANCORE_ROOT"
 
 # Parse the complete function before a Git update can replace this script.
 ancore_main() {
+    if [ "${1:-}" = --plain ]; then set -- install "$@"; fi
     ANCORE_ACTION=${1:-install}
     if [ "$#" -gt 0 ]; then shift; fi
     case "$ANCORE_ACTION" in
@@ -36,22 +37,25 @@ ancore_main() {
                 [ -n "$2" ] || ancore_fail 'Nazwa gałęzi nie może być pusta.'
             fi
         fi
+    elif [ "$ANCORE_ACTION" = install ] || [ "$ANCORE_ACTION" = setup ]; then
+        [ "$#" -le 1 ] || ancore_fail 'Użyj: sh ancore-install.sh install [--plain].'
+        . "$ANCORE_ROOT/deploy/cli/setup.sh"
+        case "${1:-}" in
+            --from-ui) [ ! -t 0 ] || ancore_fail 'Uruchom kreator przez sh ancore-install.sh.' ;;
+            ''|--plain) ancore_banner ;;
+            *) ancore_fail 'Użyj: sh ancore-install.sh install [--plain].' ;;
+        esac
     elif [ "$ANCORE_ACTION" = logs ]; then
         [ "$#" -le 1 ] || ancore_fail 'Użyj: sh ancore-install.sh logs [web|backend|storage|postgres|onlyoffice].'
         case "${1:-}" in ''|web|backend|storage|postgres|onlyoffice) ;; *) ancore_fail 'Nieznana usługa.' ;; esac
     else
         [ "$#" -eq 0 ] || ancore_fail 'To polecenie nie przyjmuje opcji. Użyj sh ancore-install.sh --help.'
     fi
+    ancore_require_docker </dev/null
     case "$ANCORE_ACTION" in
         install|setup)
-            . "$ANCORE_ROOT/deploy/cli/setup.sh"
-            ancore_banner ;;
-    esac
-    ancore_require_docker
-    case "$ANCORE_ACTION" in
-        install|setup)
-            ancore_collect_setup
-            printf '\n[1/3] Przygotowanie konfiguracji instalacji...\n'
+            ancore_collect_setup "${1:-}"
+            ancore_install_step 1 '[1/3] Przygotowanie konfiguracji instalacji...'
             docker run --rm --user "$(id -u):$(id -g)" -e PYTHONDONTWRITEBYTECODE=1 \
                 --volume "$ANCORE_ROOT:$ANCORE_ROOT" --workdir "$ANCORE_ROOT" \
                 python:3.14.8-slim-bookworm python deploy/cli/configure.py \
@@ -64,10 +68,11 @@ ancore_main() {
     fi
     case "$ANCORE_ACTION" in
         install|setup)
-            printf '\n[2/3] Instalacja i uruchomienie usług...\n'
+            ancore_install_step 2 '[2/3] Instalacja i uruchomienie usług...'
             ancore_build
+            ancore_install_step 3
             ancore_start
-            printf '\n[3/3] Przygotowanie administratora...\n'
+            ancore_install_step 4 '[3/3] Przygotowanie administratora...'
             if ! ancore_finish_admin; then
                 ancore_fail 'Tworzenie administratora Django nie powiodło się. Ponów: sh ancore-install.sh admin'
             fi

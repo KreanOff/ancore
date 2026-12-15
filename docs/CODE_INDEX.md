@@ -18,7 +18,7 @@ oraz [Mechanizmy](MECHANISMS.md).
 | Katalog | Python poza migracjami | Migracje bez init | Szablony HTML | Metody test_* |
 | --- | ---: | ---: | ---: | ---: |
 | [backend/ancore](../backend/ancore) | 6 | 0 | 0 | 0 |
-| [backend/core](../backend/core) | 48 | 0 | 39 | 333 |
+| [backend/core](../backend/core) | 48 | 0 | 39 | 341 |
 | [backend/accounts](../backend/accounts) | 31 | 5 | 12 | 118 |
 | [backend/workplaces](../backend/workplaces) | 35 | 7 | 19 | 186 |
 | [backend/tasks](../backend/tasks) | 8 | 1 | 24 | 11 |
@@ -1836,7 +1836,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/core/test_production_installer.py](../backend/core/test_production_installer.py).
 
-- `ProductionInstallerTests`: 43 metod testowych.
+- `ProductionInstallerTests`: 51 metod testowych.
 
 ### backend/core/test_project_layout.py
 
@@ -2722,6 +2722,14 @@ Obecność na tej liście nie oznacza śledzenia w Git lub zastosowania w bazie.
 - [deploy/cli/configure.py](../deploy/cli/configure.py)
 - [deploy/cli/runtime.sh](../deploy/cli/runtime.sh)
 - [deploy/cli/setup.sh](../deploy/cli/setup.sh)
+- [deploy/cli/tui/compact.txt](../deploy/cli/tui/compact.txt)
+- [deploy/cli/tui/go.mod](../deploy/cli/tui/go.mod)
+- [deploy/cli/tui/go.sum](../deploy/cli/tui/go.sum)
+- [deploy/cli/tui/main.go](../deploy/cli/tui/main.go)
+- [deploy/cli/tui/model.go](../deploy/cli/tui/model.go)
+- [deploy/cli/tui/model_test.go](../deploy/cli/tui/model_test.go)
+- [deploy/cli/tui/view.go](../deploy/cli/tui/view.go)
+- [deploy/cli/tui/wide.txt](../deploy/cli/tui/wide.txt)
 - [deploy/cli/update.sh](../deploy/cli/update.sh)
 - [deploy/compose.yaml](../deploy/compose.yaml)
 - [deploy/postgres/init.sh](../deploy/postgres/init.sh)

@@ -228,8 +228,8 @@ def generate():
                        if path.is_file()
                        and not any(part.startswith('.') or part in {"backups", "certs", "__pycache__", "node_modules"}
                                    for part in path.relative_to(ROOT / directory).parts)
-                       and (path.suffix in {".py", ".sh", ".json", ".yaml", ".txt", ".template"}
-                            or path.name in {"Dockerfile", "production.env.example"}))
+                       and (path.suffix in {".py", ".go", ".sh", ".json", ".yaml", ".txt", ".template"}
+                            or path.name in {"Dockerfile", "go.mod", "go.sum", "production.env.example"}))
         lines += [f"### {directory}", "", *[f"- {link(path)}" for path in paths], ""]
     return "\n".join(lines).rstrip() + "\n"
 

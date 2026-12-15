@@ -17,6 +17,7 @@ ancore/
 ├── static/                  wspólne CSS, JS, obrazy, biblioteki i licencje
 ├── deploy/
 │   ├── cli/                 instalacja, konfigurator i operacje Compose
+│   │   └── tui/             kreator Bubble Tea w Go i dwa warianty logo
 │   ├── backend/             entrypoint Django, Gunicorn, zależności produkcji
 │   ├── storage/             wewnętrzny magazyn plików
 │   ├── web/                 stała konfiguracja HTTP Nginx
@@ -61,6 +62,7 @@ Szablony, testy i migracje pozostają przy swoich aplikacjach.
 | Wynik `collectstatic` | `staticfiles/` lub `STATIC_ROOT` | Generowany; poza Git |
 | Bieżące środowisko i zależności | `.venv/`, `node_modules/` | Lokalne; odtwarzane z zależności i lockfile |
 | Cache narzędzi | `.cache/`, `__pycache__/` | Lokalne pliki odtwarzalne |
+| Kreator instalacji | `deploy/cli/tui/` | Źródła, logo, `go.mod` i `go.sum` w Git. Program i cache kompilacji kontenerowej powstają w `.cache/installer/` |
 | Ustawienia VS Code | `.vscode/` | Lokalne, poza Git |
 | Instrukcje agenta i pliki Spec Kit | `AGENTS.md`, `.agents/skills/speckit-*/`, `.specify/`, `specs/` | Lokalne, poza Git |
 | Konfiguracja z sekretami | `.env`, `.env.office`, `deploy/.env` | Prywatne pliki lokalne; nie nadpisywać przy porządkowaniu |

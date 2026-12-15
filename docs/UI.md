@@ -492,6 +492,16 @@ obecności w treści. Zdjęcia i baner używają istniejących edytorów obrazu.
 | Ustawienia i Workspace | Kategorie w menu bocznym, odnośnik powrotu i wspólne tabele członków. Dostępność działań wynika z roli. [centrum Ustawień](../frontend/app/src/dashboard/SettingsPage.tsx), [tabela członków](../frontend/app/src/workspaces/TeamTable.tsx), [role Workspace](TEAMWORK.md) |
 | Błędy HTTP | Uproszczona powłoka z logo, kodem, polskim komunikatem i powrotem do strony głównej. Działa bez JavaScriptu i wspólnej powłoki zalogowanego użytkownika. [szablon błędu](../backend/core/templates/core/http_error.html), [http-error.css](../static/css/components/http-error.css) |
 
+## Kreator w terminalu
+
+[Instalator serwerowy](PRODUCTION.md#instalacja) ma osobny interfejs
+[Bubble Tea](../deploy/cli/tui/view.go). Współdzieli z powłoką dwa warianty
+logo Ancore. W wąskim oknie tytuł i numer kroku zastępują baner i pełną
+listę etapów. Wybór w menu wskazuje znak `›`, również przy `NO_COLOR=1`.
+Hasła pozostają zamaskowane i nie pojawiają się w podsumowaniu.
+Zmiany kreatora sprawdzaj w terminalu, w tym po zmianie rozmiaru okna,
+przy poprawianiu pól, anulowaniu i po przerwaniu instalacji.
+
 ## Weryfikacja zmian UI
 
 1. Wskaż ekran referencyjny i odbiorców zmienianego komponentu. Sprawdź

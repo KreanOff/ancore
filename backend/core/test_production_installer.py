@@ -37,6 +37,13 @@ elif args[0] == 'info':
         sys.exit(1)
     print('linux')
 elif args[0] == 'run':
+    if 'go' in args:
+        # Emulate only the output of the Linux compiler container.
+        cache = next(arg.removesuffix(':/out') for arg in args if arg.endswith(':/out'))
+        wizard = pathlib.Path(cache) / 'ancore'
+        wizard.write_text('#!/bin/sh\necho "TEST: kreator $2 $3"\nexit 130\n')
+        wizard.chmod(0o700)
+        sys.exit(0)
     print('TEST: konfigurator Docker.', flush=True)
     index = next(index for index, argument in enumerate(args) if argument.endswith('deploy/cli/configure.py'))
     sys.exit(subprocess.call([sys.executable, 'deploy/cli/configure.py', *args[index + 1:]]))
@@ -98,11 +105,13 @@ class ProductionInstallerTests(SimpleTestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name) / 'repo with spaces'
         self.root.mkdir()
-        for name in ('ancore-install.sh', 'deploy/cli/runtime.sh', 'deploy/cli/setup.sh', 'deploy/cli/update.sh', 'deploy/cli/configure.py',
-                     'deploy/compose.yaml', 'scripts/start_office.sh', 'scripts/office/start.sh'):
+        for name in ('ancore-install.sh', 'deploy/cli/runtime.sh', 'deploy/cli/setup.sh',
+                     'deploy/cli/update.sh', 'deploy/cli/configure.py', 'deploy/compose.yaml',
+                     'scripts/start_office.sh', 'scripts/office/start.sh'):
             target = self.root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(settings.BASE_DIR / name, target)
+        shutil.copytree(settings.BASE_DIR / 'deploy/cli/tui', self.root / 'deploy/cli/tui')
         self.bin = Path(temporary.name) / 'bin'
         self.bin.mkdir()
         for name in ('docker', 'docker-compose', 'ss'):
@@ -122,13 +131,16 @@ class ProductionInstallerTests(SimpleTestCase):
                               input=answers, capture_output=True, text=True,
                               env={**self.environment, **environment}, cwd=self.bin, timeout=30)
 
-    def start_terminal(self):
+    def start_terminal(self, *arguments, columns=100, **environment):
+        if not arguments and environment.get('TERM') != 'dumb' and not shutil.which('go'):
+            self.skipTest('Test kreatora Bubble Tea wymaga lokalnego kompilatora Go.')
         master, slave = pty.openpty()
         self.addCleanup(os.close, slave)
         self.addCleanup(os.close, master)
+        termios.tcsetwinsize(slave, (32, columns))
         process = subprocess.Popen(
-            ['sh', str(self.root / 'ancore-install.sh')], stdin=slave, stdout=slave, stderr=slave,
-            env=self.environment, cwd=self.bin,
+            ['sh', str(self.root / 'ancore-install.sh'), *arguments], stdin=slave, stdout=slave, stderr=slave,
+            env={**self.environment, 'TERM': 'xterm-256color', 'NO_COLOR': '', **environment}, cwd=self.bin,
         )
 
         def cleanup():
@@ -138,7 +150,9 @@ class ProductionInstallerTests(SimpleTestCase):
 
         self.addCleanup(cleanup)
         self.terminal_output = b''
+        self.terminal_offset = 0
         self.terminal_master = master
+        self.terminal_process = process
         return process, master, slave
 
     def terminal_exit(self, process):
@@ -155,21 +169,40 @@ class ProductionInstallerTests(SimpleTestCase):
 
     def terminal_until(self, master, text):
         expected = text.encode()
-        deadline = time.monotonic() + 10
-        while expected not in self.terminal_output:
-            remaining = deadline - time.monotonic()
-            if remaining <= 0 or not select.select([master], [], [], max(remaining, 0))[0]:
+        start = self.terminal_offset
+        # A cold build of the Go UI can take longer than subsequent redraws.
+        deadline = time.monotonic() + (90 if start == 0 else 10)
+        while (position := self.terminal_output.find(expected, start)) == -1:
+            ready = select.select([master], [], [], 0.1)[0]
+            if time.monotonic() >= deadline or (not ready and self.terminal_process.poll() is not None):
                 self.fail(f'Brak komunikatu {text!r}: {self.terminal_output.decode(errors="replace")}')
-            self.terminal_output += os.read(master, 65536)
+            if ready:
+                self.terminal_output += os.read(master, 65536)
+        self.terminal_offset = position + len(expected)
 
-    def terminal_password_prompt(self, master, slave):
+    def terminal_profile(self, master):
         self.terminal_until(master, 'Adres IP serwera')
-        os.write(master, ('192.0.2.10\n\n' + self.admin_fields).encode())
-        self.terminal_until(master, 'Hasło administratora')
+        os.write(master, ('192.0.2.10\n\n' + self.admin_fields).replace('\n', '\r').encode())
+
+    def terminal_password_prompt(self, master, slave, label):
+        self.terminal_until(master, label)
         deadline = time.monotonic() + 3
         while termios.tcgetattr(slave)[3] & termios.ECHO and time.monotonic() < deadline:
             time.sleep(0.01)
         self.assertFalse(termios.tcgetattr(slave)[3] & termios.ECHO)
+
+    def terminal_review(self, master, slave):
+        self.terminal_profile(master)
+        # Bubble Tea can redraw only the changed prefix of a field label.
+        self.terminal_password_prompt(master, slave, 'Minimum 8 znaków')
+        os.write(master, (self.password + '\r').encode() * 2)
+        self.terminal_until(master, 'Rozpocznij instalację')
+
+    def assert_terminal_restored(self, slave, original):
+        state = termios.tcgetattr(slave)
+        # macOS sets the transient PENDIN flag when switching back to canonical mode.
+        state[3] &= ~getattr(termios, 'PENDIN', 0)
+        self.assertEqual(state, original)
 
     def config(self):
         path = self.root / 'deploy/.env'
@@ -244,8 +277,10 @@ class ProductionInstallerTests(SimpleTestCase):
         return result
 
     def test_default_installation_configures_ip_port_and_prepares_admin_after_start(self):
-        result = self.run_script(answers='192.0.2.10\n8087\n' + self.admin_answers())
+        result = self.run_script(answers='192.0.2.10\n8087\n' + self.admin_answers(), TERM='xterm-256color')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn('\x1b', result.stdout)
+        self.assertNotIn('Rozpocznij instalację', result.stdout)
         self.assertEqual(self.config()['ANCORE_PUBLIC_URL'], "'http://192.0.2.10:8087'")
         self.assertEqual(self.config()['ANCORE_HOST'], "'192.0.2.10'")
         self.assertEqual(self.config()['ANCORE_HTTP_PORT'], "'8087'")
@@ -347,27 +382,138 @@ class ProductionInstallerTests(SimpleTestCase):
             self.assertEqual(result.stdout.count(label), 2)
         self.assertLess(result.stdout.index('Powtórz hasło'), result.stdout.index('TEST: konfigurator Docker.'))
 
-    def test_terminal_hides_password_and_restores_echo_after_success(self):
+    def test_terminal_wizard_confirms_before_configuration_and_restores_echo(self):
+        process, master, slave = self.start_terminal(
+            INSTALLER_PASSWORD_DIGEST=hashlib.sha256(self.password.encode()).hexdigest())
+        original = termios.tcgetattr(slave)
+        self.terminal_review(master, slave)
+        self.assertFalse(self.commands('run'))
+        self.assertFalse((self.root / 'deploy/.env').exists())
+        os.write(master, b'\r')
+        self.terminal_until(master, 'Usługi Ancore są gotowe.')
+        self.assertEqual(self.terminal_exit(process), 0)
+        self.assert_terminal_restored(slave, original)
+        self.assertNotIn(self.password.encode(), self.terminal_output)
+        self.assertEqual(self.admin_input.read_text(), self.admin_fields + self.password + '\n')
+        self.assertNotIn(self.password, self.calls.read_text() + (self.root / 'deploy/.env').read_text())
+
+    def test_terminal_linux_compiler_uses_only_wizard_sources_and_cache(self):
+        for name, body in [('uname', 'echo Linux'), ('go', 'exit 1')]:
+            stub = self.bin / name
+            stub.write_text('#!/bin/sh\n' + body + '\n')
+            stub.chmod(0o700)
+        process, master, _ = self.start_terminal('setup')
+        self.terminal_until(master, 'TEST: kreator 8080 0')
+        self.assertEqual(self.terminal_exit(process), 130)
+        compiler, = self.commands('run')
+        mounts = [compiler[i + 1] for i, arg in enumerate(compiler) if arg == '--volume']
+        self.assertEqual(mounts, [f'{self.root.resolve()}/deploy/cli/tui:/src:ro',
+                                  f'{self.root.resolve()}/.cache/installer:/out'])
+        self.assertNotIn('docker.sock', ' '.join(compiler))
+        self.assertFalse((self.root / 'deploy/.env').exists())
+
+    def test_terminal_wizard_aborts_when_interrupted_while_typing_password(self):
         process, master, slave = self.start_terminal()
         original = termios.tcgetattr(slave)
-        self.terminal_password_prompt(master, slave)
-        os.write(master, (self.password + '\n').encode())
-        self.terminal_until(master, 'Powtórz hasło')
-        deadline = time.monotonic() + 3
-        while termios.tcgetattr(slave)[3] & termios.ECHO and time.monotonic() < deadline:
-            time.sleep(0.01)
-        self.assertFalse(termios.tcgetattr(slave)[3] & termios.ECHO)
-        os.write(master, (self.password + '\n').encode())
+        self.terminal_profile(master)
+        self.terminal_password_prompt(master, slave, 'Minimum 8 znaków')
+        process.send_signal(signal.SIGTERM)
+        self.assertNotEqual(self.terminal_exit(process), 0)
+        self.assert_terminal_restored(slave, original)
+        self.assertFalse(self.commands('run'))
+        self.assertFalse((self.root / 'deploy/.env').exists())
+
+    def test_wizard_input_rejects_missing_credentials_before_configuration(self):
+        for suffix in ('', self.admin_fields, self.admin_fields + 'short\n'):
+            with self.subTest(suffix=suffix):
+                result = self.run_script('install', '--from-ui', answers='192.0.2.10\n8080\n' + suffix)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(self.commands('run'))
+                self.assertFalse((self.root / 'deploy/.env').exists())
+
+    def test_terminal_plain_flag_skips_wizard_in_an_interactive_session(self):
+        self.prepare()
+        process, master, _ = self.start_terminal('--plain')
+        self.terminal_until(master, 'Adres IP serwera')
+        os.write(master, b'\r\r')
+        self.terminal_until(master, 'Usługi Ancore są gotowe.')
+        self.assertEqual(self.terminal_exit(process), 0)
+        self.assertNotIn('Rozpocznij instalację'.encode(), self.terminal_output)
+        self.assertFalse((self.root / '.cache/installer').exists())
+
+    def test_terminal_edits_server_and_profile_before_one_installation(self):
+        process, master, slave = self.start_terminal()
+        self.terminal_review(master, slave)
+        os.write(master, b'\x1b[B\r')
+        self.terminal_until(master, 'Adres IP serwera')
+        os.write(master, b'\r\x1508087\r')  # Keep IP, clear the port with Ctrl+U.
+        self.terminal_until(master, 'Rozpocznij instalację')
+        os.write(master, b'\x1b[B\x1b[B\r')
+        self.terminal_until(master, 'E-mail administratora')
+        os.write(master, b'\x15updated@example.test\r\r\r\r')
+        self.terminal_until(master, 'Rozpocznij instalację')
+        self.assertFalse(self.commands('run'))
+        os.write(master, b'\r')
+        self.terminal_until(master, 'Usługi Ancore są gotowe.')
+        self.assertEqual(self.terminal_exit(process), 0)
+        self.assertEqual(len(self.commands('run')), 1)
+        self.assertEqual(self.config()['ANCORE_PUBLIC_URL'], "'http://192.0.2.10:8087'")
+        profile = self.admin_fields.replace('admin@example.test', 'updated@example.test')
+        self.assertEqual(self.admin_input.read_text(), profile + self.password + '\n')
+        self.assertNotIn(self.password.encode(), self.terminal_output)
+
+    def test_terminal_cancels_reinstallation_in_narrow_monochrome_window(self):
+        self.prepare()
+        path = self.root / 'deploy/.env'
+        before = path.read_bytes()
+        process, master, slave = self.start_terminal(columns=42, NO_COLOR='1')
+        original = termios.tcgetattr(slave)
+        self.terminal_until(master, 'Adres IP serwera')
+        os.write(master, b'\r\x158087\r')
+        self.terminal_until(master, 'Rozpocznij instalację')
+        os.write(master, b'q')
+        self.assertNotEqual(self.terminal_exit(process), 0)
+        self.assert_terminal_restored(slave, original)
+        self.assertNotIn('▟████'.encode(), self.terminal_output)
+        self.assertNotIn('Hasło administratora'.encode(), self.terminal_output)
+        self.assertNotIn(b'Edytuj konto', self.terminal_output)
+        self.assertEqual(path.read_bytes(), before)
+        self.assertFalse(self.commands('run'))
+        self.assertFalse(self.commands('build'))
+        self.assertFalse(self.commands('up'))
+
+    def test_terminal_build_error_restores_settings_and_stops_before_start(self):
+        process, master, slave = self.start_terminal(INSTALLER_BUILD_ERROR='1')
+        original = termios.tcgetattr(slave)
+        self.terminal_review(master, slave)
+        os.write(master, b'\r')
+        self.terminal_until(master, 'Błąd instalacji')
+        self.assertNotEqual(self.terminal_exit(process), 0)
+        self.assert_terminal_restored(slave, original)
+        self.assertTrue(self.commands('build'))
+        self.assertFalse(self.commands('up'))
+        self.assertNotIn('Usługi Ancore są gotowe.'.encode(), self.terminal_output)
+
+    def test_terminal_hides_password_and_restores_echo_after_success(self):
+        process, master, slave = self.start_terminal(TERM='dumb')
+        original = termios.tcgetattr(slave)
+        self.terminal_profile(master)
+        for label in ('Hasło administratora', 'Powtórz hasło'):
+            self.terminal_password_prompt(master, slave, label)
+            os.write(master, (self.password + '\r').encode())
         self.terminal_until(master, 'Usługi Ancore są gotowe.')
         self.assertEqual(self.terminal_exit(process), 0)
         self.assertEqual(termios.tcgetattr(slave), original)
+        self.assertNotIn(b'\x1b', self.terminal_output)
+        self.assertNotIn('Rozpocznij instalację'.encode(), self.terminal_output)
         self.assertNotIn(self.password.encode(), self.terminal_output)
         self.assertEqual(self.admin_input.read_text(), self.admin_fields + self.password + '\n')
 
     def test_terminal_restores_echo_after_interruption_during_password(self):
-        process, master, slave = self.start_terminal()
+        process, master, slave = self.start_terminal(TERM='dumb')
         original = termios.tcgetattr(slave)
-        self.terminal_password_prompt(master, slave)
+        self.terminal_profile(master)
+        self.terminal_password_prompt(master, slave, 'Hasło administratora')
         process.send_signal(signal.SIGTERM)
         self.assertNotEqual(self.terminal_exit(process), 0)
         self.assertEqual(termios.tcgetattr(slave), original)

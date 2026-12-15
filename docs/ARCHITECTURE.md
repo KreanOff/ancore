@@ -46,6 +46,7 @@ frontend/board/         izolowany bundle Excalidraw/React i lockfile
 frontend/app/           frontend React/TypeScript aktywnych modułów
 deploy/                 produkcyjny Docker Compose i obrazy usług
   cli/                  wspólne operacje instalacji i konfigurator
+    tui/                kreator terminalowy Bubble Tea w Go i wspólne logo
   backend/              entrypoint Django, Gunicorn i zależności produkcji
   storage/              wewnętrzna usługa odczytu, zapisu i usuwania plików
   web/                  stała konfiguracja HTTP Nginx
@@ -102,11 +103,16 @@ przed startem backendu. Walidacja uploadu i kontrola dostępu do plików pozosta
 w Django. Osobny endpoint `/health/ready/` backendu sprawdza gotowość bazy.
 Instalacja nie uruchamia backupu ani mechanizmu blokowania żądań na czas kopii.
 
-`ancore-install.sh` jest wspólnym wejściem instalacji i utrzymania. Domyślne
-polecenie wyświetla terminalowe logo i napis ANCORE, a następnie w powłoce
-`sh` pyta o IP, port HTTP (domyślnie 8080) oraz dane administratora: e-mail,
-nazwę użytkownika, imię, nazwisko i hasło z potwierdzeniem. Pytania poprzedzają
-pobieranie obrazów, zapis konfiguracji, budowanie i start usług.
+`ancore-install.sh` jest wspólnym wejściem instalacji i utrzymania. W terminalu
+uruchamia [kreator Bubble Tea](../deploy/cli/tui/main.go) zbudowany lokalnie
+lub w kontenerze Go. Kreator zbiera IP, port HTTP (domyślnie 8080), e-mail,
+nazwę użytkownika, imię, nazwisko i hasło z potwierdzeniem. Po zatwierdzeniu
+podsumowania przekazuje odpowiedzi przez potok do `install --from-ui`.
+Wewnętrzny tryb odczytuje pola w ustalonej kolejności bez ponawiania pytań.
+Kreator pokazuje etapy i ostatnie komunikaty procesu. Przy przekierowaniu
+wejścia lub wyjścia, `TERM=dumb`, braku `TERM` lub opcji `--plain` pytania
+obsługuje bezpośrednio powłoka `sh`. Oba tryby korzystają z tej samej
+konfiguracji, budowania obrazów aplikacji, startu usług i obsługi konta.
 Po migracjach i sprawdzeniu gotowości `ensure_admin --from-stdin` tworzy konto
 z wcześniej podanych danych, zachowując walidację Django. Hasło jest ukryte
 podczas wpisywania w terminalu i przekazywane przez standardowe wejście;

@@ -1,18 +1,9 @@
 # Instalacja na serwerze
 
-Ancore działa przez HTTP na jednym serwerze Linux. Instalator wyświetla
-poziomy baner: czerwone terminalowe logo po lewej i duży napis **ANCORE** po
-prawej. Znak odwzorowuje `static/img/logo.png` za pomocą znaków ćwierćblokowych
-Unicode, a napis ma pełne litery bez obrysów. Terminal od 106 kolumn pokazuje
-większy wariant, a mniejszy baner mieści się w 78 kolumnach. Rozmiar jest
-odczytywany przez `stty size`, z wartością zapasową `COLUMNS` lub 80.
-Napis używa domyślnego koloru terminala; logo korzysta z RGB, palety 256 kolorów
-lub jasnej czerwieni ANSI odpowiednio do zgłaszanych możliwości terminala.
-`NO_COLOR` i `TERM=dumb` wyłączają kolory. Baner jest zapisany w skrypcie i nie
-wymaga programu graficznego na serwerze. Następnie instalator pyta o **adres IPv4 serwera**,
-**port HTTP** i **dane administratora Django**. Dopiero po zebraniu odpowiedzi
-pobiera potrzebne obrazy, generuje konfigurację, buduje aplikację
-i uruchamia pięć kontenerów.
+Ancore działa przez HTTP na jednym serwerze Linux. Interaktywny kreator
+**Bubble Tea** zbiera **adres IPv4 serwera**, **port HTTP** i **dane
+administratora Django**. Po sprawdzeniu i potwierdzeniu danych instalator
+generuje konfigurację, buduje aplikację i uruchamia pięć kontenerów.
 
 | Kontener | Rola |
 | --- | --- |
@@ -39,6 +30,14 @@ ich osobno na hoście. Instalator nie instaluje Dockera i nie zmienia zapory.
 Wersje obrazów i zależności wskazują [Dockerfile](../deploy/Dockerfile),
 [Compose](../deploy/compose.yaml) oraz lockfile frontendów.
 
+Go na serwerze Linux jest opcjonalne. Instalator kompiluje kreator przed
+pierwszym pytaniem. Używa dostępnego polecenia `go`, a jeśli go brakuje lub
+kompilacja się nie powiedzie, korzysta z kontenera `golang:1.26.12-bookworm`.
+Pierwsze uruchomienie może wymagać pobrania obrazu Go i zależności wskazanych
+w [go.mod](../deploy/cli/tui/go.mod) i [go.sum](../deploy/cli/tui/go.sum).
+Kontener kompilatora dostaje tylko źródła kreatora do odczytu i katalog
+`.cache/installer/` do zapisu. Program działa w terminalu na hoście.
+
 ## Instalacja
 
 Po pobraniu lub skopiowaniu projektu na serwer:
@@ -55,17 +54,42 @@ Można również użyć `sh ancore-install.sh`.
 2. Podaj port HTTP; Enter wybiera domyślne `8080`.
 3. Podaj dane administratora: e-mail do logowania, nazwę użytkownika
    (domyślnie `admin`), imię, nazwisko i dwukrotnie hasło.
-4. Poczekaj na automatyczną instalację i komunikat z adresem aplikacji.
+4. W podsumowaniu sprawdź adres i konto. Strzałkami ↑ i ↓ wybierz działanie,
+   a klawiszem Enter je zatwierdź. Możesz edytować serwer, dane konta lub
+   osobno zmienić hasło. Esc w trakcie edycji odrzuca poprawki.
+5. Zatwierdź „Rozpocznij instalację”. Kiedy usługi i konto będą gotowe,
+   zobaczysz adres aplikacji.
 
-Pytania obsługuje powłoka `sh` na hoście, zanim Docker pobierze obraz Pythona;
-Python nie jest wymagany na serwerze poza kontenerami. Po zebraniu odpowiedzi
-instalator automatycznie zapisuje `deploy/.env`, buduje obrazy i oba frontendy,
+W formularzu Enter przechodzi dalej, a ↑ wraca do poprzedniego pola.
+W podsumowaniu Q anuluje instalację bez zapisu `deploy/.env` i budowania
+obrazów aplikacji. Po zatwierdzeniu ekran pokazuje postęp konfiguracji,
+budowania obrazów, startu usług i przygotowania administratora wraz
+z ostatnimi komunikatami. Ctrl+C przerywa pracę. Jeśli instalacja już się
+rozpoczęła, przerwanie nie cofa wykonanych operacji.
+
+Kreator dopasowuje się do rozmiaru okna od 32 × 14 znaków. Od 78 kolumn
+korzysta z terminalowego logo Ancore, a od 106 z jego większego wariantu,
+jeśli okno jest wystarczająco wysokie. Gdy brakuje miejsca na logo, kreator
+pokazuje sam tytuł.
+`NO_COLOR=1` wyłącza kolory i zachowuje obsługę klawiatury.
+
+### Tryb tekstowy
+
+`sh ancore-install.sh --plain` pomija kompilację i uruchamia pytania w `sh`.
+Ten sam tryb działa automatycznie przy przekierowanym wejściu lub wyjściu,
+braku `TERM` oraz `TERM=dumb`. Zachowuje kolejność odpowiedzi dla skryptów.
+Po ostatniej odpowiedzi od razu rozpoczyna instalację bez podsumowania.
+
+### Zapis i uruchomienie
+
+W obu trybach instalator zapisuje `deploy/.env`, buduje obrazy i oba frontendy,
 uruchamia usługi i czeka na ich gotowość. Backend startuje po sprawdzeniu
 gotowości bazy oraz magazynu plików, wykonuje migracje i `collectstatic`.
 Gdy wszystkie usługi są gotowe, instalator tworzy konto z wcześniej podanych
-danych, stosując walidację pól i hasła Django. Hasło wpisujesz w ukrytym polu terminala.
-Pozostaje tylko w pamięci procesu do przekazania przez standardowe wejście
-polecenia `ensure_admin --from-stdin`. Nie jest zapisywane w `deploy/.env`
+danych, stosując walidację pól i hasła Django. Kreator maskuje hasło i pomija
+je w podsumowaniu. Przekazuje dane w pamięci przez standardowe wejście
+instalatora, a następnie polecenia `ensure_admin --from-stdin`.
+Hasło nie jest zapisywane w `deploy/.env`
 ani przekazywane w argumentach polecenia lub zmiennych środowiska.
 Dopiero gotowe usługi i konto administratora dają komunikat o zakończeniu
 oraz adres, np. `http://192.168.1.20:8080`. Błąd dowolnego etapu kończy
@@ -93,7 +117,8 @@ Nie importuje lokalnej bazy developerskiej ani uploadów z repozytorium.
 
 | Polecenie | Działanie |
 | --- | --- |
-| `./ancore-install.sh` | Logo, IP, port i dane administratora, następnie instalacja |
+| `./ancore-install.sh` | Kreator instalacji w terminalu |
+| `./ancore-install.sh --plain` | Pytania w powłoce bez kompilacji kreatora |
 | `./ancore-install.sh start` | Uruchomienie wcześniej zbudowanych usług |
 | `./ancore-install.sh stop` | Zatrzymanie usług z zachowaniem danych |
 | `./ancore-install.sh restart` | Ponowne uruchomienie usług |
@@ -261,6 +286,7 @@ cache po walidacji ścieżki. Szczegóły: [Dokumenty](OFFICE.md).
 Testy instalatora, konfiguracji i magazynu plików.
 
 ```sh
+(cd deploy/cli/tui && go test ./... && go vet ./...)
 .venv/bin/python manage.py test core.test_production_installer core.test_production core.test_project_layout core.test_file_storage
 .venv/bin/python scripts/run_tests.py accounts.test_ensure_admin
 .venv/bin/python scripts/update_code_index.py --check

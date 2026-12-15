@@ -40,7 +40,7 @@ oraz uprawnień użytkownika.
 
 ## Instalacja na serwerze
 
-**Logo ANCORE → IP → port HTTP → dane administratora → instalacja.**
+**Kreator w terminalu → serwer → administrator → podsumowanie → instalacja.**
 
 Potrzebujesz serwera Linux z **Docker Engine i Docker Compose**, źródeł projektu
 oraz internetu do pobrania obrazów i zależności. Użytkownik uruchamiający skrypt
@@ -55,20 +55,27 @@ cd ancore
 sh ancore-install.sh
 ```
 
-Możesz także uruchomić `./ancore-install.sh`. Polecenia `install` i `setup`
-uruchamiają ten sam proces. Na początku zobaczysz terminalowe logo i napis
-**ANCORE**. Wszystkie pytania pojawiają się przed pobieraniem obrazów
-i budowaniem aplikacji.
+W interaktywnym terminalu otworzy się kreator **Bubble Tea**. Polecenia
+`./ancore-install.sh`, `install` i `setup` uruchamiają ten sam proces.
+Kreator buduje się przy użyciu lokalnego Go lub na Linuksie w kontenerze Go.
+Pierwsze uruchomienie może potrwać dłużej ze względu na pobieranie zależności.
 
 1. **Podaj IPv4 serwera**, np. `192.168.1.20`, bez protokołu i portu.
 2. **Podaj port HTTP** — Enter wybiera `8080`.
 3. **Podaj dane administratora Django.** Podaj e-mail do logowania, nazwę
    użytkownika (domyślnie `admin`), imię, nazwisko i dwukrotnie hasło.
    Podczas wpisywania hasła w terminalu znaki są ukryte.
-4. **Poczekaj na instalację.** Instalator wygeneruje sekrety, zbuduje obrazy
+4. **Sprawdź podsumowanie.** Strzałkami ↑ i ↓ wybierz edycję danych lub
+   „Rozpocznij instalację” i naciśnij Enter. Klawisz Q anuluje instalację
+   przed zapisem konfiguracji.
+5. **Obserwuj postęp.** Instalator wygeneruje sekrety, zbuduje obrazy
    i oba frontendy, wykona migracje, sprawdzi gotowość usług i utworzy konto.
-5. **Otwórz pokazany adres i zaloguj się utworzonym kontem.** Dla powyższego
+6. **Otwórz pokazany adres i zaloguj się utworzonym kontem.** Dla powyższego
    przykładu będzie to `http://192.168.1.20:8080`.
+
+Polecenie `sh ancore-install.sh --plain` pomija kompilację kreatora i zadaje
+pytania tekstowe. Przy przekierowanym wejściu lub wyjściu oraz przy `TERM=dumb`
+ten tryb włącza się automatycznie. Instalacja rusza po ostatniej odpowiedzi.
 
 Przy ponownej instalacji działający backend pozwala sprawdzić, czy aktywny
 administrator z hasłem już istnieje, i pominąć pytania o konto. Jeśli backend
@@ -102,6 +109,7 @@ Wszystkie polecenia uruchamiaj w katalogu projektu:
 | Polecenie | Działanie |
 | --- | --- |
 | `sh ancore-install.sh` | Instalacja lub zmiana IP i portu |
+| `sh ancore-install.sh --plain` | Instalacja z pytaniami tekstowymi bez kreatora |
 | `sh ancore-install.sh status` | Stan usług |
 | `sh ancore-install.sh logs` | Logi wszystkich usług |
 | `sh ancore-install.sh logs storage` | Logi magazynu plików |

@@ -5163,6 +5163,7 @@ oraz `core.test_frontend`. Dawne testy katalogów Tasks zastąpił kontrakt
 | Wspólny tag | Tasks, Kanban, Documents i globalne szukanie |
 | Wspólny CSS/JS | Ekran zmieniany oraz odbiorcy komponentu, reload i ponowne wejście |
 | Pliki | Format, rozmiar, pusty plik, obcy właściciel, kosz i pobieranie |
+| Kreator instalacji | Testy Go i `core.test_production_installer` z Go w PATH, okna szerokie i wąskie, edycja, przerwanie i tryb tekstowy |
 | Same opisy | Linki, aktualność indeksu i zgodność twierdzeń z kodem |
 
 Przy zmianie UI stosuj [procedurę wizualnej weryfikacji](UI.md).
@@ -5247,6 +5248,19 @@ port HTTP i dane administratora Django, następnie buduje i uruchamia
 `web`, `backend`, `storage`, `postgres` i `onlyoffice`. Działający backend
 pozwala pominąć pytania o konto po potwierdzeniu, że aktywny administrator
 z ustawionym hasłem już istnieje.
+
+Interaktywny instalator korzysta z osobnego modułu Go w `deploy/cli/tui`.
+Poniższe polecenia sprawdzają kreator z Go 1.26 lub nowszym w `PATH`.
+
+```sh
+(cd deploy/cli/tui && go test ./... && go vet ./...)
+.venv/bin/python manage.py test core.test_production_installer
+```
+
+Testy w pseudoterminalu uruchamiają prawdziwy kreator i zastępcze polecenie
+Docker w katalogach tymczasowych. Bez lokalnego Go pomijają scenariusze
+wymagające kompilacji kreatora. Testy powłoki i trybu `--plain` działają
+niezależnie od Go. [Obsługa kreatora i testy wdrożenia](PRODUCTION.md).
 
 Po przeniesieniu źródeł dodaj katalog `backend/` do ścieżki importów procesu
 serwera. Przykład zmiennej środowiskowej (podstaw rzeczywistą ścieżkę):
