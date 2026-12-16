@@ -51,8 +51,10 @@ liter (formularze oraz ograniczenie bazy `Lower(email)`) i służy do logowania;
 `username` pozostaje osobnym publicznym identyfikatorem. Profil zawiera imiona,
 nazwisko, telefon, stanowisko, opis, zdjęcie, baner i dane obecności.
 
-`User.avatar` zapisuje wybraną ilustrację z osobnej puli `backend/accounts/avatar_presets.py`;
-nie korzysta z motywów Przestrzeni i Workspace. Pusty identyfikator oznacza
+`User.avatar` zapisuje klucz z [katalogu profilu](../backend/accounts/avatar_presets.py).
+Osobny zestaw Marathon V1 obejmuje [24 robotyczne zwierzęta](../static/img/user-avatars/marathon-v1.webp)
+oraz [sześć dodatkowych motywów](../static/img/user-avatars/marathon-extra-v1.webp).
+Pusty identyfikator oznacza
 stabilny wybór automatyczny według użytkownika z pierwotnych 24 ilustracji;
 rozszerzenie katalogu nie zmienia wcześniejszych przypisań. Istniejące zdjęcie ma pierwszeństwo.
 Zmiana na ilustrację lub wybór automatyczny usuwa powiązanie ze zdjęciem;
@@ -66,9 +68,11 @@ statusach „Zajęty”, „Poza biurem” i „Nie przeszkadzać”; sam heartb
 nie zastępuje ręcznych statusów.
 
 `User.profile_banner` przechowuje osobisty obraz niezależny od awatara
-i Workspace. Bez własnego pliku profil pokazuje lokalny baner Material Design 3
-`static/img/auth/material-profile-banner.webp`. Można przesłać JPG,
-PNG lub WebP do 5 MB albo przywrócić domyślny baner. Osobny formularz
+i Workspace. Bez własnego pliku profil pokazuje [Zaćmienie](../static/img/banners/profile-eclipse.webp).
+Okno „Zmień baner” oferuje też [cztery gotowe panoramy](../static/img/banners/README.md)
+oraz własny JPG, PNG lub WebP do 5 MB. Po wybraniu panoramy i zatwierdzeniu
+formularza profil otrzymuje własną kopię pliku. „Usuń” i „Zapisz”
+przywracają domyślne tło. Osobny formularz
 i POST zapisują wyłącznie baner zalogowanej osoby. Podgląd 4:1 pozwala
 przesuwać obraz i zmieniać powiększenie w zakresie 100–300%, również dla
 wcześniej zapisanego pliku. Kadr przechowują `profile_banner_x`,

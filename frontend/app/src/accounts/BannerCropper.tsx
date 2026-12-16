@@ -171,27 +171,22 @@ export default function BannerCropper({
           onLostPointerCapture={endDrag}
           onKeyDown={moveWithKeyboard}
         >
-          {editable ? (
-            <img
-              key={src}
-              ref={image}
-              className="profile-banner-image"
-              src={src}
-              alt="Podgląd banera użytkownika"
-              draggable={false}
-              style={bannerCropStyle(crop)}
-              onLoad={(event) => readImage(event.currentTarget)}
-              onError={(event) => {
-                if (event.currentTarget !== image.current) return;
-                setLoaded(null);
-                onImageError();
-              }}
-            />
-          ) : null}
+          <img
+            key={src}
+            ref={image}
+            className="profile-banner-image"
+            src={src}
+            alt="Podgląd banera użytkownika"
+            draggable={false}
+            style={bannerCropStyle(crop)}
+            onLoad={(event) => readImage(event.currentTarget)}
+            onError={(event) => {
+              if (event.currentTarget !== image.current) return;
+              setLoaded(null);
+              onImageError();
+            }}
+          />
         </div>
-        {!editable ? (
-          <div className="contacts-photo-editor-empty">Wybierz baner użytkownika</div>
-        ) : null}
       </div>
       <p className="u-sr-only" id={id + '-instructions'}>
         Przeciągnij obraz, aby wybrać fragment. Użyj suwaka, aby przybliżyć. Obraz możesz też

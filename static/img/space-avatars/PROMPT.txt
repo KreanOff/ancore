@@ -1,15 +1,54 @@
-Generated using the built-in image_gen tool on 2026-10-03.
-Asset: illustrations-v1.png (1536 x 1024), one atlas used by space-avatars.css.
-Existing avatar identifiers are mapped to square regions of this atlas.
+Ancore · Marathon V1 · Przestrzenie i Workspace
+Wygenerowano we wbudowanym ImageGen. Każdy arkusz źródłowy ma 3 × 2 ilustracje
+na płótnie 1536 × 1024 px. Wiersze czytaj od lewej do prawej i od góry do dołu.
+Cztery arkusze zawierają 24 motywy z puli automatycznej. Kolejne sześć opisuje PROMPT-extra.txt.
 
-Use case: stylized-concept.
-Asset type: ONE production sprite-atlas image for illustrated space avatars in a productivity app, used directly as a CSS sprite sheet.
-Create a perfectly regular 6-column by 4-row atlas, exactly 24 square tiles, landscape canvas 1536 by 1024 pixels (3:2). Each cell is exactly 256x256. NO gutters, NO margin, NO padding between cells, NO rounded corners in the image, NO grid lines. Solid background of each square fills its entire cell; cells meet edge-to-edge. Browser will add rounded corners when displaying each cell.
-Visual style: playful, polished flat vector-like miniature illustrations like colorful project avatars in Jira. Bold, simple geometric FILLED shapes, 4–6 harmonious colors inside each illustration, crisp smooth edges, a small secondary detail or highlight, instantly recognizable at 24px. Not outline icons, not monochrome glyphs, not a UI screenshot, no text or labels anywhere. No photorealism, no 3D, no gradients, no texture, no shadows outside the shapes. Subjects occupy about 72–78% of each cell, centered and entirely within that cell. Fun cheerful collectible sticker personality.
-Tile backgrounds alternate vivid cyan #08bdd4, cornflower blue #2d81f7, violet #6b54c4, golden yellow #ffc800, coral orange #ff573a and deep navy #243852. Each illustration has contrasting cream/white plus 2–4 saturated detail colors. Every tile must be colorful, not white line art.
-EXACT TILE CONTENTS in row-major order:
-Row 1: 1 white and teal rocket with coral fins, yellow flame, tiny stars on deep navy; 2 cream round compass with coral and teal needle, navy center on violet; 3 yellow lightbulb with cream glass highlight and navy socket on cornflower blue; 4 two large green and mint leaves on a coral background; 5 cream artist palette with cyan coral yellow paint blobs and small purple brush on cyan; 6 blue and green planet Earth with a cream orbital ring on violet.
-Row 2: 1 round glass laboratory flask containing bubbly coral potion, mint neck and cream shine on golden yellow; 2 navy and cream target with coral concentric circle and teal arrow on cyan; 3 dark navy laptop with blue screen, cream window and tiny coral code blocks on golden yellow; 4 bright coral waving flag on cream pole with navy base on cyan; 5 chunky teal and cream interlocking jigsaw pieces on violet; 6 friendly smiling white cloud with pink cheeks and small gold sun on cornflower blue.
-Row 3: 1 white airplane with navy windows and teal wings flying diagonally on cyan; 2 open cream book with coral cover and blue page details on violet; 3 coral and pink heart with cream shine and small yellow sparkle on deep navy; 4 large golden yellow lightning bolt and cream small spark on cornflower blue; 5 blue and cream shield with bold teal checkmark and coral accent on golden yellow; 6 stack of three offset cyan cream and navy rounded cards on coral.
-Row 4: 1 cream and coral megaphone with navy handle and yellow sound shapes on violet; 2 golden trophy with cream shine and navy stand on cornflower blue; 3 large cream and navy wrench beside a short teal screw on coral; 4 friendly golden star with cream highlight and tiny coral sparkle on cyan; 5 toy-like cream sailboat with coral sail navy hull and small blue waves on golden yellow; 6 cheerful round yellow smiling face with coral cheeks and navy eyes on violet.
-Do not change the order or number of cells. Make the entire atlas visually consistent. No titles, no framing, no UI, no watermark.
+Eksport do marathon-v1.webp (1152 × 768 px)
+Z każdej płytki o boku 512 px wytnij centralny kwadrat 496 × 496 px.
+Powiel piksele brzegowe na szerokość 36 px z każdej strony, a następnie
+przeskaluj do 192 × 192 px. Złóż w kolejności z katalogu w sześciu kolumnach.
+Ustawienia Sharp dla WebP to quality 91, smartSubsample true i effort 6.
+
+Do wspólnego początku dopisz osobno opis każdego arkusza poniżej.
+Use case: stylized-concept. Deliver ONE production sprite sheet for Ancore. Exactly THREE columns by TWO rows of six equally sized SQUARE avatar images, landscape 3:2 canvas 1536 by 1024. Edge-to-edge perfect aligned grid. Each 512px square has a different opaque SOLID saturated flat background all the way to its edges. No gaps, bleed, outlines between panels, margins, rounded corners or borders. Each subject floats alone dead center, ALL parts including tips within middle 76% of its tile with safe clear space all around. Each cell has the same optical scale. These need to look phenomenal at 32px, instantly recognizable with a BIG simple unmistakable silhouette, bold graphic shapes, strong figure/background contrast.
+New original art for an app inspired by Marathon's 2020s bold graphic industrial sci-fi direction. Ultra premium 3D studio renders of physical orbital tech artifacts. Ancore aesthetic: chunky milled off-white ceramic surfaces and matte graphite-black rubber, striking acid-lime fluorescent yellow-green panels (#c2ff02), a single contrasting vermilion latch, black diagonal caution stripes, graphic cutouts, a few precise seams and inset screws, bevels, subtle microtexture. Punchy hard key light above left, edge light for dark areas, beautiful black ambient occlusion within the subject, crisp graphic read. Bold modern art direction, angular silhouettes. No text, NO letters, numerals, typography, logos, brands, game asset copies, people, decoration, graphic embellishments outside the subjects, extra props, scenery, borders, ground or cast shadows. No emojis, gradients on backgrounds, cute clay illustrations or flat icons. Output just the production atlas.
+
+Arkusz 1 · rocket, compass, lightbulb, leaf, palette, globe
+
+Six distinct iconic objects, each a floating industrial collectible prop. Dynamic 3/4 view.
+TOP LEFT on acid LIME: one compact white and black space ROCKET, diagonal nose upper right, red nose cap, dark round porthole, two big black angular fins and blazing orange short jet.
+TOP CENTER on dark GRAPHITE: precision round ivory COMPASS with a bright lime outer ring, minimalist black dial and oversized red-white needle tilted NE. No letters.
+TOP RIGHT on warm VERMILION: a luminous ivory LIGHTBULB with a black ribbed socket slanted slightly right, glowing yellow bent wire inside.
+BOTTOM LEFT on clean bone WHITE: a pair of angular overlapping plated botanical LEAVES, one carbon-black, one lime, simple black vein.
+BOTTOM CENTER on ultramarine BLUE: off-white oval artist's PAINT PALETTE with thumb hole and four solid round pigment wells of red lime yellow black, one black physical paintbrush diagonally crossing it.
+BOTTOM RIGHT on near BLACK: a spectacular acid lime terrestrial GLOBE with black seas and lime continents, surrounded by one visible thin white tilted orbital ring.
+
+Arkusz 2 · flask-conical, target, laptop, flag, puzzle, cloud
+
+Six distinct iconic objects, each a floating industrial collectible prop. Dynamic 3/4 view.
+TOP LEFT on rich cobalt BLUE: scientific laboratory ERLENMEYER FLASK with clear triangular glass shoulders, white armored collar, vivid acid-lime liquid and bubbles, dark base.
+TOP CENTER on clean warm WHITE: a black and fluorescent orange-red round BULLSEYE with concentric rings, one small three-dimensional black dart sticking in the middle angled toward upper right.
+TOP RIGHT on bright acid LIME: open black rugged LAPTOP facing viewer with off-white rim, vivid dark glass screen with a small lime horizontal waveform, black keyboard.
+BOTTOM LEFT on dark GRAPHITE: dramatic flowing orange-red rectangular FLAG attached to a tall ivory composite pole, black caution stripe detail.
+BOTTOM CENTER on VERMILION: two meshed chunky jigsaw PUZZLE pieces at a playful angle, one off-white and one graphite.
+BOTTOM RIGHT on rich ultramarine BLUE: solid puffy ivory CLOUD silhouette built from plump interlocked ceramic pod segments, subtly dark beneath with a small acid lime latch.
+
+Arkusz 3 · plane, book-open, heart, zap, shield-check, layers
+
+Six distinct iconic objects, each a floating industrial collectible prop. Dynamic 3/4 view.
+TOP LEFT on vivid VERMILION: a sharp ivory passenger SPACEPLANE with two broad black-tipped wings, banked diagonally towards the upper right, small black windows, lime tail. Clearly an airplane seen from above.
+TOP CENTER on rich cobalt BLUE: an OPEN BOOK with warm ivory stacked pages splayed open like wings, black graphic lines on the pages, sharp lime cover, red bookmark.
+TOP RIGHT on near BLACK: a big vivid vermilion HEART shape in segmented faceted red ceramic armor with small ivory connector.
+BOTTOM LEFT on acid LIME: a bold solid black beveled 3D lightning BOLT zigzag symbol tilted right.
+BOTTOM CENTER on cool warm WHITE: convex black SHIELD with oversized acid-lime check mark inset in its face and graphite rim.
+BOTTOM RIGHT on near BLACK: three separated floating stacked square LAYERS seen in isometric view like three thick rounded diamond plates. Top lime, middle ivory, bottom orange-red.
+
+Arkusz 4 · megaphone, trophy, wrench, star, ship, smile
+
+Six distinct iconic objects, each a floating industrial collectible prop. Dynamic 3/4 view.
+TOP LEFT on GRAPHITE: a futuristic lime and ivory handheld broadcast MEGAPHONE with huge black hexagonal flared horn opening left and a black handle facing down.
+TOP CENTER on bright VERMILION: an off-white TROPHY CUP with two black handles, a black stem, dark base and slim gold trim.
+TOP RIGHT on acid LIME: a single chunky black industrial open-ended WRENCH, turned diagonally head up right, white grip and small orange fastener.
+BOTTOM LEFT on rich cobalt BLUE: a large angular vivid lime FIVE POINTED STAR, machined solid dimensional plate with a few small dark fasteners.
+BOTTOM CENTER on clean bone WHITE: sleek black SAILBOAT with a pair of large striking vermilion triangular sails on a black mast above a dark sculpted boat hull. No water.
+BOTTOM RIGHT on near BLACK: one neon lime circular physical SMILEY FACE disc with two black vertical oval eyes and a wide simple curved black smile, black-and-ivory mechanical rim, slight tilt.

@@ -32,6 +32,7 @@ export interface ProfileData {
     last_login: string;
   };
   banner: { url: string; default_url: string; custom: boolean; max_size: number; crop: BannerCrop };
+  banner_presets: { key: string; label: string; url: string }[];
   banner_form: FormSchema;
   form: AvatarForm;
   urls: Record<string, string>;

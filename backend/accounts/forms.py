@@ -1,10 +1,12 @@
 import base64
 import binascii
 import uuid
+from pathlib import Path
 
 from django import forms
 from django.conf import settings
 from django.contrib.auth.forms import UserCreationForm
+from django.contrib.staticfiles import finders
 from django.core.files.base import ContentFile
 from django.db import IntegrityError, transaction
 from core.upload_validation import validate_image_bytes, validate_image_upload
@@ -21,6 +23,16 @@ from .models import (
 
 PROFILE_PHOTO_MAX_SIZE = getattr(settings, 'MAX_PROFILE_PHOTO_SIZE', 5 * 1024 * 1024)
 PROFILE_BANNER_MAX_SIZE = 5 * 1024 * 1024
+PROFILE_BANNER_PRESETS = {
+    'tide': 'Przypływ',
+    'echo': 'Echo',
+    'summit': 'Szczyt',
+    'orbit': 'Orbita',
+}
+
+
+def profile_banner_path(key):
+    return f'img/banners/profile-{key}.webp'
 
 
 class UserRegistrationForm(UserCreationForm):
@@ -90,6 +102,10 @@ class UserRegistrationForm(UserCreationForm):
 
 
 class UserBannerForm(forms.ModelForm):
+    banner_preset = forms.ChoiceField(
+        label='Gotowy baner', required=False, choices=[('', 'Wybierz baner'), *PROFILE_BANNER_PRESETS.items()],
+        widget=forms.Select(attrs={'class': 'form-input'}),
+    )
     crop_defaults = {'profile_banner_x': 50, 'profile_banner_y': 50, 'profile_banner_zoom': 1}
 
     profile_banner = forms.FileField(
@@ -132,6 +148,20 @@ class UserBannerForm(forms.ModelForm):
     def clean(self):
         data = super().clean()
         upload = self.files.get('profile_banner')
+        preset = data.get('banner_preset')
+        if self.has_error('banner_preset'):
+            return data
+        if preset:
+            if upload or data.get('remove_banner'):
+                self.add_error('banner_preset', 'Wybierz tylko jeden sposób zmiany banera.')
+                return data
+            # Only a key accepted by the ChoiceField may resolve a packaged image.
+            path = finders.find(profile_banner_path(preset))
+            if not path:
+                self.add_error('banner_preset', 'Ten baner jest niedostępny. Wybierz inny obraz.')
+                return data
+            upload = ContentFile(Path(path).read_bytes(), name=f'{preset}.webp')
+            data['profile_banner'] = validate_image_upload(upload, PROFILE_BANNER_MAX_SIZE)
         remove = data.get('remove_banner') and not upload
         self.submitted_crop = {
             name for name in self.crop_defaults
@@ -150,18 +180,19 @@ class UserBannerForm(forms.ModelForm):
 
     def save(self, commit=True):
         user = super().save(commit=False)
-        if self.files.get('profile_banner') and not user.profile_banner._committed:
+        new_image = self.files.get('profile_banner') or self.cleaned_data.get('banner_preset')
+        if new_image and not user.profile_banner._committed:
             # Every upload gets a new URL, even after deleting a previous banner.
             extension = user.profile_banner.name.rsplit('.', 1)[-1].lower()
             user.profile_banner.name = f'banner_{uuid.uuid4().hex}.{extension}'
-        elif self.cleaned_data.get('remove_banner') and not self.files.get('profile_banner'):
+        elif self.cleaned_data.get('remove_banner') and not new_image:
             user.profile_banner = ''
         if commit:
             with transaction.atomic():
                 # Serialize replacements and leave unrelated profile fields intact.
                 previous = User.objects.select_for_update().only(*self._meta.fields).get(pk=user.pk)
                 old_name = previous.profile_banner.name
-                replaces_file = bool(self.files.get('profile_banner') or self.cleaned_data.get('remove_banner'))
+                replaces_file = bool(new_image or self.cleaned_data.get('remove_banner'))
                 if replaces_file:
                     update_fields = self._meta.fields
                 else:

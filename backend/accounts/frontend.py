@@ -7,7 +7,7 @@ from django.utils import timezone
 from core.frontend import form_payload
 from workplaces.templatetags.workplace_avatar import workplace_avatar
 from .avatar import account_avatar
-from .forms import PROFILE_BANNER_MAX_SIZE
+from .forms import PROFILE_BANNER_MAX_SIZE, PROFILE_BANNER_PRESETS, profile_banner_path
 
 
 def _form(form):
@@ -71,7 +71,7 @@ def profile_page(request, context):
     context['form'].current_avatar = account_avatar(user)
     schema = _form(context['form'])
     schema.update(automatic_avatar=context['form'].automatic_avatar, current_avatar=account_avatar(user))
-    default_banner = static('img/auth/material-profile-banner.webp')
+    default_banner = static(profile_banner_path('eclipse'))
     return {'type': 'account-profile', 'title': 'Profil', 'api_url': reverse('accounts-api'), 'data': {
         'user': {
             'name': user.get_full_name() or user.email, 'first_name': user.first_name,
@@ -91,6 +91,10 @@ def profile_page(request, context):
             'max_size': PROFILE_BANNER_MAX_SIZE,
             'crop': {'x': user.profile_banner_x, 'y': user.profile_banner_y, 'zoom': user.profile_banner_zoom},
         },
+        'banner_presets': [
+            {'key': key, 'label': label, 'url': static(profile_banner_path(key))}
+            for key, label in PROFILE_BANNER_PRESETS.items()
+        ],
         'banner_form': _form(context['banner_form']),
         'urls': {name: reverse(name) for name in (
             'profile', 'update_profile_banner', 'update_presence_status', 'logout',

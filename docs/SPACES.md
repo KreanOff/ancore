@@ -460,16 +460,14 @@ prawa zarządzania co edycja przestrzeni (`manage_space`); członek i obserwator
 widzą awatar, ale go nie zmieniają.
 
 Można wybrać jedną z 30 ilustracji, przywrócić awatar automatyczny albo przesłać własny PNG,
-JPG lub WebP do 5 MB, również przez przeciągnięcie. Gotowe awatary to pełnokolorowe
-ilustracje z lokalnych atlasów `static/img/space-avatars/illustrations-v1.png`
-oraz `illustrations-extra-v1.png`, wygenerowanych przez ImageGen. Dokładne prompty
-zapisano obok w `PROMPT.txt` i `PROMPT-extra.txt`. Dodatkowe sześć motywów to
-aparat, słuchawki, góry, diament, kawa i balon. Zestaw współdzielą Przestrzenie
-i Workspace. Rozszerzenie zachowuje pierwotne ilustracje i automatyczne przypisania.
-Wspólny CSS wybiera kwadratowy fragment dla każdego motywu. Pole `Space.avatar`
-przechowuje stabilny identyfikator motywu, a `Space.avatar_photo` opcjonalny obraz.
-Zamiana wcześniejszych ikon konturowych na ilustracje zachowuje zapisane wybory
-i automatyczne przypisania; nie wymaga kolejnej migracji.
+JPG lub WebP do 5 MB, również przez przeciągnięcie. Przestrzenie i Workspace
+współdzielą [24 podstawowe ilustracje Marathon V1](../static/img/space-avatars/marathon-v1.webp)
+oraz [sześć dodatkowych](../static/img/space-avatars/marathon-extra-v1.webp).
+Te ostatnie przedstawiają aparat, słuchawki, góry, diament, kawę i balon.
+Pole `Space.avatar` przechowuje stabilny identyfikator motywu, a `Space.avatar_photo`
+opcjonalny obraz. Nowa grafika zachowuje wcześniejsze wybory i automatyczne
+przypisania. [Wspólny CSS](../static/css/components/space-avatars.css) wybiera
+kwadratowy fragment dla każdego motywu z [katalogu](../backend/core/avatars.py).
 Sam wybór awatara nie zmienia konfiguracji, zadań ani uprawnień przestrzeni.
 Bezpośredni adres `avatar/` otwiera wybór nad sekcją „Ustawienia” strony ustawień.
 Przesłany kadr jest walidowany przez `core.upload_validation.validate_image_crop`;

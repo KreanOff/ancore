@@ -1,6 +1,54 @@
-Generated using the built-in image_gen tool on 2026-10-03.
-Asset: illustrations-v1.png (1536 x 1024), one CSS atlas with 24 personal avatars.
-Style reference: static/img/space-avatars/illustrations-v1.png.
-No human portraits. This pool is independent of Spaces and Workspace.
+Ancore · Marathon V1 · Profile użytkowników
+Wygenerowano we wbudowanym ImageGen. Każdy arkusz źródłowy ma 3 × 2 ilustracje
+na płótnie 1536 × 1024 px. Wiersze czytaj od lewej do prawej i od góry do dołu.
+Cztery arkusze zawierają 24 motywy z puli automatycznej. Kolejne sześć opisuje PROMPT-extra.txt.
 
-Use case: stylized-concept. Image 1 is STYLE REFERENCE ONLY: the existing Ancore space avatar atlas. Create a NEW distinct user avatar atlas matching its EXACT visual language: bold simple geometric FILLED shapes, bright saturated colors, cream highlights, tiny decorative sparkles, friendly simple dark dot eyes and tiny smile, minimal details. NOT realistic animals, NO fur texture, NO fine hair, NO complex shading, NO naturalistic animal anatomy. Think playful geometric animal sticker symbols matching the smiling cloud and smiling star in reference. NO HUMANS. One production sprite atlas, precisely 6 columns by 4 rows of equal 256px square tiles on a 1536x1024 canvas. No gutters/margins/grid lines, backgrounds fill each cell to edges. No rounded corners in image, browser adds them. Subjects within central 72% of each cell, centered, clearly readable at 24px. Flat 2D vector-like simple cutout geometry, just 4–6 colors per tile, no gradients/3D/shadows/photography/texture. Palette matches reference EXACTLY: vivid cyan #08bdd4, blue #2d81f7, violet #6b54c4, yellow #ffc800, coral #ff573a, navy #243852, cream #fff5d8, mint. Repeat this background cycle across grid: navy, violet, blue, coral, cyan, violet / yellow, cyan, yellow, cyan, violet, blue / cyan, violet, navy, blue, yellow, coral / violet, blue, coral, cyan, yellow, violet. EXACT row-major subjects: Row1 simple orange fox face with two cream cheek triangles; yellow round cat face with triangle ears; cream panda head with two navy circular ears and eye patches; mint koala face with round ears and navy oval nose; cream bunny face with two long ears and pink cheeks; golden bear head with cream muzzle. Row2 cream/navy owl with two huge simple circle eyes; small navy and cream penguin with coral beak; golden tiger face with just three navy stripes; yellow lion head with simple coral scalloped mane; cream floppy-ear dog; navy raccoon with cream eye mask. Row3 coral red panda with cream cheeks; cream hedgehog with simple navy zigzag silhouette; golden otter with cream round muzzle; mint frog with large round eyes; cream deer with simple coral antlers; blue wolf with cream triangle cheeks. Row4 round blue seal with tiny cream flippers; cream sloth hanging on short teal branch; coral squirrel with huge curled yellow tail; teal parrot with coral beak and cream wing; mint chameleon with curled tail; golden capybara simple rounded head and tiny ears. One or two tiny cream or yellow sparkles around each subject. The animals must look like simple fun app icons, no realistic portraits, no clothing. No text, letters, labels, logos, watermark, UI. This is a NEW atlas; do not recreate the reference objects.
+Eksport do marathon-v1.webp (1152 × 768 px)
+Z każdej płytki o boku 512 px wytnij centralny kwadrat 496 × 496 px.
+Powiel piksele brzegowe na szerokość 48 px z każdej strony, a następnie
+przeskaluj do 192 × 192 px. Złóż w kolejności z katalogu w sześciu kolumnach.
+Ustawienia Sharp dla WebP to quality 91, smartSubsample true i effort 6.
+
+Do wspólnego początku dopisz osobno opis każdego arkusza poniżej.
+Use case: stylized-concept. Deliver ONE production sprite sheet for Ancore. Exactly THREE columns by TWO rows of six equally sized SQUARE avatar images, landscape 3:2 canvas 1536 by 1024. Edge-to-edge perfect aligned grid. Each 512px square has a different opaque SOLID saturated flat background all the way to its edges. No gaps, bleed, outlines between panels, margins, rounded corners or borders. Each subject floats alone dead center, ALL parts including tips within middle 76% of its tile with safe clear space all around. Each cell has the same optical scale. These need to look phenomenal at 32px, instantly recognizable with a BIG simple unmistakable silhouette, bold graphic shapes, strong figure/background contrast.
+New original art for an app inspired by Marathon's 2020s bold graphic industrial sci-fi direction. Ultra premium 3D studio renders of physical orbital tech artifacts. Ancore aesthetic: chunky milled off-white ceramic surfaces and matte graphite-black rubber, striking acid-lime fluorescent yellow-green panels (#c2ff02), a single contrasting vermilion latch, black diagonal caution stripes, graphic cutouts, a few precise seams and inset screws, bevels, subtle microtexture. Punchy hard key light above left, edge light for dark areas, beautiful black ambient occlusion within the subject, crisp graphic read. Bold modern art direction, angular silhouettes. No text, NO letters, numerals, typography, logos, brands, game asset copies, people, decoration, graphic embellishments outside the subjects, extra props, scenery, borders, ground or cast shadows. No emojis, gradients on backgrounds, cute clay illustrations or flat icons. Output just the production atlas.
+
+Arkusz 1 · fox, cat, panda, koala, rabbit, bear
+
+One series of six iconic ROBOT ANIMAL mascots. Mostly front-facing symmetrical head-only biomechanical masks without bodies, unless a different pose is specified. Incredible premium hard surface rendering, big simple black glass lens eyes, friendly but determined and cool. Sculpted robotic animal heads with authentic animal markings translated into graphic blocks of hard industrial ceramics. Each animal strikingly different. No humanoid parts, fur, hair or necks. Strong safe space for circular avatar crops, keep entire character inside central 72% of its cell, generous backgrounds. All eyes near the midline, large and readable.
+TOP LEFT on acid LIME: striking orange-red FOX robot face with two tall pointed black-tip ears, white triangle cheek plates and black snout.
+TOP MIDDLE on GRAPHITE: luminous chartreuse CAT head with small sharp pyramid ears, lime face panels, black eyes and cheek whisker stripes.
+TOP RIGHT on VERMILION red: ivory PANDA head with black circular ears and black patches around eyes.
+BOTTOM LEFT on COBALT BLUE: silver white KOALA head with huge circular disc ears, a broad oval vertical black nose, lime ear rim.
+BOTTOM MIDDLE on near BLACK: ivory RABBIT head with two tall white ears with orange inset panels, small nose.
+BOTTOM RIGHT on bone WHITE: matte black BEAR with tiny round ears, ivory muzzle and strongly contrasting acid-lime brow.
+
+Arkusz 2 · owl, penguin, tiger, lion, dog, raccoon
+
+One series of six iconic ROBOT ANIMAL mascots. Mostly front-facing symmetrical head-only biomechanical masks without bodies, unless a different pose is specified. Incredible premium hard surface rendering, big simple black glass lens eyes, friendly but determined and cool. Sculpted robotic animal heads with authentic animal markings translated into graphic blocks of hard industrial ceramics. Each animal strikingly different. No humanoid parts, fur, hair or necks. Strong safe space for circular avatar crops, keep entire character inside central 72% of its cell, generous backgrounds. All eyes near the midline, large and readable.
+TOP LEFT on cobalt BLUE: white OWL robot face with enormous round lime-rimmed ocular lenses side by side, tiny orange triangle beak, antenna tufts.
+TOP MIDDLE on acid LIME: rounded black and white PENGUIN head with small vermilion beak and white cheeks.
+TOP RIGHT on white: orange-red TIGER head with three strong black geometric tiger stripes across the forehead, ivory muzzle.
+BOTTOM LEFT on near BLACK: LION head with a jagged circular acid-lime segmented mane and an ivory muzzle.
+BOTTOM MIDDLE on VERMILION red: white DOG robot with one black eye patch, two long floppy graphite ear panels and black round nose.
+BOTTOM RIGHT on acid LIME: RACCOON head with graphite ears, horizontal black bandit mask across the eyes, ivory cheeks, silver crown.
+
+Arkusz 3 · red-panda, hedgehog, otter, frog, deer, wolf
+
+One series of six iconic ROBOT ANIMAL mascots. Mostly front-facing symmetrical head-only biomechanical masks without bodies, unless a different pose is specified. Incredible premium hard surface rendering, big simple black glass lens eyes, friendly but determined and cool. Sculpted robotic animal heads with authentic animal markings translated into graphic blocks of hard industrial ceramics. Each animal strikingly different. No humanoid parts, fur, hair or necks. Strong safe space for circular avatar crops, keep entire character inside central 72% of its cell, generous backgrounds. All eyes near the midline, large and readable.
+TOP LEFT on near BLACK: RED PANDA head with a vivid rust-orange cap, distinct ivory eyebrows and ivory cheek stripes, broad round white-rimmed ears.
+TOP MIDDLE on VERMILION: HEDGEHOG head turned right in three quarter profile with a dense semicircle of graphite triangular quill blades around the back of an ivory pointed face, small lime latch and black nose.
+TOP RIGHT on rich cobalt BLUE: warm bronze OTTER face with a very broad cream double-lobed muzzle, two whisker marks, tiny rounded ears low on the sides.
+BOTTOM LEFT on GRAPHITE: vivid acid-lime FROG head with round protruding large black lens eyes at top, wide black seam mouth.
+BOTTOM MIDDLE on cobalt BLUE: ivory DEER face with long ears and two elegant dark gold forked antlers symmetrical above it, black nose.
+BOTTOM RIGHT on acid LIME: WOLF head with angular black graphite cheek fins, ivory narrow angular central muzzle, two sharp ears and orange eye lenses.
+
+Arkusz 4 · seal, sloth, squirrel, parrot, chameleon, capybara
+
+One series of six iconic ROBOT ANIMAL mascots. Mostly front-facing symmetrical head-only biomechanical masks without bodies, unless a different pose is specified. Incredible premium hard surface rendering, big simple black glass lens eyes, friendly but determined and cool. Sculpted robotic animal heads with authentic animal markings translated into graphic blocks of hard industrial ceramics. Each animal strikingly different. No humanoid parts, fur, hair or necks. Strong safe space for circular avatar crops, keep entire character inside central 72% of its cell, generous backgrounds. All eyes near the midline, large and readable.
+TOP LEFT on cobalt BLUE: glossy white harp SEAL pup head with no ears, large black lens eyes, short whiskers and two miniature flippers.
+TOP MIDDLE on VERMILION: SLOTH head with a round black-edged ivory faceplate and unmistakable drooping long black slanted eye patches pointing downward to the sides.
+TOP RIGHT on GRAPHITE: alert orange SQUIRREL robot shown upper body in three-quarter view with small pointed ears and a big curled orange mechanical bushy tail visible behind it on the right, ivory belly.
+BOTTOM LEFT on acid LIME: profile of a PARROT head with orange-red crown, a large ivory cheek, huge curved black hook beak and black eye.
+BOTTOM MIDDLE on cobalt BLUE: small whole bright chartreuse CHAMELEON robot facing left in profile with one huge round optical eye and spiral curled tail.
+BOTTOM RIGHT on bone WHITE: bronze-orange CAPYBARA robot in three-quarter profile with a big broad blocky blunt graphite snout, two very tiny round black ears on top and calm small black eye.

@@ -42,12 +42,17 @@
                             {% if banner_form.errors %}
                             <div class="tasks-error-banner" role="alert">
                                 {{ banner_form.non_field_errors }}
+                                {{ banner_form.banner_preset.errors }}
                                 {{ banner_form.profile_banner.errors }}
                                 {{ banner_form.remove_banner.errors }}
                             </div>
                             {% endif %}
                             <div class="app-form-field">
-                                <label for="{{ banner_form.profile_banner.id_for_label }}">Obraz banera</label>
+                                <label for="{{ banner_form.banner_preset.id_for_label }}">Gotowy baner</label>
+                                {{ banner_form.banner_preset }}
+                            </div>
+                            <div class="app-form-field">
+                                <label for="{{ banner_form.profile_banner.id_for_label }}">Własny obraz</label>
                                 {{ banner_form.profile_banner }}
                                 <p class="profile-banner-help">PNG, JPG lub WebP · do 5 MB. Zalecany rozmiar: 1600 × 400 px. Ustaw pozycję i powiększenie kadru bez zmieniania oryginalnego obrazu.</p>
                             </div>

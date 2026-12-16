@@ -1,9 +1,11 @@
 import base64
 import json
 import tempfile
+from pathlib import Path
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.contrib.staticfiles import finders
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import transaction
@@ -66,14 +68,14 @@ class UserBannerTests(TestCase):
         self.assertFalse(response.context['banner_form'].is_bound)
         data = self.client.get(self.profile_api).json()['data']
         self.assertEqual(data['banner'], {
-            'url': static('img/auth/material-profile-banner.webp'),
-            'default_url': static('img/auth/material-profile-banner.webp'),
+            'url': static('img/banners/profile-eclipse.webp'),
+            'default_url': static('img/banners/profile-eclipse.webp'),
             'custom': False, 'max_size': PROFILE_BANNER_MAX_SIZE,
             'crop': {'x': 50, 'y': 50, 'zoom': 1},
         })
         self.assertEqual(data['urls']['update_profile_banner'], self.url)
         self.assertEqual({field['name'] for field in data['banner_form']['fields']}, {
-            'profile_banner', 'remove_banner', 'profile_banner_x', 'profile_banner_y', 'profile_banner_zoom',
+            'profile_banner', 'banner_preset', 'remove_banner', 'profile_banner_x', 'profile_banner_y', 'profile_banner_zoom',
         })
         self.assertNotIn('profile_banner', {field['name'] for field in data['form']['fields']})
         saved = self.save_banner(api=True)
@@ -81,6 +83,46 @@ class UserBannerTests(TestCase):
         self.assertTrue(data['banner']['custom'])
         self.assertEqual(data['banner']['url'], saved.url)
         self.assertNotEqual(data['banner']['url'], data['banner']['default_url'])
+
+    def test_presets_are_available_in_both_editors_and_save_a_personal_copy(self):
+        response = self.client.get(reverse('profile'))
+        self.assertContains(response, 'name="banner_preset"')
+        self.assertIsNotNone(finders.find('img/banners/profile-eclipse.webp'))
+        options = self.client.get(self.profile_api).json()['data']['banner_presets']
+        self.assertEqual([item['key'] for item in options], ['tide', 'echo', 'summit', 'orbit'])
+        previous = self.save_banner()
+        for index, option in enumerate(options):
+            with self.subTest(preset=option['key']):
+                path = f'img/banners/profile-{option["key"]}.webp'
+                self.assertEqual(option['url'], static(path))
+                self.assertContains(response, option['label'])
+                api = bool(index % 2)
+                with self.captureOnCommitCallbacks(execute=True):
+                    saved = self.client.post(self.api_url if api else self.url, {
+                        'banner_preset': option['key'], 'profile_banner_zoom': '1.5', 'user_id': self.other.pk,
+                    })
+                    self.assert_saved(saved, api)
+                self.assertFalse(previous.storage.exists(previous.name))
+                self.user.refresh_from_db()
+                previous = self.user.profile_banner
+                self.assertEqual(previous.read(), Path(finders.find(path)).read_bytes())
+                self.assertEqual(self.user.profile_banner_zoom, 1.5)
+                self.assertEqual(self.user.profile_photo.name, self.photo_name)
+        self.other.refresh_from_db()
+        self.assertFalse(self.other.profile_banner)
+
+    def test_invalid_or_conflicting_preset_cannot_change_existing_banner(self):
+        original = self.save_banner()
+        for payload in [
+            {'banner_preset': '../other'},
+            {'banner_preset': 'orbit', 'remove_banner': '1'},
+            {'banner_preset': 'tide', 'profile_banner': self.upload()},
+        ]:
+            response = self.client.post(self.api_url, payload)
+            self.assertEqual(response.status_code, 400)
+            self.user.refresh_from_db()
+            self.assertEqual(self.user.profile_banner.name, original.name)
+            self.assertTrue(original.storage.exists(original.name))
 
     def test_html_and_api_upload_only_change_current_users_banner(self):
         fields = ('first_name', 'last_name', 'email', 'username', 'avatar', 'profile_photo',

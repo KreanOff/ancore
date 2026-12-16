@@ -1610,7 +1610,7 @@ obecności nadal jest wspólnym serwisem Django/JS.
 
 Baner ma osobny POST `/accounts/profile/banner/`, dostępny również przez API
 Accounts jako `urls.update_profile_banner`. Żądanie multipart zawiera plik
-`profile_banner`, pola `profile_banner_x`, `profile_banner_y`,
+`profile_banner` lub klucz gotowej ilustracji `banner_preset`, pola `profile_banner_x`, `profile_banner_y`,
 `profile_banner_zoom` albo `remove_banner` przy przywracaniu domyślnego obrazu.
 Pozycje mają zakres 0–100, a powiększenie 1–3; wartości domyślne to 50, 50 i 1.
 Samą zmianę kadru można zapisać dla istniejącego własnego banera bez uploadu:
@@ -1618,8 +1618,12 @@ aktualizuje wyłącznie podane metadane, zachowując plik, URL i pozostałe wart
 Nowy upload bez metadanych oraz reset przywracają domyślny kadr.
 Wymaga sesji i CSRF; serwer zawsze zapisuje aktualnego użytkownika.
 Payload profilu zawiera `banner` z `url`, `default_url`, `custom`, `max_size`
-i `crop: {x, y, zoom}` oraz osobny schemat `banner_form`. Domyślny obraz to
-`img/auth/material-profile-banner.webp`. Dozwolone są JPG, PNG i WebP do 5 MB, sprawdzane wspólnym
+i `crop: {x, y, zoom}`, schemat `banner_form` i listę `banner_presets` z polami
+`key`, `label` i `url`. Domyślny obraz to `img/banners/profile-eclipse.webp`.
+`UserBannerForm` dopuszcza klucze `tide`, `echo`, `summit` i `orbit`.
+Łączenie gotowego motywu z uploadem lub resetem powoduje błąd walidacji.
+Po wyborze motywu serwer odczytuje lokalny WebP i zapisuje osobną kopię
+w dotychczasowym magazynie banerów. Dozwolone są JPG, PNG i WebP do 5 MB, sprawdzane wspólnym
 walidatorem uploadu. Sukces zwraca przekierowanie do profilu; błąd HTTP 400
 zachowuje błędy formularza banera, pozostawiając zwykły formularz profilu
 niezwiązany z żądaniem. Zapis i reset nie modyfikują awatara ani danych
@@ -1632,21 +1636,20 @@ przyciski minus/plus i suwak powiększenia. Stopka „Usuń” / „Zmień” / 
 korzysta ze wspólnych klas edytora zdjęcia. „Zmień” otwiera ukryty input pliku;
 lokalny URL `blob:` służy do podglądu i jest zwalniany po zmianie pliku
 oraz odmontowaniu.
-Kadrowanie obsługuje przeciąganie wskaźnikiem i strzałki. Bez własnego lub
-nowo wybranego obrazu wyświetla pusty podgląd; kadrowanie i powiększenie
-są zablokowane do poprawnego odczytu obrazu, przy błędzie pliku oraz podczas
-zapisu. Wybór pliku pozostaje dostępny w pustym stanie i jest blokowany
-podczas zapisu. Obliczenia w `banner-crop.ts` uwzględniają proporcje obrazu,
+Kadrowanie obsługuje przeciąganie wskaźnikiem i strzałki. Gdy brak własnego
+obrazu, podgląd pokazuje domyślne tło z wyłączonymi kontrolkami kadru.
+Wybór miniatury lub pliku zeruje poprzedni wybór i przywraca środkowy kadr.
+Kadrowanie i powiększenie są zablokowane do poprawnego odczytu obrazu,
+przy błędzie pliku oraz podczas zapisu. Obliczenia w `banner-crop.ts` uwzględniają proporcje obrazu,
 ramkę 4:1 i skalę UI. Wspólna funkcja stylu stosuje pozycję, powiększenie
 i punkt skalowania w podglądzie oraz na profilu, bez przetwarzania oryginału.
 Wybrany `File`, kadr i podgląd pozostają dostępne po błędzie walidacji lub sieci;
 zapis blokuje równoległe wysyłki, zmianę kadru i błędny obraz.
-„Usuń” czyści wybrany plik i podgląd w szkicu; dla zapisanego własnego banera
+„Usuń” czyści wybór i pokazuje domyślny podgląd. Dla zapisanego własnego banera
 ustawia `remove_banner`, a dopiero „Zapisz” przywraca na profilu domyślne tło
 i kadr. Usunięcie nowego pliku przy braku własnego banera nie wymaga zapisu.
-Anulowanie zachowuje dotychczasowy obraz. Kontrakt API pozostaje bez zmian.
-Natywny formularz pierwszego renderu Django
-korzysta z tego samego endpointu, trzech pól numerycznych kadru, walidacji
+Anulowanie zachowuje dotychczasowy obraz. Natywny formularz pierwszego renderu Django
+korzysta z tego samego endpointu, listy motywów, trzech pól numerycznych kadru, walidacji
 i ochrony CSRF; błędna edycja nie zmienia zapisanego podsumowania.
 
 ## Globalne wyszukiwanie, powiadomienia i Sticker

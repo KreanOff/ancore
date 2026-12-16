@@ -29,6 +29,10 @@ export default function BannerEditor({
 }) {
   const [schema, setSchema] = useState(data.banner_form);
   const [file, setFile] = useState<File | null>(null);
+  const [preset, setPreset] = useState(() => {
+    const key = data.banner_form.fields.find((field) => field.name === 'banner_preset')?.value;
+    return data.banner_presets.find((option) => option.key === key);
+  });
   const [objectUrl, setObjectUrl] = useState('');
   const [remove, setRemove] = useState(
     Boolean(data.banner_form.fields.find((field) => field.name === 'remove_banner')?.checked),
@@ -60,9 +64,9 @@ export default function BannerEditor({
     ...schema.errors,
     ...schema.fields.flatMap((field) => field.errors),
   ];
-  const preview = objectUrl || (remove ? data.banner.default_url : data.banner.url);
+  const preview = preset?.url || objectUrl || (remove ? data.banner.default_url : data.banner.url);
   const cropChanged = data.banner.custom && !remove && !sameBannerCrop(crop, data.banner.crop);
-  const hasChanges = Boolean(file || remove || cropChanged);
+  const hasChanges = Boolean(preset || file || remove || cropChanged);
 
   useEffect(() => () => life.abort(), [life]);
   useEffect(() => {
@@ -113,7 +117,21 @@ export default function BannerEditor({
       );
       return;
     }
+    setPreset(undefined);
     setFile(chosen);
+    setCrop(DEFAULT_BANNER_CROP);
+    setPreviewReady(false);
+    setRemove(false);
+    setDirty(true);
+  }
+
+  function choosePreset(option: ProfileData['banner_presets'][number]) {
+    if (sending.current) return;
+    clearErrors();
+    if (preset === option) return;
+    setFile(null);
+    if (input.current) input.current.value = '';
+    setPreset(option);
     setCrop(DEFAULT_BANNER_CROP);
     setPreviewReady(false);
     setRemove(false);
@@ -123,6 +141,7 @@ export default function BannerEditor({
   function restoreDefault() {
     if (sending.current) return;
     clearErrors();
+    setPreset(undefined);
     setFile(null);
     setCrop(DEFAULT_BANNER_CROP);
     setPreviewReady(false);
@@ -134,7 +153,7 @@ export default function BannerEditor({
   function changeCrop(next: BannerCrop) {
     if (sending.current) return;
     setCrop(next);
-    setDirty(Boolean(file || remove || !sameBannerCrop(next, data.banner.crop)));
+    setDirty(Boolean(preset || file || remove || !sameBannerCrop(next, data.banner.crop)));
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -143,6 +162,7 @@ export default function BannerEditor({
     const body = new FormData();
     body.set('csrfmiddlewaretoken', token);
     if (file) body.set('profile_banner', file);
+    else if (preset) body.set('banner_preset', preset.key);
     else if (remove) body.set('remove_banner', '1');
     body.set('profile_banner_x', String(crop.x));
     body.set('profile_banner_y', String(crop.y));
@@ -242,16 +262,33 @@ export default function BannerEditor({
           <BannerCropper
             src={preview}
             crop={crop}
-            editable={!remove && Boolean(file || data.banner.custom)}
+            editable={!remove && Boolean(preset || file || data.banner.custom)}
             disabled={pending || !!fileError || !previewReady}
             onChange={changeCrop}
             onReadyChange={setPreviewReady}
             onImageError={() => {
               setPreviewReady(false);
-              if (file || (data.banner.custom && !remove))
+              if (preset || file || (data.banner.custom && !remove))
                 setFileError('Nie udało się odczytać obrazu. Wybierz inny plik.');
             }}
           />
+          <fieldset className="profile-banner-presets" disabled={pending}>
+            <legend>Gotowe banery</legend>
+            <div className="profile-banner-grid">
+              {data.banner_presets.map((option) => (
+                <button
+                  type="button"
+                  key={option.key}
+                  className="profile-banner-option"
+                  title={option.label}
+                  aria-pressed={preset?.key === option.key}
+                  onClick={() => choosePreset(option)}
+                >
+                  <img src={option.url} alt={option.label} width="1600" height="400" />
+                </button>
+              ))}
+            </div>
+          </fieldset>
           <p className="profile-banner-help" id="profile-banner-help">
             {remove ? 'Po zapisaniu wróci domyślne tło profilu. ' : ''}
             PNG, JPG lub WebP · do {sizeLabel} MB · zalecany rozmiar 1600 × 400 px.
@@ -261,7 +298,7 @@ export default function BannerEditor({
           <button
             type="button"
             className="contacts-photo-editor-secondary"
-            disabled={pending || (!file && (!data.banner.custom || remove))}
+            disabled={pending || (!preset && !file && (!data.banner.custom || remove))}
             onClick={restoreDefault}
           >
             Usuń
