@@ -54,7 +54,8 @@ elif args[0] == 'run':
 elif args[0] == 'port':
     print(os.getenv('INSTALLER_WEB_PORTS', '80/tcp -> 0.0.0.0:8080'))
 elif args[0] == 'ps':
-    print(os.getenv('INSTALLER_OTHER_PORTS', ''))
+    if '-aq' not in args:  # No debug containers in this fixture.
+        print(os.getenv('INSTALLER_OTHER_PORTS', ''))
 elif args[0] == 'image':
     if args[-1].startswith('golang:'):
         sys.exit(1 if os.getenv('INSTALLER_GO_MISSING') else 0)
@@ -82,7 +83,11 @@ elif args[0] == 'compose':
     if args[0] == 'up' and '--help' in args:
         print('--wait-timeout' if not os.getenv('INSTALLER_OLD_COMPOSE') else '--detach')
     elif args[0] == 'ps':
-        if args[-1] == 'web':
+        if '--services' in args:
+            # Compose --all/--status also includes the private DEBUG one-off.
+            if '--all' in args or '--status' in args or not pathlib.Path('offline').exists():
+                print('backend\nweb\nstorage\npostgres\nonlyoffice')
+        elif args[-1] == 'web':
             print(os.getenv('INSTALLER_WEB_ID', ''))
         elif args[-1] == 'backend':
             print(os.getenv('INSTALLER_BACKEND_ID', ''))
@@ -92,11 +97,36 @@ elif args[0] == 'compose':
         print('TEST: Docker build', file=sys.stderr)
         sys.exit(1 if os.getenv('INSTALLER_BUILD_ERROR') else 0)
     elif args[0] == 'up':
+        pathlib.Path('offline').unlink(missing_ok=True)
         sys.exit(1 if os.getenv('INSTALLER_START_ERROR') else 0)
     elif args[0] == 'config':
         sys.exit(1 if os.getenv('INSTALLER_CONFIG_ERROR') else 0)
     elif args[0] == 'exec':
-        if 'ensure_admin' in args:
+        if 'server_admin' in args:
+            if args != ['exec', '-T', 'backend', 'python', 'manage.py', 'server_admin']:
+                sys.exit('Nieprawidłowe wywołanie panelu.')
+            request = json.load(sys.stdin)
+            action = request['action']
+            if action in ('create', 'password'):
+                password = request.pop('password')
+                if not password or password != request.pop('confirmation'):
+                    sys.exit('Brak zgodnych haseł na stdin.')
+                if any(password in value for value in [*args, *os.environ.values()]):
+                    sys.exit('Hasło poza stdin.')
+                if secret_digests and hashlib.sha256(password.encode()).hexdigest() not in secret_digests:
+                    sys.exit('Zmienione hasło na stdin.')
+            # Record only non-sensitive fields, even if a request is malformed.
+            events = pathlib.Path(os.environ['INSTALLER_ADMIN_INPUT'])
+            with events.open('a') as log:
+                log.write(json.dumps({key: request[key] for key in ('action', 'id', 'enabled') if key in request}) + '\n')
+            state = {'ok': True, 'registration': True, 'admin_site': True, 'debug': False,
+                     'admins': [{'id': 1, 'email': 'admin@example.test', 'username': 'admin',
+                                 'name': 'Anna Nowak', 'active': True}]}
+            for event in map(json.loads, events.read_text().splitlines()):
+                if event['action'] in ('registration', 'admin_site'):
+                    state[event['action']] = event['enabled']
+            print(json.dumps(state))
+        elif 'ensure_admin' in args:
             if '--check-only' in args:
                 sys.exit(0 if os.getenv('INSTALLER_EXISTING_ADMIN') else 1)
             if '--from-stdin' in args:
@@ -149,7 +179,7 @@ class ProductionInstallerTests(SimpleTestCase):
         self.root = Path(temporary.name) / 'repo with spaces'
         self.root.mkdir()
         for name in ('ancore-install.sh', 'deploy/cli/runtime.sh', 'deploy/cli/setup.sh', 'deploy/cli/bootstrap.sh',
-                     'deploy/cli/update.sh', 'deploy/cli/configure.py', 'deploy/compose.yaml',
+                     'deploy/cli/update.sh', 'deploy/cli/debug.sh', 'deploy/cli/configure.py', 'deploy/compose.yaml',
                      'scripts/start_office.sh', 'scripts/office/start.sh'):
             target = self.root / name
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -175,7 +205,7 @@ class ProductionInstallerTests(SimpleTestCase):
                               env={**self.environment, **environment}, cwd=self.bin, timeout=30)
 
     def start_terminal(self, *arguments, columns=100, **environment):
-        wizard = not arguments or (arguments[0] == 'update' and '--plain' not in arguments)
+        wizard = not arguments or (arguments[0] in ('update', 'admin') and '--plain' not in arguments)
         if wizard and environment.get('TERM') != 'dumb' and not shutil.which('go', path=self.environment['PATH']):
             self.skipTest('Test kreatora Bubble Tea wymaga lokalnego kompilatora Go.')
         master, slave = pty.openpty()
@@ -959,11 +989,130 @@ class ProductionInstallerTests(SimpleTestCase):
 
     def test_explicit_admin_command_remains_available_without_rebuild(self):
         self.prepare()
-        result = self.run_script('admin')
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(self.commands('exec')[0][-4:], ['backend', 'python', 'manage.py', 'createsuperuser'])
+        for args in ((), ('--plain',)):
+            result = self.run_script('admin', *args)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(self.commands('exec')[-1][-4:], ['backend', 'python', 'manage.py', 'createsuperuser'])
+        for args in (('--from-ui info',), ('--plain', 'info'), ('--from-ui', 'invalid'), ('--from-ui', 'info', 'extra')):
+            self.assertNotEqual(self.run_script('admin', *args).returncode, 0)
+        self.assertEqual(len(self.commands('exec')), 2)
         self.assertFalse(self.commands('build'))
         self.assertFalse(self.commands('up'))
+
+    def test_terminal_admin_offline_can_start_services_without_build(self):
+        self.prepare()
+        (self.root / 'offline').touch()
+        process, master, slave = self.start_terminal('admin')
+        original = termios.tcgetattr(slave)
+        self.terminal_until(master, 'Backend niedostępny')
+        os.write(master, b'\t\t')
+        self.terminal_until(master, 'Uruchom usługi')
+        os.write(master, b'\x1b[A\x1b[A\r')
+        self.terminal_until(master, 'Uruchomić usługi?')
+        self.assertFalse(self.commands('up'))
+        os.write(master, b'\x1b[B\r')
+        self.terminal_until(master, 'Uruchomiono usługi')
+        os.write(master, b'\x03')
+        self.assertEqual(self.terminal_exit(process), 0)
+        self.assert_terminal_restored(slave, original)
+        self.assertEqual(len(self.commands('up')), 1)
+        self.assertFalse(self.commands('build'))
+        self.assertEqual(len(self.commands('exec')), 1)
+        self.assertEqual(json.loads(self.admin_input.read_text()), {'action': 'status'})
+
+    def test_admin_can_stop_diagnostics_even_if_compose_config_is_broken(self):
+        self.prepare()
+        result = self.run_script('admin', '--from-ui', 'debug-off', INSTALLER_CONFIG_ERROR='1')
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stdout.strip(), '0')
+        self.assertTrue(self.commands('ps'))
+        self.assertFalse(self.commands('config'))
+        self.assertFalse(self.commands('exec'))
+
+    def test_admin_info_returns_only_public_settings_and_service_state(self):
+        self.prepare()
+        result = self.run_script('admin', '--from-ui', 'info')
+        self.assertEqual(result.returncode, 0)
+        lines = result.stdout.splitlines()
+        self.assertEqual({line.partition('=')[0] for line in lines if '=' in line}, {
+            'ANCORE_PUBLIC_URL', 'DJANGO_PORT', 'WEB_WORKERS', 'WEB_THREADS', 'POSTGRES_PORT',
+            'ONLYOFFICE_CALLBACK_PORT', 'ONLYOFFICE_SHM_MB', 'DEBUG_PORT',
+        })
+        self.assertIn('DEBUG_PORT=0', lines)
+        self.assertEqual({line for line in lines if '=' not in line}, {'web', 'backend', 'postgres', 'storage', 'onlyoffice'})
+        config = self.config()
+        for key in self.service_secrets:
+            self.assertNotIn(config[key].strip("'"), result.stdout + result.stderr)
+
+    def test_terminal_admin_hands_off_to_configuration_and_update_without_applying(self):
+        self.prepare()
+        for keys, label in ((b'\x1b[A\r', 'Adres IP serwera'), (b'\t\t\x1b[A\r', 'Repozytorium GitHub')):
+            with self.subTest(label=label):
+                process, master, slave = self.start_terminal('admin')
+                original = termios.tcgetattr(slave)
+                self.terminal_until(master, 'Rejestracja kont')
+                os.write(master, keys)
+                self.terminal_until(master, label)
+                os.write(master, b'\x1b')
+                self.assertEqual(self.terminal_exit(process), 130)
+                self.assert_terminal_restored(slave, original)
+                self.assertFalse(self.commands('build'))
+                self.assertFalse(self.commands('up'))
+
+    def open_admin_panel(self):
+        self.prepare()
+        process, master, slave = self.start_terminal('admin', INSTALLER_SECRET_DIGESTS=secret_digests(self.password))
+        original = termios.tcgetattr(slave)
+        self.terminal_until(master, 'Rejestracja kont')
+        self.assertIn(b'PANEL ADMINISTRACYJNY', self.terminal_output)
+        return process, master, slave, original
+
+    def close_admin_panel(self, process, master, slave, original):
+        os.write(master, b'\x03')
+        self.assertIn(self.terminal_exit(process), (0, 130))
+        self.assert_terminal_restored(slave, original)
+        self.assertFalse(self.commands('build'))
+        self.assertFalse(self.commands('up'))
+        self.assertNotIn(self.password.encode(), self.terminal_output)
+        for path in (self.calls, self.admin_input, self.root / 'deploy/.env'):
+            self.assertNotIn(self.password.encode(), path.read_bytes())
+        events = [json.loads(line) for line in self.admin_input.read_text().splitlines()]
+        self.assertEqual(events[0], {'action': 'status'})
+        return [event for event in events if event['action'] != 'status']
+
+    def test_terminal_admin_disables_registration_after_confirmation(self):
+        process, master, slave, original = self.open_admin_panel()
+        os.write(master, b'\r')
+        self.terminal_until(master, 'Potwierdź')
+        os.write(master, b'\x1b[B\r')
+        self.terminal_until(master, 'Zapisano')
+        changes = self.close_admin_panel(process, master, slave, original)
+        self.assertEqual(changes, [{'action': 'registration', 'enabled': False}])
+
+    def test_terminal_admin_confirmation_defaults_to_cancel(self):
+        process, master, slave, original = self.open_admin_panel()
+        os.write(master, b'\r')
+        self.terminal_until(master, 'Potwierdź')
+        os.write(master, b'\r\t')
+        self.terminal_until(master, 'Dodaj administratora')
+        self.assertEqual(self.close_admin_panel(process, master, slave, original), [])
+
+    def test_terminal_admin_changes_password_only_over_stdin(self):
+        process, master, slave, original = self.open_admin_panel()
+        os.write(master, b'\t')
+        self.terminal_until(master, 'Dodaj administratora')
+        self.terminal_until(master, 'admin@example.test')
+        os.write(master, b'\x1b[B\r')
+        self.terminal_until(master, 'Zmień hasło')
+        os.write(master, b'\r')
+        self.terminal_password_prompt(master, slave, 'Hasło administratora')
+        self.terminal_password_prompt(master, slave, 'Powtórz hasło')
+        os.write(master, self.password.encode())
+        self.terminal_until(master, '••••')
+        os.write(master, b'\t' + self.password.encode() + b'\x1bOQ')  # F2
+        self.terminal_until(master, 'Zapisano')
+        changes = self.close_admin_panel(process, master, slave, original)
+        self.assertEqual(changes, [{'action': 'password', 'id': 1}])
 
     def test_standalone_compose_status_does_not_build_or_start(self):
         self.prepare()

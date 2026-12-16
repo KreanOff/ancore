@@ -42,7 +42,8 @@ Przy przekierowanym wejściu lub wyjściu instalacja rusza po ostatniej odpowied
   restart          Uruchom kontenery ponownie.
   status           Pokaż stan usług Ancore.
   logs [USŁUGA]    Pokaż logi: web, backend, storage, postgres lub onlyoffice.
-  admin            Utwórz administratora Django.
+  admin            Panel administracyjny serwera, konta i ustawienia usług.
+  admin --plain    Utwórz administratora Django w trybie tekstowym.
 
 Przykład: sh ancore-install.sh update
 Naciśnij Enter lub wpisz własny link, np. https://github.com/WLASCICIEL/ancore
@@ -52,6 +53,19 @@ HELP
 
 ancore_config_value() {
     sed -n "s/^$1=//p" "$ANCORE_ENV" | sed "s/^'//; s/'$//"
+}
+
+# The panel remains available when the backend is down. Never stream the
+# Compose config or the environment file to the UI.
+ancore_admin_info() {
+    for key in ANCORE_PUBLIC_URL DJANGO_PORT WEB_WORKERS WEB_THREADS POSTGRES_PORT \
+            ONLYOFFICE_CALLBACK_PORT ONLYOFFICE_SHM_MB; do
+        printf '%s=%s\n' "$key" "$(ancore_config_value "$key")"
+    done
+    if port=$(ancore_debug status); then printf 'DEBUG_PORT=%s\n' "$port"; fi
+    # Default ps excludes one-off containers such as the DEBUG server.
+    # Adding --status also enables --all in Compose and includes one-offs.
+    ancore_compose ps --services
 }
 
 ancore_raw_compose() {

@@ -104,7 +104,9 @@ func runScript(ctx context.Context, args []string, answers string, send func(tea
 func run() int {
 	var m *model
 	args := []string{"install", "--from-ui"}
-	if len(os.Args) >= 3 && len(os.Args) <= 5 && os.Args[1] == "update" {
+	if len(os.Args) == 2 && os.Args[1] == "admin" {
+		m = newAdminModel()
+	} else if len(os.Args) >= 3 && len(os.Args) <= 5 && os.Args[1] == "update" {
 		args = append([]string{"update", "--from-ui"}, os.Args[3:]...)
 		m = newUpdateModel(os.Args[2], os.Args[3:])
 	} else if (len(os.Args) == 5 && os.Args[4] == "1") || (len(os.Args) == 15 && os.Args[4] == "0") {
@@ -125,6 +127,11 @@ func run() int {
 	}
 	p := tea.NewProgram(m, options...)
 	var worker sync.WaitGroup
+	if m.admin != nil {
+		m.admin.launch = func(request adminRequest) {
+			worker.Go(func() { p.Send(runAdmin(ctx, request)) })
+		}
+	}
 	m.launch = func(answers string) {
 		worker.Go(func() {
 			p.Send(runScript(ctx, args, answers, p.Send))
@@ -137,6 +144,15 @@ func run() int {
 	case err != nil:
 		fmt.Fprintln(os.Stderr, "Przerwano pracę kreatora.", err)
 		return 1
+	case m.admin != nil:
+		if action := m.admin.handoff; action != "" {
+			shell, err := exec.LookPath("sh")
+			if err != nil || syscall.Exec(shell, []string{"sh", "ancore-install.sh", action}, os.Environ()) != nil {
+				fmt.Fprintln(os.Stderr, "Nie udało się otworzyć kreatora.")
+				return 1
+			}
+		}
+		return 0
 	case m.result == nil:
 		if m.update != nil && m.field == installing {
 			fmt.Fprintln(os.Stderr, "Przerwano aktualizację. Sprawdź stan usług przez sh ancore-install.sh status.")

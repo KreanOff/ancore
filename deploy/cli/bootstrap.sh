@@ -1,5 +1,5 @@
 # The first screen needs to work before either Go or Bubble Tea is available.
-# Shared by the interactive installer and updater.
+# Shared by the interactive installer, updater and admin panel.
 ancore_bootstrap_screen() {
     ancore_banner_settings
     printf '%b%b\033[2J\033[H' "$ANCORE_BASE" "$ANCORE_TEXT"
@@ -48,6 +48,7 @@ ancore_bootstrap_screen() {
             for (i=-3; i<=1; i++) printf "\033[%d;%dH%*s", y+i, x, w, ""
         }'
     ANCORE_PREPARING='Przygotowanie kreatora'
+    if [ "$ANCORE_ACTION" = admin ]; then ANCORE_PREPARING='Przygotowanie panelu'; fi
     printf '\033[%d;%dH%b %s %b' "$((ANCORE_BAR_Y - 3))" \
         "$((ANCORE_LEFT + 1))" "$ANCORE_TAB" "$ANCORE_PREPARING" "$ANCORE_RESET"
     printf '\033[%d;%dH%b%bCtrl+C%b anuluj' "$((ANCORE_BAR_Y + 3))" "$((ANCORE_LEFT + 1))" \
@@ -116,6 +117,8 @@ ancore_bootstrap_close() {
             129|130|143)
                 if [ "$ANCORE_ACTION" = update ]; then
                     printf '\n  Anulowano aktualizację.\n'
+                elif [ "$ANCORE_ACTION" = admin ]; then
+                    printf '\n  Anulowano otwieranie panelu.\n'
                 else
                     printf '\n  Anulowano przygotowanie instalatora.\n'
                 fi ;;
@@ -173,6 +176,10 @@ ancore_launch_wizard() {
             --local) ANCORE_PLAIN_COMMAND="$ANCORE_PLAIN_COMMAND --local" ;;
             ?*) ANCORE_PLAIN_COMMAND="$ANCORE_PLAIN_COMMAND URL [GAŁĄŹ]" ;;
         esac
+    elif [ "$ANCORE_ACTION" = admin ]; then
+        ANCORE_CAPTION='PANEL ADMINISTRACYJNY'
+        ANCORE_SHORT_CAPTION='Administracja'
+        ANCORE_PLAIN_COMMAND='sh ancore-install.sh admin --plain, aby utworzyć konto'
     fi
     ANCORE_CHILD=''
     ANCORE_FAILURE=''
@@ -192,6 +199,9 @@ ancore_launch_wizard() {
     if [ "$ANCORE_ACTION" = update ]; then
         ancore_bootstrap_step 4 'Otwieranie kreatora'
         ancore_bootstrap_finish update "$ANCORE_UPDATE_DEFAULT_URL" "$@"
+    elif [ "$ANCORE_ACTION" = admin ]; then
+        ancore_bootstrap_step 4 'Otwieranie panelu'
+        ancore_bootstrap_finish admin
     fi
     ancore_bootstrap_step 4 'Sprawdzanie konta'
     ancore_select_env

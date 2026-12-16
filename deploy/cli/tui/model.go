@@ -71,6 +71,7 @@ type model struct {
 	problem         string
 	actions         []string
 	update          *updatePlan
+	admin           *adminPanel
 
 	launch  func(string)
 	spinner spinner.Model
@@ -129,6 +130,9 @@ func newModel(ip, httpPort string, existing, newConfig bool) *model {
 }
 
 func (m *model) Init() tea.Cmd {
+	if m.admin != nil {
+		return m.adminRun(adminRequest{Action: "status"})
+	}
 	if m.field == installing {
 		m.launch("")
 		return m.spinner.Tick
@@ -324,6 +328,9 @@ func (m *model) validateThrough(next int) tea.Cmd {
 		values[i] = value
 	}
 	if next == end {
+		if m.admin != nil {
+			return m.saveAdministrator(values)
+		}
 		m.values = values
 		if m.editFrom >= 0 {
 			next = review
@@ -391,6 +398,8 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.width, m.height = msg.Width, msg.Height
 		m.resizeInputs()
+	case adminResponse:
+		return m, m.adminDone(msg)
 	case installStep:
 		m.step, m.frame = int(msg), 0
 	case updateEvent:
@@ -428,6 +437,9 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		if m.field == review {
+			if m.admin != nil {
+				return m, m.adminKey(key)
+			}
 			return m, m.menu(key)
 		}
 		switch key {
@@ -487,5 +499,5 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m *model) busy() bool {
-	return m.field == installing
+	return m.field == installing || (m.admin != nil && m.admin.busy != "")
 }

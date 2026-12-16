@@ -1,5 +1,5 @@
 #!/bin/sh
-# One entry point for HTTP setup and the first Django administrator.
+# One entry point for setup, server maintenance and administration.
 set +ax
 set -eu
 umask 077
@@ -69,6 +69,24 @@ ancore_main() {
                 ancore_banner ;;
             *) ancore_fail 'Użyj: sh ancore-install.sh install [--plain].' ;;
         esac
+    elif [ "$ANCORE_ACTION" = admin ]; then
+        if [ "$#" -eq 0 ]; then
+            if ancore_interactive; then
+                . "$ANCORE_ROOT/deploy/cli/setup.sh"
+                . "$ANCORE_ROOT/deploy/cli/bootstrap.sh"
+                ancore_launch_wizard
+            fi
+        elif [ "$1" = --from-ui ] && [ "$#" -le 2 ]; then
+            [ ! -t 0 ] || ancore_fail 'Uruchom panel przez sh ancore-install.sh admin.'
+            if [ "$#" -eq 2 ]; then
+                case "$2" in
+                    info|debug-on|debug-off) ;;
+                    *) ancore_fail 'Nieznane polecenie panelu.' ;;
+                esac
+            fi
+        elif [ "$#" -ne 1 ] || [ "$1" != --plain ]; then
+            ancore_fail 'Użyj: sh ancore-install.sh admin [--plain].'
+        fi
     elif [ "$ANCORE_ACTION" = logs ]; then
         [ "$#" -le 1 ] || ancore_fail 'Użyj: sh ancore-install.sh logs [web|backend|storage|postgres|onlyoffice].'
         case "${1:-}" in ''|web|backend|storage|postgres|onlyoffice) ;; *) ancore_fail 'Nieznana usługa.' ;; esac
@@ -83,10 +101,22 @@ ancore_main() {
             ancore_configure ;;
     esac
     ancore_load_config
+    # Stopping our own diagnostics only needs the project name and Docker.
+    # It must still work when the Compose file no longer validates.
+    if [ "$ANCORE_ACTION" = admin ] && [ "${2:-}" = debug-off ]; then
+        . "$ANCORE_ROOT/deploy/cli/debug.sh"
+        ancore_debug off
+        return
+    fi
     ancore_compose config --quiet </dev/null
     if [ "$ANCORE_ACTION" = update ] && [ "$ANCORE_UPDATE_LOCAL" -eq 0 ]; then
         ancore_update_sources "${2:-}"
     fi
+    case "$ANCORE_ACTION" in
+        install|setup|update|stop|restart)
+            . "$ANCORE_ROOT/deploy/cli/debug.sh"
+            ancore_debug stop >/dev/null || ancore_fail 'Nie można potwierdzić wyłączenia trybu DEBUG. Sprawdź Docker.' ;;
+    esac
     case "$ANCORE_ACTION" in
         install|setup)
             ancore_install_step 2 '[2/3] Instalacja i uruchomienie usług...'
@@ -109,7 +139,17 @@ ancore_main() {
         restart) ancore_compose stop; ancore_start; ancore_show_ready ;;
         status) ancore_compose ps -a ;;
         logs) ancore_compose logs --tail=100 --follow "$@" ;;
-        admin) ancore_compose exec backend python manage.py createsuperuser ;;
+        admin)
+            if [ "${1:-}" = --from-ui ]; then
+                . "$ANCORE_ROOT/deploy/cli/debug.sh"
+                case "${2:-}" in
+                    info) ancore_admin_info ;;
+                    debug-on) ancore_debug on ;;
+                    '') ancore_compose exec -T backend python manage.py server_admin ;;
+                esac
+            else
+                ancore_compose exec backend python manage.py createsuperuser
+            fi ;;
     esac
 }
 

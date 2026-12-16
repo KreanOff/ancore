@@ -75,6 +75,9 @@ func (m *model) moveFocus(forward bool) tea.Cmd {
 }
 
 func (m *model) back() tea.Cmd {
+	if m.admin != nil {
+		return m.adminBack()
+	}
 	if m.editFrom >= 0 {
 		return m.focus(review)
 	}

@@ -66,6 +66,8 @@ func (m *model) banner(available int) string {
 	caption := "Instalator serwera"
 	if m.update != nil {
 		caption = "Aktualizacja serwera"
+	} else if m.admin != nil {
+		caption = "Panel administracyjny"
 	}
 	art := compact
 	// Reserve one blank line and the installer caption below the artwork.
@@ -74,6 +76,9 @@ func (m *model) banner(available int) string {
 	} else if available < 9 || width < 76 {
 		if len(caption)+9 > width {
 			caption = strings.TrimSuffix(caption, " serwera")
+			if m.admin != nil {
+				caption = "Administracja"
+			}
 		}
 		return accent.Render("ANCORE") + muted.Render(" / "+caption)
 	}
@@ -92,6 +97,9 @@ func (m *model) banner(available int) string {
 }
 
 func (m *model) heading(hits *hitMap) string {
+	if m.admin != nil {
+		return m.adminHeading(hits)
+	}
 	if m.update != nil {
 		return m.updateHeading()
 	}
@@ -272,6 +280,7 @@ func keyHint(key, action string) string {
 func (m *model) form(hits *hitMap, y int) string {
 	first, end := m.fields()
 	layout := m.layout()
+	padding := y - 1
 	var rows []string
 	for i := first; i < end; i += layout.columns {
 		row := m.formField(i, layout)
@@ -301,6 +310,10 @@ func (m *model) form(hits *hitMap, y int) string {
 	}
 	if m.problem != "" {
 		message := "! " + m.problem
+		if m.admin != nil {
+			// Leave room for the bottom padding, gap and buttons.
+			message = adminText(message, m.panelWidth()-2*panelInset, m.height-y-2*padding-1)
+		}
 		hint = failure.Render(message)
 	} else if m.control != onField {
 		hint = muted.Render("← → wybierz przycisk")
@@ -482,6 +495,9 @@ func (m *model) navButton(which formFocus, label string) string {
 
 func (m *model) footer(hits *hitMap, y int) string {
 	width := m.panelWidth()
+	if m.admin != nil && m.field == review {
+		return m.adminFooter(hits, y)
+	}
 	back, next := "Wstecz", "Dalej"
 	if m.editFrom >= 0 {
 		back, next = "Odrzuć", "Zapisz"
@@ -492,6 +508,11 @@ func (m *model) footer(hits *hitMap, y int) string {
 		next = "Aktualizuj"
 		if width < 31 {
 			next = "Start"
+		}
+	} else if m.admin != nil {
+		back, next = "Wstecz", "Zapisz"
+		if m.admin.accountID == 0 {
+			next = "Utwórz"
 		}
 	}
 	left := m.navButton(onBack, "Esc "+back)
@@ -546,6 +567,11 @@ func (m *model) render() (tea.View, hitMap) {
 	}
 	var body, keys string
 	switch {
+	case m.admin != nil && m.busy():
+		body = accent.Render(m.spinner.View() + " " + m.admin.busy)
+		keys = keyHint("Ctrl+C", "przerwij")
+	case m.admin != nil && m.field == review:
+		body = m.adminBody(width-2*panelInset, &hits, 1+padding)
 	case m.field == review:
 		body = m.summary(width-2*panelInset, &hits, 1+padding)
 	case m.field == installing:
