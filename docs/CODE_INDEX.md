@@ -19,7 +19,7 @@ oraz [Mechanizmy](MECHANISMS.md).
 | --- | ---: | ---: | ---: | ---: |
 | [backend/ancore](../backend/ancore) | 6 | 0 | 0 | 0 |
 | [backend/core](../backend/core) | 49 | 0 | 39 | 367 |
-| [backend/accounts](../backend/accounts) | 31 | 5 | 12 | 118 |
+| [backend/accounts](../backend/accounts) | 31 | 5 | 11 | 121 |
 | [backend/workplaces](../backend/workplaces) | 35 | 7 | 19 | 186 |
 | [backend/tasks](../backend/tasks) | 8 | 1 | 24 | 11 |
 | [backend/dashboard](../backend/dashboard) | 61 | 12 | 49 | 351 |
@@ -913,7 +913,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/accounts/avatar_presets.py](../backend/accounts/avatar_presets.py) — `preset_avatar`
 - [backend/accounts/backends.py](../backend/accounts/backends.py) — `EmailBackend`
 - [backend/accounts/context_processors.py](../backend/accounts/context_processors.py) — `current_account_avatar`
-- [backend/accounts/forms.py](../backend/accounts/forms.py) — `UserRegistrationForm`, `UserBannerForm`, `UserProfileForm`
+- [backend/accounts/forms.py](../backend/accounts/forms.py) — `profile_banner_path`, `UserRegistrationForm`, `UserBannerForm`, `UserProfileForm`
 - [backend/accounts/frontend.py](../backend/accounts/frontend.py) — `login_page`, `register_page`, `register_workspace_page`, `select_workspace_page`, `profile_page`
 - [backend/accounts/management/__init__.py](../backend/accounts/management/__init__.py)
 - [backend/accounts/management/commands/__init__.py](../backend/accounts/management/commands/__init__.py)
@@ -1126,7 +1126,6 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 ### accounts
 
 - [backend/accounts/templates/accounts/auth_base.html](../backend/accounts/templates/accounts/auth_base.html)
-- [backend/accounts/templates/accounts/auth_refract.html](../backend/accounts/templates/accounts/auth_refract.html)
 - [backend/accounts/templates/accounts/includes/presence_status_icon.html](../backend/accounts/templates/accounts/includes/presence_status_icon.html)
 - [backend/accounts/templates/accounts/includes/user_avatar.html](../backend/accounts/templates/accounts/includes/user_avatar.html)
 - [backend/accounts/templates/accounts/includes/user_avatar_icon.html](../backend/accounts/templates/accounts/includes/user_avatar_icon.html)
@@ -1340,7 +1339,6 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [static/css/components/alerts.css](../static/css/components/alerts.css)
 - [static/css/components/app-toolbar.css](../static/css/components/app-toolbar.css)
 - [static/css/components/attachments.css](../static/css/components/attachments.css)
-- [static/css/components/auth-refract.css](../static/css/components/auth-refract.css)
 - [static/css/components/auth.css](../static/css/components/auth.css)
 - [static/css/components/buttons.css](../static/css/components/buttons.css)
 - [static/css/components/cards.css](../static/css/components/cards.css)
@@ -1383,12 +1381,14 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [static/css/layout/sidebar.css](../static/css/layout/sidebar.css)
 - [static/css/style.css](../static/css/style.css)
 - [static/css/theme/elestio.css](../static/css/theme/elestio.css)
+- [static/css/theme/marathon-pulpits.css](../static/css/theme/marathon-pulpits.css)
+- [static/css/theme/marathon-spaces.css](../static/css/theme/marathon-spaces.css)
+- [static/css/theme/marathon.css](../static/css/theme/marathon.css)
 
 ### js
 
 - [static/js/ancore-icons.js](../static/js/ancore-icons.js)
 - [static/js/attachment-icons.js](../static/js/attachment-icons.js)
-- [static/js/auth-water.js](../static/js/auth-water.js)
 - [static/js/auth.js](../static/js/auth.js)
 - [static/js/calendar.js](../static/js/calendar.js)
 - [static/js/catalog-keys.js](../static/js/catalog-keys.js)
@@ -1438,6 +1438,18 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [static/img/auth/wallpaper-red-black-white.png](../static/img/auth/wallpaper-red-black-white.png)
 - [static/img/auth/wallpaper-violet-dunes-4k.webp](../static/img/auth/wallpaper-violet-dunes-4k.webp)
 - [static/img/auth/wallpaper-violet-dunes-light-4k.webp](../static/img/auth/wallpaper-violet-dunes-light-4k.webp)
+- [static/img/banners/README.md](../static/img/banners/README.md)
+- [static/img/banners/kanban.webp](../static/img/banners/kanban.webp)
+- [static/img/banners/marketing.webp](../static/img/banners/marketing.webp)
+- [static/img/banners/profile-echo.webp](../static/img/banners/profile-echo.webp)
+- [static/img/banners/profile-eclipse.webp](../static/img/banners/profile-eclipse.webp)
+- [static/img/banners/profile-orbit.webp](../static/img/banners/profile-orbit.webp)
+- [static/img/banners/profile-summit.webp](../static/img/banners/profile-summit.webp)
+- [static/img/banners/profile-tide.webp](../static/img/banners/profile-tide.webp)
+- [static/img/banners/recruitment.webp](../static/img/banners/recruitment.webp)
+- [static/img/banners/scrum.webp](../static/img/banners/scrum.webp)
+- [static/img/banners/service.webp](../static/img/banners/service.webp)
+- [static/img/banners/tasks.webp](../static/img/banners/tasks.webp)
 - [static/img/documents/drive-accent.svg](../static/img/documents/drive-accent.svg)
 - [static/img/documents/drive.svg](../static/img/documents/drive.svg)
 - [static/img/documents/file-types/archive.svg](../static/img/documents/file-types/archive.svg)
@@ -1459,6 +1471,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [static/img/documents/folder-papers.svg](../static/img/documents/folder-papers.svg)
 - [static/img/empty-states/README.md](../static/img/empty-states/README.md)
 - [static/img/empty-states/dashboard-empty.webp](../static/img/empty-states/dashboard-empty.webp)
+- [static/img/empty-states/documents-empty.webp](../static/img/empty-states/documents-empty.webp)
 - [static/img/empty-states/drive-invite-links-empty.webp](../static/img/empty-states/drive-invite-links-empty.webp)
 - [static/img/empty-states/drives-empty.webp](../static/img/empty-states/drives-empty.webp)
 - [static/img/empty-states/filters-empty.webp](../static/img/empty-states/filters-empty.webp)
@@ -1475,20 +1488,28 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [static/img/favicon-ancore-large.png](../static/img/favicon-ancore-large.png)
 - [static/img/logo-ancore.png](../static/img/logo-ancore.png)
 - [static/img/logo.png](../static/img/logo.png)
+- [static/img/marathon/ancore-na-ciemnym.svg](../static/img/marathon/ancore-na-ciemnym.svg)
+- [static/img/marathon/audio.webp](../static/img/marathon/audio.webp)
+- [static/img/marathon/favicon.svg](../static/img/marathon/favicon.svg)
+- [static/img/marathon/napis-bialy.svg](../static/img/marathon/napis-bialy.svg)
+- [static/img/marathon/portret.webp](../static/img/marathon/portret.webp)
+- [static/img/marathon/stacja.webp](../static/img/marathon/stacja.webp)
+- [static/img/marathon/znak-limonka.svg](../static/img/marathon/znak-limonka.svg)
 - [static/img/space-avatars/PROMPT-extra.txt](../static/img/space-avatars/PROMPT-extra.txt)
 - [static/img/space-avatars/PROMPT.txt](../static/img/space-avatars/PROMPT.txt)
-- [static/img/space-avatars/illustrations-extra-v1.png](../static/img/space-avatars/illustrations-extra-v1.png)
-- [static/img/space-avatars/illustrations-v1.png](../static/img/space-avatars/illustrations-v1.png)
-- [static/img/space-templates/kanban.svg](../static/img/space-templates/kanban.svg)
-- [static/img/space-templates/marketing.svg](../static/img/space-templates/marketing.svg)
-- [static/img/space-templates/recruitment.svg](../static/img/space-templates/recruitment.svg)
-- [static/img/space-templates/scrum.svg](../static/img/space-templates/scrum.svg)
-- [static/img/space-templates/service.svg](../static/img/space-templates/service.svg)
-- [static/img/space-templates/tasks.svg](../static/img/space-templates/tasks.svg)
+- [static/img/space-avatars/marathon-extra-v1.webp](../static/img/space-avatars/marathon-extra-v1.webp)
+- [static/img/space-avatars/marathon-v1.webp](../static/img/space-avatars/marathon-v1.webp)
+- [static/img/space-templates/README.md](../static/img/space-templates/README.md)
+- [static/img/space-templates/kanban.webp](../static/img/space-templates/kanban.webp)
+- [static/img/space-templates/marketing.webp](../static/img/space-templates/marketing.webp)
+- [static/img/space-templates/recruitment.webp](../static/img/space-templates/recruitment.webp)
+- [static/img/space-templates/scrum.webp](../static/img/space-templates/scrum.webp)
+- [static/img/space-templates/service.webp](../static/img/space-templates/service.webp)
+- [static/img/space-templates/tasks.webp](../static/img/space-templates/tasks.webp)
 - [static/img/user-avatars/PROMPT-extra.txt](../static/img/user-avatars/PROMPT-extra.txt)
 - [static/img/user-avatars/PROMPT.txt](../static/img/user-avatars/PROMPT.txt)
-- [static/img/user-avatars/illustrations-extra-v1.png](../static/img/user-avatars/illustrations-extra-v1.png)
-- [static/img/user-avatars/illustrations-v1.png](../static/img/user-avatars/illustrations-v1.png)
+- [static/img/user-avatars/marathon-extra-v1.webp](../static/img/user-avatars/marathon-extra-v1.webp)
+- [static/img/user-avatars/marathon-v1.webp](../static/img/user-avatars/marathon-v1.webp)
 
 ### React — frontend/app
 
@@ -1913,7 +1934,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/accounts/test_banner.py](../backend/accounts/test_banner.py).
 
-- `UserBannerTests`: 24 metod testowych.
+- `UserBannerTests`: 26 metod testowych.
 
 ### backend/accounts/test_email_identity.py
 
@@ -1962,7 +1983,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 Źródło: [backend/accounts/tests.py](../backend/accounts/tests.py).
 
 - `UserRegistrationFormTests`: 2 metod testowych.
-- `AuthPageViewTests`: 2 metod testowych.
+- `AuthPageViewTests`: 3 metod testowych.
 - `ProfileViewTests`: 13 metod testowych.
 - `SingleAccountSessionTests`: 6 metod testowych.
 

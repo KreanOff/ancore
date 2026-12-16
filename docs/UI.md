@@ -33,8 +33,9 @@ interfejsu pisz po polsku, używając nazw i etykiet danego modułu.
 
 Przekaż tytuł do `PageHeader.heading`, działania do `actions`, a zakładki
 `PageTabs` do `navigation`. Górny wiersz i nawigacja tworzą jedną powierzchnię
-`app-page-header-group` z linią pod całością. Tytuł ma 17 px, a górny wiersz
-minimum 45 px. Awatar obok tytułu jest zarezerwowany dla otwartej Przestrzeni.
+`app-page-header-group` z linią pod całością. Standardowy tytuł ma 28 px, a górny
+wiersz minimum 68 px. Na telefonie te wartości wynoszą 22 i 50 px.
+W widokach Pulpitu, Przestrzeni i zadania rozmiar tytułu dopasowuje się do szerokości nagłówka. Awatar obok tytułu jest zarezerwowany dla otwartej Przestrzeni.
 Ikony pozostają w działaniach, odnośnikach powrotu i zakładkach. Na małej
 szerokości działania mogą zawinąć się, a zakładki przewijają się wewnątrz nagłówka.
 
@@ -73,11 +74,12 @@ i `app-toolbar__actions` oraz atrybuty istniejących adapterów.
 Panele filtrowania i sortowania na paskach używają wspólnego układu
 `space-task-query`. Komponenty `ToolbarFilterPanel`, `ToolbarFieldSort`
 i `ToolbarChoiceSort` obsługują pola, opcje i fokus. Oba przyciski mają
-po 100 px szerokości i pokazują etykiety „Filtruj” oraz
+po 112 px szerokości, na telefonie po 98 px, a w kontenerze do 325 px
+po 70 px bez dodatkowej strzałki. Pokazują etykiety „Filtruj” oraz
 „Sortuj”. Aktywne filtry i sortowanie inne niż domyślne mają to samo tło
 i licznik w miejscu strzałki. Licznik sortowania pokazuje 1, ponieważ sortowanie
 dotyczy jednego pola. Podpowiedź przycisku „Sortuj” podaje bieżące pole i kierunek.
-Lista po lewej pokazuje nazwy i ikony pól. Wybrane pole ma jasne tło.
+Lista po lewej pokazuje nazwy i ikony pól. Wybrane pole ma limonkowe podświetlenie.
 Po prawej wyszukiwarka nazywa wybrane pole, np. „Szukaj statusu”.
 Pola wyboru pozwalają zaznaczyć wiele wartości tam, gdzie obsługuje je filtr.
 Listy z jedną dopuszczalną wartością pokazują przyciski jednokrotnego wyboru.
@@ -98,8 +100,9 @@ korzystają z istniejących adapterów JavaScript.
 [wspólne panele React](../frontend/app/src/shared/ToolbarQueryPanel.tsx),
 [style panelu](../static/css/components/app-toolbar.css)
 
-Pasek pozostaje poza przewijaną listą. Kontrolki mają 36 px wysokości,
-odstęp 8 px, a pionowy padding wynosi 4 px. Wymiary pochodzą z `--app-toolbar-*`.
+Pasek pozostaje poza przewijaną listą. Kontrolki mają 40 px wysokości,
+odstęp 9 px i pionowe dopełnienie paska 9 px. Do 767 px szerokości ekranu
+wartości wynoszą odpowiednio 38, 6 i 8 px. Wymiary pochodzą z `--app-toolbar-*`.
 Przy szerokości kontenera poniżej 768 px rozwinięta wyszukiwarka zajmuje pełny
 wiersz, a działania pozostają po prawej. `app-toolbar--embedded` zeruje
 poziomy padding, gdy zapewnia go kontener nadrzędny.
@@ -131,7 +134,8 @@ pozostają niezależne, a szeroką tabelę przewija jej własny kontener.
   `app-table-heading` wokół ikony i etykiety, a w komórkach kontrolek
   `app-table-control`.
 - **Geometria.** Tokeny `--data-table-*` określają podstawowe wiersze
-  35 px, tekst 13 px/400, ikony nagłówka 14 px i kolumny kontrolek 40 px.
+  46 px, tekst 14 px, ikony nagłówka 15 px i kolumny kontrolek 44 px
+  (40 px na telefonie).
   Nagłówki mają wielkie litery, wiersze delikatne separatory, a najechanie
   i zaznaczenie używają wspólnego podświetlenia.
 - **Zaznaczenie i skróty.** Kolumnę zaznaczenia dodawaj tam, gdzie ekran jej
@@ -180,7 +184,11 @@ odsłania wyniki lokalnie, a powiadomienia używają kursora serwera.
 przewijaną treścią i stopką. Domyślny rozmiar to `panel`. Dla krótkiej
 operacji jest `size="compact"`, a `FormDialog` wybiera go z `schema.compact`.
 Geometrię, powierzchnię i odstępy określają tokeny `--app-modal-*`
-i `--app-dialog-*`. Potwierdzenia korzystają ze wspólnego `showConfirmModal`.
+i `--app-dialog-*`. Tytuł standardowego panelu ma 22 px i wersaliki.
+Na dużym ekranie nagłówek z bezpośrednim `h2` wyróżniają ukośne paski.
+Wspólne pola mają ciemną powierzchnię, ramkę 1 px, limonkowe wskazanie
+fokusu i osobne stany błędu oraz blokady. Potwierdzenia korzystają
+ze wspólnego `showConfirmModal`.
 Na stronie potwierdzenia Django przycisk destrukcyjny używa
 `app-action-destructive`, który korzysta z tych samych kolorów co modal.
 
@@ -275,6 +283,25 @@ korzystają z kompaktowych stanów właściwych dla swojego układu.
 [tasks.css](../static/css/components/tasks.css),
 [ilustracje pustych stanów](../static/img/empty-states/README.md)
 
+W `EmptyState` wybieraj `illustration="spaces"` dla Przestrzeni,
+`illustration="drives"` dla listy Dysków i `illustration="documents"`
+dla plików, folderów i Dokumentów.
+
+Puste widoki Marathon V1 korzystają z osobnych ilustracji WebP z kanałem
+alfa i proporcjami 4:3. Wyświetlaj je w ich własnych kolorach, bez filtrów.
+W widoku „Dla ciebie” z dwiema pustymi sekcjami szerokość obu grafik
+dopasowuje się do wysokości ekranu. Pierwszy render Django oraz React
+korzystają z tych samych plików. Awatary, banery i miniatury załączników
+zachowują własne kolory.
+
+## Ilustracje szablonów Przestrzeni
+
+Karty i podsumowanie w [kreatorze Przestrzeni](SPACES.md#tworzenie-przestrzeni-i-wybór-szablonu)
+korzystają z [sześciu ilustracji WebP](../static/img/space-templates/README.md)
+z przezroczystym tłem. `object-fit: contain` pokazuje cały przedmiot bez
+kadrowania. Kropkowane tło należy do karty. Miniatura w drugim kroku
+zachowuje oryginalne kolory i proporcje obrazu.
+
 ## Krótkie powiadomienia
 
 Django Messages i `showNotification` korzystają ze wspólnego stosu w prawym
@@ -298,7 +325,11 @@ wybór Workspace, ulubione, wyszukiwanie, powiadomienia i Sticker są wspólne
 dla ekranów. Pasek strony i obszary przewijania składaj wewnątrz istniejącej
 treści powłoki. Domyślny prawy panel zawiera mini kalendarz i „Plan na dziś”.
 Szczegóły zadania, wybrane ustawienia i edytor Pulpitu mogą używać go
-na potrzeby swojego widoku.
+na potrzeby swojego widoku. Logo ANCORE w górnym pasku prowadzi do
+domyślnego Pulpitu lub „Dla ciebie”. Przy rozwiniętym menu na komputerze
+przełącznik Workspace zajmuje miejsce nad nawigacją. Po zwinięciu i na
+telefonie pozostaje obok logo. Domyślne szerokości paneli to 240 px po lewej,
+296 px po prawej i 342 px dla właściwości zadania.
 [core/base.html](../backend/core/templates/core/base.html),
 [Shell](../frontend/app/src/shell/Shell.tsx),
 [TodaySidebar](../frontend/app/src/shell/TodaySidebar.tsx)
@@ -342,7 +373,11 @@ geometrię `tasks-inline-select` przez `react-select-inline`.
 i motyw. Po `theme/elestio.css` importuje m.in. `modal-system.css`,
 `page-header.css`, `data-table.css` oraz `app-toolbar.css`. Następnie zawiera
 własne reguły globalne. Pierwszy render dołącza też arkusze ekranu z rejestru
-`page_styles` i `react.css`. Końcowy styl zależy od kolejności importów,
+`page_styles` i `react.css`. Na końcu `core/base.html` ładuje motyw Marathon V1
+dla [powłoki i wspólnych kontrolek](../static/css/theme/marathon.css),
+[pulpitów](../static/css/theme/marathon-pulpits.css) oraz
+[Przestrzeni i zadań](../static/css/theme/marathon-spaces.css).
+Końcowy styl zależy od kolejności importów,
 specyficzności i `!important`. Przed zmianą sprawdź regułę, która faktycznie
 wygrywa.
 [style.css](../static/css/style.css),
@@ -351,9 +386,10 @@ wygrywa.
 
 | Obszar | Tokeny i wzorzec |
 | --- | --- |
-| Typografia | Lokalny Funnel Sans w `--font-family-ui`, Funnel Display w `--font-family-display`, podstawowe rozmiary 13, 14 i 15 px. Zachowuj wagę wynikającą z komponentu i globalnych reguł `style.css`. |
-| Kolor | Błękitny Refract `--system-accent: oklch(50% 0.12 234)`, szare interakcje `--system-interaction`, tekst `--text-primary`. Historyczny `--accent-red` jest aliasem błękitnego akcentu. |
+| Typografia | Lokalny Funnel Sans w `--font-family-ui`, Funnel Display w `--font-family-display`, podstawowe rozmiary 13, 14 i 15 px. Duże nagłówki używają `--marathon-display`, a klucze i etykiety `--marathon-mono`. |
+| Kolor | Ciemne tło `#0c0d0e`, karty `#191a1c`, limonkowy `--system-accent` (`#c0fc16`), szare interakcje `--system-interaction`, tekst `--text-primary`. Na jasnym akcencie używaj `--text-inverse`. |
 | Powierzchnie | `--bg-main`, `--card-bg`, `--panel-bg`, `--border-color` i `--radius`. Statusy, tagi i terminy mają własne kolory związane z danymi. |
+| Akcje i pola | Przyciski korzystają z `--marathon-button`, `--action-height`, `--action-padding`, `--action-gap` i ikon 18 px. Główna akcja tekstowa ma ścięty narożnik `--marathon-cut`. Przyciski pomocnicze używają `--control-surface` i `--control-border`, a pola `--field-surface` i `--field-border`. |
 | Geometria | `--app-page-padding-x` dla odstępów stron, `--app-toolbar-*` i `--data-table-*` dla pasków i tabel, `--app-shell-*` dla powłoki. Układ uwzględnia `--app-ui-scale`. |
 
 [variables.css](../static/css/base/variables.css),
@@ -370,6 +406,33 @@ najbliższy istniejącemu zastosowaniu.
 [ColorControl](../frontend/app/src/shared/ColorControl.tsx),
 [EmojiPicker](../frontend/app/src/shared/EmojiPicker.tsx)
 
+### Awatary Marathon V1
+
+[AvatarControl](../frontend/app/src/shared/AvatarControl.tsx) i
+[szablon Django](../backend/core/templates/core/includes/avatar_presets.html)
+pokazują po 30 motywów. Przestrzenie i Workspace współdzielą przedmioty
+z klasy `space-avatar-art`, a profile osób korzystają ze zwierząt z klasy
+`user-avatar-art`. [Wspólna siatka](../static/css/components/space-avatars.css)
+mieści dziesięć ikon w rzędzie w pełnym oknie wyboru. Na telefonie liczba
+kolumn zależy od szerokości okna.
+
+Każda seria ma dwa arkusze WebP. Pierwszy zawiera 6 × 4 motywy, drugi 3 × 2.
+CSS pokazuje środkowe 180 × 180 px z każdego pola 192 × 192 px, aby przy
+skalowaniu nie pokazywać sąsiednich grafik. Zachowuj kolejność kluczy
+i pierwszeństwo własnych zdjęć. Prompty ImageGen i parametry eksportu
+są w katalogach [Przestrzeni](../static/img/space-avatars/PROMPT.txt)
+i [profili](../static/img/user-avatars/PROMPT.txt).
+
+### Banery Marathon V1
+
+[Panoramy](../static/img/banners/README.md) mają osobne kadry dla nagłówków
+Przestrzeni i profili. W [nagłówku](../static/css/theme/marathon-spaces.css)
+przyciemnij obszar za tekstem i przyciskami. Przy nazwach dłuższych niż 22 znaki
+stosuj mniejszy krój i pozwól tytułowi zawinąć się na kolejne wiersze.
+W [edytorze profilu](../frontend/app/src/accounts/BannerEditor.tsx) podgląd
+zachowuje proporcje 4:1. Przyciski z miniaturami pojawiają się pod suwakiem
+powiększenia. Zapis i anulowanie korzystają ze wspólnej stopki edytora zdjęć.
+
 ## Przestrzenie
 
 `SpaceHeader` składa nagłówek, awatar i zakładki z danych Przestrzeni.
@@ -377,7 +440,11 @@ Dostępne widoki i nazwy zależą od konfiguracji oraz uprawnień. Wiersze
 i karty identyfikują zadanie kolejno przez priorytet, klucz, stan i tytuł.
 Klucz i tytuł zachowują dotychczasowe wejście do zadania. Szczegóły i osobna
 edycja korzystają z widoków zadań, a panel właściwości pozostaje częścią
-wspólnej powłoki.
+wspólnej powłoki. W wąskim kontenerze listy metadane przechodzą pod
+tytuł. W szczegółach nazwa zadania jest nagłówkiem strony, a „Opis”,
+„Załączniki” i „Czat” są nagłówkami sekcji. Miniatury obrazów ładują się
+na żądanie z tego samego chronionego adresu co plik. Pozostałe pliki
+zachowują ikonę typu.
 [SpaceHeader](../frontend/app/src/spaces/SpaceHeader.tsx),
 [wiersz i karta](../frontend/app/src/spaces/Item.tsx),
 [szczegóły zadania](../frontend/app/src/tasks/TaskPage.tsx),
@@ -451,7 +518,10 @@ powłok.
 ## Pulpity
 
 Katalog Pulpitów korzysta ze wspólnego nagłówka, paska i tabeli. Przegląd
-pokazuje gadżety w kartach o spójnym układzie tytułu i treści. Edytor
+pokazuje nagłówek z ilustracją stacji i nazwą z danych Pulpitu.
+Gadżet postępu z wynikiem ma limonkowe tło i segmentowany pasek.
+Wykres tygodniowy ma pionowe słupki przy szerokości karty od 390 px,
+a w węższych kartach poziome. Edytor
 Pulpitów oraz edycja Podsumowania Przestrzeni używają `DashboardCanvas`
 i `WidgetCatalog`. Katalog w prawym panelu pokazuje podglądy gadżetów.
 Zachowuj obsługę klawiaturą dla dodawania, przesuwania i zmiany rozmiaru
@@ -470,15 +540,17 @@ popoverem bez pozycjonowania względem kotwicy menu otwiera się na środku ekra
 ## Konta w React
 
 Logowanie, rejestracja, wybór i tworzenie Workspace oraz zaproszenie
-korzystają z powłoki Refract w `AuthLayout` i `accounts/auth_refract.html`.
-Zaproszenie przed i po zalogowaniu pokazuje to samo tło wody co logowanie,
-z nazwą Workspace i rolą w karcie. Tło pokazuje statyczną klatkę przy
-ograniczonym ruchu, bez WebGL lub JavaScriptu. Zachowuj etykiety
+korzystają ze wspólnej powłoki Marathon V1 w `AuthLayout` i `accounts/auth_base.html`.
+Na komputerze obok formularza znajduje się portret, a na telefonie grafika
+tworzy niski baner nad formularzem. Obraz i znak ANCORE pochodzą z
+[lokalnych zasobów](../static/img/marathon/) i działają bez JavaScriptu.
+Zachowuj etykiety
 formularza, autouzupełnianie, kontrolkę pokazywania hasła i komunikaty walidacji.
 Profil korzysta z powłoki aplikacji, z awatarem, banerem i kontrolką
 obecności w treści. Zdjęcia i baner używają istniejących edytorów obrazu.
 [AuthLayout](../frontend/app/src/accounts/AuthLayout.tsx),
-[auth_refract.html](../backend/accounts/templates/accounts/auth_refract.html),
+[auth_base.html](../backend/accounts/templates/accounts/auth_base.html),
+[auth.css](../static/css/components/auth.css),
 [Profil](../frontend/app/src/accounts/ProfilePage.tsx),
 [API i interfejs kont](FRONTEND.md#api-i-interfejs-kont)
 

@@ -1,19 +1,26 @@
 # Tapeta ekranów kont, baner profilu i wcześniejsze warianty
 
-## Tło ekranów kont Hallmark Refract
+## Marathon V1
 
-Animacja Hallmark Refract wypełnia tło logowania, rejestracji, wyboru
-i tworzenia Workspace oraz zaproszenia. Przy ograniczonym ruchu, bez WebGL
-lub JavaScriptu tło pokazuje `refract-water.webp`, klatkę z tego samego shadera.
+Tło ekranów kont to [portret](../marathon/portret.webp) z makiety Ancore V1.
+[Znak](../marathon/znak-limonka.svg), [napis](../marathon/napis-bialy.svg)
+i [logo](../marathon/ancore-na-ciemnym.svg) są wektorowe.
+[Stacja](../marathon/stacja.webp) jest tłem Pulpitu. Przestrzenie i profile
+używają [osobnych panoram](../banners/README.md). [Słuchawki](../marathon/audio.webp)
+to poprzednie tło nagłówków Przestrzeni.
+
+## Poprzednie tło ekranów kont Hallmark Refract
+
+`refract-water.webp` jest klatką z dawnej animacji tła wody.
 Pochodzenie i licencję opisuje
 [Hallmark Refract](../../vendor/hallmark-refract/README.md).
 
-## Poprzednie tło kont i domyślny baner Material Design 3
+## Poprzednie tło kont i baner Material Design 3
 
 `material-account-background.webp` (720 × 826 px) to poprzednia tapeta
 kont, nad którą animacja Refract była wyświetlana półprzezroczyście.
 
-`material-profile-banner.webp` (1600 × 400 px) to domyślny baner profilu.
+`material-profile-banner.webp` (1600 × 400 px) to wcześniejszy baner profilu.
 Jego proporcje odpowiadają kadrowi profilu. Obie grafiki powstały we
 wbudowanym ImageGen i zostały dopasowane oraz zapisane jako WebP.
 
