@@ -69,8 +69,8 @@ podpowiadany z nazwy przy tworzeniu, np. `PT` dla „Plan tygodnia”. Klucz ma 
 wielkich liter A–Z, jest krótszy od nowej nazwy i jest unikalny wśród filtrów
 Workspace. Właściciel i administrator mogą zmienić klucz w ustawieniach.
 Dotychczasowe adresy filtra używają jego stałego identyfikatora. Nazwa otwiera ustawienia.
-Do tego samego ekranu prowadzą akcje w wynikach i menu bocznym Filtrów.
-Lewe menu zawiera „Wróć”, „Ustawienia”, „Udostępnienia” i „Linki do dołączenia”.
+Do tego samego ekranu prowadzą akcje w wynikach i w górnym menu „Filtry”.
+Menu ustawień filtra zawiera „Wróć”, „Ustawienia”, „Udostępnienia” i „Linki do dołączenia”.
 Udostępnienia korzystają z tabeli i okna „Dodaj osoby” znanych z Workspace.
 Zaznaczenie wiersza udostępnia zmianę roli i odebranie dostępu zgodnie z rolą
 zarządzającego. Wiersz właściciela jest chroniony. Przy widoczności „Cały
@@ -93,7 +93,7 @@ do „Udostępnień” lub „Linków do dołączenia” oraz po zapisaniu w nic
 Katalog „Filtry” domyślnie pokazuje wszystkie dostępne filtry na jednej liście
 z filtrem widoczności, sortowaniem, wyszukiwaniem nazw i opisów oraz
 doładowywaniem po 20 definicji.
-Osobistą gwiazdkę można zmienić w menu bocznym.
+Osobistą gwiazdkę można zmienić w górnym menu „Filtry”.
 Stare linki z `?tab=favorites`, `?tab=mine` lub `?tab=shared` nadal zawężają wyniki.
 Stare zwykłe i scoped adresy `/filters/manage/` przekierowują do katalogu z
 `?tab=mine`. Zachowują prawidłowy parametr `tab`, wyszukiwanie i numer strony.
@@ -108,10 +108,10 @@ oraz usuwaniu. Pozostałe zabezpieczenia lokalnego przekierowania są zachowane.
 Katalog pokazuje nazwę, twórcę, widoczność i opis. Zaznaczenie wiersza
 udostępnia edycję i usunięcie zgodnie z uprawnieniami.
 Nazwa otwiera wyniki, a menu „⋯” w ich nagłówku udostępnia akcję „Edytuj filtr”.
-Menu boczne ma nagłówek z plusem, sekcje „Oznaczone gwiazdką” i „Ostatnie”
-oraz panel „Więcej filtrów”.
-„+” otwiera duże okno tworzenia filtra nad bieżącą stroną, również w menu
-zwiniętym. Skrót „Wszystkie zadania” prowadzi do listy zadań.
+Menu „Filtry” na górnym pasku zawiera sekcje „Oznaczone gwiazdką” i „Ostatnie”
+oraz panel „Więcej filtrów”. Osoby z prawem tworzenia mogą wybrać „Utwórz filtr”,
+aby otworzyć formularz nad bieżącą stroną. Skrót „Wszystkie zadania” prowadzi
+do listy zadań.
 Skróty mają wspólny limit sześciu pozycji; ulubione mają pierwszeństwo.
 Ostatnie są układane według osobistych odwiedzin w aktywnym Workspace,
 następnie według daty utworzenia. Wiersze pozwalają zmienić gwiazdkę
@@ -229,7 +229,7 @@ Adresy zwykłe i scoped są równoważne:
 [parser i kompilator](../backend/dashboard/filter_search.py),
 [szablony](../backend/dashboard/templates/dashboard/filters),
 [JS](../static/js/task-filters.js), [CSS](../static/css/components/task-filters.css),
-[nawigacja menu](../static/js/filter-navigation.js),
+[menu kolekcji](../frontend/app/src/shell/Collections.tsx),
 [testy](../backend/dashboard/test_filters.py).
 
 Ekrany katalogu, wyników i ustawień oraz okno tworzenia renderują
@@ -237,7 +237,7 @@ Ekrany katalogu, wyników i ustawień oraz okno tworzenia renderują
 [jawny serializer](../backend/dashboard/filter_frontend.py). JSON API deleguje zapis
 do tych samych widoków i formularzy, zachowując ACL, rewizje i transakcje.
 `task-filters.js` pozostaje obsługą zgodności szablonów i pomija korzeń Reacta.
-Globalny pasek boczny i jego picker nadal korzystają z dotychczasowych skryptów.
+Górne menu i wyszukiwanie kolekcji obsługuje trwała powłoka React.
 Budowanie oraz granice migracji: [FRONTEND.md](FRONTEND.md).
 
 Schemat tworzą [migracje początkowe](../backend/dashboard/migrations/0001_initial.py).

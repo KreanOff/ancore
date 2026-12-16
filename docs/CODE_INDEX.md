@@ -18,13 +18,13 @@ oraz [Mechanizmy](MECHANISMS.md).
 | Katalog | Python poza migracjami | Migracje bez init | Szablony HTML | Metody test_* |
 | --- | ---: | ---: | ---: | ---: |
 | [backend/ancore](../backend/ancore) | 6 | 0 | 0 | 0 |
-| [backend/core](../backend/core) | 49 | 0 | 39 | 367 |
+| [backend/core](../backend/core) | 50 | 0 | 42 | 366 |
 | [backend/accounts](../backend/accounts) | 31 | 5 | 11 | 121 |
-| [backend/workplaces](../backend/workplaces) | 35 | 7 | 19 | 186 |
+| [backend/workplaces](../backend/workplaces) | 34 | 7 | 18 | 186 |
 | [backend/tasks](../backend/tasks) | 8 | 1 | 24 | 11 |
-| [backend/dashboard](../backend/dashboard) | 61 | 12 | 49 | 351 |
+| [backend/dashboard](../backend/dashboard) | 61 | 12 | 48 | 352 |
 | [backend/planner](../backend/planner) | 12 | 2 | 1 | 45 |
-| [backend/documents](../backend/documents) | 47 | 8 | 32 | 251 |
+| [backend/documents](../backend/documents) | 47 | 8 | 32 | 253 |
 | [backend/resources](../backend/resources) | 3 | 9 | 0 | 0 |
 | [backend/spaces](../backend/spaces) | 70 | 9 | 48 | 511 |
 
@@ -887,6 +887,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/core/dev_frontend.py](../backend/core/dev_frontend.py) — `FrontendBuildError`, `FrontendBuilder`, `FrontendBuildHandler`
 - [backend/core/emoji.py](../backend/core/emoji.py) — `emoji_catalog`, `emoji_index`, `find_emoji`, `validate_emoji`, `emoji_art`, `emoji_payload`, `emoji_picker_config`
 - [backend/core/error_pages.py](../backend/core/error_pages.py) — `render_error`, `bad_request`, `permission_denied`, `page_not_found`, `server_error`, `csrf_failure`
+- [backend/core/file_icons.py](../backend/core/file_icons.py) — `file_icon_variant`
 - [backend/core/file_storage.py](../backend/core/file_storage.py) — `RemoteFileStorage`, `private_storage`
 - [backend/core/frontend.py](../backend/core/frontend.py) — `api_url`, `render`, `form_payload`, `pagination_payload`, `page_api`, `target_request`, `dispatch`, `navigation_api`, `shell_api`
 - [backend/core/health.py](../backend/core/health.py) — `readiness`
@@ -944,7 +945,6 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/workplaces/sharing.py](../backend/workplaces/sharing.py) — `noop`, `SharingTarget`, `encode_sharing_settings_query`, `sharing_url`, `revoke_resource_links`, `load_target`, `management_target`, `role_choices`, `available_accounts`, `ResourceMemberForm`, `directory_members`, `render_sharing`, `resource_directory`, `resource_candidates`, `add_resource_members`, `update_resource_member`, `create_resource_link`, `revoke_resource_link`, `redeem_link`, `join_resource`
 - [backend/workplaces/team_views.py](../backend/workplaces/team_views.py) — `TeamRoleSelect`, `AccountIdentitiesInput`, `AccountIdentitiesField`, `resolve_accounts`, `search_accounts`, `AddMemberForm`, `member_candidates`, `team`, `team_context`, `member_update`
 - [backend/workplaces/templatetags/__init__.py](../backend/workplaces/templatetags/__init__.py)
-- [backend/workplaces/templatetags/sidebar_favorites.py](../backend/workplaces/templatetags/sidebar_favorites.py) — `sidebar_favorite_toggle`
 - [backend/workplaces/templatetags/workplace_avatar.py](../backend/workplaces/templatetags/workplace_avatar.py) — `workplace_avatar_seed`, `workplace_avatar`
 - [backend/workplaces/urls.py](../backend/workplaces/urls.py)
 - [backend/workplaces/views.py](../backend/workplaces/views.py) — `workplaces`, `render_workplaces`, `switch_workplace`, `set_default_workplace`, `toggle_sidebar_favorite`, `reorder_sidebar_favorites`, `workplace_home`, `update_workplace`, `delete_workplace`
@@ -1117,6 +1117,9 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/core/templates/core/includes/toolbar_query_options.html](../backend/core/templates/core/includes/toolbar_query_options.html)
 - [backend/core/templates/core/includes/toolbar_query_single_field.html](../backend/core/templates/core/includes/toolbar_query_single_field.html)
 - [backend/core/templates/core/includes/toolbar_search_toggle.html](../backend/core/templates/core/includes/toolbar_search_toggle.html)
+- [backend/core/templates/core/includes/top_navigation.html](../backend/core/templates/core/includes/top_navigation.html)
+- [backend/core/templates/core/includes/top_navigation_group.html](../backend/core/templates/core/includes/top_navigation_group.html)
+- [backend/core/templates/core/includes/top_navigation_link.html](../backend/core/templates/core/includes/top_navigation_link.html)
 - [backend/core/templates/core/includes/trash_icon.html](../backend/core/templates/core/includes/trash_icon.html)
 - [backend/core/templates/core/includes/workplace_management_sidebar.html](../backend/core/templates/core/includes/workplace_management_sidebar.html)
 - [backend/core/templates/core/includes/workspace_settings_sidebar.html](../backend/core/templates/core/includes/workspace_settings_sidebar.html)
@@ -1147,7 +1150,6 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/workplaces/templates/workplaces/includes/management_toolbar.html](../backend/workplaces/templates/workplaces/includes/management_toolbar.html)
 - [backend/workplaces/templates/workplaces/includes/members_table.html](../backend/workplaces/templates/workplaces/includes/members_table.html)
 - [backend/workplaces/templates/workplaces/includes/settings_page.html](../backend/workplaces/templates/workplaces/includes/settings_page.html)
-- [backend/workplaces/templates/workplaces/includes/sidebar_favorite_toggle.html](../backend/workplaces/templates/workplaces/includes/sidebar_favorite_toggle.html)
 - [backend/workplaces/templates/workplaces/includes/sidebar_favorites.html](../backend/workplaces/templates/workplaces/includes/sidebar_favorites.html)
 - [backend/workplaces/templates/workplaces/includes/team_modals.html](../backend/workplaces/templates/workplaces/includes/team_modals.html)
 - [backend/workplaces/templates/workplaces/includes/team_panel.html](../backend/workplaces/templates/workplaces/includes/team_panel.html)
@@ -1199,7 +1201,6 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/dashboard/templates/dashboard/filters/search_results.html](../backend/dashboard/templates/dashboard/filters/search_results.html)
 - [backend/dashboard/templates/dashboard/filters/search_toolbar.html](../backend/dashboard/templates/dashboard/filters/search_toolbar.html)
 - [backend/dashboard/templates/dashboard/filters/settings_members.html](../backend/dashboard/templates/dashboard/filters/settings_members.html)
-- [backend/dashboard/templates/dashboard/filters/sidebar.html](../backend/dashboard/templates/dashboard/filters/sidebar.html)
 - [backend/dashboard/templates/dashboard/filters/sidebar_navigation.html](../backend/dashboard/templates/dashboard/filters/sidebar_navigation.html)
 - [backend/dashboard/templates/dashboard/filters/sidebar_picker.html](../backend/dashboard/templates/dashboard/filters/sidebar_picker.html)
 - [backend/dashboard/templates/dashboard/filters/sidebar_row.html](../backend/dashboard/templates/dashboard/filters/sidebar_row.html)
@@ -1379,6 +1380,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [static/css/layout/panels.css](../static/css/layout/panels.css)
 - [static/css/layout/responsive.css](../static/css/layout/responsive.css)
 - [static/css/layout/sidebar.css](../static/css/layout/sidebar.css)
+- [static/css/layout/top-navigation.css](../static/css/layout/top-navigation.css)
 - [static/css/style.css](../static/css/style.css)
 - [static/css/theme/elestio.css](../static/css/theme/elestio.css)
 - [static/css/theme/marathon-pulpits.css](../static/css/theme/marathon-pulpits.css)
@@ -1469,6 +1471,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [static/img/documents/folder-closed-mask.svg](../static/img/documents/folder-closed-mask.svg)
 - [static/img/documents/folder-open-mask.svg](../static/img/documents/folder-open-mask.svg)
 - [static/img/documents/folder-papers.svg](../static/img/documents/folder-papers.svg)
+- [static/img/documents/marathon.svg](../static/img/documents/marathon.svg)
 - [static/img/empty-states/README.md](../static/img/empty-states/README.md)
 - [static/img/empty-states/dashboard-empty.webp](../static/img/empty-states/dashboard-empty.webp)
 - [static/img/empty-states/documents-empty.webp](../static/img/empty-states/documents-empty.webp)
@@ -1549,6 +1552,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [frontend/app/src/documents/Sidebar.tsx](../frontend/app/src/documents/Sidebar.tsx)
 - [frontend/app/src/documents/SuitePage.tsx](../frontend/app/src/documents/SuitePage.tsx)
 - [frontend/app/src/documents/TextPage.tsx](../frontend/app/src/documents/TextPage.tsx)
+- [frontend/app/src/documents/fileIcons.json](../frontend/app/src/documents/fileIcons.json)
 - [frontend/app/src/documents/requests.ts](../frontend/app/src/documents/requests.ts)
 - [frontend/app/src/documents/richText.ts](../frontend/app/src/documents/richText.ts)
 - [frontend/app/src/documents/types.ts](../frontend/app/src/documents/types.ts)
@@ -1622,12 +1626,12 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [frontend/app/src/shell/NotificationPanel.tsx](../frontend/app/src/shell/NotificationPanel.tsx)
 - [frontend/app/src/shell/Search.tsx](../frontend/app/src/shell/Search.tsx)
 - [frontend/app/src/shell/Shell.tsx](../frontend/app/src/shell/Shell.tsx)
-- [frontend/app/src/shell/Sidebar.tsx](../frontend/app/src/shell/Sidebar.tsx)
 - [frontend/app/src/shell/SidebarEdgeToggle.tsx](../frontend/app/src/shell/SidebarEdgeToggle.tsx)
 - [frontend/app/src/shell/States.tsx](../frontend/app/src/shell/States.tsx)
 - [frontend/app/src/shell/Sticker.tsx](../frontend/app/src/shell/Sticker.tsx)
 - [frontend/app/src/shell/Toasts.tsx](../frontend/app/src/shell/Toasts.tsx)
 - [frontend/app/src/shell/TodaySidebar.tsx](../frontend/app/src/shell/TodaySidebar.tsx)
+- [frontend/app/src/shell/TopNavigation.tsx](../frontend/app/src/shell/TopNavigation.tsx)
 - [frontend/app/src/shell/WorkspaceMenu.tsx](../frontend/app/src/shell/WorkspaceMenu.tsx)
 - [frontend/app/src/shell/WorkspaceSelect.tsx](../frontend/app/src/shell/WorkspaceSelect.tsx)
 - [frontend/app/src/shell/navigation-types.ts](../frontend/app/src/shell/navigation-types.ts)
@@ -1635,7 +1639,6 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [frontend/app/src/shell/sidebarSizing.ts](../frontend/app/src/shell/sidebarSizing.ts)
 - [frontend/app/src/shell/storage.ts](../frontend/app/src/shell/storage.ts)
 - [frontend/app/src/shell/types.ts](../frontend/app/src/shell/types.ts)
-- [frontend/app/src/shell/useFavorites.tsx](../frontend/app/src/shell/useFavorites.tsx)
 - [frontend/app/src/shell/useShellLayout.ts](../frontend/app/src/shell/useShellLayout.ts)
 - [frontend/app/src/spaces/BlockDialog.tsx](../frontend/app/src/spaces/BlockDialog.tsx)
 - [frontend/app/src/spaces/ConfigurationColor.tsx](../frontend/app/src/spaces/ConfigurationColor.tsx)
@@ -1772,7 +1775,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/core/test_comment_images.py](../backend/core/test_comment_images.py).
 
-- `CommentImageTests`: 16 metod testowych.
+- `CommentImageTests`: 17 metod testowych.
 
 ### backend/core/test_dev_frontend.py
 
@@ -1888,7 +1891,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/core/test_shell_frontend.py](../backend/core/test_shell_frontend.py).
 
-- `GlobalPanelsApiTests`: 17 metod testowych.
+- `GlobalPanelsApiTests`: 18 metod testowych.
 
 ### backend/core/test_space_settings_frontend.py
 
@@ -1922,7 +1925,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 Źródło: [backend/core/tests.py](../backend/core/tests.py).
 
 - `UploadValidationTests`: 6 metod testowych.
-- `SidebarActiveStateTests`: 11 metod testowych.
+- `SidebarActiveStateTests`: 8 metod testowych.
 
 ### backend/accounts/test_avatars.py
 
@@ -2249,7 +2252,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/dashboard/test_search_regressions.py](../backend/dashboard/test_search_regressions.py).
 
-- `GlobalSearchRegressionTests`: 18 metod testowych.
+- `GlobalSearchRegressionTests`: 19 metod testowych.
 
 ### backend/dashboard/test_workspace_invitations.py
 
@@ -2388,8 +2391,8 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/documents/test_recent.py](../backend/documents/test_recent.py).
 
-- `DocumentIconTemplateTests`: 1 metod testowych.
-- `RecentOfficeDocumentsTests`: 3 metod testowych.
+- `DocumentIconTemplateTests`: 2 metod testowych.
+- `RecentOfficeDocumentsTests`: 4 metod testowych.
 
 ### backend/documents/test_rename.py
 

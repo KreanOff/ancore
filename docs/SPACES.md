@@ -235,17 +235,16 @@ przestrzeni; usuwane są także jej powiązania z pulpitami.
 Pozostałe przestrzenie, pulpity i konfiguracje pozostają.
 Istniejące sygnały sprzątają awatar i pliki zadań po zatwierdzeniu transakcji.
 Z otwartej Przestrzeni prowadzi na tę stronę menu „⋯” w nagłówku. Ustawienia
-są też dostępne w menu bocznym.
-Nagłówek pokazuje tytuł „Ustawienia przestrzeni · nazwa”, a lewe menu
-link „Wróć”. Typografia i odstępy odpowiadają nagłówkowi
-otwartej Przestrzeni.
+są też dostępne w menu „Przestrzenie” na górnym pasku.
+Nagłówek pokazuje tytuł „Ustawienia przestrzeni · nazwa”.
+Typografia i odstępy odpowiadają nagłówkowi otwartej Przestrzeni.
 Zakładki procesu „Stany” i „Mapa” zajmują drugi wiersz tego samego nagłówka,
 bez separatora między wierszami, z jedną dolną ramką nad treścią.
 
-Lewe menu wybranej przestrzeni zaczyna się od „Wróć” do katalogu ustawień.
-Poniżej pokazuje dostępne sekcje na jednym poziomie, w tej samej kolejności
-na każdym ekranie ustawień: „Ustawienia”, „Udostępnienia”, „Linki do dołączenia”,
-„Typy zgłoszeń”, „Kategorie”, „Grupy” i „Proces pracy”. Proces pracy udostępnia
+W górnym menu wybranej przestrzeni „Wróć” prowadzi do katalogu ustawień.
+Kolejne pozycje to „Ustawienia”, „Udostępnienia”, „Linki do dołączenia”,
+„Typy zgłoszeń”, „Kategorie”, „Grupy” i „Proces pracy”. Na każdym ekranie
+menu zachowuje tę kolejność i pokazuje tylko dostępne sekcje. Proces pracy udostępnia
 listę stanów i mapę przejść wraz z limitami WIP oraz zasadami kolumn. Pola dodatkowe
 pozostają ukryte w ustawieniach, ale działają w zadaniach i konfiguracji.
 Sekcje obejmują główny formularz, tabelę członków i listę typów zgłoszeń.
@@ -360,9 +359,8 @@ Tagów. Lista wczytuje pierwsze 20 przestrzeni; „Pokaż więcej” rozszerza
 widoczny zakres o kolejne 20. Checkbox nagłówka zaznacza widoczne wiersze.
 Zaznaczenie jest lokalne, zachowuje się przy doładowaniu i resetuje po zmianie
 filtrów. Hamburger i jego kolumna zostały usunięte
-bez zastępowania inną kontrolką. Nazwa nadal otwiera przestrzeń; istniejące
-menu boczne zachowuje gwiazdkę i ustawienia.
-Podmenu głównej nawigacji pokazuje do sześciu dostępnych przestrzeni w blokach
+bez zastępowania inną kontrolką. Nazwa nadal otwiera przestrzeń.
+Menu „Przestrzenie” na górnym pasku pokazuje do sześciu dostępnych przestrzeni w blokach
 „Oznaczone gwiazdką” i „Ostatnie”, bez linii drzewa. Osobiste ulubione są
 uporządkowane po nazwie; pozostałe miejsca zajmują ostatnio odwiedzone
 przestrzenie, a następnie najnowsze. Historia korzysta z istniejącej sesji
@@ -372,24 +370,24 @@ sprawdza aktywny Workspace i bieżący dostęp; gwiazdka nie nadaje uprawnień.
 Częściowa nawigacja odświeża linki z
 odpowiedzi serwera, więc utworzenie przestrzeni nie wymaga ręcznego przeładowania
 strony. Ten sam mechanizm aktualizuje nazwy, awatary i pozycje po zmianie
-ulubionych lub utracie dostępu, zachowując stan zwinięcia sekcji.
+ulubionych lub utracie dostępu.
 
-Wiersz menu bocznego pokazuje „…” przy najechaniu, fokusie lub otwarciu, a na telefonie
-stale. Menu pozwala zmienić osobistą gwiazdkę i otworzyć ustawienia przestrzeni.
-Menu boczne nie zawiera pozycji „Dodaj osoby”. Osobami i rolami
-zarządza się przez „Ustawienia przestrzeni” → „Udostępnienia”, zgodnie z uprawnieniami.
+Przycisk „…” pojawia się przy nazwie przestrzeni po najechaniu lub ustawieniu
+fokusu. Na telefonie jest zawsze widoczny. Rozwija menu z akcją zmiany osobistej
+gwiazdki i odnośnikiem do ustawień dla uprawnionych osób. Osobami i rolami
+zarządza się przez „Ustawienia przestrzeni” → „Udostępnienia”.
 Publiczne przestrzenie zachowują dostęp poprzez Workspace; obserwatorzy nie
 zarządzają członkami. Stopka menu pokazuje
-rodzaj i sposób zarządzania. Korzysta ze wspólnego `row-actions.js` oraz
-niemodalnego popovera. Akcja gwiazdki używa dotychczasowej relacji
-`Space.favorited_by` i endpointu POST; `space-navigation.js` odświeża
-bieżący ekran przez `AncoreApp`, pozostawiając jego adres. Bez JavaScriptu
+rodzaj i sposób zarządzania. [Collections](../frontend/app/src/shell/Collections.tsx)
+korzysta ze wspólnego `Dropdown`. Akcja gwiazdki używa relacji
+`Space.favorited_by` i endpointu POST. React odświeża kolekcje w powłoce,
+zachowując bieżący ekran. Bez JavaScriptu
 formularz wraca do bezpiecznego adresu `next` z tego samego hosta. Błąd zapisu
 pokazuje powiadomienie i pozwala ponowić akcję.
 
 Menu „⋯” w nagłówku widoków Przestrzeni, w tym Tagów, udostępnia tę samą
 gwiazdkę i odnośnik do ustawień także osobom z dostępem do odczytu.
-Nagłówek i menu boczne pokazują stan tej samej osobistej gwiazdki. React
+Nagłówek i menu „Przestrzenie” pokazują stan tej samej osobistej gwiazdki. React
 aktualizuje oba miejsca po zapisie, zachowując bieżący widok.
 
 Osobny ekran „Zarządzaj przestrzeniami” jest usunięty wraz z wejściami
@@ -415,7 +413,7 @@ obsługiwane filtry. Modele i dane przestrzeni pozostają bez zmian.
 
 ## Tworzenie przestrzeni i wybór szablonu
 
-„Utwórz przestrzeń” w katalogu oraz plus w menu bocznym otwierają
+„Utwórz przestrzeń” w katalogu i w górnym menu „Przestrzenie” otwiera
 ten sam kreator. Pierwszy krok to ilustrowane kafelki wszystkich sześciu
 szablonów z `backend/spaces/defaults.py`: Kanban, Scrum, Zarządzanie zadaniami,
 Marketing, Rekrutacja i Obsługa zgłoszeń. Wybranie kafelka otwiera drugi krok
@@ -444,7 +442,7 @@ dołącz [grafikę](../static/img/space-templates/README.md) o nazwie zgodnej z 
 
 ## Szybkie wyszukiwanie przestrzeni
 
-„Więcej przestrzeni” w menu bocznym otwiera panel z wyszukiwaniem po nazwie
+„Więcej przestrzeni” w górnym menu „Przestrzenie” otwiera panel z wyszukiwaniem po nazwie
 lub kluczu i przejściem do pełnego katalogu. Endpoint GET `/spaces/search/`
 oraz jego scoped odpowiednik zwracają do 20 wyników przez `visible_spaces`:
 tylko aktywny Workspace, jego właściciel danych i przestrzenie dostępne aktualnemu
@@ -465,7 +463,7 @@ Awatar pozostaje niezależny od banera.
 
 ## Awatary przestrzeni
 
-Każda przestrzeń ma awatar widoczny w menu bocznym, katalogu i nagłówku
+Każda przestrzeń ma awatar widoczny w górnym menu „Przestrzenie”, katalogu i nagłówku
 wszystkich jej widoków. Domyślny wariant dobierany jest stabilnie według ID
 przestrzeni z 24 kolorowych ilustracji. Kliknięcie awatara w nagłówku prowadzi
 na stronę ustawień z otwartym wyborem awatara. Przycisk „Zmień” pod podglądem
@@ -630,8 +628,7 @@ numeryczne warianty adresów. Nie wymagają nowych modeli ani migracji.
   modal nad pełnym katalogiem przestrzeni. Zamknięcie, anulowanie lub Escape
   pozostawia katalog i przywraca jego adres; nie ma pustej strony „Utwórz
   przestrzeń” z przyciskiem „Wróć”. Błąd walidacji zachowuje formularz nad listą.
-  Plus w menu bocznym na ekranach Przestrzeni otwiera modal nad
-  bieżącą treścią; z innych modułów prowadzi do kreatora nad katalogiem.
+  Akcja „Utwórz przestrzeń” w górnym menu otwiera kreator nad bieżącą stroną.
 - Rodzaje: programistyczny, biznesowy, obsługowy.
 - Szablony: Kanban, Scrum, zarządzanie zadaniami, marketing, rekrutacja,
   obsługa zgłoszeń. Szablon określa początkowe statusy, typy i pola.
@@ -888,6 +885,12 @@ GET. „Główna”, „Podzadania”, „Dziennik pracy”,
 „Udostępnienia” i „Historia” mają własne operacje w `backend/spaces/task_views.py`.
 Pliki są walidowane i pobierane po ponownej kontroli dostępu. Usunięcie
 zadania wymaga prawa edycji wszystkich kaskadowo usuwanych potomków.
+
+Ikony załączników zadania i komentarzy określa [wspólna mapa rozszerzeń
+Dokumentów](../backend/core/file_icons.py). Dane zadania zawierają wariant
+ikony każdego zapisanego pliku w polu `variant` oraz mapę `attachment_variants`
+dla dozwolonych rozszerzeń. React i skrypt formularza Django korzystają z tej
+mapy, aby pokazać ikonę już po wybraniu pliku.
 
 Dziennik pracy pokazuje pierwsze 20 wpisów. „Pokaż więcej” zwiększa
 `work_log_limit` o 20, zachowując wcześniejsze wpisy i zaznaczenie.

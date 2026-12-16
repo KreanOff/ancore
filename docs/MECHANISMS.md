@@ -536,6 +536,12 @@ Przestrzenie i Workspace przekazują również opcjonalne `avatar` z istniejące
 helpera awatarów (ilustracja lub zdjęcie). Zadania używają `WorkItem.type_icon`;
 ostatnio oglądane rozróżniają także podzadania. Grafiki Przestrzeni są pobierane
 przez dotychczasowy kontrolowany endpoint, po sprawdzeniu widoczności wyniku.
+Pliki z Dysku i Dokumentów, dyski oraz foldery przekazują `catalog_icon`
+z polami używanymi przez [ikony wierszy katalogu](../frontend/app/src/documents/Icons.tsx).
+`row_kind` określa rodzaj wpisu, `variant` format pliku, a `color` kolor dysku lub folderu.
+[Podsumowanie folderów](../backend/documents/folder_stats.py) wylicza `has_files`
+zbiorczo dla zwracanych folderów. Uwzględnia też pliki w podfolderach,
+nawet jeśli ich nazwy nie pasują do frazy. Pomija kosz i dane poza zakresem dostępu.
 Odpowiedź ma `Cache-Control: no-store`. Każda grupa danych zwraca maksymalnie
 20 wyników; zapytanie SQL pobiera najwyżej 21 rekordów, aby ustalić `has_more`.
 `truncated` oznacza przekroczenie limitu w co najmniej jednej grupie, a `total`
@@ -648,7 +654,7 @@ użytkownika i pozostają domyślnie nieprzeczytane również dla właściciela.
    konta/Workspace i pełne edytory mają własne przepływy.
 2. `ancore:before-navigate` może zatrzymać wyjście. `waitUntil(promise)` czeka
    na zapis; odrzucenie lub `false` zatrzymuje przejście. Przy kolejnych próbach
-   obowiązuje ostatni cel. Mechanizm obsługuje oczekujące zmiany menu i Favorites.
+   obowiązuje ostatni cel. Mechanizm czeka też na zapis zmian gwiazdek w menu.
    Edytor zadania używa wspólnego ostrzeżenia o niezapisanym szkicu.
 3. Scoped `api/v1/navigation/` pobiera dane ekranu i powłoki przez istniejące
    widoki, formularze i ACL Django. Anulowanie/wersja żądania chroni przed starą
@@ -672,14 +678,18 @@ użytkownika i pozostają domyślnie nieprzeczytane również dla właściciela.
    i treść nie jest zablokowana. Ten sam wskaźnik jest w zasłonie pełnego reloadu;
    ograniczenie ruchu wyłącza animację.
 
-`Sidebar.tsx` obsługuje menu Workspace, Ustawień, zarządzania i edytora pulpitu.
-Zwijanie grup, Favorites i szerokość zachowują dotychczasowe klucze. Menu mobilne
-ma backdrop, fokus i `inert` treści. Pickery kolekcji pobierają typowane wyniki
-z tym samym ACL co katalogi. Gwiazdka odświeża tylko powłokę, bez resetowania
-szkicu strony. Zapis kolejności Favorites waliduje sesję, CSRF i pełny zestaw
-widocznych skrótów danej osoby w wybranym Workspace. Skróty ukryte przez
-wyłączenie modułu zachowują miejsca w pełnej kolejności. Ich ponowne
-wyświetlenie uwzględnia ustalony porządek.
+[TopNavigation](../frontend/app/src/shell/TopNavigation.tsx) wybiera pozycje
+górnego paska na podstawie trybu i uprawnień z odpowiedzi powłoki. W ustawieniach
+wyświetla „Wróć” i dostępne sekcje. Na wąskim ekranie te same pozycje rozwija
+przycisk „Menu”. Escape i przejście na kolejny ekran zamykają menu.
+Wyszukiwanie w kolekcjach respektuje te same uprawnienia co katalogi.
+Gwiazdka odświeża tylko powłokę, bez resetowania szkicu strony.
+
+Zapisane skróty `SidebarFavorite` są niezależne od gwiazdek przy zasobach.
+Endpointy `toggle_sidebar_favorite` i `reorder_sidebar_favorites` zachowują
+kontrolę członkostwa i CSRF. Zmiana kolejności wymaga pełnego zestawu
+unikalnych kluczy dostępnych skrótów użytkownika w danym Workspace.
+Skróty wyłączonych modułów zachowują pozycje w bazie.
 
 Link `data-management-return` odtwarza źródłowy URL z query/hash, etykietę
 oraz przewinięcie. `ancoreManagementReturn` w historii i `sessionStorage`
@@ -709,9 +719,9 @@ aktywności z `actor=request.user`, nie na dacie zmiany przez dowolnego członka
 | Stan | Miejsce i zakres w obecnym kodzie |
 | --- | --- |
 | Aktywne konto i Workspace | Sesja Django |
-| Ulubione i kolejność | Baza: użytkownik + Workspace |
-| Szerokość i zwinięcie sidebaru | `localStorage`, np. `ancoreSidebarWidth`, `ancoreSidebarCollapsed` |
-| Zwijanie grup i Favorites | Dotychczasowe klucze `localStorage`, obsługiwane przez `src/shell` |
+| Osobiste skróty i ich kolejność | Baza danych, osobno dla użytkownika i Workspace |
+| Szerokość i zwinięcie prawego panelu na komputerze | `localStorage` pod kluczami `ancoreRightSidebarWidth` i `ancoreRightSidebarCollapsed` |
+| Otwarcie menu w nagłówku | Stan tymczasowy w powłoce React. Preferencje dawnego lewego panelu są pomijane. |
 | Szerokość kolumn | `localStorage` w `shared/table.tsx` i `tasks.js`; klucze zależą od komponentu |
 | Powrót z zadania do listy | `sessionStorage`, klucze modułu Tasks/Kanban |
 | Okładki i tapety Kanban | `localStorage`; wybrana tapeta m.in. wg ścieżki tablicy |
@@ -750,7 +760,7 @@ Kolejne odczyty nie uzupełniają usuniętych gadżetów. Strona główna oraz z
 na scoped `default/`. Domyślny rekord można konfigurować, udostępniać i usuwać
 tak jak pozostałe pulpity, zgodnie z uprawnieniami. Usunięcie przez twórcę
 zapisuje `DefaultDashboardDismissal` dla pary konto–Workspace w tej samej
-transakcji co usunięcie pulpitu, jego gadżetów i skrótu z Favorites. Blokada
+transakcji co usunięcie pulpitu, jego gadżetów i zapisanego skrótu. Blokada
 wiersza Workspace serializuje usunięcie z pierwszą inicjalizacją. Zapis decyzji
 blokuje ponowną inicjalizację, a dawne wejścia prowadzą do „Dla ciebie”.
 Osobisty domyślny pulpit nie jest powielany w gwiazdkach ani historii menu twórcy;
@@ -898,5 +908,4 @@ operacje API wywołują te same widoki zarządzania, ręcznego dodawania i link�
 jest autoryzowany niezależnie od aktywnej sesji, bez automatycznego przełączania
 przy odczycie/edycji. Role i aktywność wybranego konta sprawdzają formularze
 oraz blokowane transakcje; kod Workspace jest nieedytowalny. Podpowiedzi API
-zwracają dane awatara bez fragmentu HTML. Favorites należą do trwałej powłoki
-React i korzystają z jawnie dopuszczonych operacji API ekranów. [Pełny kontrakt](FRONTEND.md).
+zwracają dane awatara bez fragmentu HTML. [Pełny kontrakt](FRONTEND.md).

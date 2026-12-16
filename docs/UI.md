@@ -224,7 +224,7 @@ Pole „Rola” dotyczy całej listy. Na małej szerokości pola układają się
 [style listy wyboru](../static/css/components/workplace-team.css)
 
 Workspace, Przestrzenie, Dyski, Pulpity i Filtry korzystają ze wspólnych
-widoków „Udostępnienia” i „Linki do dołączenia”. W menu bocznym te pozycje
+widoków „Udostępnienia” i „Linki do dołączenia”. W górnym menu ustawień te pozycje
 prowadzą do osobnych ekranów, a pod wspólnym nagłówkiem są pasek narzędzi
 i tabela. Dostęp dziedziczony ma informację o źródle uprawnień, a akcje zależą
 od roli użytkownika i widoczności zasobu.
@@ -320,32 +320,51 @@ powiadomień użytkownika.
 
 ## Wspólna powłoka React
 
-Powłokę tworzą `core/base.html` i `shell/Shell.tsx`. Górny pasek, lewe menu,
-wybór Workspace, ulubione, wyszukiwanie, powiadomienia i Sticker są wspólne
-dla ekranów. Pasek strony i obszary przewijania składaj wewnątrz istniejącej
-treści powłoki. Domyślny prawy panel zawiera mini kalendarz i „Plan na dziś”.
-Szczegóły zadania, wybrane ustawienia i edytor Pulpitu mogą używać go
-na potrzeby swojego widoku. Logo ANCORE w górnym pasku prowadzi do
-domyślnego Pulpitu lub „Dla ciebie”. Przy rozwiniętym menu na komputerze
-przełącznik Workspace zajmuje miejsce nad nawigacją. Po zwinięciu i na
-telefonie pozostaje obok logo. Domyślne szerokości paneli to 240 px po lewej,
-296 px po prawej i 342 px dla właściwości zadania.
+Górny pasek łączy logo ANCORE, przełącznik Workspace, główną nawigację,
+wyszukiwarkę, Sticker, powiadomienia, Ustawienia i profil. Logo prowadzi
+do domyślnego Pulpitu lub „Dla ciebie”. Treść strony zaczyna się przy lewej
+krawędzi z odstępem `--app-shell-gap`. Nie ma tam panelu ani uchwytów.
+
+Na szerokim ekranie pozioma nawigacja zawiera linki „Dla ciebie”, „Kalendarz”,
+„Dysk” i „Dokumenty” oraz rozwijane menu „Pulpity”, „Przestrzenie” i „Filtry”.
+Menu tych kolekcji zawierają sekcje „Oznaczone gwiazdką” i „Ostatnie”,
+wyszukiwanie pod „Więcej…” oraz akcja tworzenia dla uprawnionych osób.
+W Ustawieniach to samo miejsce zajmują „Wróć” i lista dostępnych sekcji.
+Przy szerokości do 1199 px „Menu” rozwija te same opcje pod paskiem.
+W React klawisz Escape zamyka bieżące menu i przywraca fokus jego przyciskowi.
+Przejście na inny ekran zamyka menu. Pierwszy render Django używa natywnych elementów
+`details` do rozwijania menu i wyboru Workspace.
 [core/base.html](../backend/core/templates/core/base.html),
 [Shell](../frontend/app/src/shell/Shell.tsx),
-[TodaySidebar](../frontend/app/src/shell/TodaySidebar.tsx)
+[TopNavigation](../frontend/app/src/shell/TopNavigation.tsx),
+[nawigacja Django](../backend/core/templates/core/includes/top_navigation.html),
+[odnośnik „Wróć”](../backend/core/templates/core/includes/settings_back.html),
+[style nawigacji](../static/css/layout/top-navigation.css)
 
-`useShellLayout` zarządza szerokością, zwijaniem, fokusem i szufladami.
-Na telefonie lewe menu działa jako szuflada do 767 px, a prawy panel przechodzi
-w szufladę do 1100 px. Preferencje szerokości i zwinięcia na komputerze są
-lokalne dla przeglądarki. Ustawienia zachowują czytelne etykiety sekcji.
-„Wróć” ze strzałką jest pierwszą pozycją nawigacji ustawień, nad listą sekcji.
-Na wąskim ekranie lewą nawigację otwiera uchwyt powłoki. Pierwszy render
-Django udostępnia nawigację również przed uruchomieniem Reacta. Bez JavaScriptu
-uchwyt „Menu boczne” rozwija tę samą nawigację także klawiaturą. Po zwinięciu
-jej odnośniki są poza kolejnością fokusu. Na ekranach ustawień z „Wróć”
-lewa nawigacja bez JavaScriptu jest od razu dostępna.
+Na pasku widać tylko przycisk „Szukaj” z ikoną lupy. Kliknięcie lupy,
+⌘K, Ctrl+K lub `/` rozwija pole nad nawigacją i ustawia w nim kursor.
+Wyniki zajmują tę samą szerokość co pole. Nagłówek zachowuje jeden wiersz
+także na telefonie, gdzie wyszukiwarka rozwija się na całą szerokość paska.
+Po prawej stronie pola jest tylko przycisk „Zamknij”. Przycisk i Escape
+zwijają pole i przywracają fokus lupie. Kliknięcie poza wyszukiwarką też ją
+zwija. Fraza pozostaje w polu do usunięcia tekstu lub przejścia na inny ekran.
+Animacja uwzględnia `prefers-reduced-motion`.
+Wyniki z Dokumentów i Dysku pokazują [ikony Marathon z katalogu](#katalog-i-edytor-dokumentów)
+w rozmiarze 24 px. Pliki zachowują symbol i kolor formatu, dyski i foldery
+swój kolor, a foldery z plikami także kartkę w środku. Nagłówki grup i skróty
+nawigacji zachowują ikony Lucide.
+[Search](../frontend/app/src/shell/Search.tsx),
+[style wyszukiwarki](../static/css/components/global-search.css)
+
+Pasek strony i obszary przewijania składaj wewnątrz istniejącej treści powłoki.
+Domyślny prawy panel zawiera mini kalendarz i „Plan na dziś”. Szczegóły zadania,
+wybrane ustawienia i edytor Pulpitu mogą go wykorzystać na potrzeby swojego
+widoku. Domyślna szerokość wynosi 296 px lub 342 px dla właściwości zadania.
+`useShellLayout` zarządza szerokością, zwijaniem i fokusem prawego panelu.
+Na wąskim ekranie panel działa jako szuflada. Przeglądarka zachowuje lokalnie
+ustawienia szerokości i zwinięcia prawego panelu na komputerze.
+[TodaySidebar](../frontend/app/src/shell/TodaySidebar.tsx),
 [useShellLayout](../frontend/app/src/shell/useShellLayout.ts),
-[settings_back.html](../backend/core/templates/core/includes/settings_back.html),
 [układ paneli](../static/css/layout/panels.css),
 [responsywność powłoki](../static/css/layout/responsive.css)
 
@@ -442,9 +461,12 @@ Klucz i tytuł zachowują dotychczasowe wejście do zadania. Szczegóły i osobn
 edycja korzystają z widoków zadań, a panel właściwości pozostaje częścią
 wspólnej powłoki. W wąskim kontenerze listy metadane przechodzą pod
 tytuł. W szczegółach nazwa zadania jest nagłówkiem strony, a „Opis”,
-„Załączniki” i „Czat” są nagłówkami sekcji. Miniatury obrazów ładują się
-na żądanie z tego samego chronionego adresu co plik. Pozostałe pliki
-zachowują ikonę typu.
+„Załączniki” i „Czat” są nagłówkami sekcji. Karty plików w zadaniu i jego
+komentarzach korzystają z tych samych ikon Marathon (24 px) co
+[lista Dokumentów](#katalog-i-edytor-dokumentów), również przed wysłaniem
+i przy ponawianiu próby. Miniatury obrazów ładują się na żądanie z tego
+samego chronionego adresu co plik. W zadaniu miniatura jest obok ikony,
+a w wysłanym komentarzu zastępuje kartę pliku.
 [SpaceHeader](../frontend/app/src/spaces/SpaceHeader.tsx),
 [wiersz i karta](../frontend/app/src/spaces/Item.tsx),
 [szczegóły zadania](../frontend/app/src/tasks/TaskPage.tsx),
@@ -494,17 +516,27 @@ zaznaczeń. Lista korzysta ze wspólnej tabeli, a przełączenie na kafelki
 zachowuje układ właściwy dla kart. Wybór listy lub kafelków jest zapamiętywany
 w sesji Django dla użytkownika, Workspace i zakresu widoku. Osadzony Dysk
 w zakładce „Dokumenty” korzysta z nagłówka Przestrzeni. Ustawienia samodzielnego
-dysku używają wspólnego układu ustawień z „Wróć” w bocznej nawigacji.
-Podgląd koloru w ustawieniach i w formularzu nowego dysku używa tej samej
-ilustracji co lista i panel boczny. Wybrany kolor zmienia akcent ilustracji.
+dysku używają wspólnego układu ustawień z „Wróć” w górnej nawigacji.
+Ikony plików, folderów i dysków mają ścięte narożniki i ukośne pasy Marathon.
+[Komponenty React](../frontend/app/src/documents/Icons.tsx) i szablony Django
+korzystają z [jednego arkusza SVG](../static/img/documents/marathon.svg).
+Lista i panel dysków korzystają z ikon 24 px, a skróty tworzenia z ikon 26 px.
+Kafelki i podglądy koloru skalują te same symbole. Kolor i znak wewnątrz
+ikony wskazują format pliku. Zwykły PDF ma napis „PDF”, a formularz PDF
+znak zaznaczenia. Otwarty folder z kartką oznacza obecność plików.
+[Style katalogu](../static/css/components/documents.css) rozjaśniają ciemne
+kolory na ekranie, zachowując zapisaną wartość. W prawym panelu ikona
+aktywnego dysku przejmuje limonkowy kolor nazwy. Przyciski działań i nagłówki
+kolumn zachowują ikony Lucide.
+
 [katalog Dysku i Dokumentów](../frontend/app/src/documents/DirectoryPage.tsx),
 [wiersze i kafelki](../frontend/app/src/documents/Rows.tsx),
 [ustawienia Dysku](../frontend/app/src/documents/SettingsPage.tsx),
 [szablon Dysku](../backend/documents/templates/documents/library.html),
 [obsługa widoku po stronie Django](../backend/documents/views.py)
 
-Pełny edytor otwiera się w osobnej karcie. Jego własny pasek pokazuje powrót,
-ikonę typu pliku i nazwę. Nazwę można edytować z klawiatury, jeśli pozwala
+Pełny edytor otwiera się w osobnej karcie. Jego własny pasek pokazuje powrót
+i nazwę pliku. Nazwę można edytować z klawiatury, jeśli pozwala
 na to rola, a błędy pojawiają się przy pasku. Powrót zachowuje właściwy
 moduł lub folder. Starszy edytor tekstowy i podglądy korzystają ze swoich
 powłok.
@@ -561,7 +593,7 @@ obecności w treści. Zdjęcia i baner używają istniejących edytorów obrazu.
 | Kalendarz | Nawigacja po datach i wyszukiwanie po lewej, przełącznik „Dzień / Tydzień / Miesiąc / Rok” po prawej we wspólnym pasku. Prawy panel pochodzi z powłoki. [CalendarPage](../frontend/app/src/calendar/CalendarPage.tsx), [calendar.css](../static/css/calendar.css) |
 | Filtry | Katalog i wyszukiwanie zadań mają wspólne nagłówki i paski. Zapisany filtr ma własną stronę ustawień oraz edytor warunków. [Katalog](../frontend/app/src/filters/DirectoryPage.tsx), [wyszukiwanie](../frontend/app/src/filters/SearchPage.tsx), [Filtry](FILTERS.md) |
 | „Dla ciebie” | Nawigacja wewnętrznych paneli i tabele pozostają w treści ekranu. Nagłówki dat, grupy zadań i sekcja „Przestrzenie” mają wspólne odstępy po bokach. [ForYouPage](../frontend/app/src/dashboard/ForYouPage.tsx), [dashboard.css](../static/css/components/dashboard.css) |
-| Ustawienia i Workspace | Kategorie w menu bocznym, odnośnik powrotu i wspólne tabele członków. Dostępność działań wynika z roli. [centrum Ustawień](../frontend/app/src/dashboard/SettingsPage.tsx), [tabela członków](../frontend/app/src/workspaces/TeamTable.tsx), [role Workspace](TEAMWORK.md) |
+| Ustawienia i Workspace | Kategorie i „Wróć” w górnym menu oraz wspólne tabele członków. Dostępność działań wynika z roli. [centrum Ustawień](../frontend/app/src/dashboard/SettingsPage.tsx), [tabela członków](../frontend/app/src/workspaces/TeamTable.tsx), [role Workspace](TEAMWORK.md) |
 | Błędy HTTP | Uproszczona powłoka z logo, kodem, polskim komunikatem i powrotem do strony głównej. Działa bez JavaScriptu i wspólnej powłoki zalogowanego użytkownika. [szablon błędu](../backend/core/templates/core/http_error.html), [http-error.css](../static/css/components/http-error.css) |
 
 ## Kreator w terminalu
@@ -612,7 +644,7 @@ przy poprawianiu pól, anulowaniu i po przerwaniu instalacji.
    obowiązują. Własny wariant ogranicz do miejsca użycia i opisz go tutaj.
 2. W przeglądarce porównaj zmieniany ekran z referencją na tych samych
    szerokościach. Sprawdź zawijanie, przewijanie, szerokość tabeli, widoczną
-   stopkę okna i zachowanie paneli bocznych.
+   stopkę okna, rozwijane menu w górnym pasku i zachowanie prawego panelu.
 3. Przejdź zwykły i pusty stan, długi tekst, zaznaczenie, błąd i ponowienie.
    Sprawdź klawiaturę, Escape, powrót fokusu oraz stan podczas zapisu.
 4. Wejdź na ekran bezpośrednio i przez nawigację aplikacji. Sprawdź

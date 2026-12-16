@@ -30,8 +30,8 @@ Interfejs aktywnej aplikacji korzysta z Reacta i TypeScriptu. Przeniesione ekran
 - **Globalne panele:** wyszukiwanie z ostatnio oglądanymi i filtrami typów,
   centrum powiadomień z licznikami, filtrami, doładowywaniem i akcjami oraz Sticker.
 
-- **Wspólna powłoka:** nagłówek, wybór Workspace, wszystkie tryby menu bocznego,
-  zwijanie i szerokość, Favorites z kolejnością/przeciąganiem, pickery kolekcji,
+- **Wspólna powłoka:** górna nawigacja, wybór Workspace, prawy panel,
+  wyszukiwanie w kolekcjach, oznaczanie zasobów gwiazdką,
   komunikaty oraz nawigacja z historią i powrotem z zarządzania.
 
 Zakres migracji aktywnych modułów i powłoki jest zaimplementowany. Django
@@ -384,7 +384,7 @@ Nagłówek używa wspólnego `SpaceHeader` z tytułem
 z jedną dolną ramką. Przyciski podzakładek należą do `SettingsPage`,
 a `ConfigurationForm` otrzymuje wyłącznie wybrany `workflowView`.
 Powłoka otrzymuje tryb `space-settings` i `space_settings`.
-`shell/Sidebar.tsx` pokazuje „Wróć” i autoryzowane linki do sekcji:
+`shell/TopNavigation.tsx` wyświetla „Wróć” oraz linki do dostępnych sekcji
 `main` („Ustawienia”), `members` („Udostępnienia”), `links` („Linki do dołączenia”),
 `types` („Typy zgłoszeń”) i `statuses` („Proces pracy”), a także `categories`
 („Kategorie”) i `groups` („Grupy”). „Wróć” prowadzi do katalogu ustawień
@@ -399,17 +399,13 @@ bez ikon i tła etykiety, a modal używa zwykłego układu formularza bez kolumn
 awatara. Zachowane w starszej konfiguracji ikony i kolory są pomijane w UI.
 `TaskPage` wyświetla zapisane etykiety kategorii i grupy. Opcje dla formularza
 edycji pochodzą z konfiguracji bieżącej Przestrzeni i mają postać zwykłego tekstu.
-`useShellLayout` utrzymuje osobne zwinięcie menu ustawień podczas wizyty:
-na desktopie początkowo pokazuje nazwy sekcji i nie nadpisuje preferencji
-`ancoreSidebarCollapsed` zwykłego menu. Wyjście przywraca tę preferencję,
-a ponowne wejście znów rozwija sekcje. Pierwszy render również pomija
-zapisane zwinięcie w trybie `space-settings`.
+Na wąskim ekranie przycisk „Menu” rozwija listę sekcji ustawień.
 React normalizuje wejścia do `settings/?section=spaces&space=<slug>#<sekcja>`.
 Fragment wybiera sekcję
 i zachowuje historię Wstecz/Dalej; starsze `#configuration`
 i `#fields` mapują na `types`, a `#statuses` na Proces pracy.
-Zdarzenie `ancore:space-settings-tab` synchronizuje aktywny
-wiersz menu. Pierwszy render używa `core/includes/space_settings_sidebar.html` i
+Zdarzenie `ancore:space-settings-tab` synchronizuje aktywną
+pozycję menu. Pierwszy render używa `core/includes/space_settings_sidebar.html` i
 parametru `tab` w adresach sekcji. Kategoria „Przestrzenie” w centrum
 Ustawień otwiera `/workplaces/<slug>/settings/?section=spaces`.
 Kontrakt `settings` przekazuje `category=spaces` oraz `spaces` z widocznymi
@@ -458,8 +454,8 @@ pozycję odpowiedniego katalogu także po odświeżeniu. Pozostałe kategorie
 zachowują obsługę fragmentów konta. Fragment `#workspace` w adresie ustawień
 prowadzi do katalogu Workspace bez dodawania pośredniego wpisu historii.
 W trybach Ustawień powłoka przekazuje `settings_back` z etykietą i adresem
-powrotu. `shell/Sidebar` oraz szablony lewego menu renderują link nad sekcjami
-ustawień.
+powrotu. `shell/TopNavigation` oraz szablony Django umieszczają „Wróć”
+przed sekcjami ustawień na górnym pasku.
 Kliknięcie przechodzi przez wspólną nawigację i ochronę niezapisanego formularza.
 
 Wybrany Workspace otwiera pełną stronę ustawień przez dotychczasowe parametry
@@ -468,12 +464,12 @@ Wybrany Workspace otwiera pełną stronę ustawień przez dotychczasowe parametr
 formularza i członkostw; `edit_open` wybiera stronę ustawień zamiast katalogu.
 Powłoka używa trybu `workspace-settings` i obiektu `workspace_settings`
 z nazwą, aktywnym `tab` oraz autoryzowanymi adresami w `links` (`main`,
-`members`, opcjonalnie `links`). `shell/Sidebar` pokazuje „Ustawienia”,
+`members`, opcjonalnie `links`). `shell/TopNavigation` pokazuje „Ustawienia”,
 „Udostępnienia” i dostępne zarządzającym „Linki do dołączenia”. Zwykłe linki
 zachowują bezpośrednie wejście i historię przeglądarki; formularz chroni
-niezapisane zmiany przy opuszczaniu sekcji. Menu zaczyna wizytę rozwinięte,
-tak jak w ustawieniach Przestrzeni, bez nadpisywania preferencji zwykłego menu.
-`PageHeader` zawiera „Ustawienia Workspace · <nazwa>”, a lewe menu powrót do katalogu.
+niezapisane zmiany przy opuszczaniu sekcji.
+`PageHeader` zawiera „Ustawienia Workspace · <nazwa>”. „Wróć” w górnym menu
+prowadzi do katalogu Workspace.
 `Toolbar` umieszcza „Zapisz” i „Anuluj” na środku dolnego paska
 głównego formularza. Pasek pozostaje widoczny podczas przewijania pól.
 Pierwszy render Django zachowuje tę samą stronę i nawigację.
@@ -620,7 +616,7 @@ ustawień i typów; po zapisie unieważnia cache głównego formularza.
 Główny formularz również blokuje zmianę widoczności przy szkicu typów,
 ale pozwala zapisać pozostałe pola bez zmiany widoczności.
 Aktualne uprawnienia odświeżają
-podgląd i dostęp do konfiguracji, również w menu bocznym. Odświeżenie po
+podgląd i dostęp do konfiguracji, również w górnym menu. Odświeżenie po
 głównym zapisie również usuwa nieuprawnione formularze, cache konfiguracji
 i ich stan szkicu, przekazując `canConfigure` do powłoki. Nawigacja pozostaje
 zablokowana do zakończenia odczytów po zapisie.
@@ -926,33 +922,28 @@ i nie zmienia jego szkicu. Escape zamyka dymek przed oknem formularza.
   React tworzy hosty wyszukiwania, przycisków, powiadomień, komunikatów i Stickera.
   `dispose()` odłącza także ten korzeń po zmianie bundla. Szablon udostępnia
   konfigurację przez `global_panels_bootstrap` i bezpieczny `json_script`.
-  `shell/SidebarEdgeToggle` renderuje wspólne uchwyty obu krawędzi,
-  korzystające z istniejących akcji `useShellLayout`, etykiet i stanu ARIA.
-  Lewy uchwyt zachowuje pasek ikon na desktopie i szufladę do 767px,
-  a jego animacja podąża za szerokością nawigacji. `close(true)` przy Escape
-  lub kliknięciu tła przywraca fokus przyciskowi, który otworzył lewe menu;
-  pozostałe zamknięcia przy nawigacji nie przejmują fokusu.
-  `useShellLayout` utrzymuje też prawy panel: preferencję desktopową
-  `ancoreRightSidebarCollapsed` oraz niezależne, tymczasowe otwarcie szuflady
-  do 1100px. Przycisk `right-sidebar-edge-toggle` używa `toggleRight`,
-  etykiety i `aria-expanded`. Oba panele są sterowane uchwytami krawędziowymi;
-  górny pasek nie renderuje już przełączników `panel-left` i `panel-right`.
-  Uchwyt krawędzi
-  pozostaje poza ukrywanym panelem, a po zwinięciu jest przy prawej krawędzi
-  okna. Escape i tło szuflady przywracają fokus rzeczywistemu przyciskowi
-  otwierającemu. Bootstrap odtwarza klasę przed CSS. Wspólny `layout/panels.css`
+  `shell/TopNavigation` dostosowuje menu w nagłówku do trybu strony.
+  Aktywna powłoka nie odczytuje ani nie zapisuje preferencji dawnego
+  lewego panelu. `useShellLayout` zachowuje preferencję zwinięcia prawego
+  panelu na komputerze w `ancoreRightSidebarCollapsed`. Otwarcie szuflady
+  na wąskim ekranie jest tymczasowe. `shell/SidebarEdgeToggle` korzysta
+  z `toggleRight`, etykiety i `aria-expanded`. Uchwyt pozostaje poza panelem,
+  a po zwinięciu jest przy prawej krawędzi okna. Escape i kliknięcie tła
+  przywracają fokus przyciskowi, który otworzył szufladę.
+  Bootstrap odtwarza klasę przed CSS. Wspólny `layout/panels.css`
   oraz `useShellLayout` obsługują też stały uchwyt lewej krawędzi prawego
   panelu, renderowany przez Shell poza przewijaną zawartością. Preferencja
   `ancoreRightSidebarWidth` jest wspólna dla zwykłego panelu, planu Kalendarza
-  i zadania; dwuklik usuwa nadpisanie, przywracając domyślne 272/370px.
+  i zadania. Dwuklik przywraca domyślną szerokość z tokenów CSS.
   Bootstrap po odczycie tokenów CSS odtwarza poprawną liczbę z zakresu
   240–520px, ograniczoną dostępną przestrzenią. Hook zachowuje oryginalną
   preferencję po zwężeniu okna, uwzględnia `--app-ui-scale` w przeciąganiu
   oraz sprząta przechwycenie wskaźnika po anulowaniu, zwinięciu i zmianie
-  rozmiaru okna. `shell/sidebarSizing.ts` wylicza ograniczenia obu paneli
-  z preferencji, bez sprzężenia pomiarów ich szerokości. Na szerokościach
-  do 1100px zmiana rozmiaru jest wyłączona. `layout/panels.css` ustala
-  geometrię obu boków, treści i zasłony ładowania; [kontrakt UI](UI.md#wspólna-powłoka-react).
+  rozmiaru okna. `shell/sidebarSizing.ts` ogranicza szerokość prawego panelu
+  z uwzględnieniem skali, odstępów i przestrzeni na treść. W trybie szuflady
+  zmiana rozmiaru jest wyłączona. `layout/panels.css` pozostawia po lewej
+  tylko `--app-shell-gap` dla treści i zasłony ładowania.
+  [Kontrakt UI](UI.md#wspólna-powłoka-react).
   Host `#app-right-sidebar-content` znajduje się poza oboma korzeniami React.
   `shared/RightSidebarContent` przekazuje do niego właściwości zadania
   bez utraty stanu przy montowaniu Shell. Pierwszy render
@@ -1163,7 +1154,7 @@ adapter, więc nie mogą przełączyć odpowiedzi API na fragment HTML.
 Tworzenie filtra otrzymuje `filter_settings: "create"`. Wspólny `FormDialog`
 otwiera formularz z bieżącymi warunkami niezapisanego wyszukiwania. Edycja
 otrzymuje ekran `filter-settings` pod `settings/?section=filters&filter=<pk>`
-z tym samym schematem formularza i powłoką ustawień Przestrzeni. Lewe menu
+z tym samym schematem formularza i powłoką ustawień Przestrzeni. Górne menu
 trybu `filter-settings` prowadzi do wspólnych ekranów udostępnień i linków.
 Adres z `tab=members` nadal otwiera wcześniejszy panel zgodności.
 „Wróć” i „Anuluj” prowadzą do katalogu ustawień, a wspólna blokada
@@ -1219,12 +1210,12 @@ adresy, a pierwszy render menu zapewnia `core/includes/pulpit_settings_sidebar.h
 Katalog `settings/?section=pulpits` używa widoku `pulpit-directory` z linkami
 do ustawień zarządzanych pulpitów, filtrem, wyszukiwarką i `LoadMore`.
 Kolumna „Klucz” obok nazwy pokazuje istniejący liczbowy identyfikator pulpitu.
-Wejścia z katalogu, podglądu i menu bocznego korzystają ze zwykłej nawigacji JSON.
+Wejścia z katalogu, podglądu i górnego menu korzystają ze zwykłej nawigacji JSON.
 Bezpośrednie `edit/` i `access/`, także scoped, zarządzania oraz numeryczne,
 otwierają tę samą stronę. `settings_tabs` zachowuje adresy i filtry, a zgodne
 lokalne sekcje używają `#settings`, `#access` lub `tab=access` pod adresem
 `settings/?section=pulpits&pulpit=<slug>`.
-Zmiana fragmentu i zdarzenie `ancore:pulpit-settings-tab` synchronizują boczne
+Zmiana fragmentu i zdarzenie `ancore:pulpit-settings-tab` synchronizują górne
 menu z historią Wstecz/Dalej i zachowują zamontowany formularz ustawień.
 `useDirtyGuard` chroni niezapisane ustawienia przy wyjściu. Zapis ustawień
 pozostaje na stronie i odświeża nagłówek,
@@ -1320,7 +1311,7 @@ Jawna lista `JSON_BODY_VIEWS` przekazuje strukturalny JSON do widoków domenowyc
 formularze nadal używają FormData. Adapter usuwa starsze nagłówki `X-Pulpit-Modal`
 i `X-Pulpit-Navigation`. Usunięcie przekazuje `invalidated_return_paths`
 do istniejącej powłoki przed nawigacją. Tabele zachowują dotychczasowe klucze
-szerokości. Menu boczne Pulpitów, picker i wyszukiwanie pozostają częścią powłoki.
+szerokości. Menu „Pulpity” w nagłówku, picker i wyszukiwanie pozostają częścią powłoki.
 
 Ustawienia pulpitu obejmują ikonę z istniejącej biblioteki, domyślny zakres
 danych (Workspace, wybrane Przestrzenie albo zapisany filtr) i odświeżanie
@@ -1493,7 +1484,7 @@ Komponent inicjalizuje widget po montażu, a przy odmontowaniu zamyka okna,
 odłącza listenery i zwalnia obraz. Formularz zachowuje wybór po błędzie zapisu.
 Zmiany nazw nie zmieniają stałego kodu. Usunięcie członka zachowuje istniejące
 czyszczenie dostępów Przestrzeni i unieważnienie sesji Office.
-Favorites i globalny picker Workspace renderuje trwała powłoka `src/shell`.
+Przełącznik Workspace renderuje trwała powłoka `src/shell`.
 
 ### Wspólne ekrany dostępu zasobów
 
@@ -1698,7 +1689,7 @@ Heartbeat obecności pozostaje oddzielną usługą.
 ## Powłoka i nawigacja JSON
 
 `backend/core/shell.py` jawnie serializuje kontekst powłoki: konto, aktywny Workspace,
-listę rzeczywistych członkostw, kolekcje z aktualnym ACL, ulubione, adresy,
+listę rzeczywistych członkostw, kolekcje z aktualnym ACL, adresy,
 tryb zarządzania i menu edytora pulpitu. Bootstrap jest przekazywany przez
 bezpieczny `json_script`. Nie serializuje modeli ani fragmentów HTML.
 
@@ -1706,7 +1697,7 @@ bezpieczny `json_script`. Nie serializuje modeli ani fragmentów HTML.
 `csrf_token` oraz komunikaty Django. Korzystają z tego samego zamkniętego
 rejestru widoków i serializerów co API ekranów. Żądanie ponawia autoryzację
 Workspace i domenową kontrolę dostępu. `GET /api/v1/shell/?url=...` odświeża
-same kolekcje/Favorites bez resetowania szkicu strony. Oba endpointy wymagają
+kolekcje bez resetowania szkicu strony. Oba endpointy wymagają
 sesji, obsługują tylko GET i zwracają `Cache-Control: no-store`.
 
 `src/shell/navigation.ts` udostępnia zgodne `AncoreApp.navigate`,
@@ -1733,21 +1724,27 @@ query/hash, przewinięcie oraz klucze `ancoreManagementReturn` w historii
 i `sessionStorage`, w zakresie konta i Workspace. Usunięty cel jest unieważniany,
 a 404 przy powrocie uruchamia domyślny katalog.
 
-`Sidebar.tsx`, `Collections.tsx`, `WorkspaceMenu.tsx` i `CollectionPicker.tsx`
-renderują wspólne klasy i tokeny. Zachowują klucze localStorage szerokości,
-zwinięcia oraz grup/Favorites. Kolekcje korzystają z typowanych wyników
+[TopNavigation](../frontend/app/src/shell/TopNavigation.tsx) umieszcza
+bezpośrednie linki i rozwijane menu w nagłówku obok logo, przełącznika
+Workspace, wyszukiwarki i narzędzi. Na wąskim ekranie „Menu” udostępnia
+te same pozycje pod paskiem. Escape i przejście na kolejny ekran zamykają menu.
+[Pierwszy render Django](../backend/core/templates/core/includes/top_navigation.html)
+korzysta z natywnych `details`. Oba warianty współdzielą
+[style nawigacji](../static/css/layout/top-navigation.css).
+
+[Collections](../frontend/app/src/shell/Collections.tsx) obsługuje „Pulpity”,
+„Przestrzenie” i „Filtry”. Kolekcje pokazują niepuste sekcje „Oznaczone gwiazdką”
+i „Ostatnie” oraz akcję tworzenia zgodną z uprawnieniami.
+„Więcej…” otwiera `CollectionPicker.tsx`. Kolekcje korzystają z typowanych wyników
 `spaces:search`, `pulpits:search`, `filters:lookup` przez API ekranów, z debounce,
 anulowaniem, błędem/ponowieniem, klawiaturą i powrotem fokusu. Gwiazdka
 odświeża menu bez utraty szkicu/filtrów strony. Formularze z menu mają osobny
 host `app-shell-modals` i wspólny `FormDialog`/`Modal`.
 
-Widoki `workplaces.views` zapisują kolejność Favorites, walidując członkostwo
-oraz kompletność i unikalność kluczy widocznych skrótów. Pozycje skrótów
-wyłączonych modułów pozostają zapisane. Kontrakt Reacta zwraca dane zamiast
-HTML. Stan jest osobisty w obrębie Workspace. Przeciąganie
-obsługuje wskaźnik; na dotyku uchwytem jest ikona, więc pozostała część wiersza
-pozwala przewijać menu. Alt+strzałki i dostępne klawiaturą akcje są alternatywą.
-Błąd zapisu zachowuje potwierdzoną kolejność. Brak localStorage nie blokuje UI.
+W React i pierwszym renderze Django usunięto „Ulubione” z górnego paska
+i spod przycisku „Menu” na wąskich ekranach. Usunięto też przeciąganie skrótów.
+Osobiste skróty Workspace i ich kolejność pozostają w bazie. Operacje zapisu są nadal
+dostępne w [widokach Django](../backend/workplaces/views.py).
 
 `layout.js`, `space-navigation.js`, `filter-navigation.js`, `pulpit-navigation.js`,
 `space-picker.js` i `notifications.js` nie są ładowane z powłoką Reacta.

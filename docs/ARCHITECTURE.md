@@ -12,7 +12,7 @@ Serwer pobiera dane przez ORM i waliduje je formularzami. Frontend aktywnej apli
 z Reacta i TypeScriptu. Kalendarz, Dla ciebie, centrum Ustawień, Przestrzenie z Tagami,
 zadania Przestrzeni, Filtry, Pulpity, Dysk, Dokumenty, zarządzanie Workspace
 oraz konta i profil korzystają z `frontend/app` i JSON API v1.
-Menu, nagłówek, Favorites, pickery, wyszukiwanie, centrum powiadomień, Sticker
+Górne menu, wybór Workspace, wyszukiwanie, centrum powiadomień, Sticker
 i komunikaty mają trwały korzeń Reacta. Nawigacja pobiera dane JSON i montuje
 kolejny ekran React bez pobierania HTML. Szablony zachowują pierwszy render
 i zgodność, a wspólne helpery pozostają adapterami komponentów. Sesja, CSRF, Workspace
@@ -363,8 +363,8 @@ oraz `DocumentVersion`. Ich ekrany pozostają wyłączone; [opis modułu](MODULE
 - `/workplaces/<slug>/settings/` jest centrum ustawień konta i Workspace oraz
   zarządzania sesją. Dawny `/settings/` przekierowuje do aktywnego Workspace
   z zachowaniem parametrów adresu.
-  Główny pasek boczny pokazuje jego kategorie zamiast menu Workspace,
-  także przy częściowej nawigacji. Kategoria „Workspace” prowadzi do katalogu
+  Górny pasek pokazuje „Wróć” i kategorie ustawień także przy częściowej
+  nawigacji. Kategoria „Workspace” prowadzi do katalogu
   `/workplaces/`, a kategoria „Przestrzenie” do ustawień bieżącego Workspace
   z `?section=spaces`. Katalog widocznych przestrzeni korzysta z tabeli
   i wyszukiwarki wzorowanych na katalogu Workspace. Wyszukiwanie poprzedza

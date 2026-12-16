@@ -116,7 +116,7 @@ i tworzyć Workspace.
 **Funkcje:** katalog Workspace oraz sekcje „Ustawienia”, „Udostępnienia”
 i „Linki do dołączenia” na stronie ustawień Workspace. Członków dodaje się
 ręcznie przez wybór istniejącego konta albo przez potwierdzenie linku. Utworzenie, edycja, usunięcie i przełączenie;
-nazwa, opis i awatar; stały losowy kod oraz ulubione miejsca w nawigacji i ich kolejność.
+nazwa, opis, awatar i stały losowy kod.
 Nazwy mogą się powtarzać. Kod `w_` + 26 małych liter/cyfr jest globalnie unikatowy,
 nadawany automatycznie i tylko do odczytu. Jest także segmentem adresu Workspace;
 zmiana nazwy nie zmienia kodu ani adresu. Dawne adresy pozostają aliasami
@@ -151,7 +151,8 @@ terminy, limity i role opisuje [Praca zespołowa](TEAMWORK.md#system-workspace-2
 
 `SidebarFavorite` zapisuje w bazie parę użytkownik–Workspace, klucz miejsca
 nawigacji i pozycję. Katalog dozwolonych miejsc jest w
-`SIDEBAR_FAVORITE_DEFINITIONS`. Zwijanie i szerokość nawigacji to lokalny stan UI.
+`SIDEBAR_FAVORITE_DEFINITIONS`. [Górny pasek](UI.md#wspólna-powłoka-react)
+nie wyświetla tych skrótów. Gwiazdki przy zasobach pozostają dostępne w menu kolekcji.
 
 Wybór do zarządzania (`?workspace=<pk>`) nie zmienia aktywnego kontekstu.
 Utworzenie wraca do katalogu, a zapis ustawień zachowuje wybraną przestrzeń
@@ -184,7 +185,7 @@ Tag ma nazwę, opis, kod, kategorię, kolor, ikonę, priorytet, deklarowany zakr
 etykietę właściciela, status, powiązane tagi, notatki użycia i tekst reguł.
 Każda przestrzeń ma własny katalog `TaskTag.space`, dostępny w zakładce „Tagi”.
 Formularze zadań oraz powiązanych tagów pokazują tylko jej rekordy. Globalny
-katalog „Tagi” został usunięty z menu, Favorites, formularzy i wyszukiwania.
+katalog „Tagi” został usunięty z menu, osobistych skrótów, formularzy i wyszukiwania.
 Dawny `/tasks/?view=tags` oraz jego scoped odpowiednik zwracają 404, podobnie
 jak wszystkie dawne akcje tagów wysłane do katalogu Zadań lub grup.
 Osobny katalog tagów Django admin jest także usunięty, a formularz zadania
@@ -324,13 +325,13 @@ wyłącznie oznaczenia zalogowanego konta w dostępnym Workspace.
   być krótszy od nazwy i unikalny wśród dysków w danym Workspace.
   Migracja uzupełnia klucze z istniejących nazw.
   Dotychczasowe adresy dysków i ich plików działają po nadaniu lub zmianie klucza.
-- Dyski używają w panelu bocznym wspólnej ilustracji pionowego dysku
-  z `drive_icon.html` i `DriveIcon`. Jej płaskie warstwy w stylu Material 3
-  korzystają z odcieni zapisanego koloru (domyślnie niebieskiego).
-  Formularze zawierają nazwę, klucz, opis, widoczność i kolor ikony;
-  dodawanie własnego zdjęcia jest wyłączone, a stare zdjęcia nie są wyświetlane.
-- Foldery Dysku i Dokumentów mają własny kolor zaokrąglonej ikony, wybierany przy tworzeniu
-  lub edycji pod przyciskiem ołówka. Domyślnie pozostają żółte; kolor obejmuje
+- Dyski w tabelach, panelu bocznym i podglądzie koloru używają wspólnej
+  [ikony Marathon](UI.md#katalog-i-edytor-dokumentów) z `drive_icon.html`
+  i `DriveIcon`. Domyślny kolor dysku to niebieski.
+  Formularze zawierają nazwę, klucz, opis, widoczność i kolor ikony.
+  Dodawanie własnego zdjęcia jest wyłączone, a stare zdjęcia nie są wyświetlane.
+- Kolor ikony folderu można wybrać podczas tworzenia lub edycji folderu.
+  Domyślnie foldery są żółte. Wybrany kolor obejmuje
   listę i kafelki, zarówno folder pusty, jak i z plikami. Przycisk „Domyślny”
   przywraca pierwotny kolor. Kolory są zapisywane jako walidowane `#RRGGBB`,
   w zakresie właściciela i Workspace, bez dziedziczenia przez podfoldery.
@@ -340,11 +341,11 @@ wyłącznie oznaczenia zalogowanego konta w dostępnym Workspace.
   tabeli w głównej części ekranu. Pozycje poszczególnych dysków mają kolorowe
   ikony i otwierają ich zawartość. Panel wyróżnia aktywną pozycję i doładowuje
   dyski po 20 przez „Pokaż więcej”.
-  Zwijaniem i mobilną szufladą steruje przycisk w górnym pasku aplikacji.
+  Zwijaniem i mobilną szufladą steruje uchwyt prawego panelu.
   Kalendarz z planem dnia pozostaje w pozostałych modułach.
 - Adresy plików obsługują `display=list|grid`. Układ jest zapamiętywany w sesji
   dla konta i Workspace. Kafelki pokazują typ, rozmiar, datę i lokalizację pliku.
-  „Prześlij pliki” i „Nowy folder” są zaokrąglonymi przyciskami w nagłówku dysku.
+  „Prześlij pliki” i „Nowy folder” są przyciskami w nagłówku dysku.
 - Zbiorcze widoki plików Workspace są dostępne przez `view=all|recent|starred|trash`.
 - Listy folderów i plików pokazują „Nazwa”, „Zmodyfikowano” i „Rozmiar”.
   Lista folderów i plików nie powtarza pod nazwą etykiety „Folder” ani rozszerzenia
@@ -520,8 +521,8 @@ Szczegółowe możliwości, zasady zapisu i uruchomienie opisuje
 Źródła: [widoki](../backend/dashboard/views.py), [routing](../backend/dashboard/urls.py).
 
 - **Dla ciebie:** osobisty przegląd pod `/for-you/` i
-  `/workplaces/<slug>/for-you/`, dostępny w menu nad Dashboardem, globalnym
-  wyszukiwaniu i ulubionych menu. Cztery zakładki pokazują tylko 20 najnowszych
+  `/workplaces/<slug>/for-you/`, dostępny w górnym menu i globalnym wyszukiwaniu.
+  Cztery zakładki pokazują tylko 20 najnowszych
   pozycji, bez paginacji:
   „Polecane” (otwarte zadania wykonawcy, zaległe, do 7 dni lub wysoki/pilny
   priorytet), „Przypisane do mnie” (również podzadania), „Ulubione”
@@ -571,7 +572,7 @@ Szczegółowe możliwości, zasady zapisu i uruchomienie opisuje
   w tym Workspace. Stałe liczniki, listy terminów, projektów i kalendarza starego
   Dashboardu nie są już renderowane na stronie głównej.
 - **Pulpity:** osobny katalog `/dashboards/` oraz scoped odpowiednik, dostępny
-  w menu, ulubionych menu i globalnym wyszukiwaniu jako skrót modułu.
+  w górnym menu i globalnym wyszukiwaniu jako skrót modułu.
   Katalog, zarządzanie, przegląd i edytor renderuje React (`src/pulpits/`),
   a dane i zapisy obsługują istniejące widoki Django przez JSON API v1.
   Katalog pokazuje wszystkie dostępne pulpity, bez zakładek Wszystkie,
@@ -692,8 +693,8 @@ Szczegółowe możliwości, zasady zapisu i uruchomienie opisuje
   Picker ma kategorie, polskie/angielskie wyszukiwanie i ostatnie wybory.
 - **Ustawienia:** profil, Workspace, przestrzenie, pulpity i wylogowanie.
   Wybór przestrzeni lub pulpitu otwiera jego ustawienia z menu dostępnych sekcji.
-  Sekcja Preferencje jest usunięta; zwijanie menu i powiadomienia są dostępne
-  przez kontrolki wspólnej powłoki aplikacji.
+  Sekcja Preferencje jest usunięta. Dostęp do powiadomień zapewnia dzwonek
+  w górnym pasku aplikacji.
 - **Globalne szukanie:** panel przeszukuje dane modułów i miejsca nawigacji.
 - **Powiadomienia:** centrum przypomnień oraz komentarzy Zadań,
   z odczytem, widokiem archiwum, zbiorczym usuwaniem, filtrami Workspace
@@ -732,9 +733,11 @@ przy kolejnym odczycie. Nie ma wysyłki push/e-mail poza aplikacją.
 
 ## 10. Wspólna powłoka i narzędzia — Core / Static
 
-[core/base.html](../backend/core/templates/core/base.html) dostarcza nawigację,
-przełącznik Workspace, ulubione, profil, obszar treści, host modali,
-komunikaty, globalne wyszukiwanie, panel powiadomień i Sticker.
+[core/base.html](../backend/core/templates/core/base.html) dostarcza pierwszy
+render [powłoki React](../frontend/app/src/shell/Shell.tsx). W górnym pasku
+znajdują się nawigacja, przełącznik Workspace, wyszukiwarka,
+Sticker, powiadomienia, Ustawienia i profil. Powłoka udostępnia też obszar
+treści, prawy panel, host modali i komunikaty.
 
 Sticker przechowuje tekst, pozycję, rozmiar i otwarcie w `localStorage`
 przeglądarki. Nie jest zapisem w bazie ani notatką synchronizowaną między kontami.

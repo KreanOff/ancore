@@ -97,14 +97,14 @@ Ekran `/workplaces/` jest katalogiem otwieranym bezpośrednio przez kategorię
 „Ogólne”, „Konto i dostęp”, aktywną „Workspace” oraz kategoriami włączonych
 modułów, także przy wejściu ze zmieniacza Workspace i bezpośrednim otwarciu adresu.
 Wybrany Workspace ma osobną stronę ustawień, zgodną z ustawieniami Przestrzeni.
-Menu po lewej zawiera „Ustawienia” (`main`), „Udostępnienia” (`members`)
+Górne menu zawiera „Wróć”, „Ustawienia” (`main`), „Udostępnienia” (`members`)
 i — dla właściciela oraz administratora — „Linki do dołączenia” (`links`).
 Nazwa i ikona ustawień otwierają „Ustawienia”; liczba członków oraz stare linki
 `?workspace=<pk>` / `?view=members&workspace=<pk>` otwierają „Udostępnienia”.
 Zarządzanie wybranym Workspace nie przełącza aktywnego kontekstu. Znacznik
 „Bieżący” wskazuje aktualne środowisko, a strzałka otwiera jego „Dla ciebie”.
 Członek i gość odczytują ustawienia oraz skład bez operacji zarządzania.
-Strzałka w nagłówku wraca do katalogu Workspace i wspólnego menu Ustawień.
+„Wróć” prowadzi do katalogu Workspace i wspólnego menu Ustawień.
 
 „Dodaj osoby” pozwala wybrać jedno lub więcej istniejących, aktywnych kont
 Ancore. Po wybraniu wyniku można wyszukać kolejne konto lub usunąć osobę
