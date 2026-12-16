@@ -5,21 +5,42 @@ unset ANCORE_ADMIN_EMAIL ANCORE_ADMIN_USERNAME ANCORE_ADMIN_FIRST_NAME ANCORE_AD
 unset ANCORE_ADMIN_PASSWORD ANCORE_PASSWORD_CONFIRM ANCORE_PASSWORD_INPUT
 unset ANCORE_DJANGO_KEY ANCORE_DB_PASS ANCORE_DB_ADMIN_PASS ANCORE_SERVICE_INPUT ANCORE_SERVICE_LINE
 
-# Pregenerated from static/img/logo.png; no graphics tools are needed on the server.
-# Unicode quadrants retain the mark's diagonal cuts and rounded ends.
+# Marathon V1, matching the palette in tui/view.go. The plain installer
+# only colours the mark and keeps the terminal's default text and background.
 ancore_banner_settings() {
-    ANCORE_LOGO_COLOR=''
-    ANCORE_LOGO_RESET=''
+    ANCORE_LIME='' ANCORE_TEXT='' ANCORE_MUTED='' ANCORE_RULE='' ANCORE_ERROR=''
+    ANCORE_BASE='' ANCORE_CARD='' ANCORE_TAB='' ANCORE_RESET=''
     if [ -t 1 ] && [ "${TERM:-dumb}" != dumb ] && [ -z "${NO_COLOR:-}" ]; then
-        case "${COLORTERM:-}" in
-            truecolor|24bit) ANCORE_LOGO_COLOR='\033[38;2;255;46;46m' ;;
+        case "${COLORTERM:-}:$TERM" in
+            truecolor:*|24bit:*)
+                ANCORE_LIME='\033[38;2;192;252;22m'
+                ANCORE_TEXT='\033[38;2;244;244;237m'
+                ANCORE_MUTED='\033[38;2;169;172;173m'
+                ANCORE_RULE='\033[38;2;89;92;96m'
+                ANCORE_ERROR='\033[38;2;255;132;104m'
+                ANCORE_BASE='\033[48;2;12;13;14m'
+                ANCORE_CARD='\033[48;2;25;26;28m'
+                ANCORE_TAB='\033[1;38;2;12;13;14;48;2;192;252;22m' ;;
+            *:*256color*)
+                ANCORE_LIME='\033[38;5;154m'
+                ANCORE_TEXT='\033[38;5;255m'
+                ANCORE_MUTED='\033[38;5;248m'
+                ANCORE_RULE='\033[38;5;59m'
+                ANCORE_ERROR='\033[38;5;209m'
+                ANCORE_BASE='\033[48;5;233m'
+                ANCORE_CARD='\033[48;5;234m'
+                ANCORE_TAB='\033[1;38;5;233;48;5;154m' ;;
             *)
-                case "$TERM" in
-                    *256color*) ANCORE_LOGO_COLOR='\033[38;5;196m' ;;
-                    *) ANCORE_LOGO_COLOR='\033[91m' ;;
-                esac ;;
+                ANCORE_LIME='\033[92m'
+                ANCORE_TEXT='\033[97m'
+                ANCORE_MUTED='\033[37m'
+                ANCORE_RULE='\033[90m'
+                ANCORE_ERROR='\033[91m'
+                ANCORE_BASE='\033[40m'
+                ANCORE_CARD='\033[40m'
+                ANCORE_TAB='\033[30;102m' ;;
         esac
-        ANCORE_LOGO_RESET='\033[0m'
+        ANCORE_RESET='\033[0m'
     fi
 
     ANCORE_BANNER_ROWS=24
@@ -44,23 +65,21 @@ ancore_banner_settings() {
 
 ancore_banner() {
     ancore_banner_settings
-    if [ "$ANCORE_BANNER_COLUMNS" -lt 78 ]; then
-        printf '\n  ANCORE · Instalator serwera\n\n'
-        return
+    printf '\n'
+    if [ "$ANCORE_BANNER_COLUMNS" -ge 106 ]; then
+        ancore_banner_art wide 2 "$ANCORE_RESET"
+    elif [ "$ANCORE_BANNER_COLUMNS" -ge 78 ]; then
+        ancore_banner_art compact 2 "$ANCORE_RESET"
     fi
-    ANCORE_BANNER_VARIANT=compact
-    if [ "$ANCORE_BANNER_COLUMNS" -ge 106 ]; then ANCORE_BANNER_VARIANT=wide; fi
-
-    printf '\n'
-    ancore_banner_art "$ANCORE_BANNER_VARIANT" 2
-    printf '\n'
+    printf '  ANCORE · Instalator serwera\n\n'
 }
 
+# Unicode quadrants based on static/img/marathon/ancore-na-ciemnym.svg.
+# The two files are also embedded in the Go wizard.
 ancore_banner_art() {
-    # The word uses the terminal's foreground, readable on light and dark themes.
     while IFS='|' read -r ANCORE_LOGO_LINE ANCORE_WORD_LINE; do
-        printf '%*s%b%s%b    %s\n' "$2" '' "$ANCORE_LOGO_COLOR" "$ANCORE_LOGO_LINE" \
-            "$ANCORE_LOGO_RESET" "$ANCORE_WORD_LINE"
+        printf '%*s%b%s%b    %s\n' "$2" '' "$ANCORE_LIME" "$ANCORE_LOGO_LINE" \
+            "$3" "$ANCORE_WORD_LINE"
     done < "$ANCORE_ROOT/deploy/cli/tui/$1.txt"
 }
 

@@ -2,49 +2,55 @@
 # This file is sourced only for an interactive install.
 ancore_bootstrap_screen() {
     ancore_banner_settings
-    ANCORE_ACCENT=''
-    ANCORE_DIM=''
-    if [ -n "$ANCORE_LOGO_COLOR" ]; then
-        ANCORE_ACCENT='\033[1;36m'
-        ANCORE_DIM='\033[2m'
-        case "$TERM" in *256color*) ANCORE_ACCENT='\033[1;38;5;32m' ;; esac
-        case "${COLORTERM:-}" in truecolor|24bit) ANCORE_ACCENT='\033[1;38;2;24;152;206m' ;; esac
-    fi
-
-    printf '\033[2J\033[H'
+    printf '%b%b\033[2J\033[H' "$ANCORE_BASE" "$ANCORE_TEXT"
     if [ "$ANCORE_BANNER_COLUMNS" -lt 32 ] || [ "$ANCORE_BANNER_ROWS" -lt 14 ]; then
         printf 'Powiększ okno do 32 × 14.'
         ANCORE_BAR_WIDTH=0
         return
     fi
-    ANCORE_BAR_WIDTH=$((ANCORE_BANNER_COLUMNS - 10))
-    if [ "$ANCORE_BAR_WIDTH" -gt 64 ]; then ANCORE_BAR_WIDTH=64; fi
-    ANCORE_BAR_X=$(((ANCORE_BANNER_COLUMNS - ANCORE_BAR_WIDTH) / 2 + 1))
-    ANCORE_LOGO_HEIGHT=1
-    if [ "$ANCORE_BANNER_COLUMNS" -ge 106 ] && [ "$ANCORE_BANNER_ROWS" -ge 29 ]; then
-        ANCORE_LOGO_HEIGHT=18
-    elif [ "$ANCORE_BANNER_COLUMNS" -ge 78 ] && [ "$ANCORE_BANNER_ROWS" -ge 24 ]; then
-        ANCORE_LOGO_HEIGHT=13
+
+    # Match the wizard's panel width and reserve a blank row below the art.
+    ANCORE_PANEL=$((ANCORE_BANNER_COLUMNS - 4))
+    if [ "$ANCORE_BANNER_COLUMNS" -ge 106 ]; then
+        ANCORE_PANEL=104
+    elif [ "$ANCORE_BANNER_COLUMNS" -ge 78 ]; then
+        ANCORE_PANEL=76
     fi
-    ANCORE_TOP=$(((ANCORE_BANNER_ROWS - ANCORE_LOGO_HEIGHT - 11) / 2 + 1))
+    ANCORE_LOGO_HEIGHT=0
+    if [ "$ANCORE_PANEL" -eq 104 ] && [ "$ANCORE_BANNER_ROWS" -ge 20 ]; then
+        ANCORE_LOGO_HEIGHT=11
+    elif [ "$ANCORE_PANEL" -ge 76 ] && [ "$ANCORE_BANNER_ROWS" -ge 17 ]; then
+        ANCORE_LOGO_HEIGHT=8
+    fi
+    ANCORE_TOP=$(((ANCORE_BANNER_ROWS - ANCORE_LOGO_HEIGHT - 9) / 2 + 1))
+    ANCORE_LEFT=$(((ANCORE_BANNER_COLUMNS - ANCORE_PANEL) / 2))
+    ANCORE_BAR_WIDTH=$((ANCORE_PANEL - 6))
+    ANCORE_BAR_X=$((ANCORE_LEFT + 4))
+    ANCORE_BAR_Y=$((ANCORE_TOP + ANCORE_LOGO_HEIGHT + 5))
     printf '\033[%d;1H' "$ANCORE_TOP"
     case "$ANCORE_LOGO_HEIGHT" in
-        18) ancore_banner_art wide "$(((ANCORE_BANNER_COLUMNS - 104) / 2))" ;;
-        13) ancore_banner_art compact "$(((ANCORE_BANNER_COLUMNS - 76) / 2))" ;;
-        *) printf '%*sANCORE  /  Instalator serwera\n' "$(((ANCORE_BANNER_COLUMNS - 29) / 2))" '' ;;
+        11) ancore_banner_art wide "$ANCORE_LEFT" "$ANCORE_TEXT" ;;
+        8) ancore_banner_art compact "$(((ANCORE_BANNER_COLUMNS - 76) / 2))" "$ANCORE_TEXT" ;;
     esac
-    ANCORE_BAR_Y=$((ANCORE_TOP + ANCORE_LOGO_HEIGHT + 5))
-    # Drawing only the bar on subsequent ticks keeps SSH traffic small.
-    awk -v x="$ANCORE_BAR_X" -v y="$ANCORE_BAR_Y" -v w="$ANCORE_BAR_WIDTH" '
+
+    printf '\033[%d;%dH%b' "$((ANCORE_BAR_Y - 5))" "$((ANCORE_LEFT + 1))" "$ANCORE_LIME"
+    if [ "$ANCORE_LOGO_HEIGHT" -gt 0 ]; then
+        printf '╱╱╱╱╱╱  %bINSTALATOR SERWERA  %b' "$ANCORE_TEXT" "$ANCORE_RULE"
+        awk -v n="$((ANCORE_PANEL - 46))" 'BEGIN { for (i=0; i<n; i++) printf "─" }'
+        printf '  %b▎▌▏▊▏▍▎▏▌▊▏▌▏▎▊▌' "$ANCORE_MUTED"
+    else
+        printf 'ANCORE%b / Instalator serwera' "$ANCORE_MUTED"
+    fi
+
+    printf '%b' "$ANCORE_CARD"
+    awk -v x="$((ANCORE_LEFT + 1))" -v y="$ANCORE_BAR_Y" -v w="$ANCORE_PANEL" '
         BEGIN {
-            for (i = 0; i < w+4; i++) rule = rule "─"
-            printf "\033[%d;%dHPrzygotowanie kreatora", y-4, x+int((w-22)/2)
-            printf "\033[%d;%dH╭%s╮", y-3, x-3, rule
-            for (i = -2; i <= 3; i++)
-                printf "\033[%d;%dH│\033[%dG│", y+i, x-3, x+w+2
-            printf "\033[%d;%dH╰%s╯", y+4, x-3, rule
-            printf "\033[%d;%dHCtrl+C anuluj", y+5, x+int((w-13)/2)
+            for (i=-3; i<=1; i++) printf "\033[%d;%dH%*s", y+i, x, w, ""
         }'
+    printf '\033[%d;%dH%b Przygotowanie kreatora %b' "$((ANCORE_BAR_Y - 3))" \
+        "$((ANCORE_LEFT + 1))" "$ANCORE_TAB" "$ANCORE_RESET"
+    printf '\033[%d;%dH%b%bCtrl+C%b anuluj' "$((ANCORE_BAR_Y + 3))" "$((ANCORE_LEFT + 1))" \
+        "$ANCORE_BASE" "$ANCORE_LIME" "$ANCORE_MUTED"
 }
 
 ancore_bootstrap_step() {
@@ -52,16 +58,18 @@ ancore_bootstrap_step() {
     ANCORE_LABEL=$2
     ANCORE_FRAME=0
     [ "$ANCORE_BAR_WIDTH" -gt 0 ] || return 0
-    printf '\033[%d;%dHEtap %d z 4' "$((ANCORE_BAR_Y - 1))" "$ANCORE_BAR_X" "$ANCORE_PHASE"
-    printf '\033[%d;%dH%*s\033[%dG%b%s%b' "$((ANCORE_BAR_Y + 2))" "$ANCORE_BAR_X" \
-        "$ANCORE_BAR_WIDTH" '' "$ANCORE_BAR_X" "$ANCORE_ACCENT" "$ANCORE_LABEL" "$ANCORE_LOGO_RESET"
+    ANCORE_COUNT_Y=$((ANCORE_BAR_Y - 3))
+    if [ "$ANCORE_PANEL" -lt 38 ]; then ANCORE_COUNT_Y=$((ANCORE_COUNT_Y + 1)); fi
+    printf '%b%b\033[%d;%dHEtap %d z 4' "$ANCORE_CARD" "$ANCORE_MUTED" \
+        "$ANCORE_COUNT_Y" "$((ANCORE_BAR_X + ANCORE_BAR_WIDTH - 10))" "$ANCORE_PHASE"
+    printf '\033[%d;%dH%*s\033[%dG%b› %b%s' "$((ANCORE_BAR_Y - 1))" "$ANCORE_BAR_X" \
+        "$ANCORE_BAR_WIDTH" '' "$ANCORE_BAR_X" "$ANCORE_LIME" "$ANCORE_TEXT" "$ANCORE_LABEL"
     ANCORE_DONE=$(((ANCORE_PHASE - 1) * ANCORE_BAR_WIDTH / 4))
     ANCORE_SPAN=$((ANCORE_PHASE * ANCORE_BAR_WIDTH / 4 - ANCORE_DONE - 1))
-    printf '\033[%d;%dH%b' "$ANCORE_BAR_Y" "$ANCORE_BAR_X" "$ANCORE_ACCENT"
+    printf '\033[%d;%dH%b' "$ANCORE_BAR_Y" "$ANCORE_BAR_X" "$ANCORE_LIME"
     awk -v n="$ANCORE_DONE" 'BEGIN { for (i=0; i<n; i++) printf "█" }'
-    printf '▒%b%b' "$ANCORE_LOGO_RESET" "$ANCORE_DIM"
+    printf '▒%b' "$ANCORE_RULE"
     awk -v n="$((ANCORE_BAR_WIDTH - ANCORE_DONE - 1))" 'BEGIN { for (i=0; i<n; i++) printf "░" }'
-    printf '%b' "$ANCORE_LOGO_RESET"
     ANCORE_MARK_X=$((ANCORE_BAR_X + ANCORE_DONE))
 }
 
@@ -75,9 +83,10 @@ ancore_bootstrap_tick() {
     ANCORE_FRAME=$(((ANCORE_FRAME + 1) % (2 * ANCORE_SPAN)))
     ANCORE_OFFSET=$ANCORE_FRAME
     if [ "$ANCORE_OFFSET" -gt "$ANCORE_SPAN" ]; then ANCORE_OFFSET=$((2 * ANCORE_SPAN - ANCORE_OFFSET)); fi
-    printf '\033[%d;%dH%b░%b' "$ANCORE_BAR_Y" "$ANCORE_MARK_X" "$ANCORE_DIM" "$ANCORE_LOGO_RESET"
+    # Only redraw the two changed cells over SSH.
+    printf '\033[%d;%dH%b░' "$ANCORE_BAR_Y" "$ANCORE_MARK_X" "$ANCORE_RULE"
     ANCORE_MARK_X=$((ANCORE_BAR_X + ANCORE_DONE + ANCORE_OFFSET))
-    printf '\033[%dG%b▒%b' "$ANCORE_MARK_X" "$ANCORE_ACCENT" "$ANCORE_LOGO_RESET"
+    printf '\033[%dG%b▒' "$ANCORE_MARK_X" "$ANCORE_LIME"
 }
 
 ancore_bootstrap_run() {
@@ -100,11 +109,11 @@ ancore_bootstrap_close() {
     fi
     stty "$ANCORE_SAVED_TTY" <&4 2>/dev/null || :
     exec 4<&-
-    printf '\033[?25h\033[?1049l'
+    printf '%b\033[?25h\033[?1049l' "${ANCORE_RESET:-}"
     if [ "$1" -ne 0 ]; then
         case "$1" in
             129|130|143) printf '\n  Anulowano przygotowanie instalatora.\n' ;;
-            *) printf '\n  %b✗ Błąd przygotowania kreatora%b\n  %s\n\n' "${ANCORE_LOGO_COLOR:-}" "${ANCORE_LOGO_RESET:-}" \
+            *) printf '\n  %b✗ Błąd przygotowania kreatora%b\n  %s\n\n' "${ANCORE_ERROR:-}" "${ANCORE_RESET:-}" \
                    "${ANCORE_FAILURE:-Sprawdź dostęp do Dockera i uprawnienia do katalogu projektu.}" ;;
         esac
     fi

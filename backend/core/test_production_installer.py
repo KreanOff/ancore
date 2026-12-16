@@ -574,13 +574,15 @@ class ProductionInstallerTests(SimpleTestCase):
         return self.start_terminal('setup', INSTALLER_GO_MISSING='1', **environment)
 
     def test_terminal_linux_compiler_uses_only_wizard_sources_and_cache(self):
-        process, master, _ = self.start_linux_compiler()
+        process, master, _ = self.start_linux_compiler(COLORTERM='')
         self.terminal_until(master, 'Sprawdzanie Dockera')
         self.terminal_until(master, 'Pobieranie Go')
         self.terminal_until(master, 'Kompilacja kreatora')
         self.terminal_until(master, 'TEST: kreator 8080 0')
         self.assertEqual(self.terminal_exit(process), 130)
         before_wizard = self.terminal_output.split(b'TEST: kreator')[0]
+        self.assertIn(b'\x1b[38;5;154m', before_wizard)
+        self.assertIn(b'INSTALATOR SERWERA', before_wizard)
         self.assertIn('░'.encode(), before_wizard)
         self.assertIn('▒'.encode(), before_wizard)
         self.assertNotIn(b'TEST:', before_wizard)
@@ -635,15 +637,19 @@ class ProductionInstallerTests(SimpleTestCase):
     def test_terminal_interruption_stops_go_download_and_restores_settings(self):
         marker = self.bin / 'pull.pid'
         self.addCleanup(marker.unlink, missing_ok=True)
-        process, master, slave = self.start_linux_compiler(INSTALLER_PULL_PID=str(marker))
+        process, master, slave = self.start_linux_compiler(
+            INSTALLER_PULL_PID=str(marker), columns=106, COLORTERM='truecolor')
         original = termios.tcgetattr(slave)
         self.terminal_until(master, 'Pobieranie Go')
+        self.assertIn(b'\x1b[38;2;192;252;22m', self.terminal_output)
+        self.assertIn(b'INSTALATOR SERWERA', self.terminal_output)
         deadline = time.monotonic() + 5
         while (not marker.exists() or not marker.stat().st_size) and time.monotonic() < deadline:
             time.sleep(0.01)
         pid = int(marker.read_text())
         termios.tcsetwinsize(slave, (14, 32))
         process.send_signal(signal.SIGWINCH)
+        self.terminal_until(master, 'Instalator serwera')
         self.terminal_until(master, 'Pobieranie Go')
         self.terminal_until(master, '▒')
         self.terminal_until(master, '▒')
