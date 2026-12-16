@@ -3,7 +3,8 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    padding: 0.625rem 1.25rem;
+    min-height: var(--action-height);
+    padding: 0 var(--action-padding);
     font-size: var(--font-size-base);
     font-weight: 600;
     line-height: 1;
@@ -21,7 +22,7 @@
     cursor: not-allowed;
 }
 
-/* Keep the Refract action shape through toolbar and dialog geometry overrides. */
+/* Keep the common action shape through toolbar and dialog geometry overrides. */
 :is(
     .app-action-pill,
     .btn-cancel,
@@ -77,6 +78,8 @@ body :is(
     .confirm-modal--destructive .btn-danger
 ) {
     --primary-button-current-bg: var(--primary-action-bg, var(--system-accent));
+    font-weight: 700;
+    letter-spacing: -.01em;
     --app-text-color: var(--primary-action-ink, var(--text-inverse));
     background: var(--primary-button-current-bg);
     border-color: var(--primary-button-current-bg);
@@ -115,15 +118,16 @@ body :is(
 }
 
 body :is(.app-action-destructive, .confirm-modal--destructive .btn-danger) {
-    --primary-action-bg: color-mix(in srgb, var(--error-color) 17%, var(--card-bg));
+    --primary-action-bg: var(--error-color-light);
     --primary-action-hover-bg: color-mix(in srgb, var(--error-color) 24%, var(--card-bg));
-    --primary-action-ink: var(--text-primary);
+    --primary-action-ink: var(--error-color);
     --primary-action-focus-color: var(--text-primary);
 }
 
 .btn-danger {
     background-color: var(--error-color);
-    color: var(--text-inverse);
+    --app-text-color: var(--text-inverse);
+    color: var(--app-text-color);
 }
 
 .btn-danger:hover:not(:disabled) {
@@ -162,6 +166,7 @@ body :is(.app-action-destructive, .confirm-modal--destructive .btn-danger) {
 
 .btn-sm,
 .btn.btn-sm {
+    min-height: var(--control-height);
     height: var(--control-height);
     padding: 0 1rem;
     font-size: var(--font-size-base);

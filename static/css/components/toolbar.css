@@ -173,7 +173,7 @@
 
 .error-banner,
 .tasks-error-banner {
-    background: #fff5f7;
+    background: var(--surface-hover);
     border: 1px solid rgba(var(--system-interaction-rgb), 0.25);
     color: var(--accent-peach-hover);
     padding: 1rem 1.25rem;

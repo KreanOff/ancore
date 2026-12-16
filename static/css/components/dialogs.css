@@ -69,7 +69,7 @@
 }
 
 .confirm-modal {
-    background: #fff;
+    background: var(--card-bg);
     width: 100%;
     max-width: 440px;
     border-radius: var(--radius);
@@ -94,7 +94,7 @@
 .confirm-modal__icon {
     width: 48px;
     height: 48px;
-    background: #fee2e2;
+    background: var(--error-color-light);
     border-radius: var(--radius);
     display: flex;
     align-items: center;
@@ -127,7 +127,7 @@
     display: flex;
     justify-content: flex-end;
     gap: 0.75rem;
-    background: #fff;
+    background: var(--card-bg);
     border-top: 0;
     margin-top: 1.5rem;
 }

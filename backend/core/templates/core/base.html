@@ -22,7 +22,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>{% block title %}ancore{% endblock %}</title>
-    <link rel="icon" type="image/png" sizes="500x500" href="{% static 'img/logo.png' %}">
+    <link rel="icon" type="image/svg+xml" href="{% static 'img/marathon/favicon.svg' %}">
     <link rel="preload" href="{% static 'vendor/funnel/FunnelSans-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="{% static 'vendor/funnel/FunnelSans-latin-ext.woff2' %}" as="font" type="font/woff2" crossorigin>
     <script>
@@ -78,7 +78,7 @@
                     var gap = parseFloat(style.getPropertyValue('--app-shell-gap')) || 4;
                     var leftWidth = root.classList.contains('sidebar-collapsed')
                         ? parseFloat(style.getPropertyValue('--sidebar-collapsed-width')) || 64
-                        : parseFloat(style.getPropertyValue('--sidebar-width')) || 272;
+                        : parseFloat(style.getPropertyValue('--sidebar-width')) || 240;
                     maximum = Math.min(520, Math.max(240, Math.floor(window.innerWidth / scale - leftWidth - 4 * gap - 360)));
                 }
                 root.style.setProperty('--app-right-sidebar-user-width', Math.min(maximum, Math.max(240, savedWidth)) + 'px');
@@ -92,6 +92,7 @@
     {% for href in screen_styles %}<link rel="stylesheet" href="{{ href }}" data-screen-stylesheet>{% endfor %}
     <meta name="ancore-screen-styles" content="">
     {% if frontend_bootstrap or request.user.is_authenticated %}<link rel="stylesheet" href="{% versioned_css 'components/react.css' %}">{% react_bundle %}{% endif %}
+    <link rel="stylesheet" href="{% versioned_css 'theme/marathon.css' %}">
 </head>
 <body data-account-id="{{ request.user.pk|default:'' }}" data-workplace-id="{{ current_workplace.pk|default:'' }}">
     <script>
@@ -116,6 +117,7 @@
     {% if global_panels %}<div data-react-global-panels data-csrf-token="{{ csrf_token }}" style="display: contents">{% endif %}
     <header class="app-topbar" aria-label="Narzędzia aplikacji" data-app-topbar>
         <div class="app-topbar__start">
+            <a class="app-topbar__brand" href="{{ default_dashboard_url|default:sidebar_for_you_url }}" aria-label="Ancore"></a>
             <div class="app-topbar__workspace">
                 {% if request.user.is_authenticated and current_workplace %}
                 <div class="sidebar-workspace-switcher" data-sidebar-workspace-switcher>
@@ -161,11 +163,6 @@
                         </a>
                     </div>
                 </div>
-                {% else %}
-                <a href="{% url 'home' %}" class="logo" aria-label="Ancore" title="Ancore">
-                    <img src="{% static 'img/logo.png' %}" alt="">
-                    <span class="sidebar-brand-name">ancore</span>
-                </a>
                 {% endif %}
             </div>
         </div>
@@ -314,7 +311,7 @@
         {% if sidebar_mode == 'resource-sharing' %}
             {% include 'core/includes/entity_settings_sidebar.html' with settings_sidebar=resource_sharing_sidebar settings_label='Ustawienia udostępniania' %}
         {% endif %}
-        <div class="sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="Zmień szerokość menu bocznego" aria-valuemin="220" aria-valuemax="420" aria-valuenow="272" tabindex="0" data-sidebar-resizer></div>
+        <div class="sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="Zmień szerokość menu bocznego" aria-valuemin="220" aria-valuemax="420" aria-valuenow="240" tabindex="0" data-sidebar-resizer></div>
     </aside>
     <button type="button" class="sidebar-edge-toggle left-sidebar-edge-toggle" aria-label="Zwiń menu boczne" title="Zwiń menu boczne" aria-controls="app-sidebar" aria-expanded="true" data-sidebar-collapse-toggle>
         <i class="sidebar-edge-toggle__arrow" data-icon="chevron-right" aria-hidden="true"></i>
@@ -420,7 +417,7 @@
     {% endif %}
     <script src="{% static 'vendor/lucide/icons.js' %}?v=20261202-lucide"></script>
     <script src="{% static 'js/ancore-icons.js' %}?v=20261202-lucide"></script>
-    {% if not global_panels %}<script src="{% static 'js/layout.js' %}?v=20261130-scoped-settings"></script>
+    {% if not global_panels %}<script src="{% static 'js/layout.js' %}?v=20261216-marathon"></script>
     <script src="{% static 'js/space-navigation.js' %}?v=20261007-directory-controls"></script>
     <script src="{% static 'js/filter-navigation.js' %}?v=20261013-filter-management"></script>
     <script src="{% static 'js/pulpit-navigation.js' %}?v=20261007-pulpit-navigation"></script>

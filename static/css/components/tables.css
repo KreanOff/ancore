@@ -13,7 +13,7 @@
 }
 
 .data-table th {
-    background-color: #f8fafc;
+    background-color: var(--chrome-bg-soft);
     padding: 1rem 1.5rem;
     font-size: var(--font-size-sm);
     font-weight: 700;
@@ -50,7 +50,7 @@
 }
 
 .data-table tr:hover {
-    background-color: #f1f5f9;
+    background-color: var(--surface-hover);
 }
 
 .badge {
@@ -63,27 +63,27 @@
 }
 
 .badge-low {
-    background-color: #ecfdf5;
+    background-color: var(--surface-selected);
     color: #059669;
 }
 
 .badge-none {
-    background-color: #f3f4f6;
+    background-color: var(--surface-hover);
     color: #6b7280;
 }
 
 .badge-medium {
-    background-color: #fffbeb;
+    background-color: var(--error-color-light);
     color: #d97706;
 }
 
 .badge-high {
-    background-color: #fef2f2;
+    background-color: var(--surface-hover);
     color: #dc2626;
 }
 
 .badge-urgent {
-    background-color: #fee2e2;
+    background-color: var(--error-color-light);
     color: #e74c3c;
 }
 
@@ -131,31 +131,31 @@
 }
 
 .status-new {
-    background-color: #eff6ff;
+    background-color: var(--surface-selected);
     color: #2563eb;
     padding: 0.25rem 0.75rem;
 }
 
 .status-in_progress {
-    background-color: #fff7ed;
+    background-color: var(--error-color-light);
     color: #f97316;
     padding: 0.25rem 0.75rem;
 }
 
 .status-resolved {
-    background-color: #f7fee7;
+    background-color: var(--surface-selected);
     color: #65a30d;
     padding: 0.25rem 0.75rem;
 }
 
 .status-closed {
-    background-color: #f0fdf4;
+    background-color: var(--surface-hover);
     color: #16a34a;
     padding: 0.25rem 0.75rem;
 }
 
 .status-reopened {
-    background-color: #faf5ff;
+    background-color: var(--surface-hover);
     color: #9333ea;
     padding: 0.25rem 0.75rem;
 }

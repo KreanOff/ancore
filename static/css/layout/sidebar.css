@@ -32,7 +32,7 @@ body.sidebar-resizing .main-content {
     max-width: var(--secondary-menu-max-width);
     z-index: 95;
     display: flex;
-    background: #FBFBFC;
+    background: var(--chrome-bg-soft);
     border-right: 0;
     transition: none;
 }
@@ -41,7 +41,7 @@ body.sidebar-resizing .main-content {
     width: 100%;
     min-height: 0;
     display: flex;
-    background: #FBFBFC;
+    background: var(--chrome-bg-soft);
     border: 0;
     overflow: hidden;
     transition: none;
@@ -49,7 +49,7 @@ body.sidebar-resizing .main-content {
 
 .secondary-menu-panel > .tasks-tracker-rail,
 .secondary-menu-panel > .dashboard-rail {
-    background: #FBFBFC;
+    background: var(--chrome-bg-soft);
 }
 
 body.secondary-menu-toggling .secondary-menu {
@@ -175,9 +175,9 @@ body.secondary-menu-collapsed {
     justify-content: center;
     width: 38px;
     height: 38px;
-    border-radius: 9px;
+    border-radius: var(--radius);
     overflow: hidden;
-    background: #f8fafc;
+    background: var(--chrome-bg-soft);
 }
 
 .logo img {
@@ -217,7 +217,7 @@ body.secondary-menu-collapsed {
     text-decoration: none;
     transition: color 0.1s, background-color 0.1s, border-color 0.1s;
     border: 1px solid transparent;
-    border-radius: 8px;
+    border-radius: var(--radius);
 }
 
 .nav-icon {
@@ -283,14 +283,14 @@ body.secondary-menu-collapsed {
 
 .nav-link:hover {
     color: var(--sidebar-active);
-    background-color: #f5f7f9;
-    border-color: #d6dbe1;
+    background-color: var(--surface-hover);
+    border-color: var(--border-color);
 }
 
 .nav-link.active {
     color: var(--sidebar-active);
-    background-color: #f0f3f6;
-    border-color: #d2d6dd;
+    background-color: var(--surface-hover);
+    border-color: var(--border-color);
 }
 
 .nav-link.active .nav-icon,

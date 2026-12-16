@@ -1,6 +1,6 @@
-@import '../base/variables.css?v=20261130-refract-type';
+@import '../base/variables.css?v=20261216-marathon-controls';
 @import '../base/fonts.css?v=20261130-refract-type';
-@import './buttons.css';
+@import './buttons.css?v=20261216-marathon-controls';
 
 .http-error {
     min-height: 100vh;
@@ -9,64 +9,84 @@
     padding: 16px;
     box-sizing: border-box;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     place-items: center;
-    background: var(--panel-bg);
+    background: radial-gradient(ellipse at 50% 0, var(--chrome-bg-soft), var(--bg-main) 70%);
     color: var(--text-primary);
     font: var(--font-size-base) / 1.5 var(--font-family-ui);
 }
 
 .http-error__main {
-    width: min(100%, 520px);
+    width: min(100%, 560px);
     box-sizing: border-box;
-    padding: clamp(24px, 6vw, 40px);
-    border: 1px solid var(--border-color);
-    border-radius: var(--app-shell-radius);
-    background: var(--card-bg);
-    box-shadow: var(--shadow-sm);
+    padding: clamp(12px, 4vw, 28px);
+    overflow-wrap: anywhere;
 }
 
 .http-error__brand {
     display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 24px;
-    border-radius: var(--radius);
-    color: inherit;
-    font-size: 18px;
-    letter-spacing: 0.04em;
-    text-decoration: none;
+    vertical-align: middle;
 }
 
 .http-error__code {
-    margin: 0 0 4px;
-    color: var(--system-interaction);
-    font-size: var(--font-size-sm);
-    font-weight: 600;
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    margin: 24px 0 18px;
+    padding-top: clamp(28px, 6vh, 60px);
+    border-top: 1px solid var(--border-color);
+    color: var(--system-accent);
+    font: 900 clamp(76px, 18vw, 128px)/.9 var(--marathon-display);
+    letter-spacing: -.06em;
+}
+
+.http-error__code::after {
+    content: "";
+    width: 18%;
+    height: 11px;
+    margin-bottom: .1em;
+    background: repeating-linear-gradient(-55deg, currentColor 0 2px, transparent 2px 6px);
 }
 
 .http-error__main h1 {
     margin: 0;
-    font-family: var(--font-family-display);
-    font-size: var(--page-title-font-size);
-    font-weight: var(--page-title-font-weight);
-    line-height: 1.45;
+    font: 800 clamp(24px, 6vw, 38px)/1.06 var(--marathon-display);
+    letter-spacing: -.04em;
+    text-transform: uppercase;
+    text-wrap: balance;
 }
 
 .http-error__description {
-    margin: 8px 0 24px;
+    margin: 16px 0 32px;
+    font-size: 16px;
+    color: var(--text-secondary);
 }
 
 .http-error__action.btn {
-    min-height: var(--app-toolbar-control-height);
-    max-width: 100%;
+    --primary-action-focus-color: var(--system-accent);
+    justify-content: space-between;
+    width: 100%;
+    min-height: 52px;
     box-sizing: border-box;
-    line-height: 1.4;
-    font-weight: 400;
-    text-align: center;
+    border-radius: 0;
+    font: 700 16px/1.3 var(--font-family-ui);
     white-space: normal;
 }
 
+.http-error__action:not(:focus-visible) {
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+}
+
+.http-error__action::after {
+    content: "";
+    flex: 0 0 22px;
+    height: 22px;
+    background: currentColor;
+    mask: var(--icon-arrow-left) center / contain no-repeat;
+    transform: rotate(180deg);
+}
+
 .http-error a:focus-visible {
-    outline: 2px solid var(--system-interaction);
+    outline: 2px solid var(--system-accent);
     outline-offset: 3px;
 }

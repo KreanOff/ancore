@@ -136,7 +136,7 @@ body.sidebar-open .sidebar-backdrop {
     }
 
     .page-container.full-width {
-        border-radius: 12px;
+        border-radius: var(--radius);
     }
 }
 

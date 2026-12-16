@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 360 360" role="img" aria-label="Ancore">
+  <title>Ancore</title>
+  <rect width="360" height="360" fill="#C0FC16" rx="72"/><g transform="translate(43 75)"><g fill="#0C0D0E">
+    <path d="M90 0H184L193.918 22.041 47.032 95.484Z"/>
+    <path d="M0 200L28.452 136.774 205.673 48.163 274 200H212L167 101H107L62 200Z"/>
+    <circle cx="137" cy="169" r="30"/>
+  </g></g>
+</svg>

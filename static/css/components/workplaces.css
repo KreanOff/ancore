@@ -2,8 +2,8 @@
     --workplaces-brand: var(--system-accent);
     --workplaces-brand-dark: color-mix(in srgb, var(--system-accent) 85%, #000000);
     --workplaces-brand-rgb: var(--system-accent-rgb);
-    --workplaces-brand-soft: color-mix(in srgb, var(--system-accent) 6%, #ffffff);
-    --workplaces-brand-border-soft: color-mix(in srgb, var(--system-accent) 19%, #ffffff);
+    --workplaces-brand-soft: color-mix(in srgb, var(--system-accent) 6%, var(--card-bg));
+    --workplaces-brand-border-soft: color-mix(in srgb, var(--system-accent) 19%, var(--card-bg));
     --workplaces-accent: var(--system-accent);
     --workplaces-accent-dark: var(--system-accent-hover);
     --workplaces-accent-rgb: var(--system-interaction-rgb);
@@ -36,7 +36,7 @@
     padding: 0;
     overflow: hidden;
     border: 1px solid transparent;
-    border-radius: 8px;
+    border-radius: var(--radius);
     color: var(--text-main);
     text-decoration: none;
     transition: background 0.12s, color 0.12s, border-color 0.12s;
@@ -68,7 +68,7 @@
 }
 
 .sidebar-workplace__avatar.has-photo {
-    background: #eef0f3;
+    background: var(--surface-hover);
 }
 
 .sidebar-workplace__avatar img {
@@ -130,7 +130,7 @@
     align-items: stretch;
     margin: 0;
     overflow: auto;
-    background: #f7f8fb;
+    background: var(--chrome-bg-soft);
     color: var(--text-main);
     font-family: var(--font-family-ui);
 }
@@ -142,8 +142,8 @@
     z-index: 100;
     transform: translateY(-160%);
     padding: 0.55rem 0.75rem;
-    border-radius: 7px;
-    background: #ffffff;
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: var(--text-main);
     font-size: var(--font-size-sm);
     text-decoration: none;
@@ -165,8 +165,8 @@
     justify-content: space-between;
     gap: 1rem;
     padding: 0 1.5rem;
-    border-bottom: 1px solid #d8dce3;
-    background: #ffffff;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--card-bg);
 }
 
 .workplaces-brand,
@@ -191,7 +191,7 @@
     place-items: center;
     flex: 0 0 40px;
     border: 0;
-    border-radius: 9px;
+    border-radius: var(--radius);
     background: transparent;
     box-shadow: none;
 }
@@ -256,9 +256,9 @@
     width: 100%;
     min-height: 38px;
     padding: 0 1rem 0 2.75rem;
-    border: 1px solid #d5d8df;
-    border-radius: 8px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #40444c;
     font: inherit;
     font-size: 0.95rem;
@@ -267,7 +267,7 @@
 }
 
 .workplaces-search__input:focus {
-    border-color: #c5cdda;
+    border-color: var(--system-accent);
     box-shadow: var(--focus-ring);
     outline: 0;
 }
@@ -285,9 +285,9 @@
     min-height: 34px;
     justify-content: center;
     padding: 0 0.75rem;
-    border: 1px solid #d2d7e0;
-    border-radius: 7px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: var(--text-main);
     font: inherit;
     font-size: var(--font-size-sm);
@@ -315,7 +315,7 @@
     flex: 1 1 auto;
     display: flex;
     flex-direction: column;
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .workplaces-page svg,
@@ -352,7 +352,7 @@
     justify-content: center;
     padding: 0 0.45rem;
     border: 1px solid rgba(var(--workplaces-accent-rgb), 0.16);
-    border-radius: 7px;
+    border-radius: var(--radius);
     background: var(--workplaces-accent-soft);
     color: var(--workplaces-accent-dark);
     font-size: var(--font-size-sm);
@@ -386,7 +386,7 @@
     gap: 0.65rem;
     padding: 0.45rem 0.5rem;
     border: 1px solid transparent;
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: transparent;
     color: var(--text-main);
     font: inherit;
@@ -407,7 +407,7 @@
     align-items: center;
     justify-content: center;
     border-radius: 8px;
-    background: #ffffff;
+    background: var(--card-bg);
     color: var(--workplaces-brand);
     font-size: 0.75rem;
     box-shadow: inset 0 0 0 1px rgba(var(--workplaces-brand-rgb), 0.16);
@@ -447,13 +447,13 @@
     flex: 1;
     display: flex;
     flex-direction: column;
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .workplaces-workspace--standalone {
     min-height: calc(var(--app-dynamic-viewport-height) - 70px - 2rem);
-    border: 1px solid #d5dae3;
-    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
     overflow: hidden;
     box-shadow: 0 18px 42px rgba(39, 45, 57, 0.06);
 }
@@ -466,11 +466,11 @@
     justify-content: space-between;
     gap: 1rem;
     padding: 0 1.25rem;
-    border-bottom: 1px solid #e1e4e7;
+    border-bottom: 1px solid var(--border-color);
 }
 
 .workplaces-topbar--standalone {
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .workplaces-titlebar-left,
@@ -516,9 +516,9 @@
 .workplaces-create-form input[type="text"] {
     width: min(100%, 280px);
     min-height: 36px;
-    border-color: #d4d7dc;
-    border-radius: 7px;
-    background: #ffffff;
+    border-color: var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
 }
 
 .workplaces-primary-button {
@@ -529,7 +529,7 @@
     gap: 0.45rem;
     padding: 0 0.8rem;
     border: 1px solid var(--accent-peach);
-    border-radius: 7px;
+    border-radius: var(--radius);
     background: var(--accent-peach);
     color: #ffffff;
     font: inherit;
@@ -556,14 +556,14 @@
 }
 
 .workplaces-form-error {
-    --app-text-color: #a80f2d;
+    --app-text-color: var(--error-color);
 
     width: 100%;
     margin: 0;
     padding: 0.55rem 0.65rem;
     border: 1px solid #f1b9bf;
-    border-radius: 7px;
-    background: #fff4f5;
+    border-radius: var(--radius);
+    background: var(--surface-hover);
     color: #a80f2d;
     font-size: var(--font-size-sm);
 }
@@ -576,13 +576,13 @@
     gap: 1rem;
     margin: 1rem;
     padding: 1.15rem;
-    border: 1px solid #d9dce3;
-    border-radius: 8px;
-    background: linear-gradient(135deg, var(--workplaces-accent-hover-surface) 0%, #ffffff 52%, var(--workplaces-accent-soft) 100%);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: linear-gradient(135deg, var(--workplaces-accent-hover-surface) 0%, var(--card-bg) 52%, var(--workplaces-accent-soft) 100%);
 }
 
 .workplaces-summary--standalone {
-    background: linear-gradient(135deg, #ffffff 0%, var(--workplaces-accent-hover-surface) 54%, var(--workplaces-accent-soft) 100%);
+    background: linear-gradient(135deg, var(--card-bg) 0%, var(--workplaces-accent-hover-surface) 54%, var(--workplaces-accent-soft) 100%);
 }
 
 .workplaces-summary__icon {
@@ -591,7 +591,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: var(--workplaces-accent-soft);
     color: var(--workplaces-accent-dark);
 }
@@ -646,9 +646,9 @@
     align-content: center;
     gap: 0.2rem;
     padding: 0.65rem 0.75rem;
-    border: 1px solid #d8dbe2;
-    border-radius: 8px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
 }
 
 .workplaces-summary__stats strong {
@@ -668,9 +668,9 @@
     display: flex;
     flex-direction: column;
     margin: 0 1rem 1rem;
-    border: 1px solid #d9dce3;
-    border-radius: 8px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     overflow: hidden;
 }
 
@@ -689,8 +689,8 @@
 .workplaces-list__header {
     min-height: 42px;
     padding: 0 0.95rem;
-    border-bottom: 1px solid #e1e4e7;
-    background: #fbfcfd;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--chrome-bg-soft);
     color: var(--text-muted);
     font-size: 12px;
 }
@@ -704,8 +704,8 @@
 .workplaces-empty {
     min-height: 68px;
     padding: 0.75rem 0.95rem;
-    border-bottom: 1px solid #e1e4e7;
-    background: #ffffff;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--card-bg);
 }
 
 .workplace-card:last-child,
@@ -767,9 +767,9 @@
     align-items: center;
     justify-content: center;
     padding: 0 0.55rem;
-    border: 1px solid #d4d7dc;
-    border-radius: 999px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: var(--text-muted);
     font-size: var(--font-size-sm);
 }
@@ -795,9 +795,9 @@
 .workplace-open-button {
     min-height: 34px;
     padding: 0 0.75rem;
-    border: 1px solid #cdd2da;
-    border-radius: 7px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #38404a;
     font: inherit;
     font-size: var(--font-size-sm);
@@ -824,9 +824,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid #cdd2da;
-    border-radius: 7px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #69717d;
     cursor: pointer;
     list-style: none;
@@ -857,9 +857,9 @@
     display: grid;
     gap: 0.75rem;
     padding: 0.85rem;
-    border: 1px solid #d4d9df;
-    border-radius: 8px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     box-shadow: 0 18px 45px rgba(31, 36, 43, 0.14);
 }
 
@@ -871,9 +871,9 @@
     width: 10px;
     height: 10px;
     transform: rotate(45deg);
-    border-top: 1px solid #d4d9df;
-    border-left: 1px solid #d4d9df;
-    background: #ffffff;
+    border-top: 1px solid var(--border-color);
+    border-left: 1px solid var(--border-color);
+    background: var(--card-bg);
 }
 
 .workplace-settings__form {
@@ -916,7 +916,7 @@
 .workplace-settings__save,
 .workplace-settings__delete {
     min-height: 36px;
-    border-radius: 7px;
+    border-radius: var(--radius);
     font: inherit;
     font-size: var(--font-size-sm);
     font-weight: 750;
@@ -936,31 +936,31 @@
 .workplace-settings__delete-form {
     display: grid;
     padding-top: 0.75rem;
-    border-top: 1px solid #e1e4e7;
+    border-top: 1px solid var(--border-color);
 }
 
 .workplace-settings__delete {
-    --app-text-color: #a80f2d;
+    --app-text-color: var(--error-color);
 
     border: 1px solid #f1b9bf;
-    background: #fff4f5;
+    background: var(--surface-hover);
     color: #a80f2d;
 }
 
 .workplace-settings__delete:hover {
-    background: #ffe8eb;
+    background: var(--error-color-light);
 }
 
 .workplaces-standalone-page {
     height: auto;
     min-height: var(--app-dynamic-viewport-height);
-    background: #f5f7fb;
+    background: var(--surface-hover);
 }
 
 .workplaces-shell-header {
     min-height: var(--workplaces-standalone-bar-height);
     padding: 0 clamp(1rem, 2.4vw, 2rem);
-    border-bottom-color: #dbdfe6;
+    border-bottom-color: var(--border-color);
     box-shadow: 0 1px 0 rgba(17, 24, 39, 0.02);
 }
 
@@ -979,7 +979,7 @@
 
 .workplaces-account-link {
     min-height: 36px;
-    border-color: #d1d6e0;
+    border-color: var(--border-color);
     box-shadow: 0 1px 2px rgba(33, 38, 49, 0.04);
 }
 
@@ -1023,7 +1023,7 @@
     justify-content: center;
     flex: 0 0 42px;
     border: 1px solid rgba(var(--workplaces-accent-rgb), 0.14);
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: var(--workplaces-accent-soft);
     color: var(--workplaces-accent-dark);
 }
@@ -1045,7 +1045,7 @@
 }
 
 .workplaces-topbar-title__copy small {
-    --app-text-color: #6d7480;
+    --app-text-color: var(--text-secondary);
 
     overflow: hidden;
     color: #6d7480;
@@ -1070,8 +1070,8 @@
     width: 100%;
     min-height: 40px;
     padding: 0 0.9rem;
-    border-color: #d1d6e0;
-    background: #ffffff;
+    border-color: var(--border-color);
+    background: var(--card-bg);
     box-shadow: 0 1px 2px rgba(33, 38, 49, 0.04);
 }
 
@@ -1084,7 +1084,7 @@
 .workplaces-primary-button {
     min-height: 40px;
     padding: 0 0.95rem;
-    border-radius: 8px;
+    border-radius: var(--radius);
     font-weight: 700;
     box-shadow: 0 10px 22px rgba(var(--workplaces-accent-rgb), 0.2);
 }
@@ -1099,13 +1099,13 @@
     gap: 1rem;
     margin: 0;
     padding: 1rem 1.15rem;
-    border-color: #d8dde5;
-    background: #ffffff;
+    border-color: var(--border-color);
+    background: var(--card-bg);
     box-shadow: 0 14px 32px rgba(31, 36, 43, 0.05);
 }
 
 .workplaces-summary--standalone {
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .workplaces-summary__icon {
@@ -1126,7 +1126,7 @@
 
 .workplaces-summary__copy p,
 .workplaces-summary__copy span {
-    --app-text-color: #6d7480;
+    --app-text-color: var(--text-secondary);
 
     color: #6d7480;
 }
@@ -1136,7 +1136,7 @@
     gap: 0;
     align-items: center;
     padding-left: 1rem;
-    border-left: 1px solid #e1e4e8;
+    border-left: 1px solid var(--border-color);
 }
 
 .workplaces-summary__stats > span {
@@ -1150,7 +1150,7 @@
 }
 
 .workplaces-summary__stat + .workplaces-summary__stat {
-    border-left: 1px solid #e1e4e8;
+    border-left: 1px solid var(--border-color);
 }
 
 .workplaces-summary__stats strong {
@@ -1163,7 +1163,7 @@
 }
 
 .workplaces-summary__stats small {
-    --app-text-color: #6d7480;
+    --app-text-color: var(--text-secondary);
 
     order: -1;
     color: #6d7480;
@@ -1173,8 +1173,8 @@
 .workplaces-list {
     flex: 0 0 auto;
     margin: 0;
-    border-color: #d8dde5;
-    background: #ffffff;
+    border-color: var(--border-color);
+    background: var(--card-bg);
     overflow: visible;
     box-shadow: 0 14px 32px rgba(31, 36, 43, 0.05);
 }
@@ -1192,7 +1192,7 @@
 .workplaces-list__header {
     min-height: 40px;
     padding: 0 1rem;
-    background: #f8fafc;
+    background: var(--chrome-bg-soft);
     font-weight: 700;
 }
 
@@ -1204,7 +1204,7 @@
 .workplaces-empty {
     min-height: 66px;
     padding: 0.8rem 1rem;
-    border-bottom-color: #e2e5e9;
+    border-bottom-color: var(--border-color);
 }
 
 .workplace-card {
@@ -1235,13 +1235,13 @@
 }
 
 .workplace-card p {
-    --app-text-color: #6d7480;
+    --app-text-color: var(--text-secondary);
 
     color: #6d7480;
 }
 
 .workplace-card__members {
-    --app-text-color: #5f6672;
+    --app-text-color: var(--text-secondary);
 
     display: inline-flex;
     align-items: center;
@@ -1258,7 +1258,7 @@
 .workplace-card__status {
     min-height: 26px;
     padding: 0 0.62rem;
-    border-color: #d2d7e0;
+    border-color: var(--border-color);
     font-weight: 600;
 }
 
@@ -1274,8 +1274,8 @@
     justify-content: center;
     gap: 0.38rem;
     padding: 0 0.78rem;
-    border-color: #cdd3dc;
-    border-radius: 8px;
+    border-color: var(--border-color);
+    border-radius: var(--radius);
     font-weight: 700;
     box-shadow: 0 1px 2px rgba(33, 38, 49, 0.04);
 }
@@ -1292,8 +1292,8 @@
 .workplace-settings__toggle {
     width: 36px;
     height: 36px;
-    border-color: #cdd3dc;
-    border-radius: 8px;
+    border-color: var(--border-color);
+    border-radius: var(--radius);
     box-shadow: 0 1px 2px rgba(33, 38, 49, 0.04);
 }
 
@@ -1315,7 +1315,7 @@
         grid-column: 1 / -1;
         padding-top: 1rem;
         padding-left: 0;
-        border-top: 1px solid #e1e4e8;
+        border-top: 1px solid var(--border-color);
         border-left: 0;
     }
 
@@ -1359,7 +1359,7 @@
 
     .workplaces-workspace--standalone {
         min-height: auto;
-        border-radius: 10px;
+        border-radius: var(--radius);
     }
 
     .workplaces-topbar {
@@ -1414,7 +1414,7 @@
 
     .workplaces-summary__stat + .workplaces-summary__stat {
         padding-top: 0.85rem;
-        border-top: 1px solid #e1e4e8;
+        border-top: 1px solid var(--border-color);
         border-left: 0;
     }
 
@@ -1465,14 +1465,14 @@
     height: auto;
     min-height: var(--app-dynamic-viewport-height);
     overflow-x: hidden;
-    background: #f4f6fb;
+    background: var(--surface-hover);
 }
 
 .workplaces-shell-header {
     min-height: var(--workplaces-standalone-bar-height);
     padding: 0 clamp(1rem, 2vw, 1.75rem);
-    border-bottom-color: #dbdfe6;
-    background: rgba(255, 255, 255, 0.96);
+    border-bottom-color: var(--border-color);
+    background: var(--card-bg);
     box-shadow: 0 1px 0 rgba(20, 24, 33, 0.03);
 }
 
@@ -1481,7 +1481,7 @@
     height: 38px;
     flex-basis: 38px;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius);
     box-shadow: none;
 }
 
@@ -1492,9 +1492,9 @@
 
 .workplaces-account-link {
     min-height: 36px;
-    border-color: #cfd5df;
-    border-radius: 8px;
-    background: #ffffff;
+    border-color: var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     box-shadow: 0 1px 2px rgba(28, 35, 48, 0.04);
 }
 
@@ -1540,7 +1540,7 @@
     justify-content: center;
     flex: 0 0 44px;
     border: 1px solid rgba(var(--workplaces-accent-rgb), 0.14);
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: var(--workplaces-accent-soft);
     color: var(--workplaces-accent-dark);
 }
@@ -1568,7 +1568,7 @@
 }
 
 .workplaces-launcher__title p {
-    --app-text-color: #69717d;
+    --app-text-color: var(--text-secondary);
 
     margin-top: 0.14rem;
     color: #69717d;
@@ -1588,9 +1588,9 @@
 .workplaces-create-panel {
     min-width: 0;
     padding: 1rem;
-    border: 1px solid #d6dce5;
-    border-radius: 10px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     box-shadow: 0 14px 34px rgba(31, 38, 52, 0.055);
 }
 
@@ -1599,9 +1599,9 @@
     width: 100%;
     min-height: 42px;
     padding: 0 0.9rem;
-    border-color: #cfd5df;
-    border-radius: 8px;
-    background: #ffffff;
+    border-color: var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     box-shadow: 0 1px 2px rgba(28, 35, 48, 0.04);
 }
 
@@ -1613,7 +1613,7 @@
 
 .workplaces-launcher .workplaces-primary-button {
     min-height: 42px;
-    border-radius: 8px;
+    border-radius: var(--radius);
     font-weight: 700;
     box-shadow: 0 10px 22px rgba(var(--workplaces-accent-rgb), 0.2);
 }
@@ -1636,9 +1636,9 @@
 .workplace-active,
 .workplaces-switcher {
     min-width: 0;
-    border: 1px solid #d6dce5;
-    border-radius: 10px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     box-shadow: 0 18px 42px rgba(31, 38, 52, 0.07);
 }
 
@@ -1657,7 +1657,7 @@
     position: absolute;
     inset: 0 0 auto;
     height: 4px;
-    border-radius: 10px 10px 0 0;
+    border-radius: var(--radius) var(--radius) 0 0;
     background: var(--workplaces-accent);
 }
 
@@ -1679,7 +1679,7 @@
     min-height: 30px;
     padding: 0 0.7rem;
     border: 1px solid rgba(var(--workplaces-accent-rgb), 0.18);
-    border-radius: 999px;
+    border-radius: var(--radius);
     background: var(--workplaces-accent-soft);
     color: var(--workplaces-accent-dark);
     font-size: var(--font-size-sm);
@@ -1688,7 +1688,7 @@
 .workplace-active__status span {
     width: 7px;
     height: 7px;
-    border-radius: 999px;
+    border-radius: var(--radius);
     background: var(--workplaces-accent-dark);
 }
 
@@ -1727,7 +1727,7 @@
 }
 
 .workplace-active__copy p {
-    --app-text-color: #69717d;
+    --app-text-color: var(--text-secondary);
 
     overflow: hidden;
     color: #69717d;
@@ -1743,7 +1743,7 @@
 
 .workplace-active__meta span,
 .workplace-tile__body span {
-    --app-text-color: #5f6672;
+    --app-text-color: var(--text-secondary);
 
     gap: 0.45rem;
     color: #5f6672;
@@ -1790,7 +1790,7 @@
     justify-content: space-between;
     gap: 0.75rem;
     padding: 0 1rem;
-    border-bottom: 1px solid #e1e5ea;
+    border-bottom: 1px solid var(--border-color);
 }
 
 .workplaces-switcher__header h2 {
@@ -1809,7 +1809,7 @@
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: var(--workplaces-accent-soft);
     color: var(--workplaces-accent-dark);
     font-size: var(--font-size-sm);
@@ -1831,9 +1831,9 @@
     gap: 0.8rem;
     min-height: 86px;
     padding: 0.8rem;
-    border: 1px solid #d9dee6;
-    border-radius: 9px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
 }
 
@@ -1876,7 +1876,7 @@
 }
 
 .workplace-tile p {
-    --app-text-color: #69717d;
+    --app-text-color: var(--text-secondary);
 
     overflow: hidden;
     color: #69717d;
@@ -1893,9 +1893,9 @@
     align-items: center;
     justify-content: center;
     padding: 0 0.62rem;
-    border: 1px solid #d2d7e0;
-    border-radius: 999px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #69717d;
     font-size: var(--font-size-sm);
     font-weight: 650;
@@ -1922,9 +1922,9 @@
     justify-content: center;
     gap: 0.42rem;
     padding: 0 0.85rem;
-    border-color: #cdd3dc;
-    border-radius: 8px;
-    background: #ffffff;
+    border-color: var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     font-weight: 750;
     box-shadow: 0 1px 2px rgba(28, 35, 48, 0.04);
 }
@@ -1952,8 +1952,8 @@
 .workplace-settings__toggle {
     width: 38px;
     height: 38px;
-    border-color: #cdd3dc;
-    border-radius: 8px;
+    border-color: var(--border-color);
+    border-radius: var(--radius);
     box-shadow: 0 1px 2px rgba(28, 35, 48, 0.04);
 }
 
@@ -2023,7 +2023,7 @@
 
     .workplace-active,
     .workplaces-switcher {
-        border-radius: 9px;
+        border-radius: var(--radius);
     }
 
     .workplace-active {
@@ -2127,7 +2127,7 @@
     height: var(--app-dynamic-viewport-height);
     min-height: var(--app-dynamic-viewport-height);
     overflow: hidden;
-    background: #f5f7fa;
+    background: var(--surface-hover);
 }
 
 .workplaces-standalone-shell {
@@ -2143,15 +2143,15 @@
 .workplaces-console {
     --wp-accent: var(--workplaces-accent);
     --wp-accent-dark: var(--workplaces-accent-dark);
-    --wp-ink: #111827;
-    --wp-text: #3f4652;
-    --wp-muted: #68707d;
-    --wp-line: #dfe5ee;
-    --wp-soft-line: #edf1f6;
-    --wp-soft: #f6f8fb;
+    --wp-ink: var(--text-primary);
+    --wp-text: var(--text-primary);
+    --wp-muted: var(--text-secondary);
+    --wp-line: var(--border-color);
+    --wp-soft-line: var(--border-color);
+    --wp-soft: var(--surface-hover);
     --wp-selected: var(--workplaces-accent-selected);
     --wp-green: #18a058;
-    --wp-danger: #d92d3a;
+    --wp-danger: var(--error-color);
 
     width: 100%;
     min-height: 0;
@@ -2160,7 +2160,7 @@
     flex-direction: column;
     border-color: var(--wp-line);
     border-radius: 0;
-    background: #ffffff;
+    background: var(--card-bg);
     box-shadow: 0 12px 32px rgba(19, 28, 44, 0.045);
 }
 
@@ -2173,7 +2173,7 @@
     min-height: 0;
     flex: 1 1 auto;
     display: flex;
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .workplaces-settings-page .workplaces-console {
@@ -2183,7 +2183,7 @@
 
 .workplaces-settings-page .workplaces-task-topbar,
 .workplaces-settings-page .workplaces-task-filterbar {
-    border-color: #e1e4e7;
+    border-color: var(--border-color);
 }
 
 .workplaces-settings-page .workplaces-task-topbar .tasks-topbar-title,
@@ -2229,7 +2229,7 @@
     gap: 1rem;
     padding: 5px 1.25rem;
     border-bottom: 1px solid var(--wp-line);
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .workplaces-console__title {
@@ -2245,7 +2245,7 @@
     place-items: center;
     flex: 0 0 36px;
     border: 1px solid var(--workplaces-accent-border-soft);
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: var(--workplaces-accent-soft);
     color: var(--wp-accent);
 }
@@ -2291,9 +2291,9 @@
     width: 100%;
     min-height: 38px;
     padding: 0 0.9rem;
-    border: 1px solid #ced3dc;
-    border-radius: 7px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: var(--wp-text);
     font-size: 0.88rem;
     font-weight: 500;
@@ -2318,7 +2318,7 @@
     gap: 0.45rem;
     padding: 0 0.9rem;
     border-color: var(--wp-accent);
-    border-radius: 7px;
+    border-radius: var(--radius);
     background: var(--wp-accent);
     color: #ffffff;
     font-size: 0.88rem;
@@ -2343,7 +2343,7 @@
     grid-template-rows: minmax(0, 1fr) auto;
     min-height: 0;
     overflow: hidden;
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .workplaces-directory {
@@ -2352,7 +2352,7 @@
     display: flex;
     flex-direction: column;
     border-right: 0;
-    background: #ffffff;
+    background: var(--card-bg);
 }
 .workplaces-directory[hidden] { display: none; }
 
@@ -2364,7 +2364,7 @@
     gap: 1rem;
     padding: 0 1.15rem;
     border-bottom: 1px solid var(--wp-soft-line);
-    background: #fbfcfe;
+    background: var(--chrome-bg-soft);
 }
 
 .workplaces-directory__bar div {
@@ -2396,8 +2396,8 @@
     justify-content: center;
     padding: 0 0.6rem;
     border: 1px solid var(--wp-line);
-    border-radius: 7px;
-    background: #ffffff;
+    border-radius: var(--radius);
+    background: var(--card-bg);
 }
 
 .workplaces-directory__table {
@@ -2431,7 +2431,7 @@
     min-height: 42px;
     padding: 0;
     border-bottom: 1px solid var(--wp-line);
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .workplaces-directory__cell {
@@ -2442,7 +2442,7 @@
     align-self: stretch;
     padding: 0 0.75rem;
     border-left: 1px solid var(--wp-line);
-    background: #ffffff;
+    background: var(--card-bg);
     box-sizing: border-box;
 }
 
@@ -2462,10 +2462,10 @@
 }
 
 .workplaces-directory__head > .workplaces-directory__cell {
-    --app-text-color: #565f6c;
+    --app-text-color: var(--text-secondary);
 
     min-height: 42px;
-    background: #e7e8eb;
+    background: var(--surface-selected);
     color: #565f6c;
     font-size: var(--font-size-sm);
     font-weight: 400;
@@ -2492,14 +2492,14 @@
     min-height: 0;
     flex: 1 1 auto;
     overflow-y: auto;
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .workplace-row {
     min-height: 44px;
     padding: 0;
     border-bottom: 1px solid var(--wp-soft-line);
-    background: #ffffff;
+    background: var(--card-bg);
     transition: background 0.12s ease, box-shadow 0.12s ease;
 }
 
@@ -2627,14 +2627,13 @@
     width: 7px;
     height: 7px;
     flex: 0 0 7px;
-    border-radius: 999px;
+    border-radius: var(--radius);
     background: #a0a8b4;
 }
 
 .workplace-row__status.is-active {
-    --app-text-color: #255f42;
-
-    color: #255f42;
+    --app-text-color: #80e2ae;
+    color: var(--app-text-color);
 }
 
 .workplace-row__status.is-active span {
@@ -2702,9 +2701,9 @@
     justify-content: center;
     gap: 0.42rem;
     padding: 0 0.75rem;
-    border: 1px solid #cdd3dc;
-    border-radius: 7px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: var(--wp-text);
     font: inherit;
     font-size: 0.84rem;
@@ -2729,8 +2728,8 @@
 .workplaces-console .workplace-settings__toggle {
     width: 34px;
     height: 34px;
-    border-color: #cdd3dc;
-    border-radius: 7px;
+    border-color: var(--border-color);
+    border-radius: var(--radius);
     box-shadow: none;
 }
 
@@ -2812,7 +2811,7 @@
     height: auto;
     max-height: var(--tasks-modal-max-height);
     border: 1px solid rgba(111, 121, 137, 0.18);
-    border-radius: 14px;
+    border-radius: var(--radius);
     box-shadow: 0 24px 64px rgba(20, 27, 40, 0.24);
     animation: workplace-create-modal-in 0.18s ease-out;
 }
@@ -2857,7 +2856,7 @@
     flex: 0 0 40px;
     display: grid;
     place-items: center;
-    border-radius: 9px;
+    border-radius: var(--radius);
     background: var(--workplaces-accent);
     color: #ffffff;
 }
@@ -2881,7 +2880,7 @@
 
 .page-container.full-width .workplace-create-modal__heading h2,
 .workplaces-standalone-page .workplace-create-modal__heading h2 {
-    --app-text-color: #252a33;
+    --app-text-color: var(--text-primary);
 
     width: auto;
     max-width: none;
@@ -2900,7 +2899,7 @@
 }
 
 .workplace-create-modal__heading p {
-    --app-text-color: #747b87;
+    --app-text-color: var(--text-secondary);
 
     color: #747b87;
     font-size: 0.78rem;
@@ -2916,7 +2915,7 @@
     place-items: center;
     padding: 0;
     border: 0;
-    border-radius: 7px;
+    border-radius: var(--radius);
     background: transparent;
     color: #5f6671;
     cursor: pointer;
@@ -2924,7 +2923,7 @@
 
 .workplace-create-modal__close:hover,
 .workplace-create-modal__close:focus-visible {
-    background: #f0f2f5;
+    background: var(--surface-hover);
     color: #252a33;
     outline: none;
 }
@@ -2965,7 +2964,7 @@
 
 .workplace-create-modal__label-row label,
 .workplace-create-modal__field-label {
-    --app-text-color: #373d47;
+    --app-text-color: var(--text-primary);
 
     margin: 0;
     padding: 0;
@@ -2975,7 +2974,7 @@
 }
 
 .workplace-create-modal__label-row > span {
-    --app-text-color: #818895;
+    --app-text-color: var(--text-secondary);
 
     color: #818895;
     font-size: 0.75rem;
@@ -2986,9 +2985,9 @@
     width: 100%;
     height: 42px;
     padding: 0 0.75rem;
-    border: 1px solid #cdd2d7;
-    border-radius: 8px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #282d35;
     font: inherit;
     font-size: var(--font-size-sm);
@@ -3041,7 +3040,7 @@
 }
 
 .workplace-create-modal__body .workplace-create-modal__text-input:hover {
-    border-color: #bac0c9;
+    border-color: var(--border-color);
 }
 
 .workplace-create-modal__body .workplace-create-modal__text-input:focus {
@@ -3065,7 +3064,7 @@
 
 .workplace-create-modal__field-meta small,
 .workplace-create-modal__file-meta small {
-    --app-text-color: #7a818c;
+    --app-text-color: var(--text-secondary);
 
     color: #7a818c;
     font-size: 0.75rem;
@@ -3074,7 +3073,7 @@
 }
 
 .workplace-create-modal__field-error {
-    --app-text-color: #b42338;
+    --app-text-color: var(--error-color);
 
     margin: 0;
     color: #b42338;
@@ -3094,9 +3093,9 @@
     align-items: center;
     gap: 0.85rem;
     padding: 0.85rem;
-    border: 1px dashed #c1c7d1;
-    border-radius: 9px;
-    background: #fafbfc;
+    border: 1px dashed var(--border-color);
+    border-radius: var(--radius);
+    background: var(--chrome-bg-soft);
     color: #4e5560;
     cursor: pointer;
     transition: border-color 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
@@ -3113,7 +3112,7 @@
 
 .workplace-create-modal__logo-field.has-error .workplace-create-modal__dropzone {
     border-color: #d9485f;
-    background: #fffafb;
+    background: var(--chrome-bg-soft);
 }
 
 .workplace-create-modal__avatar {
@@ -3156,7 +3155,7 @@
 }
 
 .workplace-create-modal__photo-copy strong {
-    --app-text-color: #383e47;
+    --app-text-color: var(--text-primary);
 
     color: #383e47;
     font-size: var(--font-size-sm);
@@ -3164,7 +3163,7 @@
 }
 
 .workplace-create-modal__photo-copy small {
-    --app-text-color: #777f8b;
+    --app-text-color: var(--text-secondary);
 
     color: #777f8b;
     font-size: 0.78rem;
@@ -3176,8 +3175,8 @@
     height: 32px;
     display: grid;
     place-items: center;
-    border-radius: 7px;
-    background: #ffffff;
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #626a76;
     box-shadow: inset 0 0 0 1px #e2e5ea;
 }
@@ -3216,9 +3215,9 @@
     align-items: start;
     gap: 0.65rem;
     padding: 0.75rem;
-    border: 1px solid #d8dbe0;
-    border-radius: 8px;
-    background: #f7f8fa;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--chrome-bg-soft);
     color: #646c77;
 }
 
@@ -3230,7 +3229,7 @@
 }
 
 .workplace-create-modal__notice p {
-    --app-text-color: #646c77;
+    --app-text-color: var(--text-secondary);
 
     margin: 0;
     color: #646c77;
@@ -3240,7 +3239,7 @@
 }
 
 .workplace-create-modal__notice strong {
-    --app-text-color: #444b55;
+    --app-text-color: var(--text-secondary);
 
     color: #444b55;
     font-weight: 600;
@@ -3258,9 +3257,9 @@
     min-width: 82px;
     height: 36px;
     padding: 0 1rem;
-    border: 1px solid #ced2d8;
-    border-radius: 7px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #555c67;
     font: inherit;
     font-size: var(--font-size-sm);
@@ -3270,8 +3269,8 @@
 
 .workplace-create-modal__cancel:hover,
 .workplace-create-modal__cancel:focus-visible {
-    border-color: #b9bfc8;
-    background: #f7f8fa;
+    border-color: var(--border-color);
+    background: var(--chrome-bg-soft);
     outline: none;
 }
 
@@ -3283,8 +3282,8 @@
     --issue-create-control-height: 38px;
     --tasks-detail-control-height: var(--issue-create-control-height);
     --tasks-detail-control-radius: var(--dropdown-control-radius, 7px);
-    --tasks-detail-control-border: #d4d7dc;
-    --tasks-detail-control-bg: #ffffff;
+    --tasks-detail-control-border: var(--border-color);
+    --tasks-detail-control-bg: var(--card-bg);
     --tasks-detail-control-text: #4e535d;
 
     display: flex;
@@ -3338,9 +3337,9 @@
 .tasks-project-modal__body .workplace-edit-modal__code-field .tasks-inline-input,
 .tasks-project-modal__body .workplace-edit-modal__description-field .tasks-modal-textarea {
     width: 100%;
-    border: 1px solid var(--tasks-detail-control-border, #d4d7dc);
-    border-radius: var(--tasks-detail-control-radius, 7px);
-    background: var(--tasks-detail-control-bg, #ffffff);
+    border: 1px solid var(--tasks-detail-control-border, var(--border-color));
+    border-radius: var(--tasks-detail-control-radius, var(--radius));
+    background: var(--tasks-detail-control-bg, var(--card-bg));
     color: var(--tasks-detail-control-text, #4e535d);
     font-size: var(--font-size-sm);
     font-weight: 500;
@@ -3373,15 +3372,15 @@
     align-items: center;
     gap: 0.75rem;
     padding: 0.6rem 0.75rem;
-    border: 1px solid #d4d7dc;
-    border-radius: var(--dropdown-control-radius, 7px);
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--dropdown-control-radius, var(--radius));
+    background: var(--card-bg);
     color: #4e535d;
     cursor: pointer;
 }
 
 .workplace-edit-modal__photo-control:hover {
-    background: #f7f8fb;
+    background: var(--chrome-bg-soft);
     box-shadow: var(--focus-ring);
 }
 
@@ -3413,7 +3412,7 @@
 }
 
 .workplace-edit-modal__photo-copy strong {
-    --app-text-color: #3f4652;
+    --app-text-color: var(--text-primary);
 
     color: #3f4652;
     font-size: var(--font-size-sm);
@@ -3421,7 +3420,7 @@
 }
 
 .workplace-edit-modal__photo-copy small {
-    --app-text-color: #727987;
+    --app-text-color: var(--text-secondary);
 
     color: #727987;
     font-size: 0.78rem;
@@ -3709,12 +3708,12 @@
     --tasks-directory-select-width: 40px;
     --tasks-project-row-height: 35px;
     --tasks-project-action-width: 40px;
-    --workplaces-name-width: 300px;
-    --workplaces-code-width: 250px;
-    --workplaces-description-width: 360px;
-    --workplaces-members-width: 180px;
-    --workplaces-context-width: 220px;
-    --workplaces-status-width: 140px;
+    --workplaces-name-width: 276px;
+    --workplaces-code-width: 232px;
+    --workplaces-description-width: 114px;
+    --workplaces-members-width: 126px;
+    --workplaces-context-width: 125px;
+    --workplaces-status-width: 106px;
     --workplaces-table-min-width: calc(var(--tasks-directory-select-width) + var(--tasks-project-action-width) + var(--workplaces-name-width) + var(--workplaces-code-width) + var(--workplaces-description-width) + var(--workplaces-members-width) + var(--workplaces-context-width) + var(--workplaces-status-width));
     --workplaces-directory-grid: var(--tasks-directory-select-width) var(--tasks-project-action-width) minmax(var(--workplaces-name-width), 1.1fr) minmax(var(--workplaces-code-width), 0.65fr) minmax(var(--workplaces-description-width), 1.25fr) minmax(var(--workplaces-members-width), 0.65fr) minmax(var(--workplaces-context-width), 0.8fr) minmax(var(--workplaces-status-width), 0.5fr);
     --tasks-directory-grid: var(--workplaces-directory-grid);
@@ -3751,7 +3750,7 @@
 
 .tasks-directory-board.tasks-project-sheet.workplaces-project-sheet .tasks-directory-list .tasks-directory-row {
     position: relative;
-    --tasks-directory-row-separator: #dbdcdf;
+    --tasks-directory-row-separator: var(--data-table-separator);
     height: var(--tasks-project-row-height);
     min-height: var(--tasks-project-row-height);
     max-height: var(--tasks-project-row-height);
@@ -3771,7 +3770,7 @@
     display: flex;
     align-items: center;
     min-height: 35px;
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .tasks-directory-board.tasks-project-sheet.workplaces-project-sheet .tasks-directory-header > .tasks-project-sheet__cell:not([data-column="select"]):not([data-column="action"]):not([data-column="menu"]) {
@@ -3888,7 +3887,7 @@
 }
 
 .workplace-row__current-badge {
-    --app-text-color: color-mix(in srgb, var(--system-accent) 70%, #000000);
+    --app-text-color: color-mix(in srgb, var(--system-accent) 70%, var(--text-primary));
 
     min-height: 20px;
     display: inline-flex;
@@ -3896,7 +3895,7 @@
     flex: 0 0 auto;
     padding: 0 0.48rem;
     border: 1px solid rgba(var(--system-accent-rgb), 0.28);
-    border-radius: 999px;
+    border-radius: var(--radius);
     background: rgba(var(--system-accent-rgb), 0.12);
     color: var(--app-text-color);
     font-size: 0.68rem;
@@ -4021,8 +4020,8 @@
 .workplace-edit-modal__fields {
     --tasks-detail-control-height: 38px;
     --tasks-detail-control-radius: 7px;
-    --tasks-detail-control-border: #d4d7dc;
-    --tasks-detail-control-bg: #ffffff;
+    --tasks-detail-control-border: var(--border-color);
+    --tasks-detail-control-bg: var(--card-bg);
     --tasks-detail-control-text: #23272f;
 
     display: grid;
@@ -4082,9 +4081,9 @@
     align-items: center;
     gap: 0.55rem;
     padding: 0 0.65rem;
-    border: 1px solid var(--tasks-detail-control-border, #d4d7dc);
-    border-radius: var(--tasks-detail-control-radius, 7px);
-    background: #ffffff;
+    border: 1px solid var(--tasks-detail-control-border, var(--border-color));
+    border-radius: var(--tasks-detail-control-radius, var(--radius));
+    background: var(--card-bg);
     box-shadow: none;
 }
 
@@ -4093,7 +4092,7 @@
 .workplace-modal__fields label.workplace-edit-modal__photo-control:hover,
 .workplace-edit-modal__file-input:focus-visible + .workplace-create-modal__dropzone {
     border-color: #afb4be;
-    background: #ffffff;
+    background: var(--card-bg);
     outline: 0;
     box-shadow: var(--focus-ring);
 }

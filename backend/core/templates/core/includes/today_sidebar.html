@@ -14,6 +14,7 @@
         <a class="tasks-filter-button today-sidebar__today" href="{{ sidebar_today_url }}">Dzisiaj</a>
     </section>
     <section class="today-sidebar__tasks" aria-label="Plan na dziś">
+        <h2>Plan na dziś</h2>
         <div class="today-sidebar__list">
             {% for group in sidebar.groups %}
             <section class="tasks-issue-group tasks-status-block today-sidebar__group" aria-label="{{ group.label }}">

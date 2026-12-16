@@ -196,7 +196,7 @@ body.right-sidebar-resizing .right-sidebar-resizer::after {
     bottom: 16px;
     left: calc(var(--edge-center) - 1.5px);
     width: 3px;
-    border-radius: 999px;
+    border-radius: var(--radius);
     background: var(--system-interaction);
     transition: background-color .14s ease;
 }
@@ -619,7 +619,7 @@ body.right-sidebar-resizing .sidebar {
     flex: 0 0 12px;
     width: 12px;
     height: 12px;
-    border-radius: 3px;
+    border-radius: var(--radius);
 }
 
 .today-sidebar__task-time {

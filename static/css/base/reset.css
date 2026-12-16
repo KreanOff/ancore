@@ -18,7 +18,7 @@ body {
     background-color: var(--bg-main);
     color: var(--text-main);
     font-family: var(--font-family-ui);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-base);
     font-optical-sizing: auto;
     line-height: 1.45;
     -webkit-font-smoothing: antialiased;
@@ -41,4 +41,24 @@ body {
 button, input, select, textarea {
     font-family: inherit;
     font-size: inherit;
+}
+
+::selection {
+    background: var(--system-accent);
+    color: var(--text-inverse);
+}
+
+:where(input, textarea, select, [contenteditable="true"]) {
+    accent-color: var(--system-accent);
+    caret-color: var(--system-accent);
+}
+
+:where(button, input, select, textarea) { font-variant-numeric: tabular-nums; }
+:where(button, summary, a) { -webkit-tap-highlight-color: var(--system-accent-soft); }
+
+@media (forced-colors: none) {
+    :where(html, body, main, nav, section, aside, div, ul, form, textarea, [role="menu"]) {
+        scrollbar-width: thin;
+        scrollbar-color: var(--control-hover-border) transparent;
+    }
 }

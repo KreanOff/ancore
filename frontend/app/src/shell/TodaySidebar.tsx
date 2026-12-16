@@ -200,6 +200,7 @@ export default function TodaySidebar({
           </button>
         </section>
         <section className="today-sidebar__tasks" aria-label="Plan na dziś" aria-busy={loading}>
+          <h2>Plan na dziś</h2>
           <div className="today-sidebar__list">
             {data?.groups.map((group) => (
               <StatusGroup

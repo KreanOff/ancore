@@ -9,7 +9,7 @@ body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar) {
     background: var(--app-shell-bg);
 }
 
-/* The page backdrop also fills the exposed corners around the white panels. */
+/* The page backdrop also fills the exposed corners around the panels. */
 body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar)::before {
     content: "";
     position: fixed;
@@ -77,23 +77,6 @@ body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar)::before {
 .app-topbar .sidebar-workspace-menu {
     width: min(var(--app-topbar-workspace-width), calc(100vw / var(--app-ui-scale) - 2rem));
     max-height: min(360px, calc(var(--app-dynamic-viewport-height) - var(--app-topbar-height) - 1rem));
-}
-
-.app-topbar .logo {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 0.55rem;
-    width: auto;
-    height: var(--app-topbar-control-height);
-    background: transparent;
-    color: var(--text-strong);
-    text-decoration: none;
-}
-
-.app-topbar .logo img {
-    width: var(--app-topbar-control-height);
-    height: var(--app-topbar-control-height);
 }
 
 .app-topbar .app-topbar__search {
@@ -262,7 +245,7 @@ body:has(> .app-topbar) > :is(.sidebar, .global-search-panel, .global-search-bac
     height: var(--app-dynamic-viewport-height);
     min-height: 0;
     overflow: auto;
-    background: #FBFBFC;
+    background: var(--chrome-bg-soft);
     transition: margin-left 0.1s ease;
 }
 
@@ -283,7 +266,7 @@ html.app-shell-booting .secondary-menu-panel {
     z-index: 80;
     overflow: hidden;
     border: 1px solid var(--border-color);
-    border-radius: 15px;
+    border-radius: var(--radius);
     background: var(--bg-main);
 }
 
@@ -291,19 +274,19 @@ html.app-shell-booting .secondary-menu-panel {
     display: none;
 }
 
-/* Four squares fade clockwise, sharing one indicator for both loading surfaces. */
+/* Both loading surfaces share four segments and the reduced-motion fallback. */
 .app-loading-indicator {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    grid-template-rows: repeat(2, 1fr);
-    gap: 3px;
-    width: 24px;
-    height: 24px;
-    flex: 0 0 24px;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    width: 48px;
+    height: 20px;
+    flex: 0 0 48px;
+    transform: skewX(-24deg);
 }
 
 .app-loading-indicator > span {
-    background: var(--system-interaction);
+    background: var(--system-accent);
     opacity: 0;
     animation: app-loading-square 1.6s ease-in-out infinite;
     animation-play-state: paused;
@@ -311,8 +294,8 @@ html.app-shell-booting .secondary-menu-panel {
 
 .app-loading-indicator > span:nth-child(1) { animation-delay: -1.6s; }
 .app-loading-indicator > span:nth-child(2) { animation-delay: -1.2s; }
-.app-loading-indicator > span:nth-child(3) { animation-delay: -0.4s; }
-.app-loading-indicator > span:nth-child(4) { animation-delay: -0.8s; }
+.app-loading-indicator > span:nth-child(3) { animation-delay: -0.8s; }
+.app-loading-indicator > span:nth-child(4) { animation-delay: -0.4s; }
 
 .app-content-loading:not([hidden]) .app-loading-indicator > span,
 .app-loading-overlay[data-loading-active="true"] .app-loading-indicator > span,
@@ -410,7 +393,7 @@ body.app-page-loading .app-loading-overlay {
     min-height: 0;
     background: var(--bg-main);
     border: 1px solid var(--border-color);
-    border-radius: 15px;
+    border-radius: var(--radius);
     overflow: hidden;
     background-clip: padding-box;
 }

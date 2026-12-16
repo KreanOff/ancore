@@ -17,11 +17,11 @@ body {
 .secondary-menu-panel,
 .secondary-menu-panel > .tasks-tracker-rail,
 .secondary-menu-panel > .dashboard-rail {
-    background: #FBFBFC;
+    background: var(--chrome-bg-soft);
 }
 
 .main-content {
-    background: #FBFBFC;
+    background: var(--chrome-bg-soft);
 }
 
 .page-container,
@@ -31,7 +31,7 @@ body {
 
 .page-container.full-width {
     border-color: var(--border-color);
-    border-radius: 15px;
+    border-radius: var(--radius);
     box-shadow: none;
 }
 
@@ -263,7 +263,7 @@ body {
 }
 
 .btn-danger {
-    background: #f5d7cb;
+    background: var(--error-color-light);
     color: #7a3428;
 }
 
@@ -279,7 +279,7 @@ body {
 }
 
 .data-table th {
-    background: #fbfaf8;
+    background: var(--chrome-bg-soft);
     border-bottom-color: var(--border-color);
     color: #9b9690;
     text-transform: none;
@@ -304,27 +304,27 @@ body {
 }
 
 .task-row.checked {
-    background: #e9ebef;
+    background: var(--surface-selected);
 }
 
 /* One category background for task groups and summary charts. */
 .status-new,
 .tasks-status-block-header--new,
 .tasks-status-subgroup-header--new {
-    --tasks-status-background: #dbeafe;
+    --tasks-status-background: var(--surface-selected);
 }
 
 .status-in_progress,
 .tasks-status-block-header--in_progress,
 .tasks-status-subgroup-header--in_progress {
-    --tasks-status-background: #f8ead9;
+    --tasks-status-background: var(--system-accent-soft);
 }
 
 .status-resolved,
 .status-implemented,
 .tasks-status-block-header--resolved,
 .tasks-status-subgroup-header--resolved {
-    --tasks-status-background: #e8eee4;
+    --tasks-status-background: var(--surface-selected);
 }
 
 .status-closed,
@@ -338,7 +338,7 @@ body {
 .status-reopened,
 .tasks-status-block-header--reopened,
 .tasks-status-subgroup-header--reopened {
-    --tasks-status-background: #f2e4e1;
+    --tasks-status-background: var(--error-color-light);
 }
 
 .status-new {
@@ -386,7 +386,7 @@ body {
 .tasks-status-block-header--resolved,
 .tasks-status-subgroup-header--resolved {
     background: var(--tasks-status-background);
-    border-color: #d2ddcc;
+    border-color: var(--border-color);
     color: #596f4c;
 }
 
@@ -423,14 +423,14 @@ body.secondary-menu-resizing .secondary-menu-resizer::after {
 
 body.auth-page,
 .auth-panel {
-    background: #f7f8fb;
+    background: var(--chrome-bg-soft);
     color: var(--text-main);
 }
 
 .auth-visual {
-    background: #fbfcfd;
+    background: var(--chrome-bg-soft);
     color: var(--text-main);
-    border-right: 1px solid #dbdfe4;
+    border-right: 1px solid var(--border-color);
 }
 
 .auth-visual::before {
@@ -466,8 +466,8 @@ body.auth-page,
 }
 
 .auth-workspace-preview {
-    border-color: #d9dde3;
-    background: rgba(255, 255, 255, 0.78);
+    border-color: var(--border-color);
+    background: var(--card-bg);
     box-shadow: 0 18px 46px rgba(31, 36, 43, 0.08);
 }
 
@@ -479,7 +479,7 @@ body.auth-page,
 }
 
 .auth-preview-meter {
-    background: #ece7e2;
+    background: var(--surface-selected);
 }
 
 .auth-preview-meter span,
@@ -491,7 +491,7 @@ body.auth-page,
 .auth-back-link,
 .auth-switch-link,
 .auth-card {
-    border-color: #d4d9e0;
+    border-color: var(--border-color);
     background: var(--card-bg);
     color: var(--text-main);
 }
@@ -524,7 +524,7 @@ body.auth-page,
 }
 
 .auth-card .form-input {
-    border-color: #cec8c2;
+    border-color: var(--border-color);
     color: var(--text-main);
 }
 
@@ -581,19 +581,19 @@ body.auth-page,
 
 .tasks-status-block,
 .tasks-status-subgroup {
-    border-color: rgb(196, 197, 203);
-    background: #ffffff;
+    border-color: var(--border-color);
+    background: var(--card-bg);
 }
 
 .tasks-issue-group:not(.tasks-status-block) {
-    border-color: rgb(196, 197, 203);
-    background: #ffffff;
+    border-color: var(--border-color);
+    background: var(--card-bg);
 }
 
 .tasks-issue-group-header:not(.tasks-status-block-header),
 .tasks-group-row td {
-    border-color: rgb(196, 197, 203);
-    background: rgb(211, 214, 220);
+    border-color: var(--border-color);
+    background: var(--surface-selected);
     color: rgb(84, 95, 109);
 }
 
@@ -609,27 +609,27 @@ body.auth-page,
 .tasks-issue-group:not(.tasks-status-block) > .tasks-issue-list,
 .tasks-issue-group:not(.tasks-status-block) > .tasks-section-list,
 .tasks-issue-list.tasks-project-list {
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .tasks-issue-row {
-    border-top-color: rgb(220, 220, 220);
-    background: #ffffff;
+    border-top-color: var(--border-color);
+    background: var(--card-bg);
     color: rgb(18, 18, 18);
 }
 
 .tasks-table .task-row:hover td,
 .tasks-project-row:hover,
 .tasks-section-row:hover {
-    background: rgb(240, 240, 242);
-    border-color: rgb(220, 220, 220);
+    background: var(--surface-hover);
+    border-color: var(--border-color);
 }
 
 .tasks-project-row,
 .tasks-section-row:not(.tasks-section-card),
 .tasks-all-groups-row {
-    border-top-color: rgb(220, 220, 220);
-    background: rgb(246, 246, 247);
+    border-top-color: var(--border-color);
+    background: var(--chrome-bg-soft);
     color: rgb(18, 18, 18);
 }
 
@@ -638,32 +638,32 @@ body.auth-page,
 .tasks-issue-group:not(.tasks-status-block) .tasks-all-groups-row,
 .tasks-issue-group:not(.tasks-status-block) .tasks-empty-state,
 .tasks-issue-group:not(.tasks-status-block) .tasks-empty-section {
-    background: rgb(246, 246, 247);
+    background: var(--chrome-bg-soft);
 }
 
 .tasks-issue-group:not(.tasks-status-block) .tasks-project-list > .tasks-project-row {
-    background: rgb(246, 246, 247);
+    background: var(--chrome-bg-soft);
 }
 
 .tasks-project-sheet .tasks-issue-group:not(.tasks-status-block) > .tasks-project-list,
 .tasks-project-sheet .tasks-issue-group:not(.tasks-status-block) .tasks-project-list > .tasks-project-row {
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .tasks-directory-board .tasks-issue-group:not(.tasks-status-block),
 .tasks-directory-board .tasks-directory-group {
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .tasks-directory-board.tasks-project-sheet .tasks-directory-list .tasks-directory-row,
 .tasks-directory-board.tasks-project-sheet .tasks-directory-list .tasks-directory-row::before {
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .tasks-all-groups-sheet .tasks-issue-group:not(.tasks-status-block) > .tasks-section-list,
 .tasks-all-groups-sheet .tasks-issue-group:not(.tasks-status-block) .tasks-section-list > .tasks-section-row,
 .tasks-all-groups-sheet .tasks-issue-group:not(.tasks-status-block) .tasks-section-list > .tasks-section-row > .tasks-project-sheet__cell:not([data-column="select"]) {
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .tasks-all-groups-sheet .tasks-directory-list .tasks-directory-row > [data-column="section_status"],
@@ -676,18 +676,18 @@ body.auth-page,
 .tasks-project-row:hover,
 .tasks-section-row:hover,
 .tasks-all-groups-row:hover {
-    background: rgb(240, 240, 242);
-    border-color: rgb(220, 220, 220);
+    background: var(--surface-hover);
+    border-color: var(--border-color);
 }
 
 .tasks-issue-row:hover {
-    background: #ffffff;
-    border-color: rgb(220, 220, 220);
+    background: var(--card-bg);
+    border-color: var(--border-color);
 }
 
 .tasks-project-row:focus-visible,
 .tasks-section-row:focus-visible {
-    background: rgb(240, 240, 242);
+    background: var(--surface-hover);
     outline: 2px solid rgb(200, 201, 207);
     outline-offset: -2px;
 }
@@ -712,8 +712,8 @@ body.auth-page,
 .tasks-issue-group:not(.tasks-status-block) .tasks-section-row.checked:not(.tasks-section-card, .tasks-directory-row):hover,
 .tasks-issue-group:not(.tasks-status-block) .tasks-all-groups-row.checked,
 .tasks-issue-group:not(.tasks-status-block) .tasks-all-groups-row.checked:hover {
-    background: #e9ebef;
-    border-color: #cccfd4;
+    background: var(--surface-selected);
+    border-color: var(--border-color);
 }
 
 .tasks-issue-row.checked:not(.tasks-directory-row),
@@ -722,8 +722,8 @@ body.auth-page,
 .tasks-issue-row:not(.tasks-directory-row):has(.task-checkbox:checked):hover,
 .tasks-issue-row:not(.tasks-directory-row):has(.tasks-row-checkbox:checked),
 .tasks-issue-row:not(.tasks-directory-row):has(.tasks-row-checkbox:checked):hover {
-    background: #e9ebef;
-    border-color: #cccfd4;
+    background: var(--surface-selected);
+    border-color: var(--border-color);
 }
 
 /* Use the same opaque fill on every layer, including the checkbox gutter.
@@ -735,10 +735,10 @@ body.auth-page,
 .tasks-directory-board:is(.tasks-project-sheet, .tasks-tag-sheet, .contacts-project-sheet) .tasks-directory-list .tasks-directory-row:is(:hover, :focus-visible),
 .tasks-directory-board:is(.tasks-project-sheet, .tasks-tag-sheet, .contacts-project-sheet) .tasks-directory-list .tasks-directory-row:is(:hover, :focus-visible)::before,
 .tasks-directory-board:is(.tasks-project-sheet, .tasks-tag-sheet, .contacts-project-sheet) .tasks-directory-list .tasks-directory-row:is(:hover, :focus-visible) > [data-column]:not([data-column="select"]) {
-    background: color-mix(in srgb, var(--system-accent) 8%, #ffffff);
+    background: color-mix(in srgb, var(--system-accent) 8%, var(--card-bg));
     background-clip: padding-box;
-    border-color: var(--contacts-directory-column-separator, var(--tasks-directory-column-separator, #e1e4e7));
-    border-bottom-color: var(--tasks-directory-row-separator, var(--contacts-directory-column-separator, var(--tasks-directory-column-separator, #e1e4e7)));
+    border-color: var(--contacts-directory-column-separator, var(--tasks-directory-column-separator, var(--border-color)));
+    border-bottom-color: var(--tasks-directory-row-separator, var(--contacts-directory-column-separator, var(--tasks-directory-column-separator, var(--border-color))));
     outline: none;
 }
 
@@ -757,7 +757,7 @@ body.auth-page,
 }
 
 .tasks-issue-group-header.tasks-status-block-header {
-    border-color: rgb(196, 197, 203);
+    border-color: var(--border-color);
 }
 
 .tasks-issue-group-header.tasks-status-block-header--new {
@@ -774,7 +774,7 @@ body.auth-page,
 
 .tasks-issue-group-header.tasks-status-block-header--resolved {
     background: var(--tasks-status-background);
-    border-color: #d2ddcc;
+    border-color: var(--border-color);
     color: #596f4c;
 }
 
@@ -808,7 +808,7 @@ body.auth-page,
 .secondary-menu .calendar-rail,
 .secondary-menu .contacts-rail,
 .secondary-menu .profile-rail {
-    background: #FBFBFC;
+    background: var(--chrome-bg-soft);
 }
 
 .secondary-menu .tasks-rail-nav,

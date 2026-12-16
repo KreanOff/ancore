@@ -2,7 +2,7 @@
 .app-page-header-group {
     flex: 0 0 auto;
     min-width: 0;
-    background: var(--card-bg);
+    background: var(--chrome-bg);
     border-bottom: 1px solid var(--border-color);
 }
 
@@ -17,7 +17,7 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.5rem var(--app-page-padding-x);
-    background: var(--card-bg);
+    background: var(--chrome-bg);
     border-bottom: 1px solid var(--border-color);
 }
 
@@ -47,9 +47,10 @@
 
 .tasks-topbar.app-page-header :is(.tasks-topbar-title, .work-space-title) {
     margin: 0;
-    font-family: var(--font-family-display);
+    font-family: var(--marathon-display);
     font-size: var(--page-title-font-size);
-    /* The shared typography reset uses important weights too. */
+    letter-spacing: -.04em;
+    text-transform: uppercase;
     font-weight: var(--page-title-font-weight) !important;
     line-height: 1.45;
     color: var(--text-primary);
@@ -63,12 +64,12 @@
 .notifications-tabs.work-tabs.app-page-tabs {
     display: flex;
     flex: 0 0 auto;
-    gap: 1rem;
+    gap: 22px;
     padding: 0 var(--app-page-padding-x);
     margin: 0;
     overflow-x: auto;
     white-space: nowrap;
-    background: var(--card-bg);
+    background: var(--chrome-bg);
 }
 
 .notifications-tabs.work-tabs.app-page-tabs > :is(a, button) {
@@ -76,7 +77,7 @@
     align-items: center;
     flex: 0 0 auto;
     gap: 8px;
-    min-height: var(--page-header-row-height);
+    min-height: 48px;
     height: auto;
     margin: 0;
     padding: 0.7rem 0;
@@ -87,7 +88,7 @@
     box-shadow: none;
     color: var(--text-primary);
     font-size: var(--page-header-tab-font-size);
-    font-weight: 400 !important;
+    font-weight: 530 !important;
     line-height: 1.45;
     text-decoration: none;
     white-space: nowrap;
@@ -116,10 +117,10 @@
 }
 
 .app-page-tabs .app-page-tab-count {
-    padding: 1px 5px;
-    border-radius: 4px;
-    background: var(--primary-button-bg);
-    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: var(--radius);
+    background: var(--surface-selected);
+    font: var(--marathon-caption);
 }
 
 @media (max-width: 767px) {

@@ -34,7 +34,7 @@ function shellMetrics() {
     collapsedWidth: parseFloat(style.getPropertyValue('--sidebar-collapsed-width')) || 64,
     rightDefault:
       parseFloat(style.getPropertyValue('--app-right-sidebar-default-width')) ||
-      (document.querySelector('.work-task-page') ? 370 : 272),
+      (document.querySelector('.work-task-page') ? 342 : 296),
   };
 }
 
@@ -59,8 +59,8 @@ export function useShellLayout(mode: string) {
     [rightOpened, setRightOpened] = useState(false);
   const collapsed = entitySettings ? settingsCollapsed : workspaceCollapsed;
   const [width, setWidth] = useState(() => {
-    const saved = Number(read<number>('ancoreSidebarWidth', 272));
-    return Number.isFinite(saved) && saved > 0 ? saved : 272;
+    const saved = Number(read<number>('ancoreSidebarWidth', 240));
+    return Number.isFinite(saved) && saved > 0 ? saved : 240;
   });
   const [viewport, setViewport] = useState(innerWidth);
   const [rightWidth, setRightWidth] = useState(() =>
@@ -353,7 +353,7 @@ export function useShellLayout(mode: string) {
     if (commit && drag.value !== drag.width) {
       setWidth(drag.value);
       write('ancoreSidebarWidth', Math.round(drag.value));
-    } else setWidth(drag.preference ?? 272);
+    } else setWidth(drag.preference ?? 240);
   }
   function persistRight(value: number) {
     const next = Math.min(rightMax, Math.max(RIGHT_SIDEBAR_MIN, value));
@@ -416,7 +416,7 @@ export function useShellLayout(mode: string) {
       'aria-valuenow': Math.round(clamped),
       'aria-valuetext': `${Math.round(clamped)} pikseli`,
       tabIndex: mobile || collapsed ? -1 : 0,
-      onDoubleClick: () => persist(272),
+      onDoubleClick: () => persist(240),
       onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
         if (mobile || collapsed || event.button || !event.isPrimary) return;
         event.preventDefault();

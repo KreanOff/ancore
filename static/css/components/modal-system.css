@@ -1,18 +1,18 @@
 /*
  * App-wide modal shell.
  *
- * Material Design 3 shell for panels, compact dialogs and confirmations.
+ * Shared shell for panels, compact dialogs and confirmations.
  * Feature styles own form layouts while this layer owns the window, sticky
  * actions and shared form controls.
  */
 
 :root {
-    --app-dialog-radius: 28px;
-    --app-dialog-surface: var(--card-bg);
-    --app-dialog-footer-surface: var(--app-dialog-surface);
-    --app-dialog-outline: color-mix(in srgb, var(--system-accent) 10%, var(--border-color));
+    --app-dialog-radius: var(--radius);
+    --app-dialog-surface: var(--chrome-bg);
+    --app-dialog-footer-surface: var(--card-bg);
+    --app-dialog-outline: var(--control-border);
     --app-dialog-elevation: var(--shadow-lg);
-    --app-dialog-action-height: 40px;
+    --app-dialog-action-height: var(--action-height);
     --app-modal-scrim: var(--modal-scrim-bg);
     --app-modal-scrim-filter: var(--modal-scrim-filter);
     --app-modal-surface: var(--app-dialog-surface);
@@ -23,8 +23,8 @@
     --app-modal-max-height: min(840px, calc(var(--app-dynamic-viewport-height, 100dvh) - 2rem));
     --app-modal-padding-x: 24px;
     --app-modal-padding-y: 24px;
-    --app-modal-bar-min-height: 50px;
-    --app-modal-bar-padding-y: 4px;
+    --app-modal-bar-min-height: 64px;
+    --app-modal-bar-padding-y: 10px;
     --app-modal-control-height: var(--dropdown-control-height);
     --app-modal-field-gap: 16px;
     --app-modal-icon-color: var(--text-primary);
@@ -159,6 +159,17 @@
     content: none;
 }
 
+/* The title stays fully available on small and compact panels. */
+@media (min-width: 768px) {
+    .tasks-modal.app-modal-panel:not(.app-modal-panel--compact) .tasks-modal__header:has(> h2)::before {
+        content: "";
+        flex: 0 0 22px;
+        height: 10px;
+        background: var(--marathon-stripes);
+        color: var(--system-accent);
+    }
+}
+
 .tasks-modal:is(#project-modal, #project-rename-modal, #section-create-modal, #section-rename-modal, #issue-modal) .tasks-modal__header::before {
     content: none;
 }
@@ -183,9 +194,8 @@
     border-radius: 0;
     background: transparent;
     color: var(--text-primary);
-    font-size: var(--font-size-lg);
-    font-weight: 400;
-    line-height: 1.25;
+    font: var(--marathon-heading);
+    letter-spacing: -.02em;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -435,7 +445,7 @@
     flex-shrink: 0;
     align-self: stretch;
     padding: var(--app-modal-bar-padding-y) var(--app-modal-padding-x);
-    background: #ffffff;
+    background: var(--card-bg);
     box-sizing: border-box;
 }
 
@@ -598,10 +608,11 @@
 /* Form controls share the same geometry across modules. The type exclusions
    preserve hidden picker sources, checkboxes, file inputs and color swatches. */
 :is(.tasks-modal .tasks-modal__body, .profile-edit-dialog .profile-edit-body) {
-    --app-modal-control-height: 40px;
-    --app-modal-field-radius: 12px;
-    --app-modal-field-outline: var(--system-interaction);
-    --app-modal-field-error: var(--error-color-hover);
+    --app-modal-control-height: var(--action-height);
+    --app-modal-field-radius: var(--dropdown-control-radius);
+    --app-modal-field-outline: var(--field-border);
+    --app-modal-field-fill: var(--field-surface);
+    --app-modal-field-error: var(--error-color);
 }
 
 .app-modal-panel--compact :is(.tasks-modal__body, .profile-edit-body) {
@@ -625,7 +636,7 @@
     background-color: var(--app-modal-field-fill, var(--card-bg));
     color: var(--text-primary);
     font: inherit;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-base);
     line-height: 1.5;
     box-shadow: var(--app-modal-field-focus, none);
 }
@@ -671,7 +682,7 @@
     --ancore-custom-select-height: var(--app-modal-control-height);
     --ancore-custom-select-border: var(--app-modal-field-outline, var(--border-color));
     --ancore-custom-select-radius: var(--app-modal-field-radius, var(--dropdown-control-radius));
-    --ancore-custom-select-bg: var(--card-bg);
+    --ancore-custom-select-bg: var(--app-modal-field-fill, var(--field-surface));
     --issue-create-control-height: var(--app-modal-control-height);
     --tasks-detail-control-height: var(--app-modal-control-height);
     --tasks-detail-control-border: var(--border-color);
@@ -691,7 +702,7 @@
     border-radius: var(--app-modal-field-radius);
     padding-inline: 12px;
     background-color: var(--app-modal-field-fill, var(--card-bg));
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-base);
 }
 
 :is(.tasks-modal .tasks-modal__body, .profile-edit-dialog .profile-edit-body) :is(
@@ -702,13 +713,14 @@
     .calendar-color-select__button, .profile-status-button, .emoji-picker-trigger
 ):not(:where([hidden], [type="hidden"], [type="checkbox"], [type="radio"], [type="file"],
     [type="color"], [type="range"], .ancore-custom-select__source)) {
+    font-size: var(--font-size-base);
     --app-modal-field-stroke: var(--app-modal-field-outline);
     border-color: var(--app-modal-field-stroke);
     background-color: var(--app-modal-field-fill, var(--card-bg));
     box-shadow: var(--app-modal-field-focus, none);
 
     &:hover:not(:disabled, [aria-disabled="true"]) {
-        --app-modal-field-stroke: var(--text-primary);
+        --app-modal-field-stroke: var(--control-hover-border);
     }
 
     &:is(:focus, [aria-expanded="true"]):not(:disabled, [aria-disabled="true"]) {
@@ -753,7 +765,7 @@
     .tasks-company-select__panel, .tasks-responsible-select__panel
 ) {
     --dropdown-menu-radius: var(--app-modal-field-radius);
-    --dropdown-menu-item-radius: 8px;
+    --dropdown-menu-item-radius: var(--radius);
     --dropdown-menu-highlight-bg: var(--system-accent-soft);
 
     & .ancore-custom-select__search {
@@ -1067,8 +1079,8 @@
 .confirm-modal-overlay .confirm-modal .confirm-modal__header,
 .contacts-photo-editor-overlay .contacts-photo-editor-header {
     height: auto;
-    min-height: 68px;
-    padding: 12px var(--app-panel-gutter);
+    min-height: var(--app-modal-bar-min-height);
+    padding: var(--app-modal-bar-padding-y) var(--app-panel-gutter);
     border-bottom: 0;
     background: transparent;
 }
@@ -1085,10 +1097,12 @@
 .contacts-photo-editor-overlay .contacts-photo-editor-header strong {
     max-width: 100%;
     min-width: 0;
-    font-family: var(--font-family-display);
-    font-size: 20px;
-    font-weight: 600 !important;
-    line-height: 1.3;
+    font-family: var(--marathon-display);
+    font-size: 22px;
+    font-weight: 800 !important;
+    line-height: 1.15;
+    text-transform: uppercase;
+    letter-spacing: -.035em;
 }
 
 .tasks-modal.app-modal-panel .tasks-modal__body,

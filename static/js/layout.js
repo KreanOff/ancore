@@ -6,7 +6,7 @@
     const SECONDARY_MENU_CONTENT_MIN_WIDTH = 240;
     const SIDEBAR_MIN_WIDTH = 220;
     const SIDEBAR_MAX_WIDTH = 420;
-    const SIDEBAR_DEFAULT_WIDTH = 272;
+    const SIDEBAR_DEFAULT_WIDTH = 240;
     const SIDEBAR_TRANSITION_MS = 360;
     const SIDEBAR_GROUPS_STORAGE_KEY = 'ancoreSidebarCollapsedGroups';
     const SIDEBAR_FAVORITES_STORAGE_KEY = 'ancoreSidebarFavoritesCollapsed';
