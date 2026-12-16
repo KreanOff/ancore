@@ -1,4 +1,3 @@
-{% load static %}
 {{ modal.form.kind }}{{ modal.form.template }}
 <section class="work-template-picker resources-form-wide" data-space-template-picker{% if modal.form.selected_template %} hidden{% endif %} aria-labelledby="space-template-heading">
     <p class="work-template-step"><span aria-hidden="true"></span>Krok 1 z 2 · Szablon przestrzeni</p>
@@ -8,7 +7,7 @@
     <div class="work-template-grid">
         {% for template in modal.form.template_options %}
         <button type="button" class="work-space-card work-template-card" data-space-template="{{ template.key }}" data-space-kind="{{ template.kind }}" aria-label="Wybierz szablon: {{ template.label }}" aria-describedby="space-template-description-{{ template.key }}" aria-pressed="{% if modal.form.selected_template.key == template.key %}true{% else %}false{% endif %}">
-            {% with illustration='img/space-templates/'|add:template.key|add:'.svg' %}<img class="work-template-art" src="{% static illustration %}" width="360" height="200" alt="" aria-hidden="true">{% endwith %}
+            <img class="work-template-art" src="{{ template.image }}" width="360" height="200" alt="" aria-hidden="true">
             <span class="work-template-copy">
                 <span class="work-caption">{{ template.kind_label }}</span>
                 <span class="work-card-title" data-space-template-label>{{ template.label }}</span>
@@ -23,7 +22,7 @@
     <p class="work-template-step"><span aria-hidden="true"></span>Krok 2 z 2 · Dane przestrzeni</p>
     <h3 id="space-details-heading">Skonfiguruj swoją przestrzeń</h3>
     <div class="work-template-summary">
-        <img{% if modal.form.selected_template %}{% with illustration='img/space-templates/'|add:modal.form.selected_template.key|add:'.svg' %} src="{% static illustration %}"{% endwith %}{% endif %} width="108" height="60" alt="" data-space-selected-art{% if not modal.form.selected_template %} hidden{% endif %}>
+        <img{% if modal.form.selected_template %} src="{{ modal.form.selected_template.image }}"{% endif %} width="108" height="60" alt="" data-space-selected-art{% if not modal.form.selected_template %} hidden{% endif %}>
         <div><span class="work-caption">Wybrany szablon</span><span class="work-card-title" data-space-selected-label>{{ modal.form.selected_template.label }}</span><span class="work-caption" data-space-selected-kind>{{ modal.form.selected_template.kind_label }}</span></div>
         <button type="button" class="btn btn-secondary app-action-pill" data-space-change-template>Zmień szablon</button>
     </div>

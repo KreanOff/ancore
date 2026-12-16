@@ -1,0 +1,714 @@
+/* Przestrzeń i zadanie mają wspólny nagłówek, niezależnie od szerokości paneli. */
+.work-space-header:has(.work-context) {
+    container: work-header / inline-size;
+    background: var(--bg-main);
+}
+.work-space-header .tasks-topbar.app-page-header:has(.work-context) {
+    height: auto;
+    min-height: 0;
+    padding-block: clamp(12px, 2cqi, 25px);
+    background-color: var(--bg-main);
+}
+.work-space-header .app-page-header .tasks-titlebar-left:has(.work-context) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px 16px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.work-space-header .app-page-header .tasks-titlebar-left:has(.work-space-context) {
+    grid-template-columns: auto minmax(0, 1fr);
+}
+.work-context {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    font: 11px/1.3 var(--marathon-mono);
+    --app-text-color: var(--text-secondary);
+    letter-spacing: .08em;
+    white-space: nowrap;
+    text-transform: uppercase;
+}
+.work-context > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.work-context > span:last-child {
+    flex-shrink: 0;
+    max-width: 45%;
+    --app-text-color: var(--marathon-accent);
+    color: var(--marathon-accent);
+}
+.work-context > span::before {
+    margin-inline-end: 10px;
+    content: "/";
+    color: var(--text-secondary);
+}
+.work-space-context::before,
+.work-task-sidebar .tasks-issue-side-section > h2::after,
+:is(.work-item-list--incremental, .tasks-subtasks-board) .tasks-issue-group-header::after {
+    content: "";
+    width: 38px;
+    height: 10px;
+    flex-shrink: 0;
+    margin-inline-start: auto;
+    background: repeating-linear-gradient(-55deg, currentColor 0 2px, transparent 2px 6px);
+    opacity: .65;
+}
+.work-space-context::before {
+    width: 24px;
+    margin-inline: 0;
+    color: var(--marathon-accent);
+    opacity: 1;
+}
+.work-task-context .tasks-issue-close {
+    width: 26px;
+    height: 26px;
+    color: var(--text-primary);
+}
+.work-task-context .tasks-issue-close:is(:hover, :focus-visible) {
+    --app-text-color: var(--marathon-accent);
+    color: var(--marathon-accent);
+}
+.work-space-header .work-context ~ .work-space-title {
+    min-width: 0;
+    max-height: 2.2em;
+    overflow: auto;
+    white-space: normal;
+    font-family: var(--marathon-display);
+    font-size: clamp(23px, 4.4cqi, 48px);
+    font-weight: 850 !important;
+    letter-spacing: -.045em;
+    line-height: 1.07;
+    color: var(--text-primary);
+}
+.work-space-header .work-space-context ~ .work-space-title {
+    font-size: clamp(28px, 4.8cqi, 62px);
+    text-transform: uppercase;
+    text-shadow: 0 2px 8px var(--bg-main);
+}
+.work-space-header .work-space-context[data-long-title] ~ .work-space-title {
+    font-size: clamp(18px, 2.5cqi, 36px);
+    max-height: none;
+    overflow: visible;
+}
+.work-space-header .work-space-context ~ .space-avatar-trigger,
+.work-space-header:has(.work-space-context) .profile-avatar.space-avatar--heading {
+    --heading-avatar-size: clamp(32px, 4.2cqi, 52px);
+    flex-basis: var(--heading-avatar-size);
+    width: var(--heading-avatar-size);
+    height: var(--heading-avatar-size);
+    border-radius: var(--radius);
+}
+.work-space-header .tasks-topbar.app-page-header:has(.work-space-context) {
+    position: relative;
+    isolation: isolate;
+    background-color: var(--card-bg);
+}
+.work-space-context { --space-banner: url("../../img/banners/tasks.webp"); }
+.work-space-context[data-space-banner="kanban"] { --space-banner: url("../../img/banners/kanban.webp"); }
+.work-space-context[data-space-banner="scrum"] { --space-banner: url("../../img/banners/scrum.webp"); }
+.work-space-context[data-space-banner="marketing"] { --space-banner: url("../../img/banners/marketing.webp"); }
+.work-space-context[data-space-banner="recruitment"] { --space-banner: url("../../img/banners/recruitment.webp"); }
+.work-space-context[data-space-banner="service"] { --space-banner: url("../../img/banners/service.webp"); }
+.work-space-context::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    background:
+        linear-gradient(90deg, var(--card-bg), rgb(10 11 12 / 68%) 52%, rgb(10 11 12 / 23%) 78%, rgb(10 11 12 / 80%)),
+        var(--space-banner) 38% center / cover no-repeat;
+}
+.work-space-context[data-long-title]::after { opacity: .58; }
+@container work-header (min-width: 670px) {
+    .work-space-header .tasks-topbar.app-page-header:has(.work-space-context) {
+        min-height: clamp(100px, 13cqi, 125px);
+    }
+    .work-space-context::after {
+        inset-inline: 20% 12%;
+        background-image:
+            linear-gradient(90deg, var(--card-bg), rgb(16 17 18 / 80%) 32%, transparent 60% 73%, var(--card-bg)),
+            var(--space-banner);
+    }
+    .work-space-header .app-page-header .tasks-titlebar-left:has(.work-space-context) {
+        max-width: 58%;
+    }
+}
+@container work-header (max-width: 550px) {
+    .work-space-header .tasks-topbar.app-page-header:has(.work-context) {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .work-space-header .app-page-header .tasks-titlebar-left:has(.work-context) {
+        flex-basis: 100%;
+        gap: 6px 10px;
+    }
+    .work-space-header .app-page-header:has(.work-context) .tasks-titlebar-actions {
+        margin-inline-start: auto;
+    }
+    .work-context { font-size: 10px; gap: 6px; }
+    .work-context > span::before { margin-inline-end: 6px; }
+}
+
+/* Kolor etapu pochodzi z ustawień przestrzeni. Rozjaśniamy go tylko na ciemnym tle. */
+:is(.work-page, .work-task-page, .work-task-sidebar) {
+    --work-surface: color-mix(in srgb, var(--card-bg) 70%, var(--bg-main));
+}
+.work-page .work-content.work-content--items {
+    background: var(--bg-main);
+    padding-block: 4px 20px;
+}
+:is(.work-page, .work-task-page) .tasks-issue-group {
+    border-color: var(--border-color);
+    border-radius: 0;
+    background: var(--work-surface);
+}
+:is(.work-page, .work-task-page) .tasks-issue-group-header {
+    color: var(--text-primary);
+    background: color-mix(in srgb, var(--card-bg) 78%, var(--border-color));
+}
+:is(.work-page, .work-task-page) .tasks-issue-group-header.tasks-status-block-header {
+    --app-text-color: color-mix(in srgb, var(--tasks-status-color, var(--marathon-accent)) 43%, var(--text-primary));
+    box-shadow: inset 3px 0 currentColor;
+}
+:is(.work-item-list--incremental, .tasks-subtasks-board) .tasks-issue-group + .tasks-issue-group {
+    margin-top: 13px;
+}
+:is(.work-item-list--incremental, .tasks-subtasks-board) .tasks-issue-group-header {
+    min-height: 40px;
+    height: auto;
+    padding: 6px 14px;
+    gap: 10px;
+}
+:is(.work-item-list--incremental, .tasks-subtasks-board) .tasks-status-block-header > .status-indicator {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font: 13px/1.3 var(--marathon-mono);
+    font-weight: 700 !important;
+    letter-spacing: .045em;
+    text-transform: uppercase;
+}
+:is(.work-item-list--incremental, .tasks-subtasks-board) .tasks-status-block-header > .status-indicator::before {
+    display: none;
+}
+:is(.work-item-list--incremental, .tasks-subtasks-board) .tasks-status-block-header > .tasks-rail-count,
+.work-task-page .work-task-heading .tasks-rail-count {
+    min-width: 22px;
+    width: auto;
+    height: 20px;
+    margin: 0;
+    padding-inline: 6px;
+    border-radius: var(--radius);
+    background: var(--border-color);
+    color: var(--text-primary);
+    font: 12px/20px var(--marathon-mono);
+    text-align: center;
+}
+:is(.work-item-list--incremental, .tasks-subtasks-board) .tasks-issue-list {
+    overflow-x: auto;
+    container: work-list / inline-size;
+}
+:is(.work-page, .work-task-page) .tasks-issue-row.work-issue-row {
+    border-color: var(--border-color);
+    background-color: var(--work-surface);
+    color: var(--text-primary);
+}
+:is(.work-page, .work-task-page) .tasks-issue-row.work-issue-row:is(:hover, :focus-within, :has(> .tasks-row-checkbox:checked)),
+:is(.work-page, .work-task-page) .tasks-issue-row.work-issue-row:has(> .tasks-row-checkbox:checked):hover {
+    background: color-mix(in srgb, var(--marathon-accent) 8%, var(--work-surface));
+}
+:is(.work-item-list--incremental, .tasks-subtasks-board) .tasks-issue-row.work-issue-row {
+    min-height: 49px;
+    column-gap: clamp(7px, 1.1cqi, 16px);
+    padding-inline: clamp(10px, 1.3cqi, 18px);
+}
+.work-issue-row .tasks-row-title {
+    color: var(--text-primary);
+}
+:is(.work-item-list--incremental, .tasks-subtasks-board) .work-issue-row .tasks-row-title-text {
+    font-size: clamp(14px, 1.35cqi, 16px);
+    font-weight: 500 !important;
+}
+.work-issue-row > .work-item-key {
+    min-width: 7ch;
+    --app-text-color: var(--text-secondary);
+    font: 13px/1.4 var(--marathon-mono);
+}
+.work-issue-row:is(:hover, :focus-within, :has(.tasks-row-checkbox:checked)) > .work-item-key {
+    --app-text-color: var(--marathon-accent);
+    color: var(--marathon-accent);
+}
+.work-issue-row > .status-indicator::before {
+    background-color: color-mix(in srgb, var(--tasks-status-color) 55%, var(--text-primary));
+}
+.work-issue-row :is(.tasks-row-tags, .tasks-row-attachments) {
+    min-width: 38px;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    gap: 6px;
+    --app-text-color: var(--text-secondary);
+    font: 12px/1.4 var(--marathon-mono);
+    --tasks-row-pill-icon-size: 16px;
+}
+:is(.work-issue-row, .work-task-sidebar) .tasks-issue-type:has(> span) {
+    background: transparent !important;
+    padding: 0;
+    gap: 7px;
+    color: var(--text-primary);
+    font-size: 14px;
+}
+:is(.work-issue-row, .work-task-sidebar, .work-summary-bars--types) :is(.tasks-issue-type, .work-summary-label) > :is(svg, [data-icon])[style] {
+    color: color-mix(in srgb, var(--tasks-type-icon-color, var(--text-secondary)) 55%, var(--text-primary));
+    width: 17px;
+    height: 17px;
+}
+.work-item-list--incremental .work-issue-row > .tasks-issue-type {
+    width: clamp(88px, 10cqi, 120px);
+}
+.work-item-list--incremental .work-backlog-assignee--named {
+    width: clamp(128px, 15cqi, 180px);
+    font-size: 14px;
+    gap: 9px;
+}
+.work-item-list--incremental .work-issue-row > .tasks-row-due {
+    width: 76px;
+    gap: 5px;
+    font: 12px/1.4 var(--marathon-mono);
+}
+.work-item-list--incremental .tasks-row-due--red { --app-text-color: var(--error-color); }
+@container work-list (max-width: 870px) {
+    .work-item-list--incremental .work-backlog-assignee--named,
+    .work-item-list--incremental .work-issue-row > .tasks-row-due { width: 24px; }
+    .work-item-list--incremental :is(.work-assignee-name, .tasks-row-due time) { display: none; }
+}
+
+/* The board and the task list share their status and metadata colours. */
+.work-page .work-sprint-board {
+    --tasks-kanban-header-radius: var(--radius);
+    background: var(--bg-main);
+}
+.work-sprint-board > .tasks-issue-group.tasks-kanban-column:not(.is-drag-over, .is-drop-unavailable) {
+    background: var(--bg-main);
+}
+.work-page .work-sprint-board .tasks-issue-group-header {
+    min-height: 41px;
+    gap: 8px;
+    padding-inline: 10px;
+}
+.work-sprint-board .tasks-issue-group-header > .status-indicator,
+.work-backlog .tasks-issue-group-header > .tasks-issue-group-label {
+    font: 12px/1.35 var(--marathon-mono);
+    font-weight: 700 !important;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+.work-sprint-board .tasks-issue-group-header > .tasks-rail-count {
+    background: var(--border-color);
+    border-radius: var(--radius);
+    font-family: var(--marathon-mono);
+}
+.work-page .work-sprint-board .work-issue-row.work-sprint-card {
+    grid-template-columns: 19px minmax(0, 1fr) 19px;
+    align-items: center;
+    padding: 12px 14px;
+    gap: 9px;
+}
+.work-sprint-card > .tasks-row-title {
+    grid-column: 1 / -1;
+    font-size: 15px;
+    font-weight: 600 !important;
+    line-height: 1.35;
+}
+.work-sprint-card-meta { gap: 8px; }
+.work-sprint-card-meta > .tasks-issue-type { margin-inline-end: auto; }
+.work-sprint-card .work-card-age {
+    padding-top: 9px;
+    border-top: 1px solid var(--border-color);
+    --app-text-color: var(--text-secondary);
+    font-size: 12px;
+}
+.work-sprint-board .work-board-policy { --app-text-color: var(--text-secondary); }
+.work-page :is(.work-board-wip.is-full, .work-board-move-error, .work-blocked-indicator, .work-card-blocked > span:first-child) {
+    --app-text-color: var(--error-color);
+}
+.work-sprint-board .work-board-create:not([aria-disabled="true"]):is(:hover, :focus-visible) {
+    --app-text-color: var(--system-accent);
+}
+
+/* Preserve the measured row height and date geometry used by the timeline. */
+.work-timeline .work-timeline-major > span,
+.work-timeline .work-timeline-minor > span {
+    font-family: var(--marathon-mono);
+    --app-text-color: var(--text-secondary);
+}
+.work-timeline .work-timeline-major > span {
+    text-transform: uppercase;
+    letter-spacing: .045em;
+    --app-text-color: var(--text-primary);
+}
+.work-timeline .work-timeline-today-label {
+    border-radius: var(--radius);
+    --app-text-color: var(--text-inverse);
+}
+.work-timeline .work-timeline-bar.is-partial {
+    background-image: repeating-linear-gradient(-50deg, transparent 0 5px, color-mix(in srgb, var(--timeline-bar-color) 20%, transparent) 5px 7px);
+}
+.work-timeline .work-timeline-bar:is(:hover, :focus-within, .is-dragging) {
+    background-color: color-mix(in srgb, var(--timeline-bar-color) 32%, var(--bg-main));
+}
+.work-timeline .work-timeline-table .work-timeline-heading > .tasks-issue-row.work-issue-row {
+    background: transparent;
+}
+.work-timeline-scales .tasks-filter-button[aria-pressed="true"] { --app-text-color: var(--system-accent); }
+
+/* Keep metric cards the same size in the editable dashboard and in reports. */
+.work-summary .work-summary-metric-label > :is(svg, [data-icon]),
+.work-reports .work-reports-kpi > span > :is(svg, [data-icon]) { color: var(--system-accent); }
+.work-summary .work-summary-metric-label,
+.work-reports .work-reports-kpi > span {
+    --app-text-color: var(--text-secondary);
+    font-family: var(--marathon-mono);
+    font-size: 11px;
+    letter-spacing: .035em;
+    text-transform: uppercase;
+}
+.work-summary .work-summary-metric-value strong,
+.work-summary .work-summary-donut-total strong,
+.work-reports .work-reports-kpi > strong,
+.work-reports .work-reports-activity strong {
+    font-family: var(--marathon-display);
+    font-weight: 750 !important;
+    letter-spacing: -.025em;
+}
+:is(.work-reports, .work-summary) .work-caption {
+    --app-text-color: var(--text-secondary);
+    opacity: 1;
+}
+.work-summary .work-summary-display-mode button.is-active {
+    --app-text-color: var(--system-accent);
+    background: var(--system-accent-soft);
+}
+.work-reports .work-reports-bar-count,
+.work-summary :is(.work-summary-row-count, .work-summary-status-count) {
+    font-family: var(--marathon-mono);
+}
+.work-reports .work-reports-bar-count small {
+    --app-text-color: var(--text-secondary);
+    opacity: 1;
+}
+.work-reports .work-reports-bar-label > i {
+    width: 9px;
+    height: 9px;
+    border-radius: var(--radius);
+}
+
+/* Embedded task form keeps the same fields as the task dialog. */
+.work-task-edit-page .tasks-modal__body.app-form-layout {
+    background: var(--bg-main);
+    border-top: 1px solid var(--border-color);
+}
+.work-task-edit-page .app-form-layout .app-field-label > label { --app-text-color: var(--text-secondary); }
+.work-task-edit-page .app-form-field:focus-within .app-field-label > label { --app-text-color: var(--system-accent); }
+.work-task-edit-page .app-form-heading .app-form-field > input[name="title"] {
+    font-size: 16px;
+    font-weight: 600 !important;
+}
+.work-task-edit-page .app-form-description textarea {
+    min-height: 112px;
+    line-height: 1.55;
+    font-size: 15px;
+}
+.work-task-edit-page .app-form-layout .ancore-custom-select__label:is(.tasks-issue-type, .tasks-status-badge) {
+    border-radius: var(--radius);
+    gap: 7px;
+    --app-text-color: var(--text-primary);
+}
+.work-task-edit-page .ancore-custom-select__label.tasks-status-badge > :is(svg, [data-icon]) {
+    color: color-mix(in srgb, var(--tasks-status-color, var(--text-secondary)) 55%, var(--text-primary));
+}
+.work-task-edit-page .ancore-custom-select__label.tasks-issue-type > :is(svg, [data-icon]) {
+    color: color-mix(in srgb, var(--tasks-type-color, var(--text-secondary)) 55%, var(--text-primary));
+}
+
+/* Side panel and read-only task content, including the first server render. */
+.work-task-page .tasks-issue-overview {
+    --tasks-issue-content-padding-x: var(--app-page-padding-x);
+}
+.work-task-page :is(.tasks-issue-shell, .tasks-issue-primary-body, .tasks-issue-primary, .tasks-issue-content) {
+    background: var(--bg-main);
+}
+.work-task-page .work-task-heading {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-block: 0;
+    font: bold 18px/1.35 var(--marathon-display);
+    letter-spacing: -.025em;
+}
+.work-task-page .work-task-heading > :is(svg, [data-icon]) { width: 20px; height: 20px; }
+.work-task-page .tasks-issue-description {
+    min-height: 0;
+    margin-top: 12px;
+    font-size: 16px;
+    --app-text-color: color-mix(in srgb, var(--text-primary) 55%, var(--text-secondary));
+    line-height: 1.55;
+}
+.work-task-page .tasks-issue-description.tasks-issue-muted { --app-text-color: var(--text-secondary); }
+.work-task-page .tasks-issue-tool-row {
+    height: auto;
+    min-height: 36px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px;
+}
+.work-task-page .tasks-issue-tool-row .tasks-issue-tool--labelled {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+}
+.work-task-page .tasks-issue-tool-row .tasks-issue-tool--labelled:hover { background: var(--surface-hover); }
+.work-task-page .tasks-issue-attachments .tasks-attachments-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(200px, 30%)), 1fr));
+    gap: 14px;
+    max-width: none;
+}
+.work-task-page .tasks-issue-attachments .tasks-attachment-card {
+    position: relative;
+    min-width: 0;
+    max-width: 440px;
+    align-self: start;
+    padding: 0;
+    border-radius: var(--radius);
+    background: var(--card-bg);
+}
+.work-task-page .tasks-issue-attachments .tasks-attachment-card:is(:hover, :focus-within) { border-color: var(--system-accent); }
+.work-task-page .tasks-issue-attachments .tasks-attachment-card .tasks-attachment-info {
+    display: grid;
+    width: 100%;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-self: stretch;
+    column-gap: 8px;
+    row-gap: 0;
+}
+.work-task-page .tasks-issue-attachments .tasks-attachment-info > img {
+    display: block;
+    grid-column: 1 / -1;
+    width: 100%;
+    aspect-ratio: 2 / 1;
+    object-fit: cover;
+}
+.work-task-page .tasks-issue-attachments .tasks-attachment-info > img[hidden] { display: none; }
+.work-task-page .tasks-issue-attachments .tasks-attachment-info > .attachment-icon { margin-left: 10px; }
+.work-task-page .tasks-issue-attachments .tasks-attachment-details { padding-block: 10px; }
+.work-task-page .tasks-issue-attachments .tasks-attachment-name { font-size: 14px; }
+.work-task-page .tasks-issue-attachments .tasks-attachment-size { --app-text-color: var(--text-secondary); }
+.work-task-page .tasks-issue-attachments .tasks-attachment-info > :is([data-icon], svg):last-child {
+    width: 16px;
+    height: 16px;
+    margin-right: 12px;
+}
+.work-task-page .tasks-issue-attachments .tasks-attachment-card .tasks-delete-attach-btn {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 30px;
+    height: 30px;
+    background: var(--chrome-bg);
+    color: var(--text-primary);
+}
+.work-task-page .tasks-issue-attachments .tasks-attachment-card:has(.tasks-delete-attach-btn):not(:has(img:not([hidden]))) { padding-right: 35px; }
+.work-task-page .tasks-issue-attachments .tasks-attachment-card:not(:has(img:not([hidden]))) .tasks-delete-attach-btn { top: calc(50% - 15px); }
+.work-task-page .tasks-issue-attachments .tasks-attachment-card .tasks-delete-attach-btn:hover { --app-text-color: var(--error-color); }
+.work-task-page .tasks-issue-activity {
+    container: task-chat / inline-size;
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-color);
+}
+.work-task-page .tasks-issue-activity-head {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+.work-task-page .tasks-issue-comment {
+    margin-top: 14px;
+    border-radius: var(--radius);
+}
+.work-task-page .tasks-issue-comment:focus-within { border-color: var(--system-accent); }
+.work-task-page .tasks-issue-comment-input {
+    min-height: 54px;
+    height: 54px;
+    padding: 15px;
+    font-size: 14px;
+    line-height: 22px;
+    color: var(--text-primary);
+}
+.work-task-page .tasks-issue-comment-tools { padding: 8px; }
+.work-task-page .tasks-issue-comment-tools .tasks-issue-send {
+    --app-text-color: var(--text-inverse);
+    background: var(--system-accent);
+    border-radius: 0;
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+    clip-path: polygon(0 0, 100% 0, 100% 80%, 80% 100%, 0 100%);
+}
+.work-task-page .tasks-issue-send:hover:not(:disabled) { background: var(--system-accent-hover); }
+.work-task-page .tasks-issue-send:focus-visible { outline-offset: -4px; outline-color: var(--text-inverse); }
+.work-task-page .tasks-comment-images--pending .tasks-comment-file { overflow-wrap: anywhere; }
+.work-task-page .tasks-issue-feed-item--comment .tasks-issue-feed-body > p { font-size: 14px; }
+.work-task-page .tasks-issue-feed-item time {
+    --app-text-color: var(--text-secondary);
+    margin-left: 6px;
+    font: 11px/1.4 var(--marathon-mono);
+}
+.work-task-page .tasks-issue-chat-message {
+    background: transparent;
+    font-size: 15px;
+    --app-text-color: color-mix(in srgb, var(--text-primary) 55%, var(--text-secondary));
+}
+@container task-chat (min-width: 550px) {
+    .work-task-page .tasks-issue-comment--mentions {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: start;
+    }
+    .work-task-page .tasks-issue-comment-tools { grid-area: 1 / 2; }
+    .work-task-page :is(.tasks-comment-images--pending, .tasks-comment-error) { grid-column: 1 / -1; }
+}
+.work-task-sidebar .tasks-issue-sidebar {
+    background: transparent;
+    border-radius: 0;
+}
+.work-task-sidebar .tasks-issue-sidebar .tasks-issue-side-section {
+    padding: 20px clamp(14px, 1.3vw, 22px);
+}
+.work-task-sidebar .tasks-issue-sidebar .tasks-issue-field > :is(.tasks-issue-value, strong) {
+    padding-inline: 5px 0;
+    font-size: 14px;
+}
+.work-task-sidebar .work-task-tags {
+    display: flex;
+    flex-wrap: wrap;
+    min-width: 0;
+    gap: 5px;
+}
+.work-task-tags > span {
+    padding: 2px 6px;
+    background: var(--border-color);
+    overflow-wrap: anywhere;
+    font-size: 13px;
+}
+.work-task-sidebar .tasks-issue-side-section > h2,
+.work-task-sidebar .tasks-issue-field-label {
+    --app-text-color: var(--text-secondary);
+}
+.work-task-sidebar .tasks-issue-side-section > h2,
+.work-task-sidebar .task-workflow-field > .tasks-issue-field-label {
+    font: 11px/1.4 var(--marathon-mono);
+    text-transform: uppercase;
+    letter-spacing: .07em;
+}
+.work-task-sidebar .tasks-issue-sidebar .task-workflow-field {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 22px 20px 10px;
+}
+.work-task-sidebar :is(.task-workflow-field, .task-workflow-actions) {
+    background:
+        linear-gradient(90deg, var(--card-bg) 20%, transparent 100%),
+        radial-gradient(var(--system-accent-soft) 1px, transparent 1px) right top / 6px 6px,
+        var(--card-bg);
+}
+.work-task-sidebar .task-workflow-field > .tasks-issue-field-label {
+    --app-text-color: var(--system-accent);
+    display: flex;
+    gap: 9px;
+    align-items: center;
+}
+.work-task-sidebar .task-workflow-field > .tasks-issue-field-label::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    background: currentColor;
+}
+.work-task-sidebar .tasks-issue-sidebar .task-workflow-field > .task-workflow__current { padding: 5px 0; }
+.work-task-sidebar .task-workflow__current .tasks-status-badge {
+    font: bold 32px/1.2 var(--marathon-display);
+    letter-spacing: -.035em;
+    height: auto;
+    padding: 0;
+    gap: 10px;
+    background: none;
+}
+.work-task-sidebar .task-workflow__current .tasks-status-badge > span { white-space: normal; overflow-wrap: anywhere; }
+.work-task-sidebar .task-workflow__current .tasks-status-badge > svg { width: 28px; height: 28px; color: var(--system-accent); }
+.work-task-sidebar .tasks-issue-sidebar .task-workflow-actions { padding-top: 0; }
+.work-task-sidebar .task-workflow-actions button.task-workflow__transition {
+    display: flex;
+    justify-content: start;
+    gap: 8px;
+    padding: 8px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--surface-hover);
+    min-height: 40px;
+    font-size: 14px;
+}
+.work-task-sidebar .task-workflow-actions button.task-workflow__transition::after {
+    content: "→";
+    margin-left: auto;
+}
+.work-task-sidebar .task-workflow-actions button.task-workflow__transition:hover { border-color: var(--system-accent); }
+:is(.work-task-sidebar, .work-task-page) .tasks-issue-field .tasks-issue-value > svg { width: 16px; height: 16px; flex: none; }
+
+/* Keep metadata below the title when the side panels leave little room. */
+@container work-list (max-width: 640px) {
+    .work-item-list--incremental .tasks-issue-row.work-issue-row--planning {
+        grid-template-columns: 19px 18px minmax(0, 1fr) repeat(5, auto);
+        align-items: center;
+        row-gap: 6px;
+        min-width: 0;
+        padding-block: 10px;
+        height: auto;
+    }
+    .work-item-list--incremental .work-issue-row > .tasks-row-checkbox { grid-area: 1 / 1; }
+    .work-item-list--incremental .work-issue-row > .tasks-row-title { grid-area: 1 / 2 / 2 / -2; }
+    .work-item-list--incremental .work-issue-row > .work-backlog-assignee { grid-area: 1 / -2; }
+    .work-item-list--incremental .work-issue-row > .tasks-row-priority { grid-area: 2 / 1; }
+    .work-item-list--incremental .work-issue-row > .status-indicator { grid-area: 2 / 2; }
+    .work-item-list--incremental .work-issue-row > .work-item-key {
+        grid-area: 2 / 3;
+        min-width: 0;
+        overflow: hidden;
+        font-size: 12px;
+        text-overflow: ellipsis;
+    }
+    .work-item-list--incremental .work-issue-row > .tasks-issue-type { width: 18px; }
+    .work-item-list--incremental .tasks-issue-type > span { display: none; }
+    .work-item-list--incremental .work-issue-row :is(.tasks-row-attachments, .tasks-row-tags) {
+        min-width: 0;
+        gap: 3px;
+    }
+    .work-item-list--incremental .work-issue-row > .tasks-row-due { width: auto; }
+    .work-item-list--incremental .tasks-row-due time { display: inline; }
+}
+
+
+@container work-list (max-width: 340px) {
+    .work-item-list--incremental .tasks-issue-row.work-issue-row--planning {
+        column-gap: 4px;
+        padding-inline: 7px;
+    }
+    .work-item-list--incremental .tasks-row-due:has(time) > :is(svg, [data-icon]) { display: none; }
+}
+
+@media (scripting: none) {
+    .work-task-context .tasks-issue-close::before { content: "←"; }
+    .work-task-page .tasks-issue-attachments .tasks-delete-attach-btn::before { content: "×"; font-size: 20px; }
+}

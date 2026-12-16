@@ -5,7 +5,12 @@ import { PageHeader } from '../shared/PageHeader';
 import { PageTabs } from '../shared/PageTabs';
 import type { Space } from './DirectoryPage';
 
-type ActionSpace = Pick<Space, 'id' | 'name' | 'favorite' | 'favorite_url' | 'settings_url'>;
+type ActionSpace = Pick<
+  Space,
+  'id' | 'name' | 'template' | 'favorite' | 'favorite_url' | 'settings_url'
+> & {
+  key?: string;
+};
 
 function SpaceActions({ space }: { space: ActionSpace }) {
   const id = String(space.id);
@@ -76,7 +81,21 @@ export function SpaceHeader({
   return (
     <PageHeader
       groupClassName="work-space-header"
-      heading={heading}
+      heading={
+        <>
+          {space && (
+            <div
+              className="work-context work-space-context"
+              data-space-banner={space.template}
+              data-long-title={space.name.length > 22 || undefined}
+            >
+              Przestrzenie
+              {space.key && <span>{space.key}</span>}
+            </div>
+          )}
+          {heading}
+        </>
+      }
       actions={
         space ? (
           <>

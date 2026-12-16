@@ -3,6 +3,8 @@ from datetime import date, datetime
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from django.contrib.auth import get_user_model
+from django.contrib.staticfiles import finders
+from django.templatetags.static import static
 from django.utils import timezone
 from django.test import Client, TestCase
 
@@ -256,6 +258,9 @@ class SpaceTests(TestCase):
             html = response.json()['html']
             for key, template in TEMPLATES.items():
                 self.assertIn(f'data-space-template="{key}"', html)
+                path = f'img/space-templates/{key}.webp'
+                self.assertIsNotNone(finders.find(path))
+                self.assertIn(f'src="{static(path)}"', html)
                 self.assertIn(template['description'], html)
             self.assertIn('data-space-fields disabled', html)
             self.assertIn('data-space-create hidden', html)
@@ -272,6 +277,9 @@ class SpaceTests(TestCase):
                 self.assertTrue(response.json()['saved'])
                 space = Space.objects.get(workplace=self.workspace, key=payload['key'])
                 self.assertEqual(space.template, key)
+                self.assertIsNotNone(finders.find(f'img/banners/{key}.webp'))
+                detail = self.client.get(scoped_workplace_app_path(self.workspace, 'space', f'{space.slug}/'))
+                self.assertContains(detail, f'data-space-banner="{key}"')
                 self.assertEqual(space.kind, template['kind'])
                 self.assertEqual(space.configuration.settings, template_settings(key))
                 self.assertEqual(space.private_owner, self.owner)
@@ -284,6 +292,8 @@ class SpaceTests(TestCase):
         self.assertIn('value="Szkic rekrutacji"', html)
         self.assertIn('value="recruitment"', html)
         self.assertIn('data-space-template-picker hidden', html)
+        image = static('img/space-templates/recruitment.webp')
+        self.assertEqual(html.count(f'src="{image}"'), 2)  # Card and selected template.
         self.assertNotIn('data-space-fields disabled', html)
         payload.update(template='unknown')
         response = self.client.post(self.url('create/'), payload, HTTP_X_WORK_MODAL='true')

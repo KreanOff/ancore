@@ -7,7 +7,6 @@ from django import forms
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, JsonResponse, QueryDict
 from django.shortcuts import render as django_render
-from django.templatetags.static import static
 from django.urls import resolve
 
 from accounts.avatar import account_avatar
@@ -182,7 +181,7 @@ def form_payload(form):
     if getattr(form, 'confirmation_message', None):
         result['confirmation_message'] = form.confirmation_message
     if getattr(form, 'template_options', None):
-        result['templates'] = [{**option, 'image': static(f'img/space-templates/{option["key"]}.svg')} for option in form.template_options]
+        result['templates'] = form.template_options
     if getattr(form, 'avatar_options', None):
         result['avatars'] = form.avatar_options
         result['current_avatar'] = form.current_avatar

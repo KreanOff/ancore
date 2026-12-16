@@ -5,6 +5,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.db.models import Q
+from django.templatetags.static import static
 from django.utils import timezone
 
 from accounts.widgets import UserChoiceField
@@ -108,7 +109,10 @@ class SpaceForm(SpaceAvatarForm):
         self.fields['key'].help_text += ' Klucz jest prefiksem nowych zadań, np. ANC-1.'
         if not space:
             self.template_options = [
-                {'key': key, **template, 'kind_label': dict(KINDS)[template['kind']]}
+                {
+                    'key': key, **template, 'kind_label': dict(KINDS)[template['kind']],
+                    'image': static(f'img/space-templates/{key}.webp'),
+                }
                 for key, template in TEMPLATES.items()
             ]
             self.selected_template = next(

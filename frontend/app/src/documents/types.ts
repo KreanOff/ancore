@@ -98,7 +98,15 @@ export interface DirectoryData {
   directory_url?: string;
   space?: Pick<
     Space,
-    'id' | 'name' | 'avatar' | 'favorite' | 'favorite_url' | 'settings_url' | 'can_manage' | 'url'
+    | 'id'
+    | 'name'
+    | 'template'
+    | 'avatar'
+    | 'favorite'
+    | 'favorite_url'
+    | 'settings_url'
+    | 'can_manage'
+    | 'url'
   > & {
     navigation: { key: string; label: string; icon: string; url: string }[];
   };

@@ -3,6 +3,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.templatetags.static import static
 from django.test import Client, TestCase
 from django.utils import timezone
 
@@ -174,6 +175,8 @@ class ReactPageApiTests(TestCase):
         self.assertEqual(response.json()['type'], 'form')
         schema = response.json()['data']['form']
         self.assertEqual(len(schema['templates']), 6)
+        for option in schema['templates']:
+            self.assertEqual(option['image'], static(f'img/space-templates/{option["key"]}.webp'))
         fields = {field['name']: field for field in schema['fields']}
         self.assertTrue(fields['template']['hidden'])
         self.assertEqual(fields['key']['attrs']['autocapitalize'], 'characters')

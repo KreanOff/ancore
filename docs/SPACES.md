@@ -434,6 +434,13 @@ Przejście pomiędzy krokami nie zapisuje niczego w bazie. Dopiero końcowe
 „Utwórz przestrzeń” używa istniejącej transakcji i konfiguracji szablonu.
 Edycja istniejącej przestrzeni nie udostępnia zmiany szablonu.
 
+[`SpaceForm.template_options`](../backend/spaces/forms.py) przypisuje
+każdemu szablonowi adres `img/space-templates/<klucz>.webp` w polu `image`.
+Pierwszy render [Django](../backend/spaces/templates/spaces/template_picker.html)
+i [FormDialog](../frontend/app/src/forms/FormDialog.tsx) korzystają z tego
+samego adresu na karcie i w podsumowaniu wyboru. Przy dodawaniu szablonu
+dołącz [grafikę](../static/img/space-templates/README.md) o nazwie zgodnej z kluczem.
+
 ## Szybkie wyszukiwanie przestrzeni
 
 „Więcej przestrzeni” w menu bocznym otwiera panel z wyszukiwaniem po nazwie
@@ -444,6 +451,16 @@ użytkownikowi. Obserwatorzy również mogą wyszukiwać; przydział wykonawcy n
 nadaje dostępu. Odpowiedź jest prywatna i nie jest buforowana. Puste zapytanie
 nie zwraca wyników; katalog zachowuje wpisaną frazę. Panel korzysta ze wspólnych
 awatarów, nie pobiera plików poza kontrolowanym endpointem.
+
+## Banery przestrzeni
+
+Szablon przestrzeni określa [panoramę nagłówka](../static/img/banners/README.md).
+Wszystkie zakładki danej przestrzeni, także Tagi i Dokumenty, korzystają z tego
+samego motywu. [SpaceHeader](../frontend/app/src/spaces/SpaceHeader.tsx)
+i [pierwszy render Django](../backend/spaces/templates/spaces/header_heading.html)
+podają klucz szablonu w `data-space-banner`. [Motyw Marathon](../static/css/theme/marathon-spaces.css)
+dobiera obraz, a dla nieznanego klucza stosuje tło Zarządzania zadaniami.
+Awatar pozostaje niezależny od banera.
 
 ## Awatary przestrzeni
 
