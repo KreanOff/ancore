@@ -118,7 +118,8 @@ test('task properties render as text and authorized users can open the separate 
   const props = page('owner');
   props.initial.data.tab = 'main';
   const html = module.exports.render(props);
-  assert.match(html, /<h2 class="tasks-issue-title">Zadanie testowe<\/h2>/);
+  assert.match(html, /<h1 class="tasks-topbar-title work-space-title">Zadanie testowe<\/h1>/);
+  assert.match(html, /<h2 class="work-task-heading">.*?Opis<\/h2>/);
   assert.match(html, /<p>Opis <strong>zadania<\/strong><\/p>/);
   for (const text of ['Klient', 'Firma', 'Średni', 'Ogólne', 'Zgłoszenie', 'Brak terminu'])
     assert.ok(html.includes(text));
@@ -129,6 +130,22 @@ test('task properties render as text and authorized users can open the separate 
     /contenteditable|<select|name="(?:title|description|priority|due_at)"/i,
   );
   assert.doesNotMatch(module.exports.render(page('observer')), /\/edit\/page\/|Przejdź do: W toku/);
+});
+
+test('a read-only task previews images through file links and keeps other attachments downloadable', () => {
+  const props = page('observer');
+  const data = props.initial.data;
+  data.tab = 'main';
+  const files = '/space/test/tasks/TS-1/files/';
+  data.files = [
+    { id: 1, image: true, name: 'photo.png', url: files + '1/', type_class: 'image' },
+    { id: 2, image: false, name: 'brief.pdf', url: files + '2/', type_class: 'pdf' },
+  ];
+  const html = module.exports.render(props);
+  assert.ok(html.includes(`<img src="${files}1/" alt="" loading="lazy"`));
+  assert.ok(!html.includes(`<img src="${files}2/"`));
+  for (const file of data.files) assert.ok(html.includes(`href="${file.url}"`));
+  assert.doesNotMatch(html, /Dodaj załącznik|Usuń załącznik/);
 });
 
 for (const viewer of ['owner', 'admin', 'member', 'observer']) {

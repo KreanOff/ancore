@@ -184,7 +184,7 @@ nie zapisuje konfiguracji raportu ani kopii danych na serwerze.
 
 ## Strona ustawień przestrzeni
 
-Typy zgłoszeń i stany w tabelach ustawień mają zaokrąglone etykiety z ikoną
+Typy zgłoszeń i stany w tabelach ustawień mają etykiety z ikoną
 i kolorem z konfiguracji. Wybrany etap w formularzach i bieżący etap
 w szczegółach zadania korzystają z tego samego wyglądu co tabela „Stany”.
 W edytorze „Kolor nazwy” pozwala wybrać kolor z palety, wpisać kod HEX lub
@@ -194,8 +194,9 @@ podsumowania oraz raportów. Etapy z tą samą kategorią stanu mogą mieć ró�
 kolory. Zapis konfiguracji jest odczytywany przy następnym pobraniu widoku;
 nie wymaga aktualizacji rekordów zadań.
 Kolor typu pochodzi z konfiguracji Przestrzeni. Etykieta wybranej wartości
-w formularzach dodawania i edycji używa tego samego pastelowego tła co
-ustawienia, wiersze zadań, karty, backlog, podzadania, Filtry i Dla ciebie.
+w formularzach dodawania i edycji łączy 16% koloru typu z tłem karty
+`--card-bg`. Te same proporcje stosują Django i React w ustawieniach,
+wierszach zadań, kartach, backlogu, podzadaniach, Filtrach i Dla ciebie.
 Ikony opcji formularzy oraz podsumowania
 używają pełnego koloru typu, niezależnie od wybranego symbolu.
 Typ zapisuje się przy zatwierdzeniu formularza; etap pozostaje częścią szkicu

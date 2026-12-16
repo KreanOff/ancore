@@ -140,11 +140,21 @@ export function Attachments({
         {files.map((file) => (
           <div className="tasks-attachment-card" key={file.id}>
             <a className="tasks-attachment-info" href={file.url}>
+              {file.image && (
+                <img
+                  src={file.url}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  onError={(event) => (event.currentTarget.hidden = true)}
+                />
+              )}
               <FileIcon type={file.type_class} />
               <span className="tasks-attachment-details">
                 <span className="tasks-attachment-name">{file.name}</span>
                 <span className="tasks-attachment-size">{file.size}</span>
               </span>
+              <Icon name="download" />
             </a>
             {editable ? (
               <button

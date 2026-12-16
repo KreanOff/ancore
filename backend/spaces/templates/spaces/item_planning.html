@@ -1,3 +1,6 @@
 {% load account_avatar %}
 {% if item.space.template == 'scrum' %}<span class="work-item-points" title="{% if item.points != None %}Estymacja: {{ item.points }} pkt{% else %}Brak estymacji{% endif %}" aria-label="{% if item.points != None %}Estymacja: {{ item.points }} pkt{% else %}Brak estymacji{% endif %}">{{ item.points|default_if_none:'—' }}</span>{% endif %}
-<span class="work-backlog-assignee" title="{% if item.task.assignee %}{{ item.task.assignee.get_full_name|default:item.task.assignee.email }}{% else %}Brak wykonawcy{% endif %}">{% if item.task.assignee %}{% user_avatar item.task.assignee as assignee_avatar %}{% include 'accounts/includes/user_avatar.html' with avatar=assignee_avatar avatar_class='tasks-issue-mini-avatar' only %}{% else %}<i data-icon="user" aria-label="Brak wykonawcy"></i>{% endif %}</span>
+<span class="work-backlog-assignee{% if show_name %} work-backlog-assignee--named{% endif %}" title="{% if item.task.assignee %}{{ item.task.assignee.get_full_name|default:item.task.assignee.email }}{% else %}Brak wykonawcy{% endif %}">
+    {% if item.task.assignee %}{% user_avatar item.task.assignee as assignee_avatar %}{% include 'accounts/includes/user_avatar.html' with avatar=assignee_avatar avatar_class='tasks-issue-mini-avatar' only %}{% else %}<i data-icon="user" aria-label="Brak wykonawcy"></i>{% endif %}
+    {% if show_name %}<span class="work-assignee-name">{% if item.task.assignee %}{{ item.task.assignee.get_full_name|default:item.task.assignee.email }}{% else %}Nie przypisano{% endif %}</span>{% endif %}
+</span>

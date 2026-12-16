@@ -8,9 +8,11 @@
         <span class="tasks-row-title-content"><span class="tasks-row-title-main"><span class="tasks-row-title-text">{{ item.task.title }}</span>{% if item.task.blocked_at %}<span class="work-blocked-indicator" title="Zablokowane: {{ item.task.blocked_reason }}" aria-label="Zablokowane: {{ item.task.blocked_reason }}"><i data-icon="circle-alert" aria-hidden="true"></i></span>{% endif %}</span></span>
     </a>
     {% include 'spaces/issue_type.html' %}
-    {% if view == 'backlog' or show_work_metadata %}{% include 'spaces/item_planning.html' with item=item only %}{% endif %}
+    {% if view == 'backlog' or show_work_metadata %}{% include 'spaces/item_planning.html' with item=item show_name=show_work_metadata only %}{% endif %}
     <span class="tasks-row-tags" title="Tagi: {{ item.tags_count }}" aria-label="Tagi: {{ item.tags_count }}"><i data-icon="tag" aria-hidden="true"></i>{{ item.tags_count }}</span>
     <span class="tasks-row-attachments" title="Załączniki: {{ item.attachments_count }}" aria-label="Załączniki: {{ item.attachments_count }}"><i data-icon="paperclip" aria-hidden="true"></i>{{ item.attachments_count }}</span>
-    <span class="tasks-row-date tasks-row-due tasks-row-due--{{ item.task.due_urgency }}" title="{% if row_context.overdue %}Po terminie · {% endif %}{% if item.task.due_at %}Termin: {{ item.task.due_at|date:'d.m.Y, H:i' }}{% else %}Brak terminu{% endif %}" aria-label="{% if row_context.overdue %}Po terminie · {% endif %}{% if item.task.due_at %}Termin: {{ item.task.due_at|date:'d.m.Y, H:i' }}{% else %}Brak terminu{% endif %}">{% if item.task.due_at %}<i data-icon="flame" aria-hidden="true"></i>{% endif %}</span>
+    <span class="tasks-row-date tasks-row-due tasks-row-due--{{ item.task.due_urgency }}" title="{% if row_context.overdue %}Po terminie · {% endif %}{% if item.task.due_at %}Termin: {{ item.task.due_at|date:'d.m.Y, H:i' }}{% else %}Brak terminu{% endif %}" aria-label="{% if row_context.overdue %}Po terminie · {% endif %}{% if item.task.due_at %}Termin: {{ item.task.due_at|date:'d.m.Y, H:i' }}{% else %}Brak terminu{% endif %}">
+        {% if item.task.due_at %}<i data-icon="flame" aria-hidden="true"></i>{% if show_work_metadata %}<time datetime="{{ item.task.due_at|date:'c' }}">{{ item.task.due_at|date:'j b' }}</time>{% endif %}{% endif %}
+    </span>
 
 </article>

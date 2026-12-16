@@ -234,7 +234,7 @@ class IssueTypeTests(TestCase):
                     if view == 'summary':
                         self.assertEqual(next(t['color'] for t in data['summary']['types'] if t['key'] == 'review'), '#ee33cc')
                     if view in ('list', 'board'):
-                        self.assertContains(self.client.get(base + '?view=' + view), 'background-color: color-mix(in srgb, #ee33cc 16%, #ffffff)')
+                        self.assertContains(self.client.get(base + '?view=' + view), 'background-color: color-mix(in srgb, #ee33cc 16%, var(--card-bg))')
             detail = self.client.get(api, {'url': self.detail_url(scoped)}, follow=True).json()['data']
             self.assertEqual(detail['item']['type_color'], '#ee33cc')
             for form_url in (base + 'items/create/', self.detail_url(scoped) + 'edit/page/'):

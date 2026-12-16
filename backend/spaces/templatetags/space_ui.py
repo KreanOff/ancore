@@ -10,7 +10,7 @@ def type_badge_style(color):
     if not color:
         return ''
     color = configuration_name_color('types', {'color': color})
-    return (f'background-color: color-mix(in srgb, {color} 16%, #ffffff); '
+    return (f'background-color: color-mix(in srgb, {color} 16%, var(--card-bg)); '
             '--tasks-type-icon-color: var(--text-primary);')
 
 

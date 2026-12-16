@@ -1,5 +1,11 @@
 {% load account_avatar space_ui %}
 <aside class="tasks-issue-sidebar" aria-label="Szczegóły zadania">
+    <div class="tasks-issue-field task-workflow-field">
+        <span class="tasks-issue-field-label" id="task-workflow-label">Etap zadania</span>
+        <span class="tasks-issue-value task-workflow__current" aria-label="Bieżący etap: {{ item.status_label }}">
+            <span class="tasks-status-badge" style="{{ item.status_color|status_style }}" title="{{ item.status_label }}"><i data-icon="{{ item.status_icon }}" aria-hidden="true"></i><span>{{ item.status_label }}</span></span>
+        </span>
+    </div>
     {% if can_edit_task %}
     <section class="tasks-issue-side-section task-workflow-actions" aria-label="Zmiana etapu zadania">
         {% if item.transitions %}
@@ -19,22 +25,8 @@
         {% endif %}
     </section>
     {% endif %}
-    <section class="tasks-issue-side-section" aria-label="Widoczność zadania">
-        <div class="tasks-issue-field">
-            <span class="tasks-issue-field-label">Widoczność</span>
-            <span class="tasks-issue-value">
-                {% if task.visibility == 'private' %}<i data-icon="lock" aria-hidden="true"></i>Prywatne — wybrane osoby
-                {% else %}<i data-icon="users" aria-hidden="true"></i>Publiczne — dostęp odziedziczony{% endif %}
-            </span>
-        </div>
-    </section>
     <section class="tasks-issue-side-section" aria-label="Właściwości zadania">
-        <div class="tasks-issue-field task-workflow-field">
-            <span class="tasks-issue-field-label" id="task-workflow-label">Etap zadania</span>
-            <span class="tasks-issue-value task-workflow__current" aria-label="Bieżący etap: {{ item.status_label }}">
-                <span class="tasks-status-badge" style="{{ item.status_color|status_style }}" title="{{ item.status_label }}"><i data-icon="{{ item.status_icon }}" aria-hidden="true"></i><span>{{ item.status_label }}</span></span>
-            </span>
-        </div>
+        <h2>Właściwości zadania</h2>
         <div class="tasks-issue-field">
             <span class="tasks-issue-field-label">Priorytet</span>
             <span class="tasks-issue-value"><span class="tasks-row-priority priority-{{ task.priority }}" aria-hidden="true">{% include 'core/includes/priority_icon.html' with priority=task.priority only %}</span>{{ task.get_priority_display }}</span>
@@ -52,14 +44,22 @@
         </div>
         <div class="tasks-issue-field"><span class="tasks-issue-field-label">Kategoria</span><span class="tasks-issue-value">{{ task.get_task_type_display }}</span></div>
         <div class="tasks-issue-field"><span class="tasks-issue-field-label">Grupa</span><span class="tasks-issue-value">{{ task.get_task_group_display|default:'Brak grupy' }}</span></div>
-        <div class="tasks-issue-field"><span class="tasks-issue-field-label">Tagi</span><span class="tasks-issue-value"><i data-icon="tag" aria-hidden="true"></i>{{ task_tags|join:', '|default:'Brak tagów' }}</span></div>
+        <div class="tasks-issue-field">
+            <span class="tasks-issue-field-label">Tagi</span>
+            <span class="tasks-issue-value">
+                {% if task_tags %}<span class="work-task-tags">{% for tag in task_tags %}<span>{{ tag }}</span>{% endfor %}</span>
+                {% else %}<i data-icon="tag" aria-hidden="true"></i>Brak tagów{% endif %}
+            </span>
+        </div>
     </section>
     {% if task_planning_fields %}<section class="tasks-issue-side-section" aria-label="Pola dodatkowe">
+        <h2>Pola dodatkowe</h2>
         {% for field in task_planning_fields %}
         <div class="tasks-issue-field"><span class="tasks-issue-field-label">{{ field.label }}</span><span class="tasks-issue-value">{{ field.value|default:'—' }}</span></div>
         {% endfor %}
     </section>{% endif %}
     <section class="tasks-issue-side-section" aria-label="Terminy zadania">
+        <h2>Terminy</h2>
         <div class="tasks-issue-field">
             <span class="tasks-issue-field-label">Data rozpoczęcia</span>
             <span class="tasks-issue-value">{% if item.start_at %}<time datetime="{{ item.start_at|date:'c' }}">{{ item.start_at|date:'d.m.Y, H:i' }}</time>{% else %}Brak daty{% endif %}</span>
@@ -74,6 +74,14 @@
         </div>
     </section>
     <section class="tasks-issue-side-section" aria-label="Informacje o zadaniu">
+        <h2>Informacje</h2>
+        <div class="tasks-issue-field">
+            <span class="tasks-issue-field-label">Widoczność</span>
+            <span class="tasks-issue-value">
+                {% if task.visibility == 'private' %}<i data-icon="lock" aria-hidden="true"></i>Prywatne — wybrane osoby
+                {% else %}<i data-icon="users" aria-hidden="true"></i>Publiczne — dostęp odziedziczony{% endif %}
+            </span>
+        </div>
         <div class="tasks-issue-field"><span class="tasks-issue-field-label">ID zadania</span><span class="tasks-issue-value tasks-issue-code"><span class="tasks-issue-code__value">{{ item.key }}</span><span class="tasks-issue-code__actions"><button type="button" class="tasks-issue-code__button" data-space-task-copy="{{ item.key }}" aria-label="Kopiuj ID zadania" title="Kopiuj ID zadania"><i data-icon="copy" aria-hidden="true"></i></button></span></span></div>
         <div class="tasks-issue-field"><span class="tasks-issue-field-label">Utworzył</span><span class="tasks-issue-value tasks-issue-person">{% if task.created_by %}{% user_avatar task.created_by as creator_avatar %}{% include 'accounts/includes/user_avatar.html' with avatar=creator_avatar avatar_class='tasks-issue-mini-avatar' only %}{{ task.created_by.get_full_name|default:task.created_by.email|default:task.created_by.username }}{% else %}System{% endif %}</span></div>
         <div class="tasks-issue-field"><span class="tasks-issue-field-label">Utworzono</span><span class="tasks-issue-value"><time datetime="{{ task.created_at|date:'c' }}">{{ task.created_at|date:'d.m.Y, H:i' }}</time></span></div>

@@ -3,7 +3,7 @@
 .tasks-list-page {
     display: flex;
     flex-direction: row;
-    background: #ffffff;
+    background: var(--card-bg);
     color: #1f2328;
 }
 
@@ -14,7 +14,7 @@
 }
 
 .tasks-tracker-rail {
-    --nav-selected-bg: #e9ebef;
+    --nav-selected-bg: var(--surface-selected);
     width: 100%;
     min-height: 0;
     flex: 1 1 auto;
@@ -23,7 +23,7 @@
     gap: 0.875rem;
     overflow: hidden;
     padding: 1.125rem 0.875rem;
-    background: #fafafa;
+    background: var(--chrome-bg-soft);
     border-right: 0;
     box-sizing: border-box;
 }
@@ -47,7 +47,7 @@
     gap: 0.625rem;
     height: 40px;
     padding: 0 0.875rem;
-    border-radius: 5px;
+    border-radius: var(--radius);
     background: var(--system-accent);
     color: var(--accent-on-peach);
     text-decoration: none;
@@ -92,13 +92,13 @@
 }
 
 .tasks-create-menu .tasks-new-button-main {
-    border-radius: 6px 0 0 6px;
+    border-radius: var(--radius) 0 0 var(--radius);
 }
 
 .tasks-create-menu .tasks-new-button-toggle {
     justify-content: center;
     border-left: 1px solid rgba(255, 255, 255, 0.26);
-    border-radius: 0 6px 6px 0;
+    border-radius: 0 var(--radius) var(--radius) 0;
     padding: 0;
 }
 
@@ -120,9 +120,9 @@
     width: var(--dropdown-menu-width);
     display: none;
     padding: var(--dropdown-menu-padding);
-    border: 1px solid #d4d7dc;
+    border: 1px solid var(--border-color);
     border-radius: var(--dropdown-menu-radius);
-    background: #ffffff;
+    background: var(--card-bg);
     box-shadow: var(--dropdown-menu-shadow);
 }
 
@@ -167,7 +167,7 @@
     flex-direction: column;
     gap: 0.125rem;
     padding: 0.625rem 0;
-    border-bottom: 1px solid #dadce0;
+    border-bottom: 1px solid var(--border-color);
 }
 
 .tasks-rail-section {
@@ -193,7 +193,7 @@
     gap: 0.35rem;
     padding: 0 0.625rem;
     border: 0;
-    border-radius: 5px;
+    border-radius: var(--radius);
     background: transparent;
     color: #6c7484;
     font: inherit;
@@ -208,7 +208,7 @@
 
 .tasks-rail-nav-group-toggle:hover,
 .tasks-rail-nav-group-toggle:focus-visible {
-    background: #f3f4f6;
+    background: var(--surface-hover);
     color: #343941;
     outline: none;
 }
@@ -238,7 +238,7 @@
 .tasks-rail-nav-group + .tasks-rail-nav-group {
     margin-top: 0.5rem;
     padding-top: 0.5rem;
-    border-top: 1px solid #dadce0;
+    border-top: 1px solid var(--border-color);
 }
 
 .tasks-rail-section-title {
@@ -257,7 +257,7 @@
     align-items: center;
     justify-content: center;
     border: 0;
-    border-radius: 5px;
+    border-radius: var(--radius);
     background: transparent;
     color: #6c7484;
     font: inherit;
@@ -269,7 +269,7 @@
 
 .tasks-rail-add-button:hover,
 .tasks-rail-add-button:focus-visible {
-    background: #edf1f7;
+    background: var(--surface-hover);
     color: var(--system-interaction);
     outline: none;
 }
@@ -286,7 +286,7 @@
     gap: 0.625rem;
     padding: 0.25rem 0.625rem;
     border: 0;
-    border-radius: 5px;
+    border-radius: var(--radius);
     background: transparent;
     color: #343941;
     font: inherit;
@@ -311,7 +311,7 @@
 .tasks-rail-nav-separator {
     height: 1px;
     margin: 0.375rem 0.5rem;
-    background: #e6e8ec;
+    background: var(--surface-selected);
 }
 
 .tasks-rail-icon,
@@ -371,8 +371,8 @@
     flex: 1;
     display: flex;
     flex-direction: column;
-    border-radius: 7px;
-    background: #ffffff;
+    border-radius: var(--radius);
+    background: var(--card-bg);
 }
 
 .tasks-topbar,
@@ -386,7 +386,7 @@
 }
 
 .tasks-filterbar {
-    --nav-selected-bg: #e9ebef;
+    --nav-selected-bg: var(--surface-selected);
 }
 
 .tasks-filterbar .tasks-filter-button:focus,
@@ -399,7 +399,7 @@
     position: relative;
     min-height: 68px;
     padding: 0 1.25rem;
-    border-bottom: 1px solid #e1e4e7;
+    border-bottom: 1px solid var(--border-color);
 }
 
 .tasks-titlebar-left,
@@ -435,9 +435,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid #d4d7dc;
-    border-radius: 6px;
-    background: #f9fafc;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--chrome-bg-soft);
     color: #22262d;
     text-decoration: none;
     cursor: pointer;
@@ -472,8 +472,8 @@
 .tasks-icon-button:disabled:hover {
     cursor: default;
     opacity: 0.45;
-    background: #f9fafc;
-    border-color: #d4d7dc;
+    background: var(--chrome-bg-soft);
+    border-color: var(--border-color);
     color: #22262d;
 }
 
@@ -497,14 +497,14 @@
 }
 
 .tasks-tag-topbar-button {
-    height: 30px;
+    height: var(--action-height);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.4rem;
     padding: 0 0.75rem;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: var(--accent-peach);
     color: var(--accent-on-peach);
     font-size: var(--font-size-sm);
@@ -516,8 +516,7 @@
 }
 
 .tasks-tag-topbar-button:hover {
-    background: var(--system-interaction);
-    box-shadow: 0 2px 6px rgba(var(--system-interaction-rgb), 0.22);
+    background: var(--system-accent-hover);
 }
 
 .tasks-tag-topbar-button > span[aria-hidden="true"] {
@@ -540,13 +539,13 @@
 }
 
 .tasks-tag-topbar-button--secondary {
-    border: 1px solid #d4d7dc;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    background: var(--card-bg);
     color: #40444c;
 }
 
 .tasks-tag-topbar-button--secondary:hover:not(:disabled) {
-    background: #f9fafc;
+    background: var(--chrome-bg-soft);
     box-shadow: none;
 }
 
@@ -571,9 +570,9 @@
     width: var(--dropdown-menu-width);
     display: none;
     padding: var(--dropdown-menu-padding);
-    border: 1px solid #d4d7dc;
+    border: 1px solid var(--border-color);
     border-radius: var(--dropdown-menu-radius);
-    background: #ffffff;
+    background: var(--card-bg);
     box-shadow: var(--dropdown-menu-shadow);
 }
 
@@ -612,7 +611,7 @@
 .tasks-filterbar {
     min-height: 68px;
     padding: 0.75rem 1.25rem;
-    border-bottom: 1px solid #e1e4e7;
+    border-bottom: 1px solid var(--border-color);
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     gap: 1rem;
@@ -675,7 +674,7 @@
 .tasks-actionbar {
     min-height: 42px;
     padding: 0 1.25rem;
-    border-bottom: 1px solid #e1e4e7;
+    border-bottom: 1px solid var(--border-color);
     justify-content: flex-start;
     gap: 0.75rem;
 }
@@ -686,16 +685,16 @@
     display: inline-flex;
     align-items: center;
     justify-content: flex-start;
-    border: 1px solid #d4d7dc;
-    border-radius: 6px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #252a32;
     padding: 0 0.75rem;
     box-sizing: border-box;
 }
 
 .tasks-search-field:focus-within {
-    border-color: #c5cbd3;
+    border-color: var(--border-color);
 }
 
 .tasks-search-field svg {
@@ -724,8 +723,8 @@
     justify-content: flex-end;
     gap: 2px;
     padding: 2px;
-    border-radius: 7px;
-    background: #f1f3f8;
+    border-radius: var(--radius);
+    background: var(--surface-hover);
 }
 
 .tasks-segments button {
@@ -733,7 +732,7 @@
     min-width: 64px;
     padding: 0 0.875rem;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: transparent;
     color: #687083;
     font: inherit;
@@ -764,9 +763,9 @@
     height: var(--dropdown-control-height);
     min-width: var(--dropdown-menu-width);
     padding: 0 1.875rem 0 0.75rem;
-    border: 1px solid #d4d7dc;
+    border: 1px solid var(--border-color);
     border-radius: var(--dropdown-control-radius);
-    background-color: #ffffff;
+    background-color: var(--card-bg);
     color: #343941;
     font-size: var(--dropdown-menu-font-size);
 }
@@ -775,7 +774,7 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
-    background: #ffffff;
+    background: var(--card-bg);
     border: 0;
     padding: 1rem 1.25rem 2rem;
 }
@@ -784,7 +783,7 @@
     position: sticky;
     top: 0;
     z-index: 10;
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .tasks-table {
@@ -812,10 +811,10 @@
 .tasks-group-row td {
     height: 52px;
     padding: 0 1rem;
-    border: 1px solid #ced1d5;
+    border: 1px solid var(--border-color);
     border-bottom: 0;
-    border-radius: 5px 5px 0 0;
-    background: #d8dade;
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: var(--surface-selected);
     color: #6a7280;
     font-size: var(--font-size-sm);
     font-weight: 700;
@@ -834,7 +833,7 @@
     flex: 0 0 28px;
     margin-right: 0.5rem;
     border: 0;
-    border-radius: 5px;
+    border-radius: var(--radius);
     background: transparent;
     color: #111827;
     cursor: pointer;
@@ -871,23 +870,23 @@
 .tasks-table .task-row td {
     height: 52px;
     padding: 0.625rem 0.75rem;
-    border-bottom: 1px solid #dadce0;
-    background: #f7f7f8;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--chrome-bg-soft);
     color: #242830;
     font-size: var(--font-size-sm);
     vertical-align: middle;
 }
 
 .tasks-table .task-row td:first-child {
-    border-left: 1px solid #ced1d5;
+    border-left: 1px solid var(--border-color);
 }
 
 .tasks-table .task-row td:last-child {
-    border-right: 1px solid #ced1d5;
+    border-right: 1px solid var(--border-color);
 }
 
 .tasks-table .task-row:hover td {
-    background: #f0f2f6;
+    background: var(--surface-hover);
 }
 
 .task-row.completed {
@@ -948,14 +947,14 @@
     flex-direction: column;
     align-items: center;
     justify-content: safe center;
-    gap: 20px;
-    padding: 24px !important;
+    gap: 14px;
+    padding: var(--section-gap) !important;
     color: var(--text-primary);
 }
 
 .tasks-empty-state__illustration {
     display: block;
-    width: min(440px, 100%);
+    width: min(310px, 100%);
     height: auto;
     aspect-ratio: 4 / 3;
     object-fit: contain;
@@ -967,7 +966,7 @@
 .tasks-empty-state__illustration--tasks { background-image: url('../../img/empty-states/for-you-tasks-empty.webp'); }
 .tasks-empty-state__illustration--people { background-image: url('../../img/empty-states/for-you-assigned-empty.webp'); }
 .tasks-empty-state__illustration--work { background-image: url('../../img/empty-states/for-you-worked-empty.webp'); }
-.tasks-empty-state__illustration--comments { background-image: url('../../img/empty-states/task-comments-empty.webp?v=20261204-blue'); }
+.tasks-empty-state__illustration--comments { background-image: url('../../img/empty-states/task-comments-empty.webp'); }
 
 .tasks-empty-state.tasks-empty-state--illustrated .tasks-empty-state__copy {
     width: 100%;
@@ -1151,7 +1150,7 @@
 }
 
 :is(.tasks-project-board--empty, .tasks-group-board--empty, .tasks-tag-board--empty) .tasks-issue-group:not(.tasks-status-block) :is(.tasks-project-empty-state, .tasks-group-empty-state, .tasks-tag-empty-state) {
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 :is(.tasks-project-board--empty, .tasks-group-board--empty, .tasks-tag-board--empty) + .tasks-project-pagination {
@@ -1182,7 +1181,7 @@
 
 .tasks-project-row:focus-visible,
 .tasks-section-row:focus-visible {
-    background: #f0f2f6;
+    background: var(--surface-hover);
     outline: none;
 }
 
@@ -1289,9 +1288,9 @@
     justify-content: center;
     gap: 0.375rem;
     padding: 0 0.625rem;
-    border: 1px solid #d4d7dc;
-    border-radius: 999px;
-    background: #f8f9fb;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--chrome-bg-soft);
     color: #697180;
     font-size: var(--font-size-sm);
     font-weight: 600;
@@ -1319,7 +1318,7 @@
 }
 
 .badge {
-    border-radius: 999px;
+    border-radius: var(--radius);
     padding: 0.25rem 0.65rem;
     font-size: var(--font-size-sm);
     letter-spacing: 0;
@@ -1327,27 +1326,27 @@
 }
 
 .badge-low {
-    background-color: #edf8f1;
+    background-color: var(--surface-hover);
     color: #45855a;
 }
 
 .badge-none {
-    background-color: #f3f4f6;
+    background-color: var(--surface-hover);
     color: #6b7280;
 }
 
 .badge-medium {
-    background-color: #fff4df;
+    background-color: var(--error-color-light);
     color: #a86f14;
 }
 
 .badge-high {
-    background-color: #fff0f0;
+    background-color: var(--error-color-light);
     color: #be4d4d;
 }
 
 .badge-urgent {
-    background-color: #fee2e2;
+    background-color: var(--error-color-light);
     color: #e74c3c;
 }
 
@@ -1431,23 +1430,23 @@
 }
 
 .task-row.checked td {
-    background: #e9ebef !important;
+    background: var(--surface-selected) !important;
 }
 
 .tasks-issue-row.checked {
-    background: #e9ebef;
+    background: var(--surface-selected);
 }
 
 .tasks-issue-row.checked:hover {
-    background: #e9ebef;
+    background: var(--surface-selected);
 }
 
 .tasks-selection-badge {
     height: 30px;
     padding: 0 0.625rem;
-    border: 1px solid #d5d8de;
-    border-radius: 5px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #6c7484;
     font-size: var(--font-size-sm);
 }
@@ -1459,7 +1458,7 @@
 .tasks-toolbar-btn {
     height: 30px;
     padding: 0 0.75rem;
-    border-radius: 5px;
+    border-radius: var(--radius);
     font-size: var(--font-size-sm);
 }
 
@@ -1468,9 +1467,9 @@
     min-width: 0;
     height: var(--dropdown-control-height);
     padding: 0 0.65rem;
-    border: 1px solid #d4d7dc;
+    border: 1px solid var(--border-color);
     border-radius: var(--dropdown-control-radius);
-    background: #ffffff;
+    background: var(--card-bg);
     color: #242830;
     font: inherit;
     font-size: var(--font-size-sm);
@@ -1510,8 +1509,8 @@
 .tasks-project-modal__dialog {
     width: min(820px, 100%);
     overflow: hidden;
-    border-radius: 9px;
-    background: #ffffff;
+    border-radius: var(--radius);
+    background: var(--card-bg);
     box-shadow: 0 18px 42px rgba(31, 35, 40, 0.24);
 }
 
@@ -1549,8 +1548,8 @@
     align-items: center;
     gap: 0.55rem;
     padding: 0 0.9rem;
-    border: 1px solid #d4d7dc;
-    border-radius: 7px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
     color: #343941;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1569,15 +1568,15 @@
 
 .tasks-picker-chip {
     max-width: 240px;
-    background: #ffffff;
+    background: var(--card-bg);
     cursor: pointer;
     font: inherit;
 }
 
 .tasks-picker-chip:hover,
 .tasks-chip-picker.is-open .tasks-picker-chip {
-    border-color: #c1c8d2;
-    background: #f8fafc;
+    border-color: var(--border-color);
+    background: var(--chrome-bg-soft);
 }
 
 .tasks-picker-chip [data-picker-label] {
@@ -1612,9 +1611,9 @@
     display: none;
     overflow: auto;
     padding: var(--dropdown-menu-padding);
-    border: 1px solid #d5d9de;
+    border: 1px solid var(--border-color);
     border-radius: var(--dropdown-menu-radius);
-    background: #ffffff;
+    background: var(--card-bg);
     box-shadow: 0 18px 45px rgba(15, 23, 42, 0.16);
 }
 
@@ -1631,8 +1630,8 @@
     gap: 0.45rem;
     margin-bottom: 0.25rem;
     padding: 0.4rem 0.55rem;
-    border-bottom: 1px solid #e1e4e8;
-    background: #ffffff;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--card-bg);
     color: #78818f;
 }
 
@@ -1673,7 +1672,7 @@
     justify-content: center;
     gap: 0;
     border: 0;
-    border-radius: 5px;
+    border-radius: var(--radius);
     padding: 0 0.55rem;
     background: var(--accent-peach);
     color: var(--accent-on-peach);
@@ -1753,14 +1752,14 @@
     align-items: center;
     justify-content: center;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: transparent;
     color: #676d76;
     cursor: pointer;
 }
 
 .tasks-project-modal__close:hover {
-    background: #f0f2f5;
+    background: var(--surface-hover);
     color: #242830;
 }
 
@@ -1811,19 +1810,19 @@
     height: 42px;
     margin-top: 2rem;
     padding: 0 0.8rem;
-    border: 1px solid #d4d7dc;
-    border-radius: 7px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #464d59;
     font-size: var(--font-size-sm);
 }
 
 .tasks-project-modal__body .tasks-inline-code--readonly {
-    background: #f7f8fa;
+    background: var(--chrome-bg-soft);
 }
 
 .tasks-project-modal__body .tasks-inline-code:focus {
-    border-color: #b9c0ca;
+    border-color: var(--system-accent);
     box-shadow: var(--focus-ring);
 }
 
@@ -1831,8 +1830,8 @@
     margin-bottom: 1.25rem;
     padding: 0.85rem 1rem;
     border: 1px solid #f0b9b9;
-    border-radius: 7px;
-    background: #fff5f5;
+    border-radius: var(--radius);
+    background: var(--surface-hover);
     color: #9d2b2b;
     font-size: var(--font-size-sm);
 }
@@ -1848,7 +1847,7 @@
 .tasks-project-modal__footer {
     min-height: 76px;
     padding: 0 2.6rem;
-    border-top: 1px solid #dcdfe3;
+    border-top: 1px solid var(--border-color);
     justify-content: flex-end;
 }
 
@@ -1857,7 +1856,7 @@
     height: 44px;
     padding: 0 1.25rem;
     border: 0;
-    border-radius: 7px;
+    border-radius: var(--radius);
     background: var(--accent-peach);
     color: var(--accent-on-peach);
     font: inherit;
@@ -1871,7 +1870,7 @@
 }
 
 .tasks-project-modal__submit:disabled {
-    background: #d8dadd;
+    background: var(--surface-selected);
     color: #8d929a;
     cursor: not-allowed;
 }
@@ -1965,7 +1964,7 @@
     height: var(--tasks-modal-shell-height);
     max-height: var(--tasks-modal-max-height);
     max-width: var(--tasks-modal-shell-width);
-    border-radius: 15px 0 0 15px;
+    border-radius: var(--radius) 0 0 var(--radius);
     box-shadow: -18px 0 42px rgba(31, 35, 40, 0.22);
     animation: tasks-modal-pop-in 0.18s ease-out;
 }
@@ -1975,7 +1974,7 @@
     justify-content: flex-start;
     gap: 0.625rem;
     padding: 0 var(--tasks-modal-x-padding);
-    border-bottom: 1px solid #dcdfe3;
+    border-bottom: 1px solid var(--border-color);
 }
 
 .page-container.full-width .tasks-modal__header h2,
@@ -2001,8 +2000,8 @@
     height: 30px;
     margin-right: 0.35rem;
     padding: 0 0.95rem 0 0;
-    border-right: 1px solid #e0e3e7;
-    border-radius: 6px 0 0 6px;
+    border-right: 1px solid var(--border-color);
+    border-radius: var(--radius) 0 0 var(--radius);
     color: #4e535d;
     box-sizing: content-box;
 }
@@ -2059,8 +2058,8 @@ body.modal-open::before {
     max-height: var(--tasks-modal-max-height);
     overflow: hidden;
     max-width: var(--tasks-modal-shell-width);
-    border-radius: 15px 0 0 15px;
-    background: #ffffff;
+    border-radius: var(--radius) 0 0 var(--radius);
+    background: var(--card-bg);
     box-shadow: -18px 0 42px rgba(31, 35, 40, 0.22);
     animation: tasks-modal-pop-in 0.18s ease-out;
 }
@@ -2084,12 +2083,12 @@ body.modal-open::before {
 .tasks-modal__header {
     min-height: 50px;
     padding: 0 var(--tasks-modal-x-padding);
-    border-bottom: 1px solid #dcdfe3;
+    border-bottom: 1px solid var(--border-color);
 }
 
 .tasks-modal__header h2,
 .tasks-issue-modal__crumbs > strong {
-    --app-text-color: #4e535d;
+    --app-text-color: var(--text-secondary);
     max-width: 240px;
     height: 36px;
     display: inline-flex;
@@ -2098,9 +2097,9 @@ body.modal-open::before {
     gap: 0.55rem;
     margin: 0;
     padding: 0 0.9rem;
-    border: 1px solid #d4d7dc;
-    border-radius: 7px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #4e535d;
     overflow: hidden;
     font-size: var(--font-size-sm);
@@ -2117,14 +2116,14 @@ body.modal-open::before {
     align-items: center;
     justify-content: center;
     border: 0;
-    border-radius: 7px;
+    border-radius: var(--radius);
     background: transparent;
     color: #555b64;
     cursor: pointer;
 }
 
 .tasks-modal__close:hover {
-    background: #f0f2f5;
+    background: var(--surface-hover);
     color: #242830;
 }
 
@@ -2149,7 +2148,7 @@ body.modal-open::before {
     min-height: 50px;
     justify-content: flex-end;
     padding: 0 20px;
-    border-top: 1px solid #dcdfe3;
+    border-top: 1px solid var(--border-color);
 }
 
 .tasks-modal__submit {
@@ -2157,7 +2156,7 @@ body.modal-open::before {
     height: 36px;
     padding: 0 1.25rem;
     border: 0;
-    border-radius: 7px;
+    border-radius: var(--radius);
     background: var(--accent-peach);
     color: var(--accent-on-peach);
     font: inherit;
@@ -2171,7 +2170,7 @@ body.modal-open::before {
 }
 
 .tasks-modal__submit:disabled {
-    background: #d8dadd;
+    background: var(--surface-selected);
     color: #8d929a;
     cursor: not-allowed;
 }
@@ -2181,8 +2180,8 @@ body.modal-open::before {
     margin-bottom: 0.5rem;
     padding: 0.85rem 1rem;
     border: 1px solid #f0b9b9;
-    border-radius: 7px;
-    background: #fff5f5;
+    border-radius: var(--radius);
+    background: var(--surface-hover);
     color: #9d2b2b;
     font-size: var(--font-size-sm);
 }
@@ -2242,12 +2241,12 @@ body.modal-open::before {
 
 .confirm-modal--destructive .confirm-modal__icon,
 .confirm-modal-overlay--tasks .confirm-modal--destructive .confirm-modal__icon {
-    --app-text-color: #000000;
+    --app-text-color: var(--text-primary);
     width: 36px;
     height: 36px;
     border: 0;
-    border-radius: 7px;
-    background: #ffffff;
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #000000 !important;
 }
 
@@ -2282,7 +2281,7 @@ body.modal-open::before {
     gap: 0.5rem;
     margin-top: 0;
     padding: 0.75rem 1.25rem;
-    border-top: 1px solid #dcdfe3;
+    border-top: 1px solid var(--border-color);
     background: var(--card-bg);
 }
 
@@ -2293,7 +2292,7 @@ body.modal-open::before {
     min-width: 96px;
     height: 36px;
     padding: 0 1rem;
-    border-radius: 7px;
+    border-radius: var(--radius);
     font-size: var(--font-size-sm);
     font-weight: 600;
     box-shadow: none;
@@ -2343,7 +2342,7 @@ body.modal-open::before {
     .confirm-modal-overlay--tasks .confirm-modal--destructive .confirm-modal__icon {
         width: 36px;
         height: 36px;
-        border-radius: 7px;
+        border-radius: var(--radius);
     }
 
     .confirm-modal--destructive .confirm-modal__footer,
@@ -2528,9 +2527,9 @@ body.modal-open::before {
     width: 100%;
     height: 38px;
     padding: 0 0.75rem;
-    border: 1px solid #d4d7dc;
-    border-radius: 7px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #23272f;
     font-size: var(--font-size-sm);
     font-weight: 500;
@@ -2542,9 +2541,9 @@ body.modal-open::before {
     display: inline-flex;
     align-items: center;
     padding: 0 0.75rem;
-    border: 1px solid #d4d7dc;
-    border-radius: 7px;
-    background: #f7f8fa;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--chrome-bg-soft);
     color: #6f737b;
     font-size: var(--font-size-sm);
     font-weight: 500;
@@ -2552,7 +2551,7 @@ body.modal-open::before {
 
 .tasks-project-create-modal__body .tasks-project-create-fields .tasks-inline-input:focus,
 .tasks-project-create-modal__body .tasks-project-create-fields .tasks-inline-select:focus {
-    border-color: var(--tasks-detail-control-highlight-border, #b9c0ca);
+    border-color: var(--tasks-detail-control-highlight-border, var(--border-color));
     box-shadow: var(--tasks-detail-control-highlight-shadow, var(--focus-ring));
 }
 
@@ -2583,11 +2582,11 @@ body.modal-open::before {
 #issue-create-form .tasks-project-create-fields.tasks-issue-fields {
     --tasks-detail-control-height: 38px;
     --tasks-detail-control-radius: 7px;
-    --tasks-detail-control-border: #d4d7dc;
-    --tasks-detail-control-bg: #ffffff;
+    --tasks-detail-control-border: var(--border-color);
+    --tasks-detail-control-bg: var(--card-bg);
     --tasks-detail-control-text: #23272f;
     --tasks-detail-control-highlight-border: #afb4be;
-    --tasks-detail-control-highlight-bg: #ffffff;
+    --tasks-detail-control-highlight-bg: var(--card-bg);
     --tasks-detail-control-highlight-shadow: var(--focus-ring);
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2661,11 +2660,11 @@ body.modal-open::before {
 #section-rename-form .tasks-project-create-fields.tasks-issue-fields {
     --tasks-detail-control-height: 38px;
     --tasks-detail-control-radius: 7px;
-    --tasks-detail-control-border: #d4d7dc;
-    --tasks-detail-control-bg: #ffffff;
+    --tasks-detail-control-border: var(--border-color);
+    --tasks-detail-control-bg: var(--card-bg);
     --tasks-detail-control-text: #23272f;
     --tasks-detail-control-highlight-border: #afb4be;
-    --tasks-detail-control-highlight-bg: #ffffff;
+    --tasks-detail-control-highlight-bg: var(--card-bg);
     --tasks-detail-control-highlight-shadow: var(--focus-ring);
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.7rem 0.75rem;
@@ -2727,12 +2726,12 @@ body.modal-open::before {
     --issue-create-control-height: 38px;
     --tasks-detail-control-height: var(--issue-create-control-height);
     --tasks-detail-control-radius: var(--dropdown-control-radius);
-    --tasks-detail-control-border: #d4d7dc;
-    --tasks-detail-control-bg: #ffffff;
-    --tasks-detail-control-hover-bg: #f7f8fb;
+    --tasks-detail-control-border: var(--border-color);
+    --tasks-detail-control-bg: var(--card-bg);
+    --tasks-detail-control-hover-bg: var(--chrome-bg-soft);
     --tasks-detail-control-text: #4e535d;
     --tasks-detail-control-highlight-border: #afb4be;
-    --tasks-detail-control-highlight-bg: #ffffff;
+    --tasks-detail-control-highlight-bg: var(--card-bg);
     --tasks-detail-control-highlight-shadow: var(--focus-ring);
     display: flex;
     flex-direction: column;
@@ -2791,7 +2790,7 @@ body.modal-open::before {
 
 #tag-create-form .tasks-tag-fields input.tasks-inline-input:hover,
 #tag-create-form .tasks-tag-fields input.tasks-inline-input:focus {
-    border-color: var(--tasks-detail-control-highlight-border, #c5ccd4);
+    border-color: var(--tasks-detail-control-highlight-border, var(--border-color));
     box-shadow: var(--tasks-detail-control-highlight-shadow);
 }
 
@@ -2835,9 +2834,9 @@ body.modal-open::before {
     min-height: 86px;
     margin-top: 0;
     padding: 0.55rem 0.65rem;
-    border: 1px solid #d4d7dc;
+    border: 1px solid var(--border-color);
     border-radius: var(--dropdown-control-radius);
-    background: #ffffff;
+    background: var(--card-bg);
     line-height: 1.35;
     resize: vertical;
 }
@@ -2884,7 +2883,7 @@ body.modal-open::before {
 }
 
 .tasks-project-edit-modal__title-chip {
-    --app-text-color: #4e535d;
+    --app-text-color: var(--text-secondary);
     max-width: 240px;
     height: 36px;
     display: inline-flex;
@@ -2892,9 +2891,9 @@ body.modal-open::before {
     justify-content: space-between;
     gap: 0.55rem;
     padding: 0 0.9rem;
-    border: 1px solid #d4d7dc;
-    border-radius: 7px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #4e535d;
     font-size: var(--font-size-sm);
     line-height: 1;
@@ -2941,9 +2940,9 @@ body.modal-open::before {
     width: 100%;
     height: 38px;
     padding: 0 0.75rem;
-    border: 1px solid #d4d7dc;
-    border-radius: 7px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #23272f;
     font-size: var(--font-size-sm);
     font-weight: 500;
@@ -2951,7 +2950,7 @@ body.modal-open::before {
 
 .tasks-project-edit-modal__body .tasks-project-create-fields .tasks-inline-input:focus,
 .tasks-project-edit-modal__body .tasks-project-create-fields .tasks-inline-select:focus {
-    border-color: var(--tasks-detail-control-highlight-border, #b9c0ca);
+    border-color: var(--tasks-detail-control-highlight-border, var(--border-color));
     box-shadow: var(--tasks-detail-control-highlight-shadow, var(--focus-ring));
 }
 
@@ -2985,8 +2984,8 @@ body.modal-open::before {
     height: var(--tasks-modal-shell-height);
     max-height: var(--tasks-modal-max-height);
     overflow: hidden;
-    border: 1px solid #d7dbe1;
-    border-radius: 15px 0 0 15px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius) 0 0 var(--radius);
     box-shadow: -18px 0 42px rgba(31, 35, 40, 0.18);
     backface-visibility: hidden;
     contain: layout paint;
@@ -3075,8 +3074,8 @@ body.modal-open::before {
     min-height: 64px;
     justify-content: center;
     padding: 0.62rem 0.75rem;
-    border-radius: 7px;
-    background: #f8fafc;
+    border-radius: var(--radius);
+    background: var(--chrome-bg-soft);
 }
 
 .tasks-project-info-list > div[hidden] {
@@ -3122,7 +3121,7 @@ body.modal-open::before {
     height: 10px;
     flex: 1 1 auto;
     border-radius: 999px;
-    background: #dfe3e8;
+    background: var(--surface-selected);
     overflow: hidden;
 }
 
@@ -3163,8 +3162,8 @@ body.modal-open::before {
     height: var(--tasks-modal-shell-height);
     max-height: var(--tasks-modal-max-height);
     overflow: hidden;
-    border: 1px solid #d7dbe1;
-    border-radius: 15px 0 0 15px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius) 0 0 var(--radius);
     box-shadow: -18px 0 42px rgba(31, 35, 40, 0.18);
     animation: tasks-modal-pop-in 0.18s ease-out;
 }
@@ -3194,7 +3193,7 @@ body.modal-open::before {
     flex: 0 0 auto;
     min-height: 34px;
     padding-bottom: 0.75rem;
-    border-bottom: 1px solid #e1e4e8;
+    border-bottom: 1px solid var(--border-color);
 }
 
 .tasks-project-notes-modal__project span {
@@ -3215,9 +3214,9 @@ body.modal-open::before {
 
 .tasks-project-notes-compose {
     flex: 0 0 auto;
-    border: 1px solid #d4d7dc;
-    border-radius: 8px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     overflow: hidden;
 }
 
@@ -3244,8 +3243,8 @@ body.modal-open::before {
     display: flex;
     justify-content: flex-end;
     padding: 0.5rem 0.7rem 0.65rem;
-    border-top: 1px solid #e1e4e8;
-    background: #ffffff;
+    border-top: 1px solid var(--border-color);
+    background: var(--card-bg);
 }
 
 .tasks-project-notes-list {
@@ -3267,9 +3266,9 @@ body.modal-open::before {
     display: grid;
     gap: 0.55rem;
     padding: 0.78rem 0.85rem;
-    border: 1px solid #d6dae1;
-    border-radius: 8px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     box-shadow: 0 1px 2px rgba(31, 35, 40, 0.035);
 }
 
@@ -3341,7 +3340,7 @@ body.modal-open::before {
     place-items: center;
     padding: 0;
     border: 1px solid transparent;
-    border-radius: 7px;
+    border-radius: var(--radius);
     background: transparent;
     color: #747b86;
     cursor: pointer;
@@ -3349,8 +3348,8 @@ body.modal-open::before {
 
 .tasks-project-note__icon-button:hover,
 .tasks-project-note__icon-button:focus-visible {
-    border-color: #d4d7dc;
-    background: #f2f4f7;
+    border-color: var(--border-color);
+    background: var(--surface-hover);
     color: #242830;
     outline: 0;
 }
@@ -3392,8 +3391,8 @@ body.modal-open::before {
     min-height: 92px;
     padding: 0.55rem 0.65rem;
     border: 0;
-    border-radius: 7px;
-    background: #ffffff;
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #242830;
     font: inherit;
     font-size: var(--font-size-sm);
@@ -3420,7 +3419,7 @@ body.modal-open::before {
     justify-content: center;
     gap: 0.4rem;
     padding: 0 0.75rem;
-    border-radius: 7px;
+    border-radius: var(--radius);
     font-size: var(--font-size-sm);
     font-weight: 650;
     cursor: pointer;
@@ -3453,16 +3452,16 @@ body.modal-open::before {
 }
 
 .tasks-project-note__secondary {
-    border: 1px solid #d4d7dc;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    background: var(--card-bg);
     color: #4f545e;
 }
 
 .tasks-project-notes-empty {
     margin: 0;
     padding: 1.4rem 0.5rem;
-    border: 1px dashed #cdd2da;
-    border-radius: 8px;
+    border: 1px dashed var(--border-color);
+    border-radius: var(--radius);
     color: #7b8494;
     font-size: var(--font-size-sm);
     text-align: center;
@@ -3491,7 +3490,7 @@ body.modal-open::before {
         width: var(--tasks-modal-shell-width);
         height: auto;
         max-height: var(--tasks-modal-max-height);
-        border-radius: 12px;
+        border-radius: var(--radius);
     }
 
     .tasks-project-info-modal__body {
@@ -3544,9 +3543,9 @@ body.modal-open::before {
 .tasks-project-create-fields .tasks-responsible-select__button {
     height: 38px;
     padding: 0 0.75rem;
-    border: 1px solid #d4d7dc;
-    border-radius: 7px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #23272f;
     font-size: var(--font-size-sm);
     font-weight: 500;
@@ -3557,7 +3556,7 @@ body.modal-open::before {
 .tasks-project-create-fields .tasks-responsible-select__button:hover,
 .tasks-project-create-fields .tasks-responsible-select.is-open .tasks-responsible-select__button {
     border-color: var(--system-interaction);
-    background: #ffffff;
+    background: var(--card-bg);
     box-shadow: var(--focus-ring);
 }
 
@@ -3584,8 +3583,8 @@ body.modal-open::before {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 6px;
-    background: #eef1f5;
+    border-radius: var(--radius);
+    background: var(--surface-hover);
     color: #6f7785;
 }
 
@@ -3612,7 +3611,7 @@ body.modal-open::before {
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    background: #eef0ff;
+    background: var(--surface-selected);
     color: #4d50b7;
     font-size: 0.72rem;
     font-weight: 800;
@@ -3642,8 +3641,8 @@ body.modal-open::before {
     margin-top: 1.35rem;
     padding: 0.65rem;
     border: 0;
-    border-radius: 8px;
-    background: #ffffff;
+    border-radius: var(--radius);
+    background: var(--card-bg);
     box-shadow: none;
     gap: 0.55rem;
 }
@@ -3658,7 +3657,7 @@ body.modal-open::before {
     max-width: calc(100vw - 2rem);
     max-height: min(340px, calc(100vh - 8rem));
     margin-top: 0;
-    border: 1px solid #d4d7dc;
+    border: 1px solid var(--border-color);
     box-shadow: 0 16px 36px rgba(23, 31, 45, 0.14);
 }
 
@@ -3673,9 +3672,9 @@ body.modal-open::before {
     max-height: 340px;
     margin-top: 1.35rem;
     padding: 0.65rem;
-    border: 1px solid #d4d7dc;
-    border-radius: 8px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     box-shadow: none;
     gap: 0.55rem;
 }
@@ -3689,9 +3688,9 @@ body.modal-open::before {
     max-width: calc(100vw - 2rem);
     max-height: min(420px, calc(100vh - 8rem));
     padding: 0.65rem;
-    border: 1px solid #d4d7dc;
-    border-radius: 8px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     box-shadow: 0 16px 36px rgba(23, 31, 45, 0.14);
     gap: 0.55rem;
 }
@@ -3724,7 +3723,7 @@ body.modal-open::before {
     margin-top: 0;
     padding-top: 0.2rem;
     border: 0;
-    border-top: 1px solid #dadee4;
+    border-top: 1px solid var(--border-color);
     border-radius: 0;
     overflow-x: hidden;
     overflow-y: auto;
@@ -3747,7 +3746,7 @@ body.modal-open::before {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 32px;
     align-items: center;
-    border-radius: 8px;
+    border-radius: var(--radius);
 }
 
 .tasks-company-select__panel .tasks-company-select__table button {
@@ -3759,7 +3758,7 @@ body.modal-open::before {
 
 .tasks-company-select__table-head {
     min-height: 36px;
-    background: #f8fafc;
+    background: var(--chrome-bg-soft);
     color: #40444c;
     font-size: var(--font-size-xs);
     font-weight: 500;
@@ -3788,9 +3787,9 @@ body.modal-open::before {
     max-width: 400px;
     max-height: min(420px, calc(100vh - 8rem));
     padding: 0.65rem;
-    border: 1px solid #d4d7dc;
-    border-radius: 8px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     gap: 0.55rem;
 }
 
@@ -3801,7 +3800,7 @@ body.modal-open::before {
     margin-top: 0;
     padding-top: 0.2rem;
     border: 0;
-    border-top: 1px solid #dadee4;
+    border-top: 1px solid var(--border-color);
     border-radius: 0;
     overflow-x: hidden;
     overflow-y: auto;
@@ -3825,7 +3824,7 @@ body.modal-open::before {
 
 .tasks-responsible-select__table button {
     gap: 0.5rem;
-    border-radius: 8px;
+    border-radius: var(--radius);
 }
 
 .tasks-responsible-select__table-head {
@@ -3859,9 +3858,9 @@ body.modal-open::before {
     min-height: 34px;
     margin-bottom: 0.35rem;
     padding: 0 0.6rem;
-    border: 1px solid #d4d7dc;
-    border-radius: 8px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
 }
 
 .tasks-company-select__search {
@@ -3895,7 +3894,7 @@ body.modal-open::before {
     min-height: 48px;
     border: 0;
     border-radius: 0;
-    background: #ffffff;
+    background: var(--card-bg);
     color: #40444c;
     font-weight: 600;
     outline: 0;
@@ -3903,7 +3902,7 @@ body.modal-open::before {
 
 .tasks-company-select__menu button:hover,
 .tasks-company-select__menu button:focus-visible {
-    background: #f8fafc;
+    background: var(--chrome-bg-soft);
 }
 
 .tasks-company-select__company {
@@ -3929,9 +3928,9 @@ body.modal-open::before {
     padding: 0;
     align-items: center;
     justify-content: center;
-    border: 1px solid #c5cbd4;
-    border-radius: 5px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
 }
 
 .tasks-company-select__table .tasks-company-select__check {
@@ -3943,7 +3942,7 @@ body.modal-open::before {
     width: 36px;
     height: 36px;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: transparent;
     color: #7d8490;
 }
@@ -3963,7 +3962,7 @@ body.modal-open::before {
     min-height: 52px;
     border: 0;
     border-radius: 0;
-    background: #ffffff;
+    background: var(--card-bg);
     color: #40444c;
     font-weight: 600;
     outline: 0;
@@ -3971,7 +3970,7 @@ body.modal-open::before {
 
 .tasks-responsible-select__menu button:hover,
 .tasks-responsible-select__menu button:focus-visible {
-    background: #f8fafc;
+    background: var(--chrome-bg-soft);
 }
 
 .tasks-responsible-select__person {
@@ -4029,12 +4028,12 @@ body.modal-open::before {
 
 .tasks-company-select__menu button.is-active,
 .tasks-responsible-select__menu button.is-active {
-    background: #f0f1ff;
+    background: var(--surface-selected);
     color: #4d50b7;
 }
 
 .tasks-company-select__table button.is-active {
-    background: #ffffff;
+    background: var(--card-bg);
     color: #40444c;
 }
 
@@ -4057,8 +4056,8 @@ body.modal-open::before {
     width: 8px;
     height: 4px;
     margin-top: -1px;
-    border-bottom: 2px solid #ffffff;
-    border-left: 2px solid #ffffff;
+    border-bottom: 2px solid var(--border-color);
+    border-left: 2px solid var(--border-color);
     content: '';
     transform: rotate(-45deg);
 }
@@ -4091,7 +4090,7 @@ body.modal-open::before {
     align-items: center;
     margin-top: 0.45rem;
     padding-top: 0.45rem;
-    border-top: 1px solid #e0e3e7;
+    border-top: 1px solid var(--border-color);
 }
 
 .tasks-responsible-select__cancel,
@@ -4101,15 +4100,15 @@ body.modal-open::before {
     justify-content: center;
     min-height: 34px;
     padding: 0 0.7rem;
-    border-radius: 6px;
+    border-radius: var(--radius);
     font-size: var(--font-size-xs);
     font-weight: 800;
     text-decoration: none;
 }
 
 .tasks-responsible-select__cancel {
-    border: 1px solid #d4d7dc;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    background: var(--card-bg);
     color: #4a515d;
 }
 
@@ -4130,7 +4129,7 @@ body.modal-open::before {
     height: var(--tasks-modal-shell-height);
     max-height: var(--tasks-modal-max-height);
     overflow: hidden;
-    border-radius: 12px;
+    border-radius: var(--radius);
 }
 
 .tasks-directory-share-modal__form {
@@ -4149,8 +4148,8 @@ body.modal-open::before {
     display: inline-flex;
     align-items: center;
     padding: 0 0.85rem;
-    border: 1px solid #d4d7dc;
-    border-radius: 7px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
     color: #343941;
     overflow: hidden;
     font-size: var(--font-size-sm);
@@ -4234,9 +4233,9 @@ body.modal-open::before {
     min-width: 0;
     height: 40px;
     padding: 0 0.7rem;
-    border: 1px solid #d4d7dc;
-    border-radius: 7px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #242830;
     font: inherit;
     font-size: var(--font-size-sm);
@@ -4270,9 +4269,9 @@ body.modal-open::before {
     min-width: 0;
     height: 40px;
     padding: 0 0.7rem;
-    border: 1px solid #d4d7dc;
-    border-radius: 7px;
-    background: #f9fafb;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--chrome-bg-soft);
     color: #343941;
     font: inherit;
     font-size: var(--font-size-sm);
@@ -4288,9 +4287,9 @@ body.modal-open::before {
     align-items: center;
     justify-content: center;
     gap: 0.45rem;
-    border: 1px solid #d4d7dc;
-    border-radius: 7px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #343941;
     font: inherit;
     font-size: var(--font-size-sm);
@@ -4310,11 +4309,11 @@ body.modal-open::before {
 
 .tasks-directory-share-link-button:hover,
 .tasks-directory-share-link-icon:hover {
-    background: #f5f6f9;
+    background: var(--surface-hover);
 }
 
 .tasks-directory-share-link-icon--danger:hover {
-    background: #fff1f1;
+    background: var(--surface-hover);
     color: #bc3a3a;
 }
 
@@ -4366,8 +4365,8 @@ body.modal-open::before {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 999px;
-    background: #eef0f4;
+    border-radius: var(--radius);
+    background: var(--surface-hover);
     color: #777d87;
     font-size: var(--font-size-sm);
     font-weight: 650;
@@ -4375,20 +4374,20 @@ body.modal-open::before {
 
 .tasks-directory-share-table {
     --tasks-directory-share-row-height: 52px;
-    --tasks-directory-share-separator: #e1e4e8;
+    --tasks-directory-share-separator: var(--data-table-separator);
     --tasks-directory-grid: 38px minmax(220px, 1fr) minmax(142px, 0.48fr) minmax(190px, 0.68fr);
     overflow: hidden;
-    border: 1px solid #d5d9df;
-    border-radius: 8px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     box-shadow: 0 1px 1px rgba(31, 35, 40, 0.03);
 }
 
 .tasks-directory-share-shared-panel {
     overflow: hidden;
-    border: 1px solid #d5d9df;
-    border-radius: 8px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     box-shadow: 0 1px 1px rgba(31, 35, 40, 0.03);
 }
 
@@ -4403,8 +4402,8 @@ body.modal-open::before {
 .tasks-directory-share-table .tasks-directory-list .tasks-directory-row {
     position: relative;
     min-height: var(--tasks-directory-share-row-height);
-    border-bottom: 1px solid #e1e4e8;
-    background: #ffffff;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--card-bg);
     color: #464a52;
 }
 
@@ -4472,8 +4471,8 @@ body.modal-open::before {
     align-items: center;
     gap: 0.5rem;
     padding: 0.55rem 0.5rem 0.55rem 0;
-    border-bottom: 1px solid #e1e4e8;
-    background: #ffffff;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--card-bg);
     transition: background-color 0.1s ease;
 }
 
@@ -4491,8 +4490,8 @@ body.modal-open::before {
 
 .tasks-directory-share-table .tasks-directory-header {
     min-height: 44px;
-    border-bottom-color: #d5d9df;
-    background: #f5f6f9;
+    border-bottom-color: var(--border-color);
+    background: var(--surface-hover);
     color: #626978;
     font-size: 12px;
     font-weight: 750;
@@ -4509,7 +4508,7 @@ body.modal-open::before {
     width: 100%;
     border: 0;
     border-radius: 0;
-    background: #ffffff;
+    background: var(--card-bg);
     color: #464a52;
     font: inherit;
     text-align: left;
@@ -4524,7 +4523,7 @@ body.modal-open::before {
 .tasks-directory-share-contact:hover,
 .tasks-directory-share-contact:focus-visible,
 .tasks-directory-share-contact.is-active {
-    background: #f7f8fb;
+    background: var(--chrome-bg-soft);
     outline: none;
 }
 
@@ -4533,13 +4532,13 @@ body.modal-open::before {
 .tasks-directory-share-table .tasks-directory-list .tasks-directory-row.is-active,
 .tasks-directory-share-shared-row:hover,
 .tasks-directory-share-shared-row:focus-within {
-    background: #f7f8fb;
+    background: var(--chrome-bg-soft);
     outline: none;
 }
 
 .tasks-directory-share-table .tasks-directory-list .tasks-directory-row:has(.tasks-directory-share-check:checked),
 .tasks-directory-share-shared-row:has(.tasks-directory-share-check:checked) {
-    background: #f1f2fb;
+    background: var(--surface-hover);
 }
 
 .tasks-directory-share-result[hidden],
@@ -4554,7 +4553,7 @@ body.modal-open::before {
     height: 28px;
     flex: 0 0 28px;
     border-radius: 6px;
-    border: 1px solid #ffffff;
+    border: 1px solid var(--border-color);
     box-shadow: none;
     font-size: var(--font-size-sm);
 }
@@ -4696,8 +4695,8 @@ body.modal-open::before {
 
 .tasks-directory-share-permission-toggle {
     min-width: 0;
-    border: 1px solid #d4d7dc;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    background: var(--card-bg);
     color: #242830;
     font: inherit;
     cursor: pointer;
@@ -4723,7 +4722,7 @@ body.modal-open::before {
     align-items: center;
     gap: 0.55rem;
     padding: 0 0.7rem;
-    border-radius: 7px;
+    border-radius: var(--radius);
     font-size: var(--font-size-sm);
     font-weight: 650;
     line-height: 1.2;
@@ -4747,9 +4746,9 @@ body.modal-open::before {
     align-items: center;
     gap: 0.4rem;
     padding: 0.2rem 0.62rem;
-    border: 1px solid #d5d9df;
-    border-radius: 999px;
-    background: #f7f8fb;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--chrome-bg-soft);
     color: #4f5663;
     font-size: var(--font-size-sm);
     font-weight: 700;
@@ -4759,7 +4758,7 @@ body.modal-open::before {
     width: 100%;
     min-width: 0;
     justify-content: flex-start;
-    border: 1px solid #d5d9df;
+    border: 1px solid var(--border-color);
 }
 
 .tasks-directory-share-permission-badge svg,
@@ -4793,9 +4792,9 @@ body.modal-open::before {
     display: grid;
     gap: 0.2rem;
     padding: 0.35rem;
-    border: 1px solid #ced2da;
-    border-radius: 8px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     box-shadow: 0 16px 36px rgba(26, 31, 44, 0.18);
 }
 
@@ -4826,7 +4825,7 @@ body.modal-open::before {
     gap: 0.55rem;
     padding: 0.35rem 0.5rem;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: transparent;
     color: #3f424a;
     font: inherit;
@@ -4839,7 +4838,7 @@ body.modal-open::before {
 .tasks-directory-share-permission-option:hover,
 .tasks-directory-share-permission-option:focus-visible,
 .tasks-directory-share-permission-option.is-active {
-    background: #f1f4fb;
+    background: var(--surface-hover);
     color: #3f5f9c;
     outline: 0;
 }
@@ -4898,7 +4897,7 @@ body.modal-open::before {
     align-items: center;
     justify-content: center;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: transparent;
     color: #5f6673;
     cursor: pointer;
@@ -4907,7 +4906,7 @@ body.modal-open::before {
 
 .tasks-directory-share-remove:hover,
 .tasks-directory-share-remove:focus-visible {
-    background: #fff1f1;
+    background: var(--surface-hover);
     color: #bc3a3a;
     outline: 0;
 }
@@ -4925,8 +4924,8 @@ body.modal-open::before {
     display: flex;
     align-items: center;
     padding: 0 1rem;
-    border-bottom: 1px solid #e1e4e8;
-    background: #ffffff;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--card-bg);
     color: #777d87;
     font-size: var(--font-size-sm);
     font-weight: 600;
@@ -5078,9 +5077,9 @@ body.modal-open::before {
     align-items: center;
     gap: 0.55rem;
     padding: 0 0.8rem;
-    border: 1px solid #d3d4d7;
-    border-radius: 7px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #3a3d44;
     font: inherit;
     font-size: var(--font-size-sm);
@@ -5109,7 +5108,7 @@ body.modal-open::before {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 7px;
+    border-radius: var(--radius);
     background: var(--accent-peach);
     color: var(--accent-on-peach);
     font-size: var(--font-size-sm);
@@ -5135,7 +5134,7 @@ body.modal-open::before {
     width: 42px;
     height: 24px;
     border-radius: 999px;
-    background: #cfd1d5;
+    background: var(--surface-selected);
     transition: background 0.08s ease;
 }
 
@@ -5147,7 +5146,7 @@ body.modal-open::before {
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    background: #ffffff;
+    background: var(--card-bg);
     box-shadow: 0 2px 5px rgba(31, 35, 40, 0.24);
     transition: transform 0.08s ease;
 }
@@ -5165,12 +5164,12 @@ body.modal-open::before {
 }
 
 #issue-modal .tasks-issue-modal__dialog {
-    border-radius: 15px 0 0 15px;
+    border-radius: var(--radius) 0 0 var(--radius);
 }
 
 .tasks-issue-modal__header {
     min-height: 50px;
-    border-bottom: 1px solid #dcdfe3;
+    border-bottom: 1px solid var(--border-color);
 }
 
 .tasks-issue-modal__crumbs {
@@ -5276,12 +5275,12 @@ body.modal-open::before {
     --issue-create-control-height: 38px;
     --tasks-detail-control-height: var(--issue-create-control-height);
     --tasks-detail-control-radius: var(--dropdown-control-radius);
-    --tasks-detail-control-border: #d4d7dc;
-    --tasks-detail-control-bg: #ffffff;
-    --tasks-detail-control-hover-bg: #f7f8fb;
+    --tasks-detail-control-border: var(--border-color);
+    --tasks-detail-control-bg: var(--card-bg);
+    --tasks-detail-control-hover-bg: var(--chrome-bg-soft);
     --tasks-detail-control-text: #4e535d;
     --tasks-detail-control-highlight-border: #afb4be;
-    --tasks-detail-control-highlight-bg: #ffffff;
+    --tasks-detail-control-highlight-bg: var(--card-bg);
     --tasks-detail-control-highlight-shadow: var(--focus-ring);
     display: flex;
     flex-direction: column;
@@ -5436,9 +5435,9 @@ body.modal-open::before {
     min-height: 72px;
     margin-top: 0;
     padding: 0.55rem 0.65rem;
-    border: 1px solid #d4d7dc;
+    border: 1px solid var(--border-color);
     border-radius: var(--dropdown-control-radius);
-    background: #ffffff;
+    background: var(--card-bg);
     line-height: 1.35;
     resize: vertical;
 }
@@ -5452,8 +5451,8 @@ body.modal-open::before {
 .tasks-issue-fields .tasks-issue-chip-picker .tasks-picker-chip {
     height: var(--issue-create-control-height, 38px);
     min-height: var(--issue-create-control-height, 38px);
-    border: 1px solid #d4d7dc;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    background: var(--card-bg);
     color: #4e535d;
     font-size: var(--font-size-sm);
 }
@@ -5519,9 +5518,9 @@ body.modal-open::before {
 .tasks-issue-fields .tasks-issue-dropdown-button {
     height: var(--issue-create-control-height, 38px);
     min-height: var(--issue-create-control-height, 38px);
-    border: 1px solid #d4d7dc;
+    border: 1px solid var(--border-color);
     border-radius: var(--tasks-detail-control-radius, var(--dropdown-control-radius));
-    background: #ffffff;
+    background: var(--card-bg);
     color: var(--tasks-detail-control-text, #4e535d);
     font-size: var(--font-size-sm);
     font-weight: 500;
@@ -5662,12 +5661,12 @@ body.modal-open::before {
 
     .tasks-modal__dialog {
         width: 100%;
-        border-radius: 15px;
+        border-radius: var(--radius);
     }
 
     .page-container.full-width .tasks-modal__dialog {
         width: 100%;
-        border-radius: 15px;
+        border-radius: var(--radius);
     }
 
     .tasks-modal__header,
@@ -5698,7 +5697,7 @@ body.modal-open::before {
         max-width: var(--tasks-modal-shell-width);
         height: auto;
         max-height: var(--tasks-modal-max-height);
-        border-radius: 12px;
+        border-radius: var(--radius);
     }
 
     .tasks-project-info-modal__form,
@@ -5770,7 +5769,7 @@ body.modal-open::before {
     align-items: center;
     gap: 0.25rem;
     padding: 0 0.25rem 0 0;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: transparent;
     color: #626b7a;
 }
@@ -5784,7 +5783,7 @@ body.modal-open::before {
     gap: 0.35rem;
     padding: 0 0.5rem;
     border: 0;
-    border-radius: 5px;
+    border-radius: var(--radius);
     background: transparent;
     color: inherit;
     font: inherit;
@@ -5823,13 +5822,13 @@ body.modal-open::before {
     height: 30px;
     min-height: 30px;
     border-left: 0;
-    border-radius: 5px;
+    border-radius: var(--radius);
     color: inherit;
 }
 
 .tasks-project-tree .tasks-rail-add-button:hover,
 .tasks-project-tree .tasks-rail-add-button:focus-visible {
-    background: #edf1f7;
+    background: var(--surface-hover);
     color: var(--system-interaction);
 }
 
@@ -5842,7 +5841,7 @@ body.modal-open::before {
     align-items: center;
     min-height: 1.55rem;
     padding: 0.2rem 0.45rem;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: var(--nav-selected-bg);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -5883,7 +5882,7 @@ body.modal-open::before {
     align-items: center;
     gap: 0.55rem;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: transparent;
     color: var(--text-strong);
     cursor: pointer;
@@ -5923,7 +5922,7 @@ body.modal-open::before {
     justify-self: start;
     padding: 0.2rem 0.45rem;
     margin-left: -0.45rem;
-    border-radius: 6px;
+    border-radius: var(--radius);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -5942,7 +5941,7 @@ body.modal-open::before {
     align-items: center;
     justify-content: center;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: transparent;
     color: #7b8494;
     cursor: pointer;
@@ -5972,9 +5971,9 @@ body.modal-open::before {
     width: var(--dropdown-menu-width);
     display: none;
     padding: var(--dropdown-menu-padding);
-    border: 1px solid #d4d7dc;
+    border: 1px solid var(--border-color);
     border-radius: var(--dropdown-menu-radius);
-    background: #ffffff;
+    background: var(--card-bg);
     box-shadow: var(--dropdown-menu-shadow);
 }
 
@@ -6046,7 +6045,7 @@ body.modal-open::before {
     flex-direction: column;
     gap: 0.45rem;
     padding-bottom: 0.55rem;
-    border-bottom: 1px solid #e1e4e7;
+    border-bottom: 1px solid var(--border-color);
 }
 
 .tasks-rail-group-create .tasks-inline-input {
@@ -6112,7 +6111,7 @@ body.modal-open::before {
 .tasks-project-delete-form {
     margin-top: 0.35rem;
     padding-top: 0.35rem;
-    border-top: 1px solid #e1e4e7;
+    border-top: 1px solid var(--border-color);
 }
 
 .tasks-project-delete-button--separated {
@@ -6126,7 +6125,7 @@ body.modal-open::before {
     top: -0.35rem;
     right: 0;
     left: 0;
-    border-top: 1px solid #e1e4e7;
+    border-top: 1px solid var(--border-color);
 }
 
 .tasks-project-delete-button {
@@ -6191,9 +6190,9 @@ body.modal-open::before {
     align-items: center;
     gap: 0.5rem;
     padding: 0 0.8rem;
-    border: 1px solid #d4d7dc;
+    border: 1px solid var(--border-color);
     border-radius: var(--dropdown-control-radius);
-    background: #ffffff;
+    background: var(--card-bg);
     color: #4c5565;
     font: inherit;
     font-size: var(--dropdown-menu-font-size);
@@ -6309,9 +6308,9 @@ body.modal-open::before {
     width: var(--dropdown-menu-width);
     min-width: var(--dropdown-menu-width);
     padding: var(--dropdown-menu-padding);
-    border: 1px solid #d4d7dc;
+    border: 1px solid var(--border-color);
     border-radius: var(--dropdown-menu-radius);
-    background: #ffffff;
+    background: var(--card-bg);
     box-shadow: var(--dropdown-menu-shadow);
     display: none;
 }
@@ -6332,8 +6331,8 @@ body.modal-open::before {
     gap: 0.45rem;
     margin-bottom: 0.25rem;
     padding: 0.4rem 0.55rem;
-    border-bottom: 1px solid #e1e4e8;
-    background: #ffffff;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--card-bg);
     color: #454b55;
 }
 
@@ -6542,8 +6541,8 @@ body.modal-open::before {
     align-items: center;
     justify-content: center;
     padding: 0 5px;
-    border-radius: 999px;
-    background: #e5e7eb;
+    border-radius: var(--radius);
+    background: var(--surface-selected);
     color: #4b5563;
     font-size: 11px;
     font-weight: 750;
@@ -6554,7 +6553,7 @@ body.modal-open::before {
 .tasks-project-sort-current {
     max-width: 150px;
     padding-left: 0.45rem;
-    border-left: 1px solid #ced2d9;
+    border-left: 1px solid var(--border-color);
     color: #747d8c;
     font-weight: 500;
     overflow: hidden;
@@ -6570,9 +6569,9 @@ body.modal-open::before {
     width: min(304px, calc(100vw - 2rem));
     max-height: min(440px, calc(100vh - 150px));
     padding: 0;
-    border: 1px solid #d4d6da;
+    border: 1px solid var(--border-color);
     border-radius: var(--dropdown-menu-radius);
-    background: #ffffff;
+    background: var(--card-bg);
     box-shadow: 0 4px 12px rgba(31, 35, 40, 0.08);
     font-size: var(--font-size-sm);
     overflow: hidden;
@@ -6604,8 +6603,8 @@ body.modal-open::before {
     align-items: center;
     gap: 0.45rem;
     padding: 0.45rem 0.65rem;
-    border-bottom: 1px solid #e0e2e5;
-    background: #ffffff;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--card-bg);
 }
 
 .tasks-project-query-panel__header--main {
@@ -6640,7 +6639,7 @@ body.modal-open::before {
     align-items: center;
     justify-content: center;
     border: 0;
-    border-radius: 5px;
+    border-radius: var(--radius);
     background: transparent;
     color: #626a75;
 }
@@ -6652,7 +6651,7 @@ body.modal-open::before {
 
 .tasks-project-query-panel__back:hover,
 .tasks-project-query-panel__back:focus-visible {
-    background: #f5f6f7;
+    background: var(--surface-hover);
     outline: none;
 }
 
@@ -6666,7 +6665,7 @@ body.modal-open::before {
     min-height: 28px;
     padding: 0 0.4rem;
     border: 0;
-    border-radius: 5px;
+    border-radius: var(--radius);
     background: transparent;
     color: #69717d;
     font: inherit;
@@ -6677,7 +6676,7 @@ body.modal-open::before {
 
 .tasks-project-query-panel__clear:hover,
 .tasks-project-query-panel__clear:focus-visible {
-    background: #f5f6f7;
+    background: var(--surface-hover);
     outline: none;
 }
 
@@ -6689,15 +6688,15 @@ body.modal-open::before {
     gap: 0.45rem;
     margin: 0.45rem 0.55rem 0.25rem;
     padding: 0 0.6rem;
-    border: 1px solid #d4d6da;
-    border-radius: 6px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #7b8492;
 }
 
 .tasks-project-query-search:focus-within {
     border-color: #a6abb3;
-    background: #ffffff;
+    background: var(--card-bg);
     box-shadow: none;
 }
 
@@ -6752,7 +6751,7 @@ body.modal-open::before {
     gap: 0.5rem;
     padding: 0 0.55rem;
     border: 0;
-    border-radius: 5px;
+    border-radius: var(--radius);
     background: transparent;
     color: #444c59;
     font: inherit;
@@ -6767,7 +6766,7 @@ body.modal-open::before {
 .tasks-project-sort-field-list > button:focus-visible,
 .tasks-project-filter-choice:hover,
 .tasks-project-filter-choice:focus-visible {
-    background: #f7f7f8;
+    background: var(--chrome-bg-soft);
     color: #303640;
     outline: none;
 }
@@ -6872,9 +6871,9 @@ body.modal-open::before {
     width: 100%;
     height: var(--dropdown-control-height);
     padding: 0 0.55rem;
-    border: 1px solid #cfd3d9;
-    border-radius: 6px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #252a32;
     font: inherit;
     font-size: var(--font-size-sm);
@@ -6900,9 +6899,9 @@ body.modal-open::before {
     align-items: center;
     gap: 0.5rem;
     padding: 0 0.6rem;
-    border: 1px solid #cfd3d9;
+    border: 1px solid var(--border-color);
     border-radius: var(--dropdown-control-radius);
-    background: #ffffff;
+    background: var(--card-bg);
     color: #252a32;
     font: inherit;
     font-size: var(--font-size-sm);
@@ -6938,9 +6937,9 @@ body.modal-open::before {
     display: grid;
     gap: 0;
     padding: 0.25rem;
-    border: 1px solid #d4d6da;
+    border: 1px solid var(--border-color);
     border-radius: var(--dropdown-menu-radius);
-    background: #ffffff;
+    background: var(--card-bg);
     box-shadow: 0 4px 12px rgba(31, 35, 40, 0.08);
 }
 
@@ -6995,8 +6994,8 @@ body.modal-open::before {
 .tasks-project-filter-detail__actions button {
     min-height: var(--dropdown-menu-item-height);
     padding: 0 0.65rem;
-    border: 1px solid #d4d6da;
-    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
     font: inherit;
     font-size: var(--font-size-sm);
     font-weight: 650;
@@ -7004,7 +7003,7 @@ body.modal-open::before {
 }
 
 .tasks-project-filter-detail__clear {
-    background: #ffffff;
+    background: var(--card-bg);
     color: #5f6875;
 }
 
@@ -7019,16 +7018,16 @@ body.modal-open::before {
     gap: 0.2rem;
     margin: 0.45rem 0.5rem 0;
     padding: 0.2rem;
-    border: 1px solid #d4d6da;
-    border-radius: 6px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
 }
 
 .tasks-project-sort-directions button {
     min-height: var(--dropdown-menu-item-height);
     justify-content: center;
     border: 0;
-    border-radius: 4px;
+    border-radius: var(--radius);
     background: transparent;
     color: #697280;
     font-size: var(--font-size-sm);
@@ -7041,14 +7040,14 @@ body.modal-open::before {
 }
 
 .tasks-project-sort-directions button.is-active {
-    background: #f1f2f4;
+    background: var(--surface-hover);
     color: #242a32;
     box-shadow: none;
 }
 
 .tasks-project-sort-directions button:hover,
 .tasks-project-sort-directions button:focus-visible {
-    background: #f7f7f8;
+    background: var(--chrome-bg-soft);
     color: #303640;
     outline: none;
 }
@@ -7063,9 +7062,9 @@ body.modal-open::before {
     align-items: center;
     gap: 0.35rem;
     padding: 0 0.55rem;
-    border: 1px solid #d2d5db;
-    border-radius: 999px;
-    background: #f7f8fa;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--chrome-bg-soft);
     color: #525b69;
     font: inherit;
     font-size: 11px;
@@ -7074,8 +7073,8 @@ body.modal-open::before {
 
 .tasks-project-active-filter:hover,
 .tasks-project-active-filter:focus-visible {
-    border-color: #bec5ce;
-    background: #eef1f4;
+    border-color: var(--border-color);
+    background: var(--surface-hover);
     color: #262c35;
     outline: none;
 }
@@ -7127,8 +7126,8 @@ body.modal-open::before {
     align-items: center;
     gap: 0.5rem;
     padding: 0.65rem 1.25rem;
-    border-bottom: 1px solid #e1e4e7;
-    background: #ffffff;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--card-bg);
 }
 
 .tasks-section-create .tasks-inline-input {
@@ -7138,9 +7137,9 @@ body.modal-open::before {
 .tasks-inline-submit {
     height: 34px;
     padding: 0 0.8rem;
-    border: 1px solid #cfd3de;
-    border-radius: 6px;
-    background: #f8f9fc;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--chrome-bg-soft);
     color: #3d4657;
     font: inherit;
     font-size: var(--font-size-sm);
@@ -7159,9 +7158,9 @@ body.modal-open::before {
 
 .tasks-issue-group {
     overflow: hidden;
-    border: 1px solid #ced1d5;
-    border-radius: 5px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
 }
 
 .tasks-issue-group + .tasks-issue-group {
@@ -7169,7 +7168,7 @@ body.modal-open::before {
 }
 
 .tasks-status-block {
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .tasks-issue-group-header {
@@ -7178,7 +7177,7 @@ body.modal-open::before {
     align-items: center;
     gap: 0.75rem;
     padding: 0 1rem;
-    background: #d8dade;
+    background: var(--surface-selected);
     color: #6a7280;
     font-size: var(--font-size-sm);
     font-weight: 750;
@@ -7223,31 +7222,31 @@ body.modal-open::before {
 }
 
 .tasks-status-block-header--new {
-    background: #dbeafe;
+    background: var(--surface-selected);
     border-color: #bfdbfe;
     color: #1d4ed8;
 }
 
 .tasks-status-block-header--in_progress {
-    background: #fff0dc;
+    background: var(--error-color-light);
     border-color: #f6d3a8;
     color: #a55f24;
 }
 
 .tasks-status-block-header--resolved {
-    background: #e5f8ec;
+    background: var(--surface-selected);
     border-color: #c7eacf;
     color: #3f7b50;
 }
 
 .tasks-status-block-header--closed {
-    background: #e9ebef;
-    border-color: #d2d5db;
+    background: var(--surface-selected);
+    border-color: var(--border-color);
     color: #596371;
 }
 
 .tasks-status-block-header--reopened {
-    background: #f5ebff;
+    background: var(--surface-selected);
     border-color: #e5d4f5;
     color: #7450a0;
 }
@@ -7287,16 +7286,16 @@ body.modal-open::before {
 .tasks-issue-list {
     display: flex;
     flex-direction: column;
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .tasks-status-subgroup {
     overflow: hidden;
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .tasks-status-subgroup + .tasks-status-subgroup {
-    border-top: 1px solid #d4d6db;
+    border-top: 1px solid var(--border-color);
 }
 
 .tasks-status-subgroup-header {
@@ -7305,8 +7304,8 @@ body.modal-open::before {
     align-items: center;
     gap: 0.75rem;
     padding: 0 1rem 0 1.35rem;
-    border-top: 1px solid #d8dade;
-    background: #e1e3e8;
+    border-top: 1px solid var(--border-color);
+    background: var(--surface-selected);
     color: #6d7480;
     font-size: var(--font-size-sm);
     font-weight: 750;
@@ -7331,27 +7330,27 @@ body.modal-open::before {
 }
 
 .tasks-status-subgroup-header--new {
-    background: #dbeafe;
+    background: var(--surface-selected);
     color: #1d4ed8;
 }
 
 .tasks-status-subgroup-header--in_progress {
-    background: #fff0dc;
+    background: var(--error-color-light);
     color: #a55f24;
 }
 
 .tasks-status-subgroup-header--resolved {
-    background: #e5f8ec;
+    background: var(--surface-selected);
     color: #3f7b50;
 }
 
 .tasks-status-subgroup-header--closed {
-    background: #e9ebef;
+    background: var(--surface-selected);
     color: #596371;
 }
 
 .tasks-status-subgroup-header--reopened {
-    background: #f5ebff;
+    background: var(--surface-selected);
     color: #7450a0;
 }
 
@@ -7374,8 +7373,8 @@ body.modal-open::before {
     align-items: center;
     column-gap: 0.625rem;
     padding: 0 1rem;
-    border-top: 1px solid #dadce0;
-    background: #ffffff;
+    border-top: 1px solid var(--border-color);
+    background: var(--card-bg);
     color: #242830;
 }
 
@@ -7396,7 +7395,7 @@ body.modal-open::before {
 }
 
 .tasks-issue-row:hover {
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .tasks-issue-row.is-dragging {
@@ -7419,19 +7418,18 @@ body.modal-open::before {
     scrollbar-width: thin;
     scrollbar-color: #b9c1cf #f1f4f8;
     padding: 1rem 1.15rem 1.35rem;
-    background: #ffffff;
+    background: var(--card-bg);
     background-position: center;
     background-size: cover;
     -webkit-overflow-scrolling: touch;
 }
 
 .tasks-kanban-board.has-wallpaper {
-    background-color: #dfe5ee;
+    background-color: var(--surface-selected);
 }
 
 .tasks-section-board {
-    background:
-        radial-gradient(circle at 92% 28%, rgba(255, 255, 255, 0.34), transparent 30%),
+    background: radial-gradient(circle at 92% 28%, rgba(255, 255, 255, 0.34), transparent 30%),
         linear-gradient(135deg, var(--section-card-a), var(--section-card-b));
     background-position: center;
     background-size: cover;
@@ -7446,8 +7444,8 @@ body.modal-open::before {
     display: grid;
     gap: 0.85rem;
     padding: 0.85rem 1.25rem;
-    border-bottom: 1px solid #e1e4e7;
-    background: #fbfcfe;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--chrome-bg-soft);
 }
 
 .tasks-kanban-wallpaper-panel[hidden] {
@@ -7484,7 +7482,7 @@ body.modal-open::before {
     min-width: 0;
     border: 2px solid transparent;
     border-radius: 6px;
-    background-color: #e9edf4;
+    background-color: var(--surface-selected);
     overflow: hidden;
 }
 
@@ -7557,12 +7555,12 @@ body.modal-open::before {
 }
 
 .tasks-kanban-board::-webkit-scrollbar-track {
-    background: #f1f4f8;
+    background: var(--surface-hover);
     border-radius: 999px;
 }
 
 .tasks-kanban-board::-webkit-scrollbar-thumb {
-    border: 3px solid #e5e8ec;
+    border: 3px solid var(--border-color);
     border-radius: 999px;
     background: #b9c1cf;
 }
@@ -7604,7 +7602,7 @@ body.modal-open::before {
 }
 
 .tasks-kanban-column.is-column-dragging .tasks-kanban-column__list {
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: rgba(var(--system-interaction-rgb), 0.04);
 }
 
@@ -7619,9 +7617,9 @@ body.modal-open::before {
     align-items: center;
     gap: var(--tasks-kanban-header-gap);
     padding: var(--tasks-kanban-header-padding);
-    border: 1px solid #ced2d9;
+    border: 1px solid var(--border-color);
     border-radius: var(--tasks-kanban-header-radius);
-    background: #f1f3f5;
+    background: var(--surface-hover);
     color: #4f5662;
     font-size: var(--font-size-sm);
     font-weight: 750;
@@ -7633,13 +7631,13 @@ body.modal-open::before {
 }
 
 .tasks-kanban-column--active .tasks-kanban-column__header {
-    background: #eef1f4;
+    background: var(--surface-hover);
     color: #4f5662;
 }
 
 .tasks-kanban-column--done .tasks-kanban-column__header {
-    border-color: #ced2d9;
-    background: #f1f3f5;
+    border-color: var(--border-color);
+    background: var(--surface-hover);
     color: #4f5662;
 }
 
@@ -7693,7 +7691,7 @@ body.modal-open::before {
     align-items: center;
     justify-content: center;
     border: 0;
-    border-radius: 4px;
+    border-radius: var(--radius);
     background: transparent;
     color: inherit;
     font-size: var(--font-size-base);
@@ -7718,8 +7716,8 @@ body.modal-open::before {
     gap: 0.45rem;
     padding: 0 0.85rem;
     border: 1px dashed rgba(117, 132, 154, 0.45);
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.72);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #40444c;
     font: inherit;
     font-size: var(--font-size-sm);
@@ -7729,7 +7727,7 @@ body.modal-open::before {
 
 .tasks-kanban-column__add-card:hover {
     border-color: #afb6c2;
-    background: rgba(255, 255, 255, 0.92);
+    background: var(--card-bg);
 }
 
 .tasks-kanban-column__add-card:disabled {
@@ -7743,7 +7741,7 @@ body.modal-open::before {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 4px;
+    border-radius: var(--radius);
     background: var(--system-accent);
     color: var(--accent-on-peach);
     line-height: 1;
@@ -7763,13 +7761,13 @@ body.modal-open::before {
     padding: var(--tasks-kanban-header-padding);
     border: 1px dashed rgba(117, 132, 154, 0.5);
     border-radius: var(--tasks-kanban-header-radius);
-    background: rgba(255, 255, 255, 0.72);
+    background: var(--card-bg);
     color: var(--accent-peach);
 }
 
 .tasks-kanban-column__create-toggle:hover {
     border-color: #afb6c2;
-    background: rgba(255, 255, 255, 0.92);
+    background: var(--card-bg);
     box-shadow: none;
 }
 
@@ -7778,9 +7776,9 @@ body.modal-open::before {
     flex-direction: column;
     gap: 0.7rem;
     padding: 0.85rem;
-    border: 1px dashed #c5cad2;
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.88);
+    border: 1px dashed var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
 }
 
 .tasks-kanban-column__create-form[hidden] {
@@ -7847,32 +7845,32 @@ body.modal-open::before {
     flex-direction: column;
     gap: 0.7rem;
     padding: 0.8rem;
-    border: 1px solid #d8dade;
-    border-radius: 6px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #20242b;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     cursor: pointer;
 }
 
 .tasks-kanban-card:hover {
-    border-color: #cdd1d6;
-    background: #fbfcfe;
+    border-color: var(--border-color);
+    background: var(--chrome-bg-soft);
 }
 
 .tasks-kanban-card.completed {
-    border-color: #bbc1ca;
-    background: #f2f4f7;
+    border-color: var(--border-color);
+    background: var(--surface-hover);
     box-shadow: inset 6px 0 0 #759d42, 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 .tasks-kanban-card.completed:hover {
     border-color: #aeb4bf;
-    background: #eceff3;
+    background: var(--surface-hover);
 }
 
 .tasks-kanban-card.completed .tasks-kanban-card__title {
-    --app-text-color: #555d69;
+    --app-text-color: var(--text-secondary);
     color: #555d69;
     text-decoration: line-through;
     text-decoration-color: #8a929e;
@@ -7880,20 +7878,20 @@ body.modal-open::before {
 }
 
 .tasks-kanban-card.completed .tasks-kanban-card__pill--status {
-    --app-text-color: #4f5661;
+    --app-text-color: var(--text-secondary);
     border-color: #b0b6c0;
-    background: #e2e6eb;
+    background: var(--surface-selected);
     color: #4f5661;
 }
 
 .tasks-kanban-card.checked {
-    border-color: #d8dade;
+    border-color: var(--border-color);
     background: var(--accent-peach);
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 .tasks-kanban-card.completed.checked {
-    border-color: #bbc1ca;
+    border-color: var(--border-color);
     box-shadow: inset 6px 0 0 #759d42, 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
@@ -7915,9 +7913,9 @@ body.modal-open::before {
     height: var(--checkbox-size);
     appearance: none;
     margin: 0.1rem 0 0;
-    border: 1px solid #bcc2cc;
-    border-radius: 4px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     cursor: pointer;
     opacity: 0;
     transition: opacity 0.08s ease;
@@ -7971,9 +7969,9 @@ body.modal-open::before {
     gap: 0.3rem;
     overflow: hidden;
     padding: 0.2rem 0.48rem;
-    border: 1px solid #ced2da;
-    border-radius: 999px;
-    background: #fbfcfe;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--chrome-bg-soft);
     color: #697386;
     font-size: var(--font-size-sm);
     font-weight: 750;
@@ -8076,8 +8074,8 @@ body.modal-open::before {
     align-items: center;
     justify-content: center;
     padding: 0 0.28rem;
-    border-radius: 999px;
-    background: #e8edf5;
+    border-radius: var(--radius);
+    background: var(--surface-selected);
     color: #596273;
     font-size: var(--font-size-sm);
     font-weight: 800;
@@ -8108,7 +8106,7 @@ body.modal-open::before {
 }
 
 .tasks-kanban-column__list.is-drag-over {
-    border-radius: 6px;
+    border-radius: var(--radius);
     outline: 1px dashed var(--accent-peach);
     outline-offset: -1px;
     background: rgba(var(--system-interaction-rgb), 0.06);
@@ -8287,7 +8285,7 @@ body.modal-open::before {
 }
 
 .tasks-shared-access-badge {
-    --app-text-color: #6f737b;
+    --app-text-color: var(--text-secondary);
     width: 24px;
     height: 24px;
     min-width: 24px;
@@ -8305,11 +8303,11 @@ body.modal-open::before {
 }
 
 .tasks-shared-access-badge--edit {
-    --app-text-color: #6f737b;
+    --app-text-color: var(--text-secondary);
 }
 
 .tasks-shared-access-badge--outgoing {
-    --app-text-color: #6f737b;
+    --app-text-color: var(--text-secondary);
 }
 
 .tasks-shared-access-badge svg {
@@ -8345,9 +8343,9 @@ body.modal-open::before {
     gap: 0.25rem;
     overflow: hidden;
     padding: 0 0.5rem;
-    border: 1px solid #ced1d5;
-    border-radius: 999px;
-    background: #f8f9fb;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--chrome-bg-soft);
     color: #697180;
     font-size: var(--font-size-sm);
     font-weight: 650;
@@ -8395,8 +8393,8 @@ body.modal-open::before {
     appearance: none;
     -webkit-appearance: none;
     border: 1px solid var(--checkbox-border-color);
-    border-radius: 4px;
-    background-color: #ffffff;
+    border-radius: var(--radius);
+    background-color: var(--card-bg);
     background-image: none;
     background-position: center;
     background-repeat: no-repeat;
@@ -8434,7 +8432,7 @@ body.modal-open::before {
     height: 32px;
     gap: 0.35rem;
     padding: 0 0.65rem;
-    border-radius: 999px;
+    border-radius: var(--radius);
 }
 
 .tasks-row-tags,
@@ -8445,8 +8443,8 @@ body.modal-open::before {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid #ced1d5;
-    background: #f8f9fb;
+    border: 1px solid var(--border-color);
+    background: var(--chrome-bg-soft);
     color: #697180;
     font-size: var(--font-size-sm);
     font-weight: 650;
@@ -8473,9 +8471,9 @@ body.modal-open::before {
     width: var(--checkbox-size);
     height: var(--checkbox-size);
     appearance: none;
-    border: 1px solid #bcc2cc;
-    border-radius: 4px;
-    background: #e7eaf0;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--surface-selected);
     cursor: pointer;
     justify-self: start;
     margin-left: 0;
@@ -8487,9 +8485,9 @@ body.modal-open::before {
     width: var(--checkbox-size);
     height: var(--checkbox-size);
     appearance: none;
-    border: 1px solid #bcc2cc;
-    border-radius: 4px;
-    background: #e7eaf0;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--surface-selected);
     cursor: pointer;
     justify-self: start;
     margin: 0;
@@ -8515,16 +8513,16 @@ body.modal-open::before {
 }
 
 .tasks-issue-row:has(.tasks-row-checkbox:checked) {
-    background: #e9ebef;
+    background: var(--surface-selected);
 }
 
 .tasks-issue-row:has(.tasks-row-checkbox:checked):hover {
-    background: #e9ebef;
+    background: var(--surface-selected);
 }
 
 .tasks-empty-section {
     padding: 1rem;
-    border-top: 1px solid #dadce0;
+    border-top: 1px solid var(--border-color);
     color: #8a909a;
     font-size: var(--font-size-sm);
 }
@@ -8713,9 +8711,9 @@ body.modal-open::before {
 
 .tasks-attachment-card {
     min-height: 52px;
-    background: #f7f7f8;
-    border: 1px solid #dadce0;
-    border-radius: 6px;
+    background: var(--chrome-bg-soft);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
     padding: 0.45rem 0.55rem;
     display: flex;
     align-items: center;
@@ -8726,8 +8724,8 @@ body.modal-open::before {
 }
 
 .tasks-attachment-card:hover {
-    background: #f0f2f6;
-    border-color: #ced1d5;
+    background: var(--surface-hover);
+    border-color: var(--border-color);
 }
 
 .tasks-attachment-card.is-link {
@@ -8754,7 +8752,7 @@ body.modal-open::before {
 .tasks-attachment-card .attachment-icon {
     width: 32px;
     height: 32px;
-    border-radius: 6px;
+    border-radius: var(--radius);
     font-size: 20px;
 }
 
@@ -8792,7 +8790,7 @@ body.modal-open::before {
 .tasks-delete-attach-btn {
     background: transparent;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--radius);
     color: #7d8490;
     font-size: var(--font-size-sm);
     cursor: pointer;
@@ -8806,7 +8804,7 @@ body.modal-open::before {
 }
 
 .tasks-delete-attach-btn:hover {
-    background: #f1f3f6;
+    background: var(--surface-hover);
     color: var(--accent-red);
 }
 
@@ -8821,7 +8819,7 @@ body.modal-open::before {
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
-    background: #ffffff;
+    background: var(--card-bg);
     color: #252a31;
 }
 
@@ -8851,8 +8849,8 @@ body.modal-open::before {
     flex: 0 0 auto;
     gap: 0.85rem;
     padding: 0 1rem;
-    border-bottom: 1px solid #dfe2e6;
-    background: #ffffff;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--card-bg);
 }
 
 .tasks-issue-breadcrumb,
@@ -8880,14 +8878,14 @@ body.modal-open::before {
 .tasks-issue-icon-button {
     width: 30px;
     height: 30px;
-    border-radius: 6px;
+    border-radius: var(--radius);
 }
 
 .tasks-issue-close:hover,
 .tasks-issue-icon-button:hover,
 .tasks-issue-tool:hover,
 .tasks-issue-send:hover {
-    background: #f1f3f6;
+    background: var(--surface-hover);
     color: #20242b;
 }
 
@@ -8900,7 +8898,7 @@ body.modal-open::before {
 .tasks-issue-divider {
     width: 1px;
     height: 24px;
-    background: #eceff3;
+    background: var(--surface-hover);
 }
 
 .tasks-issue-crumb {
@@ -8935,7 +8933,7 @@ body.modal-open::before {
     min-width: 84px;
     padding: 0 0.9rem;
     border: 1px solid var(--primary-button-bg);
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: var(--primary-button-bg);
     color: var(--text-primary);
     font: inherit;
@@ -9088,7 +9086,7 @@ body.modal-open::before {
 .tasks-issue-tool {
     width: 30px;
     height: 30px;
-    border-radius: 6px;
+    border-radius: var(--radius);
     font: inherit;
     font-size: var(--font-size-sm);
 }
@@ -9109,7 +9107,7 @@ body.modal-open::before {
 .tasks-issue-tool-separator {
     width: 1px;
     height: 22px;
-    background: #eceff3;
+    background: var(--surface-hover);
 }
 
 .tasks-issue-drop-zone {
@@ -9120,7 +9118,7 @@ body.modal-open::before {
     margin-top: 1.5rem;
     padding: 0.4rem 0.65rem;
     border: 1px dashed transparent;
-    border-radius: 7px;
+    border-radius: var(--radius);
     color: #4d535e;
     font-size: var(--font-size-sm);
 }
@@ -9128,8 +9126,8 @@ body.modal-open::before {
 .tasks-issue-drop-zone:hover,
 .tasks-issue-drop-zone.highlight,
 .tasks-issue-drop-zone.drag-over {
-    border-color: #c2cad4;
-    background: #f7f9fc;
+    border-color: var(--border-color);
+    background: var(--chrome-bg-soft);
 }
 
 .tasks-issue-attachments {
@@ -9161,7 +9159,7 @@ body.modal-open::before {
 }
 
 .tasks-attachment-card--pending {
-    background: #fbfbfc;
+    background: var(--chrome-bg-soft);
 }
 
 .tasks-issue-attachments .tasks-attachment-info {
@@ -9228,7 +9226,7 @@ body.modal-open::before {
     justify-content: space-between;
     gap: 0.85rem;
     padding-bottom: 0.65rem;
-    border-bottom: 1px solid #dcdfe3;
+    border-bottom: 1px solid var(--border-color);
 }
 
 .tasks-issue-activity-head h2 {
@@ -9256,7 +9254,7 @@ body.modal-open::before {
     min-height: 32px;
     padding: 0 0.65rem;
     border: 1px solid transparent;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: transparent;
     color: #4d535e;
     font: inherit;
@@ -9264,8 +9262,8 @@ body.modal-open::before {
 }
 
 .tasks-issue-activity-filters button.is-active {
-    border-color: #d4d7dc;
-    background: #ffffff;
+    border-color: var(--border-color);
+    background: var(--card-bg);
 }
 
 .tasks-issue-activity-filters svg {
@@ -9280,9 +9278,9 @@ body.modal-open::before {
     justify-content: space-between;
     min-height: 30px;
     padding: 0 0.65rem;
-    border: 1px solid #d4d7dc;
-    border-radius: 6px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #4d535e;
     font-size: var(--font-size-sm);
     font-weight: 600;
@@ -9294,7 +9292,7 @@ body.modal-open::before {
 }
 
 .tasks-issue-activity-chip:hover {
-    border-color: #c5cbd2;
+    border-color: var(--border-color);
     color: #242830;
 }
 
@@ -9324,9 +9322,9 @@ body.modal-open::before {
 
 .tasks-issue-comment {
     margin-top: 1.1rem;
-    border: 1px solid #d4d7dc;
-    border-radius: 6px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     overflow: hidden;
 }
 
@@ -9336,7 +9334,7 @@ body.modal-open::before {
     min-height: 64px;
     padding: 0.85rem;
     border: 0;
-    border-radius: 5px 5px 0 0;
+    border-radius: var(--radius) var(--radius) 0 0;
     background: transparent;
     resize: vertical;
     color: #242830;
@@ -9442,7 +9440,7 @@ body.modal-open::before {
 .tasks-issue-send {
     width: 30px;
     height: 30px;
-    border-radius: 6px;
+    border-radius: var(--radius);
     flex: 0 0 30px;
 }
 
@@ -9550,8 +9548,8 @@ body.modal-open::before {
     display: inline-block;
     max-width: min(100%, 720px);
     padding: 0;
-    border-radius: 6px;
-    background: #ffffff;
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #242830;
     font-size: var(--font-size-sm);
     line-height: 1.45;
@@ -9568,18 +9566,18 @@ body.modal-open::before {
     --tasks-detail-control-height: 38px;
     --tasks-detail-control-radius: 8px;
     --tasks-detail-control-border: transparent;
-    --tasks-detail-control-bg: #ffffff;
-    --tasks-detail-control-hover-bg: #f7f8fb;
+    --tasks-detail-control-bg: var(--card-bg);
+    --tasks-detail-control-hover-bg: var(--chrome-bg-soft);
     --tasks-detail-control-text: #3f444d;
-    --tasks-detail-control-highlight-bg: #f7f8fb;
+    --tasks-detail-control-highlight-bg: var(--chrome-bg-soft);
     --tasks-detail-control-highlight-shadow: none;
     position: relative;
     min-width: 0;
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: #c5cbd5 transparent;
-    border-left: 1px solid #dcdfe3;
-    background: #ffffff;
+    border-left: 1px solid var(--border-color);
+    background: var(--card-bg);
 }
 
 /* Task and profile properties share the same floating panel surface. */
@@ -9630,7 +9628,7 @@ body.is-resizing-directory-columns {
 
 .tasks-issue-side-section {
     padding: 1.25rem 1.5rem;
-    border-bottom: 1px solid #dcdfe3;
+    border-bottom: 1px solid var(--border-color);
 }
 
 .tasks-issue-field {
@@ -9851,7 +9849,7 @@ body.is-resizing-directory-columns {
     height: 1.5rem;
     place-items: center;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: transparent;
     color: #8a919e;
     cursor: pointer;
@@ -9860,7 +9858,7 @@ body.is-resizing-directory-columns {
 
 .tasks-issue-time-entry button:hover,
 .tasks-issue-time-entry button:focus-visible {
-    background: #fff2ef;
+    background: var(--error-color-light);
     color: #c14c32;
 }
 
@@ -9954,9 +9952,9 @@ body.is-resizing-directory-columns {
     width: 26px;
     height: 26px;
     padding: 0;
-    border: 1px solid #d4d7dc;
-    border-radius: 8px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #6f737b;
     cursor: pointer;
     transition: border-color 0.12s ease, color 0.12s ease, background-color 0.12s ease;
@@ -9964,8 +9962,8 @@ body.is-resizing-directory-columns {
 
 .tasks-issue-code__button:hover,
 .tasks-issue-code__button:focus-visible {
-    border-color: #c5ccd4;
-    background: #f7f8fa;
+    border-color: var(--border-color);
+    background: var(--chrome-bg-soft);
     color: #242830;
 }
 
@@ -10107,9 +10105,9 @@ body.is-resizing-directory-columns {
     width: var(--checkbox-size);
     height: var(--checkbox-size);
     flex: 0 0 var(--checkbox-size);
-    border: 1px solid #bec4ce;
-    border-radius: 4px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
 }
 
 .tasks-issue-dropdown-menu button[role="menuitemcheckbox"].is-active::before {
@@ -10222,9 +10220,9 @@ body.is-resizing-directory-columns {
 .tasks-issue-side-button {
     min-height: 32px;
     padding: 0 0.7rem;
-    border: 1px solid #d4d7dc;
-    border-radius: 6px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #343941;
     font: inherit;
     font-size: var(--font-size-sm);
@@ -10233,7 +10231,7 @@ body.is-resizing-directory-columns {
 }
 
 .tasks-issue-side-button:hover {
-    background: #f1f3f6;
+    background: var(--surface-hover);
 }
 
 .tasks-issue-side-button.is-danger {
@@ -10242,7 +10240,7 @@ body.is-resizing-directory-columns {
 
 .tasks-issue-side-button.is-danger:hover {
     border-color: #f4c7c3;
-    background: #fff5f5;
+    background: var(--surface-hover);
 }
 
 .tasks-nav-header {
@@ -10314,7 +10312,7 @@ body.is-resizing-directory-columns {
     align-items: center;
     gap: 0.75rem;
     padding: 0.875rem 1rem;
-    border-bottom: 1px solid #e5e9ed;
+    border-bottom: 1px solid var(--border-color);
     text-decoration: none;
     color: var(--text-main);
     transition: background 0.075s;
@@ -10406,7 +10404,7 @@ body.is-resizing-directory-columns {
         flex: 0 0 auto;
         padding: 0.875rem;
         border-right: 0;
-        border-bottom: 1px solid #dadce0;
+        border-bottom: 1px solid var(--border-color);
     }
 
     .tasks-rail-header {
@@ -10478,7 +10476,7 @@ body.is-resizing-directory-columns {
 
     .tasks-issue-sidebar {
         border-left: 0;
-        border-top: 1px solid #dcdfe3;
+        border-top: 1px solid var(--border-color);
     }
 
 }
@@ -10744,7 +10742,7 @@ body.is-resizing-directory-columns {
 .tasks-icon-button {
     width: 30px;
     height: 30px;
-    border-radius: 5px;
+    border-radius: var(--radius);
 }
 
 .tasks-icon-button svg,
@@ -10970,7 +10968,7 @@ body.is-resizing-directory-columns {
 .tasks-kanban-column__add-card {
     min-height: 32px;
     padding: 0 0.7rem;
-    border-radius: 5px;
+    border-radius: var(--radius);
     font-size: var(--font-size-sm);
 }
 
@@ -10998,7 +10996,7 @@ body.is-resizing-directory-columns {
     min-height: 96px;
     gap: 0.5rem;
     padding: 0.6rem 0.65rem;
-    border-radius: 5px;
+    border-radius: var(--radius);
 }
 
 .tasks-kanban-card__title {
@@ -11016,7 +11014,7 @@ body.is-resizing-directory-columns {
     gap: 0.25rem;
     padding: 0.18rem 0.42rem;
     border-width: 1px;
-    border-radius: 999px;
+    border-radius: var(--radius);
     font-size: var(--font-size-sm);
 }
 
@@ -11146,7 +11144,7 @@ body.is-resizing-directory-columns {
 
 .tasks-directory-board {
     --tasks-directory-checkbox-offset: -1rem;
-    --tasks-directory-column-separator: #ccd0d5;
+    --tasks-directory-column-separator: var(--data-table-separator);
     --tasks-directory-default-column-width: 250px;
     --tasks-directory-select-width: 18px;
     --tasks-directory-name-width: var(--tasks-directory-default-column-width);
@@ -11157,14 +11155,14 @@ body.is-resizing-directory-columns {
     --tasks-directory-grid: var(--tasks-directory-select-width) var(--tasks-directory-name-width) var(--tasks-directory-members-width) var(--tasks-directory-assignee-width) var(--tasks-directory-date-width);
     padding: 0 0 1.25rem;
     overflow: visible;
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .tasks-directory-board.tasks-directory-sheet,
 .tasks-directory-board.contacts-directory-sheet {
     overflow: auto;
     scrollbar-gutter: stable;
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .tasks-directory-board.tasks-directory-sheet {
@@ -11175,12 +11173,12 @@ body.is-resizing-directory-columns {
     overflow: visible;
     border: 0;
     border-radius: 0;
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .tasks-directory-board .tasks-directory-list {
     overflow: visible;
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .tasks-project-pagination {
@@ -11192,8 +11190,8 @@ body.is-resizing-directory-columns {
     justify-content: flex-end;
     gap: 0.75rem;
     padding: 0 var(--app-page-padding-x);
-    border-top: 1px solid #e1e4e7;
-    background: #ffffff;
+    border-top: 1px solid var(--border-color);
+    background: var(--card-bg);
     color: #5c6472;
     font-size: var(--font-size-sm);
 }
@@ -11208,9 +11206,9 @@ body.is-resizing-directory-columns {
     min-height: 30px;
     gap: 0;
     padding: 0;
-    border: 1px solid #d4d7dc;
-    border-radius: 6px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
 }
 
 .contacts-project-pagination {
@@ -11219,9 +11217,9 @@ body.is-resizing-directory-columns {
     min-height: 30px;
     gap: 0;
     padding: 0;
-    border: 1px solid #d4d7dc;
-    border-radius: 6px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
 }
 
 .tasks-project-pagination__summary--compact {
@@ -11230,8 +11228,8 @@ body.is-resizing-directory-columns {
     display: inline-flex;
     align-items: center;
     padding: 0 0.7rem;
-    border-right: 1px solid #d4d7dc;
-    border-left: 1px solid #d4d7dc;
+    border-right: 1px solid var(--border-color);
+    border-left: 1px solid var(--border-color);
     background: transparent;
     color: #4d5666;
     font-weight: 500;
@@ -11243,7 +11241,7 @@ body.is-resizing-directory-columns {
     gap: 0;
     overflow: hidden;
     border: 0;
-    border-radius: 5px 0 0 5px;
+    border-radius: var(--radius) 0 0 var(--radius);
     background: transparent;
 }
 
@@ -11261,8 +11259,8 @@ body.is-resizing-directory-columns {
     gap: 0;
     margin: 0.45rem 0.85rem 0.45rem auto;
     padding: 0;
-    border: 1px solid #d4d7dc;
-    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
 }
 
 .tasks-status-pagination .tasks-project-pagination__summary {
@@ -11305,9 +11303,9 @@ body.is-resizing-directory-columns {
     justify-content: space-between;
     gap: 0.45rem;
     padding: 0 0.6rem 0 0.7rem;
-    border: 1px solid #d4d7dc;
-    border-radius: 6px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #333946;
     font: inherit;
     font-weight: 500;
@@ -11320,7 +11318,7 @@ body.is-resizing-directory-columns {
     min-width: 50px;
     justify-content: center;
     padding: 0;
-    border-radius: 6px;
+    border-radius: var(--radius);
 }
 
 .tasks-project-pagination__size-button--toolbar {
@@ -11330,8 +11328,8 @@ body.is-resizing-directory-columns {
     gap: 0.35rem;
     padding: 0 0.45rem;
     border: 0;
-    border-left: 1px solid #d4d7dc;
-    border-radius: 0 5px 5px 0;
+    border-left: 1px solid var(--border-color);
+    border-radius: 0 var(--radius) var(--radius) 0;
     background: transparent;
     color: #4d5666;
 }
@@ -11372,8 +11370,8 @@ body.is-resizing-directory-columns {
 .tasks-project-pagination__size-button:hover,
 .tasks-project-pagination__size-button:focus-visible,
 .tasks-project-pagination__size-control.is-open .tasks-project-pagination__size-button {
-    border-color: #c1c8d2;
-    background: #f7f8fb;
+    border-color: var(--border-color);
+    background: var(--chrome-bg-soft);
 }
 
 .tasks-project-pagination__size-button svg {
@@ -11419,9 +11417,9 @@ body.is-resizing-directory-columns {
     height: 30px;
     display: inline-grid;
     place-items: center;
-    border: 1px solid #d4d7dc;
-    border-radius: 5px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #4d5666;
     font: inherit;
     font-weight: 600;
@@ -11431,14 +11429,14 @@ body.is-resizing-directory-columns {
 
 .tasks-project-pagination__button:hover:not(:disabled),
 .tasks-project-pagination__button:focus-visible {
-    border-color: #c1c8d2;
-    background: #f7f8fb;
+    border-color: var(--border-color);
+    background: var(--chrome-bg-soft);
 }
 
 .tasks-project-pagination__button.is-active {
     --app-text-color: var(--text-main);
     border-color: transparent;
-    background: #e9ebef;
+    background: var(--surface-selected);
     color: var(--text-main);
 }
 
@@ -11507,7 +11505,7 @@ body.is-resizing-directory-columns {
 .tasks-directory-sheet .tasks-directory-header > [data-column="select"],
 .tasks-directory-sheet .tasks-directory-list .tasks-directory-row > .tasks-directory-sheet__cell,
 .tasks-project-sheet .tasks-directory-list .tasks-directory-row > .tasks-project-sheet__cell {
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .tasks-directory-sheet .tasks-directory-list .tasks-directory-row::before {
@@ -11517,7 +11515,7 @@ body.is-resizing-directory-columns {
     bottom: 0;
     left: 0;
     width: calc(var(--tasks-directory-select-width) + 1.5rem);
-    background: #ffffff;
+    background: var(--card-bg);
     z-index: 0;
     pointer-events: none;
 }
@@ -11677,12 +11675,12 @@ body.is-resizing-directory-columns {
 
 .tasks-project-sheet .tasks-directory-header {
     min-height: 35px;
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .tasks-project-sheet .tasks-directory-header > .tasks-project-sheet__cell {
     min-height: 35px;
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .tasks-project-sheet .tasks-directory-header > .tasks-project-sheet__cell:not([data-column="select"]):not([data-column="spacer"]) {
@@ -11896,8 +11894,8 @@ body.is-resizing-directory-columns {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 6px;
-    background: #eef1f5;
+    border-radius: var(--radius);
+    background: var(--surface-hover);
     color: #6f7785;
 }
 
@@ -11911,7 +11909,7 @@ body.is-resizing-directory-columns {
     height: 10px;
     flex: 1 1 auto;
     border-radius: 999px;
-    background: #dfe3e8;
+    background: var(--surface-selected);
     overflow: hidden;
 }
 
@@ -11941,14 +11939,14 @@ body.is-resizing-directory-columns {
 
 .tasks-project-value-badge {
     --tasks-project-highlight-bg: #eef0f3;
-    --app-text-color: #252830;
+    --app-text-color: var(--text-primary);
     display: inline-block;
     min-width: 0;
     max-width: calc(100% - 0.75rem);
     padding: 0.38rem 0.7rem;
     overflow: hidden;
-    border-radius: 5px;
-    background: var(--tasks-project-highlight-bg);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--tasks-project-highlight-bg) 16%, var(--card-bg));
     color: var(--app-text-color);
     font-size: var(--font-size-base);
     font-weight: 500;
@@ -12114,8 +12112,8 @@ body.is-resizing-directory-columns {
 }
 
 .tasks-project-value-badge--tag-visual {
-    background: #eef0f3;
-    background: color-mix(in srgb, var(--tag-color, #64748b) 16%, #ffffff);
+    background: var(--surface-hover);
+    background: color-mix(in srgb, var(--tag-color, #64748b) 16%, var(--card-bg));
 }
 
 .tasks-project-sheet__status--at_risk {
@@ -12255,7 +12253,7 @@ body.is-resizing-directory-columns {
 
 .tasks-spreadsheet-sheet .tasks-directory-header > .tasks-directory-sheet__cell {
     min-height: 35px;
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .tasks-spreadsheet-sheet .tasks-directory-list .tasks-directory-row {
@@ -12303,8 +12301,8 @@ body.is-resizing-directory-columns {
 
 .tasks-directory-header {
     min-height: 44px;
-    border-bottom: 1px solid #cdcfd3;
-    background: #ffffff;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--card-bg);
     color: #6a6f78;
     font-size: var(--font-size-sm);
     font-weight: 800;
@@ -12393,9 +12391,9 @@ body.is-resizing-directory-columns {
     width: var(--checkbox-size);
     height: var(--checkbox-size);
     appearance: none;
-    border: 1px solid #bcc2cc;
-    border-radius: 4px;
-    background: #eef0f4;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--surface-hover);
     cursor: pointer;
     margin: 0;
     opacity: 0;
@@ -12423,8 +12421,8 @@ body.is-resizing-directory-columns {
     position: relative;
     min-height: 52px;
     border-top: 0;
-    border-bottom: 1px solid #dbdcdf;
-    background: #ffffff;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--card-bg);
     color: #464a52;
     overflow: visible;
 }
@@ -12433,7 +12431,7 @@ body.is-resizing-directory-columns {
 .tasks-directory-board .tasks-project-row,
 .tasks-directory-board .tasks-section-row,
 .tasks-directory-board .tasks-all-groups-row {
-    background: #ffffff;
+    background: var(--card-bg);
 }
 
 .tasks-directory-list .tasks-directory-row:has(.tasks-directory-members-menu.is-open) {
@@ -12451,12 +12449,12 @@ body.is-resizing-directory-columns {
 }
 
 .tasks-directory-list .tasks-directory-row:last-child {
-    border-bottom-color: #d4d6db;
+    border-bottom-color: var(--border-color);
 }
 
 .tasks-directory-list .tasks-directory-row.checked,
 .tasks-directory-list .tasks-directory-row:has(.tasks-row-checkbox:checked) {
-    background: #e9ebef;
+    background: var(--surface-selected);
 }
 
 .tasks-project-sheet .tasks-directory-list .tasks-directory-row.checked,
@@ -12514,7 +12512,7 @@ body.is-resizing-directory-columns {
     align-items: center;
     gap: 0.34rem;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: transparent;
     padding: 0;
     text-align: left;
@@ -12525,7 +12523,7 @@ body.is-resizing-directory-columns {
 
 .tasks-directory-members:hover,
 .tasks-directory-members-menu.is-open .tasks-directory-members {
-    background: #e9ebef;
+    background: var(--surface-selected);
     box-shadow: var(--focus-ring);
 }
 
@@ -12537,7 +12535,7 @@ body.is-resizing-directory-columns {
 .tasks-directory-members:focus-visible {
     outline: 2px solid rgba(95, 91, 196, 0.35);
     outline-offset: 3px;
-    background: #e9ebef;
+    background: var(--surface-selected);
     box-shadow: var(--focus-ring);
 }
 
@@ -12553,7 +12551,7 @@ body.is-resizing-directory-columns {
     border-radius: 4px;
     font-size: var(--font-size-sm);
     box-shadow: none;
-    border: 1px solid #ebebec;
+    border: 1px solid var(--border-color);
 }
 
 .tasks-directory-avatar-stack .tasks-directory-avatar + .tasks-directory-avatar {
@@ -12575,9 +12573,9 @@ body.is-resizing-directory-columns {
     width: min(20.5rem, calc(100vw - 2rem));
     display: none;
     padding: 0.65rem;
-    border: 1px solid #cdd1d8;
-    border-radius: 8px;
-    background: #fff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     box-shadow: 0 18px 42px rgba(26, 31, 44, 0.16);
 }
 
@@ -12592,7 +12590,7 @@ body.is-resizing-directory-columns {
     gap: 0.5rem;
     margin-bottom: 0.65rem;
     padding-bottom: 0.65rem;
-    border-bottom: 1px solid #e1e4e9;
+    border-bottom: 1px solid var(--border-color);
 }
 
 .tasks-directory-member-search {
@@ -12602,9 +12600,9 @@ body.is-resizing-directory-columns {
     align-items: center;
     gap: 0.4rem;
     padding: 0 0.55rem;
-    border: 1px solid #d4d7dc;
-    border-radius: 6px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #737985;
 }
 
@@ -12654,7 +12652,7 @@ body.is-resizing-directory-columns {
     align-items: center;
     gap: 0.7rem;
     padding: 0.45rem 0.25rem;
-    border-radius: 6px;
+    border-radius: var(--radius);
 }
 
 .tasks-directory-member-row:has(.tasks-directory-member-actions[open]) {
@@ -12711,7 +12709,7 @@ body.is-resizing-directory-columns {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 6px;
+    border-radius: var(--radius);
     color: #7b808a;
     cursor: pointer;
     list-style: none;
@@ -12724,7 +12722,7 @@ body.is-resizing-directory-columns {
 .tasks-directory-member-more:hover,
 .tasks-directory-member-more:focus-visible,
 .tasks-directory-member-actions[open] .tasks-directory-member-more {
-    background: #eef0f5;
+    background: var(--surface-hover);
     color: #393d46;
     outline: 0;
 }
@@ -12742,9 +12740,9 @@ body.is-resizing-directory-columns {
     right: 0;
     min-width: 11.5rem;
     padding: 0.25rem;
-    border: 1px solid #d4d7de;
-    border-radius: 7px;
-    background: #fff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     box-shadow: 0 14px 32px rgba(26, 31, 44, 0.18);
 }
 
@@ -12760,7 +12758,7 @@ body.is-resizing-directory-columns {
 .tasks-directory-member-menu-button {
     width: 100%;
     border: 0;
-    border-radius: 5px;
+    border-radius: var(--radius);
     background: transparent;
     color: #bc3a3a;
     display: flex;
@@ -12776,7 +12774,7 @@ body.is-resizing-directory-columns {
 
 .tasks-directory-member-menu-button:hover,
 .tasks-directory-member-menu-button:focus-visible {
-    background: #fff1f1;
+    background: var(--surface-hover);
     outline: 0;
 }
 
@@ -12794,7 +12792,7 @@ body.is-resizing-directory-columns {
 .tasks-directory-member-submit {
     height: 2rem;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: var(--accent-peach);
     color: #fff;
     display: inline-flex;
@@ -13195,7 +13193,7 @@ body.is-resizing-directory-columns {
 
 /* Keep project directory rows and columns fixed; the wrapper owns responsive overflow. */
 .tasks-directory-board.tasks-project-sheet {
-    --tasks-directory-column-separator: #e1e4e7;
+    --tasks-directory-column-separator: var(--data-table-separator);
     --tasks-project-row-height: 35px;
     --tasks-project-code-width: 190px;
     --tasks-project-action-width: var(--tasks-directory-select-width, 40px);
@@ -13355,7 +13353,7 @@ body.is-resizing-directory-columns {
 }
 
 .tasks-directory-board.tasks-tag-sheet {
-    --tasks-directory-column-separator: #e1e4e7;
+    --tasks-directory-column-separator: var(--data-table-separator);
     --tasks-project-row-height: 35px;
     --tasks-directory-select-width: 40px;
     --tasks-directory-grid: var(--tasks-directory-select-width) var(--tasks-directory-tag-name-width) var(--tasks-directory-tag-code-width) var(--tasks-directory-tag-type-width) var(--tasks-directory-tag-visual-width) var(--tasks-directory-tag-priority-width) var(--tasks-directory-tag-scope-width) var(--tasks-directory-tag-owner-width) var(--tasks-directory-tag-status-width) var(--tasks-directory-description-width) var(--tasks-directory-tag-usage-width) var(--tasks-directory-tag-automation-width) var(--tasks-directory-tag-related-width) var(--tasks-directory-task-count-width) var(--tasks-directory-date-width);
@@ -13526,9 +13524,9 @@ body.is-resizing-directory-columns {
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border: 1px solid #d4d7de;
-    border-radius: 8px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #20242b;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
     text-decoration: none;
@@ -13540,7 +13538,7 @@ body.is-resizing-directory-columns {
 }
 
 .tasks-section-card:hover {
-    border-color: #c0c8d2;
+    border-color: var(--border-color);
     box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1);
 }
 
@@ -13579,8 +13577,7 @@ body.is-resizing-directory-columns {
     overflow: hidden;
     background-position: center;
     background-size: cover;
-    background:
-        radial-gradient(circle at 92% 28%, rgba(255, 255, 255, 0.34), transparent 30%),
+    background: radial-gradient(circle at 92% 28%, rgba(255, 255, 255, 0.34), transparent 30%),
         linear-gradient(135deg, var(--section-card-a), var(--section-card-b));
 }
 
@@ -13627,7 +13624,7 @@ body.is-resizing-directory-columns {
     width: 142px;
     height: 54px;
     border: 1px solid rgba(255, 255, 255, 0.28);
-    border-radius: 999px 999px 24px 999px;
+    border-radius: var(--radius) var(--radius) var(--radius) var(--radius);
     background: var(--section-card-c);
     transform: rotate(-8deg);
     box-shadow: inset -24px -20px 30px rgba(var(--system-interaction-rgb), 0.16);
@@ -13673,7 +13670,7 @@ body.is-resizing-directory-columns {
     height: 16px;
     appearance: none;
     border: 1px solid rgba(255, 255, 255, 0.78);
-    border-radius: 4px;
+    border-radius: var(--radius);
     background: rgba(11, 18, 32, 0.22);
     cursor: pointer;
     opacity: 0;
@@ -13754,9 +13751,9 @@ body.is-resizing-directory-columns {
     gap: 0;
     overflow: hidden;
     padding: 0;
-    border: 1px solid #d4d7de;
-    border-radius: 8px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
     color: #20242b;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
 }
@@ -13764,7 +13761,7 @@ body.is-resizing-directory-columns {
 .tasks-section-links .tasks-section-rail-card:hover,
 .tasks-section-links .tasks-section-rail-card.is-active {
     border-color: var(--system-interaction);
-    background: #ffffff;
+    background: var(--card-bg);
     color: #20242b;
     box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
 }
@@ -13853,8 +13850,8 @@ body.is-resizing-directory-columns {
     align-items: center;
     justify-self: auto;
     padding: 0.22rem 0.48rem;
-    border-radius: 999px;
-    background: #f0f3f8;
+    border-radius: var(--radius);
+    background: var(--surface-hover);
     color: #5d6674;
     font-size: var(--font-size-sm);
     font-weight: 750;
@@ -14003,7 +14000,7 @@ body.is-resizing-directory-columns {
 .tasks-filterbar--directory .tasks-project-sort-current {
     display: inline;
     padding-left: 0.4rem;
-    border-left: 1px solid #e1e4e7;
+    border-left: 1px solid var(--border-color);
 }
 
 @media (max-width: 767px) {
@@ -14270,7 +14267,7 @@ body.is-resizing-directory-columns {
     gap: 4px;
     flex-shrink: 0;
     padding: 2px 4px;
-    border-radius: 4px;
+    border-radius: var(--radius);
     background: var(--panel-bg);
 }
 
@@ -14291,7 +14288,7 @@ body.is-resizing-directory-columns {
 
 .ancore-custom-select__label.tasks-issue-type {
     --tasks-type-icon-color: var(--text-primary);
-    background: color-mix(in srgb, var(--tasks-type-color) 16%, #ffffff);
+    background: color-mix(in srgb, var(--tasks-type-color) 16%, var(--card-bg));
 }
 
 .tasks-type-option { display: inline-flex; align-items: center; width: 16px; height: 16px; flex: 0 0 16px; }

@@ -455,14 +455,19 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
           groupClassName="work-space-header"
           heading={
             <>
-              <a
-                className="tasks-issue-close"
-                href={data.back_url}
-                aria-label="Wróć do przestrzeni"
-                title="Wróć do przestrzeni"
-              >
-                <Icon name="arrow-left" />
-              </a>
+              <div className="work-context work-task-context">
+                <a
+                  className="tasks-issue-close"
+                  href={data.back_url}
+                  aria-label="Wróć do przestrzeni"
+                  title="Wróć do przestrzeni"
+                >
+                  <Icon name="arrow-left" />
+                </a>
+                Przestrzenie
+                {data.space?.name && <span>{data.space.name}</span>}
+                <span>{data.item.key}</span>
+              </div>
               <h1 className="tasks-topbar-title work-space-title">{data.item.title}</h1>
             </>
           }
@@ -523,7 +528,10 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                   aria-label="Temat i opis zadania"
                   hidden={tab !== 'main'}
                 >
-                  <h2 className="tasks-issue-title">{data.item.title}</h2>
+                  <h2 className="work-task-heading">
+                    <Icon name="align-left" />
+                    Opis
+                  </h2>
                   {data.description_html ? (
                     // This field contains the server's allowlisted, escaped description markup.
                     <div
@@ -541,19 +549,27 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                   aria-labelledby="task-tab-main"
                   hidden={tab !== 'main'}
                 >
-                  {data.can_edit ? (
-                    <>
-                      <div className="tasks-issue-tool-row" aria-label="Narzędzia zadania">
+                  {data.can_edit || data.files.length > 0 ? (
+                    <div className="tasks-issue-tool-row">
+                      <h2 className="work-task-heading">
+                        <Icon name="paperclip" /> Załączniki
+                        <span className="tasks-rail-count">{data.files.length}</span>
+                      </h2>
+                      {data.can_edit && (
                         <button
                           type="button"
                           className="tasks-issue-tool tasks-issue-tool--labelled"
                           disabled={busy}
                           onClick={() => files.current?.click()}
                         >
-                          <Icon name="paperclip" />
+                          <Icon name="plus" />
                           <span>Dodaj załącznik</span>
                         </button>
-                      </div>
+                      )}
+                    </div>
+                  ) : null}
+                  {data.can_edit ? (
+                    <>
                       <input
                         ref={files}
                         type="file"
@@ -614,9 +630,10 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                   />
                   <section className="tasks-issue-activity" aria-label="Czat zadania">
                     <div className="tasks-issue-activity-head">
-                      <h2>
+                      <h2 className="work-task-heading">
                         <Icon name="messages-square" />
                         Czat
+                        <span className="tasks-rail-count">{data.comments.length}</span>
                       </h2>
                     </div>
                     {data.can_edit ? (
@@ -1288,6 +1305,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
               <div className="work-task-sidebar">
                 <aside className="tasks-issue-sidebar" aria-label="Szczegóły zadania">
                   <div className="work-task-sidebar__feedback">{errorBanner}</div>
+                  <TaskWorkflowStatus item={data.item} />
                   {data.can_edit ? (
                     <TaskWorkflowActions
                       item={data.item}
@@ -1296,18 +1314,8 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                       onTransition={(status) => void changeStatus(status)}
                     />
                   ) : null}
-                  <section className="tasks-issue-side-section" aria-label="Widoczność zadania">
-                    <Property label="Widoczność">
-                      <Icon name={data.visibility === 'private' ? 'lock' : 'users'} />
-                      <span>
-                        {data.visibility === 'private'
-                          ? 'Prywatne — wybrane osoby'
-                          : 'Publiczne — dostęp odziedziczony'}
-                      </span>
-                    </Property>
-                  </section>
                   <section className="tasks-issue-side-section" aria-label="Właściwości zadania">
-                    <TaskWorkflowStatus item={data.item} />
+                    <h2>Właściwości zadania</h2>
                     <Property label="Priorytet">
                       <Priority value={data.item.priority} label={data.item.priority_label} />
                       <span>{data.item.priority_label}</span>
@@ -1329,12 +1337,23 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                     <Property label="Kategoria">{data.item.task_type_label || '—'}</Property>
                     <Property label="Grupa">{data.item.task_group_label || 'Brak grupy'}</Property>
                     <Property label="Tagi">
-                      <Icon name="tag" />
-                      <span>{data.tags.join(', ') || 'Brak tagów'}</span>
+                      {data.tags.length ? (
+                        <span className="work-task-tags">
+                          {data.tags.map((tag) => (
+                            <span key={tag}>{tag}</span>
+                          ))}
+                        </span>
+                      ) : (
+                        <>
+                          <Icon name="tag" />
+                          <span>Brak tagów</span>
+                        </>
+                      )}
                     </Property>
                   </section>
                   {data.planning_fields.length ? (
                     <section className="tasks-issue-side-section" aria-label="Pola dodatkowe">
+                      <h2>Pola dodatkowe</h2>
                       {data.planning_fields.map((field) => (
                         <Property label={field.label} key={field.name}>
                           {field.value || '—'}
@@ -1343,6 +1362,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                     </section>
                   ) : null}
                   <section className="tasks-issue-side-section" aria-label="Terminy zadania">
+                    <h2>Terminy</h2>
                     <Property label="Data rozpoczęcia">
                       <DateValue value={data.item.start_at} empty="Brak daty" />
                     </Property>
@@ -1354,6 +1374,15 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                     </Property>
                   </section>
                   <section className="tasks-issue-side-section" aria-label="Informacje o zadaniu">
+                    <h2>Informacje</h2>
+                    <Property label="Widoczność">
+                      <Icon name={data.visibility === 'private' ? 'lock' : 'users'} />
+                      <span>
+                        {data.visibility === 'private'
+                          ? 'Prywatne — wybrane osoby'
+                          : 'Publiczne — dostęp odziedziczony'}
+                      </span>
+                    </Property>
                     <div className="tasks-issue-field">
                       <span className="tasks-issue-field-label">ID zadania</span>
                       <strong className="tasks-issue-code">

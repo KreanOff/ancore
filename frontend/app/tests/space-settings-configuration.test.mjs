@@ -115,7 +115,10 @@ test('type table renders an issue type badge with its configured color and selec
     const name = directory.props.rows[0].cells.label.props.children;
     const badge = name.props.children;
     assert.equal(badge.props.className, 'tasks-issue-type');
-    assert.equal(badge.props.style.backgroundColor, 'color-mix(in srgb, #a153cc 16%, #ffffff)');
+    assert.equal(
+      badge.props.style.backgroundColor,
+      'color-mix(in srgb, #a153cc 16%, var(--card-bg))',
+    );
     const [icon, label] = badge.props.children;
     assert.equal(icon.props.name, expected);
     assert.equal(name.type, 'button');

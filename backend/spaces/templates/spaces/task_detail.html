@@ -12,7 +12,10 @@
         <header class="app-page-header-group work-space-header">
             <div class="tasks-topbar tasks-topbar--directory tasks-topbar--project-directory app-page-header">
                 <div class="tasks-titlebar-left">
-                    <a class="tasks-issue-close" href="{{ back_url }}" aria-label="Wróć do przestrzeni" title="Wróć do przestrzeni"><i data-icon="arrow-left" aria-hidden="true"></i></a>
+                    <div class="work-context work-task-context">
+                        <a class="tasks-issue-close" href="{{ back_url }}" aria-label="Wróć do przestrzeni" title="Wróć do przestrzeni"><i data-icon="arrow-left" aria-hidden="true"></i></a>
+                        Przestrzenie{% if space.name %}<span>{{ space.name }}</span>{% endif %}<span>{{ item.key }}</span>
+                    </div>
                     <h1 class="tasks-topbar-title work-space-title">{{ task.title }}</h1>
                 </div>
                 <div class="tasks-titlebar-actions">
@@ -28,26 +31,29 @@
             <main class="tasks-issue-primary">
                 <div class="tasks-issue-primary-body">
                     <section class="tasks-issue-content tasks-issue-overview" aria-label="Temat i opis zadania" data-task-overview{% if task_tab != 'main' %} hidden{% endif %}>
-                        <h2 class="tasks-issue-title">{{ task.title }}</h2>
+                        <h2 class="work-task-heading"><i data-icon="align-left" aria-hidden="true"></i>Opis</h2>
                         <div class="tasks-issue-description{% if not task_description_html %} tasks-issue-muted{% endif %}">{{ task_description_html|default:'Brak opisu' }}</div>
                     </section>
                     <section id="task-main" class="tasks-issue-content" role="tabpanel" aria-labelledby="task-tab-main" data-task-tab-panel="main"{% if task_tab != 'main' %} hidden{% endif %}>
                         {% if can_edit_task %}
                         <form method="post" enctype="multipart/form-data" class="tasks-issue-tool-row" aria-label="Dodaj załącznik" data-space-task-attachment-form>
+                            <h2 class="work-task-heading"><i data-icon="paperclip" aria-hidden="true"></i>Załączniki <span class="tasks-rail-count">{{ files|length }}</span></h2>
                             {% csrf_token %}<input type="hidden" name="action" value="attachment">
                             <input type="file" name="files" accept="{{ comment_attachment_accept }}" multiple required aria-label="Załączniki do dodania">
-                            <button type="submit" class="tasks-issue-tool tasks-issue-tool--labelled" data-space-task-submit-files><i data-icon="paperclip" aria-hidden="true"></i><span>Dodaj załącznik</span></button>
-                            <button type="button" class="tasks-issue-tool tasks-issue-tool--labelled" data-space-task-choose-files hidden><i data-icon="paperclip" aria-hidden="true"></i><span>Dodaj załącznik</span></button>
+                            <button type="submit" class="tasks-issue-tool tasks-issue-tool--labelled" data-space-task-submit-files><i data-icon="plus" aria-hidden="true"></i><span>Dodaj załącznik</span></button>
+                            <button type="button" class="tasks-issue-tool tasks-issue-tool--labelled" data-space-task-choose-files hidden><i data-icon="plus" aria-hidden="true"></i><span>Dodaj załącznik</span></button>
                             <span class="u-sr-only" role="status" data-space-task-upload-status></span>
                         </form>
                         <div class="tasks-error-banner" role="alert" data-space-task-upload-error hidden>
                             <span data-space-task-upload-message></span>
                             <button type="button" class="btn btn-secondary" data-space-task-retry-upload>Spróbuj ponownie</button>
                         </div>
+                        {% elif files %}
+                        <div class="tasks-issue-tool-row"><h2 class="work-task-heading"><i data-icon="paperclip" aria-hidden="true"></i>Załączniki <span class="tasks-rail-count">{{ files|length }}</span></h2></div>
                         {% endif %}
                         <div data-space-task-attachments>{% include 'spaces/task_attachments.html' %}</div>
                         <section class="tasks-issue-activity" aria-label="Czat zadania">
-                            <div class="tasks-issue-activity-head"><h2><i data-icon="messages-square" aria-hidden="true"></i>Czat</h2></div>
+                            <div class="tasks-issue-activity-head"><h2 class="work-task-heading"><i data-icon="messages-square" aria-hidden="true"></i>Czat <span class="tasks-rail-count">{{ comments|length }}</span></h2></div>
                             {% if can_edit_task %}<form id="activity-comment-form" method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="action" value="comment"><input type="hidden" name="activity_mentions" value="[]" data-mention-values></form>{% include 'tasks/includes/comment_composer.html' %}{% endif %}
                             <div class="tasks-issue-feed" data-activity-feed="comment" tabindex="0" aria-label="Czat zadania">
                                 {% for comment in comments %}{% include 'spaces/task_comment.html' %}{% empty %}

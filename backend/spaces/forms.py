@@ -191,8 +191,8 @@ class ItemForm(StyledForm):
     }))
     assignee = UserChoiceField(label='Wykonawca', queryset=None, required=False, empty_label='Brak osoby')
     in_backlog = forms.BooleanField(label='Umieść w backlogu', required=False)
-    sprint = forms.ModelChoiceField(label='Sprint', queryset=Sprint.objects.none(), required=False)
-    epic = forms.ModelChoiceField(label='Epik', queryset=WorkItem.objects.none(), required=False)
+    sprint = forms.ModelChoiceField(label='Sprint', queryset=Sprint.objects.none(), required=False, empty_label='Brak sprintu')
+    epic = forms.ModelChoiceField(label='Epik', queryset=WorkItem.objects.none(), required=False, empty_label='Brak epika')
     points = forms.IntegerField(label='Estymacja (punkty)', min_value=0, max_value=10000, required=False)
     start_at = ScheduleDateTimeField(label='Data rozpoczęcia', required=False, widget=forms.DateTimeInput(format='%Y-%m-%dT%H:%M', attrs={'type': 'datetime-local'}))
     task_type = forms.ChoiceField(label='Kategoria', required=False, initial='general')
@@ -313,9 +313,6 @@ class TaskEditForm(ItemForm):
         self.fields['status'].choices = choices
         self.fields['status'].widget = TaskStatusSelect(statuses=statuses, choices=choices)
         self.initial['status'] = self.item.status
-        for name, label in (('sprint', 'Brak sprintu'), ('epic', 'Brak epika')):
-            if name in self.fields:
-                self.fields[name].empty_label = label
         self.order_fields(['title', 'visibility', 'description', 'status'])
         self.complete_fields = self.fields
         self.style()

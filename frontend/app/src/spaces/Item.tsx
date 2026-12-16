@@ -1,4 +1,4 @@
-import { issueTypeBadgeStyle } from '../shared/issue-type-color';
+import { issueTypeBadgeStyle, issueTypeIconStyle } from '../shared/issue-type-color';
 import { statusColorStyle } from '../shared/status-color';
 import { type DragEvent } from 'react';
 import { Avatar } from '../shared/Avatar';
@@ -14,7 +14,7 @@ export function ItemType({ item }: { item: Item }) {
       style={issueTypeBadgeStyle(item.type_color)}
       title={`Typ zgłoszenia: ${item.type_label}`}
     >
-      <Icon name={item.type_icon} />
+      <Icon name={item.type_icon} style={issueTypeIconStyle(item.type_color)} />
       <span>{item.type_label}</span>
     </span>
   );
@@ -54,7 +54,7 @@ function Planning({
     </>
   );
 }
-function Counts({ item }: { item: Item }) {
+function Counts({ item, showDate = false }: { item: Item; showDate?: boolean }) {
   return (
     <>
       <span className="tasks-row-tags" title={`Tagi: ${item.tags_count}`}>
@@ -70,6 +70,15 @@ function Counts({ item }: { item: Item }) {
         title={item.due_at ? `Termin: ${dateLabel(item.due_at, true)}` : 'Brak terminu'}
       >
         {item.due_at ? <Icon name="flame" /> : null}
+        {showDate && item.due_at ? (
+          <time dateTime={item.due_at}>
+            {new Date(item.due_at).toLocaleDateString('pl-PL', {
+              timeZone: 'Europe/Warsaw',
+              day: 'numeric',
+              month: 'short',
+            })}
+          </time>
+        ) : null}
       </span>
     </>
   );
@@ -164,8 +173,8 @@ export function ItemRow(props: RowProps) {
       />
       <ItemIdentity item={item} />
       <ItemType item={item} />
-      <Planning item={item} scrum={data.space.template === 'scrum'} />
-      <Counts item={item} />
+      <Planning item={item} scrum={data.space.template === 'scrum'} showAssigneeName={!planning} />
+      <Counts item={item} showDate={!planning} />
     </article>
   );
 }
