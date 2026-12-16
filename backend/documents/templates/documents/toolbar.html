@@ -22,7 +22,7 @@
         <input type="hidden" name="sort" value="{{ sort_param }}" data-project-sort-input>
     </form>
     <div class="tasks-titlebar-actions">
-        {% if is_library_index and sidebar_window.count %}<button type="button" class="tasks-tag-topbar-button" data-document-open-sidebar><i data-icon="panel-right" aria-hidden="true"></i><span>Wybierz dysk</span></button>{% endif %}
+        {% if is_library_index and sidebar_window.count %}<button type="button" class="tasks-tag-topbar-button tasks-tag-topbar-button--secondary" data-document-open-sidebar><i data-icon="panel-right" aria-hidden="true"></i><span>Wybierz dysk</span></button>{% endif %}
         {% if drive_can_write %}
         {% if not current_library %}
         <a class="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary" data-document-modal href="{{ documents_url }}libraries/create/"><i data-icon="plus" aria-hidden="true"></i><span>Nowy dysk</span></a>

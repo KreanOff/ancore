@@ -127,7 +127,7 @@
             {% include 'tasks/includes/directory_pagination_toolbar.html' with window=document_window only %}
         </div>
         {% else %}
-        <div class="documents-table-scroll"><div class="tasks-empty-state tasks-empty-state--illustrated" role="status"><span class="tasks-empty-state__illustration tasks-empty-state__illustration--spaces" aria-hidden="true"></span><div class="tasks-empty-state__copy">
+        <div class="documents-table-scroll"><div class="tasks-empty-state tasks-empty-state--illustrated" role="status"><span class="tasks-empty-state__illustration tasks-empty-state__illustration--documents" aria-hidden="true"></span><div class="tasks-empty-state__copy">
                 {% if query or has_active_filters %}<h3>Brak pasujących dokumentów</h3><p>Zmień wyszukiwanie lub filtry albo wróć do pełnej listy.</p>
                 {% elif office_view == 'trash' %}<h3>Kosz jest pusty</h3><p>Tutaj znajdziesz usunięte dokumenty.</p>
                 {% elif office_view == 'starred' %}<h3>Brak oznaczonych dokumentów</h3><p>Dodaj gwiazdkę do dokumentu, aby łatwo do niego wrócić.</p>

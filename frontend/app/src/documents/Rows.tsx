@@ -167,7 +167,7 @@ export default function Rows({
   }
   function name(row: Row, children: ReactNode) {
     return data.view === 'trash' ? (
-      <span>{children}</span>
+      <span className={grid ? 'documents-card-entry' : undefined}>{children}</span>
     ) : (
       <a
         href={row.url}
@@ -212,7 +212,7 @@ export default function Rows({
   }
   const empty = (
     <EmptyState
-      illustration="spaces"
+      illustration="documents"
       title={
         data.query || data.active_filters
           ? data.office

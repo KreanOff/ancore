@@ -1,14 +1,133 @@
 # Ilustracje pustych stanów
 
-Ilustrowane puste widoki współdzielą pole do 440 × 330 px
-(`tasks-empty-state--illustrated`). Pod ilustracją mają duży nagłówek i mniejszy
-opis. `EmptyState.tsx` używa
-`spaces-empty.webp` dla katalogów, zawartości Dysku i Dokumentów,
-`for-you-tasks-empty.webp` dla list zadań i tagów,
-`for-you-assigned-empty.webp` dla list osób oraz `for-you-worked-empty.webp`
-dla osi czasu.
+## Marathon V1
 
-## Aktualny zestaw Material Design 3
+Zestaw zawiera 15 autorskich ilustracji przedmiotów i obiektów w stylistyce
+industrialnego science fiction. Motyw łączy jasną ceramikę, grafit, limonkowe
+panele oraz pomarańczowe detale. Pliki WebP zachowują przezroczystość
+i proporcje 4:3. Większość ma 720 × 540 px, `drives-empty.webp` ma
+880 × 660 px, a `dashboard-empty.webp` ma 1448 × 1086 px.
+
+[EmptyState](../../../frontend/app/src/shared/EmptyState.tsx) i szablony Django
+korzystają z dekoracyjnych obrazów z pustym `alt` lub z tła elementu
+`aria-hidden`. Opisy i tytuły pozostają w HTML. Nie nakładaj filtrów
+kolorystycznych na te grafiki. Zdjęcia użytkowników są obsługiwane osobno.
+
+[Style komponentu](../../css/components/tasks.css) wyznaczają maksymalną
+szerokość 310 px, a [motyw](../../css/theme/marathon.css) ogranicza ją do
+230 px na telefonie. Dwa puste panele na stronie „Dla ciebie” współdzielą
+przewijany obszar. Ich obrazy uwzględniają wysokość ekranu.
+Przestrzenie pokazują stację orbitalną, a każda z pięciu zakładek ma
+oddzielną ilustrację. Zawartość Dysku i Dokumenty pokazują teczkę,
+a lista Dysków korzysta z ilustracji nośników. Plik `gadget-column-empty.webp` pozostaje w danych
+API Pulpitów jako `column_illustration`. Bieżące widoki go nie wyświetlają.
+
+## Prompty ilustracji Marathon V1
+
+Każdy z piętnastu obrazów wygenerowano osobno we wbudowanym ImageGen
+z przezroczystym tłem. Do wspólnego promptu po `Subject:` dołączono
+opis odpowiedniego pliku.
+
+```text
+Use case: stylized-concept. A single spectacular original 3D collectible object as an empty-state illustration in the Ancore app. Inspired by Marathon (Bungie's bold contemporary graphic sci-fi art direction): futuristic orbital industrial design meets stark Swiss print graphics. Design from scratch, no copied assets, logos or game characters.
+Art direct as an ultra-premium physical prop photographed for a design magazine: big bold readable silhouette at 180px, sharp chunky geometric cutouts, off-white ceramic and matte near-black carbon polymer, one LARGE acid chartreuse #c0fc16 painted panel, exactly one tiny signal vermilion accent, thin black diagonal caution stripes, a few precision fasteners, thin graphic registration lines, slight edge wear, tactile microtexture. Modern functional and striking, restrained detailing. Hard key from top left, soft white edge light on dark edges, beautiful black occlusion between parts. No bloom, NO text or letters, no readable numbers, no brand. Absolutely no pastel clay app icons, cartoon, emoji or stock iconography. Isolated floating object in a dynamic 3/4 product view looking slightly down. One coherent object assembly, centered in landscape 4:3 canvas, all parts completely within frame, balanced padding for clean cutout. Fill about 84% of canvas width. True transparent background (alpha), no scene, no scenery, no horizon, no ground or drop shadow, standalone asset for use on charcoal.
+Subject:
+```
+
+### Przestrzenie · `spaces-empty.webp`
+
+```text
+A floating ring-shaped ORBITAL STATION with three asymmetrical inhabited modules, a hollow circular center and a massive white faceted docking arc painted with a wide neon-yellow-green sector. Two architectural fins project toward the upper right, black trusses below, a slender orbital aerial ending with an orange tip, and a tiny detachable white shuttle approaching the gap. A beautiful recognizable space habitat, tilted back with visible depth and a wide elliptical silhouette. No clipboard, no check mark, no cards.
+```
+
+### Zadania · `for-you-tasks-empty.webp`
+
+```text
+A rugged mission dispatch terminal built like a thick horizontal rectangular field computer, tilted slightly clockwise, with clipped corners, a cream protective exoskeleton, black hinges and a bright acid chartreuse inset active display dominated by ONE extremely bold black angular checkmark. A small black-and-white perforated data ticket is being printed out of the side slot, one orange square key, a black vent, a few tiny calibration dashes. Exciting physical depth. No clipboard, no pages of text, no writing, no calendar.
+```
+
+### Przypisane do mnie · `for-you-assigned-empty.webp`
+
+```text
+A sculptural hard-shell astronaut communications helmet, in profile facing right, with a large black smoked mirrored visor, neon lime armored crown, white ear piece with round recessed vent, an orange latch and a small detachable crew ID tag dangling off the lower edge. Unoccupied. One pilot's helmet symbolizing an assigned crew member. No faces or bodies.
+```
+
+### Ulubione · `for-you-starred-empty.webp`
+
+```text
+A physical five-pointed chartreuse STAR-shaped crew insignia with thick extruded beveled edges, inset aluminum core and a small asymmetric off-white plastic carabiner clip and striped graphite webbing strap attached at its top left point. Bold simple five-point star silhouette is dominant. Not military, no medals or trophy, no folder.
+```
+
+### Ostatnia praca · `for-you-worked-empty.webp`
+
+```text
+A chunky industrial chrono instrument for a survey expedition. One huge circular black clock face set into a white ceramic asymmetrical hexagonal high-tech flight stopwatch. Big pale lime hands, bold index ticks and a vermilion second hand on its clean dial. Thick neon green outer rim, black rubber side grip and a small orange top pusher. Strong tilted perspective. No numbers. No paper or pencil. IMPORTANT FRAMING: Use a wide shot to show ALL of the item, with a large, clear transparent border surrounding ALL sides including top of the orange crown and the flat bottom. Fit the subject in the central 70 percent of the frame. Nothing should touch the image edges.
+```
+
+### Ostatnio oglądane · `for-you-viewed-empty.webp`
+
+```text
+A precise optomechanical bionic eye, one giant highly reflective deep graphite camera lens with an acid lime ring reflected in the glass. Iris blades, thick angular white industrial ceramic casing like an abstract eye, black accordion focus collar, orange alignment dot and one tiny lime sensor. Hovering three-quarter view. No organic parts, no human body, no stand.
+```
+
+### Czat zadania · `task-comments-empty.webp`
+
+```text
+A futuristic audio intercom handset for communication hovering diagonally, compact off-white triangular loudspeaker grille with black circular speaker holes inside a chunky trapezoidal speech bubble-shaped housing with a distinct lime tail. Large high contrast chartreuse waveform signal printed over the grille. Short curled black cord underneath with orange port. Bold graphic silhouette.
+```
+
+### Filtry · `filters-empty.webp`
+
+```text
+A floating futuristic precision optical sieve. Three visibly separated layers in an exploded view: a broad acid-green perforated square screen with clipped corners on top, a smaller white fine mesh screen in the middle, a chunky dark angular funnel at the bottom with an orange port, all aligned on the same axis. Clearly distinct steps visibly taper inward toward the bottom. Clean dramatic silhouette.
+```
+
+### Dyski · `drives-empty.webp`
+
+```text
+A stack of two chunky portable high-density data drives, one white, one graphite, in a black U-shaped docking cradle. A large neon yellow-green data cartridge with exposed metallic contacts is half extracted diagonally from the top. Horizontal brushed metal plates, black ventilation slots, orange locking tab, clear sense of weight.
+```
+
+### Pulpity · `dashboard-empty.webp`
+
+```text
+A modular control deck, wide and wedge-shaped with a faceted white chassis, one big black sloping display showing three bold chartreuse rising bars and a line, attached offset smaller side monitor with an acid green circular progress dial, a couple of oversized graphite knobs, bright orange keycap. A futuristic instrument cluster for a space shuttle. No writing or numbers.
+```
+
+### Workspace · `workspaces-empty.webp`
+
+```text
+A floating modular headquarters. Three chunky, stacked irregular off-white architectural cuboids on a charcoal industrial platform, with a bold acid-green cantilevered roof and two slim antennas. Deep horizontal dark glass strip windows, exposed angular mechanical chassis, one thin orange pipe. Futuristic brutalist orbital research outpost as one isolated miniature. No landscape, no ground.
+```
+
+### Linki do dołączenia · `invite-links-empty.webp`
+
+```text
+Two large interlocked mechanical chain links made of angular carabiners with big hollow centers. Front link vivid acid lime, back link off-white and black, black hinged spring closure, small red-orange release button. Orient diagonally from lower left to upper right, both links clearly visible. A new emblem of connection.
+```
+
+### Udostępnianie dysku · `drive-invite-links-empty.webp`
+
+```text
+A compact heavy horizontal white data storage cartridge with a vivid chartreuse oversized mechanical chain link passing through an integrated loop in its right end. Black metal ribbed chassis, contact strip, one signal orange square release tab. A compact, recognizable drive-sharing symbol. Strong diagonal perspective.
+```
+
+### Kolumny gadżetu · `gadget-column-empty.webp`
+
+```text
+A trio of large different-height rectangular hardware columns plugged into one slotted white base plate. Three simple stepped geometric industrial towers, the tallest acid-lime, the medium white, the shortest graphite with a bright orange cap. Like a bar chart made out of tactile signal processor modules. Iconic and clear.
+```
+
+### Dokumenty i pliki · `documents-empty.webp`
+
+```text
+A futuristic hard-shell document folio with a black and white angular cover open in a wide 3/4 view. Three distinct offset stiff off-white data sheets with clipped corners are sliding upwards out of a vivid chartreuse front sleeve, like an unmistakable office folder from a sci-fi research lab. A big graphic black folded-page pictogram stamped on the front, a few black graphic bars on one sheet suggesting lines of a document, orange latch, black spine. Bold easily recognizable geometric silhouette. No letters, no readable text, no writing. Keep clear transparent margins around all sides.
+```
+
+<details>
+<summary>Archiwum wcześniejszych zestawów i promptów</summary>
+
+## Zestaw Material Design 3
 
 Zestaw łączy błękitne tonalne warstwy, zaokrąglone sylwetki i motywy
 odpowiednie dla widoków. Dziewięć obrazów utworzył wbudowany ImageGen w
@@ -288,3 +407,5 @@ Color palette: lavender, violet, sky blue, mint green, coral pink and warm yello
 Background: truly transparent alpha background, including all surrounding margins.
 Constraints: illustration alone; no words, letters, numbers, logos, real people, photographs, screenshots, UI layouts, checkerboard or opaque background. Do not copy the reference clipboard or its green checkmark badge.
 ```
+
+</details>

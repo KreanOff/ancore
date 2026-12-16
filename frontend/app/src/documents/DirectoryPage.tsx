@@ -259,7 +259,11 @@ export default function DirectoryPage(props: PageProps) {
   const headerActions = (
     <>
       {data.libraries && hasLibraries ? (
-        <button type="button" className="tasks-tag-topbar-button" onClick={openRightSidebar}>
+        <button
+          type="button"
+          className="tasks-tag-topbar-button tasks-tag-topbar-button--secondary"
+          onClick={openRightSidebar}
+        >
           <Icon name="panel-right" />
           <span>Wybierz dysk</span>
         </button>

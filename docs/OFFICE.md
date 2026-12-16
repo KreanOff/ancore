@@ -23,7 +23,11 @@ Limit jest zapisany w URL; błąd odczytu zachowuje wyniki i pozwala ponowić pr
 Ta kontrolka dotyczy katalogów aplikacji, nie nawigacji stron dokumentu
 wewnątrz ONLYOFFICE, PDF ani sceny tablicy.
 
-Podgląd pliku używa białej powłoki dialogów Material 3. Obraz, tekst i tabele
+Katalog Dokumentów bez wyników pokazuje ilustrację teczki, wspólną
+z pustą listą plików Dysku. Pusta lista samych Dysków ma osobną ilustrację
+nośników. Zobacz [wzorzec pustej strony](UI.md#wspólny-wzorzec-pustej-strony).
+
+Podgląd pliku używa ciemnej powłoki okien Marathon V1. Obraz, tekst i tabele
 przewijają się między nagłówkiem a stopką, a czytnik PDF wypełnia obszar treści.
 
 ## Funkcje

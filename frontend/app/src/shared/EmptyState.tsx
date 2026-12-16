@@ -1,4 +1,4 @@
-type Illustration = 'spaces' | 'tasks' | 'people' | 'work' | 'drives' | 'comments';
+type Illustration = 'spaces' | 'tasks' | 'people' | 'work' | 'drives' | 'documents' | 'comments';
 
 export function EmptyState({
   title,
