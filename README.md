@@ -61,21 +61,26 @@ lub kontenera Go na Linuksie. Przy pierwszym uruchomieniu na pasku zobaczysz
 też etap pobierania obrazu Go, jeśli jest potrzebny.
 Polecenia `./ancore-install.sh`, `install` i `setup` uruchamiają ten sam proces.
 
+W kreatorze możesz klikać pola, kroki i przyciski. **Dalej** (F2 lub Page Down)
+sprawdza cały formularz. **Wstecz** (Esc lub Page Up) wraca do poprzedniego
+kroku i zachowuje wpisane dane. Na pierwszym ekranie Esc anuluje instalację.
+
 1. Na ekranie **Serwer** zatwierdź wykryty adres IPv4 klawiszem Enter lub
    wpisz inny adres, np. `192.168.1.20`. W drugim polu wybierz port HTTP
    (domyślnie `8080`). Przy ponownej instalacji kreator proponuje zapisany adres.
 2. Na ekranie **Administrator** znajdziesz wszystkie pola konta Django.
    Wpisz e-mail do logowania, nazwę użytkownika (domyślnie `admin`), imię,
    nazwisko, hasło i jego potwierdzenie. Oba pola hasła maskują znaki.
-   Tab i strzałki ↑ ↓ zmieniają pole, a Enter przechodzi dalej.
+   Tab i strzałki ↑ ↓ przenoszą fokus między polami i przyciskami.
+   Enter zatwierdza pole lub uruchamia wybrane działanie.
 3. Przy pierwszej instalacji zobaczysz osobne formularze **Django**,
-   **PostgreSQL** i **ONLYOFFICE**. Aby użyć ustawień domyślnych, naciśnij
-   **F2 na każdym z tych ekranów**. Możesz też zmienić wybrane pola.
+   **PostgreSQL** i **ONLYOFFICE**. Aby użyć ustawień domyślnych, wybierz
+   **Dalej** na każdym z tych ekranów. Możesz też zmienić wybrane pola.
    Jeśli zostawisz pole klucza lub hasła usługi puste, instalator wygeneruje wartość.
    [Pola i wartości domyślne](docs/PRODUCTION.md#ustawienia-usług).
 4. **Sprawdź podsumowanie.** Strzałkami ↑ i ↓ wybierz edycję serwera, konta
-   lub jednej z usług. Aby kontynuować, wybierz „Rozpocznij instalację”
-   i naciśnij Enter. Klawisz Q anuluje instalację przed zapisem konfiguracji.
+   lub jednej z usług. Aby kontynuować, kliknij „Rozpocznij instalację”
+   lub zatwierdź tę opcję Enterem. Klawisz Q anuluje instalację przed zapisem konfiguracji.
 5. **Obserwuj postęp.** Kolejne części paska wypełnią się po przygotowaniu
    konfiguracji, zbudowaniu obrazów, uruchomieniu usług i przygotowaniu konta.
    W razie błędu zobaczysz etap i wskazówkę, co sprawdzić.

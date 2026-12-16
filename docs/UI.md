@@ -601,9 +601,20 @@ obecności w treści. Zdjęcia i baner używają istniejących edytorów obrazu.
 [Instalator serwerowy](PRODUCTION.md#instalacja) wyświetla
 [ekran przygotowania](../deploy/cli/bootstrap.sh) już podczas sprawdzania Dockera
 i pobierania Go. Po kompilacji interfejs przejmuje [Bubble Tea](../deploy/cli/tui/view.go).
-Oba widoki korzystają z dwóch wariantów logo Ancore i tego samego wzoru paska.
-Pełne bloki oznaczają ukończone etapy, a ruchomy znacznik pokazuje bieżący etap.
-Komunikaty Dockera są ukryte. Panel końcowy z wynikiem pozostaje w terminalu.
+Oba widoki korzystają z motywu Marathon V1. Limonkowy znak i jasny napis
+odwzorowują [logo aplikacji](../static/img/marathon/ancore-na-ciemnym.svg)
+za pomocą bloków Unicode. Powłoka czyta te same pliki, które Go osadza
+w programie. [Mniejszy wariant](../deploy/cli/tui/compact.txt) ma 76 × 7 znaków,
+a [większy](../deploy/cli/tui/wide.txt) 104 × 10. W każdym wierszu znak `|`
+oddziela symbol od napisu. Przy wyświetlaniu zastępują go cztery spacje.
+
+Na ciemnym tle limonka (`#c0fc16`) wyróżnia bieżący krok, aktywne pole,
+wybór w podsumowaniu i skróty klawiaturowe. Kolor błędu (`#ff8468`) wskazuje
+pole wymagające poprawy i komunikat. Powłoka dobiera kolory w
+[setup.sh](../deploy/cli/setup.sh), a Bubble Tea dopasowuje je do możliwości
+terminala. Pełne bloki paska oznaczają ukończone etapy, a ruchomy znacznik
+pokazuje bieżący etap. Komunikaty Dockera są ukryte. Panel końcowy
+z wynikiem pozostaje w terminalu.
 
 „Serwer” pokazuje jednocześnie IPv4 i port HTTP. Enter zatwierdza zapisany
 lub wykryty adres. Wpisanie własnego IPv4 zastępuje propozycję. Przy tworzeniu konta
@@ -623,9 +634,21 @@ Przy pierwszej instalacji po koncie administratora pojawiają się trzy
 | PostgreSQL | Nazwa bazy, port, użytkownik aplikacji i jego hasło, administrator bazy i jego hasło |
 | ONLYOFFICE | Klucz JWT, port zwrotny, pamięć współdzielona, wersja edytora |
 
-Tab i ↓ przenoszą fokus do następnego pola, Shift+Tab i ↑ do poprzedniego.
-Enter sprawdza pole i przechodzi dalej. F2 sprawdza i zatwierdza cały formularz
-usługi. Po błędzie fokus wraca do pierwszego niepoprawnego pola.
+[Nawigacja](../deploy/cli/tui/navigation.go) i nagłówek korzystają z tej samej
+listy kroków. W terminalu o 80 kolumnach skrócony pasek pokazuje „Konto”
+zamiast „Administrator”. W terminalach z obsługą myszy można kliknąć
+pole, nazwę kroku, przycisk albo działanie w podsumowaniu. Powrót zachowuje
+szkic, a przejście do późniejszego kroku sprawdza formularze po drodze.
+„Instalacja” pokazuje stan procesu. Uruchomienie wymaga wyboru
+„Rozpocznij instalację” w podsumowaniu.
+
+Tab i ↓ przenoszą fokus do następnego pola lub przycisku, Shift+Tab i ↑
+do poprzedniego. Ruch fokusu pozostaje na stronie. Enter zatwierdza pole
+lub wybraną akcję. „Dalej” (F2 lub Page Down) sprawdza całą stronę.
+Po błędzie fokus wraca do pierwszego niepoprawnego pola. „Wstecz” (Esc lub
+Page Up) wraca o jeden krok, także z podsumowania. Na pierwszej stronie
+Esc anuluje instalację. Edycja wybrana z menu podsumowania ma własne
+przyciski „Odrzuć” i „Zapisz”.
 Klucze i hasła są maskowane. Puste pole sekretu oznacza automatyczne
 generowanie wartości. Podsumowanie pozwala wrócić do każdej usługi bez
 ujawniania sekretów. Esc przy edycji odrzuca poprawki.

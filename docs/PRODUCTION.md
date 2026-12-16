@@ -57,9 +57,17 @@ i sprawdzanie konta administratora. Pełne segmenty paska oznaczają ukończone
 etapy. Ruchomy znacznik wskazuje trwającą pracę, także gdy Docker nie podaje
 rozmiaru pobieranych danych. Następnie otwiera się formularz Bubble Tea.
 
-**Aby przyjąć domyślne ustawienia usług, naciśnij F2 na każdym z ekranów
-Django, PostgreSQL i ONLYOFFICE.** Klawisz F2 zatwierdza cały formularz
-usługi, również po zmianie wybranych pól.
+**Aby przyjąć domyślne ustawienia usług, wybierz „Dalej” na każdym z ekranów
+Django, PostgreSQL i ONLYOFFICE.** W terminalu z obsługą myszy możesz
+klikać pola, przyciski, kroki w nagłówku i działania w podsumowaniu.
+
+| Klawisz | Działanie |
+| --- | --- |
+| Tab lub ↓, Shift+Tab lub ↑ | Przejdź do następnego lub poprzedniego pola albo przycisku na tej samej stronie. |
+| Enter | Zatwierdź pole lub wykonaj wybrane działanie. Na ostatnim polu Enter sprawdza całą stronę. |
+| F2 lub Page Down | Sprawdź formularz i przejdź dalej. Podczas edycji z podsumowania zapisz poprawki w kreatorze. |
+| Esc lub Page Up | Wróć do poprzedniego kroku bez utraty szkicu. W trybie edycji z podsumowania odrzuć poprawki. Na pierwszej stronie Esc anuluje instalację. |
+| ← i → | Przesuń kursor w polu lub wybierz przycisk, gdy fokus jest na dole formularza. |
 
 1. W formularzu „Serwer” zatwierdź wykryty IPv4 klawiszem Enter lub wpisz
    własny adres. W drugim polu wybierz port HTTP (domyślnie `8080`).
@@ -75,8 +83,9 @@ usługi, również po zmianie wybranych pól.
 6. W podsumowaniu sprawdź dane. Strzałkami ↑ i ↓ wybierz działanie i zatwierdź
    je klawiszem Enter. Możesz poprawić adres, dane konta, hasło lub
    [ustawienia każdej usługi](#ustawienia-usług). Esc w trakcie edycji odrzuca poprawki.
-7. Zatwierdź „Rozpocznij instalację”. Kiedy usługi i konto będą gotowe,
-   zobaczysz adres aplikacji.
+7. Kliknij „Rozpocznij instalację” lub zaznacz tę opcję i naciśnij Enter.
+   Samo przejście do podsumowania nie uruchamia instalacji. Kiedy usługi
+   i konto będą gotowe, zobaczysz adres aplikacji.
 
 Przy ponownej instalacji kreator przechodzi z ekranu serwera do podsumowania,
 pytając po drodze o konto, jeśli nie udało się potwierdzić administratora.
@@ -91,9 +100,9 @@ pierwszy dostępny adres. Gdy nie wykryje IPv4, trzeba go wpisać ręcznie.
 Przy ponownej instalacji domyślny jest adres zapisany w konfiguracji.
 Jeśli różni się od wykrytego, kreator pokazuje aktualny IPv4 w podpowiedzi.
 
-Tab i ↓ przenoszą do następnego pola, Shift+Tab i ↑ wracają do poprzedniego.
-Enter sprawdza bieżące pole i przechodzi dalej. Przy wyjściu z ostatniego
-pola kreator sprawdza cały formularz i zaznacza pierwsze pole wymagające poprawy.
+Kliknięcie późniejszego kroku sprawdza kolejno formularze po drodze.
+Kreator zatrzymuje się na pierwszym polu wymagającym poprawy.
+Z podsumowania możesz wrócić do wcześniejszych kroków przez „Wstecz”.
 W podsumowaniu Q anuluje instalację bez zapisu `deploy/.env` i budowania
 obrazów aplikacji. Po zatwierdzeniu ekran pokazuje postęp konfiguracji,
 budowania obrazów, startu usług i przygotowania administratora. Logi Dockera
@@ -102,11 +111,12 @@ lub nazwą etapu i wskazówką dotyczącą błędu.
 Ctrl+C przerywa pracę. Jeśli instalacja już się
 rozpoczęła, przerwanie nie cofa wykonanych operacji.
 
-Kreator dopasowuje się do rozmiaru okna od 32 × 14 znaków. Od 78 kolumn
-korzysta z terminalowego logo Ancore, a od 106 z jego większego wariantu,
-jeśli okno jest wystarczająco wysokie. Gdy brakuje miejsca na logo, kreator
-pokazuje sam tytuł.
-`NO_COLOR=1` wyłącza kolory i zachowuje obsługę klawiatury.
+Ekran przygotowania i kreator korzystają z [motywu Marathon V1](UI.md#kreator-w-terminalu).
+Minimalny rozmiar okna to 32 × 14 znaków. Od 78 kolumn pojawia się logo
+Ancore, a od 106 jego większy wariant, jeśli pozwala na to wysokość okna.
+Gdy brakuje miejsca na logo, kreator pokazuje sam tytuł.
+`NO_COLOR=1` wyłącza kolory. Znak `›` nadal wskazuje aktywne pole lub
+wybraną opcję, a `!` oznacza błąd formularza.
 
 ### Ustawienia usług
 
