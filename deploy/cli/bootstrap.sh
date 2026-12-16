@@ -1,5 +1,5 @@
 # The first screen needs to work before either Go or Bubble Tea is available.
-# This file is sourced only for an interactive install.
+# Shared by the interactive installer and updater.
 ancore_bootstrap_screen() {
     ancore_banner_settings
     printf '%b%b\033[2J\033[H' "$ANCORE_BASE" "$ANCORE_TEXT"
@@ -35,11 +35,11 @@ ancore_bootstrap_screen() {
 
     printf '\033[%d;%dH%b' "$((ANCORE_BAR_Y - 5))" "$((ANCORE_LEFT + 1))" "$ANCORE_LIME"
     if [ "$ANCORE_LOGO_HEIGHT" -gt 0 ]; then
-        printf '╱╱╱╱╱╱  %bINSTALATOR SERWERA  %b' "$ANCORE_TEXT" "$ANCORE_RULE"
-        awk -v n="$((ANCORE_PANEL - 46))" 'BEGIN { for (i=0; i<n; i++) printf "─" }'
+        printf '╱╱╱╱╱╱  %b%s  %b' "$ANCORE_TEXT" "$ANCORE_CAPTION" "$ANCORE_RULE"
+        awk -v n="$((ANCORE_PANEL - 28 - ${#ANCORE_CAPTION}))" 'BEGIN { for (i=0; i<n; i++) printf "─" }'
         printf '  %b▎▌▏▊▏▍▎▏▌▊▏▌▏▎▊▌' "$ANCORE_MUTED"
     else
-        printf 'ANCORE%b / Instalator serwera' "$ANCORE_MUTED"
+        printf 'ANCORE%b / %s' "$ANCORE_MUTED" "$ANCORE_SHORT_CAPTION"
     fi
 
     printf '%b' "$ANCORE_CARD"
@@ -47,8 +47,9 @@ ancore_bootstrap_screen() {
         BEGIN {
             for (i=-3; i<=1; i++) printf "\033[%d;%dH%*s", y+i, x, w, ""
         }'
-    printf '\033[%d;%dH%b Przygotowanie kreatora %b' "$((ANCORE_BAR_Y - 3))" \
-        "$((ANCORE_LEFT + 1))" "$ANCORE_TAB" "$ANCORE_RESET"
+    ANCORE_PREPARING='Przygotowanie kreatora'
+    printf '\033[%d;%dH%b %s %b' "$((ANCORE_BAR_Y - 3))" \
+        "$((ANCORE_LEFT + 1))" "$ANCORE_TAB" "$ANCORE_PREPARING" "$ANCORE_RESET"
     printf '\033[%d;%dH%b%bCtrl+C%b anuluj' "$((ANCORE_BAR_Y + 3))" "$((ANCORE_LEFT + 1))" \
         "$ANCORE_BASE" "$ANCORE_LIME" "$ANCORE_MUTED"
 }
@@ -112,7 +113,12 @@ ancore_bootstrap_close() {
     printf '%b\033[?25h\033[?1049l' "${ANCORE_RESET:-}"
     if [ "$1" -ne 0 ]; then
         case "$1" in
-            129|130|143) printf '\n  Anulowano przygotowanie instalatora.\n' ;;
+            129|130|143)
+                if [ "$ANCORE_ACTION" = update ]; then
+                    printf '\n  Anulowano aktualizację.\n'
+                else
+                    printf '\n  Anulowano przygotowanie instalatora.\n'
+                fi ;;
             *) printf '\n  %b✗ Błąd przygotowania kreatora%b\n  %s\n\n' "${ANCORE_ERROR:-}" "${ANCORE_RESET:-}" \
                    "${ANCORE_FAILURE:-Sprawdź dostęp do Dockera i uprawnienia do katalogu projektu.}" ;;
         esac
@@ -120,8 +126,12 @@ ancore_bootstrap_close() {
 }
 
 ancore_bootstrap_prepare() {
-    ancore_bootstrap_step 1 'Sprawdzanie Dockera'
-    ancore_require_docker </dev/null
+    if [ "$ANCORE_ACTION" = update ]; then
+        ancore_bootstrap_step 1 'Przygotowanie ekranu'
+    else
+        ancore_bootstrap_step 1 'Sprawdzanie Dockera'
+        ancore_require_docker </dev/null
+    fi
     ANCORE_TUI_SOURCE="$ANCORE_ROOT/deploy/cli/tui"
     ANCORE_TUI_CACHE="$ANCORE_ROOT/.cache/installer"
     ANCORE_GO_IMAGE=golang:1.26.12-bookworm
@@ -135,22 +145,35 @@ ancore_bootstrap_prepare() {
     fi
 
     [ "$(uname -s)" = Linux ] ||
-        ancore_fail 'Poza Linuksem kreator wymaga lokalnego Go 1.26 lub nowszego. Użyj sh ancore-install.sh --plain.'
+        ancore_fail "Poza Linuksem kreator wymaga lokalnego Go 1.26 lub nowszego. Użyj $ANCORE_PLAIN_COMMAND."
+    if [ "$ANCORE_ACTION" = update ]; then ancore_require_docker </dev/null; fi
     if ! docker image inspect "$ANCORE_GO_IMAGE" >/dev/null 2>&1; then
         # A failed local build can also need the container. Keep its progress.
         ancore_bootstrap_step "$ANCORE_PHASE" 'Pobieranie Go'
         ancore_bootstrap_run docker pull --quiet "$ANCORE_GO_IMAGE" ||
-            ancore_fail 'Nie udało się pobrać obrazu Go. Sprawdź połączenie z Docker Hub lub użyj sh ancore-install.sh --plain.'
+            ancore_fail "Nie udało się pobrać obrazu Go. Sprawdź połączenie z Docker Hub lub użyj $ANCORE_PLAIN_COMMAND."
     fi
     ancore_bootstrap_step 3 'Kompilacja kreatora'
     ancore_bootstrap_run docker run --rm --user "$(id -u):$(id -g)" \
         --volume "$ANCORE_TUI_SOURCE:/src:ro" --workdir /src \
         --volume "$ANCORE_TUI_CACHE:/out" -e GOPATH=/out/go -e GOCACHE=/out/cache -e CGO_ENABLED=0 \
         "$ANCORE_GO_IMAGE" go build -mod=readonly -buildvcs=false -o /out/ancore . ||
-        ancore_fail 'Nie udało się zbudować kreatora. Sprawdź sieć i uprawnienia do .cache/installer lub użyj sh ancore-install.sh --plain.'
+        ancore_fail "Nie udało się zbudować kreatora. Sprawdź sieć i uprawnienia do .cache/installer lub użyj $ANCORE_PLAIN_COMMAND."
 }
 
 ancore_launch_wizard() {
+    ANCORE_CAPTION='INSTALATOR SERWERA'
+    ANCORE_SHORT_CAPTION='Instalator serwera'
+    ANCORE_PLAIN_COMMAND='sh ancore-install.sh --plain'
+    if [ "$ANCORE_ACTION" = update ]; then
+        ANCORE_CAPTION='AKTUALIZACJA SERWERA'
+        ANCORE_SHORT_CAPTION='Aktualizacja'
+        ANCORE_PLAIN_COMMAND='sh ancore-install.sh update --plain'
+        case "${1:-}" in
+            --local) ANCORE_PLAIN_COMMAND="$ANCORE_PLAIN_COMMAND --local" ;;
+            ?*) ANCORE_PLAIN_COMMAND="$ANCORE_PLAIN_COMMAND URL [GAŁĄŹ]" ;;
+        esac
+    fi
     ANCORE_CHILD=''
     ANCORE_FAILURE=''
     ANCORE_RESIZED=0
@@ -166,6 +189,10 @@ ancore_launch_wizard() {
     printf '\033[?1049h\033[?25l'
     ancore_bootstrap_screen
     ancore_bootstrap_prepare 2>/dev/null
+    if [ "$ANCORE_ACTION" = update ]; then
+        ancore_bootstrap_step 4 'Otwieranie kreatora'
+        ancore_bootstrap_finish update "$ANCORE_UPDATE_DEFAULT_URL" "$@"
+    fi
     ancore_bootstrap_step 4 'Sprawdzanie konta'
     ancore_select_env
     ancore_setup_defaults
@@ -187,6 +214,10 @@ ancore_launch_wizard() {
         esac
         set -- "$@" "$ANCORE_TAG"
     fi
+    ancore_bootstrap_finish "$@"
+}
+
+ancore_bootstrap_finish() {
     ancore_bootstrap_close 0
     trap - 0 INT TERM HUP WINCH
     exec "$ANCORE_TUI_CACHE/ancore" "$@"

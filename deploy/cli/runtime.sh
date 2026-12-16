@@ -9,8 +9,15 @@ unset POSTGRES_PORT ONLYOFFICE_CALLBACK_PORT ONLYOFFICE_SHM_MB
 
 ancore_fail() {
     ANCORE_FAILURE=$*
+    if [ "${ANCORE_ACTION:-}" = update ] && [ "${ANCORE_UPDATE_MODE:-}" = ui ]; then
+        ancore_update_event ERROR "$ANCORE_FAILURE"
+    fi
     echo "Błąd: $*" >&2
     exit 1
+}
+
+ancore_interactive() {
+    [ -t 0 ] && [ -t 1 ] && [ "${TERM:-dumb}" != dumb ]
 }
 
 ancore_help() {
@@ -28,6 +35,8 @@ Przy przekierowanym wejściu lub wyjściu instalacja rusza po ostatniej odpowied
                        Bez URL skrypt pyta o adres. Enter wybiera oficjalne repozytorium.
                        Bez podania gałęzi skrypt używa nazwy bieżącej gałęzi.
   update --local   Przebuduj obecne pliki bez pobierania kodu i pytań.
+  update --plain [URL [GAŁĄŹ] | --local]
+                   Aktualizacja tekstowa z komunikatami Git i Dockera.
   start            Uruchom przygotowaną instalację.
   stop             Zatrzymaj kontenery, zachowując dane.
   restart          Uruchom kontenery ponownie.
@@ -46,7 +55,7 @@ ancore_config_value() {
 }
 
 ancore_raw_compose() {
-    if [ "$ANCORE_COMPOSE" = plugin ]; then docker compose "$@"; else docker-compose "$@"; fi
+    if [ "$ANCORE_COMPOSE" = plugin ]; then docker compose "$@" 3>&-; else docker-compose "$@" 3>&-; fi
 }
 
 ancore_require_docker() {
@@ -132,5 +141,7 @@ ancore_start() {
 
 ancore_show_ready() {
     echo 'Usługi Ancore są gotowe.'
-    printf 'Adres Ancore: %s\n' "$(ancore_config_value ANCORE_PUBLIC_URL)"
+    ANCORE_ADDRESS=$(ancore_config_value ANCORE_PUBLIC_URL)
+    if [ "$ANCORE_ACTION" = update ]; then ancore_update_event ADDRESS "$ANCORE_ADDRESS"; fi
+    printf 'Adres Ancore: %s\n' "$ANCORE_ADDRESS"
 }

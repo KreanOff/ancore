@@ -175,7 +175,8 @@ class ProductionInstallerTests(SimpleTestCase):
                               env={**self.environment, **environment}, cwd=self.bin, timeout=30)
 
     def start_terminal(self, *arguments, columns=100, **environment):
-        if not arguments and environment.get('TERM') != 'dumb' and not shutil.which('go'):
+        wizard = not arguments or (arguments[0] == 'update' and '--plain' not in arguments)
+        if wizard and environment.get('TERM') != 'dumb' and not shutil.which('go', path=self.environment['PATH']):
             self.skipTest('Test kreatora Bubble Tea wymaga lokalnego kompilatora Go.')
         master, slave = pty.openpty()
         self.addCleanup(os.close, slave)
@@ -607,12 +608,12 @@ class ProductionInstallerTests(SimpleTestCase):
         for key in self.service_secrets:
             self.assertNotIn(before[key].strip("'").encode(), self.terminal_output)
 
-    def start_linux_compiler(self, **environment):
+    def start_linux_compiler(self, *arguments, **environment):
         for name, body in [('uname', 'echo Linux'), ('go', 'echo "TEST: local Go" >&2\nexit 1')]:
             stub = self.bin / name
             stub.write_text('#!/bin/sh\n' + body + '\n')
             stub.chmod(0o700)
-        return self.start_terminal('setup', INSTALLER_GO_MISSING='1', **environment)
+        return self.start_terminal(*(arguments or ('setup',)), INSTALLER_GO_MISSING='1', **environment)
 
     def test_terminal_linux_compiler_uses_only_wizard_sources_and_cache(self):
         process, master, _ = self.start_linux_compiler(COLORTERM='')
@@ -987,6 +988,113 @@ class ProductionInstallerTests(SimpleTestCase):
             with self.subTest(arguments=arguments):
                 self.assertNotEqual(self.run_script(*arguments).returncode, 0)
         self.assertFalse(self.calls.exists())
+
+    def test_terminal_update_linux_compiler_skips_admin_check_and_forwards_local_mode(self):
+        self.prepare()
+        process, master, _ = self.start_linux_compiler('update', '--local')
+        self.terminal_until(master, 'AKTUALIZACJA SERWERA')
+        self.terminal_until(master, 'Pobieranie Go')
+        self.terminal_until(master, 'TEST: kreator https://github.com/KreanOff/ancore.git --local')
+        self.assertEqual(self.terminal_exit(process), 130)
+        self.assertFalse(self.commands('exec'))
+        compiler, = self.commands('run')
+        self.assertEqual(self.commands('build'), [compiler])  # Only go build.
+
+    def test_terminal_update_accepts_official_repository_on_enter(self):
+        self.prepare_git_update()
+        self.git('config', '--global', '--add', f'url.{self.source}.insteadOf', 'https://github.com/KreanOff/ancore.git')
+        (self.source / 'version.txt').write_text('Official release.\n')
+        revision = self.commit_source()
+        before = (self.root / 'deploy/.env').read_bytes()
+
+        process, master, slave = self.start_terminal('update')
+        original = termios.tcgetattr(slave)
+        self.terminal_until(master, 'Repozytorium GitHub')
+        self.assertIn(b'AKTUALIZACJA SERWERA', self.terminal_output)
+        self.assertFalse((self.root / '.git/FETCH_HEAD').exists())
+        os.write(master, b'\r')
+        self.terminal_until(master, 'Aktualizacja zakończona')
+        self.assertEqual(self.terminal_exit(process), 0)
+        self.assert_terminal_restored(slave, original)
+        self.assertEqual(self.git('rev-parse', 'HEAD'), revision)
+        self.assertIn(revision[:8].encode(), self.terminal_output)
+        self.assertIn(b'http://192.0.2.10:8080', self.terminal_output)
+        self.assertEqual((self.root / 'deploy/.env').read_bytes(), before)
+        self.assertEqual(len(self.commands('build')), 1)
+        self.assertEqual(len(self.commands('up')), 1)
+        self.assertNotIn(b'version.txt', self.terminal_output)  # Git merge diffstat.
+        self.assertNotIn(b'TEST:', self.terminal_output)
+
+    def test_terminal_update_retries_invalid_link_before_fetch(self):
+        self.prepare_git_update()
+        process, master, slave = self.start_terminal('update', columns=80, NO_COLOR='1')
+        original = termios.tcgetattr(slave)
+        self.terminal_until(master, 'Repozytorium GitHub')
+        os.write(master, b'not-a-link\r')
+        self.terminal_until(master, 'Podaj adres repozytorium')
+        self.assertFalse((self.root / '.git/FETCH_HEAD').exists())
+        self.assertFalse(self.commands('build'))
+        os.write(master, b'\x15git@github.com:installer-test/ancore.git\r')
+        self.terminal_until(master, 'Aktualizacja zakończona')
+        self.assertEqual(self.terminal_exit(process), 0)
+        self.assert_terminal_restored(slave, original)
+        self.assertEqual(len(self.commands('build')), 1)
+        self.assertEqual(len(self.commands('up')), 1)
+        self.assertNotIn(b'TEST:', self.terminal_output)
+
+    def test_terminal_update_plain_keeps_logs_after_git_exec(self):
+        self.prepare_git_update()
+        process, master, _ = self.start_terminal('update', '--plain')
+        self.terminal_until(master, 'Podaj link do repozytorium GitHub:')
+        os.write(master, (self.github_url + '\r').encode())
+        self.terminal_until(master, 'TEST: Docker build')
+        self.terminal_until(master, 'Usługi Ancore są gotowe.')
+        self.assertEqual(self.terminal_exit(process), 0)
+        self.assertNotIn(b'\x1b[?1049h', self.terminal_output)
+        self.assertEqual(len(self.commands('build')), 1)
+
+    def test_terminal_update_cancels_before_fetch(self):
+        self.prepare_git_update()
+        process, master, slave = self.start_terminal('update')
+        original = termios.tcgetattr(slave)
+        self.terminal_until(master, 'Repozytorium GitHub')
+        os.write(master, b'\x1b')
+        self.terminal_until(master, 'Anulowano aktualizację')
+        self.assertEqual(self.terminal_exit(process), 130)
+        self.assert_terminal_restored(slave, original)
+        self.assertFalse((self.root / '.git/FETCH_HEAD').exists())
+        self.assertEqual(self.git('rev-parse', 'HEAD'), self.initial_revision)
+        self.assertFalse(self.commands('build'))
+        self.assertFalse(self.commands('up'))
+
+    def test_terminal_update_local_runs_without_prompting(self):
+        self.prepare()
+        process, master, slave = self.start_terminal('update', '--local')
+        original = termios.tcgetattr(slave)
+        self.terminal_until(master, 'Aktualizacja zakończona')
+        self.assertEqual(self.terminal_exit(process), 0)
+        self.assert_terminal_restored(slave, original)
+        self.assertIn(b'AKTUALIZACJA SERWERA', self.terminal_output)
+        self.assertNotIn(b'Repozytorium GitHub', self.terminal_output)
+        self.assertNotIn(b'Adres IP serwera', self.terminal_output)
+        self.assertEqual(len(self.commands('build')), 1)
+        self.assertEqual(len(self.commands('up')), 1)
+        self.assertFalse(self.commands('exec'))
+
+    def test_terminal_update_reports_build_error_without_raw_logs(self):
+        self.prepare_git_update()
+        process, master, slave = self.start_terminal('update', self.github_url, 'main', INSTALLER_BUILD_ERROR='1')
+        original = termios.tcgetattr(slave)
+        self.terminal_until(master, 'Błąd aktualizacji')
+        self.assertNotEqual(self.terminal_exit(process), 0)
+        self.assert_terminal_restored(slave, original)
+        self.assertNotIn(b'Repozytorium GitHub', self.terminal_output)
+        self.assertNotIn(b'TEST:', self.terminal_output)
+        self.assertIn(b'sh ancore-install.sh update --local', self.terminal_output)
+        self.assertNotIn('Aktualizacja zakończona'.encode(), self.terminal_output)
+        self.assertEqual(len(self.commands('build')), 1)
+        self.assertFalse(self.commands('up'))
+        self.assertFalse(self.commands('stop'))
 
     def test_local_update_requires_configuration_then_builds_without_prompting(self):
         missing = self.run_script('update', '--local')

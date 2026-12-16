@@ -20,30 +20,49 @@ ancore_main() {
     esac
     if [ "${1:-}" = --help ] || [ "${1:-}" = -h ]; then ancore_help; exit 0; fi
     if [ "$ANCORE_ACTION" = update ]; then
+        . "$ANCORE_ROOT/deploy/cli/update.sh"
+        case "${1:-}" in
+            --plain) export ANCORE_UPDATE_MODE=plain; shift ;;
+            --from-ui)
+                [ ! -t 0 ] || ancore_fail 'Uruchom aktualizację przez sh ancore-install.sh update.'
+                # Only the updater writes events on fd 3. Git and Docker logs
+                # stay off the terminal, also after exec into the new checkout.
+                exec 3>&1 >/dev/null
+                export ANCORE_UPDATE_MODE=ui
+                shift ;;
+        esac
         ANCORE_UPDATE_LOCAL=0
         if [ "${1:-}" = --local ]; then
             [ "$#" -eq 1 ] || ancore_fail 'Użyj: sh ancore-install.sh update --local.'
             ANCORE_UPDATE_LOCAL=1
         else
             [ "$#" -le 2 ] || ancore_fail 'Użyj: sh ancore-install.sh update [URL [GAŁĄŹ]].'
-            . "$ANCORE_ROOT/deploy/cli/update.sh"
-            if [ "$#" -eq 0 ]; then
-                ancore_prompt_update_url
-                set -- "$ANCORE_UPDATE_URL"
-            else
-                ancore_update_url "$1"
-            fi
+            if [ "$#" -gt 0 ]; then ancore_update_url "$1"; fi
             if [ "$#" -eq 2 ]; then
                 [ -n "$2" ] || ancore_fail 'Nazwa gałęzi nie może być pusta.'
             fi
         fi
+        if [ -z "${ANCORE_UPDATE_MODE:-}" ] && ancore_interactive; then
+            . "$ANCORE_ROOT/deploy/cli/setup.sh"
+            . "$ANCORE_ROOT/deploy/cli/bootstrap.sh"
+            ancore_launch_wizard "$@"
+        fi
+        if [ "$#" -eq 0 ]; then
+            if [ "${ANCORE_UPDATE_MODE:-}" = ui ]; then
+                IFS= read -r ANCORE_UPDATE_INPUT || ancore_fail 'Brak adresu repozytorium.'
+                ancore_update_url "$ANCORE_UPDATE_INPUT"
+            else
+                ancore_prompt_update_url
+            fi
+        fi
+        ancore_update_event STEP check
     elif [ "$ANCORE_ACTION" = install ] || [ "$ANCORE_ACTION" = setup ]; then
         [ "$#" -le 1 ] || ancore_fail 'Użyj: sh ancore-install.sh install [--plain].'
         . "$ANCORE_ROOT/deploy/cli/setup.sh"
         case "${1:-}" in
             --from-ui) [ ! -t 0 ] || ancore_fail 'Uruchom kreator przez sh ancore-install.sh.' ;;
             ''|--plain)
-                if [ "$#" -eq 0 ] && [ -t 0 ] && [ -t 1 ] && [ "${TERM:-dumb}" != dumb ]; then
+                if [ "$#" -eq 0 ] && ancore_interactive; then
                     . "$ANCORE_ROOT/deploy/cli/bootstrap.sh"
                     ancore_launch_wizard
                 fi
@@ -64,7 +83,7 @@ ancore_main() {
             ancore_configure ;;
     esac
     ancore_load_config
-    ancore_compose config --quiet
+    ancore_compose config --quiet </dev/null
     if [ "$ANCORE_ACTION" = update ] && [ "$ANCORE_UPDATE_LOCAL" -eq 0 ]; then
         ancore_update_sources "${2:-}"
     fi
@@ -79,7 +98,12 @@ ancore_main() {
                 ancore_fail 'Tworzenie administratora Django nie powiodło się. Ponów: sh ancore-install.sh admin'
             fi
             ancore_show_ready ;;
-        update) ancore_build; ancore_start; ancore_show_ready ;;
+        update)
+            ancore_update_event STEP build
+            ancore_build
+            ancore_update_event STEP start
+            ancore_start
+            ancore_show_ready ;;
         start) ancore_start; ancore_show_ready ;;
         stop) ancore_compose stop ;;
         restart) ancore_compose stop; ancore_start; ancore_show_ready ;;

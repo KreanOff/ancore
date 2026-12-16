@@ -9,7 +9,6 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
-	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -24,7 +23,16 @@ type installResult struct {
 	hint string
 }
 
-var steps = [...]string{"Konfiguracja", "Budowanie obrazów", "Uruchamianie usług", "Konto administratora"}
+type stage struct {
+	key, title, hint string
+}
+
+var installStages = []stage{
+	{"1", "Konfiguracja", "Sprawdź ustawienia i uprawnienia do zapisu w katalogu deploy."},
+	{"2", "Budowanie obrazów", "Sprawdź połączenie z internetem i dostępne miejsce na dysku."},
+	{"3", "Uruchamianie usług", "Sprawdź usługi i ich logi.\nsh ancore-install.sh status\nsh ancore-install.sh logs"},
+	{"4", "Konto administratora", "Sprawdź dane konta i ponów tworzenie administratora.\nsh ancore-install.sh admin"},
+}
 
 // Drain both streams without relaying Docker output or untrusted text to the
 // terminal. Only the next expected installer marker should trigger a redraw.
@@ -46,7 +54,7 @@ func readProgress(output io.Reader, send func(tea.Msg)) string {
 		}
 		s := string(line)
 		switch {
-		case next <= len(steps) && s == "ANCORE_STEP="+strconv.Itoa(next):
+		case next <= len(installStages) && s == "ANCORE_STEP="+installStages[next-1].key:
 			send(installStep(next))
 			next++
 			hint = ""
@@ -67,8 +75,8 @@ func readProgress(output io.Reader, send func(tea.Msg)) string {
 }
 
 // Send answers through a pipe, never in the command line or environment.
-func install(ctx context.Context, answers string, send func(tea.Msg)) installResult {
-	cmd := exec.CommandContext(ctx, "sh", "ancore-install.sh", "install", "--from-ui")
+func runScript(ctx context.Context, args []string, answers string, send func(tea.Msg)) installResult {
+	cmd := exec.CommandContext(ctx, "sh", append([]string{"ancore-install.sh"}, args...)...)
 	cmd.Stdin = strings.NewReader(answers)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM) }
@@ -76,27 +84,40 @@ func install(ctx context.Context, answers string, send func(tea.Msg)) installRes
 	if err != nil {
 		return installResult{err: err}
 	}
-	cmd.Stderr = cmd.Stdout
+	progress := readProgress
+	if args[0] == "update" {
+		// Isolate Git and SSH from the wizard's controlling terminal.
+		cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+		cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+		progress = readUpdateProgress
+	} else {
+		cmd.Stderr = cmd.Stdout
+	}
 	if err := cmd.Start(); err != nil {
 		return installResult{err: err}
 	}
 
-	hint := readProgress(output, send)
+	hint := progress(output, send)
 	return installResult{err: cmd.Wait(), hint: hint}
 }
 
 func run() int {
-	// bootstrap.sh passes ten additional, non-secret defaults only for
-	// an existing configuration. Saved secrets never enter the wizard.
-	if (len(os.Args) != 5 || os.Args[4] != "1") && (len(os.Args) != 15 || os.Args[4] != "0") {
-		fmt.Fprintln(os.Stderr, "Uruchom instalację przez sh ancore-install.sh.")
+	var m *model
+	args := []string{"install", "--from-ui"}
+	if len(os.Args) >= 3 && len(os.Args) <= 5 && os.Args[1] == "update" {
+		args = append([]string{"update", "--from-ui"}, os.Args[3:]...)
+		m = newUpdateModel(os.Args[2], os.Args[3:])
+	} else if (len(os.Args) == 5 && os.Args[4] == "1") || (len(os.Args) == 15 && os.Args[4] == "0") {
+		// Existing installations supply only non-secret defaults.
+		m = newModel(os.Args[1], os.Args[2], os.Args[3] == "1", os.Args[4] == "1")
+		if !m.newConfig {
+			m.loadServiceDefaults(os.Args[5:])
+		}
+		m.suggestHost(systemIPv4())
+	} else {
+		fmt.Fprintln(os.Stderr, "Uruchom kreator przez sh ancore-install.sh.")
 		return 1
 	}
-	m := newModel(os.Args[1], os.Args[2], os.Args[3] == "1", os.Args[4] == "1")
-	if !m.newConfig {
-		m.loadServiceDefaults(os.Args[5:])
-	}
-	m.suggestHost(systemIPv4())
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGHUP)
 	options := []tea.ProgramOption{tea.WithContext(ctx)}
 	if os.Getenv("NO_COLOR") != "" {
@@ -106,7 +127,7 @@ func run() int {
 	var worker sync.WaitGroup
 	m.launch = func(answers string) {
 		worker.Go(func() {
-			p.Send(install(ctx, answers, p.Send))
+			p.Send(runScript(ctx, args, answers, p.Send))
 		})
 	}
 	_, err := p.Run()
@@ -117,7 +138,11 @@ func run() int {
 		fmt.Fprintln(os.Stderr, "Przerwano pracę kreatora.", err)
 		return 1
 	case m.result == nil:
-		if m.field == installing {
+		if m.update != nil && m.field == installing {
+			fmt.Fprintln(os.Stderr, "Przerwano aktualizację. Sprawdź stan usług przez sh ancore-install.sh status.")
+		} else if m.update != nil {
+			fmt.Fprintln(os.Stderr, "Anulowano aktualizację.")
+		} else if m.field == installing {
 			fmt.Fprintln(os.Stderr, "Przerwano instalację. Sprawdź stan usług przez sh ancore-install.sh status.")
 		} else {
 			fmt.Fprintln(os.Stderr, "Anulowano instalację. Konfiguracja nie została zmieniona.")
@@ -129,7 +154,7 @@ func run() int {
 	if m.result.err != nil {
 		stream, code = os.Stderr, 1
 	}
-	out := colorprofile.NewWriter(stream, nil)
+	out := colorprofile.NewWriter(stream, os.Environ())
 	if os.Getenv("NO_COLOR") != "" {
 		out.Profile = colorprofile.Ascii
 	}

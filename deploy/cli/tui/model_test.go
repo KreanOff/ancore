@@ -199,14 +199,14 @@ func TestProgressOnlyRelaysExpectedSteps(t *testing.T) {
 	}
 	m.result = &installResult{err: errors.New("PRIVATE"), hint: hint}
 	failure := ansi.Strip(m.resultPanel())
-	if !strings.Contains(failure, "Błąd instalacji") || !strings.Contains(failure, steps[1]) || !strings.Contains(failure, "port jest zajęty") || strings.Contains(failure, "PRIVATE") {
+	if !strings.Contains(failure, "Błąd instalacji") || !strings.Contains(failure, m.stages[1].title) || !strings.Contains(failure, "port jest zajęty") || strings.Contains(failure, "PRIVATE") {
 		t.Fatalf("unexpected failure panel %q", failure)
 	}
 }
 
 func TestLastStepDoesNotReportSuccessEarly(t *testing.T) {
 	m := newModel("192.0.2.10", "8080", false, true)
-	m.step = len(steps)
+	m.step = len(m.stages)
 	if strings.Count(m.progressBar(40), "█") != 30 {
 		t.Fatal("last step still in progress")
 	}

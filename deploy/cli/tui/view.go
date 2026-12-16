@@ -63,12 +63,19 @@ func (m *model) tooSmall() bool { return m.width < 32 || m.height < 14 }
 
 func (m *model) banner(available int) string {
 	width := m.panelWidth()
+	caption := "Instalator serwera"
+	if m.update != nil {
+		caption = "Aktualizacja serwera"
+	}
 	art := compact
 	// Reserve one blank line and the installer caption below the artwork.
 	if available >= 12 && width == 104 {
 		art = wide
 	} else if available < 9 || width < 76 {
-		return accent.Render("ANCORE") + muted.Render(" / Instalator serwera")
+		if len(caption)+9 > width {
+			caption = strings.TrimSuffix(caption, " serwera")
+		}
+		return accent.Render("ANCORE") + muted.Render(" / "+caption)
 	}
 	var lines []string
 	for line := range strings.SplitSeq(strings.TrimSuffix(art, "\n"), "\n") {
@@ -78,13 +85,16 @@ func (m *model) banner(available int) string {
 	// Center the entire mark, including rows where the E ends early.
 	image := strings.Join(lines, "\n")
 	image = lipgloss.NewStyle().PaddingLeft((width - lipgloss.Width(image)) / 2).Render(image)
-	title := brand.Render("╱╱╱╱╱╱") + "  INSTALATOR SERWERA  "
+	title := brand.Render("╱╱╱╱╱╱") + "  " + strings.ToUpper(caption) + "  "
 	code := muted.Render("  ▎▌▏▊▏▍▎▏▌▊▏▌▏▎▊▌")
 	line := rule.Render(strings.Repeat("─", width-lipgloss.Width(title+code)))
 	return image + "\n\n" + title + line + code
 }
 
 func (m *model) heading(hits *hitMap) string {
+	if m.update != nil {
+		return m.updateHeading()
+	}
 	if m.editFrom >= 0 {
 		title := map[int]string{host: "Serwer", email: "Administrator", password: "Hasło",
 			djangoKey: "Django", dbName: "PostgreSQL", officeKey: "ONLYOFFICE"}[m.editFrom]
@@ -164,6 +174,9 @@ type formLayout struct {
 
 func (m *model) layout() formLayout {
 	width := m.panelWidth() - 2*panelInset
+	if m.update != nil {
+		return formLayout{columns: 1, cellWidth: width}
+	}
 	first, end := m.fields()
 	columns := 1
 	if width >= 54 {
@@ -207,7 +220,9 @@ func (m *model) resizeInputs() {
 
 func (m *model) formField(i int, layout formLayout) string {
 	name := labels[i]
-	if layout.labelWidth == 10 || lipgloss.Width(name)+2 > layout.cellWidth {
+	if m.update != nil {
+		name = "Repozytorium GitHub"
+	} else if layout.labelWidth == 10 || lipgloss.Width(name)+2 > layout.cellWidth {
 		name = [...]string{"Adres IP", "Port", "E-mail", "Login", "Imię", "Nazwisko", "Hasło", "Powtórz",
 			"Klucz", "Port", "Procesy", "Wątki",
 			"Baza", "Port", "Login", "Hasło", "Admin", "Hasło A.",
@@ -224,7 +239,9 @@ func (m *model) formField(i int, layout formLayout) string {
 		border = style.GetForeground()
 	}
 	input := m.inputs[i]
-	if i == officeTag && input.Placeholder == "" {
+	if m.update != nil && input.Width() < len(input.Placeholder) {
+		input.Placeholder = strings.TrimSuffix(strings.TrimPrefix(input.Placeholder, "https://github.com/"), ".git")
+	} else if i == officeTag && input.Placeholder == "" {
 		// A custom repository or digest has no editable default tag.
 		input.Placeholder = "Zachowaj obraz"
 		if input.Width() < len(input.Placeholder) {
@@ -273,7 +290,9 @@ func (m *model) form(hits *hitMap, y int) string {
 		rows = append(rows, row)
 	}
 	hint := muted.Render(hints[m.field])
-	if m.field == host && m.systemIP != "" {
+	if m.update != nil {
+		hint = muted.Render("Użyj oficjalnego adresu lub wpisz własny. Enter rozpocznie pracę.")
+	} else if m.field == host && m.systemIP != "" {
 		if m.systemIP != m.values[host] || m.inputs[host].Value() != "" {
 			hint = muted.Render("System używa IPv4 " + m.systemIP + ".")
 		} else {
@@ -281,7 +300,8 @@ func (m *model) form(hits *hitMap, y int) string {
 		}
 	}
 	if m.problem != "" {
-		hint = failure.Render("! " + m.problem)
+		message := "! " + m.problem
+		hint = failure.Render(message)
 	} else if m.control != onField {
 		hint = muted.Render("← → wybierz przycisk")
 	}
@@ -354,10 +374,10 @@ func (m *model) progressBar(width int) string {
 	if m.result != nil && m.result.err == nil {
 		return accent.Render(strings.Repeat("█", width))
 	}
-	done := max(0, m.step-1) * width / len(steps)
+	done := max(0, m.step-1) * width / len(m.stages)
 	bar := accent.Render(strings.Repeat("█", done))
 	if m.result == nil {
-		limit := max(1, m.step) * width / len(steps)
+		limit := max(1, m.step) * width / len(m.stages)
 		span := max(1, limit-done-1)
 		offset := m.frame % (2 * span)
 		offset = min(offset, 2*span-offset)
@@ -368,12 +388,13 @@ func (m *model) progressBar(width int) string {
 }
 
 func (m *model) progress(width int) (string, string) {
-	title := fmt.Sprintf("Etap %d z %d", m.step, len(steps))
+	title := fmt.Sprintf("Etap %d z %d", m.step, len(m.stages))
 	if m.step == 0 {
 		title = "Sprawdzanie ustawień"
 	}
 	rows := []string{strong.Render(title), m.progressBar(width), ""}
-	for i, label := range steps {
+	for i, stage := range m.stages {
+		label := stage.title
 		switch {
 		case i+1 < m.step:
 			rows = append(rows, accent.Render("✓ ")+label)
@@ -383,31 +404,38 @@ func (m *model) progress(width int) (string, string) {
 			rows = append(rows, muted.Render("○ "+label))
 		}
 	}
-	return strings.Join(rows, "\n"), keyHint("Ctrl+C", "przerwij instalację")
+	action := "przerwij instalację"
+	if m.update != nil {
+		action = "przerwij aktualizację"
+	}
+	return strings.Join(rows, "\n"), keyHint("Ctrl+C", action)
 }
 
 func (m *model) resultPanel() string {
 	width := max(30, m.panelWidth())
 	padding := min(3, (width-28)/2)
-	title := accent.Render("✓ Usługi Ancore są gotowe.")
-	detail := "Adres Ancore\n" + strong.Render(m.address())
-	if m.result.err != nil {
-		stage := "Sprawdzanie ustawień"
-		if m.step > 0 {
-			stage = steps[m.step-1]
-		}
+	var title, detail string
+	switch {
+	case m.result.err != nil:
 		title = failure.Render("✗ Błąd instalacji")
+		current := stage{title: "Sprawdzanie ustawień", hint: "Sprawdź dostęp do Dockera i Docker Compose."}
+		if m.update != nil {
+			title = failure.Render("✗ Błąd aktualizacji")
+			current = m.stages[0]
+		}
+		if m.step > 0 {
+			current = m.stages[m.step-1]
+		}
 		hint := m.result.hint
 		if hint == "" {
-			hint = [...]string{
-				"Sprawdź dostęp do Dockera i Docker Compose.",
-				"Sprawdź ustawienia i uprawnienia do zapisu w katalogu deploy.",
-				"Sprawdź połączenie z internetem i dostępne miejsce na dysku.",
-				"Sprawdź usługi i ich logi.\nsh ancore-install.sh status\nsh ancore-install.sh logs",
-				"Sprawdź dane konta i ponów tworzenie administratora.\nsh ancore-install.sh admin",
-			}[m.step]
+			hint = current.hint
 		}
-		detail = strong.Render(stage) + "\n" + hint
+		detail = strong.Render(current.title) + "\n" + hint
+	case m.update != nil:
+		title, detail = m.update.success(width - 2*padding)
+	default:
+		title = accent.Render("✓ Usługi Ancore są gotowe.")
+		detail = "Adres Ancore\n" + strong.Render(m.address())
 	}
 	bar := m.progressBar(width - 2*padding)
 	panel := lipgloss.NewStyle().Width(width).Padding(1, padding)
@@ -460,6 +488,12 @@ func (m *model) footer(hits *hitMap, y int) string {
 	} else if m.field < email {
 		back = "Anuluj"
 	}
+	if m.update != nil {
+		next = "Aktualizuj"
+		if width < 31 {
+			next = "Start"
+		}
+	}
 	left := m.navButton(onBack, "Esc "+back)
 	right := m.navButton(onNext, "F2 "+next)
 	help := keyHint("Tab / ↑↓", "wybór") + "   " + keyHint("Enter", "zatwierdź")
@@ -511,17 +545,17 @@ func (m *model) render() (tea.View, hitMap) {
 		padding = 0
 	}
 	var body, keys string
-	switch m.field {
-	case review:
+	switch {
+	case m.field == review:
 		body = m.summary(width-2*panelInset, &hits, 1+padding)
-	case installing:
+	case m.field == installing:
 		body, keys = m.progress(width - 2*panelInset)
 	default:
 		body = m.form(&hits, 1+padding)
 	}
 	panel := lipgloss.NewStyle().Width(width).Padding(padding, panelInset)
 	box := lipgloss.JoinVertical(lipgloss.Left, m.heading(&hits), panel.Render(body))
-	if m.field != installing {
+	if !m.busy() {
 		keys = m.footer(&hits, lipgloss.Height(box)+padding)
 	}
 	if padding > 0 {
@@ -542,7 +576,7 @@ func (m *model) render() (tea.View, hitMap) {
 	screen := lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, content)
 	v := tea.NewView(surface(base, screen))
 	v.AltScreen = true
-	if m.field != installing {
+	if !m.busy() {
 		v.MouseMode = tea.MouseModeCellMotion
 	}
 	return v, hits

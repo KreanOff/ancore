@@ -1,8 +1,15 @@
 # Download a fast-forward update without replacing local configuration or data.
-# Loaded for update with a prompted or supplied URL. POSIX sh; Git runs on the host.
+# POSIX sh. Git runs on the host. Local rebuilds do not require Git.
+
+ANCORE_UPDATE_DEFAULT_URL='https://github.com/KreanOff/ancore.git'
+
+ancore_update_event() {
+    if [ "${ANCORE_UPDATE_MODE:-}" = ui ]; then
+        printf '%s=%s\n' "$1" "$2" >&3
+    fi
+}
 
 ancore_prompt_update_url() {
-    ANCORE_UPDATE_DEFAULT_URL='https://github.com/KreanOff/ancore.git'
     while :; do
         printf 'Naciśnij Enter, aby użyć oficjalnego repozytorium Ancore:\n  %s\n' "$ANCORE_UPDATE_DEFAULT_URL"
         printf 'Podaj link do repozytorium GitHub: '
@@ -82,19 +89,28 @@ ancore_update_sources() {
     [ -z "$ANCORE_UPDATE_STATUS" ] || \
         ancore_fail 'Repozytorium zawiera lokalne zmiany lub nieśledzone pliki. Uporządkuj git status przed aktualizacją.'
 
+    ancore_update_event REPO "$ANCORE_UPDATE_OWNER/$ANCORE_UPDATE_REPO"
+    ancore_update_event BRANCH "$ANCORE_UPDATE_BRANCH"
+    ancore_update_event STEP fetch
     printf 'Pobieranie kodu z %s (gałąź: %s)...\n' "$ANCORE_UPDATE_URL" "$ANCORE_UPDATE_BRANCH"
-    if ! git fetch --no-tags --no-recurse-submodules -- "$ANCORE_UPDATE_URL" "refs/heads/$ANCORE_UPDATE_BRANCH"; then
+    # Credential helpers may outlive Git. Do not let them hold the UI pipe open.
+    if ! git fetch --no-tags --no-recurse-submodules -- "$ANCORE_UPDATE_URL" "refs/heads/$ANCORE_UPDATE_BRANCH" 3>&-; then
+        if [ "${ANCORE_UPDATE_MODE:-}" = ui ]; then
+            ancore_fail 'Sprawdź link, gałąź i dostęp do repozytorium. Jeśli Git wymaga logowania w terminalu, dodaj --plain po update.'
+        fi
         ancore_fail 'Nie udało się pobrać kodu. Sprawdź link, gałąź i dostęp Git do repozytorium. Usługi nie zostały zmienione.'
     fi
+    ancore_update_event STEP verify
     ANCORE_UPDATE_COMMIT=$(git rev-parse --verify 'FETCH_HEAD^{commit}')
     git merge-base --is-ancestor HEAD "$ANCORE_UPDATE_COMMIT" || \
         ancore_fail 'Pobrana wersja nie jest kontynuacją lokalnej historii. Aktualizacja wymaga fast-forward; źródła i usługi pozostają bez zmian.'
     ancore_update_tree
     # The installer keeps secrets private with umask 077. Source files must also
     # be readable by the container user; keep the relaxed mask in this subshell.
-    if ! (umask 022; git -c core.hooksPath=/dev/null merge --ff-only --no-autostash --no-overwrite-ignore "$ANCORE_UPDATE_COMMIT"); then
+    if ! (umask 022; git -c core.hooksPath=/dev/null merge --ff-only --no-autostash --no-overwrite-ignore "$ANCORE_UPDATE_COMMIT" 3>&-); then
         ancore_fail 'Nie udało się zastosować aktualizacji bez nadpisania lokalnych plików. Sprawdź git status; usługi nie zostały przebudowane.'
     fi
+    ancore_update_event COMMIT "$ANCORE_UPDATE_COMMIT"
     printf 'Kod zaktualizowany do %s. Przebudowa i uruchomienie usług...\n' "$ANCORE_UPDATE_COMMIT"
     # Load the new installer and runtime, not functions from the previous version.
     # The explicit local mode resumes without fetching or prompting a second time.

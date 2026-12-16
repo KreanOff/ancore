@@ -70,37 +70,48 @@ type model struct {
 	systemIP        string
 	problem         string
 	actions         []string
+	update          *updatePlan
 
 	launch  func(string)
 	spinner spinner.Model
+	stages  []stage
 	step    int
 	frame   int
 	result  *installResult
 }
 
+func newWizard() *model {
+	return &model{width: 80, height: 24, editFrom: -1, spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot))}
+}
+
+func newInput(placeholder string) textinput.Model {
+	input := textinput.New()
+	input.Prompt = ""
+	input.Placeholder = placeholder
+	styles := input.Styles()
+	styles.Focused.Placeholder = muted
+	styles.Blurred.Placeholder = muted
+	styles.Blurred.Text = styles.Focused.Text
+	styles.Cursor.Color = lime
+	input.SetStyles(styles)
+	// Accept terminal paste, never query the clipboard on the SSH server.
+	input.KeyMap.Paste.SetEnabled(false)
+	return input
+}
+
 func newModel(ip, httpPort string, existing, newConfig bool) *model {
-	m := &model{
-		width: 80, height: 24, existing: existing, newConfig: newConfig, editFrom: -1,
-		values:  [review]string{host: ip, port: httpPort, username: "admin"},
-		actions: []string{start, editServer}, spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot)),
-	}
+	m := newWizard()
+	m.stages = installStages
+	m.existing, m.newConfig = existing, newConfig
+	m.values = [review]string{host: ip, port: httpPort, username: "admin"}
+	m.actions = []string{start, editServer}
 	if !existing {
 		m.actions = append(m.actions, editAccount, editPassword)
 	}
 	m.actions = append(m.actions, editDjango, editPostgres, editOffice, cancel)
 	copy(m.values[djangoKey:], serviceDefaults[djangoKey:])
 	for i := range m.inputs {
-		input := textinput.New()
-		input.Prompt = ""
-		input.Placeholder = m.values[i]
-		styles := input.Styles()
-		styles.Focused.Placeholder = muted
-		styles.Blurred.Placeholder = muted
-		styles.Blurred.Text = styles.Focused.Text
-		styles.Cursor.Color = lime
-		input.SetStyles(styles)
-		// Accept terminal paste, never query the clipboard on the SSH server.
-		input.KeyMap.Paste.SetEnabled(false)
+		input := newInput(m.values[i])
 		if masked(i) {
 			input.EchoMode = textinput.EchoPassword
 			input.EchoCharacter = '•'
@@ -117,7 +128,13 @@ func newModel(ip, httpPort string, existing, newConfig bool) *model {
 	return m
 }
 
-func (m *model) Init() tea.Cmd { return m.inputs[host].Focus() }
+func (m *model) Init() tea.Cmd {
+	if m.field == installing {
+		m.launch("")
+		return m.spinner.Tick
+	}
+	return m.inputs[m.field].Focus()
+}
 
 func (m *model) suggestHost(ip string) {
 	m.systemIP = ip
@@ -135,6 +152,8 @@ func (m *model) suggestHost(ip string) {
 // The ranges are half-open. Editing a profile keeps the saved password.
 func (m *model) fields() (int, int) {
 	switch {
+	case m.update != nil:
+		return 0, 1
 	case m.field < email:
 		return host, email
 	case m.field >= officeKey:
@@ -277,6 +296,9 @@ func (m *model) nextField() int {
 func (m *model) accept() tea.Cmd { return m.validateThrough(m.nextField()) }
 
 func (m *model) validateThrough(next int) tea.Cmd {
+	if m.update != nil {
+		return m.beginUpdate()
+	}
 	first, end := m.fields()
 	// Tab can skip incomplete inputs. Commit the whole page only after
 	// validating every field, so Esc can always discard a partial edit.
@@ -371,16 +393,30 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.resizeInputs()
 	case installStep:
 		m.step, m.frame = int(msg), 0
+	case updateEvent:
+		m.applyUpdateEvent(msg)
 	case installResult:
+		// The shell validates the repository before emitting the first step.
+		if m.update != nil && m.update.prompt && m.step == 0 && msg.err != nil && msg.hint != "" {
+			cmd := m.focus(0)
+			m.problem = msg.hint
+			if strings.HasPrefix(m.problem, "Podaj adres repozytorium https://") {
+				m.problem = "Podaj adres repozytorium GitHub w formacie HTTPS lub SSH."
+			}
+			return m, cmd
+		}
 		m.result = &msg
 		return m, tea.Quit
 	case spinner.TickMsg:
+		if !m.busy() {
+			return m, nil
+		}
 		m.frame++
 		var cmd tea.Cmd
 		m.spinner, cmd = m.spinner.Update(msg)
 		return m, cmd
 	case tea.MouseClickMsg:
-		if msg.Button == tea.MouseLeft && !m.tooSmall() && m.field != installing {
+		if msg.Button == tea.MouseLeft && !m.tooSmall() && !m.busy() {
 			return m, m.click(msg.X, msg.Y)
 		}
 	case tea.KeyPressMsg:
@@ -388,7 +424,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if key == "ctrl+c" || key == "ctrl+d" {
 			return m, tea.Quit
 		}
-		if m.field == installing || m.tooSmall() {
+		if m.busy() || m.tooSmall() {
 			return m, nil
 		}
 		if m.field == review {
@@ -434,7 +470,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.inputs[m.field], cmd = m.inputs[m.field].Update(msg)
 		return m, cmd
 	default:
-		if m.field < review && m.control == onField && !m.tooSmall() {
+		if m.field < review && m.control == onField && !m.tooSmall() && !m.busy() {
 			if paste, ok := msg.(tea.PasteMsg); ok {
 				if strings.ContainsAny(paste.Content, "\r\n\x00") {
 					m.problem = "Wklej tylko jedną linię."
@@ -448,4 +484,8 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 	return m, nil
+}
+
+func (m *model) busy() bool {
+	return m.field == installing
 }
