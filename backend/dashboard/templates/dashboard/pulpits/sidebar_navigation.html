@@ -9,7 +9,7 @@
     <h3 id="sidebar-pulpits-recent-title" class="sidebar-space-list-title">Ostatnie</h3>
     {% for nav_dashboard in navigation_recent_dashboards %}{% include 'dashboard/pulpits/sidebar_row.html' with section_key='recent' %}{% endfor %}
     {% if default_dashboard_url %}
-    <a href="{{ default_dashboard_url }}" class="nav-link sidebar-subnav-link{% if default_dashboard_is_current %} active{% endif %}"{% if default_dashboard_is_current %} aria-current="page"{% endif %} title="Pulpit domyślny" data-sidebar-pulpit-link data-sidebar-source-item="dashboard" draggable="true">{% include 'core/emoji.html' with emoji=default_dashboard_emoji|default:'layout-dashboard' art=default_dashboard_emoji_art class_name="sidebar-subnav-icon" only %}<span>Pulpit domyślny</span></a>
+    <a href="{{ default_dashboard_url }}" class="nav-link sidebar-subnav-link{% if default_dashboard_is_current %} active{% endif %}"{% if default_dashboard_is_current %} aria-current="page"{% endif %} title="Pulpit domyślny" data-sidebar-pulpit-link data-sidebar-source-item="dashboard">{% include 'core/emoji.html' with emoji=default_dashboard_emoji|default:'layout-dashboard' art=default_dashboard_emoji_art class_name="sidebar-subnav-icon" only %}<span>Pulpit domyślny</span></a>
     {% endif %}
 </section>
 {% endif %}

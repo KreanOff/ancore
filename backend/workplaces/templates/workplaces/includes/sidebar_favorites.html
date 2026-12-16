@@ -1,26 +1,26 @@
 <div class="sidebar-favorites-content" id="sidebar-favorites-content" data-sidebar-favorites-content aria-live="polite">
-    <p class="u-sr-only" id="sidebar-favorites-instructions">Przeciągnij element z sekcji Workspace do Favorites, aby go dodać. Przeciągaj elementy w Favorites, aby zmienić ich kolejność. Przeciągnij element do pola Usuń z Favorites, aby go usunąć. Użyj Alt i strzałki w górę albo w dół, aby zmienić pozycję za pomocą klawiatury.</p>
+    <p class="u-sr-only" id="sidebar-favorites-instructions">Przeciągnij element menu do ulubionych, aby go dodać. Przeciągaj elementy w ulubionych, aby zmienić ich kolejność. Przeciągnij element do pola Usuń z ulubionych, aby go usunąć. Użyj Alt i strzałki w górę albo w dół, aby zmienić pozycję za pomocą klawiatury.</p>
     {% if current_workplace %}
     <form method="post" action="{% url 'workplaces:reorder-sidebar-favorites' current_workplace.id %}" class="u-sr-only" data-sidebar-favorites-reorder-form>
         {% csrf_token %}
         <input type="hidden" name="item_order" value="[]" data-sidebar-favorites-order>
         <input type="hidden" name="next" value="{% firstof sidebar_next_url request.get_full_path %}">
-        <button type="submit">Zapisz kolejność Favorites</button>
+        <button type="submit">Zapisz kolejność ulubionych</button>
     </form>
     {% endif %}
     <div class="sidebar-favorites-list" data-sidebar-favorites-list{% if not sidebar_favorites %} hidden{% endif %}>
         {% for item in sidebar_favorites %}
         <div class="sidebar-favorite-row" data-sidebar-favorite-item="{{ item.key }}" draggable="true" aria-describedby="sidebar-favorites-instructions" title="Przeciągnij, aby zmienić kolejność">
-            <a href="{{ item.url }}" class="nav-link sidebar-favorite-link{% if item.is_active %} active{% endif %}" aria-label="{{ item.label }}" title="{{ item.label }}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown">
+            <a href="{{ item.url }}" class="nav-link sidebar-favorite-link{% if item.is_active %} active{% endif %}"{% if item.is_active %} aria-current="page"{% endif %} aria-label="{{ item.label }}" title="{{ item.label }}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown">
                 <span class="sidebar-favorite-icon" aria-hidden="true"><i data-icon="{{ item.icon }}"></i></span>
                 <span class="nav-label">{{ item.label }}</span>
             </a>
-            <form method="post" action="{% url 'workplaces:toggle-sidebar-favorite' current_workplace.id %}" class="sidebar-favorite-form sidebar-favorite-remove-form u-sr-only" data-sidebar-favorite-form data-favorite-key="{{ item.key }}" data-favorite-label="{{ item.label }}" data-favorite-icon="{{ item.icon }}" data-favorite-url="{{ item.url }}" data-favorite-state="pinned">
+            <form method="post" action="{% url 'workplaces:toggle-sidebar-favorite' current_workplace.id %}" class="sidebar-favorite-form sidebar-favorite-remove-form" data-sidebar-favorite-form data-favorite-key="{{ item.key }}" data-favorite-label="{{ item.label }}" data-favorite-icon="{{ item.icon }}" data-favorite-url="{{ item.url }}" data-favorite-state="pinned">
                 {% csrf_token %}
                 <input type="hidden" name="item_key" value="{{ item.key }}">
                 <input type="hidden" name="favorite_action" value="remove" data-sidebar-favorite-action>
                 <input type="hidden" name="next" value="{% firstof sidebar_next_url request.get_full_path %}">
-                <button type="submit" data-sidebar-favorite-accessible-action>Usuń {{ item.label }} z Favorites</button>
+                <button type="submit" class="sidebar-header-action" data-sidebar-favorite-accessible-action aria-label="Usuń {{ item.label }} z ulubionych" title="Usuń z ulubionych"><span aria-hidden="true">×</span></button>
             </form>
         </div>
         {% endfor %}

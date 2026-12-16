@@ -78,15 +78,13 @@
     --radius: var(--radius-max);
     --refract-radius-pill: var(--radius);
     --toolbar-height: 52px;
-    --sidebar-width: 240px;
-    --sidebar-collapsed-width: 64px;
     --secondary-menu-min-width: 230px;
     --secondary-menu-resize-max-width: 500px;
     --secondary-menu-content-min-width: 240px;
-    --secondary-menu-max-width: min(var(--secondary-menu-resize-max-width), max(var(--secondary-menu-min-width), calc(var(--app-viewport-width) - var(--sidebar-width) - var(--secondary-menu-content-min-width))));
+    --secondary-menu-max-width: min(var(--secondary-menu-resize-max-width), max(var(--secondary-menu-min-width), calc(var(--app-viewport-width) - var(--secondary-menu-content-min-width))));
     --secondary-menu-width: 252px;
     --secondary-menu-constrained-width: clamp(var(--secondary-menu-min-width), var(--secondary-menu-width), var(--secondary-menu-max-width));
-    --app-sidebar-total-width: var(--sidebar-width);
+    --app-sidebar-total-width: 0px;
     --app-shell-gap: 1px;
     --app-topbar-padding-y: 14px;
     --app-shell-radius: 0px;

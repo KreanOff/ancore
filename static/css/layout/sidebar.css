@@ -1,31 +1,7 @@
-.sidebar {
-    --sidebar-item-gap: 0.375rem;
-
-    width: var(--sidebar-width);
-    background: var(--sidebar-bg);
-    color: var(--sidebar-text);
-    display: flex;
-    flex-direction: column;
-    position: fixed;
-    top: 0;
-    bottom: 0;
-    z-index: 201;
-}
-
-body.sidebar-resizing {
-    cursor: col-resize;
-    user-select: none;
-}
-
-body.sidebar-resizing .sidebar,
-body.sidebar-resizing .main-content {
-    transition: none;
-}
-
 .secondary-menu {
     position: fixed;
     top: 0;
-    left: var(--sidebar-width);
+    left: 0;
     bottom: 0;
     width: var(--secondary-menu-constrained-width);
     min-width: var(--secondary-menu-min-width);
@@ -139,11 +115,6 @@ body.secondary-menu-resizing .main-content {
     border-color: transparent;
 }
 
-html.secondary-menu-collapsed,
-body.secondary-menu-collapsed {
-    --app-sidebar-total-width: var(--sidebar-width);
-}
-
 :is(html, body).secondary-menu-collapsed .secondary-menu {
     width: 0;
     min-width: 0;
@@ -159,14 +130,6 @@ body.secondary-menu-collapsed {
 
 :is(html, body).secondary-menu-collapsed .secondary-menu-resizer {
     display: none;
-}
-
-.sidebar-header {
-    margin-top: 0;
-    padding: 0.6rem 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
 }
 
 .logo {

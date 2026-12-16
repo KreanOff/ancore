@@ -4,74 +4,8 @@ html {
     overflow-x: clip;
 }
 
-.sidebar-backdrop {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(15, 23, 42, 0.45);
-    z-index: 90;
-    opacity: 0;
-    transition: opacity 0.13s ease;
-    pointer-events: none;
-}
-
-body.sidebar-open {
-    overflow: hidden;
-}
-
-body.sidebar-open .sidebar-backdrop {
-    display: block;
-    opacity: 1;
-    pointer-events: auto;
-}
-
-/* Tablet — zachowaj stały pasek boczny */
+/* Tablet */
 @media (max-width: 1024px) {
-    :root {
-        --secondary-menu-max-width: min(var(--secondary-menu-resize-max-width), max(var(--secondary-menu-min-width), calc(var(--app-viewport-width) - var(--sidebar-width))));
-    }
-
-    .sidebar {
-        transform: none;
-    }
-
-    .secondary-menu {
-        left: var(--sidebar-width);
-        width: var(--secondary-menu-constrained-width);
-        z-index: 95;
-        box-shadow: 12px 0 30px rgba(15, 23, 42, 0.12);
-        transform: translateX(0);
-        transition: none;
-    }
-
-    body.secondary-menu-toggling .secondary-menu {
-        transition: transform 0.1s ease, box-shadow 0.1s ease, width 0.1s ease, border-color 0.1s ease;
-    }
-
-    :is(html, body).secondary-menu-collapsed .secondary-menu {
-        width: var(--secondary-menu-constrained-width);
-        max-width: var(--secondary-menu-max-width);
-        transform: translateX(-100%);
-        box-shadow: none;
-        pointer-events: none;
-    }
-
-    :is(html, body).secondary-menu-collapsed .secondary-menu-panel {
-        opacity: 1;
-    }
-
-    .main-content {
-        margin-left: var(--app-sidebar-total-width);
-        width: calc(100% - var(--app-sidebar-total-width));
-    }
-
-    .modal-overlay,
-    .dialog-overlay,
-    .calendar-dialog-overlay {
-        left: var(--app-sidebar-total-width);
-        width: calc(100% - var(--app-sidebar-total-width));
-    }
-
     .page-container {
         padding: 1.5rem;
     }
@@ -111,10 +45,6 @@ body.sidebar-open .sidebar-backdrop {
 }
 
 @media (max-width: 480px) {
-    .sidebar {
-        width: min(var(--app-viewport-width), var(--sidebar-width));
-    }
-
     .nav-link {
         width: 48px;
         height: 48px;
@@ -125,12 +55,6 @@ body.sidebar-open .sidebar-backdrop {
 
 /* Wąski laptop */
 @media (max-width: 1280px) {
-    :root {
-        --secondary-menu-min-width: 218px;
-        --secondary-menu-resize-max-width: 280px;
-        --secondary-menu-content-min-width: 680px;
-    }
-
     .page-container:not(.full-width) {
         padding: 1.75rem;
     }
@@ -142,12 +66,6 @@ body.sidebar-open .sidebar-backdrop {
 
 /* Toolbary — wspólne dla zadań i kalendarza */
 @media (max-width: 1024px) {
-    :root {
-        --secondary-menu-min-width: 218px;
-        --secondary-menu-resize-max-width: 320px;
-        --secondary-menu-width: 260px;
-    }
-
     .control-panel,
     .tasks-control-panel,
     .tasks-page .control-panel,

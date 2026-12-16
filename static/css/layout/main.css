@@ -1,8 +1,7 @@
 body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar) {
-    --app-topbar-row-count: 1;
     /* Reserve the same gap above the first row as the shell leaves below the bar. */
     --app-topbar-height: calc(
-        var(--app-topbar-row-count) * (var(--dropdown-control-height) + var(--app-shell-gap))
+        var(--dropdown-control-height) + var(--app-shell-gap)
         + 2 * var(--app-topbar-padding-y)
     );
     isolation: isolate;
@@ -34,7 +33,7 @@ body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar)::before {
     height: var(--app-topbar-height);
     z-index: 211;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, min(672px, 55.2%)) minmax(0, 1fr);
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 1rem;
     padding-block: var(--app-topbar-padding-top) var(--app-topbar-padding-y);
@@ -70,7 +69,7 @@ body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar)::before {
 }
 
 .app-topbar .sidebar-workspace-name {
-    max-width: none;
+    max-width: 132px;
     font-size: var(--font-size-base);
 }
 
@@ -97,6 +96,7 @@ body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar)::before {
 .app-topbar .app-topbar__search input {
     height: 100%;
     font-size: var(--font-size-base);
+    text-overflow: ellipsis;
 }
 
 .app-topbar .app-topbar__search label > svg {
@@ -161,7 +161,7 @@ body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar)::before {
 }
 
 .app-topbar__username {
-    max-width: 180px;
+    max-width: 128px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -173,16 +173,6 @@ body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar)::before {
 
 .app-topbar :is(.app-topbar__action, .app-topbar__profile):is(:hover, :focus-visible) {
     background: var(--system-interaction-soft);
-}
-
-@media (max-width: 1024px) {
-    .app-topbar {
-        grid-template-columns: minmax(0, 1fr) minmax(0, min(672px, 55.2%)) minmax(calc(3 * var(--app-topbar-control-height) + var(--app-topbar-avatar-size) + 1.5rem), 1fr);
-    }
-
-    .app-topbar__username {
-        display: none;
-    }
 }
 
 @media (max-width: 767px) {
@@ -214,30 +204,24 @@ body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar)::before {
     .app-topbar {
         --app-topbar-padding-x: 0.65rem;
 
-        grid-template-columns: auto minmax(0, 1fr) auto;
         gap: 0.5rem;
     }
 
     .app-topbar__actions {
         gap: 0.25rem;
     }
-
-    .app-topbar__search .global-search-form__shortcut {
-        display: none;
-    }
 }
 
-body:has(> .app-topbar) > :is(.sidebar, .global-search-panel, .global-search-backdrop, .sidebar-backdrop),
-[data-react-global-panels] > :is(.sidebar, .global-search-panel, .global-search-backdrop, .sidebar-backdrop) {
+body:has(> .app-topbar) > :is(.global-search-panel, .global-search-backdrop),
+[data-react-global-panels] > :is(.global-search-panel, .global-search-backdrop) {
     top: var(--app-topbar-height);
 }
 
 .main-content {
     --app-dynamic-viewport-height: calc(var(--app-viewport-height) - var(--app-topbar-height, 0px));
 
-    margin-left: var(--app-sidebar-total-width);
     margin-top: var(--app-topbar-height, 0px);
-    width: calc(100% - var(--app-sidebar-total-width));
+    width: 100%;
     min-width: 0;
     flex-grow: 1;
     display: flex;
@@ -246,12 +230,9 @@ body:has(> .app-topbar) > :is(.sidebar, .global-search-panel, .global-search-bac
     min-height: 0;
     overflow: auto;
     background: var(--chrome-bg-soft);
-    transition: margin-left 0.1s ease;
 }
 
-html.app-shell-booting .main-content,
-html.app-shell-booting .secondary-menu,
-html.app-shell-booting .secondary-menu-panel {
+html.app-shell-booting .main-content {
     transition: none !important;
 }
 
@@ -260,8 +241,8 @@ html.app-shell-booting .secondary-menu-panel {
     place-items: center;
     position: fixed;
     top: var(--app-topbar-height, 0px);
-    left: var(--app-sidebar-total-width);
-    width: calc(var(--app-viewport-width) - var(--app-sidebar-total-width));
+    left: 0;
+    width: var(--app-viewport-width);
     height: calc(var(--app-dynamic-viewport-height) - var(--app-topbar-height, 0px));
     z-index: 80;
     overflow: hidden;
@@ -310,13 +291,6 @@ body.app-page-loading .app-loading-overlay .app-loading-indicator > span {
     40% { opacity: 0.45; }
 }
 
-@media (max-width: 767px) {
-    .app-content-loading {
-        left: 0;
-        width: var(--app-viewport-width);
-    }
-}
-
 .app-loading-overlay {
     position: fixed;
     inset: 0;
@@ -356,25 +330,6 @@ body.app-page-loading .app-loading-overlay {
     width: 100%;
     margin: 0 auto;
     background: var(--bg-main);
-}
-
-.sidebar-footer {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding-top: 0.65rem;
-    padding-bottom: 1.5rem;
-}
-
-.sidebar-footer::after {
-    content: "";
-    position: absolute;
-    left: 0.875rem;
-    right: 0.875rem;
-    top: 0;
-    height: 1px;
-    background: var(--border-color);
 }
 
 .nav-link--danger {

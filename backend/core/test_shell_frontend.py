@@ -70,24 +70,42 @@ class GlobalPanelsApiTests(TestCase):
         for name in ('login', 'register'):
             self.assertNotContains(self.client.get(reverse(name)), 'data-react-global-panels')
 
-    def test_mobile_sidebar_without_javascript_controls_existing_navigation(self):
+    def test_compact_topbar_without_javascript_controls_existing_navigation(self):
         calendar_url = scoped_workplace_app_path(self.workspace, 'calendar')
         fallback = '''
-            <noscript>
-                <details class="mobile-sidebar-disclosure">
-                    <summary class="sidebar-edge-toggle left-sidebar-edge-toggle"
-                             aria-label="Menu boczne" aria-controls="app-sidebar">
-                        <span class="sidebar-edge-toggle__arrow" aria-hidden="true"></span>
-                    </summary>
-                </details>
-            </noscript>
+            <details class="app-topnav__compact">
+                <summary class="app-topnav__link" aria-controls="app-topnav-links">
+                    Menu <i class="app-topnav__chevron" data-icon="chevron-down" aria-hidden="true"></i>
+                </summary>
+            </details>
         '''
         for path in (reverse('spaces:index'), scoped_workplace_app_path(self.workspace, 'spaces')):
             with self.subTest(path=path):
                 response = self.client.get(path)
                 self.assertContains(response, fallback, count=1, html=True)
-                self.assertContains(response, 'id="app-sidebar"', count=1)
-                self.assertContains(response, f'href="{calendar_url}"')
+                self.assertContains(response, 'id="app-topnav-links"', count=1)
+                links = response.content.decode().split('id="app-topnav-links"', 1)[1].split('</nav>', 1)[0]
+                self.assertIn(f'href="{calendar_url}"', links)
+                self.assertIn('data-sidebar-group="spaces"', links)
+                self.assertIn('class="app-topnav__link active"', links)
+                self.assertIn('data-sidebar-space-action', links)
+                self.assertIn(self.space.name, links)
+                self.assertNotIn(self.private.name, links)
+
+    def test_topbar_skips_disabled_modules_and_guest_editing_actions(self):
+        self.workspace.disabled_modules = ['calendar', 'filters']
+        self.workspace.save(update_fields=['disabled_modules'])
+        self.membership.role = WorkplaceMembership.Role.GUEST
+        self.membership.save(update_fields=['role'])
+        response = self.client.get(scoped_workplace_app_path(self.workspace, 'spaces'))
+        self.assertEqual(response.status_code, 200)
+        links = response.content.decode().split('id="app-topnav-links"', 1)[1].split('</nav>', 1)[0]
+        self.assertIn('data-sidebar-group="spaces"', links)
+        self.assertIn('data-sidebar-space-favorite', links)
+        self.assertNotIn('data-sidebar-group="filters"', links)
+        self.assertNotIn('data-sidebar-source-item="calendar"', links)
+        self.assertNotIn('data-sidebar-group-action', links)
+        self.assertNotIn('data-sidebar-space-action', links)
 
     def test_search_and_inbox_require_session_and_actions_require_csrf(self):
         client = Client(enforce_csrf_checks=True)

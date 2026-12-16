@@ -2,7 +2,6 @@ import codecs
 from types import SimpleNamespace
 
 from django.contrib.auth.models import AnonymousUser
-from django.contrib.staticfiles import finders
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.template.loader import render_to_string
@@ -80,23 +79,26 @@ class SidebarActiveStateTests(SimpleTestCase):
         link_end = html.index('>', link_start) + 1
         return html[link_start:link_end]
 
-    @staticmethod
-    def _sidebar_button_html(html, label):
-        label_start = html.index(f'>{label}</span>')
-        button_start = html.rfind('<button ', 0, label_start)
-        button_end = html.index('>', button_start) + 1
-        return html[button_start:button_end]
-
-    def test_sidebar_groups_have_accessible_collapse_controls(self):
+    def test_topbar_collection_menus_use_native_disclosures(self):
         request = SimpleNamespace(resolver_match=SimpleNamespace(app_name='', view_name=''), user=AnonymousUser())
         html = render_to_string('core/base.html', {'request': request})
-        self.assertEqual(html.count('data-sidebar-group-toggle'), 3)
-        for group_key, group_name in (('spaces', 'Przestrzenie'), ('pulpits', 'Pulpity'), ('filters', 'Filtry')):
-            with self.subTest(group=group_key):
-                self.assertIn(f'data-sidebar-group="{group_key}"', html)
-                self.assertIn(f'aria-controls="sidebar-{group_key}-subnav"', html)
-                self.assertIn(f'aria-label="Zwiń sekcję {group_name}"', html)
-                self.assertIn('sidebar-primary-link sidebar-group-toggle', self._sidebar_button_html(html, group_name))
+        topbar = html.split('<header class="app-topbar"', 1)[1].split('</header>', 1)[0]
+        self.assertEqual(topbar.count('data-sidebar-group-toggle'), 3)
+        for key, label, action in (
+            ('pulpits', 'Pulpity', 'Utwórz pulpit'),
+            ('spaces', 'Przestrzenie', 'Utwórz przestrzeń'),
+            ('filters', 'Filtry', 'Utwórz filtr'),
+        ):
+            with self.subTest(group=key):
+                marker = f'<details class="app-topnav__group" name="topnav" data-sidebar-group="{key}"'
+                self.assertIn(marker, topbar)
+                group = topbar.split(marker, 1)[1].split('</details>', 1)[0]
+                toggle, panel = group.split('</summary>', 1)
+                self.assertIn('<summary', toggle)
+                self.assertIn(f'>{label}</span>', toggle)
+                self.assertIn(f'data-sidebar-source-item="{key}"', toggle)
+                self.assertIn(f'data-sidebar-picker-toggle="{key}"', panel)
+                self.assertIn(f'>{action}</span>', panel)
 
     def test_retired_task_directories_are_absent_from_sidebar(self):
         request = SimpleNamespace(resolver_match=SimpleNamespace(app_name='filters', url_name='search'), user=AnonymousUser(), GET={})
@@ -128,187 +130,77 @@ class SidebarActiveStateTests(SimpleTestCase):
         for label in ('Przestrzenie', 'Wszystkie zadania'):
             self.assertIn(f'>{label}</span>', html)
 
-    def test_sidebar_has_favorites_and_workspace_sections(self):
-        request = SimpleNamespace(
-            resolver_match=SimpleNamespace(app_name='', view_name=''),
-            user=AnonymousUser(),
-        )
-        html = render_to_string('core/base.html', {
-            'request': request,
-            'workplace_app_urls': {},
-            'active_view': '',
-            'active_contact_status': '',
-        })
+    def test_topbar_has_no_favorites_menu_or_drop_targets(self):
+        request = SimpleNamespace(resolver_match=SimpleNamespace(app_name='', view_name=''), user=AnonymousUser())
+        html = render_to_string('core/base.html', {'request': request})
+        topbar = html.split('<header class="app-topbar"', 1)[1].split('</header>', 1)[0]
+        self.assertIn('data-sidebar-source-item="for-you"', topbar)
+        for marker in ('Ulubione', 'Dodaj skrót', 'Przeciągnij tutaj elementy menu',
+                       'app-topnav__shortcuts', 'sidebar-favorite', 'dropzone', 'draggable="true"'):
+            with self.subTest(marker=marker):
+                self.assertNotIn(marker, topbar)
 
-        favorites_section_position = html.index('data-sidebar-favorites-dropzone')
-        favorites_position = html.index('id="sidebar-favorites-title"')
-        favorites_content_position = html.index('id="sidebar-favorites-content"')
-        remove_dropzone_position = html.index('data-sidebar-favorites-remove-dropzone')
-        workspace_position = html.index('id="sidebar-workspace-title">Workspace</h2>')
-        tasks_position = html.index('data-sidebar-group="spaces"')
-
-        self.assertLess(favorites_position, favorites_content_position)
-        self.assertLess(favorites_content_position, remove_dropzone_position)
-        self.assertLess(remove_dropzone_position, workspace_position)
-        self.assertLess(workspace_position, tasks_position)
-        self.assertIn('Przeciągnij tutaj elementy menu', html)
-        self.assertIn('data-sidebar-favorites-dropzone', html)
-        self.assertIn('data-sidebar-favorites-toggle', html)
-        self.assertIn('aria-controls="sidebar-favorites-content"', html)
-        self.assertIn('aria-expanded="true"', html[favorites_section_position:workspace_position])
-        self.assertIn('id="sidebar-favorites-content"', html)
-        self.assertIn('data-sidebar-favorites-remove-dropzone', html)
-        self.assertIn('Usuń z Favorites', html)
-        self.assertNotIn('data-sidebar-workspace-dropzone', html)
-
-    def test_global_tools_are_in_topbar_and_sidebar_has_no_home_button(self):
-        request = SimpleNamespace(
-            resolver_match=SimpleNamespace(app_name='', view_name=''),
-            user=AnonymousUser(),
-        )
-        html = render_to_string('core/base.html', {'request': request, 'workplace_app_urls': {}})
-        topbar = html[html.index('<header class="app-topbar"'):html.index('<aside class="sidebar"')]
-        sidebar = html[html.index('<aside class="sidebar"'):html.index('id="sidebar-collapsed-flyout"')]
-
-        for marker in ('data-global-search-input', 'data-notifications-toggle',
-                       'data-sticky-note-toggle', 'aria-label="Ustawienia Ancore"', 'title="Profil użytkownika"'):
+    def test_navigation_and_global_tools_share_the_topbar(self):
+        request = SimpleNamespace(resolver_match=SimpleNamespace(app_name='', view_name=''), user=AnonymousUser())
+        html = render_to_string('core/base.html', {'request': request})
+        topbar = html.split('<header class="app-topbar"', 1)[1].split('</header>', 1)[0]
+        for marker in ('data-sidebar-navigation="workspace"', 'data-global-search-toggle', 'data-global-search-input',
+                       'data-notifications-toggle', 'data-sticky-note-toggle',
+                       'aria-label="Ustawienia Ancore"', 'title="Profil użytkownika"'):
             with self.subTest(control=marker):
                 self.assertIn(marker, topbar)
-                self.assertNotIn(marker, sidebar)
                 self.assertEqual(html.count(marker), 1)
-        self.assertNotIn('data-sidebar-default-view', html)
-        self.assertNotIn('class="sidebar-view-controls"', sidebar)
-        for side, marker in (('left', 'data-sidebar-collapse-toggle'), ('right', 'data-right-sidebar-toggle')):
-            with self.subTest(panel=side):
-                self.assertNotIn(marker, topbar)
-                self.assertEqual(html.count(marker), 1)
-                self.assertIn(f'class="sidebar-edge-toggle {side}-sidebar-edge-toggle"', html)
-                self.assertNotIn(f'data-icon="panel-{side}"', html)
-        self.assertNotIn('class="mobile-sidebar-toggle"', html)
+        self.assertLess(topbar.index('app-topbar__brand'), topbar.index('app-topnav'))
+        self.assertLess(topbar.index('app-topnav'), topbar.index('data-global-search-toggle'))
         self.assertIn('data-sticky-note-toggle', topbar.split('class="app-topbar__actions"', 1)[1])
         self.assertIn('aria-controls="app-sticky-note"', topbar)
         self.assertIn('data-notifications-url="/notifications/"', html)
         self.assertIn('aria-controls="global-search-panel"', topbar)
         self.assertIn('aria-controls="notifications-panel"', topbar)
 
-    def test_topbar_search_controls_existing_panel_and_sidebar_can_collapse(self):
-        request = SimpleNamespace(
-            resolver_match=SimpleNamespace(app_name='', view_name=''),
-            user=AnonymousUser(),
-        )
-        html = render_to_string('core/base.html', {
-            'request': request,
-            'workplace_app_urls': {},
-            'active_view': '',
-            'active_contact_status': '',
-        })
+    def test_only_the_right_panel_has_an_edge_toggle(self):
+        request = SimpleNamespace(resolver_match=SimpleNamespace(app_name='', view_name=''), user=AnonymousUser())
+        html = render_to_string('core/base.html', {'request': request})
+        for obsolete in ('id="app-sidebar"', 'id="sidebar-backdrop"', 'id="sidebar-collapsed-flyout"',
+                         'data-sidebar-resizer', 'data-sidebar-collapse-toggle', 'left-sidebar-edge-toggle',
+                         'ancoreSidebarWidth', 'ancoreSidebarCollapsed'):
+            with self.subTest(marker=obsolete):
+                self.assertNotIn(obsolete, html)
+        self.assertEqual(html.count('data-right-sidebar-toggle'), 1)
+        self.assertIn('class="sidebar-edge-toggle right-sidebar-edge-toggle"', html)
+        self.assertIn('aria-controls="app-right-sidebar"', html)
+        self.assertIn('id="app-right-sidebar"', html)
 
-        self.assertIn('data-global-search-input', html)
-        self.assertIn('id="global-search-panel"', html)
-        self.assertIn('data-search-url="/global-search/"', html)
-        self.assertIn('role="combobox" aria-label="Globalne wyszukiwanie"', html)
-        self.assertIn('aria-haspopup="dialog"', html)
-        self.assertIn('Szukaj zadań, przestrzeni, dokumentów…', html)
+    def test_topbar_search_starts_with_only_the_magnifier(self):
+        request = SimpleNamespace(resolver_match=SimpleNamespace(app_name='', view_name=''), user=AnonymousUser())
+        html = render_to_string('core/base.html', {'request': request})
+        search = html.split('data-global-search-form>', 1)[1].split('</form>', 1)[0]
+        self.assertInHTML('''
+            <button type="button" class="tasks-icon-button app-topbar__action global-search-form__toggle"
+                    data-global-search-toggle aria-label="Szukaj" aria-expanded="false"
+                    aria-controls="global-search-panel" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /" title="Szukaj">
+                <i data-icon="search" aria-hidden="true"></i>
+            </button>
+        ''', search, count=1)
+        field = search.split('<label for="global-search-input" hidden>', 1)[1].split('</label>', 1)[0]
+        self.assertIn('data-global-search-input', field)
+        self.assertIn('role="combobox" aria-label="Globalne wyszukiwanie"', field)
+        self.assertIn('aria-controls="global-search-panel" aria-expanded="false"', field)
+        self.assertIn('Szukaj zadań, przestrzeni, dokumentów…', field)
+        self.assertNotIn('global-search-form__shortcut', search)
+        self.assertNotIn('data-global-search-clear', search)
+        self.assertNotIn('data-icon="circle-x"', field)
+        self.assertIn('data-global-search-close hidden>Zamknij</button>', search)
+        self.assertIn('id="global-search-panel"', search)
+        self.assertIn('data-search-url="/global-search/" hidden>', search)
         self.assertNotIn('id="sidebar-quick-search"', html)
-        self.assertIn('data-sidebar-collapse-toggle', html)
-        self.assertIn('class="sidebar-edge-toggle left-sidebar-edge-toggle"', html)
-        self.assertNotIn('class="sidebar-collapse-icon', html)
 
-    def test_collapsed_sidebar_keeps_current_navigation_actions_available(self):
+    def test_topbar_direct_links_keep_accessible_names(self):
         request = SimpleNamespace(resolver_match=SimpleNamespace(app_name='', view_name='', url_name=''), user=AnonymousUser())
         html = render_to_string('core/base.html', {'request': request})
-        for label in ('Kalendarz', 'Dysk', 'Dokumenty'):
+        navigation = html.split('data-sidebar-navigation="workspace"', 1)[1].split('</nav>', 1)[0]
+        for label in ('Dla ciebie', 'Kalendarz', 'Dysk', 'Dokumenty'):
             with self.subTest(label=label):
-                link_html = self._sidebar_link_html(html, label)
+                link_html = self._sidebar_link_html(navigation, label)
                 self.assertIn(f'aria-label="{label}"', link_html)
                 self.assertIn(f'title="{label}"', link_html)
-        for group_name in ('Przestrzenie', 'Pulpity'):
-            self.assertIn(f'data-sidebar-group-label="{group_name}"', html)
-        for marker in ('id="sidebar-collapsed-flyout"', 'data-sidebar-collapsed-flyout-title', 'data-sidebar-collapsed-flyout-links', 'data-sidebar-collapsed-flyout-close'):
-            self.assertIn(marker, html)
-        self.assertNotIn('data-sidebar-group="legacy"', html)
-
-    def test_sidebar_navigation_icons_share_one_size_in_both_modes(self):
-        css_path = finders.find('css/style.css')
-
-        self.assertIsNotNone(css_path)
-        with open(css_path, encoding='utf-8') as css_file:
-            css = css_file.read()
-
-        self.assertIn('--sidebar-icon-size: 18px;', css)
-        self.assertIn(
-            '.sidebar .nav-icon {\n'
-            '    --nav-icon-size: var(--sidebar-icon-size);\n'
-            '    --nav-icon-optical-scale: 1;\n'
-            '}',
-            css,
-        )
-        for selector in (
-            '.sidebar-view-switcher__item svg',
-            '.sidebar-favorite-icon svg',
-            '.sidebar-subnav-icon svg',
-        ):
-            with self.subTest(selector=selector):
-                selector_start = css.index(f'{selector} {{')
-                selector_end = css.index('}', selector_start)
-                selector_css = css[selector_start:selector_end]
-                token = '--sidebar-subnav-icon-size' if selector == '.sidebar-subnav-icon svg' else '--sidebar-icon-size'
-                self.assertIn(f'width: var({token});', selector_css)
-                self.assertIn(f'height: var({token});', selector_css)
-
-        self.assertIn(
-            'html.sidebar-collapsed .sidebar-favorite-icon,\n'
-            '    html.sidebar-collapsed .sidebar-favorite-icon svg {\n'
-            '        width: var(--sidebar-icon-size);\n'
-            '        height: var(--sidebar-icon-size);',
-            css,
-        )
-
-    def test_sidebar_subnav_labels_stay_on_one_line(self):
-        css_path = finders.find('css/style.css')
-
-        self.assertIsNotNone(css_path)
-        with open(css_path, encoding='utf-8') as css_file:
-            css = css_file.read()
-
-        selector = '.sidebar .sidebar-subnav-link > span:not(.sidebar-subnav-icon)'
-        selector_start = css.index(f'{selector} {{')
-        selector_end = css.index('}', selector_start)
-        selector_css = css[selector_start:selector_end]
-
-        self.assertIn('min-width: 0;', selector_css)
-        self.assertIn('overflow: hidden;', selector_css)
-        self.assertIn('text-overflow: ellipsis;', selector_css)
-        self.assertIn('white-space: nowrap;', selector_css)
-
-        link_selector_start = css.index('.sidebar .sidebar-subnav-link {')
-        link_selector_end = css.index('}', link_selector_start)
-        link_selector_css = css[link_selector_start:link_selector_end]
-        self.assertIn('padding: 0 0.35rem 0 0.65rem;', link_selector_css)
-
-    def test_sidebar_has_accessible_resize_control(self):
-        request = SimpleNamespace(
-            resolver_match=SimpleNamespace(app_name='', view_name=''),
-            user=AnonymousUser(),
-        )
-        html = render_to_string('core/base.html', {
-            'request': request,
-            'workplace_app_urls': {},
-            'active_view': '',
-            'active_contact_status': '',
-        })
-
-        self.assertIn('data-sidebar-resizer', html)
-        self.assertIn('role="separator"', html)
-        self.assertIn('aria-orientation="vertical"', html)
-        self.assertIn('aria-label="Zmień szerokość menu bocznego"', html)
-        self.assertIn('aria-valuemin="220"', html)
-        self.assertIn('aria-valuemax="420"', html)
-        self.assertIn('tabindex="0"', html)
-
-    def test_sidebar_has_no_empty_footer_after_tools_move_to_topbar(self):
-        request = SimpleNamespace(resolver_match=SimpleNamespace(app_name='', view_name=''), user=AnonymousUser())
-        html = render_to_string('core/base.html', {'request': request, 'workplace_app_urls': {}, 'active_view': '', 'active_contact_status': ''})
-        sidebar = html[html.index('<aside class="sidebar"'):html.index('id="sidebar-collapsed-flyout"')]
-        self.assertNotIn('class="sidebar-footer"', sidebar)
-        self.assertIn('data-sidebar-resizer', sidebar)

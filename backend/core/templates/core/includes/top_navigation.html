@@ -1,0 +1,51 @@
+{% with links=global_panels.shell.links mode=sidebar_mode|default:'workspace' %}
+<div class="app-topnav" data-sidebar-mode="{{ mode }}">
+    <details class="app-topnav__compact">
+        <summary class="app-topnav__link" aria-controls="app-topnav-links">
+            Menu <i class="app-topnav__chevron" data-icon="chevron-down" aria-hidden="true"></i>
+        </summary>
+    </details>
+    <div class="app-topnav__links" id="app-topnav-links">
+        <nav class="sidebar-navigation" aria-label="Główne menu" data-sidebar-navigation="workspace"{% if mode != 'workspace' %} hidden{% endif %}>
+            {% if request.resolver_match.url_name == 'for_you' or request.resolver_match.url_name == 'workplace_for_you' %}
+                {% include 'core/includes/top_navigation_link.html' with key='for-you' label='Dla ciebie' icon='user-round-check' url=sidebar_for_you_url active=True %}
+            {% else %}
+                {% include 'core/includes/top_navigation_link.html' with key='for-you' label='Dla ciebie' icon='user-round-check' url=sidebar_for_you_url active=False %}
+            {% endif %}
+            {% if not global_panels or links.pulpits %}
+                {% include 'core/includes/top_navigation_group.html' with key='pulpits' label='Pulpity' icon='layout-dashboard' url=sidebar_pulpits_url active=links.pulpits.is_active content='dashboard/pulpits/sidebar_navigation.html' create_label='Utwórz pulpit' %}
+            {% endif %}
+            {% if not global_panels or links.spaces %}
+                {% include 'core/includes/top_navigation_group.html' with key='spaces' label='Przestrzenie' icon='layers' url=sidebar_spaces_url active=links.spaces.is_active content='spaces/sidebar_navigation.html' create_label='Utwórz przestrzeń' %}
+            {% endif %}
+            {% if not global_panels or links.filters %}
+                {% include 'core/includes/top_navigation_group.html' with key='filters' label='Filtry' icon='filter' url=sidebar_filters_url active=links.filters.is_active content='dashboard/filters/sidebar_navigation.html' create_label='Utwórz filtr' %}
+            {% endif %}
+            {% if not global_panels or links.calendar %}
+                {% include 'core/includes/top_navigation_link.html' with key='calendar' label='Kalendarz' icon='calendar-days' url=sidebar_calendar_url active=links.calendar.is_active %}
+            {% endif %}
+            {% if not global_panels or links.documents %}
+                {% include 'core/includes/top_navigation_link.html' with key='documents' label='Dysk' icon='hard-drive' url=sidebar_documents_url active=links.documents.is_active %}
+            {% endif %}
+            {% if not global_panels or links.office %}
+                {% include 'core/includes/top_navigation_link.html' with key='office' label='Dokumenty' icon='file-text' url=sidebar_office_url active=links.office.is_active %}
+            {% endif %}
+        </nav>
+        {% include 'core/includes/pulpit_editor_sidebar.html' %}
+        {% include 'core/includes/workplace_management_sidebar.html' %}
+        {% include 'core/includes/settings_sidebar.html' %}
+        {% include 'core/includes/space_settings_sidebar.html' %}
+        {% include 'core/includes/workspace_settings_sidebar.html' %}
+        {% include 'core/includes/pulpit_settings_sidebar.html' %}
+        {% if mode == 'filter-settings' %}
+            {% include 'core/includes/entity_settings_sidebar.html' with settings_sidebar=filter_settings_sidebar settings_label='Ustawienia filtra' %}
+        {% endif %}
+        {% if mode == 'drive-settings' %}
+            {% include 'core/includes/entity_settings_sidebar.html' with settings_sidebar=drive_settings_sidebar settings_label='Ustawienia dysku' %}
+        {% endif %}
+        {% if mode == 'resource-sharing' %}
+            {% include 'core/includes/entity_settings_sidebar.html' with settings_sidebar=resource_sharing_sidebar settings_label='Ustawienia udostępniania' %}
+        {% endif %}
+    </div>
+</div>
+{% endwith %}

@@ -1,7 +1,7 @@
 .app-sticky-note {
     position: fixed;
     top: 92px;
-    left: calc(var(--sidebar-width) + 24px);
+    left: 24px;
     z-index: 1400;
     width: 280px;
     height: 220px;

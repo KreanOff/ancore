@@ -122,6 +122,11 @@ function harness() {
     select() {},
     matches: () => true,
   };
+  const toggle = {
+    focus() {
+      document.activeElement = toggle;
+    },
+  };
   const form = { contains: () => true, closest: () => null };
   const links = () =>
     nodes(tree)
@@ -143,12 +148,23 @@ function harness() {
     exports: module.exports,
     require: (name) =>
       name === 'react'
-        ? { ...require('react'), ...hooks }
+        ? { ...require('react'), ...hooks, useLayoutEffect: hooks.useEffect }
         : name === 'react-dom'
           ? { flushSync: (callback) => callback() }
           : require(name),
     AbortController,
     AbortSignal,
+    ResizeObserver: class {
+      constructor(callback) {
+        this.callback = callback;
+      }
+      observe(element) {
+        element.resize = (width) => this.callback([{ contentRect: { width } }]);
+      }
+      disconnect() {
+        delete input.resize;
+      }
+    },
     URL,
     URLSearchParams,
     FormData,
@@ -187,6 +203,8 @@ function harness() {
         token: 'search-csrf',
       });
       tree.ref.current = form;
+      toggle.element = byClass(tree, 'global-search-form__toggle');
+      toggle.element.ref.current = toggle;
       input.element = nodes(tree).find((node) => node.type === 'input');
       input.element.ref.current = input;
       byClass(tree, 'global-search-results').ref.current = results;
@@ -219,6 +237,7 @@ function harness() {
   }
   const app = {
     input,
+    toggle,
     document,
     requests,
     navigation,
@@ -230,7 +249,7 @@ function harness() {
       input.element.props.onChange({ target: { value } });
       return render(effects);
     },
-    key(key, target = input) {
+    key(key, target = toggle.element.props.hidden ? input : toggle) {
       let prevented = false;
       tree.props.onKeyDown({
         key,
@@ -322,6 +341,62 @@ test('catalog results use the same format, folder state and colors as directory 
       assert.ok(html.includes('aria-hidden="true"'));
       if (row.color) assert.ok(html.includes(`--documents-icon-color:${row.color}`));
     }
+  } finally {
+    app.destroy();
+  }
+});
+
+test('only the magnifier is visible until activated and Escape returns focus to it', () => {
+  const app = harness();
+  try {
+    const field = () => nodes(app.render()).find((node) => node.type === 'label');
+    assert.equal(app.toggle.element.props['aria-label'], 'Szukaj');
+    assert.equal(app.toggle.element.props.hidden, false);
+    assert.equal(field().props.hidden, true);
+    app.toggle.element.props.onClick();
+    assert.equal(field().props.hidden, false);
+    assert.equal(app.toggle.element.props.hidden, true);
+    assert.equal(app.panel().props.hidden, false);
+    assert.equal(app.document.activeElement, app.input);
+    app.change('produkt');
+    app.close();
+    assert.equal(field().props.hidden, true);
+    assert.equal(app.toggle.element.props.hidden, false);
+    assert.equal(app.document.activeElement, app.toggle);
+    app.toggle.element.props.onClick();
+    app.render();
+    assert.equal(app.input.element.props.value, 'produkt');
+    assert.equal(app.document.activeElement, app.input);
+  } finally {
+    app.destroy();
+  }
+});
+
+test('closing the expanded field from the keyboard keeps the query and returns focus', () => {
+  const app = harness();
+  try {
+    const tree = app.change('produkt');
+    byClass(tree, 'global-search-form__close').props.onClick();
+    assert.equal(byClass(app.render(), 'global-search-form__close'), undefined);
+    assert.equal(app.panel().props.hidden, true);
+    assert.equal(app.input.element.props.value, 'produkt');
+    assert.equal(app.document.activeElement, app.toggle);
+  } finally {
+    app.destroy();
+  }
+});
+
+test('the search hint adapts to the available space without clearing the query', () => {
+  const app = harness();
+  try {
+    app.input.resize(120);
+    app.render();
+    assert.equal(app.input.element.props.placeholder, 'Szukaj…');
+    app.change('produkt');
+    app.input.resize(480);
+    app.render();
+    assert.equal(app.input.element.props.placeholder, 'Szukaj zadań, przestrzeni, dokumentów…');
+    assert.equal(app.input.element.props.value, 'produkt');
   } finally {
     app.destroy();
   }
@@ -506,35 +581,18 @@ test('a failed search offers a retry that retrieves results for the same query',
   }
 });
 
-test('Enter on the clear button keeps its native action after Escape closes search', async () => {
+test('reopened search keeps only the close action and deleting the query loads recent results', async () => {
   const app = harness();
   try {
     await app.load();
     app.close();
     assert.equal(app.panel().props.hidden, true);
     assert.equal(app.input.element.props.value, 'produkt');
-    app.key('Tab');
+    app.toggle.element.props.onClick();
     const tree = app.render();
-    const clear = nodes(tree).find(
-      (node) => node.type === 'button' && node.props['aria-label'] === 'Wyczyść wyszukiwanie',
-    );
-    assert.equal(clear.props.hidden, false);
-    const target = { closest: () => null };
-    app.document.activeElement = target;
-    let prevented = false;
-    tree.props.onKeyDown({
-      key: 'Enter',
-      target,
-      nativeEvent: { isComposing: false },
-      preventDefault() {
-        prevented = true;
-      },
-    });
-    app.render();
-    assert.equal(prevented, false, 'Enter must retain the clear button’s native click');
-    assert.equal(app.panel().props.hidden, true);
-    clear.props.onClick();
-    app.render();
+    assert.equal(byClass(tree, 'global-search-form__clear'), undefined);
+    assert.equal(byClass(tree, 'global-search-form__close').props.children, 'Zamknij');
+    app.change('');
     assert.equal(app.input.element.props.value, '');
     assert.equal(app.panel().props.hidden, false);
     assert.equal(app.document.activeElement, app.input);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { RowIcon } from '../documents/Icons';
 import { Icon } from '../shared/Icon';
@@ -47,27 +47,38 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
     [failed, setFailed] = useState(false),
     [retry, setRetry] = useState(0);
   const [active, setActive] = useState(-1),
+    toggle = useRef<HTMLButtonElement>(null),
     input = useRef<HTMLInputElement>(null),
     form = useRef<HTMLFormElement>(null);
   const results = useRef<HTMLDivElement>(null),
-    suppressFocus = useRef(false);
+    returnToToggle = useRef(false);
   const state = useRef({ open });
   state.current = { open };
+  const [shortHint, setShortHint] = useState(false);
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setShortHint(entry.contentRect.width < 260));
+    observer.observe(input.current!);
+    return () => observer.disconnect();
+  }, []);
   const focus = (select = false) => {
     setActive(-1);
-    suppressFocus.current = true;
     input.current?.focus({ preventScroll: true });
     if (select) input.current?.select();
-    suppressFocus.current = false;
   };
   const close = (restore = false) => {
+    returnToToggle.current = restore;
     setOpen(false);
     setActive(-1);
-    if (restore) focus();
   };
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.body.classList.toggle('global-search-open', open);
-    if (open) window.dispatchEvent(new CustomEvent('ancore:global-search-open'));
+    if (open) {
+      window.dispatchEvent(new CustomEvent('ancore:global-search-open'));
+      input.current?.focus({ preventScroll: true });
+    } else if (returnToToggle.current) {
+      returnToToggle.current = false;
+      toggle.current?.focus({ preventScroll: true });
+    }
     return () => document.body.classList.remove('global-search-open');
   }, [open]);
   useEffect(() => {
@@ -155,6 +166,7 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
       'ancore:notifications-open',
       'ancore:workspace-menu-open',
       'ancore:sidebar-toggle',
+      'ancore:topnav-open',
     ])
       window.addEventListener(name, dismiss);
     document.addEventListener('ancore:content-unloading', reset);
@@ -166,6 +178,7 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
         'ancore:notifications-open',
         'ancore:workspace-menu-open',
         'ancore:sidebar-toggle',
+        'ancore:topnav-open',
       ])
         window.removeEventListener(name, dismiss);
       document.removeEventListener('ancore:content-unloading', reset);
@@ -207,16 +220,21 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
   }
   function keyboard(event: KeyboardEvent) {
     if (event.nativeEvent.isComposing) return;
+    if (!open) {
+      if (
+        event.target === toggle.current &&
+        ['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)
+      ) {
+        event.preventDefault();
+        setOpen(true);
+      }
+      return;
+    }
     if (
       event.target !== input.current &&
       !(event.target as HTMLElement).closest('.global-search-result')
     )
       return;
-    if (!open && ['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) {
-      event.preventDefault();
-      setOpen(true);
-      return;
-    }
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       select(event.target === input.current ? 0 : active + 1);
@@ -253,7 +271,26 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
           ?.click();
       }}
     >
-      <label htmlFor="global-search-input">
+      <button
+        ref={toggle}
+        type="button"
+        className="tasks-icon-button app-topbar__action global-search-form__toggle"
+        aria-label="Szukaj"
+        aria-expanded={open}
+        aria-controls="global-search-panel"
+        aria-haspopup="dialog"
+        aria-keyshortcuts="Control+k Meta+k /"
+        title={
+          typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
+            ? 'Szukaj (⌘ K)'
+            : 'Szukaj (Ctrl K)'
+        }
+        hidden={open}
+        onClick={() => setOpen(true)}
+      >
+        <Icon name="search" />
+      </button>
+      <label htmlFor="global-search-input" hidden={!open}>
         <Icon name="search" />
         <input
           ref={input}
@@ -266,15 +303,11 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
           aria-haspopup="dialog"
           aria-autocomplete="none"
           maxLength={120}
-          placeholder="Szukaj zadań, przestrzeni, dokumentów…"
+          placeholder={shortHint ? 'Szukaj…' : 'Szukaj zadań, przestrzeni, dokumentów…'}
           autoComplete="off"
           spellCheck={false}
           value={query}
-          onFocus={() => {
-            setActive(-1);
-            if (!suppressFocus.current) setOpen(true);
-          }}
-          onClick={() => setOpen(true)}
+          onFocus={() => setActive(-1)}
           onChange={(event) => {
             setQuery(event.target.value);
             setPayload(null);
@@ -285,28 +318,18 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
             setOpen(true);
           }}
         />
-        <span className="global-search-form__shortcut" aria-hidden="true">
-          {typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
-            ? '⌘ K'
-            : 'Ctrl K'}
-        </span>
+      </label>
+      {open ? (
         <button
           type="button"
-          className="global-search-form__clear"
-          aria-label="Wyczyść wyszukiwanie"
-          title="Wyczyść wyszukiwanie"
-          hidden={!query}
-          onClick={() => {
-            setQuery('');
-            setPayload(null);
-            setGroup('all');
-            setOpen(true);
-            focus();
-          }}
+          className="btn global-search-form__close"
+          aria-label="Zamknij wyszukiwanie"
+          aria-keyshortcuts="Escape"
+          onClick={() => close(true)}
         >
-          <Icon name="circle-x" />
+          Zamknij
         </button>
-      </label>
+      ) : null}
       <aside
         id="global-search-panel"
         className="global-search-panel global-search-panel--quick"

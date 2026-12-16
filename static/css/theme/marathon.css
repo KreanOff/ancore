@@ -32,14 +32,12 @@ body:has([data-app-topbar]) .app-topbar {
     transform: rotate(45deg);
     flex: none;
 }
-.app-topbar .sidebar-workspace-toggle[aria-expanded="true"]::after {
+.app-topbar .sidebar-workspace-toggle[aria-expanded="true"]::after,
+.app-topbar details[open] > .sidebar-workspace-toggle::after {
     transform: rotate(225deg);
     margin-top: 3px;
 }
 
-body:has([data-app-topbar]) .sidebar {
-    border-right: 1px solid var(--border-color);
-}
 body:has([data-app-topbar]) .app-right-sidebar {
     border-width: 0 0 0 1px;
     background: #141517;
@@ -48,36 +46,6 @@ body:has([data-app-topbar]) .main-content,
 body:has([data-app-topbar]) .page-container.full-width {
     background: var(--bg-main);
 }
-@media (min-width: 768px) {
-    html:not(.sidebar-collapsed) .app-topbar__workspace {
-        position: absolute;
-        top: calc(100% + 21px);
-        left: 14px;
-        width: calc(var(--sidebar-width) - 28px);
-    }
-    html:not(.sidebar-collapsed) .app-topbar .sidebar-workspace-menu {
-        max-height: min(360px, calc(var(--app-viewport-height) - var(--app-topbar-height) - 100px));
-    }
-    html:not(.sidebar-collapsed) .app-topbar .sidebar-workspace-toggle {
-        padding: 10px 12px;
-        height: 56px;
-        gap: 12px;
-        border: 1px solid var(--border-color);
-        background: var(--card-bg);
-    }
-    html:not(.sidebar-collapsed) .app-topbar .sidebar-workspace-toggle:is(:hover, [aria-expanded="true"]) {
-        background: var(--surface-hover);
-    }
-    html:not(.sidebar-collapsed) body:has(.app-topbar__workspace .sidebar-workspace-toggle) .sidebar {
-        padding-top: 92px;
-    }
-    html.sidebar-collapsed .app-topbar .sidebar-workspace-name,
-    html.sidebar-collapsed .app-topbar .sidebar-workspace-toggle::after {
-        display: none;
-    }
-    html.sidebar-collapsed .app-topbar__brand { width: clamp(88px, 12vw, 146px); }
-}
-.sidebar .sidebar-menu-section-title,
 .sidebar-workspace-menu__title,
 .today-sidebar .today-sidebar__weekdays,
 .today-sidebar .tasks-issue-group-label,
@@ -87,36 +55,6 @@ body:has([data-app-topbar]) .page-container.full-width {
     font: var(--marathon-caption);
     letter-spacing: .07em;
     text-transform: uppercase;
-}
-.sidebar .sidebar-menu-section-title * {
-    font: inherit;
-    text-transform: inherit;
-    letter-spacing: inherit;
-}
-.sidebar [data-sidebar-navigation="workspace"] .sidebar-primary-link {
-    height: 40px;
-    gap: 11px;
-    padding-left: 12px;
-    font-size: 15px;
-}
-.sidebar .sidebar-subnav--spaces .sidebar-subnav-link {
-    min-height: 36px;
-    gap: 10px;
-}
-.sidebar :is(a.nav-link, a.sidebar-subnav-link).active,
-.sidebar-collapsed-flyout a.active {
-    border-radius: 0;
-    clip-path: var(--marathon-cut);
-}
-.sidebar .sidebar-space-row:has(> a.active) .sidebar-space-row__toggle,
-.sidebar .sidebar-favorite-row:has(> a.active) .sidebar-favorite-toggle {
-    --app-text-color: var(--text-inverse);
-    color: var(--text-inverse);
-}
-.sidebar a.nav-link.active:focus-visible,
-.sidebar-collapsed-flyout a.active:focus-visible {
-    outline-color: var(--text-inverse) !important;
-    outline-offset: -4px !important;
 }
 .today-sidebar .today-sidebar__month {
     font-size: 17px;
@@ -343,7 +281,7 @@ body .sidebar-edge-toggle:is(:focus-visible, :hover)::after { background: var(--
     .tasks-empty-state.tasks-empty-state--illustrated .tasks-empty-state__illustration { width: min(230px, 90%); }
 }
 @media (forced-colors: active) {
-    body :is(.app-page-header, .tasks-modal, .app-toolbar, .sidebar) :focus-visible {
+    body :is(.app-page-header, .tasks-modal, .app-toolbar, .app-topbar) :focus-visible {
         outline-color: Highlight !important;
     }
 }

@@ -60,6 +60,7 @@ export default function GlobalPanels({ config, token }: { config: PanelsConfig; 
       'ancore:global-search-open',
       'ancore:workspace-menu-open',
       'ancore:sidebar-toggle',
+      'ancore:topnav-open',
     ])
       window.addEventListener(name, close);
     return () => {
@@ -75,6 +76,7 @@ export default function GlobalPanels({ config, token }: { config: PanelsConfig; 
         'ancore:global-search-open',
         'ancore:workspace-menu-open',
         'ancore:sidebar-toggle',
+        'ancore:topnav-open',
       ])
         window.removeEventListener(name, close);
     };

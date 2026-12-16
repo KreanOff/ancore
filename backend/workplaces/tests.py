@@ -211,7 +211,7 @@ class WorkplaceSelectionTests(TestCase):
         self.assertContains(response, '/media/workplace_photos/moje-miejsce.webp')
         self.assertEqual(workplace_avatar(self.first_workplace)['photo_url'], '/media/workplace_photos/moje-miejsce.webp')
 
-    def test_sidebar_header_lists_workspaces_for_quick_switching(self):
+    def test_topbar_lists_workspaces_for_quick_switching(self):
         self.client.force_login(self.user)
         self._activate(self.first_workplace)
 
@@ -231,10 +231,9 @@ class WorkplaceSelectionTests(TestCase):
         self.assertContains(response, 'class="sidebar-workspace-option is-active"')
         self.assertLess(content.index('data-sidebar-workspace-search'), content.index('data-sidebar-workspace-item'))
         topbar = content[content.index('<header class="app-topbar"'):content.index('</header>')]
-        sidebar = content[content.index('<aside class="sidebar"'):content.index('</aside>')]
-        self.assertIn('data-sidebar-workspace-switcher', topbar)
-        self.assertNotIn('data-sidebar-workspace-switcher', sidebar)
-        self.assertLess(topbar.index('data-sidebar-workspace-switcher'), topbar.index('data-global-search-input'))
+        self.assertEqual(topbar.count('data-sidebar-workspace-switcher'), 1)
+        self.assertLess(topbar.index('data-sidebar-workspace-switcher'), topbar.index('app-topnav'))
+        self.assertLess(topbar.index('app-topnav'), topbar.index('data-global-search-input'))
 
     def test_sidebar_favorite_can_be_added_and_removed_without_page_reload(self):
         self.client.force_login(self.user)
@@ -299,7 +298,7 @@ class WorkplaceSelectionTests(TestCase):
 
         self._activate(self.second_workplace)
         response = self.client.get(reverse('spaces:index'))
-        self.assertNotContains(response, 'data-sidebar-favorite-item="calendar"')
+        self.assertNotIn('calendar', [item['key'] for item in response.context['sidebar_favorites']])
 
     def test_sidebar_favorites_can_be_reordered_and_keep_the_new_order(self):
         SidebarFavorite.objects.create(
@@ -332,15 +331,10 @@ class WorkplaceSelectionTests(TestCase):
             ),
             ['calendar', 'dashboard', 'filters'],
         )
-        page = self.client.get(scoped_workplace_app_path(self.first_workplace, 'filters', 'search/')).content.decode()
-        self.assertLess(
-            page.index('data-sidebar-favorite-item="calendar"'),
-            page.index('data-sidebar-favorite-item="dashboard"'),
-        )
-        self.assertLess(
-            page.index('data-sidebar-favorite-item="dashboard"'),
-            page.index('data-sidebar-favorite-item="filters"'),
-        )
+        page = self.client.get(scoped_workplace_app_path(self.first_workplace, 'filters', 'search/'))
+        self.assertEqual([item['key'] for item in page.context['sidebar_favorites']],
+                         ['calendar', 'dashboard', 'filters'])
+        self.assertNotContains(page, 'data-sidebar-favorite-item')
 
     def test_sidebar_favorite_reorder_requires_the_complete_unique_item_set(self):
         SidebarFavorite.objects.create(
@@ -472,7 +466,7 @@ class WorkplaceSelectionTests(TestCase):
         response = self.client.get(reverse('spaces:index'))
 
         self.assertEqual(response.status_code, 200)
-        self.assertNotContains(response, 'data-sidebar-favorite-item="contacts-people"')
+        self.assertNotIn('contacts-people', [item['key'] for item in response.context['sidebar_favorites']])
         self.assertNotContains(response, 'data-sidebar-source-item="contacts-people"')
         self.assertNotContains(response, '>Szukaj osób</span>')
 
@@ -513,44 +507,36 @@ class WorkplaceSelectionTests(TestCase):
             item_key='admin-secret',
         ).exists())
 
-    def test_sidebar_renders_draggable_favorites_with_remove_dropzone(self):
+    def test_topbar_omits_saved_shortcuts_but_keeps_navigation_and_starred_spaces(self):
         SidebarFavorite.objects.create(
             user=self.user,
             workplace=self.first_workplace,
             item_key='calendar',
         )
+        space = make_space(user=self.user, workplace=self.first_workplace, name='Wyróżniona przestrzeń')
+        space.favorited_by.add(self.user)
         self.client.force_login(self.user)
         self._activate(self.first_workplace)
 
-        response = self.client.get(reverse('planner:index'))
-
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'data-sidebar-favorite-item="dashboard"')
-        self.assertContains(response, 'data-sidebar-favorite-item="calendar"')
-        self.assertContains(response, 'data-sidebar-source-item="calendar"')
-        self.assertContains(response, 'data-sidebar-favorites-dropzone')
-        self.assertContains(response, 'data-sidebar-favorites-reorder-form')
-        self.assertContains(response, 'data-sidebar-favorites-order')
-        self.assertContains(response, 'data-sidebar-favorites-remove-dropzone')
-        self.assertContains(response, 'Usuń z Favorites')
-        self.assertNotContains(response, 'data-sidebar-workspace-dropzone')
-        self.assertContains(response, 'data-sidebar-favorite-item="calendar" draggable="true"')
-        self.assertNotContains(response, 'data-sidebar-favorite-drag-handle')
-        self.assertNotContains(response, 'data-icon="grip-vertical"')
-        self.assertContains(response, 'data-sidebar-source-item="calendar" draggable="true"')
-        self.assertNotContains(response, 'data-sidebar-favorite-remove')
-        self.assertContains(
-            response,
-            'class="sidebar-favorite-form sidebar-favorite-remove-form u-sr-only"',
-            count=2,
-        )
-        self.assertContains(response, '>Usuń Kalendarz z Favorites</button>')
-        self.assertNotContains(response, 'sidebar-pinnable-row')
-        self.assertNotContains(response, 'sidebar-favorite-toggle')
-        self.assertGreaterEqual(
-            response.content.decode().count(f'/workplaces/{self.first_workplace.slug}/calendar/'),
-            3,
-        )
+        calendar = scoped_workplace_app_path(self.first_workplace, 'calendar')
+        for path in (reverse('planner:index'), calendar):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                self.assertCountEqual([item['key'] for item in response.context['sidebar_favorites']],
+                                      ['dashboard', 'calendar'])
+                topbar = response.content.decode().split('<header class="app-topbar"', 1)[1].split('</header>', 1)[0]
+                self.assertNotIn('Ulubione', topbar)
+                self.assertNotIn('sidebar-favorite', topbar)
+                self.assertNotIn('draggable="true"', topbar)
+                self.assertNotIn('dropzone', topbar)
+                self.assertEqual(topbar.count(f'href="{calendar}"'), 1)
+                self.assertIn('data-sidebar-source-item="calendar"', topbar)
+                starred = topbar.split('id="sidebar-spaces-starred-title"', 1)[1].split('</section>', 1)[0]
+                self.assertIn('Oznaczone gwiazdką', starred)
+                self.assertIn(space.name, starred)
+                self.assertIn('data-sidebar-space-favorite', starred)
+                self.assertIn('aria-pressed="true"', starred)
 
     def test_new_workplaces_have_dashboard_in_favorites_by_default(self):
         self.assertTrue(SidebarFavorite.objects.filter(
@@ -568,9 +554,9 @@ class WorkplaceSelectionTests(TestCase):
         self._activate(self.first_workplace)
         response = self.client.get(reverse('spaces:index'))
 
-        self.assertContains(response, 'data-sidebar-favorite-item="dashboard"')
-        self.assertContains(response, 'data-sidebar-source-item="dashboard" draggable="true"')
-        self.assertContains(response, '>Dashboard</span>')
+        self.assertNotContains(response, 'data-sidebar-favorite-item="dashboard"')
+        self.assertContains(response, 'data-sidebar-source-item="dashboard"', count=1)
+        self.assertContains(response, '>Pulpit domyślny</span>')
 
     def test_workspace_management_sticker_and_settings_are_in_topbar(self):
         self.client.force_login(self.user)
@@ -579,7 +565,7 @@ class WorkplaceSelectionTests(TestCase):
         content = response.content.decode()
 
         self.assertEqual(response.status_code, 200)
-        topbar = content[content.index('<header class="app-topbar"'):content.index('<aside class="sidebar"')]
+        topbar = content[content.index('<header class="app-topbar"'):content.index('</header>')]
         self.assertIn('data-sticky-note-toggle', topbar)
         self.assertContains(response, 'data-sidebar-workspace-switcher')
         self.assertContains(response, 'data-sidebar-workspace-toggle')

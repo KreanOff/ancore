@@ -1,0 +1,16 @@
+<details class="app-topnav__group" name="topnav" data-sidebar-group="{{ key }}">
+    <summary class="app-topnav__link{% if active or key == 'pulpits' and default_dashboard_is_current %} active{% endif %}" data-sidebar-group-toggle data-sidebar-source-item="{{ key }}" title="{{ label }}"{% if active or key == 'pulpits' and default_dashboard_is_current %} aria-current="true"{% endif %}>
+        <i class="nav-icon" data-icon="{{ icon }}" aria-hidden="true"></i>
+        <span class="nav-label">{{ label }}</span>
+        <i class="app-topnav__chevron" data-icon="chevron-down" aria-hidden="true"></i>
+    </summary>
+    <div class="app-topnav__panel" id="sidebar-{{ key }}-subnav" data-sidebar-group-label="{{ label }}">
+        {% include content %}
+        {% if not global_panels.shell.read_only %}
+        <a href="{{ url }}{% if key == 'filters' %}new/{% else %}create/{% endif %}" class="nav-link sidebar-subnav-link app-topnav__create" data-sidebar-group-action {% if key == 'pulpits' %}data-pulpit-open{% elif key == 'spaces' %}data-work-open{% else %}data-filter-open{% endif %}>
+            <i class="sidebar-subnav-icon" data-icon="plus" aria-hidden="true"></i>
+            <span>{{ create_label }}</span>
+        </a>
+        {% endif %}
+    </div>
+</details>

@@ -2,8 +2,10 @@
     if (window.AncoreGlobalSearch) return;
     const panel = document.querySelector('[data-global-search-panel]');
     const form = document.querySelector('[data-global-search-form]');
+    const toggleButton = document.querySelector('[data-global-search-toggle]');
+    const closeButton = document.querySelector('[data-global-search-close]');
     const input = document.querySelector('[data-global-search-input]');
-    const clearButton = document.querySelector('[data-global-search-clear]');
+    const field = input?.closest('label');
     const results = document.querySelector('[data-global-search-results]');
     const status = document.querySelector('[data-global-search-status]');
     const toolbar = document.querySelector('[data-global-search-toolbar]');
@@ -26,15 +28,14 @@
     ];
     let requestController = null;
     let debounceTimer = null;
-    let suppressFocusOpen = false;
     let currentPayload = null;
     let selectedGroup = 'all';
     let activeResultIndex = -1;
 
-    if (!panel || !form || !input || !results || !toolbar || !filters || !searchUrl) return;
+    if (!panel || !form || !toggleButton || !closeButton || !field || !input
+        || !results || !toolbar || !filters || !searchUrl) return;
 
-    const shortcut = form.querySelector('.global-search-form__shortcut');
-    if (shortcut) shortcut.textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
+    toggleButton.title = /Mac|iPhone|iPad/.test(navigator.platform) ? 'Szukaj (⌘ K)' : 'Szukaj (Ctrl K)';
 
     function iconNode(iconName) {
         const icon = document.createElement('i');
@@ -382,7 +383,6 @@
 
     function queueSearch() {
         const query = input.value.trim();
-        clearButton.hidden = !input.value;
         window.clearTimeout(debounceTimer);
         requestController?.abort();
         requestController = null;
@@ -429,41 +429,39 @@
 
     function focusInput(select = false) {
         resetActiveResult();
-        suppressFocusOpen = true;
         input.focus({ preventScroll: true });
         if (select) input.select();
-        suppressFocusOpen = false;
     }
 
     function setOpen(open, options = {}) {
         if (open === isOpen()) {
-            if (open && options.focus !== false) focusInput(true);
+            if (open) focusInput(true);
             return;
         }
+        toggleButton.hidden = open;
+        toggleButton.setAttribute('aria-expanded', String(open));
+        field.hidden = !open;
+        closeButton.hidden = !open;
         input.setAttribute('aria-expanded', String(open));
         document.body.classList.toggle('global-search-open', open);
         panel.hidden = !open;
         if (open) {
             window.dispatchEvent(new CustomEvent('ancore:global-search-open'));
-            if (options.focus !== false) focusInput(true);
-            if (options.search !== false) queueSearch();
+            focusInput(options.select);
+            queueSearch();
         } else {
             resetActiveResult();
             window.clearTimeout(debounceTimer);
             requestController?.abort();
             requestController = null;
-            if (options.restoreFocus !== false) focusInput();
+            if (options.restoreFocus !== false) toggleButton.focus({ preventScroll: true });
         }
     }
 
-    input.addEventListener('focus', function () {
-        resetActiveResult();
-        if (!suppressFocusOpen) setOpen(true, { focus: false });
-    });
-    input.addEventListener('click', function () {
-        setOpen(true, { focus: false });
-    });
-    form?.addEventListener('submit', function (event) {
+    toggleButton.addEventListener('click', () => setOpen(true));
+    closeButton.addEventListener('click', () => setOpen(false));
+    input.addEventListener('focus', resetActiveResult);
+    form.addEventListener('submit', function (event) {
         event.preventDefault();
         if (!isOpen()) {
             setOpen(true);
@@ -471,17 +469,9 @@
         }
         openSelectedResult();
     });
-    input.addEventListener('input', function () {
-        setOpen(true, { focus: false, search: false });
-        queueSearch();
-    });
+    input.addEventListener('input', queueSearch);
     input.addEventListener('keydown', function (event) {
         if (event.isComposing) return;
-        if (!isOpen() && ['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) {
-            event.preventDefault();
-            setOpen(true);
-            return;
-        }
         if (event.key === 'ArrowDown') {
             event.preventDefault();
             setActiveResult(0, true);
@@ -492,13 +482,6 @@
             event.preventDefault();
             openSelectedResult();
         }
-    });
-    clearButton?.addEventListener('click', function () {
-        setOpen(true, { focus: false, search: false });
-        input.value = '';
-        clearButton.hidden = true;
-        queueSearch();
-        focusInput();
     });
     results.addEventListener('click', function (event) {
         if (event.target.closest('[data-global-search-result]')) setOpen(false, { restoreFocus: false });
@@ -515,7 +498,6 @@
     document.addEventListener('ancore:content-unloading', function () {
         setOpen(false, { restoreFocus: false });
         input.value = '';
-        clearButton.hidden = true;
         currentPayload = null;
         selectedGroup = 'all';
         renderFilters(null);
@@ -532,7 +514,7 @@
                 if (!inbox || inbox.getAttribute('aria-busy') === 'true') return;
             }
             event.preventDefault();
-            setOpen(true);
+            setOpen(true, { select: true });
             return;
         }
         if (event.key === 'Escape' && isOpen()) {
@@ -541,7 +523,7 @@
             setOpen(false);
         } else if (!typing && event.key === '/' && !isOpen()) {
             event.preventDefault();
-            setOpen(true);
+            setOpen(true, { select: true });
         }
     });
     results.addEventListener('focusin', function (event) {
@@ -576,7 +558,6 @@
     document.addEventListener('ancore:content-loaded', function () {
         setOpen(false, { restoreFocus: false });
         input.value = '';
-        clearButton.hidden = true;
         currentPayload = null;
         selectedGroup = 'all';
         renderFilters(null);

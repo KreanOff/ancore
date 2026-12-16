@@ -106,6 +106,3 @@
 /* The shell retains the shared sidebar/dropdown DOM geometry. */
 .react-sidebar-row-menu { display: contents; }
 [data-react-global-panels] [hidden] { display: none !important; }
-[data-react-global-panels] [data-sidebar-source-item] .nav-icon,
-[data-react-global-panels] .sidebar-favorite-icon { touch-action: none; }
-.sidebar-collapsed-flyout .react-sidebar-row-menu { display: contents; }

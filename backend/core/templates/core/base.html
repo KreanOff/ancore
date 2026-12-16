@@ -1,4 +1,4 @@
-{% load static workplace_avatar sidebar_favorites frontend %}
+{% load static workplace_avatar frontend %}
 {% url 'spaces:index' as sidebar_spaces_fallback_url %}
 {% firstof workplace_app_urls.spaces sidebar_spaces_fallback_url as sidebar_spaces_url %}
 {% url 'filters:index' as sidebar_filters_fallback_url %}
@@ -45,15 +45,6 @@
             }
 
             try {
-                var savedSidebarWidth = Number(window.localStorage.getItem('ancoreSidebarWidth'));
-                if (window.innerWidth > 767 && Number.isFinite(savedSidebarWidth) && savedSidebarWidth > 0) {
-                    savedSidebarWidth = Math.min(420, Math.max(220, savedSidebarWidth));
-                    root.style.setProperty('--sidebar-width', savedSidebarWidth + 'px');
-                }
-
-                if (!['space-settings', 'pulpit-settings', 'workspace-settings', 'filter-settings', 'drive-settings', 'resource-sharing'].includes('{{ sidebar_mode|default:"workspace"|escapejs }}') && window.localStorage.getItem('ancoreSidebarCollapsed') === 'true' && window.innerWidth > 767) {
-                    root.classList.add('sidebar-collapsed');
-                }
                 if (window.localStorage.getItem('ancoreRightSidebarCollapsed') === 'true') {
                     root.classList.add('right-sidebar-collapsed');
                 }
@@ -75,11 +66,8 @@
                 var maximum = 520;
                 if (window.innerWidth > 1100) {
                     var scale = parseFloat(style.getPropertyValue('--app-ui-scale')) || 1;
-                    var gap = parseFloat(style.getPropertyValue('--app-shell-gap')) || 4;
-                    var leftWidth = root.classList.contains('sidebar-collapsed')
-                        ? parseFloat(style.getPropertyValue('--sidebar-collapsed-width')) || 64
-                        : parseFloat(style.getPropertyValue('--sidebar-width')) || 240;
-                    maximum = Math.min(520, Math.max(240, Math.floor(window.innerWidth / scale - leftWidth - 4 * gap - 360)));
+                    var gap = parseFloat(style.getPropertyValue('--app-shell-gap')) || 0;
+                    maximum = Math.min(520, Math.max(240, Math.floor(window.innerWidth / scale - 3 * gap - 360)));
                 }
                 root.style.setProperty('--app-right-sidebar-user-width', Math.min(maximum, Math.max(240, savedWidth)) + 'px');
             } catch (error) {
@@ -99,9 +87,6 @@
 <body data-account-id="{{ request.user.pk|default:'' }}" data-workplace-id="{{ current_workplace.pk|default:'' }}" data-document-icons="{% static 'img/documents/marathon.svg' %}">
     <script>
         (function () {
-            if (document.documentElement.classList.contains('sidebar-collapsed')) {
-                document.body.classList.add('sidebar-collapsed');
-            }
             if (document.documentElement.classList.contains('right-sidebar-collapsed')) {
                 document.body.classList.add('right-sidebar-collapsed');
             }
@@ -122,17 +107,17 @@
             <a class="app-topbar__brand" href="{{ default_dashboard_url|default:sidebar_for_you_url }}" aria-label="Ancore"></a>
             <div class="app-topbar__workspace">
                 {% if request.user.is_authenticated and current_workplace %}
-                <div class="sidebar-workspace-switcher" data-sidebar-workspace-switcher>
+                <details class="sidebar-workspace-switcher" name="topnav" data-sidebar-workspace-switcher>
                     {% workplace_avatar current_workplace as current_workplace_logo %}
-                    <button type="button" class="sidebar-workspace-toggle" aria-label="Zmień Workspace. Bieżący: {{ current_workplace.name }}" aria-haspopup="menu" aria-expanded="false" aria-controls="sidebar-workspace-menu" data-sidebar-workspace-toggle>
+                    <summary class="sidebar-workspace-toggle" aria-label="Zmień Workspace. Bieżący: {{ current_workplace.name }}" aria-controls="sidebar-workspace-menu" data-sidebar-workspace-toggle>
                         <span class="profile-avatar sidebar-workspace-avatar {{ current_workplace_logo.color_class }}{% if not current_workplace_logo.photo_url %} space-avatar-art {{ current_workplace_logo.preset_class }}{% endif %}{% if current_workplace_logo.photo_url %} has-photo{% endif %}" style="{{ current_workplace_logo.color_style }}" aria-hidden="true">
                             {% if current_workplace_logo.photo_url %}
                             <img src="{{ current_workplace_logo.photo_url }}" alt="">
                             {% endif %}
                         </span>
                         <span class="sidebar-workspace-name">{{ current_workplace.name }}</span>
-                    </button>
-                    <div class="sidebar-workspace-menu" id="sidebar-workspace-menu" role="menu" aria-label="Dostępne Workspace" data-sidebar-workspace-menu hidden>
+                    </summary>
+                    <div class="sidebar-workspace-menu" id="sidebar-workspace-menu" data-sidebar-workspace-menu>
                         <span class="sidebar-workspace-menu__title">Workspace</span>
                         <div class="sidebar-workspace-search" role="search" data-sidebar-workspace-search>
                             <label for="sidebar-workspace-search-input">
@@ -147,7 +132,7 @@
                             {% workplace_avatar workplace as workplace_logo %}
                             <form method="post" action="{% url 'workplaces:switch' workplace.id %}" data-sidebar-workspace-item data-sidebar-workspace-search-text="{{ workplace.name }}">
                                 {% csrf_token %}
-                                <button type="submit" class="sidebar-workspace-option{% if workplace.id == current_workplace.id %} is-active{% endif %}" role="menuitem"{% if workplace.id == current_workplace.id %} aria-current="true"{% endif %}>
+                                <button type="submit" class="sidebar-workspace-option{% if workplace.id == current_workplace.id %} is-active{% endif %}"{% if workplace.id == current_workplace.id %} aria-current="true"{% endif %}>
                                     <span class="profile-avatar sidebar-workspace-avatar sidebar-workspace-avatar--option {{ workplace_logo.color_class }}{% if not workplace_logo.photo_url %} space-avatar-art {{ workplace_logo.preset_class }}{% endif %}{% if workplace_logo.photo_url %} has-photo{% endif %}" style="{{ workplace_logo.color_style }}" aria-hidden="true">
                                         {% if workplace_logo.photo_url %}
                                         <img src="{{ workplace_logo.photo_url }}" alt="">
@@ -159,25 +144,26 @@
                             </form>
                             {% endfor %}
                         </div>
-                        <a class="sidebar-workspace-manage" href="{% url 'workplaces:workplaces' %}" role="menuitem">
+                        <a class="sidebar-workspace-manage" href="{% url 'workplaces:workplaces' %}">
                             <i data-icon="settings-2" aria-hidden="true"></i>
                             <span>Zarządzaj Workspace</span>
                         </a>
                     </div>
-                </div>
+                </details>
                 {% endif %}
             </div>
         </div>
+        {% include 'core/includes/top_navigation.html' %}
         {% if global_panels %}<div id="app-global-search-host" style="display: contents">{% endif %}
         <form class="global-search-form app-topbar__search" role="search" data-global-search-form>
-            <label for="global-search-input">
+            <button type="button" class="tasks-icon-button app-topbar__action global-search-form__toggle" data-global-search-toggle aria-label="Szukaj" aria-expanded="false" aria-controls="global-search-panel" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /" title="Szukaj">
+                <i data-icon="search" aria-hidden="true"></i>
+            </button>
+            <label for="global-search-input" hidden>
                 <i data-icon="search" aria-hidden="true"></i>
                 <input id="global-search-input" type="search" role="combobox" aria-label="Globalne wyszukiwanie" aria-controls="global-search-panel" aria-expanded="false" aria-haspopup="dialog" aria-autocomplete="none" maxlength="120" placeholder="Szukaj zadań, przestrzeni, dokumentów…" autocomplete="off" spellcheck="false" data-global-search-input>
-                <span class="global-search-form__shortcut" aria-hidden="true">Ctrl K</span>
-                <button type="button" class="global-search-form__clear" aria-label="Wyczyść wyszukiwanie" title="Wyczyść wyszukiwanie" data-global-search-clear hidden>
-                    <i data-icon="circle-x" aria-hidden="true"></i>
-                </button>
             </label>
+            <button type="button" class="btn global-search-form__close" aria-label="Zamknij wyszukiwanie" aria-keyshortcuts="Escape" data-global-search-close hidden>Zamknij</button>
             <aside class="global-search-panel global-search-panel--quick" id="global-search-panel" role="dialog" aria-labelledby="global-search-title" data-global-search-panel data-search-url="{% url 'global_search' %}" hidden>
                 <h2 id="global-search-title" class="u-sr-only">Wyszukaj w Ancore</h2>
                 <div class="global-search-quick-toolbar" data-global-search-toolbar hidden>
@@ -214,122 +200,9 @@
             </a>
         </nav>
     </header>
-    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
-    <noscript>
-        <details class="mobile-sidebar-disclosure">
-            <summary class="sidebar-edge-toggle left-sidebar-edge-toggle" aria-label="Menu boczne" aria-controls="app-sidebar">
-                <span class="sidebar-edge-toggle__arrow" aria-hidden="true"></span>
-            </summary>
-        </details>
-    </noscript>
-    <aside class="sidebar" id="app-sidebar" data-sidebar-mode="{{ sidebar_mode|default:'workspace' }}">
-        <nav class="sidebar-navigation" aria-label="Główne menu" data-sidebar-navigation="workspace"{% if sidebar_mode != 'workspace' %} hidden{% endif %}>
-            <section class="sidebar-menu-section sidebar-menu-section--favorites" aria-labelledby="sidebar-favorites-title" data-sidebar-favorites-dropzone>
-                <h2 class="sidebar-menu-section-title">
-                    <button type="button" class="sidebar-menu-section-toggle" aria-label="Zwiń sekcję Favorites" title="Zwiń sekcję Favorites" aria-controls="sidebar-favorites-content" aria-expanded="true" data-sidebar-favorites-toggle>
-                        <span id="sidebar-favorites-title">Favorites</span>
-                        <i class="sidebar-menu-section-chevron" data-icon="chevron-down" aria-hidden="true"></i>
-                    </button>
-                </h2>
-                {% include 'workplaces/includes/sidebar_favorites.html' %}
-                <div class="sidebar-favorites-remove-dropzone" data-sidebar-favorites-remove-dropzone aria-hidden="true">
-                    <i data-icon="trash-2" aria-hidden="true"></i>
-                    <span>Usuń z Favorites</span>
-                </div>
-            </section>
-
-            <section class="sidebar-menu-section sidebar-menu-section--workspace" aria-labelledby="sidebar-workspace-title">
-                <h2 class="sidebar-menu-section-title" id="sidebar-workspace-title">Workspace</h2>
-            <a href="{{ sidebar_for_you_url }}" class="nav-link sidebar-primary-link sidebar-primary-link--standalone {% if request.resolver_match.url_name == 'for_you' or request.resolver_match.url_name == 'workplace_for_you' %}active{% endif %}" aria-label="Dla ciebie" title="Dla ciebie" data-sidebar-source-item="for-you" draggable="true">
-                <i class="nav-icon" data-icon="user-round-check" aria-hidden="true"></i>
-                <span class="nav-label">Dla ciebie</span>
-            </a>
-            {% sidebar_favorite_toggle 'for-you' 'Dla ciebie' 'user-round-check' sidebar_for_you_url %}
-            <section class="sidebar-nav-group sidebar-nav-group--collection" aria-labelledby="sidebar-pulpits-title" data-sidebar-group="pulpits">
-                <div class="sidebar-group-header">
-                    <button type="button" class="nav-link sidebar-primary-link sidebar-group-toggle" aria-label="Zwiń sekcję Pulpity" title="Zwiń sekcję Pulpity" aria-controls="sidebar-pulpits-subnav" aria-expanded="true" data-sidebar-group-toggle data-sidebar-group-name="Pulpity">
-                        <i class="nav-icon sidebar-spaces-icon" data-icon="layout-dashboard" aria-hidden="true"></i><i class="nav-icon sidebar-spaces-chevron" data-icon="chevron-down" aria-hidden="true"></i><span id="sidebar-pulpits-title" class="nav-label">Pulpity</span>
-                    </button>
-                    <div class="sidebar-header-actions sidebar-group-actions">
-                        <a href="{{ sidebar_pulpits_url }}create/" class="sidebar-header-action app-action-pill" aria-label="Utwórz pulpit" title="Utwórz pulpit" data-sidebar-group-action data-pulpit-open aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i><span class="u-sr-only">Utwórz pulpit</span></a>
-
-                    </div>
-                </div>
-                <div class="sidebar-subnav sidebar-subnav--extended sidebar-subnav--spaces sidebar-subnav--pulpits" id="sidebar-pulpits-subnav" data-sidebar-group-label="Pulpity" aria-label="Pulpity">{% include 'dashboard/pulpits/sidebar_navigation.html' %}</div>
-            </section>
-            {% if default_dashboard_url %}{% sidebar_favorite_toggle 'dashboard' 'Dashboard' 'layout-dashboard' sidebar_dashboard_url %}{% endif %}
-            {% sidebar_favorite_toggle 'pulpits' 'Pulpity' 'layout-dashboard' sidebar_pulpits_url %}
-            <section class="sidebar-nav-group sidebar-nav-group--collection" aria-labelledby="sidebar-spaces-title" data-sidebar-group="spaces">
-                <div class="sidebar-group-header">
-                    <button type="button" class="nav-link sidebar-primary-link sidebar-group-toggle" aria-label="Zwiń sekcję Przestrzenie" title="Zwiń sekcję Przestrzenie" aria-controls="sidebar-spaces-subnav" aria-expanded="true" data-sidebar-group-toggle data-sidebar-group-name="Przestrzenie">
-                        <i class="nav-icon sidebar-spaces-icon" data-icon="layers" aria-hidden="true"></i>
-                        <i class="nav-icon sidebar-spaces-chevron" data-icon="chevron-down" aria-hidden="true"></i>
-                        <span id="sidebar-spaces-title" class="nav-label">Przestrzenie</span>
-                    </button>
-                    <div class="sidebar-header-actions sidebar-group-actions">
-                        <a href="{{ sidebar_spaces_url }}create/" class="sidebar-header-action app-action-pill" aria-label="Utwórz przestrzeń" title="Utwórz przestrzeń" data-sidebar-group-action data-work-open aria-haspopup="dialog">
-                            <i data-icon="plus" aria-hidden="true"></i><span class="u-sr-only">Utwórz przestrzeń</span>
-                        </a>
-
-                    </div>
-                </div>
-                {% sidebar_favorite_toggle 'spaces' 'Przestrzenie' 'layers' sidebar_spaces_url %}
-                <div class="sidebar-subnav sidebar-subnav--extended sidebar-subnav--spaces" id="sidebar-spaces-subnav" data-sidebar-group-label="Przestrzenie" aria-label="Przestrzenie">
-                    {% include 'spaces/sidebar_navigation.html' %}
-                </div>
-            </section>
-            {% include 'dashboard/filters/sidebar.html' %}
-            {% sidebar_favorite_toggle 'filters' 'Filtry' 'filter' sidebar_filters_url %}
-            <a href="{{ sidebar_calendar_url }}" class="nav-link sidebar-primary-link sidebar-primary-link--standalone {% if request.resolver_match.app_name == 'planner' or request.resolver_match.app_name == 'workplace_planner' %}active{% endif %}" aria-label="Kalendarz" title="Kalendarz" data-sidebar-source-item="calendar" draggable="true">
-                <i class="nav-icon nav-icon--calendar" data-icon="calendar-days" aria-hidden="true"></i>
-                <span class="nav-label">Kalendarz</span>
-            </a>
-            {% sidebar_favorite_toggle 'calendar' 'Kalendarz' 'calendar-days' sidebar_calendar_url %}
-            <a href="{{ sidebar_documents_url }}" class="nav-link sidebar-primary-link sidebar-primary-link--standalone {% if request.resolver_match.app_name == 'documents' or request.resolver_match.app_name == 'workplace_documents' %}active{% endif %}" aria-label="Dysk" title="Dysk" data-sidebar-source-item="documents" draggable="true">
-                <i class="nav-icon" data-icon="hard-drive" aria-hidden="true"></i>
-                <span class="nav-label">Dysk</span>
-            </a>
-            {% sidebar_favorite_toggle 'documents' 'Dysk' 'hard-drive' sidebar_documents_url %}
-            <a href="{{ sidebar_office_url }}" class="nav-link sidebar-primary-link sidebar-primary-link--standalone {% if request.resolver_match.app_name == 'office' or request.resolver_match.app_name == 'workplace_office' %}active{% endif %}" aria-label="Dokumenty" title="Dokumenty" data-sidebar-source-item="office" draggable="true">
-                <i class="nav-icon" data-icon="file-text" aria-hidden="true"></i>
-                <span class="nav-label">Dokumenty</span>
-            </a>
-            {% sidebar_favorite_toggle 'office' 'Dokumenty' 'file-text' sidebar_office_url %}
-            </section>
-
-        </nav>
-        {% include 'core/includes/pulpit_editor_sidebar.html' %}
-        {% include 'core/includes/workplace_management_sidebar.html' %}
-        {% include 'core/includes/settings_sidebar.html' %}
-        {% include 'core/includes/space_settings_sidebar.html' %}
-        {% include 'core/includes/workspace_settings_sidebar.html' %}
-        {% include 'core/includes/pulpit_settings_sidebar.html' %}
-        {% if sidebar_mode == 'filter-settings' %}
-            {% include 'core/includes/entity_settings_sidebar.html' with settings_sidebar=filter_settings_sidebar settings_label='Ustawienia filtra' %}
-        {% endif %}
-        {% if sidebar_mode == 'drive-settings' %}
-            {% include 'core/includes/entity_settings_sidebar.html' with settings_sidebar=drive_settings_sidebar settings_label='Ustawienia dysku' %}
-        {% endif %}
-        {% if sidebar_mode == 'resource-sharing' %}
-            {% include 'core/includes/entity_settings_sidebar.html' with settings_sidebar=resource_sharing_sidebar settings_label='Ustawienia udostępniania' %}
-        {% endif %}
-        <div class="sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="Zmień szerokość menu bocznego" aria-valuemin="220" aria-valuemax="420" aria-valuenow="240" tabindex="0" data-sidebar-resizer></div>
-    </aside>
-    <button type="button" class="sidebar-edge-toggle left-sidebar-edge-toggle" aria-label="Zwiń menu boczne" title="Zwiń menu boczne" aria-controls="app-sidebar" aria-expanded="true" data-sidebar-collapse-toggle>
-        <i class="sidebar-edge-toggle__arrow" data-icon="chevron-right" aria-hidden="true"></i>
-    </button>
-    {% include 'spaces/sidebar_picker.html' %}
-    {% include 'dashboard/pulpits/sidebar_picker.html' %}
-    {% include 'dashboard/filters/sidebar_picker.html' %}
-    <div class="sidebar-collapsed-flyout" id="sidebar-collapsed-flyout" role="dialog" aria-labelledby="sidebar-collapsed-flyout-title" data-sidebar-collapsed-flyout hidden>
-        <header class="sidebar-collapsed-flyout__header">
-            <strong id="sidebar-collapsed-flyout-title" data-sidebar-collapsed-flyout-title></strong>
-            <button type="button" class="sidebar-collapsed-flyout__close" aria-label="Zamknij menu" title="Zamknij menu" data-sidebar-collapsed-flyout-close>
-                <i data-icon="x" aria-hidden="true"></i>
-            </button>
-        </header>
-        <nav class="sidebar-collapsed-flyout__links" aria-label="Podmenu" data-sidebar-collapsed-flyout-links></nav>
-    </div>
+    {% if not global_panels or global_panels.shell.links.spaces %}{% include 'spaces/sidebar_picker.html' %}{% endif %}
+    {% if not global_panels or global_panels.shell.links.pulpits %}{% include 'dashboard/pulpits/sidebar_picker.html' %}{% endif %}
+    {% if not global_panels or global_panels.shell.links.filters %}{% include 'dashboard/filters/sidebar_picker.html' %}{% endif %}
     <div id="right-sidebar-backdrop" class="right-sidebar-backdrop" aria-hidden="true"></div>
     <button type="button" class="sidebar-edge-toggle right-sidebar-edge-toggle" aria-label="Zwiń prawy panel boczny" title="Zwiń prawy panel boczny" aria-controls="app-right-sidebar" aria-expanded="true" data-right-sidebar-toggle>
         <i class="sidebar-edge-toggle__arrow" data-icon="chevron-right" aria-hidden="true"></i>
@@ -444,6 +317,6 @@
     <script src="{% static 'js/custom-select.js' %}?v=20261205-option-icons"></script>
     {% if not global_panels %}<script src="{% static 'js/notifications.js' %}?v=20261130-interactive-toasts"></script>{% endif %}
     <script src="{% static 'js/file-upload.js' %}?v=20260616-task-autosave"></script>
-    {% if not global_panels %}<script src="{% static 'js/sticky-note.js' %}?v=20260922-account-scope"></script>{% endif %}
+    {% if not global_panels %}<script src="{% static 'js/sticky-note.js' %}?v=20261216-topnav"></script>{% endif %}
 </body>
 </html>

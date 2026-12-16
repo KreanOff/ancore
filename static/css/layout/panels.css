@@ -1,8 +1,8 @@
-/* The topbar joins the left navigation above the content and right panel. */
+/* The page and the optional right panel share the area below the topbar. */
 body:has([data-app-topbar]) {
     --app-right-sidebar-width: var(--app-right-sidebar-user-width, var(--app-right-sidebar-default-width));
     --app-shell-top: calc(var(--app-topbar-height) + var(--app-shell-gap));
-    --app-shell-left: calc(var(--app-sidebar-total-width) + 2 * var(--app-shell-gap));
+    --app-shell-left: var(--app-shell-gap);
     --app-shell-right: calc(var(--app-right-sidebar-width) + 2 * var(--app-shell-gap));
     --app-shell-height: calc(var(--app-viewport-height) - var(--app-shell-top) - var(--app-shell-gap));
     --app-shell-width: calc(var(--app-viewport-width) - var(--app-shell-left) - var(--app-shell-right));
@@ -50,29 +50,14 @@ body:has([data-app-topbar]) > .main-content {
     height: var(--app-shell-height);
 }
 
-body:has([data-app-topbar]) .sidebar,
 body:has([data-app-topbar]) .app-right-sidebar {
     position: fixed;
-    bottom: var(--app-shell-gap);
-    border-radius: var(--app-shell-radius);
-}
-
-body:has([data-app-topbar]) :is(.app-topbar, .sidebar) {
-    background: var(--app-shell-bg);
-}
-
-body:has([data-app-topbar]) .sidebar {
-    top: var(--app-topbar-height);
-    left: var(--app-shell-gap);
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
-}
-
-body:has([data-app-topbar]) .app-right-sidebar {
     top: var(--app-shell-top);
     right: var(--app-shell-gap);
+    bottom: var(--app-shell-gap);
     width: var(--app-right-sidebar-width);
     border: 1px solid var(--border-color);
+    border-radius: var(--app-shell-radius);
     background: var(--card-bg);
     overflow: auto;
     z-index: 201;
@@ -96,18 +81,18 @@ body:has([data-app-topbar]) > .app-content-loading {
 
 body:has([data-app-topbar]) .app-topbar {
     inset-inline: var(--app-shell-gap);
-    grid-template-columns: minmax(0, 1fr) minmax(0, min(672px, 46%)) minmax(0, 1fr);
+    background: var(--app-shell-bg);
 }
 
 .right-sidebar-backdrop {
     display: none;
 }
 
-/* Fixed handles stay outside clipped panels, centered in the shell gaps. */
-.sidebar-resizer,
+/* The resize rail stays outside the scrolling panel. */
 .right-sidebar-resizer {
     position: fixed;
     top: var(--app-shell-top);
+    right: calc(var(--app-right-sidebar-width) + 1.5 * var(--app-shell-gap) - 4.5px);
     bottom: var(--app-shell-gap);
     z-index: 202;
     width: 9px;
@@ -115,21 +100,11 @@ body:has([data-app-topbar]) .app-topbar {
     touch-action: none;
 }
 
-.sidebar-resizer {
-    top: var(--app-topbar-height);
-    left: calc(var(--sidebar-width) + 1.5 * var(--app-shell-gap) - 4.5px);
-}
-
-.right-sidebar-resizer {
-    right: calc(var(--app-right-sidebar-width) + 1.5 * var(--app-shell-gap) - 4.5px);
-}
-
 .right-sidebar-resizer[hidden],
 html.right-sidebar-collapsed .right-sidebar-resizer {
     display: none;
 }
 
-.sidebar-resizer::after,
 .right-sidebar-resizer::after {
     content: "";
     position: absolute;
@@ -140,16 +115,12 @@ html.right-sidebar-collapsed .right-sidebar-resizer {
     transition: background-color .1s ease;
 }
 
-.sidebar-resizer:hover::after,
-.sidebar-resizer:focus-visible::after,
-body.sidebar-resizing .sidebar-resizer::after,
 .right-sidebar-resizer:hover::after,
 .right-sidebar-resizer:focus-visible::after,
 body.right-sidebar-resizing .right-sidebar-resizer::after {
     background: var(--system-interaction);
 }
 
-.sidebar-resizer:focus-visible,
 .right-sidebar-resizer:focus-visible {
     outline: none;
 }
@@ -237,26 +208,6 @@ body.right-sidebar-resizing .right-sidebar-resizer::after {
     right: calc(var(--app-right-sidebar-width) + 1.5 * var(--app-shell-gap) - 12px);
 }
 
-.left-sidebar-edge-toggle {
-    --edge-arrow-turn: 180deg;
-    top: calc(var(--app-topbar-height) + 12px);
-    left: calc(var(--app-sidebar-total-width) + 1.5 * var(--app-shell-gap) - 12px);
-}
-
-.mobile-sidebar-disclosure {
-    display: none;
-}
-
-html.sidebar-collapsed .left-sidebar-edge-toggle {
-    --edge-arrow-turn: 0deg;
-}
-
-@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
-    html:not(.app-shell-booting) body:not(.sidebar-resizing):not(.right-sidebar-resizing) .left-sidebar-edge-toggle {
-        transition: left .36s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-}
-
 html.right-sidebar-collapsed .right-sidebar-edge-toggle {
     --edge-line-right: var(--app-shell-gap);
     --edge-arrow-turn: 180deg;
@@ -292,8 +243,7 @@ body.right-sidebar-resizing * {
 }
 
 body.right-sidebar-resizing .app-right-sidebar,
-body.right-sidebar-resizing .main-content,
-body.right-sidebar-resizing .sidebar {
+body.right-sidebar-resizing .main-content {
     transition: none;
 }
 
@@ -641,12 +591,6 @@ body.right-sidebar-resizing .sidebar {
     margin-top: 8px;
 }
 
-@media (max-width: 1280px) {
-    .app-topbar .app-topbar__username {
-        display: none;
-    }
-}
-
 @media (max-width: 1100px) {
     .right-sidebar-edge-toggle {
         --edge-line-right: var(--app-shell-gap);
@@ -688,124 +632,6 @@ body.right-sidebar-resizing .sidebar {
         inset: var(--app-topbar-height) 0 0;
         z-index: 200;
         background: var(--modal-scrim-bg);
-    }
-}
-
-@media (max-width: 767px) {
-    .left-sidebar-edge-toggle {
-        --edge-center: 9px;
-        --edge-arrow-turn: 0deg;
-        left: 0;
-    }
-
-    body.sidebar-open .left-sidebar-edge-toggle,
-    .mobile-sidebar-disclosure[open] .left-sidebar-edge-toggle {
-        --edge-center: 12px;
-        --edge-arrow-turn: 180deg;
-        left: calc(var(--sidebar-width) + 1.5 * var(--app-shell-gap) - 12px);
-    }
-
-    body:has([data-app-topbar]) {
-        --app-shell-left: var(--app-shell-gap);
-    }
-
-    body:has([data-app-topbar]) .sidebar:not(.sidebar--visible) {
-        transform: translateX(calc(-100% - var(--app-shell-gap)));
-    }
-
-    body:has([data-app-topbar]) .app-topbar {
-        grid-template-columns: auto minmax(0, 1fr) auto;
-    }
-}
-
-@media (scripting: none) and (max-width: 767px) {
-    button.left-sidebar-edge-toggle {
-        display: none;
-    }
-
-    .mobile-sidebar-disclosure {
-        display: block;
-    }
-
-    .mobile-sidebar-disclosure > summary {
-        display: block;
-        list-style: none;
-    }
-
-    .mobile-sidebar-disclosure > summary::-webkit-details-marker {
-        display: none;
-    }
-
-    .mobile-sidebar-disclosure .sidebar-edge-toggle__arrow::before {
-        content: "";
-        position: absolute;
-        inset: 3px auto auto 2px;
-        width: 5px;
-        height: 5px;
-        border: solid var(--text-primary);
-        border-width: 1px 1px 0 0;
-        transform: rotate(45deg);
-    }
-
-    body:has(.mobile-sidebar-disclosure) #app-sidebar:not(:has([data-settings-back])) {
-        visibility: hidden;
-    }
-
-    body:has(.mobile-sidebar-disclosure[open]) #app-sidebar:not(:has([data-settings-back])) {
-        visibility: visible;
-        transform: none;
-        box-shadow: var(--shadow-md);
-    }
-
-    body:has([data-app-topbar]):has(#app-sidebar [data-settings-back]) {
-        display: grid;
-        grid-template: var(--app-topbar-height) auto minmax(0, 1fr) / minmax(0, 1fr);
-    }
-
-    body:has([data-app-topbar]) #app-sidebar:has([data-settings-back]) {
-        position: static;
-        grid-area: 2 / 1;
-        margin-left: var(--app-shell-gap);
-        max-height: 30vh;
-        transform: none;
-    }
-
-    body:has([data-app-topbar]):has(#app-sidebar [data-settings-back]) > .main-content {
-        grid-area: 3 / 1;
-        margin: var(--app-shell-gap);
-        width: auto;
-        height: auto;
-    }
-
-    body:has(#app-sidebar [data-settings-back]) .mobile-sidebar-disclosure {
-        display: none;
-    }
-}
-
-@media (max-width: 600px) {
-    body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar) {
-        --app-topbar-row-count: 2;
-    }
-
-    body:has([data-app-topbar]) .app-topbar {
-        grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-rows: repeat(var(--app-topbar-row-count), var(--app-topbar-control-height));
-        gap: var(--app-shell-gap) 8px;
-    }
-
-    .app-topbar .app-topbar__start {
-        grid-column: 1;
-        grid-row: 1;
-    }
-
-    .app-topbar .app-topbar__actions {
-        grid-column: 2;
-        grid-row: 1;
-    }
-
-    .app-topbar .app-topbar__search {
-        grid-column: 1 / -1;
-        grid-row: 2;
     }
 }
 

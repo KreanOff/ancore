@@ -5,24 +5,22 @@ import { Icon } from '../shared/Icon';
 import { Emoji } from '../shared/Emoji';
 import type { Collection, CollectionRow, ShellData } from './navigation-types';
 interface Actions {
-  openForm: (url: string) => void;
+  openForm: (url: string, anchor: HTMLElement) => void;
   star: (row: CollectionRow) => void;
   busy: boolean;
   picker: (group: Collection, anchor: HTMLElement) => void;
 }
+const linkClass = 'nav-link sidebar-subnav-link';
 export function CollectionContents({
   group,
   data,
   actions,
-  flyout = false,
 }: {
   group: Collection;
   data: ShellData;
   actions: Actions;
-  flyout?: boolean;
 }) {
   const prefix = useId();
-  const linkClass = flyout ? 'sidebar-collapsed-flyout__link' : 'nav-link sidebar-subnav-link';
   const defaultPulpitUrl = group.key === 'pulpits' ? data.default_pulpit_url : '';
   return (
     <>
@@ -48,7 +46,7 @@ export function CollectionContents({
               {title}
             </h3>
             {rows.map((row) => (
-              <Row key={row.id} row={row} group={group} actions={actions} linkClass={linkClass} />
+              <Row key={row.id} row={row} group={group} actions={actions} />
             ))}
             {key === 'recent' && defaultPulpitUrl ? (
               <a
@@ -56,8 +54,7 @@ export function CollectionContents({
                 className={`${linkClass}${data.default_pulpit_active ? ' active' : ''}`}
                 aria-current={data.default_pulpit_active ? 'page' : undefined}
                 title="Pulpit domyślny"
-                data-sidebar-source-item={flyout ? undefined : 'dashboard'}
-                draggable={!flyout}
+                data-sidebar-source-item="dashboard"
               >
                 <Emoji
                   value={data.default_pulpit_emoji || 'layout-dashboard'}
@@ -87,43 +84,32 @@ export function CollectionContents({
         </span>
         <Icon name="chevron-right" className="sidebar-spaces-more__chevron" />
       </button>
-      {flyout && group.create_url ? (
-        <>
-          <a
-            href={group.create_url}
-            className="sidebar-collapsed-flyout__link app-action-pill"
-            onClick={(event) => {
-              if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
-                event.preventDefault();
-                actions.openForm(group.create_url);
-              }
-            }}
-          >
-            <Icon name="plus" />
-            <span>
-              {group.key === 'spaces'
-                ? 'Utwórz przestrzeń'
-                : group.key === 'pulpits'
-                  ? 'Utwórz pulpit'
-                  : 'Utwórz filtr'}
-            </span>
-          </a>
-        </>
+      {group.create_url ? (
+        <a
+          href={group.create_url}
+          className={`${linkClass} app-topnav__create`}
+          aria-haspopup="dialog"
+          onClick={(event) => {
+            if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+              event.preventDefault();
+              actions.openForm(group.create_url, event.currentTarget);
+            }
+          }}
+        >
+          <Icon name="plus" className="sidebar-subnav-icon" />
+          <span>
+            {group.key === 'spaces'
+              ? 'Utwórz przestrzeń'
+              : group.key === 'pulpits'
+                ? 'Utwórz pulpit'
+                : 'Utwórz filtr'}
+          </span>
+        </a>
       ) : null}
     </>
   );
 }
-function Row({
-  row,
-  group,
-  actions,
-  linkClass,
-}: {
-  row: CollectionRow;
-  group: Collection;
-  actions: Actions;
-  linkClass: string;
-}) {
+function Row({ row, group, actions }: { row: CollectionRow; group: Collection; actions: Actions }) {
   return (
     <div className="sidebar-space-row" data-sidebar-collection-row={row.id}>
       <a
@@ -197,86 +183,5 @@ function Row({
         )}
       </Dropdown>
     </div>
-  );
-}
-export function CollectionGroup({
-  group,
-  data,
-  actions,
-  collapsed,
-  flyout,
-  flyoutOpen = false,
-  onToggle,
-}: {
-  group: Collection;
-  data: ShellData;
-  actions: Actions;
-  collapsed: boolean;
-  flyout: boolean;
-  flyoutOpen?: boolean;
-  onToggle: (button: HTMLElement, keyboard: boolean) => void;
-}) {
-  const label = `${flyout ? (flyoutOpen ? 'Zamknij menu' : 'Otwórz menu') : collapsed ? 'Rozwiń sekcję' : 'Zwiń sekcję'} ${group.label}`;
-  return (
-    <section
-      className={`sidebar-nav-group sidebar-nav-group--collection${collapsed ? ' is-collapsed' : ''}${flyoutOpen ? ' is-flyout-open' : ''}`}
-      data-sidebar-group={group.key}
-      aria-labelledby={`sidebar-${group.key}-title`}
-    >
-      <div className="sidebar-group-header">
-        <button
-          type="button"
-          className="nav-link sidebar-primary-link sidebar-group-toggle"
-          aria-label={label}
-          title={label}
-          aria-controls={flyout ? 'sidebar-collapsed-flyout' : `sidebar-${group.key}-subnav`}
-          aria-expanded={flyout ? flyoutOpen : !collapsed}
-          data-sidebar-group-toggle
-          onClick={(event) => onToggle(event.currentTarget, event.detail === 0)}
-        >
-          <Icon name={group.icon} className="nav-icon sidebar-spaces-icon" />
-          <Icon name="chevron-down" className="nav-icon sidebar-spaces-chevron" />
-          <span id={`sidebar-${group.key}-title`} className="nav-label">
-            {group.label}
-          </span>
-        </button>
-        <div className="sidebar-header-actions sidebar-group-actions" hidden={!group.create_url}>
-          <a
-            className="sidebar-header-action app-action-pill"
-            href={group.create_url}
-            aria-label={
-              group.key === 'spaces'
-                ? 'Utwórz przestrzeń'
-                : group.key === 'pulpits'
-                  ? 'Utwórz pulpit'
-                  : 'Utwórz filtr'
-            }
-            title={
-              group.key === 'spaces'
-                ? 'Utwórz przestrzeń'
-                : group.key === 'pulpits'
-                  ? 'Utwórz pulpit'
-                  : 'Utwórz filtr'
-            }
-            onClick={(event) => {
-              if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
-                event.preventDefault();
-                actions.openForm(group.create_url);
-              }
-            }}
-          >
-            <Icon name="plus" />
-          </a>
-        </div>
-      </div>
-      <div
-        id={`sidebar-${group.key}-subnav`}
-        className={`sidebar-subnav sidebar-subnav--extended sidebar-subnav--spaces${group.key === 'pulpits' ? ' sidebar-subnav--pulpits' : ''}`}
-        aria-label={group.label}
-        hidden={collapsed || flyout}
-      >
-        <CollectionContents group={group} data={data} actions={actions} />
-      </div>
-    </section>
   );
 }

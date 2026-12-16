@@ -10,7 +10,7 @@ import type { Collection, CollectionRow, ReturnContext, ShellData } from './navi
 import { startNavigation } from './navigation';
 import { useShellLayout } from './useShellLayout';
 import GlobalPanels from './GlobalPanels';
-import Sidebar from './Sidebar';
+import TopNavigation from './TopNavigation';
 import SidebarEdgeToggle from './SidebarEdgeToggle';
 import WorkspaceMenu from './WorkspaceMenu';
 import Toasts from './Toasts';
@@ -24,13 +24,13 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
     [context, setContext] = useState<ReturnContext | null>(null),
     [ready, setReady] = useState(false);
   const [picker, setPicker] = useState<{ group: Collection; anchor: HTMLElement }>();
-  const [modal, setModal] = useState<FormDialogData>();
+  const [modal, setModal] = useState<{ data: FormDialogData; trigger: HTMLElement }>();
   const [starBusy, setStarBusy] = useState(false),
     [formBusy, setFormBusy] = useState(false);
   const life = useRef(new AbortController()),
     pending = useRef<Promise<unknown>>(),
     refreshRequest = useRef<AbortController>();
-  const layout = useShellLayout(data.mode);
+  const layout = useShellLayout();
   const dataRef = useRef(data);
   dataRef.current = data;
   useEffect(() => {
@@ -124,7 +124,7 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
       'ancore:notifications-open',
       'ancore:workspace-menu-open',
       'ancore:sidebar-toggle',
-      'ancore:sidebar-scroll',
+      'ancore:topnav-open',
     ])
       window.addEventListener(name, () => closePicker(), { signal });
     return () => controller.abort();
@@ -133,9 +133,7 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
     refreshRequest.current?.abort();
     const controller = new AbortController();
     refreshRequest.current = controller;
-    const result = await request<
-      Pick<ShellData, 'account_id' | 'workplace_id' | 'collections' | 'favorites'>
-    >(
+    const result = await request<Pick<ShellData, 'account_id' | 'workplace_id' | 'collections'>>(
       `${dataRef.current.refresh_url}?url=${encodeURIComponent(location.pathname + location.search)}`,
       token,
       controller.signal,
@@ -167,7 +165,6 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
           ].some((old) => old.id === row.id && old.active),
         })),
       })),
-      favorites: result.favorites,
     }));
   }
   async function star(row: Pick<CollectionRow, 'id' | 'favorite_url'>, fromHeader = false) {
@@ -198,10 +195,11 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
       if (fromHeader) return;
       requestAnimationFrame(() => {
         const group = document.querySelector<HTMLElement>(`[data-sidebar-group="${groupKey}"]`);
+        if (!group?.hasAttribute('open')) return;
         const target =
-          group?.querySelector<HTMLElement>(
+          group.querySelector<HTMLElement>(
             `[data-sidebar-collection-row="${row.id}"] .sidebar-space-row__toggle`,
-          ) || group?.querySelector<HTMLElement>('[data-sidebar-group-toggle]');
+          ) || group.querySelector<HTMLElement>('[data-sidebar-group-toggle]');
         target?.focus({ preventScroll: true });
       });
     })();
@@ -215,7 +213,7 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
       if (!life.current.signal.aborted) setStarBusy(false);
     }
   }
-  async function openForm(url: string) {
+  async function openForm(url: string, trigger: HTMLElement) {
     if (pending.current || modal || document.querySelector('.tasks-modal.is-open')) return;
     setPicker(undefined);
     setFormBusy(true);
@@ -232,7 +230,7 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
           ? (page.data as FormDialogData)
           : (page.data as { modal?: FormDialogData }).modal;
       if (!dialog) throw new Error('Nie udało się otworzyć formularza.');
-      if (!life.current.signal.aborted) setModal(dialog);
+      if (!life.current.signal.aborted) setModal({ data: dialog, trigger });
     })();
     pending.current = promise;
     try {
@@ -257,6 +255,17 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
             <WorkspaceMenu data={data} token={token} />
           </div>
         </div>
+        <TopNavigation
+          data={data}
+          context={context}
+          openForm={openForm}
+          star={(row) => void star(row)}
+          starBusy={starBusy || formBusy}
+          picker={(group, anchor) => {
+            window.dispatchEvent(new CustomEvent('ancore:sidebar-picker-open'));
+            setPicker({ group, anchor });
+          }}
+        />
         <div id="app-global-search-host" style={{ display: 'contents' }} />
         <nav className="app-topbar__actions" aria-label="Notatka, powiadomienia i konto">
           <span id="app-global-actions-host" style={{ display: 'contents' }} />
@@ -279,27 +288,6 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
           </a>
         </nav>
       </header>
-      <Sidebar
-        data={data}
-        context={context}
-        api={config.api_url}
-        token={token}
-        layout={layout}
-        updateFavorites={(items) => setData((previous) => ({ ...previous, favorites: items }))}
-        openForm={(url) => void openForm(url)}
-        star={(row) => void star(row)}
-        starBusy={starBusy || formBusy}
-        picker={(group, anchor) => {
-          window.dispatchEvent(new CustomEvent('ancore:sidebar-picker-open'));
-          setPicker({ group, anchor });
-        }}
-      />
-      <SidebarEdgeToggle
-        side="left"
-        label={layout.label}
-        expanded={layout.mobile ? layout.opened : !layout.collapsed}
-        onClick={layout.toggle}
-      />
       <div
         id="right-sidebar-backdrop"
         className="right-sidebar-backdrop"
@@ -314,7 +302,6 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
         {...layout.rightResizer}
       />
       <SidebarEdgeToggle
-        side="right"
         label={layout.rightLabel}
         expanded={layout.rightExpanded}
         onClick={layout.toggleRight}
@@ -344,7 +331,8 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
         ) : null}
         {modal ? (
           <Dialog
-            data={modal}
+            data={modal.data}
+            returnFocus={modal.trigger}
             api={config.api_url}
             csrfToken={token}
             hostId="app-shell-modals"

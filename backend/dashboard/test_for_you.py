@@ -285,7 +285,12 @@ class ForYouTests(TestCase):
                                     HTTP_X_REQUESTED_WITH='XMLHttpRequest')
         self.assertEqual(response.status_code, 200)
         self.assertIn(self.url, response.json()['html'])
-        self.assertContains(self.page(), 'data-sidebar-favorite-item="for-you"')
+        page = self.page()
+        self.assertIn('for-you', [item['key'] for item in page.context['sidebar_favorites']])
+        menu = page.content.decode().split('data-sidebar-navigation="workspace"', 1)[1].split('</nav>', 1)[0]
+        self.assertNotIn('data-sidebar-favorite-item', menu)
+        self.assertIn('data-sidebar-source-item="for-you"', menu)
+        self.assertEqual(menu.count(f'href="{self.url}"'), 1)
 
     def test_search_and_space_filter_apply_before_limit_and_survive_navigation(self):
         other_project = make_space(user=self.owner, workplace=self.workspace, name='Druga przestrzeń')

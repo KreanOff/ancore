@@ -12,8 +12,8 @@ import {
   RIGHT_SIDEBAR_MIN,
   RIGHT_SIDEBAR_STORAGE,
   rightSidebarDragWidth,
+  rightSidebarSizing,
   savedRightSidebarWidth,
-  sidebarWidths,
 } from './sidebarSizing';
 
 type PanelResize = {
@@ -31,37 +31,17 @@ function shellMetrics() {
   return {
     scale: Math.max(0.1, parseFloat(style.getPropertyValue('--app-ui-scale')) || 1),
     gap: parseFloat(style.getPropertyValue('--app-shell-gap')) || 0,
-    collapsedWidth: parseFloat(style.getPropertyValue('--sidebar-collapsed-width')) || 64,
     rightDefault:
       parseFloat(style.getPropertyValue('--app-right-sidebar-default-width')) ||
       (document.querySelector('.work-task-page') ? 342 : 296),
   };
 }
 
-export function useShellLayout(mode: string) {
-  const entitySettings = [
-    'space-settings',
-    'pulpit-settings',
-    'workspace-settings',
-    'filter-settings',
-    'drive-settings',
-    'resource-sharing',
-  ].includes(mode);
-  const [mobile, setMobile] = useState(innerWidth <= 767),
-    [workspaceCollapsed, setWorkspaceCollapsed] = useState(
-      () => read<boolean>('ancoreSidebarCollapsed', false) === true,
-    ),
-    [settingsCollapsed, setSettingsCollapsed] = useState(false),
-    [opened, setOpened] = useState(false),
-    [rightCollapsed, setRightCollapsed] = useState(
-      () => read<boolean>('ancoreRightSidebarCollapsed', false) === true,
-    ),
-    [rightOpened, setRightOpened] = useState(false);
-  const collapsed = entitySettings ? settingsCollapsed : workspaceCollapsed;
-  const [width, setWidth] = useState(() => {
-    const saved = Number(read<number>('ancoreSidebarWidth', 240));
-    return Number.isFinite(saved) && saved > 0 ? saved : 240;
-  });
+export function useShellLayout() {
+  const [rightCollapsed, setRightCollapsed] = useState(
+    () => read<boolean>('ancoreRightSidebarCollapsed', false) === true,
+  );
+  const [rightOpened, setRightOpened] = useState(false);
   const [viewport, setViewport] = useState(innerWidth);
   const [rightWidth, setRightWidth] = useState(() =>
     savedRightSidebarWidth(read<unknown>(RIGHT_SIDEBAR_STORAGE, null)),
@@ -70,21 +50,11 @@ export function useShellLayout(mode: string) {
   const rightNarrow = viewport <= 1100;
   const rightExpanded = rightNarrow ? rightOpened : !rightCollapsed;
   const rightResizable = !rightNarrow && rightExpanded;
-  const resize = useRef<PanelResize>();
   const rightResize = useRef<PanelResize>();
   const rightTrigger = useRef<HTMLButtonElement | null>(null);
-  const leftTrigger = useRef<HTMLButtonElement | null>(null);
-  const transition = useRef<ReturnType<typeof setTimeout>>();
-  const {
-    left: clamped,
-    leftMax: max,
-    right: rightClamped,
-    rightMax,
-  } = sidebarWidths({
+  const { width: rightClamped, max: rightMax } = rightSidebarSizing({
     viewport,
     ...metrics,
-    leftPreference: width,
-    leftCollapsed: collapsed,
     rightPreference: rightWidth,
     rightVisible: rightResizable,
   });
@@ -116,13 +86,13 @@ export function useShellLayout(mode: string) {
     };
   }, []);
   useEffect(() => {
-    // Each visit starts with readable section names without changing the Workspace preference.
-    if (!entitySettings) setSettingsCollapsed(false);
-  }, [entitySettings]);
-  useEffect(() => {
-    const update = () => {
-      stopResize(false);
+    const controller = new AbortController();
+    const { signal } = controller;
+    const closeRightDrawer = () => {
       stopRightResize(false);
+      setRightOpened(false);
+    };
+    const update = () => {
       if (
         document.getElementById('app-right-sidebar')?.contains(document.activeElement) ||
         document.activeElement?.matches('[data-right-sidebar-resizer]')
@@ -130,61 +100,29 @@ export function useShellLayout(mode: string) {
         document
           .querySelector<HTMLElement>('[data-right-sidebar-toggle]')
           ?.focus({ preventScroll: true });
-      setMobile(innerWidth <= 767);
       setViewport(innerWidth);
-      setOpened(false);
-      setRightOpened(false);
+      closeRightDrawer();
     };
-    const closeRightDrawer = () => {
-      stopResize(false);
-      stopRightResize(false);
-      setRightOpened(false);
-    };
-    const cancelResize = () => {
-      stopResize(false);
-      stopRightResize(false);
-    };
-    window.addEventListener('resize', update);
-    window.addEventListener('blur', cancelResize);
-    document.addEventListener('ancore:content-unloading', closeRightDrawer);
+    window.addEventListener('resize', update, { signal });
+    window.addEventListener('blur', () => stopRightResize(false), { signal });
+    document.addEventListener('ancore:content-unloading', closeRightDrawer, { signal });
     for (const name of [
       'ancore:global-search-open',
       'ancore:notifications-open',
       'ancore:workspace-menu-open',
+      'ancore:topnav-open',
     ])
-      window.addEventListener(name, closeRightDrawer);
+      window.addEventListener(name, closeRightDrawer, { signal });
     return () => {
-      window.removeEventListener('resize', update);
-      window.removeEventListener('blur', cancelResize);
-      document.removeEventListener('ancore:content-unloading', closeRightDrawer);
-      for (const name of [
-        'ancore:global-search-open',
-        'ancore:notifications-open',
-        'ancore:workspace-menu-open',
-      ])
-        window.removeEventListener(name, closeRightDrawer);
-      clearTimeout(transition.current);
-      stopResize(false);
+      controller.abort();
       stopRightResize(false);
-      document.body.classList.remove(
-        'sidebar-resizing',
-        'right-sidebar-resizing',
-        'sidebar-open',
-        'right-sidebar-open',
-      );
-      document.documentElement.classList.remove(
-        'sidebar-transitioning',
-        'sidebar-is-collapsing',
-        'sidebar-is-expanding',
-      );
+      document.body.classList.remove('right-sidebar-resizing', 'right-sidebar-open');
     };
   }, []);
   useLayoutEffect(() => {
     for (const target of [document.documentElement, document.body]) {
-      target.classList.toggle('sidebar-collapsed', collapsed && !mobile);
       target.classList.toggle('right-sidebar-collapsed', rightCollapsed);
     }
-    document.body.classList.toggle('sidebar-open', opened && mobile);
     document.body.classList.toggle('right-sidebar-open', rightOpened && rightNarrow);
     const rightPanel = document.getElementById('app-right-sidebar');
     if (rightPanel) {
@@ -192,8 +130,6 @@ export function useShellLayout(mode: string) {
       rightPanel.classList.toggle('app-right-sidebar--visible', rightOpened && rightNarrow);
       if (rightExpanded) window.AncoreCustomSelect?.refresh(rightPanel);
     }
-    if (mobile) document.documentElement.style.removeProperty('--sidebar-width');
-    else document.documentElement.style.setProperty('--sidebar-width', `${clamped}px`);
     if (rightWidth !== null || rightClamped !== metrics.rightDefault)
       document.documentElement.style.setProperty(
         '--app-right-sidebar-user-width',
@@ -201,10 +137,6 @@ export function useShellLayout(mode: string) {
       );
     else document.documentElement.style.removeProperty('--app-right-sidebar-user-width');
   }, [
-    collapsed,
-    mobile,
-    opened,
-    clamped,
     rightCollapsed,
     rightOpened,
     rightNarrow,
@@ -214,7 +146,6 @@ export function useShellLayout(mode: string) {
     metrics.rightDefault,
   ]);
   useEffect(() => {
-    if (mobile || collapsed) stopResize(false);
     if (!rightResizable) {
       stopRightResize(false);
       if (document.activeElement?.matches('[data-right-sidebar-resizer]'))
@@ -222,33 +153,27 @@ export function useShellLayout(mode: string) {
           .querySelector<HTMLElement>('[data-right-sidebar-toggle]')
           ?.focus({ preventScroll: true });
     }
-  }, [mobile, collapsed, rightResizable]);
+  }, [rightResizable]);
   useEffect(() => {
-    const rightDrawer = rightNarrow && rightOpened;
-    if (!(opened && mobile) && !rightDrawer) return;
+    if (!rightNarrow || !rightOpened) return;
     const releaseBackground = acquireInert(
       document.querySelectorAll<HTMLElement>(
         // Keep the modal host available to dialogs opened from the right drawer.
-        rightDrawer
-          ? '.main-content > .page-container > :not(#app-page-modals), #app-sidebar'
-          : '.main-content',
+        '.main-content > .page-container > :not(#app-page-modals)',
       ),
     );
-    if (rightDrawer) document.getElementById('app-right-sidebar')?.focus({ preventScroll: true });
+    document.getElementById('app-right-sidebar')?.focus({ preventScroll: true });
     const trap = (event: KeyboardEvent) => {
       if (event.defaultPrevented || document.querySelector('.tasks-modal.is-open')) return;
       if (event.key === 'Escape') {
         event.preventDefault();
-        if (rightDrawer) closeRight();
-        else close(true);
+        closeRight();
         return;
       }
       if (event.key !== 'Tab') return;
       const items = [
         ...document.querySelectorAll<HTMLElement>(
-          rightDrawer
-            ? '#app-right-sidebar :is(a[href], button, input, select, textarea, [tabindex], [contenteditable="true"]), [data-right-sidebar-toggle]'
-            : '#app-sidebar a[href], #app-sidebar button, [data-sidebar-collapse-toggle]',
+          '#app-right-sidebar :is(a[href], button, input, select, textarea, [tabindex], [contenteditable="true"]), [data-right-sidebar-toggle]',
         ),
       ].filter(
         (element) =>
@@ -259,7 +184,7 @@ export function useShellLayout(mode: string) {
       );
       const first = items[0],
         last = items[items.length - 1];
-      const outside = rightDrawer && !items.some((item) => item === document.activeElement);
+      const outside = !items.some((item) => item === document.activeElement);
       if (event.shiftKey && (document.activeElement === first || outside)) {
         event.preventDefault();
         last?.focus();
@@ -273,7 +198,7 @@ export function useShellLayout(mode: string) {
       releaseBackground();
       document.removeEventListener('keydown', trap);
     };
-  }, [opened, mobile, rightOpened, rightNarrow]);
+  }, [rightOpened, rightNarrow]);
   function closeRight() {
     setRightOpened(false);
     const trigger = rightTrigger.current?.isConnected
@@ -284,7 +209,6 @@ export function useShellLayout(mode: string) {
   function toggleRight(event: MouseEvent<HTMLButtonElement>) {
     if (!rightExpanded) rightTrigger.current = event.currentTarget;
     window.dispatchEvent(new CustomEvent('ancore:sidebar-toggle'));
-    setOpened(false);
     if (rightNarrow) {
       setRightOpened((value) => !value);
       return;
@@ -296,64 +220,6 @@ export function useShellLayout(mode: string) {
     const next = !rightCollapsed;
     setRightCollapsed(next);
     write('ancoreRightSidebarCollapsed', next);
-  }
-  function close(returnFocus = false) {
-    setOpened(false);
-    if (returnFocus) {
-      const trigger = leftTrigger.current?.isConnected
-        ? leftTrigger.current
-        : document.querySelector<HTMLElement>('[data-sidebar-collapse-toggle]');
-      trigger?.focus({ preventScroll: true });
-    }
-  }
-  function toggle(event: MouseEvent<HTMLButtonElement>) {
-    if (mobile && !opened) leftTrigger.current = event.currentTarget;
-    window.dispatchEvent(new CustomEvent('ancore:sidebar-toggle'));
-    setRightOpened(false);
-    if (mobile) {
-      setOpened((value) => !value);
-      return;
-    }
-    const next = !collapsed;
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const root = document.documentElement;
-      clearTimeout(transition.current);
-      root.classList.remove('sidebar-is-collapsing', 'sidebar-is-expanding');
-      root.classList.add(
-        'sidebar-transitioning',
-        next ? 'sidebar-is-collapsing' : 'sidebar-is-expanding',
-      );
-      transition.current = setTimeout(
-        () =>
-          root.classList.remove(
-            'sidebar-transitioning',
-            'sidebar-is-collapsing',
-            'sidebar-is-expanding',
-          ),
-        440,
-      );
-    }
-    if (entitySettings) setSettingsCollapsed(next);
-    else {
-      setWorkspaceCollapsed(next);
-      write('ancoreSidebarCollapsed', next);
-    }
-  }
-  function persist(value: number) {
-    const next = Math.min(max, Math.max(220, value));
-    setWidth(next);
-    write('ancoreSidebarWidth', Math.round(next));
-  }
-  function stopResize(commit: boolean) {
-    const drag = resize.current;
-    if (!drag) return;
-    resize.current = undefined;
-    document.body.classList.remove('sidebar-resizing');
-    if (drag.target.hasPointerCapture(drag.id)) drag.target.releasePointerCapture(drag.id);
-    if (commit && drag.value !== drag.width) {
-      setWidth(drag.value);
-      write('ancoreSidebarWidth', Math.round(drag.value));
-    } else setWidth(drag.preference ?? 240);
   }
   function persistRight(value: number) {
     const next = Math.min(rightMax, Math.max(RIGHT_SIDEBAR_MIN, value));
@@ -380,23 +246,9 @@ export function useShellLayout(mode: string) {
       /* UI works without storage. */
     }
   }
-  const label = mobile
-    ? opened
-      ? 'Zamknij menu boczne'
-      : 'Otwórz menu boczne'
-    : collapsed
-      ? 'Rozwiń menu boczne'
-      : 'Zwiń menu boczne';
   return {
-    mobile,
-    collapsed: collapsed && !mobile,
-    opened,
-    toggle,
-    label,
-    rightNarrow,
     rightExpanded,
     rightResizable,
-    rightOpened,
     toggleRight,
     closeRight,
     rightLabel: rightNarrow
@@ -406,72 +258,6 @@ export function useShellLayout(mode: string) {
       : rightCollapsed
         ? 'Rozwiń prawy panel boczny'
         : 'Zwiń prawy panel boczny',
-    close,
-    resizer: {
-      role: 'separator',
-      'aria-orientation': 'vertical' as const,
-      'aria-label': 'Zmień szerokość menu bocznego',
-      'aria-valuemin': 220,
-      'aria-valuemax': max,
-      'aria-valuenow': Math.round(clamped),
-      'aria-valuetext': `${Math.round(clamped)} pikseli`,
-      tabIndex: mobile || collapsed ? -1 : 0,
-      onDoubleClick: () => persist(240),
-      onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
-        if (mobile || collapsed || event.button || !event.isPrimary) return;
-        event.preventDefault();
-        stopRightResize(false);
-        event.currentTarget.setPointerCapture(event.pointerId);
-        resize.current = {
-          id: event.pointerId,
-          x: event.clientX,
-          width: clamped,
-          scale: metrics.scale,
-          value: clamped,
-          target: event.currentTarget,
-          preference: width,
-        };
-        document.body.classList.add('sidebar-resizing');
-      },
-      onPointerMove: (event: PointerEvent<HTMLDivElement>) => {
-        if (resize.current?.id === event.pointerId) {
-          event.preventDefault();
-          const next = Math.min(
-            max,
-            Math.max(
-              220,
-              resize.current.width + (event.clientX - resize.current.x) / resize.current.scale,
-            ),
-          );
-          resize.current.value = next;
-          setWidth(next);
-        }
-      },
-      onPointerUp: (event: PointerEvent<HTMLDivElement>) => {
-        if (resize.current?.id === event.pointerId) {
-          stopResize(true);
-        }
-      },
-      onPointerCancel: () => stopResize(false),
-      onLostPointerCapture: () => stopResize(false),
-      onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => {
-        if (mobile || collapsed) return;
-        const value =
-          event.key === 'Home'
-            ? 220
-            : event.key === 'End'
-              ? max
-              : event.key === 'ArrowLeft'
-                ? clamped - (event.shiftKey ? 24 : 8)
-                : event.key === 'ArrowRight'
-                  ? clamped + (event.shiftKey ? 24 : 8)
-                  : undefined;
-        if (value !== undefined) {
-          event.preventDefault();
-          persist(value);
-        }
-      },
-    },
     rightResizer: {
       role: 'separator',
       'aria-orientation': 'vertical' as const,
@@ -486,7 +272,6 @@ export function useShellLayout(mode: string) {
       onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
         if (!rightResizable || event.button || !event.isPrimary) return;
         event.preventDefault();
-        stopResize(false);
         event.currentTarget.setPointerCapture(event.pointerId);
         rightResize.current = {
           id: event.pointerId,

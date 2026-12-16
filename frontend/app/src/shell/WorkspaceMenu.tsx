@@ -21,6 +21,7 @@ export default function WorkspaceMenu({ data, token }: { data: ShellData; token:
       'ancore:global-search-open',
       'ancore:notifications-open',
       'ancore:sidebar-toggle',
+      'ancore:topnav-open',
       'ancore:sidebar-picker-open',
     ])
       window.addEventListener(name, close, { signal });

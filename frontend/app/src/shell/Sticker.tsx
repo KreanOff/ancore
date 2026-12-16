@@ -12,13 +12,7 @@ interface Note {
 const clamp = (n: number, min: number, max: number) =>
   Math.min(Math.max(n, min), Math.max(min, max));
 function geometry(note: Partial<Note>): Note {
-  const left =
-    note.left ??
-    Math.min(
-      innerWidth - 288,
-      (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sidebar-width')) ||
-        56) + 24,
-    );
+  const left = note.left ?? Math.min(innerWidth - 288, 24);
   const top = note.top ?? 92;
   const width = clamp(note.width ?? Math.min(280, innerWidth - 16), 180, innerWidth - left - 8);
   const height = clamp(note.height ?? Math.min(220, innerHeight - 16), 140, innerHeight - top - 8);

@@ -43,9 +43,8 @@
     }
 
     function defaultLeft(note) {
-        const sidebarWidth = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sidebar-width')) || 56;
         const width = note.offsetWidth || defaultWidth();
-        return Math.min(window.innerWidth - width - EDGE_GAP, sidebarWidth + 24);
+        return Math.min(window.innerWidth - width - EDGE_GAP, 24);
     }
 
     function defaultTop() {

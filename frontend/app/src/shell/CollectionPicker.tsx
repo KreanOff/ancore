@@ -47,18 +47,10 @@ export default function CollectionPicker({
       from = anchor.getBoundingClientRect();
     const scale = rect.width / element.offsetWidth || 1,
       margin = 8;
-    const left =
-      innerWidth <= 767
-        ? margin
-        : Math.min(
-            Math.max(
-              from.right,
-              document.querySelector('.sidebar')?.getBoundingClientRect().right || 0,
-            ) + margin,
-            innerWidth - rect.width - margin,
-          );
+    const left = Math.min(from.left, innerWidth - rect.width - margin);
+    const top = Math.min(from.bottom + margin, innerHeight - rect.height - margin);
     element.style.left = `${Math.max(margin, left) / scale}px`;
-    element.style.top = `${Math.max(margin, Math.min(innerWidth <= 767 ? from.bottom + margin : from.top, innerHeight - rect.height - margin)) / scale}px`;
+    element.style.top = `${Math.max(margin, top) / scale}px`;
   }
   useLayoutEffect(() => {
     panel.current?.showPopover();
