@@ -56,7 +56,7 @@ class UserRegistrationFormTests(TestCase):
 
 
 class AuthPageViewTests(TestCase):
-    def test_login_page_uses_refract_auth_layout(self):
+    def test_login_page_uses_shared_auth_layout(self):
         response = self.client.get(reverse('login'))
 
         self.assertEqual(response.status_code, 200)
@@ -64,9 +64,20 @@ class AuthPageViewTests(TestCase):
         self.assertContains(response, 'aria-current="page">Logowanie</a>')
         self.assertContains(response, 'Zaloguj się')
         self.assertContains(response, 'data-password-toggle')
-        self.assertContains(response, 'class="auth-page auth-page--login auth-page--refract"')
-        self.assertContains(response, '<canvas data-auth-water></canvas>', html=True)
+        self.assertTemplateUsed(response, 'accounts/auth_base.html')
+        self.assertContains(response, 'class="auth-page auth-page--login"')
+        self.assertContains(response, 'img/marathon/favicon.svg')
+        self.assertContains(response, 'Witaj ponownie')
         self.assertNotContains(response, 'Wróć do strony głównej')
+
+    def test_incomplete_login_keeps_email_and_marks_password_invalid(self):
+        response = self.client.post(reverse('login'), {'username': 'anna@example.com'})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'class="auth-alert" role="alert"')
+        self.assertContains(response, 'value="anna@example.com"')
+        self.assertContains(response, 'aria-invalid="true"', count=1)
+        self.assertContains(response, 'aria-controls="password"')
 
     def test_registration_pairs_names_and_keeps_optional_middle_name(self):
         response = self.client.get(reverse('register'))

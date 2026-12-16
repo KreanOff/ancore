@@ -5,18 +5,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>{% block title %}ancore{% endblock %}</title>
-    <link rel="icon" type="image/png" sizes="500x500" href="{% static 'img/logo.png' %}">
+    <link rel="icon" type="image/svg+xml" href="{% static 'img/marathon/favicon.svg' %}">
     <link rel="preload" href="{% static 'vendor/funnel/FunnelSans-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="{% static 'vendor/funnel/FunnelSans-latin-ext.woff2' %}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{% versioned_css 'style.css' %}">
     <link rel="stylesheet" href="{% versioned_css 'components/space-avatars.css' %}">
     {% if frontend_bootstrap %}<link rel="stylesheet" href="{% versioned_css 'components/react.css' %}">{% react_bundle %}{% endif %}
-    {% block auth_styles %}{% endblock %}
 </head>
 <body class="auth-page {% block auth_page_class %}auth-page--login{% endblock %}">
     <a class="auth-skip-link" href="#auth-form-title">Przejdź do formularza</a>
 
-    {% block auth_stage_start %}{% endblock %}
     {% if frontend_bootstrap %}
     {{ frontend_bootstrap|json_script:'ancore-page-data' }}
     <div data-react-root="page" data-bootstrap-id="ancore-page-data" data-csrf-token="{{ csrf_token }}" style="display: contents">
@@ -25,12 +23,17 @@
         <header class="auth-topbar">
             <a href="{% url 'home' %}" class="auth-brand" aria-label="Ancore — strona główna">
                 <span class="auth-brand-mark" aria-hidden="true"></span>
-                <span class="auth-brand-name">{% block auth_brand_name %}ANCORE{% endblock %}</span>
+                <span class="u-sr-only">Ancore</span>
             </a>
             {% block auth_navigation %}{% endblock %}
         </header>
 
-        {% block auth_intro %}{% endblock %}
+        {% block auth_intro %}
+        <div class="auth-intro">
+            <p class="auth-intro-title">Zadania i pliki całego zespołu.</p>
+            <span class="auth-serial" aria-hidden="true">ANC / 01 — {% now 'y' %}</span>
+        </div>
+        {% endblock %}
         <div class="auth-content">
             <section class="auth-form-panel" aria-labelledby="auth-form-title">
                 <div class="auth-form-inner">
@@ -44,13 +47,13 @@
                 </div>
             </section>
         </div>
+        <footer class="auth-signature" aria-hidden="true">Ancore &nbsp; / &nbsp; {% now 'Y' %}</footer>
     </main>
     <div class="app-loading-overlay" data-auth-loading-overlay data-loading-active="false" role="status" aria-live="polite" aria-atomic="true" aria-hidden="true">
         {% include 'core/includes/loading_indicator.html' %}
         <span class="u-sr-only" data-auth-loading-status></span>
     </div>
     {% if frontend_bootstrap %}</div>{% endif %}
-    {% block auth_stage_end %}{% endblock %}
 
     <div id="app-notifications">
         {% if messages %}
@@ -69,6 +72,5 @@
     <script src="{% static 'js/notifications.js' %}?v=20261130-interactive-toasts"></script>
     <script src="{% static 'js/workspace-name-generator.js' %}?v=20261123-name-pool-100"></script>
     <script src="{% static 'js/auth.js' %}?v=20261123-workspace-name-validation"></script>
-    {% block auth_scripts %}{% endblock %}
 </body>
 </html>

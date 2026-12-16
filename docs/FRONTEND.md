@@ -1572,11 +1572,10 @@ Kontrakt strony zawiera `read_only`; gość nie otrzymuje uprawnień/URL edycji.
 Ustawienia Workspace zawierają moduły oraz formularz i listę linków zaproszeń.
 
 Logowanie, rejestracja, wybór i tworzenie Workspace oraz zaproszenie
-korzystają ze wspólnej powłoki Refract w `src/accounts/AuthLayout.tsx`
-i `auth_refract.html`.
-Animowane tło wody Refract jest osadzone poza korzeniem React, dzięki czemu
-pozostaje stabilne przy montowaniu formularza. Przy ograniczonym ruchu,
-bez WebGL lub JavaScriptu tło pokazuje statyczną klatkę `refract-water.webp`.
+korzystają ze wspólnej powłoki Marathon V1 w `src/accounts/AuthLayout.tsx`
+i `accounts/auth_base.html`. Układ, statyczny portret i logo obsługuje
+`static/css/components/auth.css`. Pierwszy render Django i React używają
+tych samych zasobów z `static/img/marathon/`.
 Szczegóły zawiera [standard UI](UI.md#konta-w-react).
 Profil pozostaje w `core/base.html`. `ProfilePage.tsx` i pierwszy render Django
 zachowują wyśrodkowaną treść o szerokości ograniczonej przez `--page-max-width`

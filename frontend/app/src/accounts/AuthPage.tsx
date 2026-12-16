@@ -25,6 +25,7 @@ function Input({
   const input = useRef<HTMLInputElement>(null);
   const password = field.type === 'password';
   const workspaceName = field.name === 'name';
+  const loginField = field.name === 'username' || field.name === 'password';
   const id =
     field.name === 'username' ? 'email' : field.name === 'password' ? 'password' : field.id;
   return (
@@ -32,7 +33,8 @@ function Input({
       <label className="auth-label" htmlFor={id}>
         {label}
       </label>
-      <div className={password || workspaceName ? 'auth-input-control' : undefined}>
+      <div className={loginField || password || workspaceName ? 'auth-input-control' : undefined}>
+        {loginField ? <Icon name={password ? 'lock' : 'mail'} className="auth-input-icon" /> : null}
         <input
           ref={input}
           id={id}
@@ -46,9 +48,7 @@ function Input({
                 ? 'email'
                 : field.type
           }
-          className={
-            field.name === 'username' || field.name === 'password' ? 'auth-input' : 'form-input'
-          }
+          className={loginField ? 'auth-input' : 'form-input'}
           defaultValue={String(field.value || '')}
           autoFocus={focus}
           required={field.required}
@@ -196,6 +196,7 @@ export default function AuthPage({ initial, csrfToken }: PageProps) {
         screen="account-auth"
         home={data.urls.home}
         title={register || workspace ? title : 'Witaj ponownie'}
+        kicker={register || workspace ? undefined : 'Dostęp do konta'}
         navigation={
           workspace ? null : (
             <nav className="auth-tabs" aria-label="Dostęp do konta">
@@ -215,6 +216,7 @@ export default function AuthPage({ initial, csrfToken }: PageProps) {
                   Rejestracja
                 </a>
               ) : null}
+              <Icon name="lock" />
             </nav>
           )
         }
@@ -264,6 +266,7 @@ export default function AuthPage({ initial, csrfToken }: PageProps) {
           )}
           <button type="submit" className="auth-submit" disabled={pending}>
             <span className="auth-submit-label">{pending ? loadingLabel : title}</span>
+            <Icon name="arrow-right" />
           </button>
         </form>
         {workspace ? (

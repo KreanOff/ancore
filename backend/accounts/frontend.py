@@ -29,7 +29,7 @@ def _auth_page(context, mode, title, *, registration_enabled=True):
     return {'type': 'account-auth', 'title': title, 'api_url': reverse('accounts-api'), 'data': {
         'mode': mode, 'form': _form(context['form']),
         'urls': urls,
-        'logo': static('img/logo.png'),
+        'logo': static('img/marathon/znak-limonka.svg'),
     }}
 
 
