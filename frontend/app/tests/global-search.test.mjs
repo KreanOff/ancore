@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import { build } from 'esbuild';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 // Exercise the real component and HTTP helper with controlled hooks, DOM and time.
 const bundle = await build({
@@ -102,7 +103,10 @@ function harness() {
   };
   const document = {
     activeElement: null,
-    body: { classList: { toggle() {}, remove() {} } },
+    body: {
+      classList: { toggle() {}, remove() {} },
+      dataset: { documentIcons: '/static/img/documents/marathon.svg' },
+    },
     querySelector: () => null,
     getElementById: () => null,
     addEventListener: (name, callback) => documentListeners.set(name, callback),
@@ -285,6 +289,43 @@ function harness() {
   render();
   return app;
 }
+
+test('catalog results use the same format, folder state and colors as directory rows', async () => {
+  const app = harness();
+  try {
+    const cases = [
+      ['office-documents', { row_kind: 'document', variant: 'form' }, 'form'],
+      ['documents', { row_kind: 'document', variant: 'excel' }, 'excel'],
+      ['document-libraries', { row_kind: 'library', color: '#264575' }, 'hard-drive'],
+      [
+        'document-folders',
+        { row_kind: 'folder', color: '#932563', has_files: true },
+        'folder-open',
+      ],
+      ['document-folders', { row_kind: 'folder', color: '#efbc31', has_files: false }, 'folder'],
+    ];
+    const groups = [...new Set(cases.map(([key]) => key))].map((key) => ({
+      key,
+      label: key,
+      icon: 'file',
+      has_more: false,
+      results: cases
+        .filter(([group]) => key === group)
+        .map(([, catalog_icon, name]) => ({ ...result(name), type: 'Plik', catalog_icon })),
+    }));
+    await app.load(payload([], { groups, total: cases.length }));
+    assert.equal(app.links().length, cases.length);
+    for (const [index, link] of app.links().entries()) {
+      const [, row, symbol] = cases[index];
+      const html = renderToStaticMarkup(byClass(link.element, 'global-search-result__catalog'));
+      assert.ok(html.includes(`marathon.svg#${symbol}"`));
+      assert.ok(html.includes('aria-hidden="true"'));
+      if (row.color) assert.ok(html.includes(`--documents-icon-color:${row.color}`));
+    }
+  } finally {
+    app.destroy();
+  }
+});
 
 test('Enter and either arrow reopen a closed search without activating hidden results', async () => {
   for (const key of ['Enter', 'ArrowUp', 'ArrowDown']) {

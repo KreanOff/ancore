@@ -189,6 +189,7 @@
         link.dataset.globalSearchResult = '';
         link.dataset.resultIndex = String(resultIndex);
 
+        const catalogIcon = result.catalog_icon && window.AttachmentIcons?.createCatalogIcon?.(result.catalog_icon);
         if (result.avatar) {
             const avatar = result.avatar;
             const visual = document.createElement('span');
@@ -204,6 +205,11 @@
                 photo.draggable = false;
                 visual.appendChild(photo);
             }
+            link.appendChild(visual);
+        } else if (catalogIcon) {
+            const visual = document.createElement('span');
+            visual.className = 'global-search-result__catalog';
+            visual.appendChild(catalogIcon);
             link.appendChild(visual);
         } else if (result.icon || groupIcon) {
             const visual = document.createElement('span');

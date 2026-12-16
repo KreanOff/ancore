@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
+import { RowIcon } from '../documents/Icons';
 import { Icon } from '../shared/Icon';
 import { Avatar } from '../shared/Avatar';
 import { pageRequest } from '../shared/page';
@@ -431,6 +432,10 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
                               space
                               className="global-search-result__avatar"
                             />
+                          ) : result.catalog_icon ? (
+                            <span className="global-search-result__catalog">
+                              <RowIcon row={result.catalog_icon} />
+                            </span>
                           ) : (
                             <span
                               className={

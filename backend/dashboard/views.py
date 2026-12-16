@@ -15,6 +15,7 @@ from django.views.decorators.http import require_GET, require_POST, require_safe
 
 from accounts.avatar import account_avatar
 from documents.access import visible_libraries, writable_libraries
+from documents.folder_stats import set_folder_summaries
 from documents.models import Document, DocumentLibrary, Folder, WorkspaceDocument
 from planner.models import CalendarEvent
 from spaces.avatars import space_avatar
@@ -107,7 +108,7 @@ def _workspace_app_url(workplace, app_label, suffix=''):
     return f'{base_url}{suffix.lstrip("/")}' if suffix else base_url
 
 
-def _global_search_result(title, type_label, url, icon, meta='', eyebrow='', *, new_tab=False, avatar=None):
+def _global_search_result(title, type_label, url, icon, meta='', eyebrow='', *, new_tab=False, avatar=None, catalog_icon=None):
     result = {
         'title': str(title or '').strip(),
         'type': type_label,
@@ -119,16 +120,21 @@ def _global_search_result(title, type_label, url, icon, meta='', eyebrow='', *, 
     }
     if avatar is not None:
         result['avatar'] = avatar
+    if catalog_icon is not None:
+        result['catalog_icon'] = catalog_icon
     return result
 
 
-def _global_search_group(key, label, icon, queryset, serializer):
+def _global_search_group(key, label, icon, queryset, serializer, *, prepare=None):
     rows = list(queryset[:GLOBAL_SEARCH_GROUP_LIMIT + 1])
+    results = rows[:GLOBAL_SEARCH_GROUP_LIMIT]
+    if prepare and results:
+        prepare(results)
     return {
         'key': key,
         'label': label,
         'icon': icon,
-        'results': [serializer(row) for row in rows[:GLOBAL_SEARCH_GROUP_LIMIT]],
+        'results': [serializer(row) for row in results],
         'has_more': len(rows) > GLOBAL_SEARCH_GROUP_LIMIT,
     }
 
@@ -324,6 +330,14 @@ def global_search(request):
     documents_url = _workspace_app_url(workplace, 'documents')
     office_url = _workspace_app_url(workplace, 'office')
     libraries = visible_libraries(workplace, user, request.user)
+    folders = Folder.objects.filter(owner=user, workplace=workplace, library__in=libraries)
+    files = Document.objects.filter(owner=user, workplace=workplace, library__in=libraries, deleted_at__isnull=True)
+
+    def prepare_folders(items):
+        # A match can contain files whose names do not match the query.
+        rows = [{'kind': 'folder', 'item': item} for item in items]
+        set_folder_summaries(rows, folders, files, library_scoped=True)
+
     groups.extend((
         _global_search_group(
             'office-documents', 'Dokumenty', 'file-text',
@@ -332,7 +346,8 @@ def global_search(request):
             ),
             lambda item: _global_search_result(item.title, 'Dokument',
                 f'{office_url}{item.pk}/' + ('editor/' if item.has_full_editor else ('preview/' if item.kind == WorkspaceDocument.Kind.FILE else '')),
-                'file-text', 'Dokumenty', new_tab=item.has_full_editor),
+                'file-text', 'Dokumenty', new_tab=item.has_full_editor,
+                catalog_icon={'row_kind': 'document', 'variant': item.icon_variant}),
         ),
         _global_search_group(
             'document-libraries', 'Dyski', 'hard-drive',
@@ -340,23 +355,28 @@ def global_search(request):
                 Q(name__icontains=query) | Q(description__icontains=query)
             ),
             lambda item: _global_search_result(item.name, 'Dysk',
-                                                _search_url(documents_url, library=item.pk), 'hard-drive', item.description),
+                _search_url(documents_url, library=item.pk), 'hard-drive', item.description,
+                catalog_icon={'row_kind': 'library', 'color': item.color}),
         ),
         _global_search_group(
             'documents', 'Pliki', 'files',
-            Document.objects.filter(owner=user, workplace=workplace, library__in=libraries, deleted_at__isnull=True).filter(
+            files.filter(
                 Q(title__icontains=query) | Q(filename__icontains=query)
                 | Q(description__icontains=query)
             ).select_related('folder', 'library').distinct(),
             lambda item: _global_search_result(item.title, 'Plik',
                 f'{documents_url}{item.pk}/' + ('editor/' if item.office_type else 'preview/'), item.icon,
                 ' / '.join(part for part in (item.library.name, item.folder.name if item.folder else '') if part),
-                new_tab=bool(item.office_type)),
+                new_tab=bool(item.office_type),
+                catalog_icon={'row_kind': 'document', 'variant': item.icon_variant}),
         ),
         _global_search_group(
             'document-folders', 'Foldery', 'folder',
-            Folder.objects.filter(owner=user, workplace=workplace, library__in=libraries, name__icontains=query).select_related('library'),
-            lambda item: _global_search_result(item.name, 'Folder', _search_url(documents_url, library=item.library_id, folder=item.pk), 'folder', item.library.name),
+            folders.filter(name__icontains=query).select_related('library'),
+            lambda item: _global_search_result(item.name, 'Folder',
+                _search_url(documents_url, library=item.library_id, folder=item.pk), 'folder', item.library.name,
+                catalog_icon={'row_kind': 'folder', 'color': item.color, 'has_files': item.has_files}),
+            prepare=prepare_folders,
         ),
     ))
     from workplaces.policy import module_enabled, module_for_path

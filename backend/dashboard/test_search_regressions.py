@@ -14,6 +14,7 @@ from django.utils import timezone
 
 from dashboard.recent import RECENT_SESSION_KEY
 from dashboard.views import GLOBAL_SEARCH_GROUP_LIMIT, GLOBAL_SEARCH_RECENT_LIMIT
+from documents.models import Document, DocumentLibrary, Folder, WorkspaceDocument
 from spaces.avatars import space_avatar
 from spaces.models import Space, SpaceTask, SpaceTaskActivity
 from spaces.testing import make_space, make_task
@@ -63,6 +64,36 @@ class GlobalSearchRegressionTests(TestCase):
         self.assertNotContains(response, self.private.name)
         self.assertNotContains(response, self.private.description)
         self.assertNotContains(response, self.private.slug)
+
+    def test_catalog_icons_follow_file_variants_colors_and_visible_folder_contents(self):
+        scope = {'owner': self.owner, 'workplace': self.team}
+        WorkspaceDocument.objects.create(**scope, title='Atlas formularz', kind=WorkspaceDocument.Kind.FILE,
+                                         filename='ankieta.pdf', is_pdf_form=True)
+        WorkspaceDocument.objects.create(owner=self.owner, workplace=self.private, title='Atlas prywatny')
+        drive = DocumentLibrary.objects.create(**scope, name='Atlas dysk', color='#274965')
+        hidden = DocumentLibrary.objects.create(**scope, name='Atlas osobisty', visibility=DocumentLibrary.Visibility.PRIVATE)
+        Folder.objects.create(**scope, library=hidden, name='Atlas ukryty')
+        Document.objects.create(**scope, library=hidden, title='Atlas tajny', filename='plan.docx')
+        catalog = {**scope, 'library': drive}
+        Document.objects.create(**catalog, title='Atlas pokaz', filename='wersja.2.PPTX')
+        root = Folder.objects.create(**catalog, name='Atlas archiwum', color='#932563')
+        child = Folder.objects.create(**catalog, name='Historia', parent=root)
+        Document.objects.create(**catalog, folder=child, title='Notatka', filename='opis.txt', file_size=0)
+        empty = Folder.objects.create(**catalog, name='Atlas pusty', color='#efbc31')
+        Document.objects.create(**catalog, folder=empty, title='Atlas usunięty', filename='stary.txt',
+                                deleted_at=timezone.now())
+
+        for scoped in (False, True):
+            with self.subTest(scoped=scoped):
+                groups = self.search('Atlas', scoped=scoped).json()['groups']
+                icons = {row['title']: row['catalog_icon'] for group in groups for row in group['results']}
+                self.assertEqual(icons, {
+                    'Atlas formularz': {'row_kind': 'document', 'variant': 'form'},
+                    'Atlas pokaz': {'row_kind': 'document', 'variant': 'powerpoint'},
+                    drive.name: {'row_kind': 'library', 'color': drive.color},
+                    root.name: {'row_kind': 'folder', 'color': root.color, 'has_files': True},
+                    empty.name: {'row_kind': 'folder', 'color': empty.color, 'has_files': False},
+                })
 
     def test_revoked_membership_removes_workspace_and_business_results(self):
         make_task(user=self.owner, workplace=self.team, space=self.space, title='Search shared task')

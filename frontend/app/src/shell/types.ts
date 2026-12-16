@@ -1,3 +1,4 @@
+import type { RowIconData } from '../documents/Icons';
 import type { AvatarData } from '../shared/Avatar';
 import type { ShellData, ToastMessage } from './navigation-types';
 export interface PanelsConfig {
@@ -29,6 +30,7 @@ export interface SearchPayload {
       url: string;
       icon: string;
       avatar?: AvatarData;
+      catalog_icon?: RowIconData;
       meta: string;
       eyebrow: string;
       new_tab?: boolean;
