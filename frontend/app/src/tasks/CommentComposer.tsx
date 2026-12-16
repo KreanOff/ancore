@@ -1,6 +1,7 @@
 import { type ClipboardEvent, type DragEvent, useEffect, useRef, useState } from 'react';
 import { Icon } from '../shared/Icon';
 import { useDirtyGuard } from '../shared/useDirtyGuard';
+import { PendingAttachment } from './Activity';
 import type { TaskData } from './types';
 type Mention = { user_id: number; start: number; end: number };
 export default function CommentComposer({
@@ -206,11 +207,14 @@ export default function CommentComposer({
           aria-label="Pliki do wysłania"
         >
           {files.map((file, index) => (
-            <span className="tasks-comment-file" key={index}>
-              {file.name}
+            <span
+              className="tasks-attachment-card tasks-attachment-card--pending tasks-comment-file"
+              key={index}
+            >
+              <PendingAttachment name={file.name} variants={data.attachment_variants} />
               <button
                 type="button"
-                className="tasks-issue-tool"
+                className="tasks-delete-attach-btn"
                 aria-label={`Usuń plik ${file.name} z komentarza`}
                 disabled={pending}
                 onClick={() =>

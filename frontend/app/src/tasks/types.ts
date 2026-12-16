@@ -7,6 +7,7 @@ export interface FileData {
   name: string;
   size: string;
   type_class: string;
+  variant: string;
   image: boolean;
   url: string;
 }
@@ -105,6 +106,7 @@ export interface TaskData {
   team: Team;
   mentions: { id: number; username: string; email: string; mention: string; label: string }[];
   attachment_accept: string;
+  attachment_variants: Record<string, string>;
   attachment_limit: number;
   attachment_max_size: number;
   comment_draft: string;

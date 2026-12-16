@@ -1,6 +1,7 @@
 """Private storage and presentation shared by Space task attachments."""
 from pathlib import Path
 
+from core.file_icons import file_icon_variant
 from core.file_storage import private_storage
 from core.upload_validation import COMMENT_IMAGE_EXTENSIONS
 
@@ -10,6 +11,10 @@ def comment_image_storage():
 
 
 class AttachmentPresentation:
+    @property
+    def icon_variant(self):
+        return file_icon_variant(Path(self.filename).suffix)
+
     def is_image(self):
         return Path(self.filename).suffix.lower() in COMMENT_IMAGE_EXTENSIONS
 

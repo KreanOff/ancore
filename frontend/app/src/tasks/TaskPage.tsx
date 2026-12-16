@@ -32,7 +32,7 @@ import { errorMessage } from '../shared/api';
 import { copyText } from '../shared/clipboard';
 import { Priority, ItemType } from '../spaces/Item';
 import { dateLabel, type Item } from '../spaces/types';
-import { ActivityItem, Attachments } from './Activity';
+import { ActivityItem, Attachments, PendingAttachment } from './Activity';
 import CommentComposer from './CommentComposer';
 import SchemaDialog, { type DialogData } from './SchemaDialog';
 import { TaskWorkflowActions, TaskWorkflowStatus } from './TaskWorkflow';
@@ -589,8 +589,11 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                   {uploads.length ? (
                     <div className="tasks-file-list" aria-live="polite">
                       {uploads.map((file, index) => (
-                        <span className="tasks-attachment-card" key={index}>
-                          <span className="tasks-attachment-name">{file.name}</span>
+                        <span
+                          className="tasks-attachment-card tasks-attachment-card--pending"
+                          key={index}
+                        >
+                          <PendingAttachment name={file.name} variants={data.attachment_variants} />
                           <button
                             type="button"
                             className="tasks-delete-attach-btn"

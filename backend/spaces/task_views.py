@@ -15,6 +15,7 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django.views.decorators.http import require_GET, require_http_methods
 
+from core.file_icons import file_icon_variant
 from core.upload_validation import attachment_download_response, validate_comment_attachments, ATTACHMENT_ALLOWED_EXTENSIONS, MAX_COMMENT_ATTACHMENTS, DEFAULT_ATTACHMENT_MAX_SIZE
 from dashboard.recent import remember_view
 from dashboard.collaboration import comment_mention_metadata, mention_choices
@@ -29,6 +30,7 @@ from .views import detail_context, dialog_response, space_object
 from .workflow import assert_snapshot
 
 
+ATTACHMENT_VARIANTS = {ext: file_icon_variant(ext) for ext in sorted(ATTACHMENT_ALLOWED_EXTENSIONS)}
 TASK_TABS = [('main', 'Główna', 'file-text'), ('subtasks', 'Podzadania', 'list-checks'),
              ('work-log', 'Dziennik pracy', 'clock'), ('members', 'Udostępnienia', 'users'),
              ('history', 'Historia', 'rotate-ccw')]
@@ -514,7 +516,8 @@ def detail(request, space_pk, key):
     context['subtask_status_groups'] = [{'status': status['category'], 'appearance': status, 'label': status['label'], 'tasks': [child for child in children if child.status == status['key']]} for status in space.statuses]
     context['subtask_count'] = len(children)
     context.update(mention_people=mention_choices(task), comment_placeholder='Napisz komentarz; wpisz @ i imię osoby...', comment_image_limit=MAX_COMMENT_ATTACHMENTS,
-                   comment_image_max_size=DEFAULT_ATTACHMENT_MAX_SIZE, comment_attachment_accept=','.join(sorted(ATTACHMENT_ALLOWED_EXTENSIONS)),
+                   comment_image_max_size=DEFAULT_ATTACHMENT_MAX_SIZE, comment_attachment_accept=','.join(ATTACHMENT_VARIANTS),
+                   attachment_variants=ATTACHMENT_VARIANTS,
                    comment_draft=request.POST.get('message') or request.POST.get('activity_comment', ''))
     remember_view(request, task)
     return render(request, 'spaces/task_detail.html', context, status=400 if error else 200)

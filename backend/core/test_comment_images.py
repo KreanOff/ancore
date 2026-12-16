@@ -14,6 +14,7 @@ from dashboard.notification_service import notification_sources
 from spaces.models import SpaceTask, SpaceTaskFile
 from spaces.testing import make_space
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
+from workplaces.services import scoped_workplace_app_path
 
 
 PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/2l8AAAAASUVORK5CYII=')
@@ -260,6 +261,45 @@ class CommentImageTests(TestCase):
             page = self.client.get(self.url(app, task), {'task_pk': task.pk})
             self.assertContains(page, 'notatka.txt')
             self.assertFalse(task.attachments.filter(activity__isnull=True).exists())
+
+    def test_task_and_comment_attachments_share_file_icons_and_preview_variants(self):
+        fixtures = {
+            'umowa.docx': ('word', b'PK\x03\x04test'),
+            'dane.xlsx': ('excel', b'PK\x03\x04test'),
+            'eksport.csv': ('excel', b'a,b'),
+            'slajdy.PPTX': ('powerpoint', b'PK\x03\x04test'),
+            'obraz.png': ('image', PNG),
+            'plan.pdf': ('pdf', b'%PDF-1.4\n%%EOF'),
+            'opis.txt': ('text', b'Tekst'),
+            'pliki.zip': ('archive', b'PK\x05\x06' + b'\0' * 18),
+        }
+
+        def uploads():
+            return [SimpleUploadedFile(name, content) for name, (_, content) in fixtures.items()]
+
+        target = self.url('spaces', self.task)
+        task_response = self.client.post(target, {'action': 'attachment', 'files': uploads()},
+                                         headers={'X-Requested-With': 'XMLHttpRequest'})
+        comment_response = self.post('spaces', self.task, uploads())
+        self.assertEqual(task_response.status_code, 200)
+        self.assertEqual(comment_response.status_code, 200)
+        task_html = task_response.json()['attachments_html']
+        comment_html = comment_response.json()['activity_html']
+        api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/')
+        page = self.client.get(api, {'url': target}).json()
+        self.assertEqual(page['type'], 'space-task')
+        data = page['data']
+        expected = {name: variant for name, (variant, _) in fixtures.items()}
+        for name, variant in expected.items():
+            self.assertEqual(data['attachment_variants'][Path(name).suffix.lower()], variant)
+        for files, html in [(data['files'], task_html), (data['comments'][0]['files'], comment_html)]:
+            self.assertEqual({file['name']: file['variant'] for file in files}, expected)
+            image = next(file for file in files if file['image'])
+            self.assertIn(f'<img src="{image["url"]}"', html)
+            for variant in set(expected.values()) - {'image'}:
+                self.assertIn(f'marathon.svg#{variant}', html)
+        self.assertIn('marathon.svg#image', task_html)
+        self.assertNotIn('marathon.svg#image', comment_html)
 
     def test_file_download_and_upload_keep_workspace_boundaries(self):
         for app, task, model in self.cases:

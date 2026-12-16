@@ -23,6 +23,7 @@
         const maxCount = Number(composer.dataset.imageLimit);
         const maxSize = Number(composer.dataset.imageMaxSize);
         const allowedExtensions = new Set(input.accept.toLowerCase().split(','));
+        const variants = JSON.parse(composer.querySelector('#comment-attachment-variants')?.textContent || '{}');
         const isImage = file => /\.(jpe?g|png|gif|webp)$/i.test(file.name);
         const extension = file => file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
         let pending = [];
@@ -58,8 +59,9 @@
                 } else {
                     const info = document.createElement('span');
                     info.className = 'tasks-attachment-info';
-                    const type = window.AttachmentIcons.extensionToTypeClass(extension(entry.file));
-                    info.append(window.AttachmentIcons.createIconElement(type, 'lg'));
+                    const ext = extension(entry.file);
+                    const type = window.AttachmentIcons.extensionToTypeClass(ext);
+                    info.append(window.AttachmentIcons.createIconElement(type, 'lg', variants[ext]));
                     const details = document.createElement('span');
                     details.className = 'tasks-attachment-details';
                     const name = document.createElement('span');

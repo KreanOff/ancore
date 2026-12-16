@@ -10,6 +10,8 @@ const bundle = await build({
     contents: `import React from 'react';
       import { renderToStaticMarkup } from 'react-dom/server';
       import TaskPage from './src/tasks/TaskPage';
+      import { PendingAttachment } from './src/tasks/Activity';
+      export const renderPending = props => renderToStaticMarkup(React.createElement(PendingAttachment, props));
       export const render = props => renderToStaticMarkup(React.createElement(TaskPage, props));`,
     resolveDir: new URL('..', import.meta.url).pathname,
   },
@@ -26,6 +28,10 @@ vm.runInNewContext(bundle.outputFiles[0].text, {
   require: createRequire(import.meta.url),
   AbortController,
   location: { search: '' },
+  document: {
+    body: { dataset: { documentIcons: '/static/img/documents/marathon.svg' } },
+    getElementById: () => null,
+  },
   TextEncoder,
   TextDecoder,
   Buffer,
@@ -138,14 +144,59 @@ test('a read-only task previews images through file links and keeps other attach
   data.tab = 'main';
   const files = '/space/test/tasks/TS-1/files/';
   data.files = [
-    { id: 1, image: true, name: 'photo.png', url: files + '1/', type_class: 'image' },
-    { id: 2, image: false, name: 'brief.pdf', url: files + '2/', type_class: 'pdf' },
+    {
+      id: 1,
+      image: true,
+      name: 'photo.png',
+      url: files + '1/',
+      type_class: 'image',
+      variant: 'image',
+    },
+    {
+      id: 2,
+      image: false,
+      name: 'brief.pdf',
+      url: files + '2/',
+      type_class: 'pdf',
+      variant: 'pdf',
+    },
+  ];
+  data.comments = [
+    {
+      id: 1,
+      actor: 'Anna',
+      kind: 'comment',
+      message: 'Załączniki',
+      avatar: {},
+      created_at: '2026-12-16T10:00:00Z',
+      files: data.files,
+    },
   ];
   const html = module.exports.render(props);
   assert.ok(html.includes(`<img src="${files}1/" alt="" loading="lazy"`));
+  assert.ok(html.includes(`<img src="${files}1/" alt="photo.png" loading="lazy"`));
+  assert.equal(html.match(/marathon\.svg#image"/g)?.length, 1);
+  assert.equal(html.match(/marathon\.svg#pdf"/g)?.length, 2);
+  assert.ok(html.includes('download="brief.pdf"'));
   assert.ok(!html.includes(`<img src="${files}2/"`));
   for (const file of data.files) assert.ok(html.includes(`href="${file.url}"`));
   assert.doesNotMatch(html, /Dodaj załącznik|Usuń załącznik/);
+});
+
+test('pending task and comment files use the final extension and a generic fallback', () => {
+  const variants = { '.xlsx': 'excel', '.pptx': 'powerpoint', '.csv': 'excel' };
+  for (const [name, variant] of [
+    ['Plan.2.XLSX', 'excel'],
+    ['Pokaz.pptx', 'powerpoint'],
+    ['Zestawienie.CSV', 'excel'],
+    ['bez rozszerzenia', 'generic'],
+    ['nieznany.xyz', 'generic'],
+  ]) {
+    const html = module.exports.renderPending({ name, variants });
+    assert.ok(html.includes(`/static/img/documents/marathon.svg#${variant}"`));
+    assert.ok(html.includes('aria-hidden="true"'));
+    assert.ok(html.includes(name));
+  }
 });
 
 for (const viewer of ['owner', 'admin', 'member', 'observer']) {

@@ -1,13 +1,3 @@
-<div class="attachment-icon attachment-icon--{{ size|default:'md' }} {{ type_class }}"{% if title %} title="{{ title }}"{% endif %}>
-    {% if type_class == 'image' %}
-    <i data-icon="file-image" aria-hidden="true"></i>
-    {% elif type_class == 'pdf' %}
-    <i data-icon="file-text" aria-hidden="true"></i>
-    {% elif type_class == 'document' %}
-    <i data-icon="file-text" aria-hidden="true"></i>
-    {% elif type_class == 'archive' %}
-    <i data-icon="file-archive" aria-hidden="true"></i>
-    {% else %}
-    <i data-icon="file" aria-hidden="true"></i>
-    {% endif %}
-</div>
+<span class="attachment-icon attachment-icon--{{ size|default:'md' }} {{ file.get_type_class }}"{% if title %} title="{{ title }}"{% endif %}>
+    {% include 'documents/includes/file_icon.html' with document=file only %}
+</span>

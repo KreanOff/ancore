@@ -504,6 +504,7 @@
 }
 .work-task-page .tasks-issue-attachments .tasks-attachment-info > img[hidden] { display: none; }
 .work-task-page .tasks-issue-attachments .tasks-attachment-info > .attachment-icon { margin-left: 10px; }
+.work-task-page .attachment-icon > .documents-type-icon { width: 24px; height: 24px; }
 .work-task-page .tasks-issue-attachments .tasks-attachment-details { padding-block: 10px; }
 .work-task-page .tasks-issue-attachments .tasks-attachment-name { font-size: 14px; }
 .work-task-page .tasks-issue-attachments .tasks-attachment-size { --app-text-color: var(--text-secondary); }

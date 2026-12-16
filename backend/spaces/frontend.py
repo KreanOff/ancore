@@ -180,7 +180,8 @@ def task_members_payload(context):
 
 def file_payload(file):
     return {'id': file.pk, 'name': file.filename, 'size': file.get_formatted_size(),
-            'type_class': file.get_type_class(), 'image': file.is_image(), 'url': file.get_url()}
+            'type_class': file.get_type_class(), 'variant': file.icon_variant,
+            'image': file.is_image(), 'url': file.get_url()}
 
 
 def activity_payload(activity):
@@ -233,5 +234,6 @@ def task_page(request, context):
                 'form_values': json.loads(entry.form_values)} for entry in context['work_log_page']]},
         'team': task_members_payload(context), 'mentions': context['mention_people'],
         'attachment_accept': context['comment_attachment_accept'], 'attachment_limit': context['comment_image_limit'],
+        'attachment_variants': context['attachment_variants'],
         'attachment_max_size': context['comment_image_max_size'], 'comment_draft': context['comment_draft'],
     }}

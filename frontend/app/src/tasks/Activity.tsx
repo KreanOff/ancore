@@ -1,23 +1,50 @@
+import { FileIcon } from '../documents/Icons';
 import { Avatar } from '../shared/Avatar';
 import { Icon } from '../shared/Icon';
-import type { Activity, FileData } from './types';
-export function FileIcon({ type }: { type: string }) {
+import type { Activity, FileData, TaskData } from './types';
+
+function AttachmentDetails({
+  name,
+  variant,
+  type_class = '',
+  size,
+}: {
+  name: string;
+  variant: string;
+  type_class?: string;
+  size?: string;
+}) {
   return (
-    <span className={`attachment-icon attachment-icon--lg ${type}`}>
-      <Icon
-        name={
-          type === 'image'
-            ? 'file-image'
-            : type === 'archive'
-              ? 'file-archive'
-              : type === 'document' || type === 'pdf'
-                ? 'file-text'
-                : 'file'
-        }
-      />
+    <>
+      <span className={`attachment-icon attachment-icon--lg ${type_class}`}>
+        <FileIcon variant={variant} />
+      </span>
+      <span className="tasks-attachment-details">
+        <span className="tasks-attachment-name" title={name}>
+          {name}
+        </span>
+        {size && <span className="tasks-attachment-size">{size}</span>}
+      </span>
+    </>
+  );
+}
+
+export function PendingAttachment({
+  name,
+  variants,
+}: {
+  name: string;
+  variants: TaskData['attachment_variants'];
+}) {
+  const dot = name.lastIndexOf('.');
+  const variant = dot > 0 ? variants[name.slice(dot).toLowerCase()] : undefined;
+  return (
+    <span className="tasks-attachment-info">
+      <AttachmentDetails name={name} variant={variant ?? 'generic'} />
     </span>
   );
 }
+
 export function ActivityItem({ item }: { item: Activity }) {
   const m = item.metadata;
   return (
@@ -66,11 +93,7 @@ export function ActivityItem({ item }: { item: Activity }) {
                       download={file.name}
                     >
                       <span className="tasks-attachment-info">
-                        <FileIcon type={file.type_class} />
-                        <span className="tasks-attachment-details">
-                          <span className="tasks-attachment-name">{file.name}</span>
-                          <span className="tasks-attachment-size">{file.size}</span>
-                        </span>
+                        <AttachmentDetails {...file} />
                       </span>
                       <Icon name="download" />
                     </a>
@@ -149,11 +172,7 @@ export function Attachments({
                   onError={(event) => (event.currentTarget.hidden = true)}
                 />
               )}
-              <FileIcon type={file.type_class} />
-              <span className="tasks-attachment-details">
-                <span className="tasks-attachment-name">{file.name}</span>
-                <span className="tasks-attachment-size">{file.size}</span>
-              </span>
+              <AttachmentDetails {...file} />
               <Icon name="download" />
             </a>
             {editable ? (

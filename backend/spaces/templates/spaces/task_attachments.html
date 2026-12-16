@@ -2,7 +2,7 @@
     {% for file in files %}<div class="tasks-attachment-card">
         <a class="tasks-attachment-info" href="{{ space_url }}tasks/{{ item.key }}/files/{{ file.pk }}/">
             {% if file.is_image %}<img src="{{ space_url }}tasks/{{ item.key }}/files/{{ file.pk }}/" alt="" loading="lazy" decoding="async">{% endif %}
-            {% include 'core/includes/attachment_icon.html' with type_class=file.get_type_class size='lg' %}
+            {% include 'core/includes/attachment_icon.html' with file=file size='lg' only %}
             <span class="tasks-attachment-details"><span class="tasks-attachment-name">{{ file.filename }}</span><span class="tasks-attachment-size">{{ file.get_formatted_size }}</span></span>
             <i data-icon="download" aria-hidden="true"></i>
         </a>

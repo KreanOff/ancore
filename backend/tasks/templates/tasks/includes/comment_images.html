@@ -8,7 +8,7 @@
     {% else %}
     <a class="tasks-attachment-card tasks-comment-file is-link" href="{{ image.get_url }}" download="{{ image.filename }}" title="Pobierz plik: {{ image.filename }}">
         <span class="tasks-attachment-info">
-            {% include 'core/includes/attachment_icon.html' with type_class=image.get_type_class size='lg' %}
+            {% include 'core/includes/attachment_icon.html' with file=image size='lg' only %}
             <span class="tasks-attachment-details">
                 <span class="tasks-attachment-name">{{ image.filename }}</span>
                 <span class="tasks-attachment-size">{{ image.get_formatted_size }}</span>
