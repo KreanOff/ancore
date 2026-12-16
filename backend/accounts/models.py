@@ -19,6 +19,7 @@ class RegistrationSettings(models.Model):
         default=True,
         help_text='Dotyczy również zakładania konta z linku zaproszenia do Workspace.',
     )
+    admin_enabled = models.BooleanField(default=True, editable=False)
 
     class Meta:
         verbose_name = 'Ustawienia rejestracji kont'

@@ -7,6 +7,10 @@ from .models import RegistrationSettings, User
 class RegistrationSettingsAdmin(admin.ModelAdmin):
     list_display = ('__str__', 'enabled')
 
+    def save_model(self, request, obj, form, change):
+        # A concurrent terminal command may have disabled the site since the read.
+        obj.save(update_fields=['enabled'])
+
     def has_add_permission(self, request):
         return False
 

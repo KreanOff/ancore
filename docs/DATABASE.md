@@ -47,6 +47,10 @@ samodzielne. `documents.0006_backfill_space_drives` dodaje dyski istniejącym
 Przestrzeniom. Cofnięcie zachowuje ochronę zawartości: dysk zawierający pliki
 lub foldery blokuje usunięcie rekordu.
 
+`accounts.0006_registration_settings_admin_enabled` dodaje do modelu
+`RegistrationSettings` pole `admin_enabled` z domyślną wartością `True`. Steruje dostępem
+do całego `/admin/` niezależnie od rejestracji. Cofnięcie usuwa tylko tę flagę.
+
 `accounts.0005_registration_settings` tworzy tabelę z jednym globalnym
 ustawieniem dostępności rejestracji. Migracja zapisuje domyślnie włączoną
 rejestrację. Cofnięcie migracji usuwa tabelę wraz z ustawieniem.

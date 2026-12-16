@@ -1,7 +1,23 @@
+from django.http import HttpResponseNotFound
+
+from .models import RegistrationSettings
 from .presence import mark_user_seen, sync_stale_presence_statuses
 
 
 PRESENCE_PING_PATH = '/accounts/presence/ping/'
+
+
+class AdminSiteMiddleware:
+    """Block the entire site, including login and POSTs, before slash redirects and CSRF."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.path_info == '/admin' or request.path_info.startswith('/admin/'):
+            if RegistrationSettings.objects.filter(admin_enabled=False).exists():
+                return HttpResponseNotFound()
+        return self.get_response(request)
 
 
 class SingleAccountSessionMiddleware:

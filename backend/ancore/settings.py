@@ -118,6 +118,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'core.hosts.ServerAddressMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'accounts.middleware.AdminSiteMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
