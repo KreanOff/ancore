@@ -93,6 +93,7 @@
     <meta name="ancore-screen-styles" content="">
     {% if frontend_bootstrap or request.user.is_authenticated %}<link rel="stylesheet" href="{% versioned_css 'components/react.css' %}">{% react_bundle %}{% endif %}
     <link rel="stylesheet" href="{% versioned_css 'theme/marathon.css' %}">
+    <link rel="stylesheet" href="{% versioned_css 'theme/marathon-pulpits.css' %}">
 </head>
 <body data-account-id="{{ request.user.pk|default:'' }}" data-workplace-id="{{ current_workplace.pk|default:'' }}">
     <script>

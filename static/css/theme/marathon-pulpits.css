@@ -1,0 +1,280 @@
+/* Saved dashboards keep the Summary grid's placement and resize math. */
+.dashboard-overview.pulpits-page {
+    --pulpit-gadget-radius: 0;
+    --pulpit-gadget-muted: var(--text-secondary);
+    container: pulpit / inline-size;
+    background: var(--bg-main);
+    color: var(--text-primary);
+}
+
+.pulpits-page > .dashboard-main { background: var(--bg-main); }
+
+.pulpits-page:not(.pulpit-editor-page) > .dashboard-main {
+    padding: 0 clamp(12px, 2.45cqi, 30px) 20px;
+    scrollbar-gutter: auto;
+}
+
+/* Cut the art at the corner without clipping the actions menu. */
+.pulpits-page > .app-page-header.pulpit-topbar:has(.pulpit-kicker) {
+    position: relative;
+    isolation: isolate;
+    flex-wrap: nowrap;
+    min-height: clamp(142px, 20.4cqi, 240px);
+    margin: clamp(12px, 2.25cqi, 26px) clamp(12px, 2.45cqi, 30px) clamp(12px, 1.7cqi, 20px);
+    padding: clamp(16px, 2.4cqi, 28px) clamp(17px, 2.8cqi, 32px);
+    border: 0;
+    background: transparent;
+}
+
+.pulpit-topbar:has(.pulpit-kicker)::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background:
+        linear-gradient(90deg, #08090afa, #08090aed 22%, #08090a80 40%, transparent 65%),
+        url("../../img/marathon/stacja.webp") right center / auto 115% no-repeat,
+        #0e0e0d;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%);
+}
+
+.pulpit-topbar:has(.pulpit-kicker)::after {
+    content: "";
+    position: absolute;
+    top: 20px;
+    right: 22px;
+    width: 15px;
+    height: 15px;
+    background:
+        linear-gradient(#101111 0 0) center / 100% 2px no-repeat,
+        linear-gradient(#101111 0 0) center / 2px 100% no-repeat;
+}
+
+.pulpit-topbar.app-page-header > .tasks-titlebar-left:has(.pulpit-kicker) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: clamp(12px, 1.8cqi, 20px);
+    max-width: min(45%, 550px);
+}
+
+.pulpit-topbar .pulpit-kicker {
+    --app-text-color: var(--marathon-accent);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--marathon-accent);
+    font: 12px/1.2 var(--marathon-mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.pulpit-kicker::before,
+.pulpits-page .pulpit-gadget-header::after {
+    content: "";
+    width: 34px;
+    height: 10px;
+    background: repeating-linear-gradient(-55deg, transparent 0 4px, currentColor 4px 6px);
+}
+
+.pulpit-topbar.app-page-header .pulpit-kicker + .tasks-topbar-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    max-width: 100%;
+    padding-block-start: .1em;
+    margin-block-start: -.1em;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    font: clamp(32px, 6.45cqi, 76px)/.95 var(--marathon-display);
+    font-weight: 800 !important;
+    letter-spacing: -.05em;
+    text-transform: uppercase;
+}
+
+.pulpit-topbar.app-page-header:has(.pulpit-kicker) .tasks-titlebar-actions {
+    align-self: flex-end;
+    width: auto;
+}
+
+.pulpit-topbar:has(.pulpit-kicker) .documents-item-actions > .documents-icon-button {
+    width: 36px;
+    height: 36px;
+    background: #131416e8;
+    border: 1px solid #ffffff72;
+    color: var(--text-primary);
+}
+
+.pulpit-topbar:has(.pulpit-kicker) .documents-icon-button:is(:hover, :focus-visible) {
+    border-color: var(--marathon-accent);
+    color: var(--marathon-accent);
+}
+
+@container pulpit (max-width: 680px) {
+    .pulpit-topbar.app-page-header > .tasks-titlebar-left:has(.pulpit-kicker) { max-width: 70%; }
+    .pulpit-topbar:has(.pulpit-kicker)::before {
+        background-image: linear-gradient(90deg, #08090afa, #08090aae 53%, transparent 86%),
+            url("../../img/marathon/stacja.webp");
+    }
+}
+
+@media (max-height: 540px) {
+    .pulpits-page > .app-page-header.pulpit-topbar:has(.pulpit-kicker) {
+        min-height: 0;
+        margin-block: 8px;
+        padding-block: 10px;
+    }
+    .pulpit-topbar .pulpit-kicker, .pulpit-topbar:has(.pulpit-kicker)::after { display: none; }
+    .pulpit-topbar.app-page-header .pulpit-kicker + .tasks-topbar-title { font-size: 24px; }
+}
+
+/* Size typography and data displays by widget width, including in the editor. */
+.pulpits-page .work-summary-widget-body { container: gadget / inline-size; }
+.pulpits-page .work-summary-widget-body > .pulpit-gadget { padding: 14px clamp(14px, 4cqi, 22px); gap: 4px; }
+.pulpits-page .pulpit-gadget-body { gap: 7px; }
+.pulpits-page .pulpit-gadget-header { gap: 10px; }
+.pulpits-page .pulpit-gadget-header::after { margin-left: auto; opacity: .25; }
+@container gadget (max-width: 360px) {
+    .pulpits-page .pulpit-gadget-header::after { display: none; }
+}
+.pulpits-page .pulpit-gadget-header h2 {
+    font: 19px/1.2 var(--marathon-display);
+    font-weight: 700 !important;
+    letter-spacing: -.03em;
+}
+.pulpits-page .pulpit-gadget-icon {
+    flex-basis: 21px;
+    height: 21px;
+    background: transparent;
+    color: inherit;
+}
+.pulpits-page .pulpit-gadget-icon > .ancore-icon { width: 20px; height: 20px; }
+.pulpits-page .pulpit-gadget-caption { --app-text-color: var(--pulpit-gadget-muted); font-size: 13px; }
+.pulpits-page .pulpit-gadget-empty-state,
+.pulpits-page .dashboard-overview-statuses dd { border-radius: 0; }
+
+/* Let adjacent charts share a baseline when their saved row spans match. */
+.pulpits-page .work-summary-dashboard:not(.is-editing) .work-summary-widget:has(.pulpit-gadget--progress) {
+    align-self: stretch;
+}
+
+/* Only show the accent panel for a real progress reading. */
+.pulpits-page .pulpit-gadget--progress:has(.pulpit-gadget-progress) {
+    --text-primary: var(--text-inverse);
+    --app-text-color: var(--text-primary);
+    --pulpit-gadget-muted: #354507;
+    background: var(--marathon-accent);
+    color: var(--text-primary);
+}
+.pulpits-page .pulpit-gadget--progress .pulpit-gadget-header::after { opacity: 1; }
+.pulpits-page .pulpit-gadget-progress { gap: 6px; padding: 0; background: transparent; }
+.pulpits-page .pulpit-gadget-progress-total > strong {
+    --app-text-color: var(--text-primary);
+    font: clamp(48px, 15cqi, 70px)/.92 var(--marathon-display);
+    font-weight: 800 !important;
+    letter-spacing: -.07em;
+}
+.pulpits-page .pulpit-gadget-progress-total strong span { margin-left: 5px; font-weight: inherit !important; }
+.pulpits-page .pulpit-gadget-progress-total > span { font-weight: 700 !important; }
+.pulpits-page .pulpit-gadget-progress-track {
+    block-size: 15px;
+    mask: linear-gradient(90deg, #000 calc(100% - 3px), transparent 0) 0 0 / 4% 100%;
+}
+.pulpits-page .pulpit-gadget-progress-track::before,
+.pulpits-page .pulpit-gadget-progress-track > span { border-radius: 0; margin: 0; }
+.pulpits-page .pulpit-gadget-progress-track > span::after { display: none; }
+.pulpits-page .pulpit-gadget--progress .dashboard-overview-statuses {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 10px;
+    padding-top: 6px;
+    border-top: 1px solid #10131155;
+}
+.pulpits-page .pulpit-gadget--progress .dashboard-overview-statuses > div {
+    min-height: 0;
+    gap: 8px;
+    font-size: 13px;
+}
+.pulpits-page .pulpit-gadget--progress .dashboard-overview-statuses .status-indicator { display: none; }
+.pulpits-page .pulpit-gadget--progress .dashboard-overview-statuses dd {
+    min-width: 0;
+    padding: 0;
+    background: transparent;
+    font-weight: 700 !important;
+}
+
+@media (forced-colors: none) {
+    .pulpits-page .pulpit-gadget-progress {
+        --pulpit-progress-active: var(--text-primary);
+        --pulpit-progress-inactive: #14150849;
+    }
+    .pulpits-page .pulpit-gadget-series-value { --pulpit-series-ink: #878e91; }
+    .pulpits-page .pulpit-gadget-series-value:last-child { --pulpit-series-ink: var(--marathon-accent); }
+}
+
+/* Keep horizontal bars in narrow cards so the dates and numbers fit. */
+.pulpits-page .pulpit-gadget-series { padding: 0; background: transparent; }
+.pulpits-page .pulpit-gadget-series-list { font: 11px/1.3 var(--marathon-mono); }
+.pulpits-page .pulpit-gadget .pulpit-gadget-series-bar { border-radius: 0; }
+@container gadget (min-width: 390px) {
+    .pulpits-page .pulpit-gadget-series-legend {
+        display: flex;
+        gap: 20px;
+        padding: 0 0 6px;
+    }
+    .pulpit-gadget-series-legend > span::before {
+        content: "";
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        margin-right: 6px;
+        background: #878e91;
+    }
+    .pulpit-gadget-series-legend > span:last-child::before { background: var(--marathon-accent); }
+    .pulpits-page .pulpit-gadget-series-list {
+        --chart-height: 75px;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        background: repeating-linear-gradient(var(--border-color) 0 1px, transparent 1px 25px)
+            top / 100% calc(var(--chart-height) + 1px) no-repeat;
+    }
+    .pulpits-page .pulpit-gadget-series-list > li {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px 2px;
+        text-align: center;
+    }
+    .pulpit-gadget-series-list time { grid-area: 2 / 1 / 3 / -1; color: var(--text-secondary); }
+    .pulpits-page .pulpit-gadget-series-value {
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: center;
+        overflow-wrap: anywhere;
+    }
+    .pulpits-page .pulpit-gadget .pulpit-gadget-series-bar {
+        writing-mode: vertical-rl;
+        direction: rtl;
+        width: 14px;
+        height: var(--chart-height);
+        background: transparent;
+    }
+    .pulpits-page .pulpit-gadget .pulpit-gadget-series-bar::-webkit-progress-bar { background: transparent; }
+}
+
+.pulpits-page .pulpit-gadget-tasks { gap: 0; }
+.pulpits-page .pulpit-gadget-tasks li a {
+    padding-inline: 4px;
+    min-height: 41px;
+    border-top: 1px solid var(--border-color);
+    border-radius: 0;
+    background: transparent;
+}
+.pulpits-page .pulpit-gadget-tasks a:is(:hover, :focus-visible) { background: var(--pulpit-gadget-item); }
+.pulpits-page .pulpit-gadget-task-meta { font: 12px/1.5 var(--marathon-mono); }
+@container gadget (min-width: 650px) {
+    .pulpit-gadget-tasks .pulpit-gadget-task-copy {
+        grid-template-columns: minmax(0, 25%) minmax(0, 1fr);
+        align-items: center;
+        gap: 12px;
+    }
+    .pulpit-gadget-task-copy:has(> :nth-child(3)) { grid-template-columns: 25% minmax(0, 1fr) 22%; }
+    .pulpit-gadget-task-copy > .pulpit-gadget-task-meta:nth-child(2) { grid-area: 1 / 1; }
+}

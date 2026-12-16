@@ -36,6 +36,7 @@ interface CalendarData {
 
 export default function CalendarPage({ initial, csrfToken }: PageProps) {
   const [clock, setClock] = useState(() => new Date());
+  const today = dateKey(clock);
   useEffect(() => {
     const timer = setInterval(() => setClock(new Date()), 60000);
     return () => clearInterval(timer);
@@ -173,7 +174,7 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
                     data-calendar-date={dateKey(date)}
                     aria-label={formatDate(date, true)}
                     aria-selected={dateKey(date) === dateKey(selected)}
-                    className={`calendar-day ${date.getMonth() !== anchor.getMonth() ? 'calendar-day--other' : ''} ${dateKey(date) === dateKey(new Date()) ? 'calendar-day--today' : ''} ${dateKey(date) === dateKey(selected) ? 'calendar-day--selected' : ''}`}
+                    className={`calendar-day ${date.getMonth() !== anchor.getMonth() ? 'calendar-day--other' : ''} ${dateKey(date) === today ? 'calendar-day--today' : ''} ${dateKey(date) === dateKey(selected) ? 'calendar-day--selected' : ''}`}
                     onClick={() => chooseDate(date)}
                     onKeyDown={(event) => {
                       if (event.target !== event.currentTarget) return;
@@ -214,7 +215,7 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
                       </button>
                       <span
                         className="calendar-day-number"
-                        aria-current={dateKey(date) === dateKey(new Date()) ? 'date' : undefined}
+                        aria-current={dateKey(date) === today ? 'date' : undefined}
                       >
                         {date.getDate()}
                       </span>
@@ -265,6 +266,7 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
                 type="button"
                 key={dateKey(date)}
                 className="calendar-week-day-head"
+                aria-current={dateKey(date) === today ? 'date' : undefined}
                 onClick={() => chooseDate(date, 'day')}
               >
                 {date.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric' })}
@@ -329,7 +331,7 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
                       width: `calc(${100 / item.count}% - 6px)`,
                     }),
                   )}
-                  {dateKey(date) === dateKey(clock) ? (
+                  {dateKey(date) === today ? (
                     <div
                       className="calendar-now-line"
                       style={{
@@ -489,6 +491,11 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
                                   key={dateKey(date)}
                                   className={`calendar-year-day ${onDay(date).length ? 'calendar-year-day--has-events' : ''}`}
                                   disabled={date.getMonth() !== index}
+                                  aria-current={
+                                    date.getMonth() === index && dateKey(date) === today
+                                      ? 'date'
+                                      : undefined
+                                  }
                                   aria-label={formatDate(date, true)}
                                   onClick={() => chooseDate(date, 'day')}
                                 >

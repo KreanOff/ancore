@@ -221,6 +221,7 @@ export function DashboardView(props: PageProps) {
         className="pulpit-topbar"
         heading={
           <>
+            {!editing && <span className="pulpit-kicker">Pulpity</span>}
             <h1 className="tasks-topbar-title" title={dashboard.name}>
               {dashboard.name}
             </h1>

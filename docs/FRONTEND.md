@@ -64,10 +64,12 @@ Edytor wydarzenia używa `shared/ColorControl`: natywnej palety, pola HEX,
 przycisku „Domyślny” i podglądu. Ten sam komponent obsługuje kolor nazwy
 w `ConfigurationColor` Przestrzeni, z dotychczasowymi klasami Dokumentów.
 `calendar/colors.ts` rozwiązuje pięć starszych nazw i sześciocyfrowy HEX,
-udostępniając zmienne CSS dla siatki. Starsze odcienie tła
-pozostają identyczne, także po zapisaniu odpowiadającego im HEX; własne
-kolory otrzymują jasne tło i standardowy ciemny tekst. Adapter `calendar.js`
-oraz pierwszy render formularza Django zachowują ten sam wybór i podgląd.
+udostępniając zmienne CSS dla siatki. W motywie Marathon V1 `calendar.css`
+łączy 20% koloru wydarzenia z ciemnym tłem karty i używa jasnego tekstu.
+Pełny kolor pozostaje na krawędzi wydarzenia. W wąskim widoku data i licznik
+pozycji są nad przyciskami nawigacji, a rozwinięta wyszukiwarka ma własny wiersz.
+Adapter `calendar.js` oraz pierwszy render formularza Django zachowują ten sam
+wybór i podgląd.
 Backend waliduje kolor; puste pole przywraca `#e04f63`. Migracja
 `planner.0002_custom_event_color` zmienia domyślną wartość i walidację
 bez przepisywania istniejących rekordów.
