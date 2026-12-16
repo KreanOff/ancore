@@ -63,6 +63,7 @@ type model struct {
 	existing        bool
 	newConfig       bool
 	field, selected int
+	control         formFocus
 	editFrom        int
 	values          [review]string
 	inputs          [review]textinput.Model
@@ -92,6 +93,12 @@ func newModel(ip, httpPort string, existing, newConfig bool) *model {
 		input := textinput.New()
 		input.Prompt = ""
 		input.Placeholder = m.values[i]
+		styles := input.Styles()
+		styles.Focused.Placeholder = muted
+		styles.Blurred.Placeholder = muted
+		styles.Blurred.Text = styles.Focused.Text
+		styles.Cursor.Color = lime
+		input.SetStyles(styles)
 		// Accept terminal paste, never query the clipboard on the SSH server.
 		input.KeyMap.Paste.SetEnabled(false)
 		if masked(i) {
@@ -149,7 +156,7 @@ func (m *model) focus(field int) tea.Cmd {
 	if m.field < review {
 		m.inputs[m.field].Blur()
 	}
-	m.field, m.problem, m.selected = field, "", 0
+	m.field, m.problem, m.selected, m.control = field, "", 0, onField
 	if field == review {
 		for i := password; i < review; i++ {
 			if masked(i) {
@@ -296,8 +303,11 @@ func (m *model) validateThrough(next int) tea.Cmd {
 	}
 	if next == end {
 		m.values = values
-		if m.existing || m.editFrom >= 0 || (next == djangoKey && !m.newConfig) {
+		if m.editFrom >= 0 {
 			next = review
+		} else {
+			pages, current := m.pages()
+			next = pages[current+1].first
 		}
 	}
 	return m.focus(next)
@@ -305,8 +315,14 @@ func (m *model) validateThrough(next int) tea.Cmd {
 
 func (m *model) menu(key string) tea.Cmd {
 	switch key {
-	case "esc", "q", "Q":
+	case "esc", "pgup":
+		return m.back()
+	case "q", "Q":
 		return tea.Quit
+	case "home":
+		m.selected = 0
+	case "end":
+		m.selected = len(m.actions) - 1
 	case "up", "shift+tab":
 		m.selected = (m.selected + len(m.actions) - 1) % len(m.actions)
 	case "down", "tab":
@@ -339,16 +355,7 @@ func (m *model) menu(key string) tea.Cmd {
 		}
 		cmd := m.focus(active)
 		first, end := m.fields()
-		for i := first; i < end; i++ {
-			if m.locked(i) || i == password || i == confirmation {
-				continue
-			}
-			if i < djangoKey {
-				m.inputs[i].Placeholder = ""
-			}
-			m.inputs[i].SetValue(m.values[i])
-			m.inputs[i].CursorEnd()
-		}
+		m.restore(first, end)
 		return cmd
 	}
 	return nil
@@ -372,6 +379,10 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		var cmd tea.Cmd
 		m.spinner, cmd = m.spinner.Update(msg)
 		return m, cmd
+	case tea.MouseClickMsg:
+		if msg.Button == tea.MouseLeft && !m.tooSmall() && m.field != installing {
+			return m, m.click(msg.X, msg.Y)
+		}
 	case tea.KeyPressMsg:
 		key := msg.String()
 		if key == "ctrl+c" || key == "ctrl+d" {
@@ -384,37 +395,46 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, m.menu(key)
 		}
 		switch key {
-		case "esc":
-			if m.editFrom < 0 {
-				return m, tea.Quit
+		case "esc", "pgup":
+			if key == "pgup" && m.field < email && m.editFrom < 0 {
+				return m, nil
 			}
-			return m, m.focus(review)
+			return m, m.back()
 		case "tab", "down":
-			if _, end := m.fields(); m.nextField() < end {
-				return m, m.focus(m.nextField())
-			}
-			return m, m.accept()
-		case "enter", "ctrl+j":
-			return m, m.accept()
-		case "f2":
-			if m.field >= djangoKey {
-				_, end := m.fields()
-				return m, m.validateThrough(end)
-			}
+			return m, m.moveFocus(true)
 		case "shift+tab", "up":
-			for prev := m.field - 1; prev >= max(host, m.editFrom); prev-- {
-				if !m.locked(prev) {
-					return m, m.focus(prev)
-				}
+			return m, m.moveFocus(false)
+		case "enter", "ctrl+j":
+			switch m.control {
+			case onBack:
+				return m, m.back()
+			case onNext:
+				return m, m.nextPage()
 			}
-		default:
-			m.problem = ""
-			var cmd tea.Cmd
-			m.inputs[m.field], cmd = m.inputs[m.field].Update(msg)
-			return m, cmd
+			return m, m.accept()
+		case "f2", "pgdown":
+			return m, m.nextPage()
 		}
+		if m.control != onField {
+			switch key {
+			case "left":
+				return m, m.focusButton(onBack)
+			case "right":
+				return m, m.focusButton(onNext)
+			case "space":
+				if m.control == onBack {
+					return m, m.back()
+				}
+				return m, m.nextPage()
+			}
+			return m, nil
+		}
+		m.problem = ""
+		var cmd tea.Cmd
+		m.inputs[m.field], cmd = m.inputs[m.field].Update(msg)
+		return m, cmd
 	default:
-		if m.field < review && !m.tooSmall() {
+		if m.field < review && m.control == onField && !m.tooSmall() {
 			if paste, ok := msg.(tea.PasteMsg); ok {
 				if strings.ContainsAny(paste.Content, "\r\n\x00") {
 					m.problem = "Wklej tylko jedną linię."

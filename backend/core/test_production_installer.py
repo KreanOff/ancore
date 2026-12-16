@@ -496,6 +496,47 @@ class ProductionInstallerTests(SimpleTestCase):
         })
         self.assertNotIn(self.password, (self.root / 'deploy/.env').read_text())
 
+    def test_terminal_wizard_back_and_next_preserve_drafts_without_starting(self):
+        back, next_page = b'\x1b[5~', b'\x1bOQ'  # Page Up, F2
+        process, master, slave = self.start_terminal()
+        original = termios.tcgetattr(slave)
+        self.terminal_profile(master, wizard=True)
+        self.terminal_password_prompt(master, slave, 'Minimum 8 znaków')
+        os.write(master, self.password.encode())
+        self.terminal_until(master, '••••')
+
+        # Leave the confirmation blank. Going back must not validate or drop the draft.
+        os.write(master, back)
+        self.terminal_until(master, 'Adres IP serwera')
+        os.write(master, next_page)
+        self.terminal_until(master, 'E-mail administratora')
+        self.terminal_until(master, '••••')
+        os.write(master, b'\t' * 5 + self.password.encode() + next_page)
+        self.terminal_until(master, 'SECRET_KEY')
+        os.write(master, next_page)
+        self.terminal_until(master, 'Nazwa bazy')
+        os.write(master, next_page)
+        self.terminal_password_prompt(master, slave, 'ONLYOFFICE_JWT_SECRET')
+        jwt = self.manual_services['ONLYOFFICE_JWT_SECRET'].encode()
+        os.write(master, jwt + next_page)
+        self.terminal_until(master, 'Rozpocznij instalację')
+
+        # F2 on the review must never launch the installer.
+        os.write(master, next_page + back)
+        self.terminal_until(master, 'ONLYOFFICE_JWT_SECRET')
+        self.terminal_until(master, '••••')
+        os.write(master, next_page)
+        self.terminal_until(master, 'Rozpocznij instalację')
+        os.write(master, b'q')
+        self.assertEqual(self.terminal_exit(process), 130)
+        self.assert_terminal_restored(slave, original)
+        self.assertNotIn(self.password.encode(), self.terminal_output)
+        self.assertNotIn(jwt, self.terminal_output)
+        self.assertFalse((self.root / 'deploy/.env').exists())
+        self.assertFalse(self.commands('run'))
+        self.assertFalse(self.commands('build'))
+        self.assertFalse(self.commands('up'))
+
     def test_terminal_wizard_mixes_masked_secrets_with_generated_values_over_stdin(self):
         services = dict(self.manual_services, POSTGRES_PASSWORD='', WEB_THREADS='', ONLYOFFICE_SHM_MB='')
         process, master, slave = self.start_terminal(
@@ -764,7 +805,9 @@ class ProductionInstallerTests(SimpleTestCase):
         os.write(master, b'q')
         self.assertNotEqual(self.terminal_exit(process), 0)
         self.assert_terminal_restored(slave, original)
-        self.assertNotIn('▟████'.encode(), self.terminal_output)
+        self.assertNotIn('██'.encode(), self.terminal_output.split('Przygotowanie kreatora'.encode())[0])
+        self.assertIn('› Rozpocznij instalację'.encode(), self.terminal_output)
+        self.assertNotRegex(self.terminal_output, rb'\x1b\[(?:\d+;)*(?:[34][0-8]|9[0-7]|10[0-7])(?:;\d+)*m')
         self.assertNotIn('Hasło administratora'.encode(), self.terminal_output)
         self.assertNotIn(b'SECRET_KEY', self.terminal_output)
         self.assertNotIn(b'Edytuj konto', self.terminal_output)

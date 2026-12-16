@@ -3,6 +3,8 @@ package main
 import (
 	_ "embed"
 	"fmt"
+	"image"
+	"image/color"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -16,70 +18,115 @@ var compact string
 //go:embed wide.txt
 var wide string
 
+// Marathon V1 tokens from static/css/base/variables.css. Bubble Tea reduces
+// them to the terminal's colour profile, including monochrome with NO_COLOR.
 var (
-	accent = lipgloss.NewStyle().Foreground(lipgloss.Color("#1898ce")).Bold(true)
-	mark   = lipgloss.NewStyle().Foreground(lipgloss.Color("#ff2e2e"))
-	strong = lipgloss.NewStyle().Bold(true)
-	muted  = lipgloss.NewStyle().Faint(true)
+	base    = lipgloss.Color("#0c0d0e")
+	card    = lipgloss.Color("#191a1c")
+	fieldBG = lipgloss.Color("#131416")
+	ink     = lipgloss.Color("#f4f4ed")
+	lime    = lipgloss.Color("#c0fc16")
+	rule    = lipgloss.NewStyle().Foreground(lipgloss.Color("#595c60"))
+	brand   = lipgloss.NewStyle().Foreground(lime)
+	accent  = brand.Bold(true)
+	active  = lipgloss.NewStyle().Foreground(base).Background(lime).Bold(true)
+	button  = lipgloss.NewStyle().Foreground(ink).Background(lipgloss.Color("#27292b"))
+	failure = lipgloss.NewStyle().Foreground(lipgloss.Color("#ff8468")).Bold(true)
+	strong  = lipgloss.NewStyle().Bold(true)
+	muted   = lipgloss.NewStyle().Foreground(lipgloss.Color("#a9acad"))
 )
 
-func (m *model) panelWidth() int { return min(70, max(12, m.width-4)) }
-func (m *model) tooSmall() bool  { return m.width < 32 || m.height < 14 }
+// Restore the surface after each styled fragment (including the input cursor).
+// Keep colours local to the rendered cells, without changing terminal settings.
+func surface(bg color.Color, content string) string {
+	style := ansi.Style{}.ForegroundColor(ink).BackgroundColor(bg)
+	resume := ansi.ResetStyle + style.String()
+	lines := strings.Split(content, "\n")
+	for i, line := range lines {
+		lines[i] = style.Styled(strings.ReplaceAll(line, ansi.ResetStyle, resume))
+	}
+	return strings.Join(lines, "\n")
+}
+
+func (m *model) panelWidth() int {
+	switch {
+	case m.width >= 106:
+		return 104
+	case m.width >= 78:
+		return 76
+	default:
+		return max(12, m.width-4)
+	}
+}
+
+func (m *model) tooSmall() bool { return m.width < 32 || m.height < 14 }
 
 func (m *model) banner(available int) string {
+	width := m.panelWidth()
 	art := compact
-	if available >= 18 && m.width >= 106 {
+	// Reserve one blank line and the installer caption below the artwork.
+	if available >= 12 && width == 104 {
 		art = wide
-	} else if available < 13 || m.width < 78 {
-		return strong.Render("ANCORE") + muted.Render("  /  Instalator serwera")
+	} else if available < 9 || width < 76 {
+		return accent.Render("ANCORE") + muted.Render(" / Instalator serwera")
 	}
 	var lines []string
 	for line := range strings.SplitSeq(strings.TrimSuffix(art, "\n"), "\n") {
 		logo, word, _ := strings.Cut(line, "|")
-		lines = append(lines, mark.Render(logo)+"    "+word)
+		lines = append(lines, brand.Render(logo)+"    "+word)
 	}
-	// Pad the artwork as a single block before centering its individual rows.
+	// Center the entire mark, including rows where the E ends early.
 	image := strings.Join(lines, "\n")
-	return lipgloss.NewStyle().Width(lipgloss.Width(image)).Render(image)
+	image = lipgloss.NewStyle().PaddingLeft((width - lipgloss.Width(image)) / 2).Render(image)
+	title := brand.Render("╱╱╱╱╱╱") + "  INSTALATOR SERWERA  "
+	code := muted.Render("  ▎▌▏▊▏▍▎▏▌▊▏▌▏▎▊▌")
+	line := rule.Render(strings.Repeat("─", width-lipgloss.Width(title+code)))
+	return image + "\n\n" + title + line + code
 }
 
-func (m *model) heading() string {
-	// On a repeat installation service pages are optional edits in the review.
-	if m.editFrom >= djangoKey {
-		return accent.Render("› "+map[int]string{djangoKey: "Django", dbName: "PostgreSQL", officeKey: "ONLYOFFICE"}[m.editFrom]) + muted.Render("  /  Edycja")
+func (m *model) heading(hits *hitMap) string {
+	if m.editFrom >= 0 {
+		title := map[int]string{host: "Serwer", email: "Administrator", password: "Hasło",
+			djangoKey: "Django", dbName: "PostgreSQL", officeKey: "ONLYOFFICE"}[m.editFrom]
+		return active.Render(" › "+title+" ") + muted.Render("  /  Edycja")
 	}
-	type page struct {
-		first int
-		title string
-	}
-	pages := []page{{host, "Serwer"}}
-	if !m.existing {
-		pages = append(pages, page{email, "Administrator"})
-	}
-	if m.newConfig {
-		pages = append(pages, page{djangoKey, "Django"}, page{dbName, "PostgreSQL"}, page{officeKey, "ONLYOFFICE"})
-	}
-	pages = append(pages, page{review, "Podsumowanie"}, page{installing, "Instalacja"})
-	stage := 0
-	for i, page := range pages {
-		if m.field >= page.first {
-			stage = i
-		}
+	pages, stage := m.pages()
+	// Keep every step clickable in an 80-column terminal.
+	compact := m.panelWidth() < 104 && len(pages) > 4
+	gap := "   "
+	if compact {
+		gap = "  "
 	}
 	var titles []string
 	for i, page := range pages {
+		title := page.title
+		if compact && page.first == email {
+			title = "Konto"
+		}
 		switch {
 		case i == stage:
-			titles = append(titles, accent.Render("● "+page.title))
+			titles = append(titles, active.Render(" › "+title+" "))
+		case compact && i < stage:
+			titles = append(titles, brand.Render(title))
+		case compact:
+			titles = append(titles, muted.Render(title))
 		case i < stage:
-			titles = append(titles, "✓ "+page.title)
+			titles = append(titles, accent.Render("✓ ")+title)
 		default:
-			titles = append(titles, muted.Render("○ "+page.title))
+			titles = append(titles, muted.Render("○ "+title))
 		}
 	}
-	heading := strings.Join(titles, muted.Render(" ─ "))
-	if lipgloss.Width(heading) > m.width-2 {
-		return accent.Render(fmt.Sprintf("%d / %d", stage+1, len(pages))) + "   " + strong.Render(pages[stage].title)
+	heading := strings.Join(titles, gap)
+	if lipgloss.Width(heading) > m.panelWidth() {
+		return active.Render(fmt.Sprintf(" %02d / %02d ", stage+1, len(pages))) + "  " + strong.Render(pages[stage].title)
+	}
+	x := 0
+	for i, page := range pages {
+		width := lipgloss.Width(titles[i])
+		if stage != i && page.first < installing {
+			hits.add(x, 0, width, 1, func() tea.Cmd { return m.goTo(page.first) })
+		}
+		x += width + len(gap)
 	}
 	return heading
 }
@@ -116,7 +163,7 @@ type formLayout struct {
 }
 
 func (m *model) layout() formLayout {
-	width := m.panelWidth() - 6
+	width := m.panelWidth() - 2*panelInset
 	first, end := m.fields()
 	columns := 1
 	if width >= 54 {
@@ -167,10 +214,14 @@ func (m *model) formField(i int, layout formLayout) string {
 			"JWT", "Zwrotny", "MB", "Wersja"}[i]
 	}
 	label := "  " + name
-	border := lipgloss.Color("8")
-	if i == m.field {
-		label = accent.Render("› " + name)
-		border = accent.GetForeground()
+	border := rule.GetForeground()
+	if i == m.field && m.control == onField {
+		style := accent
+		if m.problem != "" {
+			style = failure
+		}
+		label = style.Render("› " + name)
+		border = style.GetForeground()
 	}
 	input := m.inputs[i]
 	if i == officeTag && input.Placeholder == "" {
@@ -186,18 +237,22 @@ func (m *model) formField(i int, layout formLayout) string {
 	if m.locked(i) {
 		label = muted.Render(label)
 	}
-	if i != m.field && !masked(i) && input.Value() != "" {
+	if (i != m.field || m.control != onField) && !masked(i) && input.Value() != "" {
 		value = ansi.Truncate(input.Value(), input.Width()+1, "…")
 	}
 	if layout.labelWidth > 0 {
-		return lipgloss.NewStyle().Width(layout.labelWidth).Render(label) + muted.Render(" │ ") + value
+		return lipgloss.NewStyle().Width(layout.labelWidth).Render(label) + rule.Foreground(border).Render(" │ ") + value
 	}
 	box := lipgloss.NewStyle().Width(layout.cellWidth).Padding(0, 1).
-		Border(lipgloss.RoundedBorder()).BorderForeground(border)
-	return label + "\n" + box.Render(value)
+		Border(lipgloss.NormalBorder()).BorderForeground(border)
+	return label + "\n" + surface(fieldBG, box.Render(value))
 }
 
-func (m *model) form(width int) (string, string) {
+func keyHint(key, action string) string {
+	return accent.Render(key) + muted.Render(" "+action)
+}
+
+func (m *model) form(hits *hitMap, y int) string {
 	first, end := m.fields()
 	layout := m.layout()
 	var rows []string
@@ -206,6 +261,15 @@ func (m *model) form(width int) (string, string) {
 		if layout.columns == 2 {
 			row = lipgloss.JoinHorizontal(lipgloss.Top, row, "  ", m.formField(i+1, layout))
 		}
+		height := lipgloss.Height(row)
+		for col := range layout.columns {
+			field := i + col
+			if !m.locked(field) {
+				hits.add(panelInset+col*(layout.cellWidth+2), y, layout.cellWidth, height,
+					func() tea.Cmd { return m.focus(field) })
+			}
+		}
+		y += height
 		rows = append(rows, row)
 	}
 	hint := muted.Render(hints[m.field])
@@ -217,26 +281,15 @@ func (m *model) form(width int) (string, string) {
 		}
 	}
 	if m.problem != "" {
-		hint = mark.Render("! " + m.problem)
+		hint = failure.Render("! " + m.problem)
+	} else if m.control != onField {
+		hint = muted.Render("← → wybierz przycisk")
 	}
 	rows = append(rows, hint)
-	back := "Esc anuluj"
-	if m.editFrom >= 0 {
-		back = "Esc odrzuć"
-	}
-	keys := "Tab / ↑↓ zmień pole   Enter dalej   " + back
-	if m.field >= djangoKey {
-		keys = "Tab / ↑↓ pole   Enter dalej   F2 zatwierdź stronę   " + back
-		if lipgloss.Width(keys) > width+6 {
-			keys = "Tab pole  F2 OK  " + back
-		}
-	} else if lipgloss.Width(keys) > width+6 {
-		keys = "Tab  Enter dalej  " + back
-	}
-	return strings.Join(rows, "\n"), keys
+	return strings.Join(rows, "\n")
 }
 
-func (m *model) summary(width int) (string, string) {
+func (m *model) summary(width int, hits *hitMap, y int) string {
 	address := m.address()
 	if len(address) > width {
 		address = strings.TrimPrefix(address, "http://")
@@ -257,6 +310,9 @@ func (m *model) summary(width int) (string, string) {
 			status = fmt.Sprintf("Własne klucze i hasła %d/4", m.manualCount())
 		}
 		rows = append(rows, muted.Render(ansi.Truncate(status, width, "…")))
+		if m.height >= 20 {
+			rows = append(rows, rule.Render(strings.Repeat("─", width)))
+		}
 	}
 	version := m.values[officeTag]
 	if version == "" {
@@ -272,16 +328,24 @@ func (m *model) summary(width int) (string, string) {
 		if action == start && width < 23 {
 			label = "Instaluj Ancore"
 		}
-		row := "  " + label
-		if i == m.selected {
-			row = accent.Render("› " + label)
-		}
 		if detail := details[action]; detail != "" && width >= 44 {
-			row += muted.Render(strings.Repeat(" ", 24-lipgloss.Width(row)) + ansi.Truncate(detail, width-24, "…"))
+			detail = ansi.Truncate(detail, width-24, "…")
+			if i != m.selected {
+				detail = muted.Render(detail)
+			}
+			label += strings.Repeat(" ", 22-lipgloss.Width(label)) + detail
 		}
-		rows = append(rows, row)
+		hits.add(panelInset, y+len(rows), lipgloss.Width(label)+2, 1, func() tea.Cmd {
+			m.selected = i
+			return m.menu("enter")
+		})
+		if i == m.selected {
+			rows = append(rows, active.Width(width).Render("› "+label))
+		} else {
+			rows = append(rows, "  "+label)
+		}
 	}
-	return strings.Join(rows, "\n"), "↑↓ wybór   Enter zatwierdź   Q anuluj"
+	return strings.Join(rows, "\n")
 }
 
 // Solid blocks count finished stages, not elapsed time. The moving mark
@@ -297,10 +361,10 @@ func (m *model) progressBar(width int) string {
 		span := max(1, limit-done-1)
 		offset := m.frame % (2 * span)
 		offset = min(offset, 2*span-offset)
-		bar += muted.Render(strings.Repeat("░", offset)) + accent.Render("▒")
+		bar += rule.Render(strings.Repeat("░", offset)) + accent.Render("▒")
 		done += offset + 1
 	}
-	return bar + muted.Render(strings.Repeat("░", width-done))
+	return bar + rule.Render(strings.Repeat("░", width-done))
 }
 
 func (m *model) progress(width int) (string, string) {
@@ -312,19 +376,19 @@ func (m *model) progress(width int) (string, string) {
 	for i, label := range steps {
 		switch {
 		case i+1 < m.step:
-			rows = append(rows, "✓ "+label)
+			rows = append(rows, accent.Render("✓ ")+label)
 		case i+1 == m.step:
 			rows = append(rows, accent.Render(m.spinner.View()+" "+label))
 		default:
 			rows = append(rows, muted.Render("○ "+label))
 		}
 	}
-	return strings.Join(rows, "\n"), "Ctrl+C przerwij instalację"
+	return strings.Join(rows, "\n"), keyHint("Ctrl+C", "przerwij instalację")
 }
 
 func (m *model) resultPanel() string {
 	width := max(30, m.panelWidth())
-	padding := min(2, (width-30)/2)
+	padding := min(3, (width-28)/2)
 	title := accent.Render("✓ Usługi Ancore są gotowe.")
 	detail := "Adres Ancore\n" + strong.Render(m.address())
 	if m.result.err != nil {
@@ -332,7 +396,7 @@ func (m *model) resultPanel() string {
 		if m.step > 0 {
 			stage = steps[m.step-1]
 		}
-		title = mark.Render("✗ Błąd instalacji")
+		title = failure.Render("✗ Błąd instalacji")
 		hint := m.result.hint
 		if hint == "" {
 			hint = [...]string{
@@ -345,47 +409,141 @@ func (m *model) resultPanel() string {
 		}
 		detail = strong.Render(stage) + "\n" + hint
 	}
-	bar := m.progressBar(width - 2*padding - 2)
-	panel := lipgloss.NewStyle().Width(width).Border(lipgloss.RoundedBorder()).
-		BorderForeground(lipgloss.Color("8")).Padding(1, padding)
-	return lipgloss.PlaceHorizontal(m.width, lipgloss.Center, panel.Render(title+"\n"+bar+"\n\n"+detail))
+	bar := m.progressBar(width - 2*padding)
+	panel := lipgloss.NewStyle().Width(width).Padding(1, padding)
+	return lipgloss.PlaceHorizontal(m.width, lipgloss.Center, surface(card, panel.Render(title+"\n"+bar+"\n\n"+detail)))
 }
 
+// Mouse regions are relative to the header. Derive their positions from the
+// same layout as the view, including wrapped hints, resize and compact forms.
+type hitMap struct {
+	origin  image.Point
+	targets []target
+}
+
+type target struct {
+	rect     image.Rectangle
+	activate func() tea.Cmd
+}
+
+func (hits *hitMap) add(x, y, width, height int, activate func() tea.Cmd) {
+	hits.targets = append(hits.targets, target{image.Rect(x, y, x+width, y+height), activate})
+}
+
+func (m *model) click(x, y int) tea.Cmd {
+	_, hits := m.render()
+	point := image.Pt(x, y).Sub(hits.origin)
+	for _, target := range hits.targets {
+		if point.In(target.rect) {
+			return target.activate()
+		}
+	}
+	return nil
+}
+
+func (m *model) navButton(which formFocus, label string) string {
+	style := button
+	if m.control == which {
+		return active.Render("› " + label + " ")
+	}
+	if which == onNext && m.control == onField {
+		style = active
+	}
+	return style.Render("  " + label + " ")
+}
+
+func (m *model) footer(hits *hitMap, y int) string {
+	width := m.panelWidth()
+	back, next := "Wstecz", "Dalej"
+	if m.editFrom >= 0 {
+		back, next = "Odrzuć", "Zapisz"
+	} else if m.field < email {
+		back = "Anuluj"
+	}
+	left := m.navButton(onBack, "Esc "+back)
+	right := m.navButton(onNext, "F2 "+next)
+	help := keyHint("Tab / ↑↓", "wybór") + "   " + keyHint("Enter", "zatwierdź")
+	if m.field == review {
+		help = keyHint("↑↓", "wybór") + "   " + keyHint("Enter", "zatwierdź") + "   " + keyHint("Q", "anuluj")
+		if lipgloss.Width(help+left)+2 > width {
+			help = keyHint("↑↓", "Enter OK")
+		}
+		right = ""
+	} else if _, end := m.fields(); m.control == onField && m.nextField() < end {
+		help = keyHint("Tab / ↑↓", "zmień pole") + "   " + keyHint("Enter", "następne pole")
+	}
+	x := width - lipgloss.Width(left)
+	if right != "" {
+		x -= lipgloss.Width(right) + 2
+	}
+	if lipgloss.Width(help)+2 > x {
+		help = keyHint("Tab", "wybór")
+	}
+	if lipgloss.Width(help)+2 > x {
+		help = ""
+	}
+	hits.add(x, y, lipgloss.Width(left), 1, m.back)
+	controls := left
+	if right != "" {
+		hits.add(width-lipgloss.Width(right), y, lipgloss.Width(right), 1, m.nextPage)
+		controls += "  " + right
+	}
+	return help + strings.Repeat(" ", x-lipgloss.Width(help)) + controls
+}
+
+const panelInset = 3
+
 func (m *model) View() tea.View {
+	v, _ := m.render()
+	return v
+}
+
+func (m *model) render() (tea.View, hitMap) {
+	var hits hitMap
 	if m.tooSmall() {
 		v := tea.NewView(lipgloss.NewStyle().Width(max(1, m.width)).Render("Powiększ okno do 32 × 14. Ctrl+C przerywa pracę."))
 		v.AltScreen = true
-		return v
+		return v, hits
 	}
 	width := m.panelWidth()
+	padding := 1
+	if m.height < 18 {
+		padding = 0
+	}
 	var body, keys string
 	switch m.field {
 	case review:
-		body, keys = m.summary(width - 6)
+		body = m.summary(width-2*panelInset, &hits, 1+padding)
 	case installing:
-		body, keys = m.progress(width - 6)
+		body, keys = m.progress(width - 2*panelInset)
 	default:
-		body, keys = m.form(width - 6)
+		body = m.form(&hits, 1+padding)
 	}
-	if m.field == review && lipgloss.Width(keys) > width {
-		keys = "↑↓ wybór  Enter OK  Q anuluj"
+	panel := lipgloss.NewStyle().Width(width).Padding(padding, panelInset)
+	box := lipgloss.JoinVertical(lipgloss.Left, m.heading(&hits), panel.Render(body))
+	if m.field != installing {
+		keys = m.footer(&hits, lipgloss.Height(box)+padding)
 	}
-	panel := lipgloss.NewStyle().Width(width).Border(lipgloss.RoundedBorder()).
-		BorderForeground(lipgloss.Color("8")).Padding(1, 2)
-	if m.height < 18 {
-		panel = panel.Padding(0, 2)
+	if padding > 0 {
+		keys = "\n" + keys
 	}
-	box := panel.Render(body)
-	content := lipgloss.JoinVertical(lipgloss.Center, m.heading(), box, muted.Render(keys))
-	available := m.height - lipgloss.Height(content)
+	content := lipgloss.JoinVertical(lipgloss.Left, surface(card, box), keys)
+	panelHeight := lipgloss.Height(content)
+	available := m.height - panelHeight
 	if available > 0 {
 		banner := m.banner(available)
 		if lipgloss.Height(banner) < available {
 			banner += "\n"
 		}
-		content = lipgloss.JoinVertical(lipgloss.Center, banner, content)
+		content = lipgloss.JoinVertical(lipgloss.Left, banner, content)
 	}
-	v := tea.NewView(lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, content))
+	height := lipgloss.Height(content)
+	hits.origin = image.Pt((m.width-width)/2, (m.height-height)/2+height-panelHeight)
+	screen := lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, content)
+	v := tea.NewView(surface(base, screen))
 	v.AltScreen = true
-	return v
+	if m.field != installing {
+		v.MouseMode = tea.MouseModeCellMotion
+	}
+	return v, hits
 }

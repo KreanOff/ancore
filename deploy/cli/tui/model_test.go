@@ -254,3 +254,24 @@ func TestLayoutAndProgress(t *testing.T) {
 		}
 	}
 }
+
+func TestMarathonBannerResizesWithServerForm(t *testing.T) {
+	m := newModel("192.0.2.10", "8080", false, true)
+	m.Init()
+	for _, size := range [][3]int{{106, 32, 104}, {78, 24, 76}, {77, 24, 0}, {106, 14, 0}, {106, 32, 104}} {
+		m.Update(tea.WindowSizeMsg{Width: size[0], Height: size[1]})
+		view := m.View().Content
+		if !strings.Contains(view, "38;2;192;252;22m") || !strings.Contains(ansi.Strip(view), "› Adres IP serwera") {
+			t.Errorf("missing accent or focus indicator at %d×%d", m.width, m.height)
+		}
+		var logoWidth int
+		for row := range strings.SplitSeq(ansi.Strip(view), "\n") {
+			if strings.Contains(row, "██") {
+				logoWidth = max(logoWidth, lipgloss.Width(strings.TrimSpace(row)))
+			}
+		}
+		if logoWidth != size[2] {
+			t.Errorf("logo width at %d×%d: got %d, want %d", m.width, m.height, logoWidth, size[2])
+		}
+	}
+}
