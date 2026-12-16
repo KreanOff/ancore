@@ -18,8 +18,8 @@ oraz [Mechanizmy](MECHANISMS.md).
 | Katalog | Python poza migracjami | Migracje bez init | Szablony HTML | Metody test_* |
 | --- | ---: | ---: | ---: | ---: |
 | [backend/ancore](../backend/ancore) | 6 | 0 | 0 | 0 |
-| [backend/core](../backend/core) | 50 | 0 | 42 | 367 |
-| [backend/accounts](../backend/accounts) | 31 | 5 | 11 | 121 |
+| [backend/core](../backend/core) | 51 | 0 | 42 | 386 |
+| [backend/accounts](../backend/accounts) | 34 | 6 | 11 | 129 |
 | [backend/workplaces](../backend/workplaces) | 34 | 7 | 18 | 186 |
 | [backend/tasks](../backend/tasks) | 8 | 1 | 24 | 11 |
 | [backend/dashboard](../backend/dashboard) | 61 | 12 | 48 | 352 |
@@ -36,7 +36,7 @@ oraz [Mechanizmy](MECHANISMS.md).
 
 Źródło: [backend/accounts/models.py](../backend/accounts/models.py).
 
-Pola zadeklarowane tutaj: `id` (PositiveSmallIntegerField), `enabled` (BooleanField).
+Pola zadeklarowane tutaj: `id` (PositiveSmallIntegerField), `enabled` (BooleanField), `admin_enabled` (BooleanField).
 
 Metody/properties: `__str__`, `is_enabled`.
 
@@ -917,9 +917,11 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/accounts/forms.py](../backend/accounts/forms.py) — `profile_banner_path`, `UserRegistrationForm`, `UserBannerForm`, `UserProfileForm`
 - [backend/accounts/frontend.py](../backend/accounts/frontend.py) — `login_page`, `register_page`, `register_workspace_page`, `select_workspace_page`, `profile_page`
 - [backend/accounts/management/__init__.py](../backend/accounts/management/__init__.py)
+- [backend/accounts/management/administrators.py](../backend/accounts/management/administrators.py) — `administrators`, `usable_administrator`, `create_administrator`
 - [backend/accounts/management/commands/__init__.py](../backend/accounts/management/commands/__init__.py)
 - [backend/accounts/management/commands/ensure_admin.py](../backend/accounts/management/commands/ensure_admin.py) — `Command`
-- [backend/accounts/middleware.py](../backend/accounts/middleware.py) — `SingleAccountSessionMiddleware`, `UserPresenceMiddleware`
+- [backend/accounts/management/commands/server_admin.py](../backend/accounts/management/commands/server_admin.py) — `unique_fields`, `read_request`, `set_active`, `set_password`, `process_request`, `Command`
+- [backend/accounts/middleware.py](../backend/accounts/middleware.py) — `AdminSiteMiddleware`, `SingleAccountSessionMiddleware`, `UserPresenceMiddleware`
 - [backend/accounts/models.py](../backend/accounts/models.py) — `RegistrationSettings`, `User`, `normalize_public_username`, `default_public_username`, `unique_public_username`
 - [backend/accounts/presence.py](../backend/accounts/presence.py) — `idle_seconds`, `heartbeat_seconds`, `write_throttle_seconds`, `mark_user_seen`, `mark_user_inactive`, `sync_stale_presence_statuses`
 - [backend/accounts/templatetags/__init__.py](../backend/accounts/templatetags/__init__.py)
@@ -1765,6 +1767,12 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 
 Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
+### backend/core/test_admin_debug.py
+
+Źródło: [backend/core/test_admin_debug.py](../backend/core/test_admin_debug.py).
+
+- `PrivateDebugTests`: 5 metod testowych.
+
 ### backend/core/test_catalog_keys.py
 
 Źródło: [backend/core/test_catalog_keys.py](../backend/core/test_catalog_keys.py).
@@ -1866,7 +1874,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/core/test_production_installer.py](../backend/core/test_production_installer.py).
 
-- `ProductionInstallerTests`: 61 metod testowych.
+- `ProductionInstallerTests`: 75 metod testowych.
 
 ### backend/core/test_project_layout.py
 
@@ -1980,6 +1988,13 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 Źródło: [backend/accounts/test_registration_workspace.py](../backend/accounts/test_registration_workspace.py).
 
 - `RegistrationWorkspaceTests`: 8 metod testowych.
+
+### backend/accounts/test_server_admin.py
+
+Źródło: [backend/accounts/test_server_admin.py](../backend/accounts/test_server_admin.py).
+
+- `ServerAdminTests`: 7 metod testowych.
+- `ConcurrentAdminTests`: 1 metod testowych.
 
 ### backend/accounts/tests.py
 
@@ -2658,6 +2673,7 @@ Obecność na tej liście nie oznacza śledzenia w Git lub zastosowania w bazie.
 - [backend/accounts/migrations/0003_user_profile_banner.py](../backend/accounts/migrations/0003_user_profile_banner.py)
 - [backend/accounts/migrations/0004_user_profile_banner_crop.py](../backend/accounts/migrations/0004_user_profile_banner_crop.py)
 - [backend/accounts/migrations/0005_registration_settings.py](../backend/accounts/migrations/0005_registration_settings.py)
+- [backend/accounts/migrations/0006_registration_settings_admin_enabled.py](../backend/accounts/migrations/0006_registration_settings_admin_enabled.py)
 
 ### workplaces
 
@@ -2751,8 +2767,13 @@ Obecność na tej liście nie oznacza śledzenia w Git lub zastosowania w bazie.
 - [deploy/backend/requirements.txt](../deploy/backend/requirements.txt)
 - [deploy/cli/bootstrap.sh](../deploy/cli/bootstrap.sh)
 - [deploy/cli/configure.py](../deploy/cli/configure.py)
+- [deploy/cli/debug.sh](../deploy/cli/debug.sh)
 - [deploy/cli/runtime.sh](../deploy/cli/runtime.sh)
 - [deploy/cli/setup.sh](../deploy/cli/setup.sh)
+- [deploy/cli/tui/admin.go](../deploy/cli/tui/admin.go)
+- [deploy/cli/tui/admin_client.go](../deploy/cli/tui/admin_client.go)
+- [deploy/cli/tui/admin_test.go](../deploy/cli/tui/admin_test.go)
+- [deploy/cli/tui/admin_view.go](../deploy/cli/tui/admin_view.go)
 - [deploy/cli/tui/compact.txt](../deploy/cli/tui/compact.txt)
 - [deploy/cli/tui/go.mod](../deploy/cli/tui/go.mod)
 - [deploy/cli/tui/go.sum](../deploy/cli/tui/go.sum)
@@ -2765,6 +2786,8 @@ Obecność na tej liście nie oznacza śledzenia w Git lub zastosowania w bazie.
 - [deploy/cli/tui/network_test.go](../deploy/cli/tui/network_test.go)
 - [deploy/cli/tui/secrets_test.go](../deploy/cli/tui/secrets_test.go)
 - [deploy/cli/tui/services.go](../deploy/cli/tui/services.go)
+- [deploy/cli/tui/update.go](../deploy/cli/tui/update.go)
+- [deploy/cli/tui/update_test.go](../deploy/cli/tui/update_test.go)
 - [deploy/cli/tui/view.go](../deploy/cli/tui/view.go)
 - [deploy/cli/tui/wide.txt](../deploy/cli/tui/wide.txt)
 - [deploy/cli/update.sh](../deploy/cli/update.sh)

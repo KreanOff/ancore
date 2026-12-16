@@ -657,8 +657,28 @@ Przy ponownej instalacji po serwerze i ewentualnych pytaniach o konto
 kreator pokazuje podsumowanie. Edycja usług pomija zablokowane pola kluczy
 i haseł, nazwy bazy oraz nazw obu ról PostgreSQL.
 
+Polecenie [update](PRODUCTION.md#aktualizacja-z-github) używa tej samej
+powłoki, kontrolek i paska postępu z nagłówkiem „Aktualizacja serwera”.
+[Ekran aktualizacji](../deploy/cli/tui/update.go) zawiera jedno pole na adres
+repozytorium i przyciski „Anuluj” oraz „Aktualizuj”. W wąskim oknie mieści
+się skrót nazwy repozytorium, a przycisk ma etykietę „Start”. Puste pole
+wciąż przekazuje pełny adres domyślny. Po błędzie można poprawić wpis.
+Przy podanym URL lub `--local` od razu pojawia się postęp. Nagłówek pokazuje
+źródło i gałąź, a po zastosowaniu zmian również skrót rewizji. Przy małej
+szerokości pierwszeństwo ma skrót rewizji. Tryb lokalny pomija etapy Git.
+
+[Panel administracyjny](PRODUCTION.md#panel-administracyjny) wykorzystuje
+ten sam baner, formularze i przyciski. [Zakładki i listy](../deploy/cli/tui/admin_view.go)
+pokazują ustawienia, administratorów i usługi. Tab, Shift+Tab lub ← → zmieniają
+zakładkę. ↑ ↓, Home i End przesuwają wybór, Enter otwiera działanie, Esc
+wraca, a F5 pobiera stan serwera. Można klikać zakładki, pozycje i przyciski.
+Wąski widok skraca nazwy zakładek, pokazuje aktywność jako ● lub ○ i dodaje
+ID do skróconych adresów. Przy ryzykownych operacjach najpierw zaznaczone
+jest „Anuluj”. Formularze kont mają przycisk F2 i maskują oba pola hasła.
+Błąd zapisu usuwa hasła i zachowuje wprowadzone dane osobowe do poprawienia.
+
 Zmiany kreatora sprawdzaj w terminalu, w tym po zmianie rozmiaru okna,
-przy poprawianiu pól, anulowaniu i po przerwaniu instalacji.
+przy poprawianiu pól, anulowaniu i po przerwaniu instalacji lub aktualizacji.
 
 ## Weryfikacja zmian UI
 

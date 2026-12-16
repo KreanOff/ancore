@@ -104,6 +104,13 @@ superużytkownik lub użytkownik panelu Django z uprawnieniem do zmiany ustawie�
 rejestracji. Istniejące konta nadal mogą się logować, dołączać z zaproszenia
 i tworzyć Workspace.
 
+[Panel serwerowy](PRODUCTION.md#panel-administracyjny) zmienia to samo
+ustawienie rejestracji. Osobny przełącznik `RegistrationSettings.admin_enabled`
+kontroluje dostęp do `/admin/` wraz z logowaniem i formularzami. Zmiana
+obowiązuje od kolejnego żądania. Operator serwera może też tworzyć, blokować
+i odblokowywać konta z `is_superuser` i `is_staff` oraz ustawiać nowe hasła.
+Te działania nie zmieniają ról Workspace ani Przestrzeni.
+
 **Scenariusz:** rejestracja → nazwany Workspace lub przyjęcie zaproszenia →
 „Dla ciebie” → profil i ustawienia. Statusy obecności opisują Mechanizmy.
 

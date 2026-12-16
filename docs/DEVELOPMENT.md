@@ -113,8 +113,8 @@ na serwerze. Zmiana nie dotyczy UI ani schematu bazy.
 
 ## Aktualizacja kodu z GitHub (13.11.2026)
 
-`sh ancore-install.sh update` pyta o link do repozytorium GitHub przed
-wywołaniem Dockera, pobiera kod przez Git na hoście, aktualizuje istniejący
+`sh ancore-install.sh update` pyta o link do repozytorium GitHub,
+pobiera kod przez Git na hoście, aktualizuje istniejący
 klon metodą fast-forward, a następnie uruchamia nową wersję instalatora
 z `update --local` do przebudowy i startu usług bez kolejnego pytania.
 Wariant `update URL [GAŁĄŹ]` przyjmuje link bez pytania. Domyślnie
@@ -5264,7 +5264,8 @@ Poniższe polecenia sprawdzają kreator z Go 1.26 lub nowszym w `PATH`.
 
 ```sh
 (cd deploy/cli/tui && go test ./... && go vet ./...)
-.venv/bin/python manage.py test core.test_production_installer core.test_installer_secrets core.test_production
+.venv/bin/python manage.py test core.test_production_installer core.test_admin_debug core.test_installer_secrets core.test_production
+.venv/bin/python scripts/run_tests.py accounts.test_ensure_admin accounts.test_server_admin
 ```
 
 Testy w pseudoterminalu uruchamiają prawdziwy kreator i zastępcze polecenie
@@ -5274,7 +5275,17 @@ terminala po błędzie. Dla sekretów obejmują wartości automatyczne i ręczne
 maskowanie, brak wartości w argumentach i środowisku konfiguratora oraz
 zachowanie wcześniejszej konfiguracji. Bez lokalnego Go pomijają scenariusze
 wymagające kompilacji kreatora. Testy powłoki i trybu `--plain` działają
-niezależnie od Go. Jeśli dostępne jest polecenie `docker compose` lub
+niezależnie od Go. Scenariusze `test_terminal_update_*` sprawdzają także
+wybór repozytorium, poprawienie adresu, anulowanie, tryb lokalny, błędy
+budowania i zachowanie wybranego trybu po `exec`. Używają lokalnych
+repozytoriów Git z przekierowaniem adresów GitHub w konfiguracji testu.
+Scenariusze `test_terminal_admin_*` sprawdzają potwierdzanie i anulowanie,
+przesyłanie hasła przez standardowe wejście i obsługę zatrzymanej aplikacji.
+`core.test_admin_debug` sprawdza kontrolę portu i cykl życia kontenera z atrapą
+Dockera. `accounts.test_server_admin` wymaga PostgreSQL i obejmuje m.in.
+równoczesne próby dezaktywacji ostatnich administratorów oraz blokadę
+żądań GET i POST pod `/admin/`.
+Jeśli dostępne jest polecenie `docker compose` lub
 `docker-compose`, test konfiguracji produkcyjnej sprawdza również model
 Compose dla domyślnych i zmienionych ustawień bez uruchamiania kontenerów.
 [Obsługa kreatora i testy wdrożenia](PRODUCTION.md).

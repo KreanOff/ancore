@@ -47,6 +47,7 @@ frontend/app/           frontend React/TypeScript aktywnych modułów
 deploy/                 produkcyjny Docker Compose i obrazy usług
   cli/                  wspólne operacje instalacji i konfigurator
     bootstrap.sh        ekran przygotowania instalatora przed uruchomieniem Go
+    debug.sh            obsługa lokalnego serwera diagnostycznego Django
     tui/                kreator terminalowy Bubble Tea w Go i wspólne logo
   backend/              entrypoint Django, Gunicorn i zależności produkcji
   storage/              wewnętrzna usługa odczytu, zapisu i usuwania plików
@@ -151,7 +152,10 @@ Ponowne uruchomienie zachowuje sekrety, konta i wolumeny. Budowanie obrazów i o
 frontendów odbywa się na tym samym serwerze; obrazy bazowe i zależności są
 pobierane z internetu przy instalacji.
 
-`update` pyta o link do repozytorium GitHub przed wywołaniem Dockera.
+W terminalu `update` uruchamia [ekran aktualizacji](../deploy/cli/tui/update.go)
+przez ten sam mechanizm kompilacji co instalacja. Kreator przekazuje wpisany
+link przez standardowe wejście do `update --from-ui`. Powłoka sprawdza adres
+przed pobraniem kodu. W trybie tekstowym pytanie poprzedza wywołanie Dockera.
 Enter wybiera oficjalne repozytorium Ancore (`https://github.com/KreanOff/ancore.git`).
 Wariant `update URL [GAŁĄŹ]` przyjmuje adres bez pytania. Skrypt korzysta
 z `deploy/cli/update.sh` i Git na hoście, aby pobrać kod do istniejącego klonu.
@@ -162,6 +166,29 @@ nadpisaniem. Następnie uruchamia nową wersję instalatora, która buduje
 i uruchamia usługi ze starej konfiguracji przez `update --local`, bez kolejnego
 pytania. `update --local` służy także do jawnej przebudowy lokalnych źródeł
 bez pobierania kodu. [Kontrakt aktualizacji](PRODUCTION.md#aktualizacja-z-github).
+
+Podczas aktualizacji kreator pozostaje uruchomiony. Powłoka zachowuje tryb
+pracy i deskryptor 3 przy zmianie wersji skryptu przez `exec`. Przesyła nim
+etap, nazwę repozytorium, gałąź, rewizję, adres aplikacji i komunikaty błędów.
+Kreator nie wyświetla strumieni Git i Dockera. Opcja `update --plain` pomija
+kompilację i zachowuje tekstowy przebieg również po zmianie wersji skryptu.
+
+[Panel administracyjny](PRODUCTION.md#panel-administracyjny) otwiera się
+przez `admin`. [Klient Go](../deploy/cli/tui/admin_client.go) pobiera wybrane
+jawne parametry i stan usług przez `admin --from-ui info`. Podczas awarii
+backendu nadal można uruchomić usługi. Polecenia dotyczące kont i dostępności
+stron trafiają przez standardowe wejście do `docker compose exec -T backend
+python manage.py server_admin`. [Polecenie Django](../backend/accounts/management/commands/server_admin.py)
+obsługuje jedno żądanie JSON w transakcji, zwraca aktualne flagi i listę
+administratorów bez haseł. Przy zmianie aktywności blokuje rekordy administratorów
+w kolejności ich kluczy. [Middleware](../backend/accounts/middleware.py)
+sprawdza `admin_enabled` wyłącznie przy wejściu na `/admin` i jego podstrony.
+
+[Tryb DEBUG](../deploy/cli/debug.sh) uruchamia dodatkowy kontener z obrazu
+backendu przez `compose run`, bez aliasu usługi i bez migracji. Publikuje
+oddzielny port na `127.0.0.1` po stronie hosta. Panel pokazuje adres dopiero
+po sprawdzeniu mapowania portu i odpowiedzi `/health/ready/`. Przy wyłączeniu
+skrypt identyfikuje kontener po nazwie i etykietach projektu i usuwa go po ID.
 
 Nginx publikuje wybrany port HTTP na `0.0.0.0`. Pozostałe połączenia odbywają
 się w sieciach Docker. [Szablon Nginx](../deploy/web/nginx.conf) podstawia tylko
