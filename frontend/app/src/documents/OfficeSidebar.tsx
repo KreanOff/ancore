@@ -118,11 +118,7 @@ export default function OfficeSidebar({
                       {kind === 'upload' ? (
                         <Icon name="cloud-upload" />
                       ) : (
-                        <span
-                          className="office-create-card-file-icon"
-                          data-office-file-type={kind}
-                          aria-hidden="true"
-                        />
+                        <FileIcon variant={kind} />
                       )}
                       <span className="office-create-card-label">{label}</span>
                       <span className="office-create-card-plus" aria-hidden="true">
@@ -165,7 +161,7 @@ export default function OfficeSidebar({
                         }
                       }}
                     >
-                      <span className="app-sidebar-navigation__icon app-sidebar-navigation__icon--large">
+                      <span className="app-sidebar-navigation__icon">
                         <FileIcon variant={item.variant} />
                       </span>
                       <span className="app-sidebar-navigation__label">{item.name}</span>

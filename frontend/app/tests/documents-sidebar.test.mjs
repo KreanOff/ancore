@@ -64,7 +64,8 @@ function nodes(element) {
   if (!element || typeof element !== 'object') return [];
   if (Array.isArray(element)) return element.flatMap(nodes);
   if (!element.props) return [];
-  if (element.type?.name === 'RightSidebarNavigation') return nodes(element.type(element.props));
+  if (['RightSidebarNavigation', 'CatalogIcon'].includes(element.type?.name))
+    return nodes(element.type(element.props));
   const children = Object.values(element.props).flatMap(nodes);
   if (['LoadMore', 'DriveIcon'].includes(element.type?.name))
     children.push(...nodes(element.type(element.props)));
@@ -151,7 +152,10 @@ function harness(initial = {}) {
         };
       return require(name);
     },
-    document: { getElementById: (id) => (id === host.id ? host : null) },
+    document: {
+      body: { dataset: { documentIcons: '/static/img/documents/marathon.svg' } },
+      getElementById: (id) => (id === host.id ? host : null),
+    },
     Error,
     AbortController,
   });
@@ -232,10 +236,9 @@ test('drive sidebar starts with the scoped index link followed by the colored dr
   assert.equal(drives[1].props.href, baseUrl + 'libraries/2/');
   assert.equal(drives[1].props['data-doc-target'], 'library:2');
   assert.equal(text(drives[1]), 'Dysk 2');
-  assert.equal(
-    app.byClass('documents-drive-icon')[1].props.style['--documents-icon-color'],
-    '#8b25c7',
-  );
+  const icon = app.byClass('documents-drive-icon')[1];
+  assert.equal(icon.props.style['--documents-icon-color'], '#8b25c7');
+  assert.equal(icon.props.children.props.href, '/static/img/documents/marathon.svg#hard-drive');
   app.button(/^Dodaj dysk$/).props.onClick();
   assert.deepEqual(app.opened, [baseUrl + 'libraries/create/']);
   app.unmount();

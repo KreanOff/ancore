@@ -96,7 +96,7 @@
     <link rel="stylesheet" href="{% versioned_css 'theme/marathon-pulpits.css' %}">
     <link rel="stylesheet" href="{% versioned_css 'theme/marathon-spaces.css' %}">
 </head>
-<body data-account-id="{{ request.user.pk|default:'' }}" data-workplace-id="{{ current_workplace.pk|default:'' }}">
+<body data-account-id="{{ request.user.pk|default:'' }}" data-workplace-id="{{ current_workplace.pk|default:'' }}" data-document-icons="{% static 'img/documents/marathon.svg' %}">
     <script>
         (function () {
             if (document.documentElement.classList.contains('sidebar-collapsed')) {
@@ -424,12 +424,12 @@
     <script src="{% static 'js/filter-navigation.js' %}?v=20261013-filter-management"></script>
     <script src="{% static 'js/pulpit-navigation.js' %}?v=20261007-pulpit-navigation"></script>
     <script src="{% static 'js/space-picker.js' %}?v=20261007-sidebar-picker"></script>{% endif %}
+    <script src="{% static 'js/attachment-icons.js' %}?v=20261216-search-catalog"></script>
     {% if not global_panels %}<script src="{% static 'js/global-search.js' %}?v=20261201-search-panel"></script>{% endif %}
     <script src="{% static 'js/collaboration.js' %}?v=20261010-space-composer"></script>
     <script src="{% static 'js/comment-images.js' %}?v=20260925-comment-files"></script>
     {% if not global_panels %}<script src="{% static 'js/notifications-panel.js' %}?v=20261201-list-count"></script>{% endif %}
     <script src="{% static 'js/presence.js' %}?v=20260607-auto-presence"></script>
-    <script src="{% static 'js/attachment-icons.js' %}?v=20261202-lucide"></script>
     <script src="{% static 'js/row-actions.js' %}?v=20260923-notification-action-menu"></script>
     <script src="{% static 'js/modal.js' %}?v=20261025-confirmation-text"></script>
     <script src="{% static 'js/dropdown-layer.js' %}?v=20261205-option-icons"></script>

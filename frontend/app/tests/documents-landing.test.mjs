@@ -98,6 +98,11 @@ function nodes(element) {
       'ToolbarListCount',
       'Filters',
       'Rows',
+      'RowIcon',
+      'FileIcon',
+      'FolderIcon',
+      'DriveIcon',
+      'CatalogIcon',
       'EmptyState',
       'LoadMore',
       'OfficeSidebar',
@@ -170,6 +175,7 @@ function harness(initialData, readOnly = false) {
       return require(name);
     },
     document: {
+      body: { dataset: { documentIcons: '/static/img/documents/marathon.svg' } },
       querySelector(selector) {
         selectors.push(selector);
         return !expanded && selector === '[data-right-sidebar-toggle][aria-expanded="false"]'
@@ -250,6 +256,12 @@ test('drive index renders the shared data table and keeps sidebar and creation a
   assert.match(text(table), /Pliki zespołu projektowego/);
   assert.equal(text(app.byClass('app-toolbar__list-count')[0]), 'Dyski (1)');
   assert.equal(app.components('ToolbarFilterPanel')[0].props.label, 'Filtrowanie dysków');
+  const driveIcon = app.byClass('documents-drive-icon').find((node) => node.type === 'svg');
+  assert.equal(
+    driveIcon.props.children.props.href,
+    '/static/img/documents/marathon.svg#hard-drive',
+  );
+  assert.equal(driveIcon.props.style['--documents-icon-color'], row.color);
   assert.equal(app.components('ToolbarFieldSort').length, 1);
   assert.equal(app.byClass('app-toolbar__search').length, 1);
   assert.ok(app.all.some((node) => node.props['aria-label'] === 'Szukaj dysków'));
@@ -476,6 +488,9 @@ test('chosen drive retains its file rows, toolbar, navigation and upload/folder 
   const link = app.all.find((node) => node.type === 'a' && node.props.href === file.url);
   assert.ok(link);
   assert.equal(text(link), file.name);
+  assert.equal(app.components('CatalogIcon')[0].props.symbol, 'folder');
+  const withFiles = harness({ ...initialData, rows: [{ ...file, has_files: true }] });
+  assert.equal(withFiles.components('CatalogIcon')[0].props.symbol, 'folder-open');
   app.buttons('Prześlij pliki')[0].props.onClick();
   app.buttons('Nowy folder')[0].props.onClick();
   assert.deepEqual(
@@ -646,6 +661,7 @@ test('Office places recent files below creation actions in the shared sidebar', 
     id: 'doc:1',
     name: 'Notatka',
     row_kind: 'document',
+    variant: 'word',
     url: '/office/doc/1/',
   };
   const preview = {
@@ -685,6 +701,15 @@ test('Office places recent files below creation actions in the shared sidebar', 
     ['office-quick-create', 'office-recent-documents'],
   );
   const cards = nodes(sections[0]).filter((node) => node.type === 'button');
+  assert.deepEqual(
+    cards.map((card) => {
+      const icon = nodes(card).find((node) => node.type === 'use' || node.type?.name === 'Icon');
+      return icon.props.href?.split('#')[1] ?? icon.props.name;
+    }),
+    ['word', 'cell', 'slide', 'pdf', 'form', 'board', 'cloud-upload'],
+  );
+  assert.equal(app.byClass('documents-type-icon--word')[0].props.symbol, 'word');
+  assert.equal(app.byClass('documents-type-icon--excel')[0].props.symbol, 'excel');
   const trigger = {};
   for (const card of cards) card.props.onClick({ currentTarget: trigger });
   assert.deepEqual(

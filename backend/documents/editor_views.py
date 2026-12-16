@@ -76,7 +76,9 @@ def _recent_documents(request):
     ))
     if not ids:
         return []
-    documents = _documents(request).filter(pk__in=ids, deleted_at__isnull=True).only('title', 'kind', 'filename')
+    documents = _documents(request).filter(pk__in=ids, deleted_at__isnull=True).only(
+        'title', 'kind', 'filename', 'is_pdf_form',
+    )
     active = {str(item.pk): item for item in documents.order_by()}
     items = [active[pk] for pk in ids if pk in active][:RECENT_DOCUMENTS_LIMIT]
     return [

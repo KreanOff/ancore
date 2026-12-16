@@ -31,7 +31,7 @@
                 {% for item in recent_documents %}
                 <li class="app-sidebar-navigation__row">
                     <a class="tasks-rail-link app-sidebar-navigation__link" href="{{ item.url }}" title="{{ item.name }}"{% if item.full_editor %} target="_blank" rel="noopener"{% endif %}{% if item.preview %} data-document-modal aria-haspopup="dialog"{% endif %}>
-                        <span class="app-sidebar-navigation__icon app-sidebar-navigation__icon--large">{% include 'documents/includes/file_icon_shape.html' with variant=item.variant only %}</span>
+                        <span class="app-sidebar-navigation__icon">{% include 'documents/includes/file_icon_shape.html' with variant=item.variant only %}</span>
                         <span class="app-sidebar-navigation__label">{{ item.name }}</span>
                     </a>
                 </li>

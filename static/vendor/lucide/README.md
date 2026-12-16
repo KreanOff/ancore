@@ -6,8 +6,11 @@ Lokalny podzbiór źródłowych SVG z paczki
 
 Kontury używają pola 24 × 24, zaokrąglonych końców i połączeń oraz
 grubości 1,7. `icons.js` zawiera glify i ich mapowanie.
-Osobne SVG obsługują kontrolki CSS, a `documents.svg` zapewnia
-ikonę dysku w renderze Django bez JavaScriptu.
+Osobne SVG obsługują kontrolki CSS. Generator zapisuje także konturowe
+odpowiedniki ikon katalogu w `documents.svg` na podstawie
+[mapy typów plików](../../../frontend/app/src/documents/fileIcons.json).
+React i pierwszy render Django używają [ikon Marathon](../../img/documents/marathon.svg).
+React korzysta z mapy Lucide, jeśli powłoka nie przekazuje adresu arkusza Marathon.
 
 ## Odtworzenie zestawu
 

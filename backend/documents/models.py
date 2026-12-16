@@ -10,29 +10,12 @@ from django.dispatch import receiver
 from django.utils import timezone
 
 from core.catalog_keys import MAX_KEY_LENGTH, available_catalog_key, catalog_name_length
+from core.file_icons import file_icon_variant
 from core.file_storage import private_storage
 from workplaces.models import Workplace
 
 
 icon_color_validator = RegexValidator(r'^#[0-9a-fA-F]{6}\Z', 'Podaj kolor w formacie #RRGGBB.')
-
-_FILE_ICON_VARIANTS = {
-    extension.upper(): variant
-    for variant, extensions in {
-        'word': 'doc docx docm dot dotx dotm odt',
-        'excel': 'xls xlsx xlsm xlsb xlt xltx xltm csv tsv ods',
-        'powerpoint': 'ppt pptx pptm pot potx pps ppsx ppsm odp',
-        'pdf': 'pdf',
-        'image': 'jpg jpeg png gif webp svg bmp tif tiff heic avif',
-        'archive': 'zip rar 7z tar gz bz2 xz tgz',
-        'audio': 'mp3 wav ogg flac m4a aac opus',
-        'video': 'mp4 mov avi mkv webm m4v',
-        'code': 'json xml html css js ts py sql yaml yml',
-        'board': 'board excalidraw',
-        'text': 'ancore txt rtf md log',
-    }.items()
-    for extension in extensions.split()
-}
 
 
 def document_storage():
@@ -217,7 +200,7 @@ class Document(models.Model):
 
     @property
     def icon_variant(self):
-        return _FILE_ICON_VARIANTS.get(self.extension, 'generic')
+        return file_icon_variant(self.extension)
 
     @property
     def office_type(self):
@@ -308,7 +291,9 @@ class WorkspaceDocument(models.Model):
 
     @property
     def icon_variant(self):
-        return _FILE_ICON_VARIANTS.get(self.extension, 'generic')
+        if self.is_pdf_form and self.extension == 'PDF':
+            return 'form'
+        return file_icon_variant(self.extension)
 
     @property
     def office_type(self):

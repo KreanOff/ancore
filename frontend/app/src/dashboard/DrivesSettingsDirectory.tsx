@@ -192,7 +192,7 @@ export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
                           }
                         >
                           <span className="documents-library-icon">
-                            <DriveIcon color={drive.color} illustrated />
+                            <DriveIcon color={drive.color} />
                           </span>
                           <span className="documents-library-copy">
                             <span className="documents-library-title">{drive.name}</span>

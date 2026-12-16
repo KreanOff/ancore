@@ -1,1 +1,4 @@
-<span class="documents-folder-icon documents-folder-icon--{{ has_files|yesno:'filled,empty' }}" style="--documents-icon-color: {{ color|default:'#ffd855' }};" aria-hidden="true">{% if has_files %}<span class="documents-folder-icon__papers"></span>{% endif %}</span>
+{% load static %}
+<svg class="ancore-icon documents-folder-icon documents-folder-icon--{{ has_files|yesno:'filled,empty' }}" style="--documents-icon-color: {{ color|default:'#ffd855' }};" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+    <use href="{% static 'img/documents/marathon.svg' %}#{{ has_files|yesno:'folder-open,folder' }}"/>
+</svg>

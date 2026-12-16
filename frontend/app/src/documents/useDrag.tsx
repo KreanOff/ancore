@@ -1,6 +1,6 @@
 import { type DragEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { RowIcon } from './Rows';
+import { RowIcon } from './Icons';
 import type { DirectoryData, Row } from './types';
 const mime = 'application/x-ancore-document';
 export function useDrag(

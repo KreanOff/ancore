@@ -1,1 +1,6 @@
-<span class="documents-type-icon documents-type-icon--{{ variant|default:'generic' }}" aria-hidden="true"></span>
+{% load static %}
+{% with type=variant|default:'generic' %}
+<svg class="ancore-icon documents-type-icon documents-type-icon--{{ type }}" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+    <use href="{% static 'img/documents/marathon.svg' %}#{{ type }}"/>
+</svg>
+{% endwith %}

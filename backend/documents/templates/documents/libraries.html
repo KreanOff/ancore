@@ -35,7 +35,7 @@
                         </td>
                         <td>
                             <a class="documents-library-entry" href="{{ documents_url }}?library={{ item.pk }}" title="Otwórz dysk: {{ item.name }}">
-                                <span class="documents-library-icon">{% include 'documents/includes/drive_icon.html' with color=item.color illustrated=True only %}</span>
+                                <span class="documents-library-icon">{% include 'documents/includes/drive_icon.html' with color=item.color only %}</span>
                                 <span class="documents-library-copy"><span class="documents-library-title">{{ item.name }}</span></span>
                             </a>
                         </td>

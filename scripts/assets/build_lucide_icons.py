@@ -54,6 +54,18 @@ def write_svg(path, svg):
     path.write_text(ET.tostring(svg, encoding='unicode') + '\n')
 
 
+def build_document_sprite(output, aliases, icons):
+    # Django's first render uses the same file types as the React catalog.
+    variants = json.loads((ROOT / 'frontend/app/src/documents/fileIcons.json').read_text())
+    sprite = ET.Element('svg', xmlns=SVG_NAMESPACE)
+    for name in ('hard-drive', 'folder', 'folder-open'):
+        variants[name] = name
+    for name, alias in variants.items():
+        symbol = ET.SubElement(sprite, 'symbol', id=name, viewBox=VIEW_BOX)
+        add_glyph(symbol, icons[aliases[alias]], stroke_width='var(--ancore-icon-stroke-width, 1.7)')
+    write_svg(output / 'documents.svg', sprite)
+
+
 def build(archive):
     if hashlib.sha256(archive.read_bytes()).hexdigest() != SHA256:
         raise ValueError(f'{archive} does not match lucide-static {VERSION}.')
@@ -80,10 +92,7 @@ def build(archive):
         add_glyph(svg, icons[aliases[alias]], color)
         write_svg(output / f'{filename}.svg', svg)
 
-    sprite = ET.Element('svg', xmlns=SVG_NAMESPACE)
-    symbol = ET.SubElement(sprite, 'symbol', id='hard-drive', viewBox=VIEW_BOX)
-    add_glyph(symbol, icons[aliases['hard-drive']])
-    write_svg(output / 'documents.svg', sprite)
+    build_document_sprite(output, aliases, icons)
     print(f'Built {len(icons)} Lucide glyphs for {len(aliases)} application names.')
 
 

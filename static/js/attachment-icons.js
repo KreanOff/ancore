@@ -50,9 +50,41 @@
         return iconHtml(extensionToTypeClass(ext), size);
     }
 
-    function createIconElement(typeClass, size) {
+    function createCatalogIcon(row) {
+        const sprite = document.body.dataset.documentIcons;
+        if (!row || !sprite) return null;
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        const use = document.createElementNS(ns, 'use');
+        let symbol;
+        svg.classList.add('ancore-icon');
+        if (row.row_kind === 'library') {
+            symbol = 'hard-drive';
+            svg.classList.add('documents-drive-icon');
+        } else if (row.row_kind === 'folder') {
+            symbol = row.has_files ? 'folder-open' : 'folder';
+            svg.classList.add('documents-folder-icon', row.has_files ? 'documents-folder-icon--filled' : 'documents-folder-icon--empty');
+        } else {
+            symbol = row.variant || 'generic';
+            svg.classList.add('documents-type-icon', `documents-type-icon--${symbol}`);
+        }
+        if (row.color) svg.style.setProperty('--documents-icon-color', row.color);
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('focusable', 'false');
+        use.setAttribute('href', `${sprite}#${symbol}`);
+        svg.append(use);
+        return svg;
+    }
+
+    function createIconElement(typeClass, size, variant) {
         const wrap = document.createElement('div');
         wrap.className = `attachment-icon attachment-icon--${size || 'md'} ${typeClass}`;
+        const catalogIcon = variant && createCatalogIcon({ row_kind: 'document', variant });
+        if (catalogIcon) {
+            wrap.append(catalogIcon);
+            return wrap;
+        }
         const icon = global.AncoreIcons
             ? global.AncoreIcons.create(getIconName(typeClass))
             : document.createElement('i');
@@ -78,6 +110,7 @@
         getTypeStyle,
         iconHtml,
         iconHtmlByExtension,
+        createCatalogIcon,
         createIconElement,
         PAPERCLIP: 'paperclip',
         PAPERCLIP_SVG,

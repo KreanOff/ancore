@@ -1,7 +1,7 @@
 import { EmptyState } from '../shared/EmptyState';
 import type { MouseEvent, ReactNode } from 'react';
 import { Icon } from '../shared/Icon';
-import { DriveIcon, FileIcon, FolderIcon } from './Icons';
+import { DriveIcon, RowIcon } from './Icons';
 import type { DirectoryData, Row } from './types';
 
 function clickCheckboxCell(event: MouseEvent<HTMLTableCellElement>) {
@@ -11,15 +11,6 @@ function clickCheckboxCell(event: MouseEvent<HTMLTableCellElement>) {
   checkbox?.click();
 }
 
-export function RowIcon({ row }: { row: Row }) {
-  return row.row_kind === 'library' ? (
-    <DriveIcon color={row.color} />
-  ) : row.row_kind === 'folder' ? (
-    <FolderIcon color={row.color} filled={row.has_files} />
-  ) : (
-    <FileIcon variant={row.variant} />
-  );
-}
 export default function Rows({
   data,
   selected,
@@ -113,7 +104,7 @@ export default function Rows({
                         title={`Otwórz dysk: ${row.name}`}
                       >
                         <span className="documents-library-icon">
-                          <DriveIcon color={row.color} illustrated />
+                          <DriveIcon color={row.color} />
                         </span>
                         <span className="documents-library-copy">
                           <span className="documents-library-title">{row.name}</span>

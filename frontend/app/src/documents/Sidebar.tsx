@@ -132,8 +132,8 @@ export default function Sidebar({
               data-doc-target={readOnly || item.can_write === false ? undefined : item.target}
               data-doc-label={item.name}
             >
-              <span className="app-sidebar-navigation__icon app-sidebar-navigation__icon--large">
-                <DriveIcon color={item.color} illustrated />
+              <span className="app-sidebar-navigation__icon">
+                <DriveIcon color={item.color} />
               </span>
               <span className="app-sidebar-navigation__label">{item.name}</span>
             </a>

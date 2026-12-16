@@ -1,4 +1,6 @@
+import json
 import tempfile
+from xml.etree import ElementTree
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -17,6 +19,15 @@ from .models import WorkspaceDocument as Document
 
 
 class DocumentIconTemplateTests(SimpleTestCase):
+    def test_catalog_symbols_cover_all_files_and_creation_shortcuts(self):
+        sprite = ElementTree.parse(settings.BASE_DIR / 'static/img/documents/marathon.svg')
+        symbols = {node.get('id') for node in sprite.findall('{*}symbol')}
+        types = json.loads((settings.BASE_DIR / 'frontend/app/src/documents/fileIcons.json').read_text())
+        self.assertEqual(symbols, set(types) | {'folder', 'folder-open', 'hard-drive'})
+        ids = {node.get('id') for node in sprite.iter() if node.get('id')}
+        for use in sprite.iterfind('.//{*}use'):
+            self.assertIn(use.get('href').removeprefix('#'), ids)
+
     def test_file_icons_render_without_a_custom_tag_library(self):
         engine = Engine(
             dirs=[settings.BACKEND_DIR / 'documents' / 'templates'],
@@ -26,18 +37,26 @@ class DocumentIconTemplateTests(SimpleTestCase):
         cases = (
             (Document(kind=Document.Kind.TEXT), 'text'),
             (Document(kind=Document.Kind.BOARD), 'board'),
+            (Document(kind=Document.Kind.FILE, filename='Wniosek.pdf', is_pdf_form=True), 'form'),
             (DriveFile(filename='Raport.PDF'), 'pdf'),
+            (DriveFile(filename='Raport.docx'), 'word'),
             (DriveFile(filename='Dane.tsv'), 'excel'),
+            (DriveFile(filename='Slajdy.pptx'), 'powerpoint'),
+            (DriveFile(filename='Kadr.png'), 'image'),
+            (DriveFile(filename='Kopia.zip'), 'archive'),
+            (DriveFile(filename='Koncert.mp3'), 'audio'),
+            (DriveFile(filename='Klip.mp4'), 'video'),
+            (DriveFile(filename='Dane.json'), 'code'),
             (DriveFile(filename='Dane.unknown'), 'generic'),
             (object(), 'generic'),
         )
         for document, variant in cases:
             with self.subTest(variant=variant):
-                icon = template.render(Context({'document': document}))
-                self.assertHTMLEqual(
-                    icon,
-                    f'<span class="documents-type-icon documents-type-icon--{variant}" aria-hidden="true"></span>',
-                )
+                icon = ElementTree.fromstring(template.render(Context({'document': document})))
+                self.assertEqual(icon.tag, 'svg')
+                self.assertEqual(icon.get('aria-hidden'), 'true')
+                self.assertIn(f'documents-type-icon--{variant}', icon.get('class').split())
+                self.assertTrue(icon.find('use').get('href').endswith(f'/img/documents/marathon.svg#{variant}'))
 
 
 @override_settings(ONLYOFFICE_URL='')
@@ -67,6 +86,26 @@ class RecentOfficeDocumentsTests(TestCase):
     def page(self, target, client=None):
         api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/')
         return (client or self.client).get(api, {'url': target})
+
+    def test_recent_pdf_and_form_icons_are_loaded_in_one_query(self):
+        from django.test import RequestFactory
+
+        from .editor_views import _recent_documents, _remember_document
+
+        request = RequestFactory().get(self.base + 'recent/')
+        request.user = self.owner
+        request.workplace = self.workspace
+        request.session = {}
+        pdf = self.document('Raport', kind=Document.Kind.FILE, filename='Raport.pdf')
+        form = self.document('Wniosek', kind=Document.Kind.FILE, filename='Wniosek.pdf', is_pdf_form=True)
+        _remember_document(request, pdf)
+        _remember_document(request, form)
+
+        with self.assertNumQueries(1):
+            items = _recent_documents(request)
+        self.assertEqual([(row['id'], row['variant']) for row in items], [
+            (str(form.pk), 'form'), (str(pdf.pk), 'pdf'),
+        ])
 
     def test_last_ten_opened_files_refresh_names_and_ignore_catalog_filters(self):
         opened = [self.document(f'Dokument {number}') for number in range(12)]

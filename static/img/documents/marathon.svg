@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- The shell inherits the type or user color. The inset marks inherit the ink. -->
+  <defs>
+    <path id="page" fill="currentColor"
+          d="M3 1h11v7h7v15h-9l2-3h-2.5l-2 3H7l2-3H6.5l-2 3H3zM16 1l5 5h-5z"/>
+  </defs>
+  <symbol id="word" viewBox="0 0 24 24">
+    <use href="#page"/>
+    <path d="M6 9h12v2H6zm0 3.5h12v2H6zM6 16h8v2H6z"/>
+  </symbol>
+  <symbol id="excel" viewBox="0 0 24 24">
+    <use href="#page"/>
+    <path d="M6 9h4v3.5H6zm6 0h6v3.5h-6zm-6 5.5h4V18H6zm6 0h6V18h-6z"/>
+  </symbol>
+  <symbol id="cell" viewBox="0 0 24 24">
+    <use href="#excel"/>
+  </symbol>
+  <symbol id="powerpoint" viewBox="0 0 24 24">
+    <use href="#page"/>
+    <path d="M6 13h3v5H6zm4.5-4h3v9h-3zm4.5 2h3v7h-3z"/>
+  </symbol>
+  <symbol id="slide" viewBox="0 0 24 24">
+    <use href="#powerpoint"/>
+  </symbol>
+  <symbol id="pdf" viewBox="0 0 24 24">
+    <use href="#page"/>
+    <path fill-rule="evenodd" d="M4.5 10H9v5H6.3v2.5H4.5zm1.8 1.7v1.6h1.1v-1.6zM10 10h3.3l1.3 1.3v4.9l-1.3 1.3H10zm1.8 1.7v4.1h1v-4.1zM15.6 10h4v1.8h-2.2V13h1.9v1.8h-1.9v2.7h-1.8z"/>
+  </symbol>
+  <symbol id="form" viewBox="0 0 24 24">
+    <use href="#page"/>
+    <path d="m5.5 13 2-2 3 3 5.5-5.5 2 2-7.5 7.5z"/>
+  </symbol>
+  <symbol id="board" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M1 3h22v14l-4 4h-9l2-3H9.5l-2 3H5l2-3H4.5l-2 3H1z"/>
+    <path d="M4 6h6v6H4zm5 10 4-6 4 6z"/>
+    <circle cx="17.5" cy="8.5" r="2.5"/>
+  </symbol>
+  <symbol id="image" viewBox="0 0 24 24">
+    <use href="#page"/>
+    <circle cx="8" cy="9.5" r="2"/>
+    <path d="m5 18 4-5 2 2 4-5 4 5v3z"/>
+  </symbol>
+  <symbol id="archive" viewBox="0 0 24 24">
+    <use href="#page"/>
+    <path fill-rule="evenodd" d="M8 1h3v3H8zm3 3h3v3h-3zM8 7h3v3H8zm3 3h3v3h-3zm-3 3h3v1h3v4H8zm2 2v1.5h2V15z"/>
+  </symbol>
+  <symbol id="audio" viewBox="0 0 24 24">
+    <use href="#page"/>
+    <path d="M5 12h2v3H5zm3-3h2v9H8zm3-2h2v12h-2zm3 3h2v7h-2zm3 2h2v3h-2z"/>
+  </symbol>
+  <symbol id="video" viewBox="0 0 24 24">
+    <use href="#page"/>
+    <path d="m9 7 9 6-9 6z"/>
+  </symbol>
+  <symbol id="code" viewBox="0 0 24 24">
+    <use href="#page"/>
+    <path d="m9.5 9 1.5 1.5-3 3 3 3L9.5 18 5 13.5zm5 0 4.5 4.5-4.5 4.5-1.5-1.5 3-3-3-3z"/>
+  </symbol>
+  <symbol id="text" viewBox="0 0 24 24">
+    <use href="#page"/>
+    <path d="M6 9h12v2.5h-4.5V18h-3v-6.5H6z"/>
+  </symbol>
+  <symbol id="generic" viewBox="0 0 24 24">
+    <use href="#page"/>
+  </symbol>
+  <symbol id="folder" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M1 3h8l2 2h12v2H1zm0 6h22v8l-4 4H1z"/>
+    <path d="M6 15h2.5l-2 3H4zm4.5 0H13l-2 3H8.5z"/>
+  </symbol>
+  <symbol id="folder-open" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M1 3h8l2 2h10v4H4L1 19z"/>
+    <path fill="var(--text-primary, #f4f4ed)" d="M5 6h14v3H5z"/>
+    <path fill="currentColor" d="M5 10.5h19l-2.5 7.5-4 3H2z"/>
+    <path d="M8 15h2.5l-2 3H6zm4.5 0H15l-2 3h-2.5z"/>
+  </symbol>
+  <symbol id="hard-drive" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M5 3h14l4 9H1zM1 14h22v4l-3 3H1z"/>
+    <path d="M7 6h2.5l-2 3H5zm4.5 0H14l-2 3H9.5zM4 16.5h9v2H4zm13-.5h3v3h-3z"/>
+  </symbol>
+</svg>

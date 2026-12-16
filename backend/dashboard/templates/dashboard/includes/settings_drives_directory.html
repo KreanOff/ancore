@@ -42,7 +42,7 @@
                         </td>
                         <td>
                             <a class="documents-library-entry" href="{{ drive.url }}" title="{% if not drive.edit_url %}Otwórz dysk{% elif drive.space_linked %}Ustawienia przestrzeni{% else %}Ustawienia dysku{% endif %}: {{ drive.name }}">
-                                <span class="documents-library-icon">{% include 'documents/includes/drive_icon.html' with color=drive.color illustrated=True only %}</span>
+                                <span class="documents-library-icon">{% include 'documents/includes/drive_icon.html' with color=drive.color only %}</span>
                                 <span class="documents-library-copy"><span class="documents-library-title">{{ drive.name }}</span></span>
                             </a>
                         </td>

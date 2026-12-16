@@ -1,0 +1,17 @@
+{
+  "word": "file-text",
+  "cell": "file-spreadsheet",
+  "excel": "file-spreadsheet",
+  "slide": "file-presentation",
+  "powerpoint": "file-presentation",
+  "pdf": "file-pdf",
+  "form": "list-checks",
+  "board": "shapes",
+  "image": "file-image",
+  "archive": "file-archive",
+  "audio": "file-audio",
+  "video": "file-video",
+  "code": "file-code",
+  "text": "file-type",
+  "generic": "paperclip"
+}

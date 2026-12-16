@@ -1,8 +1,4 @@
 {% load static %}
-{% if illustrated %}
-<span class="documents-drive-icon documents-drive-icon--sidebar{% if icon_class %} {{ icon_class }}{% endif %}" style="--documents-icon-color: {{ color|default:'#4285d4' }};" aria-hidden="true"></span>
-{% else %}
 <svg class="ancore-icon documents-drive-icon{% if icon_class %} {{ icon_class }}{% endif %}" style="--documents-icon-color: {{ color|default:'#4285d4' }};" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
-    <use href="{% static 'vendor/lucide/documents.svg' %}#hard-drive"/>
+    <use href="{% static 'img/documents/marathon.svg' %}#hard-drive"/>
 </svg>
-{% endif %}
