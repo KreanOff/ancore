@@ -1,7 +1,8 @@
-/* Application data tables use the Tags directory as their visual reference.
-   Module styles retain column geometry and scrolling. The scoped !important
-   declarations keep this contract above legacy/page CSS loaded after style.css. */
+/* Shared by the directory grids and semantic tables, including dialogs.
+   Page styles provide the tracks. Keep the shared geometry above legacy CSS. */
 .app-data-table {
+    --data-table-divider: color-mix(in srgb, var(--data-table-separator) 60%, transparent);
+    --data-table-selected: color-mix(in srgb, var(--system-accent) 9%, var(--card-bg));
     --tasks-directory-column-separator: var(--data-table-separator) !important;
     --tasks-directory-row-separator: var(--data-table-separator) !important;
     --tasks-project-row-height: var(--data-table-row-height) !important;
@@ -12,28 +13,53 @@
     font-size: var(--data-table-font-size);
     line-height: 1.45;
     color: var(--text-primary);
+    background: var(--card-bg);
 }
+
+/* The scroll area continues below the last row of a short list. */
+.documents-table-scroll:has(> table.app-data-table--native),
+.workplace-invite-links:has(> .workplace-invite-links__scroll) {
+    background: var(--card-bg);
+}
+
+.app-data-table[hidden], .app-data-table .app-table-row[hidden] { display: none !important; }
 
 .app-data-table .app-table-header,
 .app-data-table .app-table-row {
     box-sizing: border-box;
+    width: 100% !important;
+    min-width: min-content !important;
     height: var(--data-table-row-height) !important;
     min-height: var(--data-table-row-height) !important;
     max-height: var(--data-table-row-height) !important;
     padding-block: 0 !important;
     border-bottom: 1px solid var(--data-table-separator) !important;
-    font-size: var(--data-table-font-size) !important;
-    font-weight: 400;
     line-height: 1.45 !important;
 }
 
-.app-data-table .app-table-header {
+/* One uninterrupted header band, even when the tracks are narrower than the panel. */
+.app-data-table .app-table-header,
+table.app-data-table--native > thead > tr > th:not(.documents-empty) {
+    --app-text-color: var(--text-secondary);
+    position: sticky;
+    top: 0;
+    z-index: 3;
     background: var(--chrome-bg-soft) !important;
+    font-family: var(--marathon-mono);
+    font-size: 12px !important;
+    font-weight: 500;
     text-transform: uppercase;
     letter-spacing: var(--marathon-kicker-spacing);
 }
 
+.app-data-table :is(.app-table-heading, .app-table-header, th) :is(button, a, .app-table-heading) {
+    font: inherit;
+    text-transform: inherit;
+    letter-spacing: inherit;
+}
+
 .app-data-table .app-table-header > :is([data-column], [role="columnheader"], .app-table-cell) {
+    --app-text-color: var(--text-secondary);
     min-height: 0 !important;
     height: 100%;
     box-sizing: border-box;
@@ -42,8 +68,10 @@
     gap: 0.4rem;
     padding-inline: var(--data-table-heading-padding) !important;
     text-align: left !important;
-    font-size: inherit !important;
-    line-height: inherit;
+    background: transparent !important;
+    font: inherit !important;
+    letter-spacing: inherit;
+    text-transform: inherit;
 }
 
 .app-data-table .app-table-header > :is([data-column], [role="columnheader"], .app-table-cell) > svg,
@@ -54,27 +82,49 @@
     flex: 0 0 var(--data-table-heading-icon-size) !important;
 }
 
-.app-data-table .app-table-row {
-    position: relative;
+.app-data-table .app-table-row,
+table.app-data-table--native > tbody > tr:has(td:not(.documents-empty)) {
+    background: var(--card-bg) !important;
+    font-size: var(--data-table-font-size) !important;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
     transition: background-color 0.12s ease;
 }
 
-.app-data-table[hidden], .app-data-table .app-table-row[hidden] { display: none !important; }
+.app-data-table .app-table-row {
+    position: relative;
+}
 
-.app-data-table .app-table-row > :is([data-column], [role="cell"], .app-table-cell):not(input) {
+.app-data-table .app-table-row :focus-visible,
+table.app-data-table--native > tbody :focus-visible {
+    scroll-margin-top: var(--data-table-row-height);
+}
+
+.app-data-table .app-table-row > :is([data-column], [role="cell"], .app-table-cell):where(:not(input)) {
+    --app-text-color: var(--text-primary);
     box-sizing: border-box;
+    min-width: 0;
     min-height: 0 !important;
     height: 100%;
     align-self: stretch;
     align-items: center;
     padding-block: 0 !important;
     padding-inline: var(--data-table-cell-padding) !important;
-    font-size: var(--data-table-font-size) !important;
-    line-height: 1.45;
+    background: transparent !important;
+    font: inherit !important;
+}
+
+/* An anonymous flex item cannot draw an ellipsis for a plain text value. */
+.app-data-table .app-table-row > [data-column]:not(:empty, :has(> *), [hidden]) {
+    display: block;
+    align-content: center;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
 .app-data-table :is(.app-table-header, .app-table-row) > :is([data-column], [role="cell"], [role="columnheader"], .app-table-cell) + :is([data-column], [role="cell"], [role="columnheader"], .app-table-cell) {
-    border-left: 1px solid color-mix(in srgb, var(--data-table-separator) 60%, transparent) !important;
+    border-left: 1px solid var(--data-table-divider) !important;
 }
 
 .app-data-table :is(.app-table-header, .app-table-row) > :is([data-column="select"], [data-column="menu"], [data-column="action"], [data-column="info"], [data-column="notes"], [data-column="spacer"]) {
@@ -83,10 +133,11 @@
     text-align: center !important;
 }
 
-.app-data-table .app-table-row > [data-column="select"].tasks-row-checkbox {
+.app-data-table .tasks-row-checkbox {
     align-self: center;
     justify-self: center;
     margin: 0;
+    vertical-align: middle;
 }
 
 .app-data-table .app-table-row > :is([data-column="menu"], [data-column="action"]) > :is(.documents-item-actions, [data-row-actions], [data-document-actions]) {
@@ -99,34 +150,57 @@
     height: 100%;
 }
 
-.app-data-table .app-table-row::after {
-    content: "";
-    position: absolute;
-    inset: 0 auto 0 0;
-    z-index: 2;
-    width: 3px;
-    background: var(--system-accent);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.12s ease;
+/* The row paints the highlight behind every cell, including the checkbox. */
+.app-data-table .tasks-directory-row::before,
+.app-data-table .tasks-directory-row::after {
+    content: none !important;
 }
 
-.app-data-table .app-table-row:is(:hover, :focus-visible, .checked, :has(.tasks-row-checkbox:checked)),
-.app-data-table .app-table-row:is(:hover, :focus-visible, .checked, :has(.tasks-row-checkbox:checked))::before,
-.app-data-table .app-table-row:is(:hover, :focus-visible, .checked, :has(.tasks-row-checkbox:checked)) > [data-column]:not([data-column="select"]) {
-    background: var(--row-highlight, var(--data-table-highlight)) !important;
-    background-clip: padding-box;
+.app-data-table .app-table-row:is(:hover, :focus-visible, :has(:focus-visible)),
+table.app-data-table--native > tbody > tr:has(td:not(.documents-empty)):is(:hover, :focus-visible, :has(:focus-visible)) {
+    background: var(--data-table-highlight) !important;
+    box-shadow: inset 3px 0 var(--system-accent);
 }
 
-.app-data-table .app-table-row:is(:hover, :focus-visible, .checked, :has(.tasks-row-checkbox:checked))::after {
-    opacity: 1;
+.app-data-table .app-table-row:is(.is-active, .checked, :has(.tasks-row-checkbox:checked)),
+table.app-data-table--native > tbody > tr:has(td:not(.documents-empty)):is(.checked, :has(input:checked)) {
+    background: var(--data-table-selected) !important;
+    box-shadow: inset 3px 0 var(--system-accent);
+}
+
+/* Keep the name visible across the tag sheet, unless it would cover most of the view. */
+.app-data-table.tasks-tag-sheet:not(.settings-directory-sheet, [data-wide-tag-name]) {
+    container: tag-directory / inline-size;
+}
+
+@container tag-directory (min-width: 768px) {
+    .app-data-table.tasks-tag-sheet :is(.app-table-header, .app-table-row) > [data-column="tag_name"] {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        background: inherit !important;
+        box-shadow: 1px 0 var(--data-table-divider);
+    }
+
+    .app-data-table.tasks-tag-sheet .app-table-header > [data-column="tag_name"] {
+        z-index: 5;
+    }
+
+    .app-data-table.tasks-tag-sheet [data-column="tag_name"] ~ [data-column] .tasks-directory-column-resizer {
+        scroll-margin-inline-start: 320px;
+    }
+}
+
+@media (any-pointer: fine) {
+    .app-data-table .tasks-directory-column-resizer { display: block; }
 }
 
 /* Semantic HTML tables share the same cells; column widths and numeric
    alignment remain the responsibility of their existing module. */
 table.app-data-table--native {
     width: 100%;
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0;
     font-size: var(--data-table-font-size) !important;
     text-align: left;
 }
@@ -136,23 +210,21 @@ table.app-data-table--native > :is(thead, tbody, tfoot) > tr > :is(th, td):not(.
     height: var(--data-table-row-height) !important;
     padding: 0 var(--data-table-cell-padding) !important;
     border-bottom: 1px solid var(--data-table-separator) !important;
-    font-size: var(--data-table-font-size) !important;
     line-height: 1.45 !important;
     vertical-align: middle;
-    letter-spacing: 0;
     white-space: nowrap;
 }
 
 table.app-data-table--native > thead > tr > th:not(.documents-empty) {
-    background: var(--chrome-bg-soft) !important;
     padding-inline: var(--data-table-heading-padding) !important;
-    text-transform: uppercase;
-    letter-spacing: var(--marathon-kicker-spacing);
-    font-weight: 500;
+}
+
+table.app-data-table--native > :is(tbody, tfoot) > tr > :is(th, td):not(.documents-empty) {
+    font-size: var(--data-table-font-size) !important;
 }
 
 table.app-data-table--native > :is(thead, tbody, tfoot) > tr > :is(th, td) + :is(th, td) {
-    border-left: 1px solid color-mix(in srgb, var(--data-table-separator) 60%, transparent) !important;
+    border-left: 1px solid var(--data-table-divider) !important;
 }
 
 .app-data-table .app-table-heading {
@@ -161,18 +233,7 @@ table.app-data-table--native > :is(thead, tbody, tfoot) > tr > :is(th, td) + :is
     gap: 0.4rem;
     max-width: 100%;
     white-space: nowrap;
-}
-
-table.app-data-table--native > tbody > tr:has(td:not(.documents-empty)) {
-    transition: background-color 0.12s ease;
-}
-
-table.app-data-table--native > tbody > tr:has(td:not(.documents-empty)):is(:hover, :focus-within, .checked) {
-    background: var(--row-highlight, var(--data-table-highlight)) !important;
-}
-
-table.app-data-table--native > tbody > tr:has(td:not(.documents-empty)):is(:hover, :focus-within, .checked) > :first-child {
-    box-shadow: inset 3px 0 var(--system-accent);
+    vertical-align: middle;
 }
 
 .table-container:has(> .app-data-table) {
@@ -214,35 +275,11 @@ table.app-data-table--native > :is(thead, tbody) > tr > :is(th, td).app-table-co
 
 @media (prefers-reduced-motion: reduce) {
     .app-data-table .app-table-row,
-    .app-data-table .app-table-row::after,
-    table.app-data-table--native > tbody > tr {
-        transition: none;
+    table.app-data-table--native > tbody > tr:has(td:not(.documents-empty)) {
+        transition: none !important;
     }
 }
 
-/* Both grid and native headings use the same compact metadata scale. */
-.app-data-table .app-table-header,
-table.app-data-table--native > thead > tr > th:not(.documents-empty) {
-    --app-text-color: var(--text-secondary);
-    font-family: var(--marathon-mono);
-    font-size: 12px !important;
-    font-weight: 500;
-    letter-spacing: var(--marathon-kicker-spacing);
-}
-.app-data-table :is(.app-table-heading, .app-table-header, th) :is(button, a, .app-table-heading) {
-    font: inherit;
-    text-transform: inherit;
-    letter-spacing: inherit;
-}
-.app-data-table .app-table-row,
-table.app-data-table--native > tbody > tr {
-    font-variant-numeric: tabular-nums;
-}
-.app-data-table .app-table-row:is(.checked, :has(.tasks-row-checkbox:checked)),
-table.app-data-table--native > tbody > tr:is(.checked, :has(input:checked)) {
-    --row-highlight: color-mix(in srgb, var(--system-accent) 9%, var(--card-bg));
-    background: var(--row-highlight) !important;
-}
 .app-data-table .app-table-row :is(time, .work-item-key),
 .app-data-table--native :is(time, .work-item-key) {
     --app-text-color: var(--text-secondary);

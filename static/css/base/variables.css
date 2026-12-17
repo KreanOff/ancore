@@ -86,7 +86,7 @@
     --secondary-menu-constrained-width: clamp(var(--secondary-menu-min-width), var(--secondary-menu-width), var(--secondary-menu-max-width));
     --app-sidebar-total-width: 0px;
     --app-shell-gap: 1px;
-    --app-topbar-padding-y: 14px;
+    --app-topbar-padding-y: 8px;
     --app-shell-radius: 0px;
     --app-right-sidebar-default-width: 296px;
     --app-right-sidebar-width: var(--app-right-sidebar-default-width);

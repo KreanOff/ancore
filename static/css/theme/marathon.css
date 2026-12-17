@@ -109,7 +109,6 @@ body:has([data-app-topbar]) .page-container.full-width {
 }
 @media (max-width: 767px) {
     :root {
-        --app-topbar-padding-y: 8px;
         --app-page-padding-x: 12px;
         --page-title-font-size: 22px;
         --page-header-row-height: 50px;
@@ -122,7 +121,10 @@ body:has([data-app-topbar]) .page-container.full-width {
     .app-topbar .sidebar-workspace-name,
     .app-topbar .sidebar-workspace-toggle::after { display: none; }
     .tasks-topbar.tasks-topbar--directory.app-page-header,
-    .work-space-header > .tasks-topbar.app-page-header { padding-inline: 23px; }
+    .work-space-header > .tasks-topbar.app-page-header { padding-inline: var(--app-page-padding-x); }
+    body:has(.right-sidebar-edge-toggle) .tasks-topbar.app-page-header {
+        padding-inline-end: 24px;
+    }
 }
 
 /* The working area keeps its own geometry. Only actions in the header, footer

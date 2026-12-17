@@ -2,14 +2,26 @@ import codecs
 from types import SimpleNamespace
 
 from django.contrib.auth.models import AnonymousUser
+from django.contrib.staticfiles import finders
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.template.loader import render_to_string
-from django.test import SimpleTestCase
+from django.templatetags.static import static
+from django.test import SimpleTestCase, override_settings
 
 from workplaces.navigation import SIDEBAR_FAVORITE_DEFINITIONS
 
 from .upload_validation import validate_attachment_upload, validate_image_upload
+
+
+class FaviconTests(SimpleTestCase):
+    @override_settings(ALLOW_IP_HOSTS=False, SECURE_SSL_REDIRECT=False)
+    def test_browser_fallback_redirects_to_ancore_icon(self):
+        icon = 'img/marathon/favicon.svg'
+        self.assertTrue(finders.find(icon))
+        for request in (self.client.get, self.client.head):
+            self.assertRedirects(request('/favicon.ico'), static(icon), fetch_redirect_response=False)
+        self.assertEqual(self.client.post('/favicon.ico').status_code, 405)
 
 
 class UploadValidationTests(SimpleTestCase):

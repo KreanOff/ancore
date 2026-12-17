@@ -131,10 +131,10 @@ body.right-sidebar-resizing .right-sidebar-resizer::after {
     --edge-arrow-turn: 0deg;
     --app-text-color: var(--text-primary);
     position: fixed;
-    top: calc(var(--app-shell-top) + 12px);
+    top: calc(var(--app-shell-top) + 3px);
     z-index: 203;
     width: 24px;
-    height: 88px;
+    height: 44px;
     padding: 0;
     border: 0;
     border-radius: 999px;

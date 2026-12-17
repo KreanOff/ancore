@@ -1,3 +1,5 @@
+import { TaskMetadata } from '../shared/TaskMetadata';
+import { liveSearch } from '../shared/liveSearch';
 import { LoadMore } from '../shared/LoadMore';
 import {
   DirectoryToolbar,
@@ -10,7 +12,7 @@ import { PageTabs } from '../shared/PageTabs';
 import { PageHeader } from '../shared/PageHeader';
 import { issueTypeBadgeStyle } from '../shared/issue-type-color';
 import { EmptyState } from '../shared/EmptyState';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Avatar, type AvatarData } from '../shared/Avatar';
 import { Icon } from '../shared/Icon';
 import type { PageProps } from '../shared/page';
@@ -143,20 +145,7 @@ export function ForYouTaskRow({
         <Icon name={task.type_icon} />
         <span>{task.type_label}</span>
       </span>
-      <span className="tasks-row-tags" title={`Tagi: ${task.tags_count}`}>
-        <Icon name="tag" />
-        {task.tags_count}
-      </span>
-      <span className="tasks-row-attachments" title={`Załączniki: ${task.attachments_count}`}>
-        <Icon name="paperclip" />
-        {task.attachments_count}
-      </span>
-      <span
-        className={`tasks-row-date tasks-row-due tasks-row-due--${task.due_urgency}`}
-        title={row.due_at ? `Termin: ${dateLabel(row.due_at, true)}` : 'Brak terminu'}
-      >
-        {row.due_at ? <Icon name="flame" /> : null}
-      </span>
+      <TaskMetadata item={{ ...task, due_at: row.due_at }} />
     </article>
   );
 }
@@ -222,22 +211,6 @@ function SpaceRows({ spaces }: { spaces: Space[] }) {
 export default function ForYouPage(props: PageProps) {
   const more = useLoadMorePage<Data>(props, (value) => value.pagination?.next || '');
   const { data } = more;
-  const tabs = useRef<HTMLElement>(null);
-  useLayoutEffect(() => {
-    const nav = tabs.current!,
-      active = nav.querySelector<HTMLElement>('[aria-current="page"]');
-    const reveal = () => {
-      if (!active) return;
-      const left = active.offsetLeft,
-        right = left + active.offsetWidth;
-      if (left < nav.scrollLeft) nav.scrollLeft = left;
-      else if (right > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = right - nav.clientWidth;
-    };
-    reveal();
-    const observer = new ResizeObserver(reveal);
-    observer.observe(nav);
-    return () => observer.disconnect();
-  }, [data.tab]);
   return (
     <div
       className={`dashboard-page dashboard-overview for-you-page ${!data.projects.length && !data.groups.length ? 'for-you-page--empty' : ''}`}
@@ -281,7 +254,7 @@ export default function ForYouPage(props: PageProps) {
           )}
         </section>
         <section className="dashboard-panel for-you-work-panel" aria-label="Twoja praca">
-          <PageTabs ref={tabs} className="for-you-tabs" label="Widok dla ciebie">
+          <PageTabs className="for-you-tabs" label="Widok dla ciebie">
             {data.tabs.map((tab) => (
               <a
                 key={tab.key}
@@ -299,6 +272,8 @@ export default function ForYouPage(props: PageProps) {
           <DirectoryToolbar
             method="get"
             action={data.url}
+            {...liveSearch}
+            onSubmit={more.search}
             listType={data.list_type}
             listCount={data.list_count}
             filters={
@@ -310,11 +285,11 @@ export default function ForYouPage(props: PageProps) {
                 />
                 {data.filtered ? (
                   <a
-                    className="tasks-icon-button"
+                    className="tasks-filter-button"
                     href={data.clear_url}
                     aria-label="Wyczyść filtry i wyszukiwanie"
                   >
-                    <Icon name="x" />
+                    Wyczyść
                   </a>
                 ) : null}
               </>
@@ -323,7 +298,7 @@ export default function ForYouPage(props: PageProps) {
               <label className="tasks-search-field tasks-project-search">
                 <Icon name="search" />
                 <input
-                  key={data.query}
+                  key={props.initial.url}
                   type="search"
                   name="q"
                   defaultValue={data.query}
@@ -400,6 +375,7 @@ export default function ForYouPage(props: PageProps) {
               ))
             ) : (
               <EmptyState
+                showIllustration={!data.filtered}
                 src={data.illustration}
                 title={data.filtered ? 'Brak pasujących wyników' : data.empty[0]}
                 description={

@@ -98,8 +98,8 @@
                 </a>
                 {% endfor %}
                 {% empty %}
-                <div class="tasks-empty-state tasks-empty-state--illustrated" role="status">
-                    <img class="tasks-empty-state__illustration" src="{% static for_you_empty_illustration %}" alt="" width="720" height="540" draggable="false">
+                <div class="tasks-empty-state tasks-empty-state--{% if for_you_filtered %}text-only{% else %}illustrated{% endif %}" role="status">
+                    {% if not for_you_filtered %}<img class="tasks-empty-state__illustration" src="{% static for_you_empty_illustration %}" alt="" width="720" height="540" draggable="false">{% endif %}
                     <div class="tasks-empty-state__copy">
                         {% if for_you_filtered %}<h3>Brak pasujących wyników</h3><p>Wyczyść filtry, aby wrócić do pełnej listy tej zakładki.</p>
                         {% else %}<h3>{{ for_you_empty.0 }}</h3><p>{{ for_you_empty.1 }}</p>

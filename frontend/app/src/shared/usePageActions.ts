@@ -13,11 +13,11 @@ export function usePageActions(
     pending = useRef(false),
     returnFocus = useRef<HTMLElement | null>(null);
   useEffect(() => () => life.current.abort(), []);
-  async function open(url: string) {
+  async function open(url: string, trigger?: HTMLElement) {
     if (pending.current) return;
     // Loading disables the trigger before the dialog mounts, which can blur it.
     returnFocus.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     pending.current = true;
     setBusy(true);
     setError('');

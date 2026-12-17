@@ -44,4 +44,4 @@
 </div>
 {% if project.visibility == 'public' %}<p class="workplace-team__hint">Zadanie publiczne dziedziczy dostęp z przestrzeni i zadania nadrzędnego. Aby udostępniać wybranym osobom, ustaw widoczność „Prywatne” w edycji zadania.</p>{% endif %}
 {% include 'workplaces/includes/members_table.html' with project_team=True %}
-{% if members %}<div data-task-team-empty hidden>{% include 'tasks/includes/detail_empty_state.html' with illustration='people' title='Brak pasujących członków.' description='Zmień lub wyczyść filtry i wyszukiwanie.' only %}</div>{% endif %}
+{% if members %}<div data-task-team-empty hidden>{% include 'tasks/includes/detail_empty_state.html' with text_only=True title='Brak pasujących członków.' description='Zmień lub wyczyść filtry i wyszukiwanie.' only %}</div>{% endif %}

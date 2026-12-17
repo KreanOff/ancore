@@ -97,6 +97,9 @@ function ToolbarQuerySearch({
         aria-label={label}
         value={value}
         autoComplete="off"
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') event.preventDefault();
+        }}
         onChange={(event) => onChange(event.target.value)}
       />
     </label>

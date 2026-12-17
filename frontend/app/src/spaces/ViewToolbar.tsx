@@ -6,7 +6,11 @@ export function ViewToolbar({
   listType,
   listCount,
   selectionCount,
+  onClearSelection,
+  singleSelectionOnly,
+  selectionReadOnly,
   actions,
+  selectionTools,
   selectionActions,
   switchOnSelection,
   search,
@@ -16,7 +20,11 @@ export function ViewToolbar({
   listType?: string;
   listCount?: number;
   selectionCount?: number;
+  onClearSelection?: () => void;
+  singleSelectionOnly?: boolean;
+  selectionReadOnly?: boolean;
   actions?: ReactNode;
+  selectionTools?: ReactNode;
   selectionActions?: ReactNode;
   switchOnSelection?: boolean;
   search?: ReactNode;
@@ -28,8 +36,12 @@ export function ViewToolbar({
       listType={listType}
       listCount={listCount}
       selectionCount={selectionCount}
+      onClearSelection={onClearSelection}
+      singleSelectionOnly={singleSelectionOnly}
+      selectionReadOnly={selectionReadOnly}
       filters={children}
       actions={actions}
+      selectionTools={selectionTools}
       selectionActions={selectionActions}
       switchOnSelection={switchOnSelection}
       search={search}

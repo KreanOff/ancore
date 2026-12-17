@@ -1,5 +1,5 @@
-<div class="tasks-empty-state tasks-empty-state--illustrated" role="status"{% if activity_empty %} data-activity-empty-initial{% endif %}>
-    <span class="tasks-empty-state__illustration tasks-empty-state__illustration--{{ illustration }}" aria-hidden="true"></span>
+<div class="tasks-empty-state tasks-empty-state--{% if text_only %}text-only{% else %}illustrated{% endif %}{% if extra_class %} {{ extra_class }}{% endif %}" role="status"{% if activity_empty %} data-activity-empty-initial{% endif %}>
+    {% if not text_only %}<span class="tasks-empty-state__illustration tasks-empty-state__illustration--{{ illustration }}" aria-hidden="true"></span>{% endif %}
     <div class="tasks-empty-state__copy">
         <h2>{{ title }}</h2>
         <p>{{ description }}</p>

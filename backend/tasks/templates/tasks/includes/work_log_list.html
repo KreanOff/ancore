@@ -55,5 +55,11 @@
     {% include 'core/includes/load_more.html' with next_url=work_log_next_url loaded=work_log_page.end_index total=work_log_page.paginator.count only %}
 </div>
 {% else %}
-{% if work_log_query or work_log_toolbar.filter.active %}{% include 'tasks/includes/detail_empty_state.html' with illustration='work' title='Brak pasujących wpisów.' description='Zmień lub wyczyść filtry i wyszukiwanie.' only %}{% else %}{% include 'tasks/includes/detail_empty_state.html' with illustration='work' title='Brak wpisów w dzienniku pracy' description='Dodaj czas, aby zapisać pracę wykonaną nad tym zadaniem.' only %}{% endif %}
+{% if work_log_query or work_log_toolbar.filter.active %}
+    {% include 'tasks/includes/detail_empty_state.html' with text_only=True title='Brak pasujących wpisów.' description='Zmień lub wyczyść filtry i wyszukiwanie.' only %}
+{% elif can_edit_task and not frontend_bootstrap.read_only %}
+    {% include 'tasks/includes/detail_empty_state.html' with illustration='work' title='Brak wpisów w dzienniku pracy' description='Dodaj czas, aby zapisać pracę wykonaną nad tym zadaniem.' only %}
+{% else %}
+    {% include 'tasks/includes/detail_empty_state.html' with illustration='work' title='Brak wpisów w dzienniku pracy' description='Tutaj pojawią się wpisy czasu pracy nad tym zadaniem.' only %}
+{% endif %}
 {% endif %}

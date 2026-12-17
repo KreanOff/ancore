@@ -5099,17 +5099,16 @@ Przestrzenie w zakładkach „Ulubione” i „Ostatnio oglądane” porównaj z
 i poziome przewijanie na telefonie. W „Dla ciebie” nie ma menu działań ani
 pustej kolumny po nim; pełne menu (Escape/fokus), gwiazdkę i filtry sprawdzaj
 w katalogu i zarządzaniu Przestrzeniami.
-Ramkę sekcji „Przestrzenie”, wysokość nagłówka/wierszy i poziome podziały porównaj
-z grupami zadań. Sprawdź licznik osobno dla każdej daty, zwijanie nagłówkiem,
+Nagłówki kolumn, wysokość wierszy i separatory tabeli „Przestrzenie” porównaj
+z [tabelą Tagów](UI.md#tabele-według-tagów). Sprawdź licznik osobno dla każdej daty, zwijanie nagłówkiem,
 Enter/Spacją oraz brak checkboxów i pustej kolumny wyboru w każdej zakładce.
 W „Dla ciebie” sprawdź kolejność trzech kolumn danych: Przestrzeń, Klucz, Opis,
 brak Rodzaju/Szablonu/Zadań również po odtworzeniu preferencji, wyrównanie komórek
 na telefonie i pełny zestaw kolumn w katalogu oraz zarządzaniu. Checkboxy pozostają
 na listach zadań, w backlogu i w katalogach przestrzeni poza „Dla ciebie”.
-Pełne nazwy przestrzeni w „Dla ciebie” muszą mieścić się bez wielokropka,
-zachowując wspólne wyrównanie kluczy i odstęp 100px. Sprawdź długą nazwę,
-przeładowanie, zwinięcie/rozwinięcie grupy oraz poziome przewijanie na telefonie;
-katalog i zarządzanie nadal stosują dotychczasowe szerokości i skracanie nazw.
+W „Dla ciebie” długa nazwa przestrzeni ma wielokropek i pełną treść w `title`
+odnośnika. Sprawdź wyrównanie kluczy, przeładowanie, zwinięcie i ponowne
+rozwinięcie grupy oraz przewijanie poziome na telefonie.
 
 | Moduł | Co sprawdzają istniejące testy |
 | --- | --- |

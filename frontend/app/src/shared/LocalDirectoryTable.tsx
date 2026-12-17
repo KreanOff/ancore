@@ -314,6 +314,7 @@ export function LocalDirectoryTable<K extends string | number>({
             ))}
             {!visible.length ? (
               <EmptyState
+                showIllustration={!filtered}
                 className="tasks-tag-empty-state"
                 illustration="tasks"
                 title={filtered ? 'Nie znaleziono wyników.' : emptyLabel}

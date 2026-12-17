@@ -29,7 +29,7 @@ EMPTY_STATES = {
     'recommended': ('Jesteś na bieżąco', 'Nie masz otwartych zadań z terminem na najbliższe 7 dni ani z wysokim lub pilnym priorytetem.'),
     'assigned': ('Brak przypisanych zadań', 'Tutaj pojawią się otwarte zadania i podzadania, których jesteś wykonawcą.'),
     'starred': ('Twoje ulubione w jednym miejscu', 'Oznacz gwiazdką przestrzeń lub zadanie, aby łatwo do nich wrócić.'),
-    'worked': ('Tutaj znajdziesz swoją ostatnią pracę', 'Zadania pojawią się po dodaniu komentarza, utworzeniu lub zmianie przez Ciebie.'),
+    'worked': ('Brak ostatniej aktywności', 'Tutaj pojawią się zadania z Twoimi komentarzami i zmianami oraz zadania Twojego autorstwa.'),
     'viewed': ('Wróć do oglądanych elementów', 'Tutaj pojawią się przestrzenie i zadania otwarte przez Ciebie w ostatnich 7 dniach w bieżącej sesji przeglądarki.'),
 }
 EMPTY_ILLUSTRATIONS = {

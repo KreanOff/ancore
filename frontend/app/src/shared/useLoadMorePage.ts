@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { type FormEvent, useLayoutEffect, useRef, useState } from 'react';
 import { errorMessage } from './api';
 import {
   abortReadOnNavigation,
@@ -58,7 +58,7 @@ export function useLoadMorePage<T>(
       url.current = result.url;
       setData(result.data as T);
       setPageLocation(result.url, push);
-      return true;
+      return result.data as T;
     } catch (exception) {
       if (!controller.signal.aborted && request.current === controller)
         (query ? setQueryError : setError)(errorMessage(exception));
@@ -76,7 +76,19 @@ export function useLoadMorePage<T>(
     pendingQuery.current = next;
     return load(next, true);
   }
+  // Only replace the search phrase when a sort or filter request is still in flight.
+  function search(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const params = new URLSearchParams();
+    new FormData(form).forEach((value, key) => params.append(key, String(value)));
+    const target = new URL(pendingQuery.current || form.action, location.origin);
+    if (!pendingQuery.current) target.search = params.toString();
+    else target.searchParams.set('q', params.get('q') || '');
+    return changeQuery(target.pathname + target.search);
+  }
   return {
+    search,
     data,
     url: url.current,
     queryData: queryData.current,

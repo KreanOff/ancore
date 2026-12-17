@@ -2,6 +2,7 @@ import {
   forwardRef,
   useRef,
   useState,
+  type ButtonHTMLAttributes,
   type FormHTMLAttributes,
   type HTMLAttributes,
   type ReactNode,
@@ -128,11 +129,52 @@ interface ToolbarSlots {
   listType?: string;
   listCount?: number;
   selectionCount?: number;
+  onClearSelection?: () => void;
+  singleSelectionOnly?: boolean;
+  selectionReadOnly?: boolean;
   filters?: ReactNode;
   actions?: ReactNode;
+  selectionTools?: ReactNode;
   selectionActions?: ReactNode;
   search?: ReactNode;
   switchOnSelection?: boolean;
+}
+
+interface SelectionButton extends ButtonHTMLAttributes<HTMLButtonElement> {
+  [attribute: `data-${string}`]: string;
+}
+
+/** The module supplies its own permissions, handlers and accessible descriptions. */
+export function ToolbarSelectionActions({
+  edit,
+  remove,
+}: {
+  edit: SelectionButton | { href: string; title?: string; 'aria-label'?: string };
+  remove: SelectionButton;
+}) {
+  const editLabel = (
+    <>
+      <Icon name="pencil" />
+      Edytuj
+    </>
+  );
+  return (
+    <>
+      {'href' in edit ? (
+        <a {...edit} className="tasks-filter-button">
+          {editLabel}
+        </a>
+      ) : (
+        <button {...edit} type="button" className="tasks-filter-button">
+          {editLabel}
+        </button>
+      )}
+      <button {...remove} type="button" className="tasks-filter-button">
+        <Icon name="trash-2" />
+        Usuń
+      </button>
+    </>
+  );
 }
 
 export function ToolbarListCount({
@@ -159,12 +201,21 @@ function ToolbarContents({
   listType,
   listCount,
   selectionCount = 0,
+  onClearSelection,
+  singleSelectionOnly,
+  selectionReadOnly,
   filters,
   actions,
+  selectionTools,
   selectionActions,
   search,
   switchOnSelection,
 }: ToolbarSlots) {
+  const hint = selectionReadOnly
+    ? 'Nie masz uprawnień do zmiany zaznaczonej pozycji.'
+    : singleSelectionOnly && selectionCount > 1
+      ? 'Aby edytować lub usunąć, zaznacz jedną pozycję.'
+      : '';
   return (
     <>
       {selectionCount > 0 ? (
@@ -182,7 +233,7 @@ function ToolbarContents({
           <details className="app-toolbar__search-disclosure">
             <summary className="tasks-icon-button app-toolbar__search-toggle">
               <Icon name="search" className="app-toolbar__search-show" />
-              <Icon name="x" className="app-toolbar__search-hide" />
+              <Icon name="chevron-left" className="app-toolbar__search-hide" />
               <span className="u-sr-only app-toolbar__search-show">Pokaż wyszukiwarkę</span>
               <span className="u-sr-only app-toolbar__search-hide">Zwiń wyszukiwarkę</span>
               <span className="u-sr-only app-toolbar__search-active">
@@ -196,9 +247,24 @@ function ToolbarContents({
       {actions ? (
         <div
           className="app-toolbar__actions"
-          data-toolbar-normal-actions={selectionActions != null ? '' : undefined}
+          data-toolbar-normal-actions={switchOnSelection ? '' : undefined}
         >
           {actions}
+        </div>
+      ) : null}
+      {selectionCount > 0 && (selectionTools || onClearSelection || hint) ? (
+        <div className="app-toolbar__selection" data-toolbar-selection-tools>
+          {hint && (
+            <span className="app-toolbar__summary" role="status">
+              {hint}
+            </span>
+          )}
+          {selectionTools}
+          {onClearSelection && (
+            <button type="button" className="tasks-filter-button" onClick={onClearSelection}>
+              Odznacz wszystko
+            </button>
+          )}
         </div>
       ) : null}
       {selectionActions ? (
@@ -215,8 +281,12 @@ export function Toolbar({
   listType,
   listCount,
   selectionCount,
+  onClearSelection,
+  singleSelectionOnly,
+  selectionReadOnly,
   filters,
   actions,
+  selectionTools,
   selectionActions,
   search,
   switchOnSelection = selectionActions != null,
@@ -234,8 +304,12 @@ export function Toolbar({
         listType={listType}
         listCount={listCount}
         selectionCount={selectionCount}
+        onClearSelection={onClearSelection}
+        singleSelectionOnly={singleSelectionOnly}
+        selectionReadOnly={selectionReadOnly}
         filters={filters}
         actions={actions}
+        selectionTools={selectionTools}
         selectionActions={selectionActions}
         search={search}
         switchOnSelection={switchOnSelection}
@@ -252,8 +326,12 @@ export const DirectoryToolbar = forwardRef<
     listType,
     listCount,
     selectionCount,
+    onClearSelection,
+    singleSelectionOnly,
+    selectionReadOnly,
     filters,
     actions,
+    selectionTools,
     selectionActions,
     search,
     switchOnSelection = selectionActions != null,
@@ -274,12 +352,22 @@ export const DirectoryToolbar = forwardRef<
         listType={listType}
         listCount={listCount}
         selectionCount={selectionCount}
+        onClearSelection={onClearSelection}
+        singleSelectionOnly={singleSelectionOnly}
+        selectionReadOnly={selectionReadOnly}
         switchOnSelection={switchOnSelection}
         filters={filters}
         actions={actions}
+        selectionTools={selectionTools}
         selectionActions={selectionActions}
         search={search}
       />
+      {/* Filter popovers have their own inputs, so Enter needs a default submitter. */}
+      {search ? (
+        <button type="submit" hidden>
+          Szukaj
+        </button>
+      ) : null}
     </form>
   );
 });

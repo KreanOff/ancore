@@ -2,6 +2,8 @@ from django.contrib import admin
 from django.urls import path, include, re_path
 from django.conf import settings
 from django.conf.urls.static import static
+from django.templatetags.static import static as static_url
+from django.views.generic import RedirectView
 from planner import urls as planner_urls
 from documents import urls as documents_urls
 from documents import workspace_urls as office_urls
@@ -20,6 +22,9 @@ handler500 = error_pages.server_error
 
 urlpatterns = [
     path('health/ready/', readiness, name='health-ready'),
+    path('favicon.ico', RedirectView.as_view(
+        url=static_url('img/marathon/favicon.svg'), http_method_names=['get', 'head'],
+    )),
     path('api/v1/navigation/', navigation_api, name='react-navigation'),
     path('api/v1/shell/', shell_api, name='react-shell'),
     re_path(r'^workplaces/[-a-zA-Z0-9_]+/api/v1/navigation/$', navigation_api, name='workplace-react-navigation'),

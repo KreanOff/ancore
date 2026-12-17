@@ -6,7 +6,7 @@ import { dateLabel } from '../spaces/types';
 
 const columns = [
   { key: 'person', label: 'Nazwa', icon: 'users', width: 250 },
-  { key: 'email', label: 'E-mail', icon: 'mail', width: 320 },
+  { key: 'email', label: 'E-mail', icon: 'mail', width: 320, grow: true },
   { key: 'role', label: 'Rola', icon: 'user-round', width: 160, filterable: true },
   { key: 'joined', label: 'Dołączono', icon: 'calendar-days', width: 150 },
 ];

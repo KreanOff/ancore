@@ -214,7 +214,11 @@ export default function CollectionPicker({
         data-picker-directory
       >
         <Icon name="align-left" />
-        <span>Wyświetl wszystkie: {collection.label.toLocaleLowerCase('pl')}</span>
+        <span>
+          {query.trim()
+            ? 'Pokaż wyniki w katalogu'
+            : `Wyświetl wszystkie: ${collection.label.toLocaleLowerCase('pl')}`}
+        </span>
       </a>
     </div>,
     document.body,

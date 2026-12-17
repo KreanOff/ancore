@@ -4,6 +4,19 @@ export interface TableColumn {
   key: string;
   label: string;
   width: number;
+  grow?: boolean;
+}
+
+// A flexible track can already exceed 1200 px on a wide screen before a drag.
+const maxWidth = (column: TableColumn) => (column.grow ? 4096 : 1200);
+const resizeHint =
+  'Przeciągnij lub użyj strzałek w lewo i w prawo. Dwuklik lub Home przywraca szerokość kolumny. Shift + dwuklik lub Shift + Home przywraca szerokości wszystkich kolumn.';
+type ColumnSize = number | 'reset-all';
+
+function track(column: TableColumn, saved?: number) {
+  if (column.key === 'select') return 'var(--data-table-control-width)';
+  if (column.grow && !saved) return `minmax(${column.width}px, 1fr)`;
+  return `${saved ?? column.width}px`;
 }
 
 export function useTableWidths(
@@ -24,20 +37,25 @@ export function useTableWidths(
       return Object.fromEntries(
         Object.entries(value).filter(
           ([column, width]) =>
-            persistedColumns.some((item) => item.key === column) &&
             typeof width === 'number' &&
             Number.isFinite(width) &&
             width >= 50 &&
-            width <= 1200,
+            persistedColumns.some((item) => item.key === column && width <= maxWidth(item)),
         ),
       ) as Record<string, number>;
     } catch {
       return {};
     }
   });
-  function resize(column: string, size: number) {
+  function resize(keyName: string, size?: ColumnSize) {
+    const column = columns.find((item) => item.key === keyName);
+    if (!column) return;
     setWidths((current) => {
-      const next = { ...current, [column]: Math.max(50, Math.min(1200, Math.round(size))) };
+      // Persist an empty object so that legacy widths cannot reappear on reload.
+      const next: Record<string, number> = size === 'reset-all' ? {} : { ...current };
+      if (size === undefined) delete next[keyName];
+      else if (typeof size === 'number')
+        next[keyName] = Math.max(50, Math.min(maxWidth(column), Math.round(size)));
       try {
         localStorage.setItem(key, JSON.stringify(next));
       } catch {
@@ -51,7 +69,7 @@ export function useTableWidths(
     resize,
     style: {
       '--tasks-directory-grid': columns
-        .map((column) => `${widths[column.key] || column.width}px`)
+        .map((column) => track(column, widths[column.key]))
         .join(' '),
     } as CSSProperties,
   };
@@ -64,7 +82,7 @@ export function Resize({
 }: {
   column: TableColumn;
   width: number;
-  resize: (key: string, width: number) => void;
+  resize: (key: string, width?: ColumnSize) => void;
 }) {
   const start = useRef({ x: 0, width, scale: 1 });
   const [active, setActive] = useState(false);
@@ -73,14 +91,18 @@ export function Resize({
       type="button"
       className={`tasks-directory-column-resizer ${active ? 'is-active' : ''}`}
       aria-label={`Zmień szerokość kolumny ${column.label.toLocaleLowerCase('pl')}`}
+      aria-description={resizeHint}
+      aria-keyshortcuts="ArrowLeft ArrowRight Home Shift+Home"
+      title={resizeHint}
       onPointerDown={(event) => {
         if (event.button) return;
         event.preventDefault();
-        const bounds = event.currentTarget.parentElement!.getBoundingClientRect();
+        const cell = event.currentTarget.parentElement!;
+        const measured = cell.offsetWidth || width;
         start.current = {
           x: event.clientX,
-          width,
-          scale: bounds.width / event.currentTarget.parentElement!.offsetWidth || 1,
+          width: measured,
+          scale: cell.getBoundingClientRect().width / measured || 1,
         };
         event.currentTarget.setPointerCapture(event.pointerId);
         setActive(true);
@@ -95,12 +117,16 @@ export function Resize({
       onPointerUp={() => setActive(false)}
       onPointerCancel={() => setActive(false)}
       onKeyDown={(event) => {
-        if (['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+        if (event.key === 'Home') {
           event.preventDefault();
-          resize(column.key, width + (event.key === 'ArrowRight' ? 10 : -10));
+          resize(column.key, event.shiftKey ? 'reset-all' : undefined);
+        } else if (['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+          event.preventDefault();
+          const measured = event.currentTarget.parentElement!.offsetWidth || width;
+          resize(column.key, measured + (event.key === 'ArrowRight' ? 10 : -10));
         }
       }}
-      onDoubleClick={() => resize(column.key, column.width)}
+      onDoubleClick={(event) => resize(column.key, event.shiftKey ? 'reset-all' : undefined)}
     />
   );
 }

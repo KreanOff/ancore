@@ -61,10 +61,6 @@ body .app-toolbar > :is(.app-toolbar__controls, .app-toolbar__actions, .app-tool
 body .app-toolbar :is(.app-toolbar__controls, .app-toolbar__actions) { flex: 0 1 auto; }
 body .app-toolbar .app-toolbar__actions { margin-left: auto; }
 body .app-toolbar :is(.app-toolbar__actions, .app-toolbar__selection) { justify-content: flex-end; }
-body .app-toolbar.app-toolbar--footer > .app-toolbar__actions {
-    justify-content: center;
-    margin-inline: auto;
-}
 body .app-toolbar :is(.app-toolbar__controls, .app-toolbar__actions, .app-toolbar__selection) > .react-select-inline {
     display: block;
     flex: 0 1 190px;
@@ -119,7 +115,10 @@ body .app-toolbar .app-toolbar__search-toggle > i { display: none; }
     mask: var(--app-toolbar-search-icon) center / contain no-repeat;
 }
 .app-toolbar__search-icon.app-toolbar__search-show { --app-toolbar-search-icon: var(--icon-search-mask); }
-.app-toolbar__search-icon.app-toolbar__search-hide { --app-toolbar-search-icon: var(--icon-x-mask); }
+.app-toolbar__search-icon.app-toolbar__search-hide {
+    --app-toolbar-search-icon: var(--icon-chevron-down-gray);
+    transform: rotate(90deg);
+}
 body .app-toolbar .app-toolbar__search-disclosure[open] .app-toolbar__search-show,
 body .app-toolbar .app-toolbar__search-disclosure:not([open]) .app-toolbar__search-hide,
 body .app-toolbar .app-toolbar__search-disclosure:is([open], :not(:has(input[placeholder]:not(:placeholder-shown)))) .app-toolbar__search-active {
@@ -175,7 +174,7 @@ body .app-toolbar.tasks-filterbar :is(.tasks-filter-button, .tasks-icon-button, 
     background: var(--surface-hover);
     border-color: var(--control-hover-border);
 }
-body .app-toolbar.tasks-filterbar :is(.tasks-filter-button, .tasks-icon-button, .tasks-tag-topbar-button, .calendar-nav-button):disabled { opacity: .55; cursor: default; }
+body .app-toolbar.tasks-filterbar :is(.tasks-filter-button, .tasks-icon-button, .tasks-tag-topbar-button, .calendar-nav-button):is(:disabled, [aria-disabled="true"]) { opacity: .55; cursor: default; }
 body .app-toolbar.tasks-filterbar :is(.tasks-filter-button, .tasks-icon-button, .tasks-tag-topbar-button, .calendar-nav-button) > svg {
     width: var(--control-icon-size);
     height: var(--control-icon-size);
@@ -304,6 +303,15 @@ body .app-toolbar:has(> [data-toolbar-selection-count]:not([hidden])) > .app-too
 body .app-toolbar--switch-on-selection:not(:has(> [data-toolbar-selection-count]:not([hidden]))) > .app-toolbar__actions:not([data-toolbar-normal-actions]),
 body .app-toolbar--switch-on-selection:has(> [data-toolbar-selection-count]:not([hidden])) > :is(.app-toolbar__controls, .app-toolbar__search, [data-toolbar-normal-actions]) {
     display: none;
+}
+
+/* Keep the count and the two primary selection actions together. */
+body .app-toolbar > [data-toolbar-selection-tools] { flex: 1 1 0; }
+@container app-toolbar (width < 840px) {
+    body .app-toolbar > [data-toolbar-selection-tools] {
+        order: 1;
+        flex-basis: 100%;
+    }
 }
 
 body .app-toolbar .app-toolbar__query-options {
