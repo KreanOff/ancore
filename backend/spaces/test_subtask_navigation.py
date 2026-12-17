@@ -2,12 +2,14 @@
 import json
 from urllib.parse import parse_qs, urlencode, urlsplit
 
+from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 
 from workplaces.models import create_workplace_for_user
 from workplaces.services import scoped_workplace_app_path
 from . import test_independent_tasks as fixtures
-from .models import SpaceTask, SpaceTaskMembership
+from .models import SpaceTask, SpaceTaskMembership, WorkItem
 
 
 class SubtaskNavigationTests(TestCase):
@@ -36,6 +38,62 @@ class SubtaskNavigationTests(TestCase):
         target = urlsplit(url)
         self.assertEqual(target.path, self.task_url())
         self.assertEqual(parse_qs(target.query), {'view': [view], 'q': ['kontekst'], 'tab': ['subtasks']})
+
+    def test_subtask_key_uses_parent_and_child_numbers_and_survives_edits_and_deletions(self):
+        self.space.key = 'KK'
+        self.space.next_number = 10
+        self.space.save(update_fields=['key', 'next_number'])
+        parent = SpaceTask.objects.create(space=self.space, title='Plan')
+        for i in range(5):
+            SpaceTask.objects.create(space=self.space, title=f'Inne zadanie {i}')
+        child = SpaceTask.objects.create(space=self.space, title='Etap', parent=parent)
+        self.assertEqual(parent.work_item.key, 'KK-10')
+        self.assertEqual((child.work_item.key, child.work_item.number, child.work_item.legacy_key), ('KK-10-16', 16, None))
+        self.assertEqual(self.client.get(self.url('tasks/KK-16/')).status_code, 404)
+        self.assertEqual(self.client.get(self.url('tasks/KK-11-16/')).status_code, 404)
+        self.assertContains(self.client.get(self.url('?view=list&q=KK-10-16')), 'Etap')
+        self.task.delete()
+        child.title = 'Zmieniony etap'
+        child.save()
+        child.refresh_from_db()
+        self.assertEqual(child.work_item.key, 'KK-10-16')
+        child.delete()
+        sibling = SpaceTask.objects.create(space=self.space, title='Następny etap', parent=parent)
+        self.assertEqual(sibling.work_item.key, 'KK-10-17')
+        self.assertEqual(SpaceTask.objects.create(space=self.space, title='Następne').work_item.key, 'KK-18')
+
+    def test_key_uses_immediate_parent_for_nested_tasks_and_cannot_be_reassigned(self):
+        self.assertEqual(self.child.work_item.key, 'SZ-1-2')
+        self.assertEqual(self.nested.work_item.key, 'SZ-2-3')
+        self.nested.parent = self.task
+        with self.assertRaises(ValidationError):
+            self.nested.save(update_fields=['parent'])
+        self.child.work_item.legacy_key = 'SZ-99'
+        with self.assertRaises(ValidationError):
+            self.child.work_item.save(update_fields=['legacy_key'])
+
+    def test_old_subtask_key_resolves_only_for_visible_records_and_returns_current_links(self):
+        WorkItem.objects.filter(task=self.child).update(legacy_key='SZ-2')
+        attachment = self.child.attachments.create(filename='opis.txt', file_size=4,
+                                                   file=SimpleUploadedFile('opis.txt', b'Opis'))
+        self.addCleanup(attachment.file.delete, save=False)
+        self.assertIn('/tasks/SZ-1-2/', attachment.get_url())
+        for scoped in (False, True):
+            with self.subTest(scoped=scoped):
+                old_url = self.child_url(scoped=scoped).replace('SZ-1-2', 'SZ-2')
+                self.assert_parent_url(self.client.get(old_url + '?q=kontekst', follow=True).redirect_chain[-1][0])
+                self.assertEqual(self.client.get(old_url + 'edit/', follow=True).status_code, 200)
+                response = self.client.get(old_url + f'files/{attachment.pk}/', follow=True)
+                self.assertEqual(b''.join(response.streaming_content), b'Opis')
+        self.assertContains(self.client.get(self.url('?view=list&q=SZ-2')), 'tasks/SZ-1-2/')
+        self.task.visibility, self.task.private_owner = 'private', self.owner
+        self.task.save()
+        self.login(self.member)
+        for suffix in ('', 'edit/', f'files/{attachment.pk}/'):
+            self.assertEqual(self.client.get(self.url(f'tasks/SZ-2/{suffix}')).status_code, 404)
+        self.login(self.owner)
+        self.child.delete()
+        self.assertEqual(self.client.get(self.url('tasks/SZ-2/')).status_code, 404)
 
     def test_direct_and_nested_urls_redirect_in_html_and_api_with_context(self):
         for task in [self.child, self.nested]:
@@ -88,6 +146,7 @@ class SubtaskNavigationTests(TestCase):
         page = self.client.get(self.api(), {'url': self.task_url('?tab=subtasks')}).json()['data']
         self.assertEqual({item['task_id'] for item in page['children']}, {self.child.pk, self.nested.pk})
         child = next(item for item in page['children'] if item['task_id'] == self.child.pk)
+        self.assertEqual(child['key'], 'SZ-1-2')
         self.assertEqual(urlsplit(child['url']).path, self.child_url())
         self.assertEqual(urlsplit(child['edit_url']).path, self.child_url(suffix='edit/'))
         self.assertEqual(urlsplit(child['action_url']).path, self.child_url(suffix='action/'))

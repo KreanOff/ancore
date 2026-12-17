@@ -26,7 +26,7 @@ from .description import task_description_html
 from .forms import SubtaskForm, MemberForm, TaskEditForm, WorkLogForm
 from .models import Space, SpaceTask, SpaceTaskFile, SpaceTaskMembership, SpaceTaskWorkLog
 from .services import manage_space, record, set_status, space_url, task_subtasks_url, task_url, visible_items
-from .views import detail_context, dialog_response, space_object
+from .views import detail_context, dialog_response, space_object, task_item
 from .workflow import assert_snapshot
 
 
@@ -34,11 +34,6 @@ ATTACHMENT_VARIANTS = {ext: file_icon_variant(ext) for ext in sorted(ATTACHMENT_
 TASK_TABS = [('main', 'Główna', 'file-text'), ('subtasks', 'Podzadania', 'list-checks'),
              ('work-log', 'Dziennik pracy', 'clock'), ('members', 'Udostępnienia', 'users'),
              ('history', 'Historia', 'rotate-ccw')]
-
-
-def task_item(request, space_pk, key):
-    space = space_object(request, space_pk)
-    return get_object_or_404(visible_items(request), space=space, key=key)
 
 
 def return_url(request, space):

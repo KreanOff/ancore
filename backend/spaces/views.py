@@ -51,6 +51,11 @@ def space_object(request, pk):
     return get_object_or_404(visible_spaces(request), **lookup)
 
 
+def task_item(request, space_pk, key):
+    space = space_object(request, space_pk)
+    return get_object_or_404(visible_items(request), Q(key=key) | Q(legacy_key=key), space=space)
+
+
 def base_context(request):
     return {'spaces_url': app_url(request)}
 
@@ -221,7 +226,7 @@ def filtered_space_items(request, space, items, now):
     """Shared filter scope for displayed rows and backlog reordering."""
     query = request.GET.get('q', '').strip()[:120]
     if query:
-        items = items.filter(Q(task__title__icontains=query) | Q(key__icontains=query))
+        items = items.filter(Q(task__title__icontains=query) | Q(key__icontains=query) | Q(legacy_key__icontains=query))
     selected = item_filter_values(request, space)
     items = filter_item_values(items, selected, request.user.pk)
     summary = request.GET.get('summary', '')
@@ -773,9 +778,9 @@ def favorite(request, pk):
 @require_http_methods(['GET', 'POST'])
 def item_edit(request, pk=None, space_pk=None, key=None):
     if key:
-        space = space_object(request, space_pk)
-        pk = get_object_or_404(visible_items(request), space=space, key=key).pk
-    item = get_object_or_404(visible_items(request), pk=pk) if pk else None
+        item = task_item(request, space_pk, key)
+    else:
+        item = get_object_or_404(visible_items(request), pk=pk) if pk else None
     space = space_object(request, item.space_id if item else space_pk)
     if item:
         if not editable_to(SpaceTask.objects.filter(pk=item.task_id), request.user).exists():
@@ -854,7 +859,7 @@ def item_edit(request, pk=None, space_pk=None, key=None):
                 if not isinstance(form, SubtaskForm):
                     item.custom_values = {f['key']: str(data['custom_' + f['key']]) if data.get('custom_' + f['key']) is not None else '' for f in space.configuration.settings.get('fields', [])}
                 item.save()
-                if pk:
+                if old_flow is not None:
                     metadata = {'fields': ['typ zgłoszenia'], 'changes': [{
                         'field': 'typ zgłoszenia', 'from_label': old_type_label,
                         'to_label': item.get_work_type_display(),
@@ -899,10 +904,7 @@ def backlog_plan(request, pk):
 @login_required
 @require_POST
 def item_action(request, pk=None, space_pk=None, key=None):
-    if key:
-        space = space_object(request, space_pk)
-        pk = get_object_or_404(visible_items(request), space=space, key=key).pk
-    item = get_object_or_404(visible_items(request), pk=pk)
+    item = task_item(request, space_pk, key) if key else get_object_or_404(visible_items(request), pk=pk)
     if not item.space_id or not editable_to(SpaceTask.objects.filter(pk=item.task_id), request.user).exists():
         raise PermissionDenied
     try:

@@ -117,6 +117,14 @@ def task_subtasks_url(request, task):
 def create_work_item(task):
     space = Space.objects.select_for_update().get(pk=task.space_id)
     number = space.next_number
+    key = f'{space.key}-{number}'
+    if task.parent_id:
+        # Even nested subtasks use only their immediate parent's public number.
+        try:
+            parent_number = WorkItem.objects.values_list('number', flat=True).get(space=space, task_id=task.parent_id)
+        except WorkItem.DoesNotExist:
+            raise ValidationError('Zadanie nadrzędne nie ma numeru w tej przestrzeni.') from None
+        key = f'{space.key}-{parent_number}-{number}'
     maximum = WorkItem.objects.filter(space=space).aggregate(value=Max('rank'))['value'] or 0
     rank = max(number * 100, maximum + 100)
     from .backlog import MAX_RANK
@@ -126,7 +134,7 @@ def create_work_item(task):
     space.save(update_fields=['next_number'])
     from .workflow import initial_status
     status = initial_status(space, task.status, getattr(task, '_initial_status', None))['key']
-    return WorkItem.objects.create(task=task, space=space, number=number, key=f'{space.key}-{number}', rank=rank,
+    return WorkItem.objects.create(task=task, space=space, number=number, key=key, rank=rank,
         status=status, work_type=space.configuration.settings['types'][0]['key'],
         in_backlog=getattr(task, '_initial_in_backlog', False), sprint=getattr(task, '_initial_sprint', None))
 

@@ -88,7 +88,8 @@ def payload(request, task):
 @login_required
 @require_http_methods(['GET', 'POST'])
 def team(request, space_pk, key):
-    from .task_views import task_item, manages_task, posted_id, _positive_id
+    from .task_views import manages_task, posted_id, _positive_id
+    from .views import task_item
     item = task_item(request, space_pk, key)
     if request.method == 'GET':
         return JsonResponse(payload(request, item.task))
@@ -137,7 +138,8 @@ def team(request, space_pk, key):
 @login_required
 @require_GET
 def candidates(request, space_pk, key):
-    from .task_views import task_item, manages_task
+    from .task_views import manages_task
+    from .views import task_item
     task = task_item(request, space_pk, key).task
     if not manages_task(request, task) or not editable_to(SpaceTask.objects.all(), request.user).filter(pk=task.pk).exists():
         raise PermissionDenied

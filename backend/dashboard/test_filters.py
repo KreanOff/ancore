@@ -451,6 +451,27 @@ class TaskFilterTests(TestCase):
         self.assertEqual(set(self.found('assignee IS EMPTY', self.member)), {self.free.pk})
         self.assertEqual(self.found('tag != Frontend AND key = "' + self.high.work_item.key + '"'), [])
 
+    def test_subtask_key_filters_distinguish_parent_and_child_and_respect_visibility(self):
+        child = SpaceTask.objects.create(space=self.space, parent=self.high, title='Sprawdź poprawkę')
+        parent_key = self.high.work_item.key
+        key = f'{parent_key}-{child.work_item.number}'
+        self.assertEqual(self.found(f'key = {key.lower()}', self.member), [child.pk])
+        self.assertEqual(self.found(f'key = {parent_key}', self.member), [self.high.pk])
+        self.assertEqual(self.found(f'key ~ "{parent_key}-"', self.member), [child.pk])
+        self.assertEqual(self.found(f'text ~ "{key}"', self.member), [child.pk])
+        self.assertEqual(self.found(f'key = {self.child.work_item.key}', self.member), [])
+
+    def test_saved_filter_matches_old_subtask_key_without_bypassing_private_parent(self):
+        legacy = f'{self.space.key}-{self.child.work_item.number}'
+        self.space.items.filter(task=self.child).update(legacy_key=legacy)
+        self.saved.query = f'key = "{legacy.lower()}"'
+        self.saved.save(update_fields=['query'])
+        response = self.client.get(self.url(f'{self.saved.pk}/'), {'q': legacy})
+        self.assertEqual([item.key for item in response.context['items']], [self.child.work_item.key])
+        self.assertEqual(self.found(self.saved.query, self.member), [])
+        self.assertIn(self.high.pk, self.found(f'key != "{legacy}"'))
+        self.assertNotIn(self.child.pk, self.found(f'key !~ "{legacy}"'))
+
     def test_invalid_syntax_operators_and_limits_fail_closed(self):
         for source in ['priority > high', 'due ~ today', 'status = currentUser()', 'text = startOfDay()',
                        'status =', 'status = new AND', 'status IN ()', 'status NOT new', 'status = AND',

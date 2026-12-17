@@ -371,7 +371,7 @@ class Compiler:
         if field == 'sprint':
             return Q(sprint_id=int(value)) if value.isdecimal() and len(value) < 19 else Q(sprint__name__iexact=value)
         if field == 'key':
-            return Q(key__iexact=value)
+            return Q(key__iexact=value) | Q(legacy_key__iexact=value)
         if field == 'text':
             return Q(task__title__iexact=value)
         raise QueryError('Nieobsługiwany warunek.')
@@ -400,7 +400,9 @@ class Compiler:
             if field not in {'text', 'key'} or not isinstance(operands[0], str):
                 raise QueryError('Operator ~ jest dostępny dla text, summary i key.')
             value = operands[0]
-            condition = Q(key__icontains=value) if field == 'key' else Q(task__title__icontains=value) | Q(task__description__icontains=value) | Q(key__icontains=value)
+            condition = Q(key__icontains=value) | Q(legacy_key__icontains=value)
+            if field == 'text':
+                condition |= Q(task__title__icontains=value) | Q(task__description__icontains=value)
             return ~condition if operator == '!~' else condition
         if operator not in CHOICE_OPERATORS:
             raise QueryError('Porównania >, >=, <, <= są dostępne wyłącznie dla dat.')

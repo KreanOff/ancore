@@ -210,8 +210,12 @@ class SpaceTask(models.Model):
                 if self.task_type == 'general' and categories and not any(row['key'] == 'general' for row in categories):
                     self.task_type = categories[0]['key']
             from django.core.exceptions import ValidationError
-            if self.pk and type(self).objects.filter(pk=self.pk).exclude(space_id=self.space_id).exists():
-                raise ValidationError('Zadanie musi pozostać w swojej przestrzeni.')
+            if self.pk:
+                original = type(self).objects.filter(pk=self.pk).values('space_id', 'parent_id').first()
+                if original and original['space_id'] != self.space_id:
+                    raise ValidationError('Zadanie musi pozostać w swojej przestrzeni.')
+                if original and original['parent_id'] != self.parent_id:
+                    raise ValidationError('Nie można zmienić zadania nadrzędnego po nadaniu klucza.')
             if self.parent_id and not type(self).objects.filter(pk=self.parent_id, space_id=self.space_id).exists():
                 raise ValidationError('Podzadanie musi należeć do przestrzeni rodzica.')
             parent_id = self.parent_id
@@ -321,7 +325,9 @@ class WorkItem(models.Model):
     """Planning and stable space key for an independent SpaceTask."""
     task = models.OneToOneField(SpaceTask, on_delete=models.CASCADE, related_name='work_item', null=True, blank=True)
     space = models.ForeignKey(Space, on_delete=models.CASCADE, null=True, blank=True, related_name='items')
-    key = models.CharField(max_length=32)
+    # Space prefix plus two hyphens and up to ten digits per task number.
+    key = models.CharField(max_length=LEGACY_SPACE_KEY_MAX_LENGTH + 22)
+    legacy_key = models.CharField(max_length=32, null=True, editable=False)
     number = models.PositiveIntegerField(default=0)
     status = models.CharField(max_length=50, default='new')
     work_type = models.CharField(max_length=40, default='task')
@@ -345,9 +351,12 @@ class WorkItem(models.Model):
             if self.task_id and not SpaceTask.objects.filter(pk=self.task_id, space_id=self.space_id).exists():
                 raise ValidationError('Planowanie musi należeć do przestrzeni zadania.')
             original = type(self).objects.filter(pk=self.pk).values(
-                'space_id', 'task_id', 'key', 'number', 'status', 'in_backlog',
+                'space_id', 'task_id', 'key', 'legacy_key', 'number', 'status', 'in_backlog',
                 'status_entered_at', 'flow_started_at', 'flow_finished_at').first() if self.pk else None
-            if original and original['task_id'] and any(original[name] != getattr(self, name) for name in ('space_id', 'task_id', 'key', 'number')):
+            if original and original['task_id'] and any(
+                original[name] != getattr(self, name)
+                for name in ('space_id', 'task_id', 'key', 'legacy_key', 'number')
+            ):
                 raise ValidationError('Klucz i przestrzeń zadania są stałe.')
             if self.space_id and self.task_id:
                 if original:

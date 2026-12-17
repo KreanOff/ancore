@@ -80,10 +80,10 @@ def error_response(message, status=400):
 @login_required
 @require_POST
 def update_dates(request, space_pk, key):
-    from .views import space_object
+    from .views import task_item
 
-    space = space_object(request, space_pk)
-    item = get_object_or_404(visible_items(request), space=space, key=key)
+    item = task_item(request, space_pk, key)
+    space = item.space
     require_editable(SpaceTask.objects.filter(pk=item.task_id), request.user)
     try:
         explicit_times = 'start_at' in request.POST or 'due_at' in request.POST

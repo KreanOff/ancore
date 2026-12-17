@@ -170,11 +170,15 @@ z kolejnością NOT, AND, OR.
 | type (issuetype, work_type) | kod lub nazwa typu ze słownika Przestrzeni |
 | assignee, reporter | identyfikator, e-mail albo currentUser() |
 | tag (labels, tags) | identyfikator lub nazwa tagu Przestrzeni |
-| key | trwały klucz zadania, np. PRO-12 |
+| key | klucz zadania, np. `KK-10`, lub podzadania, np. `KK-10-16` |
 | text (summary) | fragment tytułu, opisu lub klucza (operator ~) |
 | due (duedate), created | dzień ISO, względny czas albo startOfDay() |
 | sprint | identyfikator lub nazwa |
 | category (statuscategory) | new, in_progress, resolved, closed, reopened |
+
+Warunki klucza i wyszukiwanie tekstowe rozpoznają również wcześniejszy
+klucz podzadania zapisany podczas migracji. Zapisane filtry z dawnym
+kluczem nadal zwracają podzadanie, a wynik pokazuje aktualny klucz.
 
 Zapisany filtr z warunkiem `team` zachowuje definicję. Silnik wyświetla
 błąd i zwraca pusty wynik. Osoba z prawem edycji warunków może użyć

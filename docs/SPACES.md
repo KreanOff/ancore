@@ -842,12 +842,17 @@ Klucz przestrzeni jest unikalny w Workspace. Osoby uprawnione do edycji
 przestrzeni mogą zmienić go w jej ustawieniach. Dotychczasowy klucz zachowuje
 swoje znaczenie w zapisanych filtrach i jest zarezerwowany dla tej przestrzeni.
 Starsze klucze mogą pozostać zapisane w dotychczasowym formacie.
-Zadania otrzymują trwały klucz, np. `ANC-12`, z aktualnego klucza przestrzeni
-i jej rosnącego licznika. Zmiana klucza przestrzeni zachowuje licznik i adresy
-wcześniej utworzonych zadań. Usunięcie zadania zachowuje klucze pozostałych.
-Zadanie pozostaje w swojej przestrzeni; zapis modelu
-odrzuca zmianę przestrzeni, obcego rodzica i cykl podzadań. Nie należy mylić
-klucza z PK ani dawnym, renumerowanym `tasks.Task.task_id`.
+Zadanie główne otrzymuje trwały klucz z aktualnego klucza Przestrzeni
+i jej rosnącego licznika, np. `KK-10`. Podzadanie ma dodatkowo numer
+bezpośredniego rodzica pośrodku. W kluczu `KK-10-16` liczba `10` oznacza
+numer rodzica, a `16` numer podzadania z tego samego licznika.
+Głębsze podzadanie może mieć np. klucz `KK-16-17`.
+Zmiana klucza Przestrzeni zachowuje licznik i wcześniej nadane klucze.
+Usunięcie zadania nie zmienia numerów pozostałych. Zapis modelu odrzuca
+zmianę Przestrzeni i rodzica po nadaniu klucza, obcego rodzica i cykle.
+Numery pochodzą z `WorkItem.number` i są niezależne od PK.
+Stare adresy podzadań, w tym odnośniki do załączników, działają dzięki
+zachowaniu wcześniejszego klucza w [migracji](DATABASE.md#pozostałe-migracje-przyrostowe).
 Szczegóły zadań głównych są pod `/space/<slug>/tasks/<klucz>/?view=list`.
 GET adresu podzadania po kontroli dostępu przekierowuje do zakładki
 `tab=subtasks` głównego przodka, także w scoped adresach i API stron.

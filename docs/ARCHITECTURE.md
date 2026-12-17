@@ -445,7 +445,8 @@ odpytywania centrum powiadomień; nie wymagają workera. Aktualne ograniczenia i
 ## Przestrzenie i ich zadania
 
 `Space` → `SpaceTask` → podzadanie ma własne członkostwa, historię, pliki
-i dziennik pracy. `WorkItem` przechowuje planowanie i trwały klucz, np. `PRO-1`.
+i dziennik pracy. `WorkItem` przechowuje planowanie i trwały klucz,
+np. `KK-10` dla zadania i `KK-10-16` dla jego podzadania.
 Lista, tablica, backlog i szczegóły używają tego samego zadania.
 Szczegóły zadań głównych są pod `/space/<slug>/tasks/<klucz>/`, także scoped.
 Adres podzadania po kontroli dostępu prowadzi do zakładki „Podzadania”

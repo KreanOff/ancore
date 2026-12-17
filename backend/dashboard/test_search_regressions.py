@@ -184,6 +184,26 @@ class GlobalSearchRegressionTests(TestCase):
                     for query in queries
                 ))
 
+    def test_subtask_key_finds_child_and_ranks_parent_first_for_the_shared_prefix(self):
+        parent = make_task(user=self.owner, workplace=self.team, space=self.space, title='Parent')
+        child = make_task(user=self.owner, workplace=self.team, parent=parent, title='Child')
+        key = f'{parent.work_item.key}-{child.work_item.number}'
+        legacy = f'{self.space.key}-{child.work_item.number}'
+        self.space.items.filter(task=child).update(legacy_key=legacy)
+        make_task(user=self.owner, workplace=self.team, space=self.space, title=legacy)
+
+        for scoped in (False, True):
+            with self.subTest(scoped=scoped):
+                for query in (key, legacy):
+                    groups = self.search(query.lower(), scoped=scoped).json()['groups']
+                    rows = next(group['results'] for group in groups if group['key'] == 'space_tasks')
+                    self.assertEqual(rows[0]['title'], child.title)
+                    self.assertEqual(rows[0]['meta'], f'{key} · {self.space.name}')
+                    self.assertIn(f'/tasks/{key}/', rows[0]['url'])
+                groups = self.search(parent.work_item.key, scoped=scoped).json()['groups']
+                rows = next(group['results'] for group in groups if group['key'] == 'space_tasks')
+                self.assertEqual([row['title'] for row in rows], [parent.title, child.title])
+
     def test_task_title_rank_precedes_description_and_comments_with_newest_tiebreaker(self):
         def task(title, **values):
             return make_task(user=self.owner, workplace=self.team, space=self.space, title=title, **values)

@@ -124,7 +124,7 @@ def _filter_scope(query, model, search, space, projects):
         field = 'name' if model is Space else 'title'
         condition = Q(**{f'{field}__icontains': search})
         if model is SpaceTask:
-            condition |= Q(work_item__key__icontains=search)
+            condition |= Q(work_item__key__icontains=search) | Q(work_item__legacy_key__icontains=search)
         query = query.filter(condition)
     if space:
         selected = projects.filter(pk=space) if space.isascii() and space.isdecimal() and len(space) < 19 else projects.none()

@@ -139,15 +139,18 @@ def _global_search_group(key, label, icon, queryset, serializer, *, prepare=None
     }
 
 
-def _ranked_search_queryset(queryset, field_name, query, *, key_field=None):
+def _ranked_search_queryset(queryset, field_name, query, *, key_fields=()):
     exact = Q(**{f'{field_name}__iexact': query})
     prefix = Q(**{f'{field_name}__istartswith': query})
     fragment = Q(**{f'{field_name}__icontains': query})
     ranks = []
-    if key_field:
-        ranks.append(When(**{f'{key_field}__iexact': query}, then=Value(0)))
+    key_exact = Q()
+    for key_field in key_fields:
+        key_exact |= Q(**{f'{key_field}__iexact': query})
         prefix |= Q(**{f'{key_field}__istartswith': query})
         fragment |= Q(**{f'{key_field}__icontains': query})
+    if key_fields:
+        ranks.append(When(key_exact, then=Value(0)))
     offset = len(ranks)
     ranks.extend([
         When(exact, then=Value(offset)),
@@ -267,14 +270,17 @@ def global_search(request):
     groups.extend([
         _global_search_group('space_tasks', 'Zadania przestrzeni', 'list-checks',
             _ranked_search_queryset(
-                visible_items(request).filter(Q(task__title__icontains=query) | Q(key__icontains=query) | Q(task__description__icontains=query) | Q(task__activities__message__icontains=query)).distinct(),
-                'task__title', query, key_field='key',
+                visible_items(request).filter(
+                    Q(task__title__icontains=query) | Q(key__icontains=query) | Q(legacy_key__icontains=query)
+                    | Q(task__description__icontains=query) | Q(task__activities__message__icontains=query)
+                ).distinct(),
+                'task__title', query, key_fields=('key', 'legacy_key'),
             ).order_by('_global_search_rank', '-task__created_at', '-pk'),
             lambda item: _global_search_result(item.task.title, 'Podzadanie' if item.task.parent_id else 'Zadanie', task_url(request, item.task), item.type_icon, f'{item.key} · {item.space.name}')),
         _global_search_group('spaces', 'Przestrzenie', 'layers',
             _ranked_search_queryset(
                 visible_spaces(request).filter(Q(name__icontains=query) | Q(description__icontains=query) | Q(key__icontains=query)),
-                'name', query, key_field='key',
+                'name', query, key_fields=('key',),
             ).order_by('_global_search_rank', 'name', 'pk'),
             lambda space: _global_search_result(space.name, 'Przestrzeń', space_url(request, space), 'layers', space.key, avatar=space_avatar(space))),
     ])

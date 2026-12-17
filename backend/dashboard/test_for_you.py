@@ -80,6 +80,13 @@ class ForYouTests(TestCase):
         self.task('Nieprzypisane', assignee=None)
         self.task('Zamknięte', status='closed')
         self.assertEqual(set(self.objects(self.page())), {mine, child})
+        key = f'{mine.work_item.key}-{child.work_item.number}'
+        legacy = f'{self.project.key}-{child.work_item.number}'
+        self.project.items.filter(task=child).update(legacy_key=legacy)
+        for query in (key, legacy):
+            filtered = self.page(q=query.lower())
+            self.assertEqual(self.objects(filtered), [child])
+            self.assertIn(f'/tasks/{key}/', filtered.context['for_you_rows'][0]['url'])
 
     def test_assignment_favorites_and_activity_never_grant_access(self):
         visible = self.task()

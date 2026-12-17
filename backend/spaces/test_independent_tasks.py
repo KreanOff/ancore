@@ -232,7 +232,7 @@ class IndependentTaskTests(TestCase):
     def test_subtask_and_worklog_are_independent(self):
         response = self.client.post(self.task_url('?tab=subtasks&view=list'), {'action': 'subtask', 'title': 'Podzadanie'})
         self.assertEqual(response.status_code, 302)
-        self.assertIn('/space/scrum-szablon/tasks/SZ-2/', response.url)
+        self.assertIn('/space/scrum-szablon/tasks/SZ-1-2/', response.url)
         self.assertEqual(self.task.subtasks.count(), 1)
         now = timezone.now().replace(second=0, microsecond=0)
         response = self.client.post(self.task_url('?tab=work-log'), {'action': 'work-log', 'started_at': now.isoformat(), 'ended_at': (now + timedelta(hours=1)).isoformat(), 'description': 'Praca'})
