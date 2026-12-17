@@ -19,7 +19,9 @@ type ActionSpace = Pick<
   key?: string;
 };
 
-function SpaceActions({ space }: { space: ActionSpace }) {
+type MenuActions = (close: () => void) => ReactNode;
+
+function SpaceActions({ space, menuActions }: { space: ActionSpace; menuActions?: MenuActions }) {
   const id = String(space.id);
   const [favorite, setFavorite] = useState(space.favorite);
   useEffect(() => setFavorite(space.favorite), [space.favorite]);
@@ -64,6 +66,7 @@ function SpaceActions({ space }: { space: ActionSpace }) {
             <Icon name="settings" />
             <span>Ustawienia przestrzeni</span>
           </a>
+          {menuActions?.(close)}
         </div>
       )}
     </Dropdown>
@@ -73,6 +76,7 @@ function SpaceActions({ space }: { space: ActionSpace }) {
 export function SpaceHeader({
   heading,
   actions,
+  menuActions,
   space,
   navigation,
   navigationContent,
@@ -80,6 +84,7 @@ export function SpaceHeader({
 }: {
   heading: ReactNode;
   actions?: ReactNode;
+  menuActions?: MenuActions;
   space?: ActionSpace;
   navigation?: { key: string; label: string; icon: string; url: string }[];
   navigationContent?: ReactNode;
@@ -108,7 +113,7 @@ export function SpaceHeader({
         space ? (
           <>
             {actions}
-            <SpaceActions key={space.id} space={space} />
+            <SpaceActions key={space.id} space={space} menuActions={menuActions} />
           </>
         ) : (
           actions

@@ -11,11 +11,13 @@ from django.db.migrations.executor import MigrationExecutor
 from django.test import TestCase, TransactionTestCase
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import escape
 
 from spaces.models import Space, SpaceMembership
 from spaces.testing import make_space
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
-from workplaces.services import scoped_workplace_app_path
+from workplaces.services import scoped_workplace_app_path, workplace_settings_url
+from workplaces.sharing import sharing_url
 
 from . import office_service
 from .models import Document, DocumentLibrary, Folder
@@ -101,6 +103,36 @@ class SpaceDriveTests(TestCase):
                     str(self.regular.pk), str(self.drive.pk), str(shared_drive.pk),
                 })
         self.assertEqual(DocumentLibrary.objects.filter(space=self.space).count(), 1)
+
+    def test_space_documents_share_one_header_menu_and_keep_trash_separate(self):
+        sharing = sharing_url(self.workspace, 'documents', self.drive.pk)
+
+        def header_actions(url):
+            response = self.client.get(url, follow=True)
+            self.assertEqual(response.status_code, 200)
+            actions = response.content.decode().partition('class="tasks-titlebar-actions"')[2].partition('</header>')[0]
+            self.assertEqual(actions.count('data-icon="ellipsis"'), 1)
+            self.assertEqual(actions.count(f'href="{sharing}"'), 1)
+            self.assertIn('Udostępnienia dysku', actions)
+            return actions
+
+        self.login(self.observer)
+        trash = self.space_url(document_view='trash')
+        settings = workplace_settings_url(self.workspace, f'section=spaces&space={self.space.slug}')
+        favorite = scoped_workplace_app_path(self.workspace, 'space', f'{self.space.slug}/favorite/')
+        for url, label, target in ((self.space_url(False), 'Kosz', trash), (trash, 'Wróć', self.space_url())):
+            with self.subTest(url=url):
+                actions = header_actions(url)
+                links, _, menu = actions.partition(f'id="space-header-actions-{self.space.pk}"')
+                self.assertIn(f'<span>{label}</span>', links)
+                self.assertIn(f'href="{escape(target)}"', links)
+                self.assertIn(f'action="{favorite}"', menu)
+                self.assertIn(f'href="{escape(settings)}"', menu)
+                self.assertIn(f'href="{sharing}"', menu)
+
+        drive = header_actions(f'{self.drive_url()}?library={self.drive.pk}')
+        self.assertIn('data-section-menu-toggle', drive)
+        self.assertNotIn('space-header-actions-', drive)
 
     def test_space_tab_creates_nested_folders_and_uploads_to_the_same_drive(self):
         drive_url = self.drive_url()

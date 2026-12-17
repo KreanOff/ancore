@@ -1,0 +1,6 @@
+{% if library_settings_url %}
+    <a class="tasks-project-menu-button"{% if not drive_space %} role="menuitem"{% endif %} href="{{ library_settings_url }}"><i data-icon="settings-2" aria-hidden="true"></i><span>Ustawienia dysku</span></a>
+{% endif %}
+{% if library_sharing_url %}
+    <a class="tasks-project-menu-button"{% if not drive_space %} role="menuitem"{% endif %} href="{{ library_sharing_url }}"><i data-icon="users" aria-hidden="true"></i><span>Udostępnienia dysku</span></a>
+{% endif %}

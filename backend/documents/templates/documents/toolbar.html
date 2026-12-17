@@ -25,14 +25,16 @@
     <div class="tasks-titlebar-actions">
         {% include 'documents/includes/trash_link.html' %}
         {% if is_library_index and sidebar_window.count %}<button type="button" class="tasks-tag-topbar-button tasks-tag-topbar-button--secondary" data-document-open-sidebar><i data-icon="panel-right" aria-hidden="true"></i><span>Wybierz dysk</span></button>{% endif %}
-        {% if library_sharing_url %}<div class="tasks-section-actions" data-section-actions>
+        {% if drive_space %}
+            {% include 'spaces/header_actions.html' with menu_actions_template='documents/includes/drive_menu_actions.html' %}
+        {% elif library_settings_url or library_sharing_url %}
+        <div class="tasks-section-actions" data-section-actions>
             <button type="button" class="tasks-icon-button" aria-label="Więcej opcji" title="Więcej opcji" aria-haspopup="menu" aria-expanded="false" data-section-menu-toggle><i data-icon="ellipsis" aria-hidden="true"></i></button>
             <div class="tasks-section-menu" role="menu">
-                {% if library_settings_url %}<a class="tasks-project-menu-button" role="menuitem" href="{{ library_settings_url }}"><i data-icon="settings-2" aria-hidden="true"></i><span>Ustawienia dysku</span></a>{% endif %}
-                <a class="tasks-project-menu-button" role="menuitem" href="{{ library_sharing_url }}"><i data-icon="users" aria-hidden="true"></i><span>Udostępnienia dysku</span></a>
+                {% include 'documents/includes/drive_menu_actions.html' %}
             </div>
-        </div>{% endif %}
-        {% if drive_space %}{% include 'spaces/header_actions.html' %}{% endif %}
+        </div>
+        {% endif %}
     </div>
 {% if drive_space %}</div>{% include 'spaces/header_navigation.html' %}{% endif %}
 </header>

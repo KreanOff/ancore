@@ -616,8 +616,12 @@ wczytanych pozycji. Akcje są dostępne zgodnie z uprawnieniami i liczbą
 zaznaczeń. Lista korzysta ze wspólnej tabeli, a przełączenie na kafelki
 zachowuje układ właściwy dla kart. Wybór listy lub kafelków jest zapamiętywany
 w sesji Django dla użytkownika, Workspace i zakresu widoku. Osadzony Dysk
-w zakładce „Dokumenty” korzysta z nagłówka Przestrzeni. Ustawienia samodzielnego
-dysku używają wspólnego układu ustawień z „Wróć” w górnej nawigacji.
+w zakładce „Dokumenty” korzysta z nagłówka Przestrzeni. Obok „Kosza” lub „Wróć”
+jest jedno menu „⋯” z gwiazdką, ustawieniami przestrzeni i udostępnieniami dysku.
+`SpaceHeader` przyjmuje dodatkowe pozycje menu przez `menuActions`, a szablon
+Django przez `menu_actions_template`. Dysk otwarty z głównej nawigacji zachowuje
+własne menu. Ustawienia samodzielnego dysku używają wspólnego układu ustawień
+z „Wróć” w górnej nawigacji.
 
 „Kosz” otwiera listę usuniętych pozycji w bieżącym zakresie. Lista i kafelki
 pokazują datę usunięcia. Po zaznaczeniu jednej pozycji „Przywróć” jest dostępne

@@ -24,7 +24,7 @@ oraz [Mechanizmy](MECHANISMS.md).
 | [backend/tasks](../backend/tasks) | 8 | 2 | 24 | 11 |
 | [backend/dashboard](../backend/dashboard) | 62 | 13 | 48 | 361 |
 | [backend/planner](../backend/planner) | 12 | 2 | 1 | 45 |
-| [backend/documents](../backend/documents) | 47 | 8 | 34 | 255 |
+| [backend/documents](../backend/documents) | 47 | 8 | 35 | 256 |
 | [backend/resources](../backend/resources) | 3 | 9 | 0 | 0 |
 | [backend/spaces](../backend/spaces) | 72 | 11 | 49 | 531 |
 
@@ -1265,6 +1265,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/documents/templates/documents/includes/color_field.html](../backend/documents/templates/documents/includes/color_field.html)
 - [backend/documents/templates/documents/includes/drag_attributes.html](../backend/documents/templates/documents/includes/drag_attributes.html)
 - [backend/documents/templates/documents/includes/drive_icon.html](../backend/documents/templates/documents/includes/drive_icon.html)
+- [backend/documents/templates/documents/includes/drive_menu_actions.html](../backend/documents/templates/documents/includes/drive_menu_actions.html)
 - [backend/documents/templates/documents/includes/file_icon.html](../backend/documents/templates/documents/includes/file_icon.html)
 - [backend/documents/templates/documents/includes/file_icon_shape.html](../backend/documents/templates/documents/includes/file_icon_shape.html)
 - [backend/documents/templates/documents/includes/files_empty.html](../backend/documents/templates/documents/includes/files_empty.html)
@@ -2453,7 +2454,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/documents/test_space_drives.py](../backend/documents/test_space_drives.py).
 
-- `SpaceDriveTests`: 8 metod testowych.
+- `SpaceDriveTests`: 9 metod testowych.
 - `SpaceDriveMigrationTests`: 2 metod testowych.
 
 ### backend/documents/test_suite.py

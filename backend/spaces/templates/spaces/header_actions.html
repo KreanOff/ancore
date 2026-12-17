@@ -11,6 +11,7 @@
                 </button>
             </form>
             <a href="{{ space.settings_url }}" class="tasks-project-menu-button"><i data-icon="settings" aria-hidden="true"></i><span>Ustawienia przestrzeni</span></a>
+            {% if menu_actions_template %}{% include menu_actions_template %}{% endif %}
         </div>
     </div>
 </div>

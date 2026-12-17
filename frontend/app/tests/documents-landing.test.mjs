@@ -91,10 +91,13 @@ function nodes(element) {
   if (!element || typeof element !== 'object') return [];
   if (Array.isArray(element)) return element.flatMap(nodes);
   if (!element.props) return [];
+  if (element.type?.name === 'Dropdown' && typeof element.props.children === 'function')
+    return [element, ...nodes(element.props.children(() => {}))];
   if (
     [
       'PageHeader',
       'SpaceHeader',
+      'SpaceActions',
       'Toolbar',
       'ToolbarContents',
       'ToolbarListCount',
@@ -590,6 +593,7 @@ test('chosen drive retains its file rows, toolbar, navigation and upload/folder 
   const initialData = data({
     libraries: false,
     library: row,
+    library_sharing_url: baseUrl + 'sharing/',
     rows: [file],
     window: { count: 25, has_next: true, next_url: '?limit=40' },
     breadcrumbs: [{ name: row.name, target: row.target, url: row.url }],
@@ -601,9 +605,12 @@ test('chosen drive retains its file rows, toolbar, navigation and upload/folder 
   assert.equal(app.components('Toolbar')[0].props.listCount, 25);
   assert.equal(app.components('Sidebar').length, 1);
   assert.equal(app.buttons('Wybierz dysk').length, 0);
-  const settings = app.all.find((node) => node.props.role === 'menuitem');
-  assert.equal(text(settings), 'Ustawienia dysku');
-  assert.equal(settings.props.href, row.edit_url);
+  const items = app.all.filter((node) => node.props.role === 'menuitem');
+  assert.deepEqual(items.map(text), ['Ustawienia dysku', 'Udostępnienia dysku']);
+  assert.deepEqual(
+    items.map((item) => item.props.href),
+    [row.edit_url, initialData.library_sharing_url],
+  );
   const link = app.all.find((node) => node.type === 'a' && node.props.href === file.url);
   assert.ok(link);
   assert.equal(text(link), file.name);
@@ -625,12 +632,14 @@ test('a Space folder keeps the Documents tab and hides write actions from observ
   const initialData = data({
     libraries: false,
     library: { ...row, edit_url: '' },
+    library_sharing_url: baseUrl + 'sharing/',
     folder: { id: '7', name: 'Specyfikacje' },
     rows: [{ ...row, row_kind: 'document', trash_url: baseUrl + 'file/trash/' }],
     directory_url: directory,
     space: {
       id: 8,
       name: 'Przestrzeń zespołu',
+      settings_url: '/workplaces/w_test/settings/?section=spaces&space=team',
       avatar: {},
       navigation: [{ key: 'documents', label: 'Dokumenty', icon: 'files', url: directory }],
     },
@@ -673,6 +682,24 @@ test('a Space folder keeps the Documents tab and hides write actions from observ
     query: 'stare',
     clear_url: directory + '&document_view=trash&folder=7',
   });
+  for (const app of [writable, observer, trash]) {
+    const [header] = app.byClass('tasks-titlebar-actions');
+    const actions = nodes(header);
+    const menus = actions.filter((node) => node.type?.name === 'Dropdown');
+    assert.equal(menus.length, 1);
+    assert.equal(menus[0].props.label, 'Opcje przestrzeni: Przestrzeń zespołu');
+    assert.equal(text(header), app === trash ? 'Wróć' : 'Kosz');
+    const commands = actions.filter((node) =>
+      node.props.className?.includes('tasks-project-menu-button'),
+    );
+    assert.deepEqual(commands.map(text), [
+      'Dodaj do oznaczonych gwiazdką',
+      'Ustawienia przestrzeni',
+      'Udostępnienia dysku',
+    ]);
+    assert.equal(commands[1].props.href, initialData.space.settings_url);
+    assert.equal(commands[2].props.href, initialData.library_sharing_url);
+  }
   const clear = trash.all.find(
     (node) => node.type === 'a' && text(node) === 'Wyczyść wyszukiwanie i filtry',
   );

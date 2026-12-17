@@ -283,6 +283,32 @@ export default function DirectoryPage(props: PageProps) {
         </button>
       )
     ) : undefined;
+  const driveMenuActions = (close: () => void) => (
+    <>
+      {data.library?.edit_url ? (
+        <a
+          className="tasks-project-menu-button"
+          role={data.space ? undefined : 'menuitem'}
+          href={data.library.edit_url}
+          onClick={close}
+        >
+          <Icon name="settings-2" />
+          <span>Ustawienia dysku</span>
+        </a>
+      ) : null}
+      {data.library_sharing_url ? (
+        <a
+          className="tasks-project-menu-button"
+          role={data.space ? undefined : 'menuitem'}
+          href={data.library_sharing_url}
+          onClick={close}
+        >
+          <Icon name="users" />
+          <span>Udostępnienia dysku</span>
+        </a>
+      ) : null}
+    </>
+  );
   const headerActions = (
     <>
       <a
@@ -302,7 +328,7 @@ export default function DirectoryPage(props: PageProps) {
           <span>Wybierz dysk</span>
         </button>
       ) : null}
-      {data.library?.edit_url || data.library_sharing_url ? (
+      {!data.space && (data.library?.edit_url || data.library_sharing_url) ? (
         <Dropdown
           label="Więcej opcji"
           className="tasks-section-actions"
@@ -310,22 +336,7 @@ export default function DirectoryPage(props: PageProps) {
           menuClass="tasks-section-menu"
           trigger={<Icon name="ellipsis" />}
         >
-          {data.library?.edit_url ? (
-            <a className="tasks-project-menu-button" role="menuitem" href={data.library.edit_url}>
-              <Icon name="settings-2" />
-              <span>Ustawienia dysku</span>
-            </a>
-          ) : null}
-          {data.library_sharing_url ? (
-            <a
-              className="tasks-project-menu-button"
-              role="menuitem"
-              href={data.library_sharing_url}
-            >
-              <Icon name="users" />
-              <span>Udostępnienia dysku</span>
-            </a>
-          ) : null}
+          {driveMenuActions}
         </Dropdown>
       ) : null}
     </>
@@ -417,6 +428,7 @@ export default function DirectoryPage(props: PageProps) {
             </>
           }
           actions={headerActions}
+          menuActions={driveMenuActions}
         />
       ) : (
         <PageHeader
