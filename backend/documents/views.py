@@ -56,6 +56,9 @@ def _url(request, suffix='', **params):
 
 def _space_directory_url(request, space, **params):
     from spaces.services import space_url
+    # The Space owns the view parameter. Keep its Documents tab active in the trash.
+    if params.get('view') == 'trash':
+        params['document_view'] = 'trash'
     query = {'view': 'documents', **{key: value for key, value in params.items()
                                    if key not in {'view', 'library', 'tag', 'space_documents'}
                                    and value not in ('', None)}}
@@ -137,6 +140,7 @@ def _context(request, library=None, folder=None, *, space=None):
         'documents_url': _url(request), 'current_library': library, 'current_folder': folder,
         'breadcrumbs': list(reversed(breadcrumbs)), 'folder_url': directory(folder=folder_id),
         'library_url': directory(), 'drive_space': space, 'drive_can_write': writable,
+        'trash_view_url': directory(view='trash', folder=folder_id),
         'library_settings_url': library_settings_url(request, library.pk) if writable and library and not library.space_id else '',
         'library_sharing_url': sharing_url(request.workplace, 'documents', library.pk) if library else '',
         'upload_url': _url(request, 'upload/', **params),
@@ -196,7 +200,7 @@ def _display_context(request, scope, *, space=None):
     if request.session.get(key) != display:
         request.session[key] = display
     params = {name: request.GET[name] for name in (
-        'library', 'folder', 'view', 'q', 'sort', 'page', 'page_size', 'limit',
+        'library', 'folder', 'view', 'document_view', 'q', 'sort', 'page', 'page_size', 'limit',
         'sidebar_library_limit', 'sidebar_library_page', *FILTER_PARAMETERS,
     ) if name in request.GET}
     return {
@@ -334,6 +338,8 @@ def _library_page(request, form_context=None, *, space_header=None):
     else:
         current_library, folder = _location(request)
     current_view = request.GET.get('view', 'all')
+    if space:
+        current_view = 'trash' if request.GET.get('document_view') == 'trash' else 'all'
     if current_view not in {'all', 'recent', 'starred', 'trash'}:
         current_view = 'all'
     query = request.GET.get('q', '').strip()[:120]
@@ -426,6 +432,7 @@ def _library_page(request, form_context=None, *, space_header=None):
         ]
     library_id = current_library.pk if current_library else None
     view_label = next(option['label'] for option in DOCUMENT_VIEW_OPTIONS if option['value'] == current_view)
+    view_title = view_label
     context = _context(request, current_library, folder, space=space)
     writable_ids = ({current_library.pk} if context['drive_can_write'] else set()) if current_library else set(
         _libraries(request, writable=True).filter(pk__in={row['item'].library_id for row in rows}).values_list('pk', flat=True),
@@ -436,19 +443,23 @@ def _library_page(request, form_context=None, *, space_header=None):
             row['folder_url'] = _space_directory_url(request, space, folder=row['item'].folder_id)
     if space:
         context.update(space_header)
-        context.update({'directory_url': _space_directory_url(request, space), 'sidebar_views': []})
+        context.update({'directory_url': _space_directory_url(request, space, view=current_view), 'sidebar_views': []})
     else:
         context.update(_sidebar(request, active_view=current_view if not current_library else None,
                                 current_library=current_library))
     context.update(_display_context(request, 'files', space=space))
     context.update(query_state)
+    view_url = context['folder_url'] if space else _url(request, library=library_id, view=current_view, folder=folder.pk if folder else None)
+    if current_view == 'trash':
+        view_url = context['trash_view_url']
+        view_title = f'Kosz · {current_library.name if current_library else "Dysk"}'
+    elif current_library:
+        view_title = folder.name if folder and not searching and current_view == 'all' else current_library.name
     context.update({
-        'clear_url': context['folder_url'] if space else _url(request, library=library_id, view=current_view, folder=folder.pk if folder else None),
-        'view_url': context['folder_url'] if space else _url(request, library=library_id, view=current_view, folder=folder.pk if folder else None),
+        'clear_url': view_url, 'view_url': view_url,
         'rows': rows, 'page': page, 'query': query, 'document_window': window, 'document_form': form_context,
         'library_view': current_view,
-        'view_label': view_label,
-        'view_title': (folder.name if folder and not searching and current_view == 'all' else current_library.name) if current_library else view_label,
+        'view_label': view_label, 'view_title': view_title,
     })
     return render(request, 'documents/library.html', context)
 
@@ -786,7 +797,7 @@ def detail(request, pk):
         messages.success(request, 'Zapisano plik.')
         return _form_success(request, _return_directory(request, document.library, folder=form.instance.folder_id))
     context = _context(request, document.library, document.folder)
-    context.update({'form': form, 'document': document, 'form_title': document.title, 'submit_label': 'Zapisz zmiany'})
+    context.update({'form': form, 'document': document, 'form_title': document.display_name, 'submit_label': 'Zapisz zmiany'})
     return _render_form(request, context)
 
 

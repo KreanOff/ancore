@@ -16,8 +16,11 @@
             }, options);
         }
         if (reactPage) return;
-        document.querySelector('[data-document-open-sidebar]')?.addEventListener('click', () => {
+        document.querySelector('[data-document-open-sidebar]')?.addEventListener('click', (event) => {
             document.querySelector('[data-right-sidebar-toggle][aria-expanded="false"]')?.click();
+            if (event.currentTarget.getAttribute('aria-controls') === 'office-quick-create') {
+                requestAnimationFrame(() => document.querySelector('#office-quick-create .office-create-card')?.focus());
+            }
         }, options);
         const modals = initDocumentModals(options);
         initDocumentDragDrop(options, modals);
@@ -35,9 +38,11 @@
         const selectionCount = toolbar?.querySelector('[data-toolbar-selection-count]');
         const edit = actions?.querySelector('[data-document-selection-edit]');
         const disabledEdit = actions?.querySelector('[data-document-selection-edit-disabled]');
-        const remove = actions?.querySelector('[data-document-selection-remove]');
-        const removeButton = remove?.querySelector('button');
-        const linkedHint = actions?.querySelector('[data-document-linked-hint]');
+        const removeButton = actions?.querySelector('[data-document-selection-remove]');
+        const restoreButton = actions?.querySelector('[data-document-selection-restore]');
+        const tools = toolbar?.querySelector('[data-document-selection-tools]');
+        const hint = tools?.querySelector('[data-document-selection-hint]');
+        const linkedHint = toolbar?.querySelector('[data-document-linked-hint]');
         let selectedItem;
 
         function syncSelection() {
@@ -45,16 +50,23 @@
             const selected = checked.length;
             selectedItem = selected === 1 ? checked[0] : null;
             inputs.forEach(input => {
-                input.closest('.tasks-directory-row, tr').classList.toggle('checked', input.checked);
+                input.closest('.tasks-directory-row, tr, .documents-card').classList.toggle('checked', input.checked);
             });
-            selectAll.checked = inputs.length > 0 && selected === inputs.length;
-            selectAll.indeterminate = selected > 0 && selected < inputs.length;
-            selectAll.disabled = inputs.length === 0;
-            if (actions) {
+            if (selectAll) {
+                selectAll.checked = inputs.length > 0 && selected === inputs.length;
+                selectAll.indeterminate = selected > 0 && selected < inputs.length;
+                selectAll.disabled = inputs.length === 0;
+            }
+            if (actions) actions.hidden = selected === 0;
+            if (restoreButton) {
+                const restoreUrl = selectedItem?.dataset.documentRestoreUrl;
+                restoreButton.disabled = !restoreUrl;
+                if (restoreUrl) actions.action = restoreUrl;
+                else actions.removeAttribute('action');
+            } else if (actions) {
                 const linked = Boolean(libraries && selectedItem?.hasAttribute('data-document-space-linked'));
                 const editUrl = linked ? selectedItem.dataset.documentSpaceSettingsUrl : selectedItem?.dataset.documentEditUrl;
                 const removeUrl = selectedItem?.dataset.documentRemoveUrl;
-                actions.hidden = selected === 0;
                 edit.hidden = !editUrl;
                 disabledEdit.hidden = Boolean(editUrl);
                 removeButton.disabled = !removeUrl;
@@ -74,8 +86,17 @@
                 edit.toggleAttribute('data-document-modal', modal);
                 if (modal) edit.setAttribute('aria-haspopup', 'dialog');
                 else edit.removeAttribute('aria-haspopup');
-                if (removeUrl) remove.action = removeUrl;
-                else remove.removeAttribute('action');
+                if (removeUrl) actions.action = removeUrl;
+                else actions.removeAttribute('action');
+            }
+            if (tools) {
+                tools.hidden = !selected;
+                hint.textContent = selected > 1
+                    ? (restoreButton ? 'Aby przywrócić, zaznacz jedną pozycję.' : 'Aby edytować lub usunąć, zaznacz jedną pozycję.')
+                    : selectedItem && !actions.hasAttribute('action') && (!linkedHint || linkedHint.hidden)
+                        ? 'Nie masz uprawnień do zmiany zaznaczonej pozycji.'
+                        : '';
+                hint.hidden = !hint.textContent;
             }
             if (selectionCount) {
                 selectionCount.querySelector('[data-toolbar-list-count-value]').textContent = selected;
@@ -83,8 +104,13 @@
             }
         }
 
-        if (remove) {
-            remove.addEventListener('submit', event => {
+        if (actions) {
+            actions.addEventListener('submit', event => {
+                if (restoreButton) {
+                    if (actions.hidden || restoreButton.disabled || !selectedItem?.dataset.documentRestoreUrl) event.preventDefault();
+                    else restoreButton.disabled = true;
+                    return;
+                }
                 event.preventDefault();
                 if (actions.hidden || removeButton.disabled || !selectedItem) return;
                 const item = selectedItem;
@@ -101,12 +127,18 @@
                     messageText,
                     confirmText: title,
                     onConfirm: () => {
-                        if (selectedItem === item && remove.isConnected) HTMLFormElement.prototype.submit.call(remove);
+                        if (selectedItem === item && actions.isConnected) HTMLFormElement.prototype.submit.call(actions);
                     },
                 });
             }, options);
         }
 
+        tools?.querySelector('[data-document-selection-clear]')?.addEventListener('click', () => {
+            const first = inputs.find(input => input.checked);
+            inputs.forEach(input => { input.checked = false; });
+            syncSelection();
+            first?.focus({ preventScroll: true });
+        }, options);
         table.addEventListener('change', event => {
             if (event.target === selectAll) {
                 inputs.forEach(input => { input.checked = selectAll.checked; });

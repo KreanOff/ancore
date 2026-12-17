@@ -1,9 +1,9 @@
 {% extends 'core/base.html' %}
 {% load static %}
-{% block title %}Dokumenty | ancore{% endblock %}
+{% block title %}{{ view_title }} | ancore{% endblock %}
 {% block page_container_class %}full-width{% endblock %}
 {% block extra_head %}
-<script src="{% static 'js/documents.js' %}?v=20261205-list-toolbar" defer></script>
+<script src="{% static 'js/documents.js' %}?v=20261217-trash" defer></script>
 <script src="{% static 'js/office.js' %}?v=20261016-react-migration" defer></script>
 {% endblock %}
 {% block right_sidebar %}
@@ -11,7 +11,7 @@
 <div class="app-sidebar-navigation office-sidebar">
     <div class="app-sidebar-navigation__nav">
         {% if not frontend_bootstrap.read_only %}
-        <section class="office-quick-create" aria-labelledby="office-quick-create-title">
+        <section id="office-quick-create" class="office-quick-create" aria-labelledby="office-quick-create-title">
             <header class="app-sidebar-navigation__header"><h2 id="office-quick-create-title">Tworzenie dokumentów</h2></header>
             <ul class="app-sidebar-navigation__list">
                 {% include 'documents/office/create_card.html' with type='word' label='Dokument' %}
@@ -32,7 +32,7 @@
                 <li class="app-sidebar-navigation__row">
                     <a class="tasks-rail-link app-sidebar-navigation__link" href="{{ item.url }}" title="{{ item.name }}"{% if item.full_editor %} target="_blank" rel="noopener"{% endif %}{% if item.preview %} data-document-modal aria-haspopup="dialog"{% endif %}>
                         <span class="app-sidebar-navigation__icon">{% include 'documents/includes/file_icon_shape.html' with variant=item.variant only %}</span>
-                        <span class="app-sidebar-navigation__label">{{ item.name }}</span>
+                        <span class="app-sidebar-navigation__label">{% include 'core/includes/file_name.html' with name=item.name only %}</span>
                     </a>
                 </li>
                 {% endfor %}
@@ -49,8 +49,9 @@
 <div class="documents-page office-page" data-office-catalog{% if office_view == 'trash' %} data-office-sidebar-unavailable{% endif %} data-document-dnd="office" data-document-scope="{{ documents_url }}" data-document-upload="{{ documents_url }}upload/" data-document-trash="{{ office_view }}">
     <header class="tasks-topbar app-page-header tasks-topbar--directory tasks-topbar--project-directory documents-topbar">
         <div class="tasks-titlebar-left">
-            <h1 class="tasks-topbar-title">Dokumenty</h1>
+            <h1 class="tasks-topbar-title">{{ view_title }}</h1>
         </div>
+        <div class="tasks-titlebar-actions">{% include 'documents/includes/trash_link.html' %}</div>
     </header>
     <form id="office-search" method="get" action="{{ search_url }}" hidden data-project-search-form data-server-directory-filters="true">
         <input type="hidden" name="view" value="{{ office_view }}">
@@ -59,37 +60,44 @@
         <input type="hidden" name="sort" value="{{ sort_param }}" data-project-sort-input>
     </form>
     <div class="app-toolbar app-toolbar--switch-on-selection tasks-filterbar tasks-filterbar--directory tasks-filterbar--project-directory documents-filterbar">
-        {% include 'core/includes/toolbar_list_count.html' with list_type='Dokumenty' list_count=document_window.count selectable=rows only %}
+        {% if office_view == 'trash' %}
+            {% include 'core/includes/toolbar_list_count.html' with list_type='Kosz' list_count=document_window.count selectable=rows only %}
+        {% else %}
+            {% include 'core/includes/toolbar_list_count.html' with list_type='Dokumenty' list_count=document_window.count selectable=rows only %}
+        {% endif %}
         <div class="tasks-filterbar-left app-toolbar__controls">
             {% include 'documents/filter_sort.html' with filter_title="Filtrowanie dokumentów" filter_heading="Filtry dokumentów" sort_title="Sortowanie dokumentów" %}
-            {% if query %}<a class="tasks-icon-button" href="{{ clear_url }}" aria-label="Wyczyść wyszukiwanie i filtry" title="Wyczyść wyszukiwanie i filtry"><i data-icon="x" aria-hidden="true"></i></a>{% endif %}
-            {% if query or has_active_filters %}<span class="app-toolbar__summary" role="status">Wyniki ze wszystkich dokumentów w tym Workspace. <a href="{{ clear_url }}">Wyczyść wyszukiwanie i filtry</a></span>{% endif %}
+            {% if query and has_active_filters %}<a class="tasks-filter-button" href="{{ clear_url }}">Wyczyść wyszukiwanie i filtry</a>{% endif %}
         </div>
         <div class="tasks-filterbar-right app-toolbar__search">
             <details class="app-toolbar__search-disclosure">
                 {% include 'core/includes/toolbar_search_toggle.html' %}
                 <div class="app-toolbar__search-body">
-                    <label class="tasks-search-field tasks-project-search" for="filter-search"><i data-icon="search" aria-hidden="true"></i><input id="filter-search" type="search" name="q" form="office-search" value="{{ query }}" placeholder="Szukaj dokumentów" aria-label="Szukaj dokumentów" autocomplete="off"></label>
+                    <label class="tasks-search-field tasks-project-search" for="filter-search"><i data-icon="search" aria-hidden="true"></i><input id="filter-search" type="search" name="q" form="office-search" value="{{ query }}" maxlength="120" placeholder="{% if office_view == 'trash' %}Szukaj w koszu{% else %}Szukaj dokumentów{% endif %}" aria-label="{% if office_view == 'trash' %}Szukaj w koszu{% else %}Szukaj dokumentów{% endif %}" autocomplete="off"></label>
                 </div>
             </details>
         </div>
-        {% if document_display == 'list' and rows %}
+        {% if office_view != 'trash' and not frontend_bootstrap.read_only %}
+        <div class="app-toolbar__actions" data-toolbar-normal-actions>
+            <button type="button" class="tasks-filter-button app-action-pill app-action-primary" data-document-open-sidebar aria-controls="office-quick-create"><i data-icon="plus" aria-hidden="true"></i><span>Utwórz dokument</span></button>
+        </div>
+        {% endif %}
+        {% if rows and document_display == 'list' or rows and office_view == 'trash' %}
             {% include 'documents/includes/selection_actions.html' with office=True %}
         {% endif %}
     </div>
-    {% if office_view == 'trash' %}<p class="documents-results-hint">Przywróć dokument, aby go otworzyć lub edytować.</p>{% endif %}
     <section class="documents-main" aria-label="Dokumenty" {% if office_view != 'trash' %}data-document-drop="root" data-document-label="Dokumenty"{% endif %}>
         {% if document_display == 'grid' and rows %}
         <div class="documents-grid-scroll">
-        <ul class="documents-grid" aria-label="Dokumenty — kafelki">
+        <ul class="documents-grid" aria-label="Dokumenty — kafelki"{% if office_view == 'trash' %} data-document-selection{% endif %}>
             {% for row in rows %}{% with item=row.item %}<li class="documents-card">
-                {% if office_view == 'trash' %}<div class="documents-card-entry">{% else %}<a class="documents-card-entry" href="{{ row.url }}" title="{{ item.title }}"{% if item.has_full_editor %} target="_blank" rel="noopener"{% endif %}{% if item.kind == 'file' and not item.has_full_editor %} data-document-modal{% endif %}>{% endif %}
+                {% if office_view == 'trash' %}<label class="documents-card-entry">{% include 'documents/includes/trash_checkbox.html' %}{% else %}<a class="documents-card-entry" href="{{ row.url }}" title="{{ item.display_name }}"{% if item.has_full_editor %} target="_blank" rel="noopener"{% endif %}{% if item.kind == 'file' and not item.has_full_editor %} data-document-modal{% endif %}>{% endif %}
                     <span class="documents-card-preview" aria-hidden="true">{% include 'documents/includes/file_icon.html' with document=item only %}<small>{{ item.extension }}</small></span>
-                    <span class="documents-card-title">{{ item.title }}</span>
+                    <span class="documents-card-title">{% include 'core/includes/file_name.html' with name=item.display_name only %}</span>
                     <span class="documents-card-meta">{{ item.extension }} · {{ item.file_size|filesizeformat }}</span>
-                {% if office_view == 'trash' %}</div>{% else %}</a>{% endif %}
+                {% if office_view == 'trash' %}</label>{% else %}</a>{% endif %}
                 <div class="documents-card-footer">
-                    <span class="documents-card-date">{{ item.updated_at|date:'d.m.Y' }}</span>
+                    <span class="documents-card-date">{% if office_view == 'trash' %}Usunięto {{ item.deleted_at|date:'d.m.Y' }}{% else %}{{ item.updated_at|date:'d.m.Y' }}{% endif %}</span>
 
                 </div>
             </li>{% endwith %}{% endfor %}
@@ -105,20 +113,24 @@
                         <input type="checkbox" class="tasks-row-checkbox tasks-select-all-checkbox tasks-directory-select-all" data-document-select-all aria-label="Zaznacz wszystkie dokumenty na stronie" title="Zaznacz wszystkie dokumenty na stronie">
                     </span>
                     <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="name" role="columnheader">Nazwa<i data-icon="file-text" aria-hidden="true"></i></span>
-                    <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="modified" role="columnheader">Zmodyfikowano<i data-icon="calendar-clock" aria-hidden="true"></i></span>
+                    <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="modified" role="columnheader">{% if office_view == 'trash' %}Usunięto{% else %}Zmodyfikowano{% endif %}<i data-icon="calendar-clock" aria-hidden="true"></i></span>
                     <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="size" role="columnheader">Rozmiar<i data-icon="hard-drive" aria-hidden="true"></i></span>
                 </div>
                 <div class="tasks-issue-list tasks-directory-list" role="presentation">
                     {% for row in rows %}{% with item=row.item %}
                     <div class="tasks-issue-row tasks-directory-row tasks-directory-sheet__row tasks-project-sheet__row app-table-row" role="row">
+                        {% if office_view == 'trash' %}
+                        {% include 'documents/includes/trash_checkbox.html' %}
+                        {% else %}
                         <input type="checkbox" class="tasks-row-checkbox tasks-directory-sheet__cell tasks-project-sheet__cell"
-                            data-column="select" data-document-select value="{{ item.pk }}" aria-label="Zaznacz dokument {{ item.title }}"
-                            {% if not frontend_bootstrap.read_only and office_view != 'trash' %}
-                            data-document-edit-url="{{ documents_url }}{{ item.pk }}/" data-document-remove-url="{{ documents_url }}{{ item.pk }}/trash/" data-document-remove-name="{{ item.title }}"
+                            data-column="select" data-document-select value="{{ item.pk }}" aria-label="Zaznacz dokument {{ item.display_name }}"
+                            {% if row.can_write %}
+                            data-document-edit-url="{{ documents_url }}{{ item.pk }}/" data-document-remove-url="{{ documents_url }}{{ item.pk }}/trash/" data-document-remove-name="{{ item.display_name }}"
                             {% if item.kind != 'text' %}data-document-edit-modal{% endif %}
                             {% endif %}>
-                        <div class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="name" role="cell" title="{{ item.title }}"><div class="documents-name"><span class="documents-file-icon">{% include 'documents/includes/file_icon.html' with document=item only %}</span><div>{% include 'documents/office/name.html' %}</div></div></div>
-                        <div class="tasks-project-sheet__date tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="modified" role="cell" title="Zmodyfikowano: {{ item.updated_at|date:'d.m.Y, H:i' }}">{{ item.updated_at|date:'d.m.Y' }}</div>
+                        {% endif %}
+                        <div class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="name" role="cell" title="{{ item.display_name }}"><div class="documents-name"><span class="documents-file-icon">{% include 'documents/includes/file_icon.html' with document=item only %}</span><div>{% include 'documents/office/name.html' %}</div></div></div>
+                        <div class="tasks-project-sheet__date tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="modified" role="cell" {% if office_view == 'trash' %}title="Usunięto: {{ item.deleted_at|date:'d.m.Y' }}">{{ item.deleted_at|date:'d.m.Y' }}{% else %}title="Zmodyfikowano: {{ item.updated_at|date:'d.m.Y, H:i' }}">{{ item.updated_at|date:'d.m.Y' }}{% endif %}</div>
                         <div class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="size" role="cell">{{ item.file_size|filesizeformat }}</div>
                     </div>
                     {% endwith %}{% endfor %}
@@ -127,13 +139,18 @@
             {% include 'tasks/includes/directory_pagination_toolbar.html' with window=document_window only %}
         </div>
         {% else %}
-        <div class="documents-table-scroll"><div class="tasks-empty-state tasks-empty-state--illustrated" role="status"><span class="tasks-empty-state__illustration tasks-empty-state__illustration--documents" aria-hidden="true"></span><div class="tasks-empty-state__copy">
-                {% if query or has_active_filters %}<h3>Brak pasujących dokumentów</h3><p>Zmień wyszukiwanie lub filtry albo wróć do pełnej listy.</p>
+        <div class="documents-table-scroll">
+            <div class="tasks-empty-state tasks-empty-state--{% if query or has_active_filters %}text-only{% else %}illustrated{% endif %}" role="status">
+                {% if not query and not has_active_filters %}<span class="tasks-empty-state__illustration tasks-empty-state__illustration--documents" aria-hidden="true"></span>{% endif %}
+                <div class="tasks-empty-state__copy">
+                {% if query or has_active_filters %}<h3>Brak pasujących dokumentów</h3><p>Zmień wyszukiwanie lub wybrane filtry.</p>
                 {% elif office_view == 'trash' %}<h3>Kosz jest pusty</h3><p>Tutaj znajdziesz usunięte dokumenty.</p>
                 {% elif office_view == 'starred' %}<h3>Brak oznaczonych dokumentów</h3><p>Dodaj gwiazdkę do dokumentu, aby łatwo do niego wrócić.</p>
                 {% elif office_view == 'templates' %}<h3>Brak szablonów</h3><p>Zapisane szablony dokumentów pojawią się tutaj.</p>
-                {% else %}<h3>Twoje dokumenty w jednym miejscu</h3><p>Twórz dokumenty, arkusze, prezentacje i tablice lub prześlij swoje pliki z komputera.</p>{% endif %}
-        </div></div></div>
+                {% else %}<h3>Twoje dokumenty w jednym miejscu</h3><p>{% if frontend_bootstrap.read_only %}Dokumenty pojawią się tutaj po ich dodaniu.{% else %}Twórz dokumenty, arkusze, prezentacje i tablice lub prześlij swoje pliki z komputera.{% endif %}</p>{% endif %}
+                </div>
+            </div>
+        </div>
         {% endif %}
         {% endif %}
     </section>

@@ -114,6 +114,7 @@ export interface DirectoryData {
   };
   can_write?: boolean;
   folder_url: string;
+  trash_view_url: string;
   library: Row | null;
   library_sharing_url?: string;
   folder: { id: string; name: string } | null;
@@ -166,7 +167,7 @@ export interface DirectoryData {
   modal: DocumentModal | null;
 }
 export interface SuiteData {
-  document: Row;
+  document: Row & { title: string };
   drive: boolean;
   back_url: string;
   revision: number;

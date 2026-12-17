@@ -1,19 +1,19 @@
 <div class="documents-grid-scroll">
-    <ul class="documents-grid" aria-label="Pliki i foldery — kafelki">
+    <ul class="documents-grid" aria-label="Pliki i foldery — kafelki"{% if library_view == 'trash' %} data-document-selection{% endif %}>
         {% for row in rows %}{% with item=row.item %}
         <li class="documents-card{% if row.kind == 'folder' %} documents-card--folder{% endif %}" {% include 'documents/includes/drag_attributes.html' %}>
-            {% if library_view == 'trash' %}<div class="documents-card-entry">{% else %}<a class="documents-card-entry" href="{{ row.url }}" {% if item.office_type %}target="_blank" rel="noopener"{% elif row.kind == 'document' %}data-document-modal{% endif %} title="{% if row.kind == 'folder' %}{{ item.name }}{% else %}{{ item.title }}{% endif %}">{% endif %}
+            {% if library_view == 'trash' %}<label class="documents-card-entry">{% include 'documents/includes/trash_checkbox.html' %}{% else %}<a class="documents-card-entry" href="{{ row.url }}" {% if item.office_type %}target="_blank" rel="noopener"{% elif row.kind == 'document' %}data-document-modal{% endif %} title="{% if row.kind == 'folder' %}{{ item.name }}{% else %}{{ item.display_name }}{% endif %}">{% endif %}
                 <span class="documents-card-preview" aria-hidden="true">{% if row.kind == 'folder' %}{% include 'documents/includes/folder_icon.html' with has_files=item.has_files color=item.color only %}{% else %}{% include 'documents/includes/file_icon.html' with document=item only %}{% endif %}{% if row.kind == 'document' %}<small>{{ item.extension }}</small>{% endif %}</span>
-                <span class="documents-card-title">{% if row.kind == 'folder' %}{{ item.name }}{% else %}{{ item.title }}{% endif %}</span>
+                <span class="documents-card-title">{% if row.kind == 'folder' %}{{ item.name }}{% else %}{% include 'core/includes/file_name.html' with name=item.display_name only %}{% endif %}</span>
                 <span class="documents-card-meta">{% if row.kind == 'folder' %}Folder{% else %}{{ item.extension }} · {{ item.file_size|filesizeformat }}{% endif %}</span>
-            {% if library_view == 'trash' %}</div>{% else %}</a>{% endif %}
+            {% if library_view == 'trash' %}</label>{% else %}</a>{% endif %}
             {% if row.kind == 'document' %}
-                {% if item.folder or not current_library %}<p class="documents-card-location" title="{{ item.library.name }}{% if item.folder %} / {{ item.folder.name }}{% endif %}">{% if not current_library %}<a href="{{ documents_url }}?library={{ item.library_id }}">{{ item.library.name }}</a>{% if item.folder %} / {% endif %}{% endif %}{% if item.folder %}<a href="{{ documents_url }}?library={{ item.library_id }}&amp;folder={{ item.folder_id }}">{{ item.folder.name }}</a>{% endif %}</p>{% endif %}
+                {% if item.folder or not current_library %}<p class="documents-card-location" title="{{ item.library.name }}{% if item.folder %} / {{ item.folder.name }}{% endif %}">{% if not current_library %}<a href="{{ documents_url }}?library={{ item.library_id }}">{{ item.library.name }}</a>{% if item.folder %} / {% endif %}{% endif %}{% if item.folder %}<a href="{% if row.folder_url %}{{ row.folder_url }}{% else %}{{ documents_url }}?library={{ item.library_id }}&amp;folder={{ item.folder_id }}{% endif %}">{{ item.folder.name }}</a>{% endif %}</p>{% endif %}
             {% elif not current_library %}
                 <p class="documents-card-location"><a href="{{ documents_url }}?library={{ item.library_id }}">{{ item.library.name }}</a></p>
             {% endif %}
             <div class="documents-card-footer">
-                <span class="documents-card-date" title="{% if row.kind == 'folder' %}Utworzono{% elif library_view == 'trash' %}Usunięto{% else %}Zmodyfikowano{% endif %}">{% if row.kind == 'folder' %}{{ item.created_at|date:'d.m.Y' }}{% elif library_view == 'trash' %}{{ item.deleted_at|date:'d.m.Y' }}{% else %}{{ item.updated_at|date:'d.m.Y' }}{% endif %}</span>
+                <span class="documents-card-date" title="{% if row.kind == 'folder' %}Utworzono{% elif library_view == 'trash' %}Usunięto{% else %}Zmodyfikowano{% endif %}">{% if row.kind == 'folder' %}{{ item.created_at|date:'d.m.Y' }}{% elif library_view == 'trash' %}Usunięto {{ item.deleted_at|date:'d.m.Y' }}{% else %}{{ item.updated_at|date:'d.m.Y' }}{% endif %}</span>
 
             </div>
         </li>

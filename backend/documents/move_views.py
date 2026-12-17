@@ -146,5 +146,5 @@ def move(request, pk, kind='document', drive=False):
             return views._form_success(request, context['folder_url'])
     if request.headers.get('X-Document-Move') == 'true':
         return JsonResponse({'error': ' '.join(str(error) for errors in form.errors.values() for error in errors)}, status=400)
-    context.update({'form': form, 'form_title': f'Przenieś: {item.name if kind == "folder" else item.title}', 'submit_label': 'Przenieś'})
+    context.update({'form': form, 'form_title': f'Przenieś: {item.name if kind == "folder" else item.display_name}', 'submit_label': 'Przenieś'})
     return views._render_form(request, context)

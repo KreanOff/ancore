@@ -1,18 +1,22 @@
 import { PageHeader } from '../shared/PageHeader';
 import { useEffect, useRef, useState } from 'react';
 import type { PageProps } from '../shared/page';
+import { FileName } from '../shared/FileName';
 import { Icon } from '../shared/Icon';
 import { useDirtyGuard } from '../shared/useDirtyGuard';
 import { documentRequest } from './requests';
 import { useOffice } from './useOffice';
 import type { SuiteData } from './types';
+
+type SavedName = Pick<SuiteData['document'], 'title' | 'name'>;
+
 export default function SuitePage({ initial, csrfToken }: PageProps) {
   const data = initial.data as SuiteData,
     item = data.document,
     canRename = !initial.read_only && !!data.rename_url,
     office = useOffice(data, csrfToken);
-  const [saved, setSaved] = useState(item.name),
-    [title, setTitle] = useState(item.name),
+  const [saved, setSaved] = useState<SavedName>(item),
+    [title, setTitle] = useState(item.title),
     [editing, setEditing] = useState(false),
     [pending, setPending] = useState(false),
     [error, setError] = useState('');
@@ -21,15 +25,15 @@ export default function SuitePage({ initial, csrfToken }: PageProps) {
     life = useRef(new AbortController()),
     active = useRef(false),
     sending = useRef(false);
-  useDirtyGuard(office.dirty || (canRename && editing && title.trim() !== saved), pending);
+  useDirtyGuard(office.dirty || (canRename && editing && title.trim() !== saved.title), pending);
   useEffect(() => () => life.current.abort(), []);
   useEffect(() => {
-    document.title = `${saved} | ${data.drive ? 'Dysk' : 'Dokumenty'} | ancore`;
-  }, [saved, data.drive]);
+    document.title = `${saved.name} | ${data.drive ? 'Dysk' : 'Dokumenty'} | ancore`;
+  }, [saved.name, data.drive]);
   function finish(focus: boolean) {
     active.current = false;
     setEditing(false);
-    setTitle(saved);
+    setTitle(saved.title);
     setError('');
     if (focus) requestAnimationFrame(() => button.current?.focus());
   }
@@ -45,7 +49,7 @@ export default function SuitePage({ initial, csrfToken }: PageProps) {
   async function persist(focus = false) {
     if (!canRename || !active.current || sending.current) return;
     const value = title.trim();
-    if (value === saved) {
+    if (value === saved.title) {
       finish(focus);
       return;
     }
@@ -60,14 +64,14 @@ export default function SuitePage({ initial, csrfToken }: PageProps) {
     const body = new FormData();
     body.set('title', value);
     try {
-      const result = await documentRequest<{ title: string }>(
+      const result = await documentRequest<SavedName>(
         data.rename_url,
         csrfToken,
         life.current.signal,
         body,
       );
       if (life.current.signal.aborted) return;
-      setSaved(result.title);
+      setSaved(result);
       setTitle(result.title);
       active.current = false;
       setEditing(false);
@@ -112,11 +116,11 @@ export default function SuitePage({ initial, csrfToken }: PageProps) {
                     type="button"
                     className="office-suite-title-button"
                     hidden={editing}
-                    aria-label={`Zmień nazwę: ${saved}`}
-                    title={`Zmień nazwę: ${saved}`}
+                    aria-label={`Zmień nazwę: ${saved.name}`}
+                    title={`Zmień nazwę: ${saved.name}`}
                     onClick={begin}
                   >
-                    {saved}
+                    <FileName name={saved.name} />
                   </button>
                   <input
                     ref={input}
@@ -146,8 +150,8 @@ export default function SuitePage({ initial, csrfToken }: PageProps) {
                   />
                 </>
               ) : (
-                <span className="office-suite-title-text" title={saved}>
-                  {saved}
+                <span className="office-suite-title-text" title={saved.name}>
+                  <FileName name={saved.name} />
                 </span>
               )}
             </h1>
@@ -164,7 +168,7 @@ export default function SuitePage({ initial, csrfToken }: PageProps) {
               ? 'Zapisywanie nazwy…'
               : error
                 ? 'Błąd zapisu nazwy'
-                : editing && title.trim() !== saved
+                : editing && title.trim() !== saved.title
                   ? 'Nazwa do zapisania'
                   : 'Nazwa zapisana'}
           </span>

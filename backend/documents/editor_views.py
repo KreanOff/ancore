@@ -82,7 +82,7 @@ def _recent_documents(request):
     active = {str(item.pk): item for item in documents.order_by()}
     items = [active[pk] for pk in ids if pk in active][:RECENT_DOCUMENTS_LIMIT]
     return [
-        {'id': str(item.pk), 'name': item.title, 'variant': item.icon_variant,
+        {'id': str(item.pk), 'name': item.display_name, 'variant': item.icon_variant,
          'url': _document_url(request, item), 'full_editor': item.has_full_editor,
          'preview': item.kind == Document.Kind.FILE and not item.has_full_editor}
         for item in items
@@ -168,13 +168,16 @@ def _list(request, modal=None):
     items = order_results(items, query_state)
     page = window_page(items, request)
     total = page.paginator.count
-    rows = [{'kind': 'document', 'item': item, 'url': _document_url(request, item)} for item in page]
+    writable = not read_only(request)
+    rows = [{'kind': 'document', 'item': item, 'url': _document_url(request, item), 'can_write': writable} for item in page]
     params = {**values, 'view': view, 'q': query, 'sort': query_state['sort_param'], 'display': display, 'limit': page.limit}
     counts = _documents(request).aggregate(all=Count('pk', filter=Q(deleted_at__isnull=True)), starred=Count('pk', filter=Q(deleted_at__isnull=True, is_starred=True)), trash=Count('pk', filter=Q(deleted_at__isnull=False)))
     context = _context(request)
     context.update(query_state)
     context.update({
         'rows': rows, 'query': query, 'office_view': view, 'document_display': display,
+        'trash_view_url': _url(request, view='trash'),
+        'view_title': 'Kosz · Dokumenty' if view == 'trash' else 'Dokumenty',
         'show_today_sidebar': False,
         'recent_documents': [] if view == 'trash' else _recent_documents(request),
         'recent_url': '' if view == 'trash' else _url(request, 'recent/'),

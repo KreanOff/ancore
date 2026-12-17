@@ -10,6 +10,7 @@ from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TestCase, TransactionTestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from spaces.models import Space, SpaceMembership
 from spaces.testing import make_space
@@ -125,6 +126,13 @@ class SpaceDriveTests(TestCase):
         self.assertEqual([row['id'] for row in drive['rows']], [str(item.pk)])
         space = self.page(returned)['data']
         self.assertEqual([row['id'] for row in space['rows']], [str(item.pk)])
+        self.assertEqual(space['rows'][0]['name'], 'instrukcja.txt')
+        item.title = 'Instrukcja 2.0'
+        item.save(update_fields=['title'])
+        for route in (returned, f'{drive_url}?library={self.drive.pk}&folder={nested.pk}'):
+            row = self.page(route)['data']['rows'][0]
+            self.assertEqual((row['name'], row['filename']), ('Instrukcja 2.0.txt', 'instrukcja.txt'))
+            self.assertContains(self.client.get(route), 'aria-label="Zaznacz plik Instrukcja 2.0.txt"')
         unrelated = Folder.objects.create(owner=self.owner, workplace=self.workspace, library=self.regular, name='Inny folder')
         self.assertEqual(self.client.get(self.space_url(folder=unrelated.pk)).status_code, 404)
         download = self.client.get(drive['rows'][0]['download_url'], follow=True)
@@ -164,7 +172,7 @@ class SpaceDriveTests(TestCase):
                     self.assertNotIn(str(self.drive.pk), {str(entry['id']) for entry in sidebar})
             result = self.client.get(reverse('global_search'), {'q': 'Poufn'}).json()
             titles = {row['title'] for group in result['groups'] for row in group['results']}
-            self.assertTrue({item.title, folder.name, self.drive.name}.isdisjoint(titles))
+            self.assertTrue({item.title, item.display_name, folder.name, self.drive.name}.isdisjoint(titles))
 
     def test_space_observer_and_workspace_guest_can_read_but_cannot_change_contents(self):
         folder = Folder.objects.create(owner=self.owner, workplace=self.workspace, library=self.drive, name='Prywatny folder')
@@ -196,6 +204,42 @@ class SpaceDriveTests(TestCase):
                 self.assertFalse(office_service.check_capability(item, callback, 'callback'))
         self.assertEqual(Folder.objects.filter(library=self.drive).count(), 1)
         self.assertEqual(Document.objects.filter(library=self.drive, deleted_at=None).count(), 1)
+
+    def test_space_trash_keeps_the_documents_tab_folder_and_live_restore_access(self):
+        folder = Folder.objects.create(owner=self.owner, workplace=self.workspace, library=self.drive, name='Źródło')
+        item = Document.objects.create(
+            owner=self.owner, workplace=self.workspace, library=self.drive, folder=folder,
+            title='Oferta', filename='oferta.txt', deleted_at=timezone.now(),
+        )
+        for scoped in (True, False):
+            with self.subTest(scoped=scoped):
+                source = self.space_url(scoped, folder=folder.pk)
+                trash = self.page(source, scoped=scoped)['data']['trash_view_url']
+                parsed = urlsplit(trash)
+                self.assertEqual(parsed.path, urlsplit(self.space_url()).path)
+                self.assertEqual(parse_qs(parsed.query), {
+                    'view': ['documents'], 'document_view': ['trash'], 'folder': [str(folder.pk)],
+                })
+                data = self.page(self.space_url(scoped, folder=folder.pk, document_view='trash'), scoped=scoped)['data']
+                self.assertEqual(data['view'], 'trash')
+                self.assertEqual(data['folder_url'], self.space_url(folder=folder.pk))
+                self.assertEqual(data['clear_url'], trash)
+                self.assertEqual(parse_qs(urlsplit(data['directory_url']).query)['document_view'], ['trash'])
+                restore = data['rows'][0]['restore_url']
+                self.assertEqual(restore, f'{self.drive_url()}{item.pk}/restore/?space_documents=1')
+                self.assertContains(self.client.get(trash), f'data-document-restore-url="{restore}"')
+        self.login(self.observer)
+        self.assertFalse(self.page(trash)['data']['rows'][0]['restore_url'])
+        self.assertNotContains(self.client.get(trash), 'data-document-restore-url=')
+        self.assertEqual(self.client.post(restore, data['return_values']).status_code, 403)
+        self.login(self.member)
+        restored = self.client.post(self.api_url(), data['return_values'], query_params={'url': restore})
+        self.assertEqual(restored.status_code, 200)
+        target = urlsplit(restored.json()['redirect'])
+        self.assertEqual(target.path, parsed.path)
+        for key, value in parse_qs(parsed.query).items():
+            self.assertEqual(parse_qs(target.query)[key], value)
+        self.assertEqual(self.page(self.space_url(folder=folder.pk))['data']['rows'][0]['id'], str(item.pk))
 
     def test_move_cannot_target_a_drive_that_the_space_observer_only_reads(self):
         item = Document.objects.create(

@@ -1,20 +1,28 @@
-<div class="app-toolbar__actions" data-document-selection-actions hidden>
-    <div class="app-toolbar__selection">
-        {% if library_catalog %}<span class="app-toolbar__summary" id="documents-linked-drive-hint" data-document-linked-hint hidden>Dysk należy do przestrzeni.</span>{% endif %}
-        <a class="tasks-filter-button" data-document-selection-edit hidden>
-            <i data-icon="pencil" aria-hidden="true"></i>Edytuj
-        </a>
-        <button type="button" class="tasks-filter-button" data-document-selection-edit-disabled disabled>
-            <i data-icon="pencil" aria-hidden="true"></i>Edytuj
-        </button>
-        <form method="post" data-document-selection-remove>
-            {% csrf_token %}
-            {% if office %}
-                <input type="hidden" name="return_query" value="{{ return_query }}">
-            {% elif not library_catalog %}
-                {% include 'documents/return_filters.html' %}
-            {% endif %}
-            <button type="submit" class="tasks-filter-button" aria-haspopup="dialog" disabled><i data-icon="trash-2" aria-hidden="true"></i>Usuń</button>
-        </form>
-    </div>
+<div class="app-toolbar__selection" data-toolbar-selection-tools data-document-selection-tools hidden>
+    {% if library_catalog %}<span class="app-toolbar__summary" id="documents-linked-drive-hint" data-document-linked-hint hidden>Dysk należy do przestrzeni.</span>{% endif %}
+    <span class="app-toolbar__summary" role="status" data-document-selection-hint hidden></span>
+    <button type="button" class="tasks-filter-button" data-document-selection-clear>Odznacz wszystko</button>
 </div>
+<form method="post" class="app-toolbar__actions" data-toolbar-selection-actions data-document-selection-actions hidden>
+    {% csrf_token %}
+    {% if office %}
+        <input type="hidden" name="return_query" value="{{ return_query }}">
+    {% elif not library_catalog %}
+        {% include 'documents/return_filters.html' %}
+    {% endif %}
+    {% if library_view == 'trash' or office_view == 'trash' %}
+    <button type="submit" class="tasks-filter-button" data-document-selection-restore disabled>
+        <i data-icon="rotate-ccw" aria-hidden="true"></i>Przywróć
+    </button>
+    {% else %}
+    <a class="tasks-filter-button" data-document-selection-edit hidden>
+        <i data-icon="pencil" aria-hidden="true"></i>Edytuj
+    </a>
+    <button type="button" class="tasks-filter-button" data-document-selection-edit-disabled disabled>
+        <i data-icon="pencil" aria-hidden="true"></i>Edytuj
+    </button>
+    <button type="submit" class="tasks-filter-button" data-document-selection-remove aria-haspopup="dialog" disabled>
+        <i data-icon="trash-2" aria-hidden="true"></i>Usuń
+    </button>
+    {% endif %}
+</form>

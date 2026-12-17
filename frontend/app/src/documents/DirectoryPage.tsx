@@ -1,4 +1,4 @@
-import { Toolbar } from '../shared/DirectoryToolbar';
+import { ToolbarSelectionActions, Toolbar } from '../shared/DirectoryToolbar';
 import { PageHeader } from '../shared/PageHeader';
 import { openRightSidebar } from '../shared/RightSidebarContent';
 import { abortReadOnNavigation, setPageLocation } from '../shared/page';
@@ -37,17 +37,19 @@ export default function DirectoryPage(props: PageProps) {
     first = useRef(true),
     retry = useRef('');
   const canWrite = !props.initial.read_only && data.can_write !== false;
+  const trash = data.view === 'trash';
   useLayoutEffect(() => {
     if (all.current)
       all.current.indeterminate = selected.size > 0 && selected.size < data.rows.length;
   }, [selected, data.rows]);
   const selectedRow =
-    data.view !== 'trash' && data.display === 'list' && selected.size === 1
+    (trash || data.display === 'list') && selected.size === 1
       ? data.rows.find((row) => selected.has(row.id))
       : undefined;
   const linkedDrive = data.libraries && selectedRow?.space_linked;
   const selectedFolder = selectedRow?.row_kind === 'folder';
   const canManageSelected = canWrite && selectedRow?.can_write !== false;
+  const restoreUrl = trash && canManageSelected && selectedRow?.restore_url;
   const editUrl = linkedDrive
     ? canWrite && selectedRow.space_settings_url
     : canManageSelected && selectedRow?.edit_url;
@@ -58,13 +60,15 @@ export default function DirectoryPage(props: PageProps) {
         : selectedRow?.trash_url
       : undefined;
   const busy = reading || actions.busy;
-  const searchLabel = data.libraries
-    ? 'Szukaj dysków'
-    : data.office
-      ? 'Szukaj dokumentów'
-      : data.library
-        ? 'Szukaj na dysku'
-        : 'Szukaj plików';
+  const searchLabel = trash
+    ? 'Szukaj w koszu'
+    : data.libraries
+      ? 'Szukaj dysków'
+      : data.office
+        ? 'Szukaj dokumentów'
+        : data.library
+          ? 'Szukaj na dysku'
+          : 'Szukaj plików';
   const editText = data.office && selectedRow?.kind === 'text';
   const confirmDelete = data.libraries
     ? 'Usuń dysk'
@@ -152,7 +156,7 @@ export default function DirectoryPage(props: PageProps) {
       first.current = false;
       return;
     }
-    const timer = setTimeout(() => void load(url()), 350);
+    const timer = setTimeout(() => void load(url()), 300);
     scheduledSearch.current = timer;
     return () => clearTimeout(timer);
   }, [search]);
@@ -186,7 +190,7 @@ export default function DirectoryPage(props: PageProps) {
     open,
   );
   const hasLibraries = (data.sidebar_window?.count ?? data.sidebar.length) > 0;
-  const hasOfficeSidebar = data.office && data.view !== 'trash';
+  const hasOfficeSidebar = data.office && !trash;
   const sidebarError =
     hasOfficeSidebar && actions.returnFocus?.closest('.office-sidebar') ? actions.error : '';
   const rows = (
@@ -221,13 +225,34 @@ export default function DirectoryPage(props: PageProps) {
       : data.library
         ? `library:${data.library.id}`
         : undefined;
-  const writeActions =
-    !data.office && canWrite ? (
+  const officeActions =
+    hasOfficeSidebar && canWrite ? (
+      <button
+        type="button"
+        className="tasks-filter-button app-action-pill app-action-primary"
+        aria-controls="office-quick-create"
+        disabled={actions.busy}
+        onClick={() => {
+          openRightSidebar();
+          requestAnimationFrame(() =>
+            document
+              .querySelector<HTMLElement>('#office-quick-create .office-create-card')
+              ?.focus(),
+          );
+        }}
+      >
+        <Icon name="plus" />
+        <span>Utwórz dokument</span>
+      </button>
+    ) : null;
+  const driveActions =
+    !data.office && !trash && canWrite ? (
       data.library ? (
         <>
           <button
             type="button"
-            className="tasks-tag-topbar-button app-action-pill"
+            className="tasks-filter-button app-action-pill"
+            aria-haspopup="dialog"
             onClick={(event) => open(data.upload_url, [], event?.currentTarget)}
             disabled={actions.busy}
           >
@@ -236,7 +261,8 @@ export default function DirectoryPage(props: PageProps) {
           </button>
           <button
             type="button"
-            className="tasks-tag-topbar-button tasks-tag-topbar-button--secondary app-action-pill app-action-primary"
+            className="tasks-filter-button app-action-pill app-action-primary"
+            aria-haspopup="dialog"
             onClick={(event) => open(data.folder_create_url, [], event?.currentTarget)}
             disabled={actions.busy}
           >
@@ -247,7 +273,8 @@ export default function DirectoryPage(props: PageProps) {
       ) : (
         <button
           type="button"
-          className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill"
+          className="tasks-filter-button app-action-pill app-action-primary"
+          aria-haspopup="dialog"
           onClick={(event) => open(data.create_url, [], event?.currentTarget)}
           disabled={actions.busy}
         >
@@ -258,6 +285,13 @@ export default function DirectoryPage(props: PageProps) {
     ) : undefined;
   const headerActions = (
     <>
+      <a
+        className="tasks-tag-topbar-button tasks-tag-topbar-button--secondary"
+        href={trash ? data.folder_url : data.trash_view_url}
+      >
+        <Icon name={trash ? 'arrow-left' : 'trash-2'} />
+        <span>{trash ? 'Wróć' : 'Kosz'}</span>
+      </a>
       {data.libraries && hasLibraries ? (
         <button
           type="button"
@@ -268,7 +302,6 @@ export default function DirectoryPage(props: PageProps) {
           <span>Wybierz dysk</span>
         </button>
       ) : null}
-      {writeActions}
       {data.library?.edit_url || data.library_sharing_url ? (
         <Dropdown
           label="Więcej opcji"
@@ -297,46 +330,42 @@ export default function DirectoryPage(props: PageProps) {
       ) : null}
     </>
   );
-  const selectionActions = selected.size ? (
-    <div className="app-toolbar__selection">
-      {linkedDrive ? (
-        <span className="app-toolbar__summary" id="documents-linked-drive-hint">
-          Dysk należy do przestrzeni.
-        </span>
-      ) : null}
-      {data.libraries && editUrl && !busy ? (
-        <a
-          className="tasks-filter-button"
-          href={editUrl}
-          aria-label={linkedDrive ? 'Edytuj przestrzeń' : undefined}
-          title={linkedDrive ? 'Ustawienia przestrzeni' : undefined}
-        >
-          <Icon name="pencil" />
-          Edytuj
-        </a>
-      ) : (
-        <button
-          type="button"
-          className="tasks-filter-button"
-          disabled={busy || !editUrl}
-          aria-haspopup={editUrl && !editText ? 'dialog' : undefined}
-          onClick={(event) => {
-            if (!editUrl) return;
-            if (editText) void navigate(editUrl);
-            else open(editUrl, [], event.currentTarget);
-          }}
-        >
-          <Icon name="pencil" />
-          Edytuj
-        </button>
-      )}
-      <button
-        type="button"
-        className="tasks-filter-button"
-        disabled={busy || !deleteUrl}
-        aria-haspopup="dialog"
-        aria-describedby={linkedDrive ? 'documents-linked-drive-hint' : undefined}
-        onClick={() => {
+  const selectionActions = trash ? (
+    <button
+      type="button"
+      className="tasks-filter-button"
+      disabled={busy || !restoreUrl}
+      onClick={() => {
+        if (restoreUrl && !busy) void actions.act(restoreUrl, data.return_values);
+      }}
+    >
+      <Icon name="rotate-ccw" />
+      Przywróć
+    </button>
+  ) : (
+    <ToolbarSelectionActions
+      edit={
+        data.libraries && editUrl && !busy
+          ? {
+              href: editUrl,
+              'aria-label': linkedDrive ? 'Edytuj przestrzeń' : undefined,
+              title: linkedDrive ? 'Ustawienia przestrzeni' : undefined,
+            }
+          : {
+              disabled: busy || !editUrl,
+              'aria-haspopup': editUrl && !editText ? 'dialog' : undefined,
+              onClick: (event) => {
+                if (!editUrl) return;
+                if (editText) void navigate(editUrl);
+                else open(editUrl, [], event.currentTarget);
+              },
+            }
+      }
+      remove={{
+        disabled: busy || !deleteUrl,
+        'aria-haspopup': 'dialog',
+        'aria-describedby': linkedDrive ? 'documents-linked-drive-hint' : undefined,
+        onClick: () => {
           if (!deleteUrl || !selectedRow) return;
           window.showConfirmModal({
             title: confirmDelete,
@@ -354,13 +383,10 @@ export default function DirectoryPage(props: PageProps) {
                 data.space ? location.pathname + location.search : undefined,
               ),
           });
-        }}
-      >
-        <Icon name="trash-2" />
-        Usuń
-      </button>
-    </div>
-  ) : null;
+        },
+      }}
+    />
+  );
   return (
     <div
       className={`documents-page ${data.office ? 'office-page' : data.libraries ? 'documents-library-index' : ''}`}
@@ -396,7 +422,7 @@ export default function DirectoryPage(props: PageProps) {
         <PageHeader
           className="documents-topbar"
           heading={
-            data.library ? (
+            data.library && !trash ? (
               <nav className="documents-breadcrumbs" aria-label="Ścieżka dysku">
                 <a href={data.base_url} aria-label="Wszystkie dyski">
                   Dyski
@@ -427,13 +453,19 @@ export default function DirectoryPage(props: PageProps) {
       )}
       <Toolbar
         className="tasks-filterbar--project-directory documents-filterbar"
-        listType={data.libraries ? 'Dyski' : data.office ? 'Dokumenty' : 'Pliki i foldery'}
+        listType={
+          trash ? 'Kosz' : data.libraries ? 'Dyski' : data.office ? 'Dokumenty' : 'Pliki i foldery'
+        }
         listCount={data.window.count}
         selectionCount={selected.size}
-        switchOnSelection
+        onClearSelection={() => setSelected(new Set())}
+        singleSelectionOnly={!trash}
+        selectionReadOnly={
+          !!selectedRow && !linkedDrive && (trash ? !restoreUrl : !editUrl && !deleteUrl)
+        }
         filters={
           <>
-            {data.space && data.folder ? (
+            {data.space && data.folder && !trash ? (
               <nav className="documents-breadcrumbs" aria-label="Ścieżka folderu">
                 {data.breadcrumbs.map((crumb, index) => (
                   <span key={crumb.target} className="react-icon">
@@ -454,19 +486,12 @@ export default function DirectoryPage(props: PageProps) {
               </nav>
             ) : null}
             <Filters data={data} change={change} pendingSort={pendingSort} />
-            {data.query ? (
-              <a
-                className="tasks-icon-button"
-                href={data.clear_url}
-                aria-label="Wyczyść wyszukiwanie i filtry"
-              >
-                <Icon name="x" />
+            {data.query && data.active_filters > 0 ? (
+              <a className="tasks-filter-button" href={data.clear_url}>
+                Wyczyść wyszukiwanie i filtry
               </a>
             ) : null}
-            {!data.office &&
-            !data.libraries &&
-            data.view !== 'trash' &&
-            (data.query || data.active_filters) ? (
+            {!data.office && !data.libraries && !trash && (data.query || data.active_filters) ? (
               <span className="app-toolbar__summary" role="status">
                 Wyniki ze wszystkich folderów{' '}
                 {data.library ? 'na tym dysku' : 'i dysków w bieżącym Workspace'}.
@@ -495,7 +520,19 @@ export default function DirectoryPage(props: PageProps) {
             </label>
           </form>
         }
-        actions={selectionActions}
+        actions={data.office ? officeActions : driveActions}
+        selectionTools={
+          linkedDrive ? (
+            <span className="app-toolbar__summary" id="documents-linked-drive-hint">
+              Dysk należy do przestrzeni.
+            </span>
+          ) : trash && selected.size > 1 ? (
+            <span className="app-toolbar__summary" role="status">
+              Aby przywrócić, zaznacz jedną pozycję.
+            </span>
+          ) : null
+        }
+        selectionActions={selectionActions}
       />
       {error || (actions.error && !sidebarError) ? (
         <div className="tasks-modal__errors" role="alert">
@@ -519,14 +556,9 @@ export default function DirectoryPage(props: PageProps) {
         <section
           className="documents-main"
           aria-label={data.office ? 'Dokumenty' : 'Dyski'}
-          data-doc-target={canWrite && data.view !== 'trash' ? mainTarget : undefined}
+          data-doc-target={canWrite && !trash ? mainTarget : undefined}
           data-doc-label="Dokumenty"
         >
-          {data.view === 'trash' ? (
-            <p className="documents-results-hint">
-              Przywróć dokument, aby go otworzyć lub edytować.
-            </p>
-          ) : null}
           {rows}
         </section>
       ) : (
@@ -534,12 +566,9 @@ export default function DirectoryPage(props: PageProps) {
           <section
             className={`documents-main ${drag.drop === mainTarget ? 'is-document-drop-target' : ''}`}
             aria-label="Pliki i foldery"
-            data-doc-target={canWrite && data.view !== 'trash' ? mainTarget : undefined}
+            data-doc-target={canWrite && !trash ? mainTarget : undefined}
             data-doc-label={data.folder?.name || data.library?.name}
           >
-            {data.view === 'trash' ? (
-              <p className="u-sr-only">Przywróć plik, aby ponownie go otworzyć lub pobrać.</p>
-            ) : null}
             {rows}
           </section>
         </>
@@ -549,7 +578,7 @@ export default function DirectoryPage(props: PageProps) {
           data={data}
           api={props.initial.api_url}
           token={props.csrfToken}
-          canCreate={!props.initial.read_only}
+          canCreate={canWrite}
           busy={actions.busy}
           actionError={sidebarError}
           openedPreview={actions.modal?.preview ? actions.modal.action : undefined}

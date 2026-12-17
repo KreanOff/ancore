@@ -103,6 +103,7 @@ class RecentOfficeDocumentsTests(TestCase):
 
         with self.assertNumQueries(1):
             items = _recent_documents(request)
+        self.assertEqual([row['name'] for row in items], ['Wniosek.pdf', 'Raport.pdf'])
         self.assertEqual([(row['id'], row['variant']) for row in items], [
             (str(form.pk), 'form'), (str(pdf.pk), 'pdf'),
         ])

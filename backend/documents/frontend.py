@@ -11,7 +11,7 @@ def dates(value):
 
 
 def file_payload(item, base):
-    result = {'id': str(item.pk), 'kind': getattr(item, 'kind', 'file'), 'name': item.title,
+    result = {'id': str(item.pk), 'kind': getattr(item, 'kind', 'file'), 'name': item.display_name,
             'filename': item.filename, 'extension': item.extension, 'variant': item.icon_variant,
             'size': filesizeformat(item.file_size), **dates(item.updated_at),
             'created': dates(item.created_at)['datetime'], 'deleted': dates(item.deleted_at)['date'] if item.deleted_at else '',
@@ -58,7 +58,7 @@ def modal_payload(context):
             document['edit_url'] = ''
         elif context.get('drive_space'):
             document['edit_url'] += '?space_documents=1'
-    return {'title': context.get('form_title', item.title if item else ''), 'action': context['form_action'],
+    return {'title': context.get('form_title', document['name'] if document else ''), 'action': context['form_action'],
             'return_url': context['folder_url'], 'form': schema,
             'preview': context.get('preview'), 'content_url': context.get('content_url', ''),
             'document': document,
@@ -135,7 +135,9 @@ def directory_page(request, context):
         'q': context['query'], 'sort': context['sort'], 'page': str(context['document_window']['page']),
         'limit': str(context['document_window']['limit']), 'display': context['document_display'],
     }
-    title = 'Dokumenty' if office else f'Dokumenty · {space.name}' if space else context['view_title']
+    title = context['view_title']
+    if space and context['library_view'] != 'trash':
+        title = f'Dokumenty · {space.name}'
     current_library = context.get('current_library')
     current_folder = context.get('current_folder')
     space_data = {}
@@ -148,7 +150,7 @@ def directory_page(request, context):
     sidebar_writable_ids = context.get('sidebar_writable_ids', set())
     return {'type': 'document-directory', 'title': title, 'data': {
         'office': office, 'libraries': libraries, 'base_url': base, 'folder_url': context['folder_url'],
-        'can_write': can_write, **space_data,
+        'can_write': can_write, 'trash_view_url': context['trash_view_url'], **space_data,
         **({'directory_url': context['directory_url']} if 'directory_url' in context else {}),
         'library': library_payload(request, current_library, base, can_write=can_write) if current_library else None,
         'library_sharing_url': context.get('library_sharing_url', ''),
@@ -187,8 +189,8 @@ def suite_page(request, context):
     item = context['document']
     base = context['documents_url']
     editable = not context.get('office_read_only')
-    return {'type': 'office-suite', 'title': item.title + (' | Dysk' if context['drive_editor'] else ' | Dokumenty'), 'data': {
-        'document': file_payload(item, base), 'drive': context['drive_editor'], 'back_url': context['folder_url'],
+    return {'type': 'office-suite', 'title': item.display_name + (' | Dysk' if context['drive_editor'] else ' | Dokumenty'), 'data': {
+        'document': file_payload(item, base) | {'title': item.title}, 'drive': context['drive_editor'], 'back_url': context['folder_url'],
         'revision': item.revision, 'save_receipt': context['office_save_receipt'],
         'rename_url': f'{base}{item.pk}/rename/' if editable else '',
         'save_url': f'{base}{item.pk}/save/' if editable else '',

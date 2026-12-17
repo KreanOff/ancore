@@ -535,25 +535,17 @@ export default function DocumentDialog({
                   )
                   .map((field) =>
                     field.name === 'color' ? (
-                      <div
+                      <IconColorField
                         key={field.name}
-                        className={
-                          schema.compact || data.color_kind === 'library'
-                            ? 'app-form-wide'
-                            : undefined
-                        }
-                      >
-                        <IconColorField
-                          field={field}
-                          color={color}
-                          defaultColor={data.default_color}
-                          kind={data.color_kind === 'library' ? 'library' : 'folder'}
-                          onChange={(value) => {
-                            setColor(value);
-                            setDirty(true);
-                          }}
-                        />
-                      </div>
+                        field={field}
+                        color={color}
+                        defaultColor={data.default_color}
+                        kind={data.color_kind === 'library' ? 'library' : 'folder'}
+                        onChange={(value) => {
+                          setColor(value);
+                          setDirty(true);
+                        }}
+                      />
                     ) : field.name === 'shared_with' ? (
                       <div
                         key={field.name}

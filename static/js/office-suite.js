@@ -66,10 +66,10 @@
                 const data = await response.json();
                 if (!response.ok) { message = data.error || message; throw new Error(); }
                 savedTitle = data.title;
-                button.textContent = savedTitle;
-                button.title = `Zmień nazwę: ${savedTitle}`;
+                button.replaceChildren(window.AttachmentIcons.createFileName(data.name));
+                button.title = `Zmień nazwę: ${data.name}`;
                 button.setAttribute('aria-label', button.title);
-                document.title = savedTitle + title.dataset.pageTitleSuffix;
+                document.title = data.name + title.dataset.pageTitleSuffix;
                 finish(returnFocus && document.activeElement === input);
             } catch {
                 error.textContent = message;

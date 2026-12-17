@@ -97,7 +97,7 @@ class DriveVisibilityTests(TestCase):
             self.assertEqual(self.client_for(self.guest).post(rename, {'title': 'Niedozwolona zmiana'}).status_code, 403)
 
     def test_global_search_returns_drive_folder_and_file_only_to_authorized_people(self):
-        for user, expected in ((self.owner, set()), (self.member, {self.private.name, self.folder.name, self.document.title})):
+        for user, expected in ((self.owner, set()), (self.member, {self.private.name, self.folder.name, 'Poufna instrukcja.txt'})):
             with self.subTest(user=user.username):
                 response = self.client_for(user).get(reverse('global_search'), {'q': 'Poufna'})
                 self.assertEqual(response.status_code, 200)

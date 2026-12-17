@@ -10,6 +10,7 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import FileSystemStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
+from django.utils import timezone
 from django.utils.html import escape
 
 from documents.models import Document, DocumentLibrary, Folder, WorkspaceDocument
@@ -78,6 +79,46 @@ class ReactDocumentTests(TestCase):
                     self.assertNotIn('html', response.json())
                     self.assertEqual(response['Cache-Control'], 'no-store')
                     self.assertContains(self.client.get(base+suffix, follow=True), 'data-react-root="page"')
+
+    def test_file_names_in_list_grid_and_templates_preserve_titles_and_original_files(self):
+        office = WorkspaceDocument.objects.create(
+            owner=self.owner, workplace=self.workspace, kind='file', is_template=True,
+            title='Budżet 2.1', filename='wzór.XLSX',
+        )
+        cases = [
+            ('office', '', office, 'Budżet 2.1.XLSX'),
+            ('documents', f'&library={self.library.pk}&folder={self.child.pk}', self.document, 'Instrukcja.txt'),
+        ]
+        for app, folder, item, name in cases:
+            for base in (self.path(app), f'/{app}/'):
+                for display in ('list', 'grid'):
+                    url = f'{base}?display={display}{folder}'
+                    with self.subTest(url=url):
+                        rows = self.get(url).json()['data']['rows']
+                        row = next(row for row in rows if row['id'] == str(item.pk))
+                        self.assertEqual((row['name'], row['filename']), (name, item.filename))
+                        self.assertContains(self.client.get(url, follow=True), f'class="app-file-name" title="{name}"')
+            data = self.get(self.path(app, f'{item.pk}/')).json()['data']
+            title = next(field for field in data['form']['fields'] if field['name'] == 'title')
+            self.assertEqual(title['value'], item.title)
+        fields = self.get(self.path('office', 'templates/create/')).json()['data']['form']['fields']
+        templates = next(field for field in fields if field['name'] == 'template')
+        self.assertIn({'value': str(office.pk), 'label': 'Budżet 2.1.XLSX'}, templates['choices'])
+
+    def test_file_names_keep_existing_suffix_case_and_avoid_synthetic_extensions(self):
+        cases = [
+            (Document(title='Widok.JPG', filename='zdjęcie.jpg'), 'Widok.JPG'),
+            (Document(title='Archiwum.tar', filename='plik.tar.gz'), 'Archiwum.tar.gz'),
+            (Document(title='Instalator', filename='plik.exe'), 'Instalator.exe'),
+            (Document(title='README', filename='README'), 'README'),
+            (WorkspaceDocument(kind='file', title='Umowa.pdf', filename='plik.PDF'), 'Umowa.pdf'),
+            (WorkspaceDocument(kind='file', title='Wzór', filename=''), 'Wzór'),
+            (WorkspaceDocument(kind='board', title='Szkic'), 'Szkic.excalidraw'),
+            (WorkspaceDocument(kind='text', title='Notatka'), 'Notatka'),
+        ]
+        for item, name in cases:
+            with self.subTest(name=name):
+                self.assertEqual(item.display_name, name)
 
     def test_catalog_contract_preserves_colors_recursive_totals_and_location(self):
         index = self.get(self.path()).json()['data']
@@ -152,6 +193,8 @@ class ReactDocumentTests(TestCase):
         self.assertEqual((data['rows'], data['sidebar'], data['sidebar_window']['count']), ([], [], 0))
         response = self.client.get(base + '?q=Nieistniejący')
         self.assertContains(response, 'Utwórz pierwszy dysk')
+        self.assertNotContains(response, 'tasks-empty-state__illustration--drives')
+        self.assertContains(self.client.get(base), 'tasks-empty-state__illustration--drives')
         self.assertContains(response, 'Brak dysków w tym Workspace.')
         self.assertNotContains(response, 'aria-label="Lista dysków"')
         self.assertNotContains(response, 'data-document-select-all')
@@ -164,6 +207,24 @@ class ReactDocumentTests(TestCase):
         self.assertContains(response, 'app-modal-panel tasks-form-modal documents-modal')
         self.assertContains(response, 'data-documents-sidebar', count=1)
         self.assertContains(response, 'data-project-filter-builder-toggle')
+
+    def test_empty_document_catalogs_skip_illustrations_for_queries_and_filters(self):
+        WorkplaceMembership.objects.filter(workplace=self.workspace, user=self.member).update(role='guest')
+        for app, params in (
+            ('documents', {'library': self.second.pk}),
+            ('documents', {'view': 'trash'}),
+            ('office', {'view': 'trash'}),
+            ('office', {'view': 'templates'}),
+        ):
+            with self.subTest(app=app, params=params):
+                response = self.client.get(self.path(app), params)
+                self.assertContains(response, 'tasks-empty-state__illustration--documents')
+                self.assertNotContains(response, 'Prześlij pliki lub utwórz folder')
+                self.assertNotContains(response, 'Twórz dokumenty, arkusze')
+                for field in ('q', 'name'):
+                    filtered = self.client.get(self.path(app), {**params, field: 'Nieistniejący'})
+                    self.assertContains(filtered, 'tasks-empty-state--text-only')
+                    self.assertNotContains(filtered, 'tasks-empty-state__illustration--documents')
 
     def test_every_drive_directory_uses_one_global_library_sidebar(self):
         suffixes = ('', f'?library={self.library.pk}', f'?library={self.library.pk}&folder={self.child.pk}',
@@ -199,6 +260,7 @@ class ReactDocumentTests(TestCase):
     def test_drive_and_office_toolbars_keep_filter_sort_and_search(self):
         for office, drive in (('/office/', '/documents/'), (self.path('office'), self.path())):
             for target, search_label in (
+                (drive, 'Szukaj dysków'),
                 (office, 'Szukaj dokumentów'),
                 (f'{drive}?library={self.library.pk}', 'Szukaj na dysku'),
                 (f'{drive}?view=all', 'Szukaj plików'),
@@ -211,6 +273,14 @@ class ReactDocumentTests(TestCase):
                     self.assertContains(response, 'data-project-filter-builder-toggle')
                     self.assertContains(response, 'data-project-sort-toggle')
                     self.assertContains(response, f'aria-label="{search_label}"')
+                    toolbar = response.content.decode().split('documents-filterbar"', 1)[1].split('<section class="documents-main"', 1)[0]
+                    self.assertLess(toolbar.index('data-toolbar-selection-count'), toolbar.index('data-toolbar-selection-actions'))
+                    selection = toolbar.split('data-document-selection-actions', 1)[1].split('</form>', 1)[0]
+                    self.assertIn('name="csrfmiddlewaretoken"', selection)
+                    self.assertIn('class="tasks-filter-button" data-document-selection-edit hidden', selection)
+                    self.assertIn('class="tasks-filter-button" data-document-selection-edit-disabled disabled', selection)
+                    self.assertIn('type="submit" class="tasks-filter-button" data-document-selection-remove', selection)
+                    self.assertLess(selection.rindex('Edytuj'), selection.index('Usuń'))
 
     def test_office_create_and_upload_are_in_the_global_sidebar(self):
         base = self.path('office')
@@ -225,6 +295,9 @@ class ReactDocumentTests(TestCase):
                     self.assertNotContains(response, 'data-documents-sidebar')
                     html = response.content.decode()
                     panel = html.split('id="app-right-sidebar-content"', 1)[1].split('</aside>', 1)[0]
+                    self.assertContains(response, 'aria-controls="office-quick-create"', count=1)
+                    toolbar = html.split('class="app-toolbar__actions" data-toolbar-normal-actions', 1)[1].split('</div>', 1)[0]
+                    self.assertIn('Utwórz dokument', toolbar)
                     links = re.findall(r'class="documents-card office-create-card" href="([^"]+)"', panel)
                     self.assertEqual(links, expected_urls)
                     navigation = self.client.get(self.path('api', 'v1/navigation/'), {'url': target})
@@ -238,12 +311,14 @@ class ReactDocumentTests(TestCase):
             with self.subTest(base=base):
                 response = self.client.get(base + '?view=trash', follow=True)
                 self.assertNotContains(response, 'office-create-card')
+                self.assertNotContains(response, 'aria-controls="office-quick-create"')
                 self.assertNotContains(response, 'data-today-sidebar')
         WorkplaceMembership.objects.filter(workplace=self.workspace, user=self.member).update(role='guest')
         for base in ('/office/', self.path('office')):
             with self.subTest(base=base):
                 response = self.client.get(base, follow=True)
                 self.assertNotContains(response, 'office-create-card')
+                self.assertNotContains(response, 'aria-controls="office-quick-create"')
                 self.assertNotContains(response, 'data-today-sidebar')
                 payload = self.get(base).json()
                 self.assertTrue(payload['read_only'])
@@ -494,6 +569,7 @@ class ReactDocumentTests(TestCase):
 
     def test_preview_is_bounded_data_with_controlled_urls_and_archive_entries(self):
         data = self.get(self.path('documents', f'{self.document.pk}/preview/')).json()['data']
+        self.assertEqual(data['title'], 'Instrukcja.txt')
         self.assertEqual(data['preview']['kind'], 'text')
         self.assertIn('<script>nie wykonuj</script>', data['preview']['text'])
         self.assertNotIn('html', data)
@@ -503,6 +579,7 @@ class ReactDocumentTests(TestCase):
         self.document.filename = 'archiwum.zip'
         self.document.file.save('archiwum.zip', ContentFile(buffer.getvalue()))
         result = self.get(self.path('documents', f'{self.document.pk}/preview/')).json()['data']
+        self.assertEqual(result['title'], 'Instrukcja.zip')
         self.assertEqual(result['preview']['kind'], 'archive')
         self.assertEqual(result['preview']['entries'][0]['name'], 'instrukcja.txt')
 
@@ -520,11 +597,63 @@ class ReactDocumentTests(TestCase):
         self.assertNotEqual(self.document.office_key, key)
         trash = self.get(self.path()+'?scope=workspace&view=trash').json()['data']
         row = next(row for row in trash['rows'] if row['id'] == str(self.document.pk))
+        self.assertEqual(row['name'], 'Instrukcja.txt')
         self.assertTrue(row['restore_url'])
         self.assertTrue(all(not row[name] for name in ('edit_url', 'preview_url', 'editor_url', 'download_url', 'star_url', 'trash_url', 'move_url')))
         self.assertEqual(self.post(self.path('documents', f'{self.document.pk}/restore/'), {'view': 'trash'}).status_code, 200)
         self.document.refresh_from_db()
         self.assertIsNone(self.document.deleted_at)
+
+    def test_drive_and_office_trash_dates_navigation_and_restore(self):
+        deleted = timezone.now().replace(year=2025, month=1, day=10, hour=12)
+        for app, item, title in (('documents', self.document, 'Dysk'), ('office', self.text, 'Dokumenty')):
+            type(item).objects.filter(pk=item.pk).update(deleted_at=deleted)
+            for base in (self.path(app), f'/{app}/'):
+                landing = self.get(base).json()['data']
+                self.assertEqual(landing['trash_view_url'], self.path(app) + '?view=trash')
+                self.assertContains(self.client.get(base, follow=True), f'href="{landing["trash_view_url"]}"')
+                for display in ('list', 'grid'):
+                    url = f'{base}?view=trash&display={display}'
+                    with self.subTest(url=url):
+                        page = self.get(url).json()
+                        data = page['data']
+                        self.assertEqual(page['title'], f'Kosz · {title}')
+                        self.assertEqual(data['folder_url'], self.path(app))
+                        self.assertEqual(data['view'], 'trash')
+                        self.assertEqual(data['display'], display)
+                        row, = data['rows']
+                        self.assertEqual(row['deleted'], '10.01.2025')
+                        self.assertEqual(row['restore_url'], self.path(app, f'{item.pk}/restore/'))
+                        response = self.client.get(url, follow=True)
+                        self.assertContains(response, 'Wróć')
+                        self.assertContains(response, 'Szukaj w koszu')
+                        self.assertContains(response, 'Usunięto')
+                        self.assertContains(response, row['deleted'])
+                        self.assertContains(response, f'data-document-restore-url="{row["restore_url"]}"')
+                        self.assertContains(response, 'data-document-selection-restore')
+                        self.assertNotContains(response, 'data-document-selection-remove')
+            restored = self.post(row['restore_url'], data['return_values'])
+            self.assertEqual(restored.status_code, 200)
+            target = urlsplit(restored.json()['redirect'])
+            self.assertEqual(target.path, self.path(app))
+            self.assertEqual(parse_qs(target.query)['view'], ['trash'])
+            self.assertEqual(parse_qs(target.query)['display'], ['grid'])
+            item.refresh_from_db()
+            self.assertIsNone(item.deleted_at)
+
+    def test_drive_and_office_trash_never_offer_restore_to_workspace_guests(self):
+        WorkplaceMembership.objects.filter(workplace=self.workspace, user=self.member).update(role='guest')
+        for app, item in (('documents', self.document), ('office', self.text)):
+            with self.subTest(app=app):
+                type(item).objects.filter(pk=item.pk).update(deleted_at=timezone.now())
+                url = self.path(app) + '?view=trash'
+                page = self.get(url).json()
+                self.assertTrue(page['read_only'])
+                self.assertFalse(page['data']['rows'][0]['restore_url'])
+                self.assertNotContains(self.client.get(url), 'data-document-restore-url=')
+                self.assertEqual(self.post(self.path(app, f'{item.pk}/restore/'), {}).status_code, 403)
+                item.refresh_from_db()
+                self.assertIsNotNone(item.deleted_at)
 
     def test_nonempty_drive_and_folder_deletion_keep_all_content(self):
         self.assertEqual(self.post(self.path('documents', f'libraries/{self.library.pk}/delete/'), {}).status_code, 200)
@@ -568,11 +697,31 @@ class ReactDocumentTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(WorkspaceDocument.objects.get(title='Nowy arkusz').filename, 'Nowy arkusz.xlsx')
 
+    def test_document_edit_matches_template_checkbox_and_file_controls_in_both_renderers(self):
+        upload = SimpleUploadedFile('Plan.docx', blank_file('word').read())
+        self.assertEqual(self.post(self.path('office', 'upload/'), {'files': upload}).status_code, 200)
+        document = WorkspaceDocument.objects.get(filename='Plan.docx')
+        target = self.path('office', f'{document.pk}/')
+        self.assertEqual(self.post(target, {
+            'title': 'Plan', 'revision': document.revision, 'is_template': 'on',
+        }).status_code, 200)
+        fields = self.get(target).json()['data']['form']['fields']
+        self.assertEqual([(field['name'], field['type']) for field in fields if not field['hidden']],
+                         [('title', 'text'), ('is_template', 'checkbox'), ('replacement', 'file')])
+        self.assertTrue(next(field for field in fields if field['name'] == 'is_template')['checked'])
+        html = self.client.get(target, HTTP_X_DOCUMENT_MODAL='true').content.decode()
+        self.assertRegex(html, r'<input type="checkbox" name="is_template"[^>]*class="tasks-row-checkbox"[^>]*checked')
+        self.assertRegex(html, r'app-form-field app-form-wide">\s*<label for="id_replacement">')
+
     def test_office_upload_templates_and_copy_are_independent(self):
         upload = SimpleUploadedFile('Wzor.docx', blank_file('word').read())
         self.assertEqual(self.post(self.path('office', 'upload/'), {'files': upload}).status_code, 200)
         item = WorkspaceDocument.objects.get(filename='Wzor.docx')
         self.assertEqual(self.post(self.path('office', f'{item.pk}/template/'), {'return_query': 'view=templates&q=Wzor'}).status_code, 200)
+        form = self.get(self.path('office', 'templates/create/')).json()['data']['form']
+        self.assertTrue(form['compact'])
+        template = next(field for field in form['fields'] if field['name'] == 'template')
+        self.assertEqual(template['choices'][0], {'value': '', 'label': 'Wybierz szablon'})
         original = self.storage.open(item.file.name).read()
         response = self.post(self.path('office', 'templates/create/'), {'template': item.pk, 'title': 'Kopia szablonu'})
         self.assertEqual(response.status_code, 200)

@@ -54,13 +54,15 @@ class EditorRenameTests(TestCase):
     def test_guest_suite_has_plain_title_in_html_and_no_rename_capability_in_page_apis(self):
         client = self.guest_client()
         for module, item in self.items():
+            name = 'Tablica.excalidraw' if item == self.board else 'Przed zmianą.docx'
             for route in (self.base(module), f'/{module}/'):
                 target = f'{route}{item.pk}/editor/'
                 with self.subTest(target=target):
                     response = client.get(target, follow=True)
                     self.assertEqual(response.status_code, 200)
                     self.assertTrue(response.context['office_read_only'])
-                    self.assertContains(response, f'<span class="office-suite-title-text" title="{item.title}">{item.title}</span>', html=True)
+                    self.assertContains(response, f'class="office-suite-title-text" title="{name}"')
+                    self.assertContains(response, f'class="app-file-name" title="{name}"')
                     for marker in ('data-suite-title-button', 'data-suite-title-input', 'data-rename-url', 'id="suite-title-hint"'):
                         self.assertNotContains(response, marker)
                     page = response.context['frontend_bootstrap']
@@ -71,7 +73,8 @@ class EditorRenameTests(TestCase):
                         self.assertEqual(result.status_code, 200)
                         page = result.json()
                         self.assertTrue(page['read_only'])
-                        self.assertEqual(page['data']['document']['name'], item.title)
+                        self.assertEqual(page['data']['document']['name'], name)
+                        self.assertEqual(page['data']['document']['title'], item.title)
                         self.assertEqual(page['data']['rename_url'], '')
 
     def test_guest_rename_stays_forbidden_through_direct_and_page_api_routes(self):
@@ -93,8 +96,8 @@ class EditorRenameTests(TestCase):
                 with self.subTest(route=route, item=item.pk):
                     response = self.client.get(f'{route}{item.pk}/editor/', follow=True)
                     self.assertFalse(response.context['office_read_only'])
-                    self.assertContains(response, 'data-suite-title-button')
-                    self.assertContains(response, 'data-suite-title-input')
+                    self.assertContains(response, f'data-suite-title-button title="Zmień nazwę: {item.display_name}"')
+                    self.assertContains(response, f'data-suite-title-input type="text" value="{item.title}"')
                     self.assertNotContains(response, 'class="office-suite-title-text"')
                     page = response.context['frontend_bootstrap']
                     self.assertFalse(page['read_only'])
@@ -130,7 +133,8 @@ class EditorRenameTests(TestCase):
                         'filename': 'podmiana.pdf', 'folder': '', 'is_template': '',
                     })
                     self.assertEqual(response.status_code, 200)
-                    self.assertEqual(response.json(), {'title': title})
+                    name = title + ('.excalidraw' if item == self.board else '.docx')
+                    self.assertEqual(response.json(), {'title': title, 'name': name})
                     self.assertEqual(response['Cache-Control'], 'private, no-store')
                     after = type(item).objects.values().get(pk=item.pk)
                     self.assertEqual(after.pop('title'), title)
@@ -139,9 +143,13 @@ class EditorRenameTests(TestCase):
                     self.assertEqual(after, before)
                     item.refresh_from_db()
                     self.assertEqual(office_service.document_key(item), key)
-                    self.assertContains(self.client.get(f'{base}{item.pk}/editor/'), title)
+                    self.assertContains(self.client.get(f'{base}{item.pk}/editor/'), name)
                     params = {'library': item.library_id, 'folder': item.folder_id} if module == 'documents' else {}
-                    self.assertContains(self.client.get(base, params), title)
+                    self.assertContains(self.client.get(base, params), name)
+
+    def test_rename_keeps_existing_extension_once(self):
+        response = self.client.post(f'{self.base("office")}{self.office.pk}/rename/', {'title': 'Wersja 1.2.DOCX'})
+        self.assertEqual(response.json(), {'title': 'Wersja 1.2.DOCX', 'name': 'Wersja 1.2.DOCX'})
 
     def test_invalid_titles_are_rejected_without_writing(self):
         for module, item in self.items():

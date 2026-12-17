@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Dyski | ancore{% endblock %}
 {% block page_container_class %}full-width{% endblock %}
-{% block extra_head %}<script src="{% static 'js/documents.js' %}?v=20261206-drive-preview" defer></script>{% endblock %}
+{% block extra_head %}<script src="{% static 'js/documents.js' %}?v=20261217-trash" defer></script>{% endblock %}
 {% block right_sidebar %}{% include 'documents/sidebar.html' %}{% endblock %}
 {% block content %}
 <div class="documents-page documents-library-index" data-document-display="{{ document_display }}" data-document-dnd="drive" data-document-scope="{{ documents_url }}" data-document-upload="{{ documents_url }}upload/" data-document-trash="{{ library_view }}">
@@ -49,12 +49,15 @@
         </div>
         {% else %}
         <div class="documents-table-scroll">
-            <div class="tasks-empty-state tasks-empty-state--illustrated" role="status">
-                <span class="tasks-empty-state__illustration tasks-empty-state__illustration--drives" aria-hidden="true"></span>
+            <div class="tasks-empty-state tasks-empty-state--{% if query or has_active_filters %}text-only{% else %}illustrated{% endif %}" role="status">
+                {% if not query and not has_active_filters %}<span class="tasks-empty-state__illustration tasks-empty-state__illustration--drives" aria-hidden="true"></span>{% endif %}
                 <div class="tasks-empty-state__copy">
                     {% if sidebar_window.count %}
                         <h2>Brak pasujących dysków</h2>
-                        <p>Zmień wyszukiwanie lub filtry.</p>
+                        <p>Zmień wyszukiwanie lub wybrane filtry.</p>
+                    {% elif not drive_can_write %}
+                        <h2>Brak dostępnych dysków</h2>
+                        <p>Pojawią się tutaj dyski udostępnione Tobie.</p>
                     {% else %}
                         <h2>Utwórz pierwszy dysk</h2>
                         <p>Dysk to osobne miejsce na foldery i pliki, np. dla projektu lub działu.</p>

@@ -158,7 +158,7 @@ def rename(request, pk, drive=False):
             item.title = form.cleaned_data['title']
             # Renaming must not interfere with content saves or the editor session.
             item.save(update_fields=['title', 'updated_at'])
-    return _private(JsonResponse({'title': item.title}))
+    return _private(JsonResponse({'title': item.title, 'name': item.display_name}))
 
 
 @login_required

@@ -116,8 +116,8 @@ class FullEditorTests(TestCase):
         response = self.client.get(reverse('global_search'), {'q': 'Dokument'})
         group = next(group for group in response.json()['groups'] if group['key'] == 'office-documents')
         results = {result['title']: result for result in group['results']}
-        self.assertTrue(results[office.title]['new_tab'])
-        self.assertTrue(results[board.title]['new_tab'])
+        self.assertTrue(results[office.title + '.docx']['new_tab'])
+        self.assertTrue(results[board.title + '.excalidraw']['new_tab'])
         self.assertFalse(results[text.title]['new_tab'])
 
     def test_creation_ignores_legacy_folder_and_invalid_type_does_not_write(self):

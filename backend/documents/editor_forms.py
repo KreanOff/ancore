@@ -42,7 +42,9 @@ class OfficeRenameForm(forms.Form):
 
 
 class OfficeTemplateForm(forms.Form):
-    template = forms.ModelChoiceField(label='Szablon', queryset=WorkspaceDocument.objects.none(),
+    compact = True
+    template = forms.ModelChoiceField(label='Szablon', empty_label='Wybierz szablon',
+                                     queryset=WorkspaceDocument.objects.none(),
                                      widget=forms.Select(attrs={'class': 'form-select tasks-inline-select'}))
     title = forms.CharField(label='Nazwa nowego dokumentu', max_length=240,
                             widget=forms.TextInput(attrs={'class': 'form-input tasks-inline-input', 'autofocus': True}))
@@ -53,6 +55,7 @@ class OfficeTemplateForm(forms.Form):
             owner=owner, workplace=workplace, is_template=True, deleted_at__isnull=True,
             kind=WorkspaceDocument.Kind.FILE,
         ).order_by('title', 'pk')
+        self.fields['template'].label_from_instance = lambda item: item.display_name
 
     def clean_template(self):
         item = self.cleaned_data['template']
@@ -73,6 +76,7 @@ class OfficeDocumentForm(forms.ModelForm):
         widgets = {
             'title': forms.TextInput(attrs={'class': 'form-input tasks-inline-input', 'placeholder': 'Nazwa dokumentu'}),
             'content': forms.Textarea(attrs={'class': 'form-input', 'rows': 20}),
+            'is_template': forms.CheckboxInput(attrs={'class': 'tasks-row-checkbox'}),
         }
 
     def __init__(self, *args, owner, workplace, **kwargs):

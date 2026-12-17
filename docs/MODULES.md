@@ -355,11 +355,13 @@ wyłącznie oznaczenia zalogowanego konta w dostępnym Workspace.
   Kalendarz z planem dnia pozostaje w pozostałych modułach.
 - Adresy plików obsługują `display=list|grid`. Układ jest zapamiętywany w sesji
   dla konta i Workspace. Kafelki pokazują typ, rozmiar, datę i lokalizację pliku.
-  „Prześlij pliki” i „Nowy folder” są przyciskami w nagłówku dysku.
+  Na liście dysków „Nowy dysk” znajduje się po prawej stronie paska z filtrami.
+  Po otwarciu dysku w tym miejscu są „Prześlij pliki” i „Nowy folder”.
 - Zbiorcze widoki plików Workspace są dostępne przez `view=all|recent|starred|trash`.
 - Listy folderów i plików pokazują „Nazwa”, „Zmodyfikowano” i „Rozmiar”.
-  Lista folderów i plików nie powtarza pod nazwą etykiety „Folder” ani rozszerzenia
-  pliku; dodatkowa linia pokazuje jedynie lokalizację, gdy jest dostępna.
+  W kolumnie „Nazwa” i na kafelkach plik ma [tytuł z rozszerzeniem](UI.md#katalog-i-edytor-dokumentów),
+  również po zmianie nazwy i w zakładce „Dokumenty” Przestrzeni.
+  Obok nazwy na liście może pojawić się lokalizacja pliku.
   Foldery sumują rozmiary aktywnych plików także w podfolderach,
   wyłącznie w zakresie właściciela i Workspace; pliki w koszu są pomijane.
   Data folderu pozostaje datą utworzenia (model nie zapisuje modyfikacji).

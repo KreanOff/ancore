@@ -88,8 +88,8 @@ class GlobalSearchRegressionTests(TestCase):
                 groups = self.search('Atlas', scoped=scoped).json()['groups']
                 icons = {row['title']: row['catalog_icon'] for group in groups for row in group['results']}
                 self.assertEqual(icons, {
-                    'Atlas formularz': {'row_kind': 'document', 'variant': 'form'},
-                    'Atlas pokaz': {'row_kind': 'document', 'variant': 'powerpoint'},
+                    'Atlas formularz.pdf': {'row_kind': 'document', 'variant': 'form'},
+                    'Atlas pokaz.PPTX': {'row_kind': 'document', 'variant': 'powerpoint'},
                     drive.name: {'row_kind': 'library', 'color': drive.color},
                     root.name: {'row_kind': 'folder', 'color': root.color, 'has_files': True},
                     empty.name: {'row_kind': 'folder', 'color': empty.color, 'has_files': False},

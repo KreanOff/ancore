@@ -350,7 +350,7 @@ def global_search(request):
             WorkspaceDocument.objects.filter(owner=user, workplace=workplace, deleted_at__isnull=True).filter(
                 Q(title__icontains=query) | Q(filename__icontains=query)
             ),
-            lambda item: _global_search_result(item.title, 'Dokument',
+            lambda item: _global_search_result(item.display_name, 'Dokument',
                 f'{office_url}{item.pk}/' + ('editor/' if item.has_full_editor else ('preview/' if item.kind == WorkspaceDocument.Kind.FILE else '')),
                 'file-text', 'Dokumenty', new_tab=item.has_full_editor,
                 catalog_icon={'row_kind': 'document', 'variant': item.icon_variant}),
@@ -370,7 +370,7 @@ def global_search(request):
                 Q(title__icontains=query) | Q(filename__icontains=query)
                 | Q(description__icontains=query)
             ).select_related('folder', 'library').distinct(),
-            lambda item: _global_search_result(item.title, 'Plik',
+            lambda item: _global_search_result(item.display_name, 'Plik',
                 f'{documents_url}{item.pk}/' + ('editor/' if item.office_type else 'preview/'), item.icon,
                 ' / '.join(part for part in (item.library.name, item.folder.name if item.folder else '') if part),
                 new_tab=bool(item.office_type),

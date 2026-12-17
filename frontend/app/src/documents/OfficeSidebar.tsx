@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { FileName } from '../shared/FileName';
 import { Icon } from '../shared/Icon';
 import { RightSidebarContent } from '../shared/RightSidebarContent';
 import { errorMessage } from '../shared/api';
@@ -95,7 +96,11 @@ export default function OfficeSidebar({
         ) : null}
         <div className="app-sidebar-navigation__nav">
           {canCreate ? (
-            <section className="office-quick-create" aria-labelledby="office-quick-create-title">
+            <section
+              id="office-quick-create"
+              className="office-quick-create"
+              aria-labelledby="office-quick-create-title"
+            >
               <header className="app-sidebar-navigation__header">
                 <h2 id="office-quick-create-title">Tworzenie dokumentów</h2>
               </header>
@@ -164,7 +169,9 @@ export default function OfficeSidebar({
                       <span className="app-sidebar-navigation__icon">
                         <FileIcon variant={item.variant} />
                       </span>
-                      <span className="app-sidebar-navigation__label">{item.name}</span>
+                      <span className="app-sidebar-navigation__label">
+                        <FileName name={item.name} />
+                      </span>
                     </a>
                   </li>
                 ))}

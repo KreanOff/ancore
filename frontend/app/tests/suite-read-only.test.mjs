@@ -46,7 +46,8 @@ function page(readOnly, renameUrl, drive = false, board = false) {
       data: {
         document: {
           id: '1',
-          name: 'Dokument zespołu',
+          name: board ? 'Dokument zespołu.excalidraw' : 'Dokument zespołu.docx',
+          title: 'Dokument zespołu',
           variant: board ? 'board' : 'word',
           download_url: `${base}1/download/`,
         },
@@ -65,11 +66,10 @@ function page(readOnly, renameUrl, drive = false, board = false) {
   };
 }
 
-function assertPlainTitle(html) {
-  assert.match(
-    html,
-    /<h1[^>]*><span class="office-suite-title-text"[^>]*>Dokument zespołu<\/span><\/h1>/,
-  );
+function assertPlainTitle(html, extension = 'docx') {
+  const name = `Dokument zespołu.${extension}`;
+  assert.ok(html.includes(`<span class="office-suite-title-text" title="${name}">`));
+  assert.ok(html.includes(`<span class="app-file-name__extension">.${extension}</span>`));
   assert.doesNotMatch(html, /Zmień nazwę|Nazwa pliku|suite-title-hint|suite-title-error/);
   assert.doesNotMatch(html, /office-suite-title-button|office-suite-title-input/);
 }
@@ -80,7 +80,10 @@ for (const [kind, drive, board] of [
   ['board', false, true],
 ]) {
   test(`a guest sees a plain title for a ${kind} without rename controls`, () => {
-    assertPlainTitle(module.exports.render(page(true, '', drive, board)));
+    assertPlainTitle(
+      module.exports.render(page(true, '', drive, board)),
+      board ? 'excalidraw' : 'docx',
+    );
   });
 }
 
@@ -94,11 +97,9 @@ test('a missing rename capability shows a plain title even without the read-only
 
 test('an owner keeps the rename button, title input and keyboard instructions', () => {
   const html = module.exports.render(page(false, '/office/1/rename/'));
-  assert.match(
-    html,
-    /<button[^>]*aria-label="Zmień nazwę: Dokument zespołu"[^>]*>Dokument zespołu<\/button>/,
-  );
-  assert.match(html, /<input[^>]*aria-label="Nazwa pliku"/);
+  assert.match(html, /<button[^>]*aria-label="Zmień nazwę: Dokument zespołu\.docx"/);
+  assert.ok(html.includes('<span class="app-file-name__extension">.docx</span>'));
+  assert.match(html, /<input[^>]*aria-label="Nazwa pliku"[^>]*value="Dokument zespołu"/);
   assert.match(html, /Enter zapisuje nazwę, Escape anuluje/);
   assert.doesNotMatch(html, /office-suite-title-text/);
 });

@@ -31,6 +31,13 @@ def library_photo_upload_path(instance, filename):
     return f'library_photos/{instance.workplace_id}/{uuid.uuid4().hex}{Path(filename).suffix.lower()}'
 
 
+def _file_display_name(title, suffix):
+    """Keep the editable title intact and show the actual file suffix once."""
+    if not suffix or suffix == '.' or title.casefold().endswith(suffix.casefold()):
+        return title
+    return title + suffix
+
+
 class DocumentLibrary(models.Model):
     class Visibility(models.TextChoices):
         PRIVATE = 'private', 'Prywatny — wybrane osoby'
@@ -195,6 +202,10 @@ class Document(models.Model):
         indexes = [models.Index(fields=['workplace', 'owner', 'deleted_at'], name='documents_workspace_status_idx')]
 
     @property
+    def display_name(self):
+        return _file_display_name(self.title, Path(self.filename).suffix)
+
+    @property
     def extension(self):
         return Path(self.filename).suffix.lstrip('.').upper() or 'PLIK'
 
@@ -280,6 +291,13 @@ class WorkspaceDocument(models.Model):
     class Meta:
         ordering = ['-updated_at', 'title', 'pk']
         indexes = [models.Index(fields=['workplace', 'owner', 'deleted_at'], name='office_workspace_status_idx')]
+
+    @property
+    def display_name(self):
+        if self.kind == self.Kind.TEXT:
+            return self.title
+        suffix = '.excalidraw' if self.kind == self.Kind.BOARD else Path(self.filename).suffix
+        return _file_display_name(self.title, suffix)
 
     @property
     def extension(self):

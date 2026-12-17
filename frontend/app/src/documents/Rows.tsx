@@ -1,5 +1,6 @@
 import { EmptyState } from '../shared/EmptyState';
 import type { MouseEvent, ReactNode } from 'react';
+import { FileName } from '../shared/FileName';
 import { Icon } from '../shared/Icon';
 import { DriveIcon, RowIcon } from './Icons';
 import type { DirectoryData, Row } from './types';
@@ -34,6 +35,7 @@ export default function Rows({
   canWrite: boolean;
   footer?: ReactNode;
 }) {
+  const filtered = Boolean(data.query || data.active_filters);
   if (data.libraries) {
     const hasLibraries = (data.sidebar_window?.count ?? data.sidebar.length) > 0;
     return (
@@ -129,12 +131,21 @@ export default function Rows({
           </>
         ) : (
           <EmptyState
+            showIllustration={!filtered}
             illustration="drives"
-            title={hasLibraries ? 'Brak pasujących dysków' : 'Utwórz pierwszy dysk'}
+            title={
+              hasLibraries
+                ? 'Brak pasujących dysków'
+                : canWrite
+                  ? 'Utwórz pierwszy dysk'
+                  : 'Brak dostępnych dysków'
+            }
             description={
               hasLibraries
                 ? 'Zmień wyszukiwanie lub wybrane filtry.'
-                : 'Dysk to osobne miejsce na foldery i pliki, np. dla projektu lub działu.'
+                : canWrite
+                  ? 'Dysk to osobne miejsce na foldery i pliki, np. dla projektu lub działu.'
+                  : 'Pojawią się tutaj dyski udostępnione Tobie.'
             }
           />
         )}
@@ -142,6 +153,8 @@ export default function Rows({
     );
   }
   const grid = data.display === 'grid';
+  const trash = data.view === 'trash';
+  const dateLabel = trash ? 'Usunięto' : 'Zmodyfikowano';
   function click(event: MouseEvent, row: Row) {
     if (
       row.row_kind === 'document' &&
@@ -156,9 +169,25 @@ export default function Rows({
       open(row.url!);
     }
   }
-  function name(row: Row, children: ReactNode) {
-    return data.view === 'trash' ? (
-      <span className={grid ? 'documents-card-entry' : undefined}>{children}</span>
+  function label(row: Row) {
+    return row.row_kind === 'folder' ? row.name : <FileName name={row.name} />;
+  }
+  function name(row: Row, children: ReactNode = label(row)) {
+    return trash ? (
+      grid ? (
+        <label className="documents-card-entry">
+          <input
+            type="checkbox"
+            className="tasks-row-checkbox"
+            aria-label={`Zaznacz ${data.office ? 'dokument' : 'plik'} ${row.name}`}
+            checked={selected.has(row.id)}
+            onChange={() => toggle(row.id)}
+          />
+          {children}
+        </label>
+      ) : (
+        <span>{children}</span>
+      )
     ) : (
       <a
         href={row.url}
@@ -203,9 +232,10 @@ export default function Rows({
   }
   const empty = (
     <EmptyState
+      showIllustration={!filtered}
       illustration="documents"
       title={
-        data.query || data.active_filters
+        filtered
           ? data.office
             ? 'Brak pasujących dokumentów'
             : 'Brak wyników'
@@ -226,16 +256,20 @@ export default function Rows({
                       : 'Brak plików'
       }
       description={
-        data.query || data.active_filters
+        filtered
           ? 'Zmień wyszukiwanie lub wybrane filtry.'
-          : data.view === 'trash'
-            ? 'Tutaj znajdziesz usunięte pliki.'
+          : trash
+            ? data.office
+              ? 'Tutaj znajdziesz usunięte dokumenty.'
+              : 'Tutaj znajdziesz usunięte pliki.'
             : data.view === 'starred'
               ? 'Oznacz plik lub folder gwiazdką, aby mieć go pod ręką.'
               : data.view === 'templates'
                 ? 'W tym widoku znajdziesz zapisane szablony dokumentów.'
                 : data.office
-                  ? 'Twórz dokumenty, arkusze, prezentacje i tablice lub prześlij swoje pliki z komputera.'
+                  ? canWrite
+                    ? 'Twórz dokumenty, arkusze, prezentacje i tablice lub prześlij swoje pliki z komputera.'
+                    : 'Dokumenty pojawią się tutaj po ich dodaniu.'
                   : canWrite
                     ? 'Prześlij pliki lub utwórz folder, aby uporządkować pracę.'
                     : 'Pliki i foldery pojawią się tutaj po ich dodaniu.'
@@ -263,7 +297,7 @@ export default function Rows({
                     <RowIcon row={row} />
                     {row.row_kind !== 'folder' ? <small>{row.extension}</small> : null}
                   </span>
-                  <span className="documents-card-title">{row.name}</span>
+                  <span className="documents-card-title">{label(row)}</span>
                   <span className="documents-card-meta">
                     {row.row_kind === 'folder' ? 'Folder' : `${row.extension} · ${row.size}`}
                   </span>
@@ -278,7 +312,7 @@ export default function Rows({
               ) : null}
               <div className="documents-card-footer">
                 <span className="documents-card-date">
-                  {!data.office && data.view === 'trash' ? row.deleted : row.date}
+                  {trash ? `Usunięto ${row.deleted}` : row.date}
                 </span>
               </div>
             </li>
@@ -314,7 +348,7 @@ export default function Rows({
             </span>
             {[
               ['name', 'Nazwa', 'file-text'],
-              ['modified', 'Zmodyfikowano', 'calendar-clock'],
+              ['modified', dateLabel, 'calendar-clock'],
               ['size', 'Rozmiar', 'hard-drive'],
             ].map(([key, label, icon]) => (
               <span
@@ -362,16 +396,16 @@ export default function Rows({
                     <span className="documents-file-icon">
                       <RowIcon row={row} />
                     </span>
-                    <div>{name(row, row.name)}</div>
+                    <div>{name(row)}</div>
                   </div>
                 </div>
                 <div
                   className="tasks-project-sheet__date tasks-directory-sheet__cell tasks-project-sheet__cell"
                   data-column="modified"
                   role="cell"
-                  title={`Zmodyfikowano: ${row.datetime}`}
+                  title={`${dateLabel}: ${trash ? row.deleted : row.datetime}`}
                 >
-                  {row.date}
+                  {trash ? row.deleted : row.date}
                 </div>
                 <div
                   className="tasks-directory-sheet__cell tasks-project-sheet__cell"
@@ -419,7 +453,7 @@ export default function Rows({
             <th scope="col" data-document-column="date">
               <span className="documents-column-heading app-table-heading">
                 <Icon name="calendar-clock" />
-                Zmodyfikowano
+                {dateLabel}
               </span>
             </th>
             <th scope="col" data-document-column="size">
@@ -450,7 +484,7 @@ export default function Rows({
                     <RowIcon row={row} />
                   </span>
                   <div>
-                    {name(row, row.name)}
+                    {name(row)}
                     {location(row)}
                   </div>
                 </div>
@@ -458,9 +492,9 @@ export default function Rows({
               <td
                 className="documents-date"
                 data-document-column="date"
-                title={data.view === 'trash' ? `Usunięto: ${row.deleted}` : undefined}
+                title={trash ? `Usunięto: ${row.deleted}` : undefined}
               >
-                {row.date}
+                {trash ? row.deleted : row.date}
               </td>
               <td className="documents-size" data-document-column="size">
                 {row.size}
