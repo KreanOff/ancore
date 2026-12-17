@@ -592,12 +592,22 @@ i na liście podzadań. [TaskMetadata](../frontend/app/src/shared/TaskMetadata.t
 pomija zerowe liczniki tagów i załączników. Przy ręcznym sortowaniu na Tablicy
 i w Backlogu Alt + ↑ lub Alt + ↓ na kluczu albo tytule przesuwa zadanie
 w obrębie grupy i zachowuje fokus.
+
+Na [liście zadań Przestrzeni](../static/css/theme/marathon-spaces.css) w układzie
+jednoliniowym typ zgłoszenia zajmuje od 80 do 120 px zależnie od długości nazwy.
+Kolumna wykonawcy z nazwą ma od 128 do 160 px zależnie od szerokości listy.
+Puste liczniki tagów i załączników zachowują miejsce w wierszu.
+
 W szczegółach nazwa zadania jest nagłówkiem strony, a „Opis”,
 „Załączniki” i „Czat” są nagłówkami sekcji. Karty plików w zadaniu i jego
 komentarzach korzystają z tych samych ikon Marathon (24 px) co
 [lista Dokumentów](#katalog-i-edytor-dokumentów), również przed wysłaniem
 i przy ponawianiu próby. Miniatury obrazów ładują się na żądanie z tego
-samego chronionego adresu co plik. W zadaniu miniatura jest obok ikony.
+samego chronionego adresu co plik. W sekcji „Załączniki” zadania
+[siatka kart](../static/css/theme/marathon-spaces.css) układa pliki od lewej
+w równych kolumnach z odstępem 10 px. Na wąskim ekranie pozostaje jedna
+kolumna. Miniatura 36 × 36 px mieści się obok ikony w tym samym wierszu
+co nazwa, rozmiar i działania, więc karta obrazu ma taką samą wysokość jak karta PDF.
 W wysłanym komentarzu zdjęcie ma pod miniaturą podpis z nazwą i rozszerzeniem.
 [SpaceHeader](../frontend/app/src/spaces/SpaceHeader.tsx),
 [wiersz i karta](../frontend/app/src/spaces/Item.tsx),

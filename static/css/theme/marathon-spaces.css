@@ -285,13 +285,12 @@
     width: 17px;
     height: 17px;
 }
-.work-item-list--incremental .work-issue-row > .tasks-issue-type {
-    width: clamp(88px, 10cqi, 120px);
+.work-item-list--incremental .tasks-issue-row.work-issue-row {
+    column-gap: clamp(6px, .75cqi, 10px);
 }
 .work-item-list--incremental .work-backlog-assignee--named {
-    width: clamp(128px, 15cqi, 180px);
+    width: clamp(128px, 15cqi, 160px);
     font-size: 14px;
-    gap: 9px;
 }
 :is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .work-issue-row > .tasks-row-due {
     width: 76px;
@@ -299,6 +298,17 @@
     font: 12px/1.4 var(--marathon-mono);
 }
 :is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .tasks-row-due--red { --app-text-color: var(--error-color); }
+@container work-list (width > 640px) {
+    .work-item-list--incremental .work-issue-row > .tasks-issue-type {
+        min-width: 80px;
+        max-width: clamp(88px, 10cqi, 120px);
+    }
+    .work-item-list--incremental .work-issue-row > :is(.tasks-row-tags, .tasks-row-attachments) {
+        min-width: 30px;
+        gap: 4px;
+    }
+    .work-item-list--incremental .work-issue-row > .tasks-row-due { width: 68px; }
+}
 @container work-list (max-width: 870px) {
     .work-item-list--incremental .work-backlog-assignee--named,
     :is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .work-issue-row > .tasks-row-due { width: 24px; }
@@ -490,37 +500,30 @@
 }
 .work-task-page .tasks-issue-tool-row .tasks-issue-tool--labelled:hover { background: var(--surface-hover); }
 .work-task-page .tasks-issue-attachments .tasks-attachments-grid {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(200px, 30%)), 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 10px;
     max-width: none;
 }
 .work-task-page .tasks-issue-attachments .tasks-attachment-card {
-    position: relative;
     min-width: 0;
-    max-width: 440px;
-    align-self: start;
-    padding: 0;
+    gap: 0;
+    padding: 0 6px 0 0;
     border-radius: var(--radius);
     background: var(--card-bg);
 }
 .work-task-page .tasks-issue-attachments .tasks-attachment-card:is(:hover, :focus-within) { border-color: var(--system-accent); }
-.work-task-page .tasks-issue-attachments .tasks-attachment-card .tasks-attachment-info {
-    display: grid;
-    width: 100%;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+.work-task-page .tasks-issue-attachments .tasks-attachment-info {
     align-self: stretch;
-    column-gap: 8px;
-    row-gap: 0;
+    gap: 8px;
+    padding-left: 10px;
 }
 .work-task-page .tasks-issue-attachments .tasks-attachment-info > img {
-    display: block;
-    grid-column: 1 / -1;
-    width: 100%;
-    aspect-ratio: 2 / 1;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius);
     object-fit: cover;
 }
-.work-task-page .tasks-issue-attachments .tasks-attachment-info > img[hidden] { display: none; }
-.work-task-page .tasks-issue-attachments .tasks-attachment-info > .attachment-icon { margin-left: 10px; }
 .work-task-page .attachment-icon > .documents-type-icon { width: 24px; height: 24px; }
 .work-task-page .tasks-issue-attachments .tasks-attachment-details { padding-block: 10px; }
 .work-task-page .tasks-issue-attachments .tasks-attachment-name { font-size: 14px; }
@@ -531,16 +534,9 @@
     margin-right: 12px;
 }
 .work-task-page .tasks-issue-attachments .tasks-attachment-card .tasks-delete-attach-btn {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-    width: 30px;
-    height: 30px;
     background: var(--chrome-bg);
     color: var(--text-primary);
 }
-.work-task-page .tasks-issue-attachments .tasks-attachment-card:has(.tasks-delete-attach-btn):not(:has(img:not([hidden]))) { padding-right: 35px; }
-.work-task-page .tasks-issue-attachments .tasks-attachment-card:not(:has(img:not([hidden]))) .tasks-delete-attach-btn { top: calc(50% - 15px); }
 .work-task-page .tasks-issue-attachments .tasks-attachment-card .tasks-delete-attach-btn:hover { --app-text-color: var(--error-color); }
 .work-task-page .tasks-issue-activity {
     container: task-chat / inline-size;
