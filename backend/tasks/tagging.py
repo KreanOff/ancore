@@ -1,6 +1,6 @@
 """Tags available exclusively within a visible space."""
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
@@ -59,8 +59,14 @@ def tag_action(request, space):
             try:
                 with transaction.atomic():
                     form.save()
-            except IntegrityError:
-                form.add_error('name', 'Taki tag już istnieje.')
+            except ValidationError as error:
+                form.add_error(None, error)
+            except IntegrityError as error:
+                constraint = getattr(getattr(error.__cause__, 'diag', None), 'constraint_name', None)
+                if constraint == 'tasktag_workspace_code':
+                    form.add_error('code', 'Ten klucz jest już używany w tym Workspace.')
+                else:
+                    form.add_error('name', 'Taki tag już istnieje.')
             else:
                 messages.success(request, 'Tag dodany.' if action == 'create_tag' else 'Tag zaktualizowany.')
                 return redirect(url)

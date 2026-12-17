@@ -3,8 +3,9 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError, transaction
-from django.test import Client, TestCase
+from django.db import IntegrityError, connection, transaction
+from django.db.migrations.executor import MigrationExecutor
+from django.test import Client, TestCase, TransactionTestCase
 
 from .forms import ItemForm
 from django.test import RequestFactory
@@ -12,6 +13,28 @@ from tasks.models import TaskTag, TaskTagNote
 from .models import SpaceTask, SpaceMembership
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
 from workplaces.services import scoped_workplace_app_path
+
+
+class TagKeyMigrationTests(TransactionTestCase):
+    def test_existing_code_note_and_task_link_survive_workspace_constraint(self):
+        owner = get_user_model().objects.create_user(username='tag-migration', email='tag-key@example.test')
+        workspace = create_workplace_for_user(owner, 'Test migracji')
+        space = make_space(user=owner, workplace=workspace, name='Migracja')
+        task = SpaceTask.objects.create(space=space, created_by=owner, title='Zadanie')
+        executor = MigrationExecutor(connection)
+        latest = executor.loader.graph.leaf_nodes()
+        try:
+            executor.migrate([('tasks', '0001_initial')])
+            tag = TaskTag.objects.create(user=owner, workplace=workspace, space=space, name='Tag', code='T-0123ABCD')
+            note = TaskTagNote.objects.create(tag=tag, author=owner, message='Zachowana')
+            task.tags.add(tag)
+            MigrationExecutor(connection).migrate(latest)
+            self.assertEqual(task.tags.get(pk=tag.pk).code, 'T-0123ABCD')
+            self.assertEqual(tag.tag_notes.get().pk, note.pk)
+            other = create_workplace_for_user(owner, 'Drugi Workspace')
+            TaskTag.objects.create(user=owner, workplace=other, name='Tag', code=tag.code)
+        finally:
+            MigrationExecutor(connection).migrate(latest)
 
 
 class SpaceTagTests(TestCase):
@@ -56,7 +79,7 @@ class SpaceTagTests(TestCase):
             response = self.client.get(self.url(plain=plain))
             self.assertEqual(response.status_code, 200)
             self.assertContains(response, 'Tag produktu')
-            self.assertContains(response, 'Dodaj tag')
+            self.assertContains(response, 'Utwórz tag')
             self.assertContains(response, 'id="edit-selected-tag-menu-btn"')
             self.assertContains(response, 'aria-current="page"><i data-icon="tag"', html=False)
             for column in ('action', 'info', 'notes'):
@@ -87,6 +110,65 @@ class SpaceTagTests(TestCase):
             self.assertTrue(response.context['tag_form'].errors)
         self.assertFalse(TaskTag.objects.filter(name='Nie zapisuj').exists())
 
+    def test_tag_catalog_keys_in_html_and_api(self):
+        self.client.force_login(self.member)
+        html = self.client.get(self.url(plain=True), follow=True)
+        self.assertContains(html, 'data-catalog-key="T"')
+        self.assertContains(html, 'data-tag-code="TP"')
+        endpoint = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/') + '?' + urlencode({'url': self.url()})
+        fields = self.client.get(endpoint).json()['data']['form']['fields']
+        key = next(field for field in fields if field['name'] == 'code')
+        self.assertEqual(key['label'], 'Klucz tagu')
+        self.assertEqual(key['attrs']['data-catalog-key-name'], 'name')
+        self.assertEqual(key['attrs']['data-catalog-key'], 'T')
+        self.assertFalse(key['required'])
+
+        payload = {'action': 'create_tag', 'name': 'Żółć Łąka', 'code': 'rkl'}
+        self.assertEqual(self.client.post(endpoint, payload).status_code, 200)
+        tag = TaskTag.objects.get(space=self.space, name=payload['name'])
+        self.assertEqual(tag.code, 'RKL')
+        edit = {'action': 'edit_tag', 'tag_id': tag.pk, 'name': 'Święta Łąka'}
+        self.assertEqual(self.client.post(endpoint, edit).status_code, 200)
+        tag.refresh_from_db()
+        self.assertEqual(tag.code, 'RKL')
+        self.assertEqual(self.client.post(endpoint, {**edit, 'code': ''}).status_code, 200)
+        tag.refresh_from_db()
+        self.assertEqual(tag.code, 'SL')
+        self.assertEqual(self.client.post(endpoint, {'action': 'create_tag', 'name': 'Marketing'}).status_code, 200)
+        self.assertEqual(TaskTag.objects.get(space=self.space, name='Marketing').code, 'MAR')
+
+    def test_tag_keys_validate_within_workspace_without_exposing_other_spaces(self):
+        self.client.force_login(self.member)
+        for name, code, error_field in [
+            ('X', '', 'name'), ('AA', 'AA', 'code'), ('Długi tag', 'ABCDEF', 'code'),
+            ('Błędny znak', 'AB2', 'code'), ('Błędny znak', 'A-B', 'code'),
+            ('Dawny format', 'T-ABCD1234', 'code'),
+            ('Pilny temat', self.hidden_tag.code.lower(), 'code'),
+        ]:
+            with self.subTest(name=name, code=code):
+                response = self.client.post(self.url(), {'action': 'create_tag', 'name': name, 'code': code})
+                self.assertIn(error_field, response.context['tag_form'].errors)
+                self.assertNotContains(response, self.hidden_tag.name)
+        self.assertContains(response, 'Wolna propozycja')
+        self.assertEqual(self.client.post(self.url(), {'action': 'create_tag', 'name': 'Pilny temat'}).status_code, 302)
+        automatic = TaskTag.objects.get(space=self.space, name='Pilny temat')
+        self.assertNotEqual(automatic.code, self.hidden_tag.code)
+        self.assertRegex(automatic.code, r'^[A-Z]{1,5}$')
+        payload = {'action': 'create_tag', 'name': 'Otwarty temat', 'code': self.foreign_tag.code}
+        self.assertEqual(self.client.post(self.url(), payload).status_code, 302)
+        self.assertEqual(TaskTag.objects.get(space=self.space, name=payload['name']).code, self.foreign_tag.code)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            TaskTag.objects.create(user=self.owner, workplace=self.workspace, space=self.space,
+                                   name='Wymuszony duplikat', code=self.hidden_tag.code)
+
+    def test_legacy_tag_code_survives_rename_and_can_be_replaced(self):
+        TaskTag.objects.filter(pk=self.tag.pk).update(code='T-A1B2C3D4')
+        edit = {'action': 'edit_tag', 'tag_id': self.tag.pk, 'name': 'Pilne'}
+        for fields, expected in [({}, 'T-A1B2C3D4'), ({'code': 'T-A1B2C3D4'}, 'T-A1B2C3D4'), ({'code': ''}, 'PIL')]:
+            with self.subTest(fields=fields):
+                self.assertEqual(self.client.post(self.url(), {**edit, **fields}).status_code, 302)
+                self.assertEqual(self.task.tags.get().code, expected)
+
     def test_same_names_allowed_in_different_spaces_only(self):
         TaskTag.objects.create(name=self.tag.name, user=self.owner, workplace=self.workspace, space=self.hidden)
         with self.assertRaises(IntegrityError), transaction.atomic():
@@ -116,7 +198,7 @@ class SpaceTagTests(TestCase):
         self.client.force_login(self.observer)
         response = self.client.get(self.url())
         self.assertContains(response, 'Tag produktu')
-        self.assertNotContains(response, 'Dodaj tag')
+        self.assertNotContains(response, 'Utwórz tag')
         self.assertNotContains(response, 'id="tag-create-form"')
         self.assertNotContains(response, 'data-directory-row-action="delete"')
         for action in ('create_tag', 'edit_tag', 'delete_tag', 'add_tag_note'):

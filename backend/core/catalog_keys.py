@@ -77,6 +77,7 @@ def available_catalog_key(name, occupied=(), *, fallback='X', minimum_name_lengt
 class CatalogKeyField(forms.CharField):
     def __init__(self, label='Klucz', *, fallback='X', name_field=None):
         self.fallback = fallback
+        self.preserved = None
         attrs = {'autocapitalize': 'characters', 'spellcheck': 'false', 'data-catalog-key': fallback}
         if name_field:
             attrs['data-catalog-key-name'] = name_field
@@ -86,41 +87,52 @@ class CatalogKeyField(forms.CharField):
         )
 
     def to_python(self, value):
-        return super().to_python(value).upper()
+        value = super().to_python(value)
+        return value if value == self.preserved else value.upper()
 
     def bound_data(self, data, initial):
         value = super().bound_data(data, initial)
-        return value.upper() if isinstance(value, str) else value
+        return self.to_python(value) if isinstance(value, str) else value
 
 
-def clean_catalog_key(form, *, queryset, instance=None, fallback=None, reserved=(), field_name='key'):
-    """Validate form input. Leave automatic keys empty for allocation under the write lock."""
+def validate_catalog_key(form, *, field_name='key', name_field='name', previous_key=None, previous_name=None):
+    """Validate the format and return whether the key needs an availability check."""
     data = form.cleaned_data
-    name = data.get('name')
+    name = data.get(name_field)
     if not name or field_name not in data:
-        return
-    existing = instance if instance is not None and instance.pk else None
-    if existing is not None and form.add_prefix(field_name) not in form.data:
-        data[field_name] = existing.key
+        return False
+    if previous_key and form.add_prefix(field_name) not in form.data:
+        data[field_name] = previous_key
     key = data[field_name]
-    if existing is not None and key == existing.key and name == existing.name:
-        return
+    unchanged = bool(previous_key) and key == previous_key
+    if unchanged and name == previous_name:
+        return False
     name_length = catalog_name_length(name)
     if name_length < 2:
-        form.add_error('name', 'Nazwa musi mieć co najmniej 2 znaki.')
-        return
-    unchanged_key = existing is not None and key == existing.key
+        form.add_error(name_field, 'Nazwa musi mieć co najmniej 2 znaki.')
+        return False
+    if unchanged and not KEY_PATTERN.fullmatch(key):
+        return False
     if key and len(key) >= name_length:
         form.add_error(field_name, 'Klucz musi być krótszy od nazwy.')
-        return
-    if unchanged_key:
-        return
+        return False
     if key and not KEY_PATTERN.fullmatch(key):
         form.add_error(field_name, 'Wpisz od 1 do 5 wielkich liter A–Z.')
+        return False
+    return not unchanged
+
+
+def clean_catalog_key(form, *, queryset, instance=None, fallback=None, reserved=(), field_name='key', model_field='key'):
+    """Leave automatic keys empty for allocation under the write lock."""
+    existing = instance if instance is not None and instance.pk else None
+    if not validate_catalog_key(form, field_name=field_name, previous_key=getattr(existing, model_field, None),
+                                previous_name=getattr(existing, 'name', None)):
         return
+    name = form.cleaned_data['name']
+    key = form.cleaned_data[field_name]
     if existing is not None:
         queryset = queryset.exclude(pk=existing.pk)
-    occupied = {value.upper() for value in queryset.order_by().values_list('key', flat=True)}
+    occupied = {value.upper() for value in queryset.order_by().values_list(model_field, flat=True)}
     occupied.update(value.upper() for value in reserved)
     if key and key not in occupied:
         return

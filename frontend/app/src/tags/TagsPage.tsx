@@ -23,7 +23,7 @@ import { Resize, useTableWidths } from '../shared/table';
 import { FormDialog, type FormDialogData } from '../forms/FormDialog';
 import { dateLabel } from '../spaces/types';
 import { SpaceHeader } from '../spaces/SpaceHeader';
-import { Toolbar } from '../shared/DirectoryToolbar';
+import { ToolbarSelectionActions, Toolbar } from '../shared/DirectoryToolbar';
 import {
   ToolbarChoiceSort,
   ToolbarFilterPanel,
@@ -35,29 +35,29 @@ import type { Tag, TagsData } from './types';
 
 const columns = [
   { key: 'select', label: 'Zaznaczenie', icon: '', width: 40 },
-  { key: 'tag_name', label: 'Nazwa tagu', icon: 'tag', width: 250 },
-  { key: 'tag_code', label: 'Kod tagu', icon: 'hash', width: 250 },
-  { key: 'tag_type', label: 'Typ', icon: 'shapes', width: 140 },
-  { key: 'tag_visual', label: 'Kolor / ikona', icon: 'palette', width: 160 },
+  { key: 'tag_name', label: 'Nazwa tagu', icon: 'tag', width: 192 },
+  { key: 'tag_code', label: 'Klucz tagu', icon: 'hash', width: 132 },
+  { key: 'tag_type', label: 'Typ', icon: 'shapes', width: 112 },
+  { key: 'tag_visual', label: 'Kolor / ikona', icon: 'palette', width: 156 },
   { key: 'priority', label: 'Priorytet', icon: 'flag', width: 140 },
-  { key: 'scope', label: 'Zakres', icon: 'target', width: 140 },
-  { key: 'owner', label: 'Właściciel', icon: 'user-round', width: 190 },
-  { key: 'status', label: 'Status', icon: 'circle-dot', width: 140 },
-  { key: 'description', label: 'Opis', icon: 'align-left', width: 320 },
-  { key: 'usage_notes', label: 'Użycie', icon: 'notebook-pen', width: 260 },
-  { key: 'automation', label: 'Automatyka', icon: 'workflow', width: 260 },
-  { key: 'related_tags', label: 'Powiązane', icon: 'tags', width: 220 },
-  { key: 'task_count', label: 'Zadania', icon: 'list-checks', width: 250 },
-  { key: 'created_at', label: 'Data utworzenia', icon: 'calendar-days', width: 130 },
-  { key: 'spacer', label: '', icon: '', width: 0 },
+  { key: 'scope', label: 'Zakres', icon: 'target', width: 124 },
+  { key: 'owner', label: 'Właściciel', icon: 'user-round', width: 160 },
+  { key: 'status', label: 'Status', icon: 'circle-dot', width: 124 },
+  { key: 'description', label: 'Opis', icon: 'align-left', width: 180, grow: true },
+  { key: 'usage_notes', label: 'Użycie', icon: 'notebook-pen', width: 160 },
+  { key: 'automation', label: 'Automatyka', icon: 'workflow', width: 160 },
+  { key: 'related_tags', label: 'Powiązane', icon: 'tags', width: 152 },
+  { key: 'task_count', label: 'Zadania', icon: 'list-checks', width: 112 },
+  { key: 'created_at', label: 'Data utworzenia', icon: 'calendar-days', width: 176 },
 ];
-// Reuse saved widths from the table before the row actions were removed.
+// Retain the key used before the row actions and trailing spacer were removed.
 const widthStorageColumns = [
   'select',
   'action',
   'info',
   'notes',
   ...columns.slice(1).map(({ key }) => key),
+  'spacer',
 ];
 const filters = [
   ['status', 'statuses', 'Status', 'circle-dot'],
@@ -191,7 +191,7 @@ export default function TagsPage(props: PageProps) {
       })),
     };
     setModal({
-      title: tag ? 'Edytuj tag' : 'Nowy tag',
+      title: tag ? 'Edytuj tag' : 'Utwórz tag',
       action: currentUrl.current,
       return_url: currentUrl.current,
       values: { action: tag ? 'edit_tag' : 'create_tag', tag_id: tag ? String(tag.id) : '' },
@@ -285,7 +285,7 @@ export default function TagsPage(props: PageProps) {
       messageText: selectedTag
         ? `Usunąć tag „${selectedTag.name}”? Zostanie odpięty od zadań.`
         : `Usunąć zaznaczone tagi (${selected.size})? Zostaną odpięte od zadań.`,
-      confirmText: 'Usuń',
+      confirmText: selectedTag ? 'Usuń tag' : 'Usuń tagi',
       cancelText: 'Anuluj',
       onConfirm: () =>
         void actions.act(currentUrl.current, {
@@ -307,44 +307,36 @@ export default function TagsPage(props: PageProps) {
               <h1 className="tasks-topbar-title work-space-title">{data.space.name}</h1>
             </>
           }
-          actions={
-            data.can_edit ? (
-              <button
-                className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill"
-                disabled={busy}
-                onClick={() => edit()}
-              >
-                <Icon name="plus" />
-                Dodaj tag
-              </button>
-            ) : null
-          }
         />
         <Toolbar
           className="work-view-toolbar"
           listType="Tagi"
           listCount={data.window.total_tags}
           selectionCount={selected.size}
-          switchOnSelection
+          onClearSelection={() => setSelected(new Set())}
+          selectionReadOnly={!data.can_edit}
           actions={
-            <>
+            data.can_edit ? (
               <button
                 type="button"
-                className="tasks-filter-button"
-                disabled={!data.can_edit || !selectedTag || busy}
-                onClick={() => edit(selectedTag)}
+                className="tasks-filter-button app-action-pill app-action-primary"
+                aria-haspopup="dialog"
+                disabled={busy}
+                onClick={() => edit()}
               >
-                <Icon name="pencil" /> Edytuj
+                <Icon name="plus" />
+                Utwórz tag
               </button>
-              <button
-                type="button"
-                className="tasks-filter-button"
-                disabled={!data.can_edit || !selected.size || busy}
-                onClick={removeTags}
-              >
-                <Icon name="trash-2" /> Usuń
-              </button>
-            </>
+            ) : null
+          }
+          selectionActions={
+            <ToolbarSelectionActions
+              edit={{
+                disabled: !data.can_edit || !selectedTag || busy,
+                onClick: () => edit(selectedTag),
+              }}
+              remove={{ disabled: !data.can_edit || !selected.size || busy, onClick: removeTags }}
+            />
           }
           search={
             <form
@@ -359,6 +351,7 @@ export default function TagsPage(props: PageProps) {
               <input
                 type="search"
                 value={query}
+                maxLength={120}
                 placeholder="Szukaj tagów"
                 aria-label="Szukaj tagów"
                 autoComplete="off"
@@ -366,12 +359,9 @@ export default function TagsPage(props: PageProps) {
                   const value = event.target.value;
                   setQuery(value);
                   clearTimeout(timer.current);
-                  timer.current = setTimeout(() => change({ q: value }), 350);
+                  timer.current = setTimeout(() => change({ q: value }), 300);
                 }}
               />
-              <button type="submit" className="tasks-filter-button" aria-label="Szukaj tagów">
-                <Icon name="arrow-right" />
-              </button>
             </form>
           }
           filters={
@@ -425,6 +415,7 @@ export default function TagsPage(props: PageProps) {
         <div className="work-content work-content--tasks">
           <div
             ref={table}
+            data-wide-tag-name={sizing.widths.tag_name > 320 || undefined}
             className={`tasks-table-wrap tasks-board tasks-directory-board tasks-directory-sheet tasks-tag-sheet tasks-spreadsheet-sheet tasks-directory-menu-sheet app-data-table ${data.tags.length ? '' : 'tasks-tag-board--empty'}`}
             style={sizing.style}
           >
@@ -460,7 +451,7 @@ export default function TagsPage(props: PageProps) {
                             )
                           }
                         />
-                      ) : column.icon ? (
+                      ) : (
                         <>
                           {column.label.toLocaleUpperCase('pl')}
                           <Icon name={column.icon} />
@@ -470,8 +461,6 @@ export default function TagsPage(props: PageProps) {
                             resize={sizing.resize}
                           />
                         </>
-                      ) : (
-                        <span className="u-sr-only">{column.label}</span>
                       )}
                     </span>
                   ))}
@@ -487,24 +476,26 @@ export default function TagsPage(props: PageProps) {
                     className={`tasks-issue-row tasks-section-row tasks-all-groups-row tasks-directory-row tasks-directory-sheet__row tasks-tag-sheet__row app-table-row ${selected.has(tag.id) ? 'checked' : ''}`}
                     role="row"
                   >
-                    {columns.map((column) =>
-                      column.key === 'select' ? (
-                        cell(tag, column.key)
-                      ) : (
+                    {columns.map((column) => {
+                      const value = cell(tag, column.key);
+                      if (column.key === 'select') return value;
+                      return (
                         <span
                           key={column.key}
                           className={`tasks-directory-sheet__cell tasks-tag-sheet__cell ${column.key === 'tag_name' ? 'tasks-directory-name tasks-row-title' : column.key === 'tag_visual' ? 'tasks-tag-sheet__visual' : ['description', 'usage_notes', 'automation', 'related_tags'].includes(column.key) ? 'tasks-tag-sheet__description' : ''}`}
                           data-column={column.key}
                           role="cell"
+                          title={typeof value === 'string' ? value : undefined}
                         >
-                          {cell(tag, column.key)}
+                          {value}
                         </span>
-                      ),
-                    )}
+                      );
+                    })}
                   </article>
                 ))}
                 {!data.tags.length ? (
                   <EmptyState
+                    showIllustration={!data.query && !activeFilters}
                     className="tasks-tag-empty-state"
                     illustration="tasks"
                     title={
@@ -515,7 +506,9 @@ export default function TagsPage(props: PageProps) {
                     description={
                       data.query || activeFilters
                         ? 'Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.'
-                        : 'Utwórz pierwszy tag, aby łatwiej porządkować zadania.'
+                        : data.can_edit
+                          ? 'Utwórz pierwszy tag, aby łatwiej porządkować zadania.'
+                          : 'Tutaj pojawią się tagi dostępne w tej przestrzeni.'
                     }
                   />
                 ) : null}

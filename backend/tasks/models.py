@@ -1,17 +1,13 @@
 """Tags and tag notes belonging to current Spaces."""
-import secrets
-import string
-
 from django.conf import settings
-from django.db import models
+from django.core.exceptions import ValidationError
+from django.db import models, router, transaction
 
-BASE36_ALPHABET = string.digits + string.ascii_uppercase
+from core.catalog_keys import available_catalog_key
+from workplaces.models import Workplace
 
 
 class TaskTag(models.Model):
-    CODE_PREFIX = 'T'
-    CODE_LENGTH = 8
-    CODE_ALPHABET = BASE36_ALPHABET
     CATEGORY_CHOICES = [
         ('general', 'Ogólny'),
         ('priority', 'Priorytet'),
@@ -54,6 +50,7 @@ class TaskTag(models.Model):
 
     name = models.CharField(max_length=80)
     description = models.TextField(blank=True)
+    # Keep the original column and capacity for existing T-XXXXXXXX codes.
     code = models.CharField(max_length=20, blank=True)
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='general')
     color = models.CharField(max_length=7, default='#64748b', blank=True)
@@ -75,24 +72,25 @@ class TaskTag(models.Model):
         constraints = [
             models.UniqueConstraint(fields=['user', 'workplace', 'name'], condition=models.Q(space__isnull=True), name='unique_task_tag_per_workplace'),
             models.UniqueConstraint(fields=['space', 'name'], condition=models.Q(space__isnull=False), name='unique_task_tag_per_space'),
-            models.UniqueConstraint(fields=['code'], name='unique_task_tag_code'),
+            models.UniqueConstraint(fields=['workplace', 'code'], name='tasktag_workspace_code', nulls_distinct=False),
         ]
 
-    def _code_exists(self, candidate):
-        return type(self).objects.filter(code=candidate).exclude(pk=self.pk).exists()
-
-    def _generate_unique_code(self):
-        while True:
-            body = ''.join(secrets.choice(self.CODE_ALPHABET) for _ in range(self.CODE_LENGTH))
-            candidate = f'{self.CODE_PREFIX}-{body}'
-            if not self._code_exists(candidate):
-                return candidate
-
     def save(self, *args, **kwargs):
-        if not self.code:
-            self.code = self._generate_unique_code()
-        self.code = self.code.upper()
-        super().save(*args, **kwargs)
+        update_fields = kwargs.get('update_fields')
+        if update_fields is not None and 'code' not in update_fields:
+            return super().save(*args, **kwargs)
+        database = kwargs.get('using') or router.db_for_write(type(self), instance=self)
+        with transaction.atomic(using=database):
+            if self.workplace_id:
+                Workplace.objects.using(database).only('pk').select_for_update().get(pk=self.workplace_id)
+            if self.code:
+                self.code = self.code.upper()
+            else:
+                siblings = type(self).objects.using(database).filter(workplace_id=self.workplace_id).exclude(pk=self.pk)
+                self.code = available_catalog_key(self.name, siblings.order_by().values_list('code', flat=True), fallback='T')
+                if self.code is None:
+                    raise ValidationError({'code': 'Brak wolnego klucza o tej długości. Wpisz dłuższą nazwę.'})
+            return super().save(*args, **kwargs)
 
     def __str__(self):
         return self.name

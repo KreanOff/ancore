@@ -910,7 +910,10 @@ Zakładka „Tagi” pod `/space/<slug>/?view=tags` (także scoped) korzysta z i
 modelu `tasks.TaskTag`, tabeli, filtrów, sortowania i okna formularza.
 Każdy tag wskazuje dokładnie jedną przestrzeń, a nazwa może powtarzać się
 w innych przestrzeniach. Tabela zaczyna się od pola zaznaczenia i nazwy tagu.
-Osoby z prawem edycji tworzą tag przyciskiem „Dodaj tag”, edytują jeden
+Kolumna „Klucz tagu” pokazuje skrót unikalny wśród tagów Workspace.
+Formularz korzysta z [generatora kluczy](MECHANISMS.md#5-identyfikatory-i-numeracja).
+Starsze kody `T-…` pozostają ważne do ręcznej zmiany lub ponownego wygenerowania.
+Osoby z prawem edycji tworzą tag przyciskiem „Utwórz tag”, edytują jeden
 zaznaczony tag i usuwają zaznaczone tagi z paska narzędzi. Obserwator ma odczyt.
 Zapisane notatki tagów są przechowywane przez `TaskTagNote`, a operacje API
 na notatkach nadal podlegają kontroli dostępu i autorstwa.

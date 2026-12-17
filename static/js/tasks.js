@@ -279,6 +279,7 @@ function initTasksPage() {
     const tagActionInput = tagForm ? tagForm.querySelector('[name="action"]') : null;
     const tagIdInput = tagForm ? tagForm.querySelector('[name="tag_id"]') : null;
     const tagNameInput = tagForm ? tagForm.querySelector('[name="name"]') : null;
+    const tagCodeInput = tagForm ? tagForm.querySelector('[name="code"]') : null;
     const tagDescriptionInput = tagForm ? tagForm.querySelector('[name="description"]') : null;
     const tagCategoryInput = tagForm ? tagForm.querySelector('[name="category"]') : null;
     const tagColorInput = tagForm ? tagForm.querySelector('[name="color"]') : null;
@@ -3666,6 +3667,10 @@ function initTasksPage() {
         if (tagActionInput) tagActionInput.value = isEdit ? 'edit_tag' : 'create_tag';
         if (tagIdInput) tagIdInput.value = isEdit ? (data.tagId || '') : '';
         if (tagNameInput) tagNameInput.value = isEdit ? (data.tagName || '') : '';
+        if (tagCodeInput) {
+            tagCodeInput.value = isEdit ? (data.tagCode || '') : '';
+            tagCodeInput.dispatchEvent(new Event('input', { bubbles: true }));
+        }
         if (tagDescriptionInput) tagDescriptionInput.value = isEdit ? (data.tagDescription || '') : '';
         if (tagCategoryInput) tagCategoryInput.value = isEdit ? (data.tagCategory || 'general') : 'general';
         if (tagColorInput) tagColorInput.value = isEdit ? (data.tagColor || '#64748b') : '#64748b';
@@ -3678,7 +3683,7 @@ function initTasksPage() {
         if (tagAutomationRulesInput) tagAutomationRulesInput.value = isEdit ? (data.tagAutomationRules || '') : '';
         setMultiSelectValues(tagRelatedTagsInput, isEdit ? data.tagRelatedTags : '');
         const tagModalTitle = document.getElementById('tag-modal-title');
-        if (tagModalTitle) tagModalTitle.textContent = isEdit ? 'Edytuj tag' : 'Nowy tag';
+        if (tagModalTitle) tagModalTitle.textContent = isEdit ? 'Edytuj tag' : 'Utwórz tag';
         if (tagSubmitBtn) tagSubmitBtn.textContent = isEdit ? 'Zapisz zmiany' : 'Utwórz tag';
         updateTagSubmitState();
     }
@@ -5512,6 +5517,7 @@ function initTasksPage() {
         setTagModalMode('edit', {
             tagId: tagDataset.tagId || '',
             tagName: tagDataset.tagName || '',
+            tagCode: tagDataset.tagCode || '',
             tagDescription: tagDataset.tagDescription || '',
             tagCategory: tagDataset.tagCategory || '',
             tagColor: tagDataset.tagColor || '',
@@ -6202,7 +6208,7 @@ function initTasksPage() {
         window.clearTimeout(projectSearchDebounceTimer);
         projectSearchDebounceTimer = window.setTimeout(() => {
             navigateProjectWindow();
-        }, 360);
+        }, 300);
     }
 
     function setProjectSortValue(value) {

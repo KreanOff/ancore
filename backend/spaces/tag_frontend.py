@@ -30,7 +30,7 @@ def tags_page(request, context):
     return {'type': 'space-tags', 'title': f'{space.name} · Tagi', 'data': {
         'space': space_payload(space), 'navigation': context['navigation'], 'can_edit': context['can_edit_tags'],
         'form': tag_form_payload(context['tag_form']) if context['can_edit_tags'] else None,
-        'modal': {'title': 'Edytuj tag' if context.get('tag_edit_mode') else 'Nowy tag',
+        'modal': {'title': 'Edytuj tag' if context.get('tag_edit_mode') else 'Utwórz tag',
                   'action': request.get_full_path(), 'return_url': request.get_full_path(),
                   'values': {'action': 'edit_tag' if context.get('tag_edit_mode') else 'create_tag',
                              'tag_id': str(context.get('tag_edit_tag_id', ''))},

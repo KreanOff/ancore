@@ -11,8 +11,8 @@ TAG_DEFAULT_SORT = 'name_asc'
 TAG_SORT_OPTIONS = (
     {'value': 'name_asc', 'label': 'Nazwa A-Z', 'icon': 'arrow-up-a-z', 'direction': 'asc'},
     {'value': 'name_desc', 'label': 'Nazwa Z-A', 'icon': 'arrow-down-z-a', 'direction': 'desc'},
-    {'value': 'code_asc', 'label': 'Kod A-Z', 'icon': 'hash', 'direction': 'asc'},
-    {'value': 'code_desc', 'label': 'Kod Z-A', 'icon': 'hash', 'direction': 'desc'},
+    {'value': 'code_asc', 'label': 'Klucz A-Z', 'icon': 'hash', 'direction': 'asc'},
+    {'value': 'code_desc', 'label': 'Klucz Z-A', 'icon': 'hash', 'direction': 'desc'},
     {'value': 'category_asc', 'label': 'Typ', 'icon': 'list-filter', 'direction': 'asc'},
     {'value': 'visual_asc', 'label': 'Kolor i ikona', 'icon': 'palette', 'direction': 'asc'},
     {'value': 'priority_desc', 'label': 'Priorytet', 'icon': 'chart-no-axes-column-increasing', 'direction': 'desc'},

@@ -1,10 +1,13 @@
 """Forms for tags in the current Space domain."""
 from django import forms
 
+from core.catalog_keys import CatalogKeyField, clean_catalog_key
 from .models import TaskTag
 
 
 class TaskTagForm(forms.ModelForm):
+    code = CatalogKeyField(label='Klucz tagu', fallback='T', name_field='name')
+
     def __init__(self, *args, **kwargs):
         user = kwargs.pop('user', None)
         workplace = kwargs.pop('workplace', None)
@@ -33,6 +36,7 @@ class TaskTagForm(forms.ModelForm):
         model = TaskTag
         fields = [
             'name',
+            'code',
             'description',
             'category',
             'color',
@@ -106,6 +110,14 @@ class TaskTagForm(forms.ModelForm):
                 'data-ancore-custom-select-search-placeholder': 'Szukaj tagów',
             }),
         }
+
+    def clean(self):
+        data = super().clean()
+        clean_catalog_key(
+            self, queryset=TaskTag.objects.filter(workplace=self.instance.workplace),
+            instance=self.instance, field_name='code', model_field='code',
+        )
+        return data
 
     def clean_name(self):
         from .tagging import tags_in_scope

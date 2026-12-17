@@ -72,7 +72,7 @@ export function SpaceHeader({
   currentView,
 }: {
   heading: ReactNode;
-  actions: ReactNode;
+  actions?: ReactNode;
   space?: ActionSpace;
   navigation?: { key: string; label: string; icon: string; url: string }[];
   navigationContent?: ReactNode;

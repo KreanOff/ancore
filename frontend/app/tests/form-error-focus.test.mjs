@@ -177,15 +177,16 @@ test('changing the space template returns focus to the selected card without ena
   assert.equal(app.requests, 0);
 });
 
-test('catalog forms preview an uppercase key and submit manual overrides', async () => {
-  const name = new FormInput('name');
-  const key = new FormInput('key');
-  key.dataset = { catalogKey: 'S' };
+async function catalogForm({ prefix = '', source = 'name', field = 'key', taken } = {}) {
+  const name = new FormInput(prefix + source);
+  const key = new FormInput(prefix + field);
+  key.dataset = { catalogKey: 'S', catalogKeyName: source };
   name.matches = () => false;
   key.matches = (selector) => selector === 'input[data-catalog-key]';
   const form = {
     querySelectorAll: () => [key],
-    elements: { namedItem: (field) => (field === 'name' ? name : null) },
+    dataset: { catalogKeyTaken: taken },
+    elements: { namedItem: (field) => (field === name.name ? name : null) },
   };
   name.form = key.form = form;
   const listeners = {};
@@ -193,20 +194,25 @@ test('catalog forms preview an uppercase key and submit manual overrides', async
     querySelectorAll: form.querySelectorAll,
     addEventListener: (event, listener) => (listeners[event] = listener),
   };
-  const source = await readFile(
+  const adapter = await readFile(
     new URL('../../../static/js/catalog-keys.js', import.meta.url),
     'utf8',
   );
-  vm.runInNewContext(source, { document, HTMLInputElement: FormInput });
+  vm.runInNewContext(adapter, { document, HTMLInputElement: FormInput });
   const typeValue = (target, value) => {
     target.value = value;
     listeners.input({ target });
   };
   const submittedKey = () => {
-    const formData = new Map([['key', key.value]]);
+    const formData = new Map([[key.name, key.value]]);
     listeners.formdata({ target: form, formData });
-    return formData.get('key');
+    return formData.get(key.name);
   };
+  return { name, key, typeValue, submittedKey };
+}
+
+test('catalog forms preview an uppercase key and submit manual overrides', async () => {
+  const { name, key, typeValue, submittedKey } = await catalogForm();
 
   typeValue(name, '24 Żółć Łódź 7');
   assert.equal(key.value, 'ZL');
@@ -227,6 +233,34 @@ test('catalog forms preview an uppercase key and submit manual overrides', async
   typeValue(name, '123');
   assert.equal(key.value, 'JD');
   assert.equal(submittedKey(), '');
+});
+
+test('tags leave allocation to Django and configuration drafts use free keys immediately', async () => {
+  const tag = await catalogForm({ field: 'code' });
+  tag.typeValue(tag.name, 'Żółć Łąka');
+  assert.equal(tag.key.value, 'ZL');
+  assert.equal(tag.submittedKey(), '');
+  const { name, key, typeValue, submittedKey } = await catalogForm({
+    prefix: 'statuses-6-',
+    source: 'label',
+    taken: 'MAR MARK zl I',
+  });
+  for (const [label, expected] of [
+    ['Żółć Łąka', 'ZLO'],
+    ['Marketing', 'MARKE'],
+    ['Do sprawdzenia', 'DS'],
+    ['IT', 'A'],
+    ['🎉🎉', 'S'],
+  ]) {
+    typeValue(name, label);
+    assert.equal(key.value, expected);
+    assert.equal(submittedKey(), expected);
+  }
+  typeValue(key, 'alt');
+  typeValue(name, 'Marketing');
+  assert.equal(submittedKey(), 'ALT');
+  typeValue(key, '');
+  assert.equal(submittedKey(), 'MARKE');
 });
 
 test('a failed save without a field error moves focus to the visible error message', async () => {

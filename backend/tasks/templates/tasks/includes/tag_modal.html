@@ -10,7 +10,7 @@
                         <i data-icon="arrow-left" aria-hidden="true"></i>
                     </button>
                     <span class="tasks-issue-divider" aria-hidden="true"></span>
-                    <strong id="tag-modal-title">{% if tag_edit_mode %}Edytuj tag{% else %}Nowy tag{% endif %}</strong>
+                    <strong id="tag-modal-title">{% if tag_edit_mode %}Edytuj tag{% else %}Utwórz tag{% endif %}</strong>
                 </div>
             </header>
 
@@ -18,6 +18,7 @@
                 {% if tag_form.non_field_errors %}<div class="tasks-modal__errors app-form-wide" role="alert">{{ tag_form.non_field_errors }}</div>{% endif %}
                 <div class="app-form-heading">{% include 'core/includes/modal_form_field.html' with field=tag_form.name only %}</div>
                 {% include 'core/includes/modal_form_field.html' with field=tag_form.description only %}
+                {% include 'core/includes/modal_form_field.html' with field=tag_form.code only %}
                 {% include 'core/includes/modal_form_field.html' with field=tag_form.category only %}
                 {% include 'core/includes/modal_form_field.html' with field=tag_form.status only %}
                 {% include 'core/includes/modal_form_field.html' with field=tag_form.color only %}

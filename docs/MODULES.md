@@ -188,8 +188,11 @@ Dawne `/kanban/`, także scoped, zwraca 404. [Przestrzenie](SPACES.md).
 Źródła: `TaskTag`, `TaskTagNote` w [tasks/models.py](../backend/tasks/models.py),
 formularze Tasks, `backend/tasks/tagging.py` oraz zakładka przestrzeni w `backend/spaces/views.py`.
 
-Tag ma nazwę, opis, kod, kategorię, kolor, ikonę, priorytet, deklarowany zakres,
+Tag ma nazwę, opis, klucz, kategorię, kolor, ikonę, priorytet, deklarowany zakres,
 etykietę właściciela, status, powiązane tagi, notatki użycia i tekst reguł.
+Pole „Klucz tagu” podpowiada skrót z nazwy. Można go zmienić ręcznie lub
+wyczyścić, by ponownie wygenerować wolny skrót wśród tagów Workspace.
+Wcześniejsze kody zachowują ważność. [Zasady generowania](MECHANISMS.md#5-identyfikatory-i-numeracja).
 Każda przestrzeń ma własny katalog `TaskTag.space`, dostępny w zakładce „Tagi”.
 Formularze zadań oraz powiązanych tagów pokazują tylko jej rekordy. Globalny
 katalog „Tagi” został usunięty z menu, osobistych skrótów, formularzy i wyszukiwania.
