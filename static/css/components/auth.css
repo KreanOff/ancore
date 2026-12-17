@@ -3,7 +3,7 @@ body.auth-page {
     --auth-muted: var(--text-secondary);
     --auth-input-border: var(--field-border);
     --auth-control-height: 52px;
-    --auth-gutter: clamp(24px, 3.5vw, 56px);
+    --auth-gutter: var(--app-page-padding-x);
     --auth-mark-size: clamp(48px, 5vw, 80px);
     width: 100%;
     height: calc(100dvh / var(--app-ui-scale));
@@ -43,7 +43,7 @@ body.auth-page {
 .auth-brand {
     position: absolute;
     top: clamp(18px, 3vw, 32px);
-    left: clamp(18px, 3vw, 34px);
+    left: var(--auth-gutter);
     z-index: 1;
 }
 
@@ -63,7 +63,7 @@ body.auth-page {
     display: flex;
     align-items: end;
     gap: 20px;
-    padding: clamp(20px, 3vw, 40px);
+    padding: clamp(20px, 3vw, 40px) var(--auth-gutter);
     pointer-events: none;
 }
 
@@ -559,7 +559,6 @@ body.auth-page .auth-form-inner :is(a:not(.auth-submit), .auth-link-button) {
 
 @media (max-width: 800px) {
     body.auth-page {
-        --auth-gutter: clamp(18px, 6vw, 44px);
         --auth-control-height: 50px;
     }
 
@@ -580,7 +579,7 @@ body.auth-page .auth-form-inner :is(a:not(.auth-submit), .auth-link-button) {
         grid-area: 1 / 1;
         justify-self: end;
         align-self: end;
-        padding: 0 18px 14px 0;
+        padding: 0 var(--auth-gutter) 14px 0;
         filter: drop-shadow(0 1px 4px #000);
     }
 

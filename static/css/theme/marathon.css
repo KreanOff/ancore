@@ -109,7 +109,6 @@ body:has([data-app-topbar]) .page-container.full-width {
 }
 @media (max-width: 767px) {
     :root {
-        --app-page-padding-x: 12px;
         --page-title-font-size: 22px;
         --page-header-row-height: 50px;
     }
@@ -122,8 +121,15 @@ body:has([data-app-topbar]) .page-container.full-width {
     .app-topbar .sidebar-workspace-toggle::after { display: none; }
     .tasks-topbar.tasks-topbar--directory.app-page-header,
     .work-space-header > .tasks-topbar.app-page-header { padding-inline: var(--app-page-padding-x); }
+}
+
+/* The collapsed panel's 24px toggle sits over the right edge of the title row. */
+body:where(.right-sidebar-collapsed):has(.right-sidebar-edge-toggle) .tasks-topbar.app-page-header {
+    padding-inline-end: max(24px, var(--app-page-padding-x));
+}
+@media (max-width: 1100px) {
     body:has(.right-sidebar-edge-toggle) .tasks-topbar.app-page-header {
-        padding-inline-end: 24px;
+        padding-inline-end: max(24px, var(--app-page-padding-x));
     }
 }
 

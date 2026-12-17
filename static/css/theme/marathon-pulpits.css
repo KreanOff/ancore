@@ -7,10 +7,10 @@
     color: var(--text-primary);
 }
 
-.pulpits-page > .dashboard-main { background: var(--bg-main); }
+.pulpits-page .dashboard-main { background: var(--bg-main); }
 
 .pulpits-page:not(.pulpit-editor-page) > .dashboard-main {
-    padding: 0 clamp(12px, 2.45cqi, 30px) 20px;
+    padding: 0 var(--dashboard-inline-padding) 20px;
     scrollbar-gutter: auto;
 }
 
@@ -20,7 +20,7 @@
     isolation: isolate;
     flex-wrap: nowrap;
     min-height: clamp(142px, 20.4cqi, 240px);
-    margin: clamp(12px, 2.25cqi, 26px) clamp(12px, 2.45cqi, 30px) clamp(12px, 1.7cqi, 20px);
+    margin: clamp(12px, 2.25cqi, 26px) var(--dashboard-inline-padding) clamp(12px, 1.7cqi, 20px);
     padding: clamp(16px, 2.4cqi, 28px) clamp(17px, 2.8cqi, 32px);
     border: 0;
     background: transparent;

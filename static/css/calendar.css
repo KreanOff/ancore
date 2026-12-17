@@ -178,6 +178,7 @@
 
 .calendar-page .calendar-shell {
     padding-inline: var(--app-page-padding-x);
+    background: var(--bg-main);
 }
 
 .calendar-body {
@@ -961,7 +962,7 @@
     .calendar-selected-day {
         display: grid;
         gap: var(--app-toolbar-gap);
-        padding: var(--app-page-padding-x);
+        padding: 24px var(--app-page-padding-x);
         border-top: 1px solid var(--calendar-border);
     }
 
@@ -1274,6 +1275,9 @@
         padding-left: 3.5rem;
     }
 
+    .calendar-selected-day {
+        padding-block: 12px;
+    }
 }
 .calendar-page .calendar-color-dot {
     --app-text-color: var(--calendar-event-color);

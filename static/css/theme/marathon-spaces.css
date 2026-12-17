@@ -154,6 +154,11 @@
     .work-space-header .app-page-header:has(.work-context) .tasks-titlebar-actions {
         margin-inline-start: auto;
     }
+    /* Po zawinięciu działań tylko ścieżka zadania potrzebuje miejsca na uchwyt panelu. */
+    .work-space-header .tasks-topbar.app-page-header:has(.work-task-context) {
+        padding-inline-end: var(--app-page-padding-x);
+    }
+    .work-task-context { padding-inline-end: 8px; }
     .work-space-header .app-page-header .tasks-titlebar-left:has(.work-space-context) {
         flex: 1 1 0;
     }
@@ -303,7 +308,6 @@
 /* The board and the task list share their status and metadata colours. */
 .work-page .work-sprint-board {
     --tasks-kanban-header-radius: var(--radius);
-    background: var(--bg-main);
 }
 .work-sprint-board > .tasks-issue-group.tasks-kanban-column:not(.is-drag-over, .is-drop-unavailable) {
     background: var(--bg-main);
@@ -448,7 +452,7 @@
 
 /* Side panel and read-only task content, including the first server render. */
 .work-task-page .tasks-issue-overview {
-    --tasks-issue-content-padding-x: var(--app-page-padding-x);
+    padding-block-start: var(--section-gap);
 }
 .work-task-page :is(.tasks-issue-shell, .tasks-issue-primary-body, .tasks-issue-primary, .tasks-issue-content) {
     background: var(--bg-main);
@@ -473,6 +477,7 @@
 .work-task-page .tasks-issue-tool-row {
     height: auto;
     min-height: 36px;
+    margin-block-start: var(--section-gap);
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 6px;

@@ -189,9 +189,9 @@ pozostają niezależne, a szeroką tabelę przewija jej własny kontener.
   (40 px na telefonie).
   Nagłówek pozostaje widoczny przy przewijaniu pionowym tabeli. Ma tło
   `--chrome-bg-soft`, ikony i etykiety zapisane wielkimi literami (12 px).
-  Tło `--card-bg` wypełnia wiersze oraz obszar pod krótką listą. Kolor
-  najechania lub fokusu klawiatury, wyróżnienie zaznaczenia i linię akcentu
-  przy lewej krawędzi ustala wspólny arkusz. Komórki siatki są przezroczyste.
+  Wiersze mają tło `--card-bg`. Wspólny arkusz określa kolor wiersza po
+  najechaniu lub uzyskaniu fokusu, wyróżnienie zaznaczenia i linię akcentu
+  przy lewej krawędzi. Komórki siatki są przezroczyste.
 - **Zaznaczenie i skróty.** Kolumnę zaznaczenia dodawaj tam, gdzie ekran jej
   używa. Zachowuj dostępne nazwy skrótów i istniejące działania. Menu
   z ikoną trzech pasków i jego kolumna są wycofane. Wariant
@@ -206,6 +206,16 @@ pozostają niezależne, a szeroką tabelę przewija jej własny kontener.
   W tabeli Tagów o szerokości co najmniej 768 px nazwa pozostaje widoczna
   podczas przewijania, jeśli jej kolumna zajmuje najwyżej 320 px.
   Kolumna zaznaczenia zawsze korzysta z `--data-table-control-width`.
+
+[Kontenery list i tabel](../static/css/components/data-table.css) mają tło strony
+(`--bg-main`). Widać je między grupami zadań i pod ostatnim wierszem, także
+w Dysku, Dokumentach, ustawieniach i udostępnieniach. Puste listy korzystają
+z tego samego tła. Karty profilu, gadżety i kalendarz zachowują własne
+powierzchnie, a odstępy wokół nich mają kolor strony.
+
+Na [osi czasu](../static/css/components/spaces.css) ramka kończy się pod
+ostatnim wierszem krótkiej tabeli. Dłuższa lista przewija się wewnątrz
+dostępnego obszaru.
 
 Grupowane listy zadań bez nagłówków kolumn, kalendarz, oś czasu, tablice
 i zawartość arkuszy zachowują własną strukturę.
@@ -404,6 +414,18 @@ Górny pasek łączy logo ANCORE, przełącznik Workspace, główną nawigację,
 wyszukiwarkę, Sticker, powiadomienia, Ustawienia i profil. Logo prowadzi
 do domyślnego Pulpitu lub „Dla ciebie”. Treść strony zaczyna się przy lewej
 krawędzi z odstępem `--app-shell-gap`. Nie ma tam panelu ani uchwytów.
+
+Domyślnie `--app-page-padding-x` wyznacza boczne odstępy po 12 px,
+a na ekranach do 767 px szerokości 8 px. Nagłówek, zakładki, pasek narzędzi
+i treść korzystają z tego samego odstępu. Dotyczy to też zewnętrznych
+krawędzi banera i siatki gadżetów Pulpitu. Gdy prawy panel jest zwinięty
+lub działa jako szuflada, standardowy wiersz tytułu rezerwuje po prawej
+co najmniej 24 px na uchwyt panelu.
+
+W szczegółach i edycji zadania [lokalna wartość tego samego odstępu](../static/css/components/spaces.css)
+wynosi 4% szerokości dostępnej po uwzględnieniu prawego panelu, od 16 do 48 px.
+Na wąskim ekranie przycisk „Edytuj” przechodzi pod tytuł i zachowuje
+wyrównanie z treścią. Miejsce na uchwyt pozostaje przy ścieżce zadania.
 
 Na wszystkich szerokościach `--app-topbar-padding-y` wynosi 8 px.
 Przed skalowaniem pasek ma 57 px wysokości, a na ekranach do 767 px ma 55 px.

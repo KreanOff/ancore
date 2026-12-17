@@ -1,4 +1,8 @@
 /* Spaces reuse Ancore's directory, tab, form, modal and status components. */
+.work-task-page,
+.work-task-edit-page {
+    --app-page-padding-x: clamp(16px, var(--app-shell-width, 100vw) * 0.04, 48px);
+}
 .work-task-page .tasks-issue-title { margin: 0; padding-block: 0.6rem; font-size: 24px; line-height: 1.25; overflow-wrap: anywhere; }
 .work-task-page .tasks-issue-description { margin: 0.75rem 0 0; min-height: 64px; font-size: var(--font-size-lg); line-height: 1.5; overflow-wrap: anywhere; }
 .work-task-page .tasks-issue-description > :first-child { margin-top: 0; }
@@ -8,7 +12,6 @@
 .tasks-subtasks-board :is([data-space-subtasks-status], .tasks-issue-row)[hidden] { display: none; }
 .work-task-page .tasks-titlebar-actions > a { text-decoration: none; }
 .work-task-page .tasks-issue-primary { --tasks-issue-content-padding-x: var(--app-page-padding-x); }
-.work-task-page .tasks-issue-overview { --tasks-issue-content-padding-x: 50px; }
 .work-task-page .tasks-issue-primary-body:has(> .tasks-issue-content:not([hidden]) .tasks-empty-state--illustrated),
 .work-task-page .tasks-issue-content:not([hidden]):has(.tasks-empty-state--illustrated),
 .work-task-page :is(.tasks-issue-activity, [data-project-team-members]):has(.tasks-empty-state--illustrated) {
@@ -29,10 +32,6 @@
 }
 @media (min-width: 1025px) {
     .work-task-page .tasks-issue-primary-body > .tasks-issue-content { padding-inline-end: var(--tasks-issue-content-padding-x); }
-}
-@media (max-width: 1100px) {
-    /* Leave room for the right drawer toggle above the header. */
-    .work-task-page .tasks-topbar.app-page-header { padding-inline-end: calc(var(--app-page-padding-x) + 12px); }
 }
 /* Align the read-only task properties in both renderers. */
 :is(.work-task-page, .work-task-sidebar) .tasks-issue-sidebar .tasks-issue-side-section {
@@ -998,11 +997,14 @@
 
 /* Timeline uses the shared controls, status colors and modal shell. */
 .work-page .work-content.work-content--timeline { overflow: hidden; }
+.work-timeline-results.work-panel,
+.work-panel.work-reports-empty {
+    background: transparent;
+    border: 0;
+}
 .work-timeline-results.work-panel:has(> .table-container) {
     margin-inline: calc(-1 * var(--work-space-inline-padding, var(--app-page-padding-x)));
-    padding-inline: 0;
-    border-inline: 0;
-    border-radius: 0;
+    padding: 0;
 }
 .work-timeline { --timeline-grid-color: color-mix(in srgb, var(--border-color) 55%, transparent); --timeline-row-height: 40px; display: flex; flex: 1; flex-direction: column; min-height: 0; min-width: 0; gap: 8px; }
 .work-timeline-navigation { margin-left: auto; }
@@ -1011,7 +1013,7 @@
 .work-timeline-scales .tasks-filter-button:hover:not(:disabled) { background: var(--system-interaction-soft); }
 .work-timeline-scales .tasks-filter-button:disabled { background: transparent; opacity: .55; cursor: default; }
 .work-timeline-scales .tasks-filter-button[aria-pressed=true] { background: var(--primary-button-bg); }
-.work-timeline-viewport { overflow: auto; min-height: 180px; flex: 1; border: 1px solid var(--border-color); border-radius: var(--dropdown-control-radius); background: var(--card-bg); position: relative; isolation: isolate; overscroll-behavior: contain; }
+.work-timeline-viewport { overflow: auto; min-height: 0; flex: 0 1 auto; border: 1px solid var(--border-color); border-radius: var(--dropdown-control-radius); background: var(--card-bg); position: relative; isolation: isolate; overscroll-behavior: contain; }
 .work-timeline-viewport > :is(.app-load-more, .work-list-more, .work-list-more-error) { position: sticky; left: 0; }
 .work-timeline-table { --timeline-meta: 560px; --timeline-panel-inset: 5px; --timeline-panel-padding: 10px; border-spacing: 0; border-collapse: separate; table-layout: fixed; width: calc(var(--timeline-meta) + var(--timeline-width)); font-size: var(--font-size-sm, 13px); }
 .work-timeline-work-col { width: var(--timeline-meta); }

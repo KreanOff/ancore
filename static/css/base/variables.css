@@ -112,7 +112,7 @@
     --data-table-cell-padding: 12px;
     --data-table-separator: var(--border-color);
     --data-table-highlight: var(--surface-hover);
-    --app-page-padding-x: 24px;
+    --app-page-padding-x: 12px;
     --bp-sm: 480px;
     --bp-md: 768px;
     --bp-lg: 1024px;
@@ -177,6 +177,7 @@
 
 @media (max-width: 767px) {
     :root {
+        --app-page-padding-x: 8px;
         --action-height: 38px;
         --action-padding: 11px;
         --action-gap: 7px;

@@ -91,7 +91,7 @@ body:has([data-app-topbar]):has([data-office-sidebar-unavailable])
     body:has(.office-sidebar) .right-sidebar-edge-toggle { display: none; }
 }
 
-.office-editor-scroll { overflow: auto; min-height: 0; flex: 1; padding: 24px; background: var(--bg-main); }
+.office-editor-scroll { overflow: auto; min-height: 0; flex: 1; padding: 24px var(--documents-index-padding-x); background: var(--bg-main); }
 .office-editor-metadata { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; max-width: 900px; margin: 0 auto 20px; }
 .office-editor-metadata .documents-tag-picker { grid-column: 1 / -1; }
 .office-editor-errors { max-width: 900px; margin: 0 auto 16px; }
@@ -142,7 +142,7 @@ body:has([data-app-topbar]):has([data-office-sidebar-unavailable])
 }
 .office-import-form { margin: 0 0 16px; }
 @media (max-width: 767px) {
-    .office-editor-scroll { padding: 12px; }
+    .office-editor-scroll { padding-block: 12px; }
     .office-editor-metadata { grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .office-formatbar { padding: 8px; top: -12px; }
     .office-content { padding: 24px 20px; min-height: 440px; }

@@ -16,10 +16,15 @@
     background: var(--card-bg);
 }
 
-/* The scroll area continues below the last row of a short list. */
-.documents-table-scroll:has(> table.app-data-table--native),
-.workplace-invite-links:has(> .workplace-invite-links__scroll) {
-    background: var(--card-bg);
+/* Keep the page visible between groups and below the final row. */
+.tasks-table-wrap.tasks-board,
+.documents-table-scroll,
+.workplace-invite-links {
+    background: var(--bg-main);
+}
+
+.app-data-table.tasks-directory-sheet.tasks-tag-board--empty :is(.tasks-directory-group, .tasks-directory-list, .tasks-empty-state) {
+    background: transparent;
 }
 
 .app-data-table[hidden], .app-data-table .app-table-row[hidden] { display: none !important; }

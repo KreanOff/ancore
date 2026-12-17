@@ -208,7 +208,7 @@
 }
 
 .profile-issue-shell {
-    background: var(--card-bg);
+    background: var(--bg-main);
 }
 
 .profile-page .tasks-issue-header h1 {
@@ -264,7 +264,7 @@
     position: relative;
     margin-top: -30px;
     padding: 5px;
-    background: var(--card-bg);
+    background: var(--bg-main);
 }
 
 .profile-hero-avatar .profile-page-avatar {

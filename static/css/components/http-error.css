@@ -1,4 +1,4 @@
-@import '../base/variables.css?v=20261216-marathon-controls';
+@import '../base/variables.css?v=20261217-page-spacing';
 @import '../base/fonts.css?v=20261130-refract-type';
 @import './buttons.css?v=20261216-marathon-controls';
 
@@ -6,7 +6,7 @@
     min-height: 100vh;
     min-height: 100dvh;
     margin: 0;
-    padding: 16px;
+    padding: 16px var(--app-page-padding-x);
     box-sizing: border-box;
     display: grid;
     grid-template-columns: minmax(0, 1fr);

@@ -546,7 +546,7 @@ table.documents-libraries-table :is(th, td)[data-document-column="description"] 
 }
 .documents-grid-empty { padding: 70px 20px; text-align: center; }
 @media (max-width: 767px) {
-    .documents-grid { padding: 16px; gap: 12px; }
+    .documents-grid { gap: 12px; }
     .documents-card { padding: 12px; }
     .documents-card-preview > :is(.documents-type-icon, .documents-folder-icon) {
         width: 72px;
