@@ -1,6 +1,13 @@
 import { Toolbar } from '../shared/DirectoryToolbar';
 import { PageHeader } from '../shared/PageHeader';
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Icon } from '../shared/Icon';
 import { type PageProps, navigate, pageRequest } from '../shared/page';
 import { errorMessage } from '../shared/api';
@@ -34,6 +41,9 @@ interface CalendarData {
   };
 }
 
+const startHour = 8;
+type CalendarTarget = 'date' | 'month' | 'heading' | 'all-day' | 'hour';
+
 export default function CalendarPage({ initial, csrfToken }: PageProps) {
   const [clock, setClock] = useState(() => new Date());
   const today = dateKey(clock);
@@ -47,6 +57,8 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
   );
   const [selected, setSelected] = useState(anchor),
     [view, setView] = useState<View>('month');
+  const [selectedHour, setSelectedHour] = useState(startHour);
+  const pendingFocus = useRef<CalendarTarget | null>(null);
   const [events, setEvents] = useState<CalendarEvent[]>([]),
     [loading, setLoading] = useState(true),
     [error, setError] = useState('');
@@ -117,6 +129,55 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
     setAnchor(next);
     setSelected(next);
   }
+
+  // Focus the active control after React has switched the visible week, month or year.
+  function rovingTarget(target: CalendarTarget, active: boolean) {
+    if (!active) return { tabIndex: -1 };
+    return {
+      tabIndex: 0,
+      ref: (element: HTMLElement | null) => {
+        if (element && pendingFocus.current === target) {
+          pendingFocus.current = null;
+          element.focus();
+        }
+      },
+    };
+  }
+  function moveFocus(
+    event: KeyboardEvent,
+    date: Date,
+    target: CalendarTarget,
+    hour = selectedHour,
+  ) {
+    if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey)
+      return;
+    const horizontal = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
+    const vertical = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
+    let next = date;
+    if (target === 'month') {
+      if (!horizontal && !vertical) return;
+      next = periodStep(date, 'month', horizontal || vertical);
+    } else if (target === 'date') {
+      if (event.key === 'PageUp' || event.key === 'PageDown') {
+        next = periodStep(date, 'month', event.key === 'PageUp' ? -1 : 1);
+      } else if (horizontal || vertical) next = addDays(date, horizontal || vertical * 7);
+      else return;
+    } else if (horizontal) {
+      next = addDays(date, horizontal);
+    } else if (vertical && !initial.read_only) {
+      if (target === 'hour') {
+        if (hour + vertical < 0) target = 'all-day';
+        else hour = Math.min(23, hour + vertical);
+      } else if (target === 'all-day') target = vertical < 0 ? 'heading' : 'hour';
+      else if (vertical > 0) target = 'all-day';
+    } else return;
+    event.preventDefault();
+    pendingFocus.current = target;
+    setSelected(new Date(next));
+    setSelectedHour(hour);
+    if (next < range.start || next >= range.end) setAnchor(next);
+  }
+  const isSelected = (date: Date) => dateKey(date) === dateKey(selected);
   const period =
     view === 'year'
       ? String(anchor.getFullYear())
@@ -126,28 +187,40 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
           ? `${formatDate(anchor, true)} ${anchor.getFullYear()}`
           : `${formatDate(range.start)} – ${formatDate(addDays(range.end, -1))} ${anchor.getFullYear()}`;
   function eventButton(event: CalendarEvent, className = '', style?: CSSProperties) {
+    const at = event.all_day ? 'Cały dzień' : time(eventDate(event));
+    const label = `${event.title} · ${formatDate(eventDate(event))} · ${at}`;
+    const separator = event.source === 'tasks' ? event.title.indexOf(' · ') : -1;
     return (
       <button
         type="button"
         key={event.id}
         className={`calendar-event calendar-event--${calendarColorClass(event.color)} ${className}`}
         style={{ ...calendarColorStyle(event.color), ...style }}
-        title={`${event.title} · ${formatDate(eventDate(event))} · ${event.all_day ? 'Cały dzień' : time(eventDate(event))}`}
+        title={label}
+        aria-label={label}
         onClick={(e) => {
           e.stopPropagation();
           open(event);
         }}
       >
-        <span className="calendar-event-time">
-          {event.all_day ? 'Cały dzień' : time(new Date(event.start))}
+        <span className="calendar-event-time">{at}</span>
+        <span className="calendar-event-title">
+          {separator < 0 ? (
+            event.title
+          ) : (
+            <>
+              <span className="calendar-event-key">{event.title.slice(0, separator + 3)}</span>
+              {event.title.slice(separator + 3)}
+            </>
+          )}
         </span>
-        <span className="calendar-event-title">{event.title}</span>
       </button>
     );
   }
   function month(date: Date) {
     const { start, end } = monthBounds(date);
     const weeks: Date[][] = [];
+    const selectedEvents = onDay(selected);
     for (let next = start; next < end; next = addDays(next, 7))
       weeks.push(Array.from({ length: 7 }, (_, i) => addDays(next, i)));
     return (
@@ -166,82 +239,96 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
           >
             {weeks.map((week) => (
               <div className="calendar-week-row" role="row" key={dateKey(week[0])}>
-                {week.map((date) => (
-                  <div
-                    key={dateKey(date)}
-                    role="gridcell"
-                    tabIndex={dateKey(date) === dateKey(selected) ? 0 : -1}
-                    data-calendar-date={dateKey(date)}
-                    aria-label={formatDate(date, true)}
-                    aria-selected={dateKey(date) === dateKey(selected)}
-                    className={`calendar-day ${date.getMonth() !== anchor.getMonth() ? 'calendar-day--other' : ''} ${dateKey(date) === today ? 'calendar-day--today' : ''} ${dateKey(date) === dateKey(selected) ? 'calendar-day--selected' : ''}`}
-                    onClick={() => chooseDate(date)}
-                    onKeyDown={(event) => {
-                      if (event.target !== event.currentTarget) return;
-                      const step: Record<string, number> = {
-                        ArrowLeft: -1,
-                        ArrowRight: 1,
-                        ArrowUp: -7,
-                        ArrowDown: 7,
-                      };
-                      if (['Enter', ' '].includes(event.key)) {
-                        event.preventDefault();
-                        chooseDate(date);
-                      } else if (step[event.key]) {
-                        event.preventDefault();
-                        const next = addDays(date, step[event.key]);
-                        chooseDate(next);
-                        if (next < start || next >= end) setAnchor(next);
-                        requestAnimationFrame(() =>
-                          document
-                            .querySelector<HTMLElement>(`[data-calendar-date="${dateKey(next)}"]`)
-                            ?.focus(),
-                        );
-                      }
-                    }}
-                  >
-                    <div className="calendar-day-head">
-                      <button
-                        type="button"
-                        className="calendar-day-add"
-                        aria-label={`Dodaj wydarzenie: ${formatDate(date)}`}
-                        disabled={initial.read_only}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          newEvent(date);
-                        }}
-                      >
-                        +
-                      </button>
-                      <span
-                        className="calendar-day-number"
-                        aria-current={dateKey(date) === today ? 'date' : undefined}
-                      >
-                        {date.getDate()}
-                      </span>
-                    </div>
-                    <div className="calendar-day-events">
-                      {onDay(date)
-                        .slice(0, 3)
-                        .map((event) => eventButton(event))}
-                      {onDay(date).length > 3 ? (
+                {week.map((date) => {
+                  const items = onDay(date);
+                  return (
+                    <div
+                      key={dateKey(date)}
+                      role="gridcell"
+                      {...rovingTarget('date', isSelected(date))}
+                      data-calendar-date={dateKey(date)}
+                      aria-label={`${formatDate(date, true)}, liczba pozycji ${items.length}`}
+                      aria-selected={isSelected(date)}
+                      className={`calendar-day ${date.getMonth() !== anchor.getMonth() ? 'calendar-day--other' : ''} ${dateKey(date) === today ? 'calendar-day--today' : ''} ${isSelected(date) ? 'calendar-day--selected' : ''}`}
+                      onClick={() => chooseDate(date)}
+                      onKeyDown={(event) => {
+                        if (event.target !== event.currentTarget) return;
+                        if (['Enter', ' '].includes(event.key)) {
+                          event.preventDefault();
+                          chooseDate(date);
+                        } else moveFocus(event, date, 'date');
+                      }}
+                    >
+                      <div className="calendar-day-head">
                         <button
                           type="button"
-                          className="calendar-event-more"
+                          className="calendar-day-add"
+                          tabIndex={isSelected(date) ? 0 : -1}
+                          aria-label={`Dodaj wydarzenie: ${formatDate(date)}`}
+                          disabled={initial.read_only}
                           onClick={(event) => {
                             event.stopPropagation();
-                            chooseDate(date, 'day');
+                            newEvent(date);
                           }}
                         >
-                          +{onDay(date).length - 3} więcej
+                          +
                         </button>
-                      ) : null}
+                        <span
+                          className="calendar-day-number"
+                          aria-current={dateKey(date) === today ? 'date' : undefined}
+                        >
+                          {date.getDate()}
+                        </span>
+                      </div>
+                      <div className="calendar-day-events">
+                        {items.slice(0, 3).map((event) => eventButton(event))}
+                        {items.length > 3 ? (
+                          <button
+                            type="button"
+                            className="calendar-event-more"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              chooseDate(date, 'day');
+                            }}
+                          >
+                            +{items.length - 3} więcej
+                          </button>
+                        ) : null}
+                      </div>
+                      <div className="calendar-day-markers" aria-hidden="true">
+                        {items.slice(0, 3).map((event) => (
+                          <span key={event.id} style={calendarColorStyle(event.color)} />
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ))}
           </div>
+          <section className="calendar-selected-day" aria-labelledby="selected-day-label">
+            <div className="calendar-day-head">
+              <h2 id="selected-day-label">{formatDate(selected, true)}</h2>
+              <button
+                type="button"
+                className="tasks-icon-button"
+                aria-label={`Dodaj wydarzenie: ${formatDate(selected)}`}
+                disabled={initial.read_only}
+                onClick={() => newEvent(selected)}
+              >
+                <Icon name="plus" />
+              </button>
+            </div>
+            {selectedEvents.length ? (
+              selectedEvents.map((event) => eventButton(event))
+            ) : !error && !loading ? (
+              <p>
+                {query
+                  ? 'Brak pasujących pozycji w tym dniu.'
+                  : 'Brak wydarzeń i terminów w tym dniu.'}
+              </p>
+            ) : null}
+          </section>
         </div>
       </>
     );
@@ -266,6 +353,8 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
                 type="button"
                 key={dateKey(date)}
                 className="calendar-week-day-head"
+                {...rovingTarget('heading', isSelected(date))}
+                onKeyDown={(event) => moveFocus(event, date, 'heading')}
                 aria-current={dateKey(date) === today ? 'date' : undefined}
                 onClick={() => chooseDate(date, 'day')}
               >
@@ -283,6 +372,8 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
                 <button
                   type="button"
                   className="calendar-allday-add"
+                  {...rovingTarget('all-day', isSelected(date))}
+                  onKeyDown={(event) => moveFocus(event, date, 'all-day')}
                   aria-label={`Dodaj całodzienne wydarzenie: ${formatDate(date)}`}
                   disabled={initial.read_only}
                   onClick={() => newEvent(date, true)}
@@ -296,7 +387,9 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
             className="calendar-time-scroll"
             ref={(element) => {
               if (element && !element.dataset.positioned) {
-                element.scrollTop = 8 * 48;
+                const slot = element.querySelector<HTMLElement>('.calendar-time-slot');
+                if (!slot) return;
+                element.scrollTop = startHour * slot.offsetHeight;
                 element.dataset.positioned = 'true';
               }
             }}
@@ -314,6 +407,8 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
                       type="button"
                       key={hour}
                       className="calendar-time-slot"
+                      {...rovingTarget('hour', isSelected(date) && selectedHour === hour)}
+                      onKeyDown={(event) => moveFocus(event, date, 'hour', hour)}
                       aria-label={`Dodaj wydarzenie: ${formatDate(date)}, ${hour}:00`}
                       disabled={initial.read_only}
                       onClick={() => {
@@ -324,12 +419,18 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
                     />
                   ))}
                   {lanes(visible, date).map((item) =>
-                    eventButton(item.event, 'calendar-time-event', {
-                      top: `${(item.start / 1440) * 100}%`,
-                      height: `${((item.end - item.start) / 1440) * 100}%`,
-                      left: `calc(${(item.lane / item.count) * 100}% + 3px)`,
-                      width: `calc(${100 / item.count}% - 6px)`,
-                    }),
+                    eventButton(
+                      item.event,
+                      item.end - item.start < 44
+                        ? 'calendar-time-event calendar-time-event--compact'
+                        : 'calendar-time-event',
+                      {
+                        top: `${(item.start / 1440) * 100}%`,
+                        height: `${((item.end - item.start) / 1440) * 100}%`,
+                        left: `calc(${(item.lane / item.count) * 100}% + 3px)`,
+                        width: `calc(${100 / item.count}% - 6px)`,
+                      },
+                    ),
                   )}
                   {dateKey(date) === today ? (
                     <div
@@ -473,6 +574,8 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
                           <button
                             type="button"
                             className="calendar-year-month-title"
+                            {...rovingTarget('month', selected.getMonth() === index)}
+                            onKeyDown={(event) => moveFocus(event, first, 'month')}
                             onClick={() => chooseDate(first, 'month')}
                           >
                             {first.toLocaleDateString('pl-PL', { month: 'long' })}
@@ -490,6 +593,11 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
                                   type="button"
                                   key={dateKey(date)}
                                   className={`calendar-year-day ${onDay(date).length ? 'calendar-year-day--has-events' : ''}`}
+                                  {...rovingTarget(
+                                    'date',
+                                    date.getMonth() === index && isSelected(date),
+                                  )}
+                                  onKeyDown={(event) => moveFocus(event, date, 'date')}
                                   disabled={date.getMonth() !== index}
                                   aria-current={
                                     date.getMonth() === index && dateKey(date) === today

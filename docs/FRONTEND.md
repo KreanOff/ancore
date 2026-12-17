@@ -68,6 +68,11 @@ udostępniając zmienne CSS dla siatki. W motywie Marathon V1 `calendar.css`
 łączy 20% koloru wydarzenia z ciemnym tłem karty i używa jasnego tekstu.
 Pełny kolor pozostaje na krawędzi wydarzenia. W wąskim widoku data i licznik
 pozycji są nad przyciskami nawigacji, a rozwinięta wyszukiwarka ma własny wiersz.
+W widoku miesiąca do 720 px kolorowe punkty oznaczają dni z wpisami,
+a pod siatką są pełne nazwy pozycji wybranego dnia. W widokach dnia
+i tygodnia krótkie wydarzenia mają jednoliniową etykietę. Strzałki pozwalają
+przechodzić między datami, godzinami i nagłówkami miesięcy. Page Up i Page Down
+na dacie zmieniają miesiąc. Po przejściu przez granicę okresu fokus podąża za wyborem.
 Adapter `calendar.js` oraz pierwszy render formularza Django zachowują ten sam
 wybór i podgląd.
 Backend waliduje kolor; puste pole przywraca `#e04f63`. Migracja

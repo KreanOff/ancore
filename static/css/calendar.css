@@ -331,6 +331,11 @@
     overflow-y: auto;
 }
 
+.calendar-day-markers,
+.calendar-selected-day {
+    display: none;
+}
+
 /* The renderers provide a saved HEX accent and legacy pastel background.
    Tint the dark card directly with the accent, including in the editor preview. */
 .calendar-event, .calendar-list-item {
@@ -713,6 +718,8 @@
     min-height: 0;
     overflow-y: auto;
     scrollbar-gutter: stable;
+    /* A deadline in the last minutes of the day still needs one line of text. */
+    padding-bottom: 24px;
 }
 
 .calendar-time-grid {
@@ -911,6 +918,76 @@
         grid-template-columns: 40px repeat(var(--calendar-columns), minmax(0, 1fr));
     }
 
+    /* The compact month and the selected day's entries share one scroll area. */
+    .calendar-body:has(.calendar-selected-day),
+    .calendar-main:has(.calendar-selected-day) {
+        min-height: 0;
+        flex: 1 1 auto;
+    }
+
+    .calendar-view--month:has(.calendar-selected-day) {
+        overflow-y: auto;
+    }
+
+    .calendar-view--month:has(.calendar-selected-day) .calendar-days {
+        flex: none;
+        grid-template-rows: repeat(var(--calendar-weeks), 46px);
+        overflow: visible;
+    }
+
+    .calendar-day:has(.calendar-day-markers) {
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+    }
+
+    .calendar-day:has(.calendar-day-markers) :is(.calendar-day-add, .calendar-day-events) {
+        display: none;
+    }
+
+    .calendar-day-markers {
+        display: flex;
+        gap: 3px;
+        min-height: 5px;
+    }
+
+    .calendar-day-markers > span {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--calendar-event-color) 85%, var(--text-primary));
+    }
+
+    .calendar-selected-day {
+        display: grid;
+        gap: var(--app-toolbar-gap);
+        padding: var(--app-page-padding-x);
+        border-top: 1px solid var(--calendar-border);
+    }
+
+    .calendar-selected-day .calendar-event {
+        min-height: var(--action-height);
+        align-items: center;
+        gap: var(--action-gap);
+        padding: 6px var(--app-toolbar-padding-y);
+        font-size: var(--font-size-base);
+    }
+
+    .calendar-selected-day .calendar-event-time {
+        display: block;
+        flex: 0 0 5.5em;
+        font-size: var(--font-size-sm);
+        --app-text-color: var(--text-secondary);
+    }
+
+    .calendar-selected-day .calendar-event-title {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .calendar-selected-day p {
+        --app-text-color: var(--text-secondary);
+    }
 }
 @container (max-width: 470px) {
     .calendar-topbar {
@@ -1236,6 +1313,27 @@
 
 .calendar-time-event .calendar-event-title {
     overflow-wrap: normal;
+}
+
+.calendar-time-event.calendar-time-event--compact {
+    container: compact-event / inline-size;
+    min-height: 24px;
+    flex-direction: row;
+    align-items: center;
+    padding-block: 2px;
+    gap: 4px;
+}
+
+.calendar-time-event--compact .calendar-event-title {
+    white-space: nowrap;
+}
+
+@container compact-event (max-width: 150px) {
+    .calendar-event-key { display: none; }
+}
+
+@container compact-event (max-width: 78px) {
+    .calendar-time-event .calendar-event-time { display: none; }
 }
 
 .calendar-page .calendar-period-label, .calendar-agenda-group {
