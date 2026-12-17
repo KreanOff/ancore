@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/color"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -247,8 +248,8 @@ func (m *model) formField(i int, layout formLayout) string {
 		border = style.GetForeground()
 	}
 	input := m.inputs[i]
-	if m.update != nil && input.Width() < len(input.Placeholder) {
-		input.Placeholder = strings.TrimSuffix(strings.TrimPrefix(input.Placeholder, "https://github.com/"), ".git")
+	if m.update != nil {
+		input.Placeholder = updateURLLabel(input.Placeholder, input.Width())
 	} else if i == officeTag && input.Placeholder == "" {
 		// A custom repository or digest has no editable default tag.
 		input.Placeholder = "Zachowaj obraz"
@@ -262,7 +263,9 @@ func (m *model) formField(i int, layout formLayout) string {
 	if m.locked(i) {
 		label = muted.Render(label)
 	}
-	if (i != m.field || m.control != onField) && !masked(i) && input.Value() != "" {
+	if m.update != nil && m.control != onField {
+		value = updateURLLabel(m.updateURL(), input.Width()+1)
+	} else if (i != m.field || m.control != onField) && !masked(i) && input.Value() != "" {
 		value = ansi.Truncate(input.Value(), input.Width()+1, "…")
 	}
 	if layout.labelWidth > 0 {
@@ -427,7 +430,7 @@ func (m *model) progress(width int) (string, string) {
 func (m *model) resultPanel() string {
 	width := max(30, m.panelWidth())
 	padding := min(3, (width-28)/2)
-	var title, detail string
+	var title, detail, retry string
 	switch {
 	case m.result.err != nil:
 		title = failure.Render("✗ Błąd instalacji")
@@ -443,6 +446,17 @@ func (m *model) resultPanel() string {
 		if hint == "" {
 			hint = current.hint
 		}
+		// Keep the command outside the padded card if it would wrap.
+		// Padding after a shell continuation breaks copy/paste.
+		if message, ok := strings.CutSuffix(hint, "\n"+rebuildCommand); ok && width-2*padding < len(rebuildCommand) {
+			hint = message
+			command := rebuildCommand
+			if m.width < len(command) {
+				command = "sh ancore-install.sh \\\n  update --local"
+			}
+			indent := strings.Repeat(" ", max(0, (m.width-lipgloss.Width(command))/2))
+			retry = "\n" + indent + strong.Render(strings.ReplaceAll(command, "\n", "\n"+indent))
+		}
 		detail = strong.Render(current.title) + "\n" + hint
 	case m.update != nil:
 		title, detail = m.update.success(width - 2*padding)
@@ -452,7 +466,7 @@ func (m *model) resultPanel() string {
 	}
 	bar := m.progressBar(width - 2*padding)
 	panel := lipgloss.NewStyle().Width(width).Padding(1, padding)
-	return lipgloss.PlaceHorizontal(m.width, lipgloss.Center, surface(card, panel.Render(title+"\n"+bar+"\n\n"+detail)))
+	return lipgloss.PlaceHorizontal(m.width, lipgloss.Center, surface(card, panel.Render(title+"\n"+bar+"\n\n"+detail))) + retry
 }
 
 // Mouse regions are relative to the header. Derive their positions from the
@@ -467,16 +481,33 @@ type target struct {
 	activate func() tea.Cmd
 }
 
+// Changing the banner and panel height can put a review action (including
+// Start) under the button that opened the summary. Ignore the second click
+// there, without delaying clicks elsewhere or keyboard navigation.
+type clickGuard struct {
+	rect  image.Rectangle
+	until time.Time
+}
+
 func (hits *hitMap) add(x, y, width, height int, activate func() tea.Cmd) {
 	hits.targets = append(hits.targets, target{image.Rect(x, y, x+width, y+height), activate})
 }
 
 func (m *model) click(x, y int) tea.Cmd {
+	cursor := image.Pt(x, y)
+	if m.field == review && cursor.In(m.reviewGuard.rect) && time.Now().Before(m.reviewGuard.until) {
+		return nil
+	}
 	_, hits := m.render()
-	point := image.Pt(x, y).Sub(hits.origin)
+	point := cursor.Sub(hits.origin)
 	for _, target := range hits.targets {
 		if point.In(target.rect) {
-			return target.activate()
+			fromForm := m.field < review && m.admin == nil
+			cmd := target.activate()
+			if fromForm && m.field == review {
+				m.reviewGuard = clickGuard{target.rect.Add(hits.origin), time.Now().Add(500 * time.Millisecond)}
+			}
+			return cmd
 		}
 	}
 	return nil
@@ -567,11 +598,11 @@ func (m *model) render() (tea.View, hitMap) {
 	}
 	var body, keys string
 	switch {
-	case m.admin != nil && m.busy():
-		body = accent.Render(m.spinner.View() + " " + m.admin.busy)
-		keys = keyHint("Ctrl+C", "przerwij")
-	case m.admin != nil && m.field == review:
+	case m.admin != nil && (m.field == review || m.busy()):
 		body = m.adminBody(width-2*panelInset, &hits, 1+padding)
+		if m.busy() {
+			keys = keyHint("Ctrl+C", "przerwij")
+		}
 	case m.field == review:
 		body = m.summary(width-2*panelInset, &hits, 1+padding)
 	case m.field == installing:

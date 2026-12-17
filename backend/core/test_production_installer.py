@@ -80,6 +80,9 @@ elif args[0] == 'compose':
         sys.exit('Ustawienia powłoki nadpisują konfigurację Compose.')
     while args[0] in ('--env-file', '-f', '--project-name', '--project-directory'):
         args = args[2:]
+    if args[0] == os.getenv('INSTALLER_WAIT_FOR_INTERRUPT'):
+        import time
+        time.sleep(20)  # Keep the operation in flight until the wizard stops it.
     if args[0] == 'up' and '--help' in args:
         print('--wait-timeout' if not os.getenv('INSTALLER_OLD_COMPOSE') else '--detach')
     elif args[0] == 'ps':
@@ -204,14 +207,14 @@ class ProductionInstallerTests(SimpleTestCase):
                               input=answers, capture_output=True, text=True,
                               env={**self.environment, **environment}, cwd=self.bin, timeout=30)
 
-    def start_terminal(self, *arguments, columns=100, **environment):
+    def start_terminal(self, *arguments, columns=100, rows=32, **environment):
         wizard = not arguments or (arguments[0] in ('update', 'admin') and '--plain' not in arguments)
         if wizard and environment.get('TERM') != 'dumb' and not shutil.which('go', path=self.environment['PATH']):
             self.skipTest('Test kreatora Bubble Tea wymaga lokalnego kompilatora Go.')
         master, slave = pty.openpty()
         self.addCleanup(os.close, slave)
         self.addCleanup(os.close, master)
-        termios.tcsetwinsize(slave, (32, columns))
+        termios.tcsetwinsize(slave, (rows, columns))
         process = subprocess.Popen(
             ['sh', str(self.root / 'ancore-install.sh'), *arguments], stdin=slave, stdout=slave, stderr=slave,
             env={**self.environment, 'TERM': 'xterm-256color', 'NO_COLOR': '', **environment}, cwd=self.bin,
@@ -335,6 +338,19 @@ class ProductionInstallerTests(SimpleTestCase):
 
     def commands(self, action):
         return [call for call in self.recorded_calls() if action in call and '--help' not in call]
+
+    def interrupt_compose(self, process, master, slave, original, action, message):
+        # A visible spinner can precede the actual call to the Compose CLI.
+        deadline = time.monotonic() + 5
+        while not self.commands(action) and time.monotonic() < deadline:
+            time.sleep(0.02)
+        self.assertEqual(len(self.commands(action)), 1)
+        os.write(master, b'\x03')
+        self.assertEqual(self.terminal_exit(process), 130)
+        self.assert_terminal_restored(slave, original)
+        self.assertIn(message.encode(), self.terminal_output)
+        self.assertNotIn(b'TEST:', self.terminal_output)
+        self.assertFalse(self.commands('up'))
 
     def prepare(self):
         result = self.run_script('install', answers='192.0.2.10\n\n' + self.admin_answers())
@@ -860,6 +876,22 @@ class ProductionInstallerTests(SimpleTestCase):
         self.assertNotIn(b'TEST:', self.terminal_output)
         self.assertNotIn('Usługi Ancore są gotowe.'.encode(), self.terminal_output)
 
+    def test_terminal_interrupts_build_during_installation_and_local_update(self):
+        # After the first interrupted build the saved configuration can be reused.
+        for args, message in (((), 'Przerwano instalację'), (('update', '--local'), 'Przerwano aktualizację')):
+            with self.subTest(args=args):
+                self.calls.write_text('')
+                process, master, slave = self.start_terminal(*args, INSTALLER_WAIT_FOR_INTERRUPT='build')
+                original = termios.tcgetattr(slave)
+                if not args:
+                    self.terminal_review(master, slave)
+                    os.write(master, b'\r')
+                self.terminal_until(master, 'Budowanie obrazów')
+                self.interrupt_compose(process, master, slave, original, 'build', message)
+                self.assertIn(b'sh ancore-install.sh status', self.terminal_output)
+                self.assertNotIn(self.password.encode(), self.terminal_output)
+                self.assertFalse(self.commands('exec'))
+
     def test_terminal_hides_password_and_restores_echo_after_success(self):
         process, master, slave = self.start_terminal(TERM='dumb')
         original = termios.tcgetattr(slave)
@@ -1059,9 +1091,9 @@ class ProductionInstallerTests(SimpleTestCase):
                 self.assertFalse(self.commands('build'))
                 self.assertFalse(self.commands('up'))
 
-    def open_admin_panel(self):
+    def open_admin_panel(self, **size):
         self.prepare()
-        process, master, slave = self.start_terminal('admin', INSTALLER_SECRET_DIGESTS=secret_digests(self.password))
+        process, master, slave = self.start_terminal('admin', INSTALLER_SECRET_DIGESTS=secret_digests(self.password), **size)
         original = termios.tcgetattr(slave)
         self.terminal_until(master, 'Rejestracja kont')
         self.assertIn(b'PANEL ADMINISTRACYJNY', self.terminal_output)
@@ -1081,11 +1113,15 @@ class ProductionInstallerTests(SimpleTestCase):
         return [event for event in events if event['action'] != 'status']
 
     def test_terminal_admin_disables_registration_after_confirmation(self):
-        process, master, slave, original = self.open_admin_panel()
+        process, master, slave, original = self.open_admin_panel(columns=197, rows=55)
+        start = self.terminal_offset
         os.write(master, b'\r')
         self.terminal_until(master, 'Potwierdź')
         os.write(master, b'\x1b[B\r')
         self.terminal_until(master, 'Zapisano')
+        # With automatic CR on LF, a bare LF moves the confirmation and
+        # shortcut bar to column zero, outside subsequent panel repaints.
+        self.assertNotRegex(self.terminal_output[start:], rb'(?<!\r)\n')
         changes = self.close_admin_panel(process, master, slave, original)
         self.assertEqual(changes, [{'action': 'registration', 'enabled': False}])
 
@@ -1096,6 +1132,26 @@ class ProductionInstallerTests(SimpleTestCase):
         os.write(master, b'\r\t')
         self.terminal_until(master, 'Dodaj administratora')
         self.assertEqual(self.close_admin_panel(process, master, slave, original), [])
+
+    def test_terminal_admin_interrupts_service_operation_in_short_window(self):
+        self.prepare()
+        process, master, slave = self.start_terminal(
+            'admin', columns=32, rows=14, NO_COLOR='1', INSTALLER_WAIT_FOR_INTERRUPT='stop',
+        )
+        original = termios.tcgetattr(slave)
+        self.terminal_until(master, 'Rejestracja kont')
+        os.write(master, b'\t\t')
+        self.terminal_until(master, 'Nginx')
+        # Scroll from Nginx to Stop in a list showing only four of nine rows.
+        os.write(master, b'\x1b[<65;14;7M' * 7)
+        self.terminal_until(master, 'Zatrzymaj usługi')
+        os.write(master, b'\r')
+        self.terminal_until(master, 'Potwierdź')
+        self.assertFalse(self.commands('stop'))
+        os.write(master, b'\x1b[B\r')
+        self.terminal_until(master, 'Zmiana stanu usług')
+        self.interrupt_compose(process, master, slave, original, 'stop', 'Przerwano operację')
+        self.assertNotIn('Zatrzymano usługi'.encode(), self.terminal_output)
 
     def test_terminal_admin_changes_password_only_over_stdin(self):
         process, master, slave, original = self.open_admin_panel()

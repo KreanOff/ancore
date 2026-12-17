@@ -20,7 +20,7 @@ func TestInvalidFields(t *testing.T) {
 		{host, ""}, {host, "0.0.0.0"}, {host, "224.1.1.1"}, {host, "::1"}, {host, "192.168.01.10"},
 		{port, "65536"}, {port, "0"}, {email, "bad@test"}, {username, "two words"},
 		{firstName, "   "}, {lastName, strings.Repeat("ą", 151)},
-		{password, "123456789"}, {password, "abc"},
+		{password, "123456789"}, {password, "１２３４５６７８"}, {password, "abc"},
 	} {
 		m.focus(test.field)
 		m.inputs[m.field].SetValue(test.text)
@@ -33,6 +33,49 @@ func TestInvalidFields(t *testing.T) {
 	m.Update(tea.PasteMsg{Content: "anna@example.test\nabc"})
 	if m.inputs[m.field].Value() != "" || m.problem == "" {
 		t.Fatal("accepted a multiline paste")
+	}
+}
+
+func TestAdministratorEmailBeforeSubmittingTheForm(t *testing.T) {
+	m := newModel("192.0.2.10", "8080", false, true)
+	m.Init()
+	m.nextPage()
+	for _, invalid := range []string{
+		".anna@example.test", "anna..z@example.test", "anna@bad..test", "anna@-bad.test",
+		"anna@bad_.test", "anna@example.x", "anna@example.123", "anna@" + strings.Repeat("x", 64) + ".test",
+		strings.Repeat("x", 242) + "@example.test",
+	} {
+		m.inputs[email].SetValue(invalid)
+		m.Update(tea.KeyPressMsg{Code: tea.KeyF2})
+		if m.field != email || !m.inputs[email].Focused() || m.problem == "" {
+			t.Errorf("form did not flag %q", invalid)
+		}
+	}
+	for _, valid := range []string{
+		"anna.z+admin@żółć.pl", "anna@example.xn--p1ai", "anna@localhost", "anna@[192.0.2.1]",
+		"anna@[2001:db8::1]", `"anna..z"@example.test`, strings.Repeat("x", 241) + "@example.test",
+	} {
+		m.inputs[email].SetValue(valid)
+		if _, problem := m.validate(email); problem != "" {
+			t.Errorf("valid address %q rejected", valid)
+		}
+	}
+}
+
+func TestPasteNeverSilentlyChangesAMaskedValue(t *testing.T) {
+	m := newModel("", "8080", false, true)
+	m.focus(password)
+	const draft = " Pączek-12! "
+	m.Update(tea.PasteMsg{Content: draft})
+	for _, content := range []string{"x\ty", "x\x1by", "x\uFFFDy", "x\r\ny"} {
+		m.Update(tea.PasteMsg{Content: content})
+		if m.inputs[password].Value() != draft || m.problem == "" {
+			t.Fatal("paste silently changed the password")
+		}
+	}
+	m.Update(tea.PasteMsg{Content: "ą"})
+	if m.inputs[password].Value() != draft+"ą" || m.problem != "" {
+		t.Fatal("valid UTF-8 paste failed after retry")
 	}
 }
 

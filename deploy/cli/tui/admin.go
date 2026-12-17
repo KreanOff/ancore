@@ -15,6 +15,11 @@ const (
 
 var adminTabs = []string{"Ustawienia", "Administratorzy", "Usługi"}
 
+var adminServices = []struct{ name, label string }{
+	{"web", "Nginx"}, {"backend", "Django"}, {"storage", "Magazyn plików"},
+	{"postgres", "PostgreSQL"}, {"onlyoffice", "ONLYOFFICE"},
+}
+
 type adminPanel struct {
 	status       *adminStatus
 	info         *serverInfo
@@ -30,6 +35,14 @@ type adminPanel struct {
 type adminRow struct {
 	title, value, hint string
 	request            adminRequest
+}
+
+func (row adminRow) sameTarget(other adminRow) bool {
+	if row.request.ID != 0 || other.request.ID != 0 {
+		return row.request.ID == other.request.ID && row.request.Action == other.request.Action
+	}
+	// Service rows share the status action, and DEBUG switches to it offline.
+	return row.title == other.title
 }
 
 func newAdminModel() *model {
@@ -61,12 +74,6 @@ func toggleRow(action, title, hint string, enabled bool) adminRow {
 }
 
 func (a *adminPanel) rows() []adminRow {
-	if a.pending != nil {
-		return []adminRow{
-			{"Anuluj", "", "", adminRequest{Action: "cancel"}},
-			{"Potwierdź", "", "", a.pending.request},
-		}
-	}
 	switch a.tab {
 	case settingsTab:
 		var rows []adminRow
@@ -117,10 +124,7 @@ func (a *adminPanel) rows() []adminRow {
 		return rows
 	default:
 		var rows []adminRow
-		for _, service := range []struct{ name, label string }{
-			{"web", "Nginx"}, {"backend", "Django"}, {"storage", "Magazyn plików"},
-			{"postgres", "PostgreSQL"}, {"onlyoffice", "ONLYOFFICE"},
-		} {
+		for _, service := range adminServices {
 			state := "Nie działa"
 			if a.info.running == nil {
 				state = "Brak danych"
@@ -148,6 +152,9 @@ func (s *serverInfo) serviceHint(name string) string {
 	}
 	switch name {
 	case "web":
+		if s.address == "" {
+			return "Adres aplikacji jest niedostępny."
+		}
 		return "Adres aplikacji  " + s.address
 	case "backend":
 		return "Port " + get("DJANGO_PORT", "8000") + "  /  Procesy " + get("WEB_WORKERS", "2") + "  /  Wątki " + get("WEB_THREADS", "4")
@@ -184,6 +191,7 @@ func (m *model) adminRun(r adminRequest) tea.Cmd {
 
 func (m *model) adminDone(r adminResponse) tea.Cmd {
 	a := m.admin
+	previous := a.rows()[a.index]
 	a.busy = ""
 	if r.info != nil {
 		a.info = r.info
@@ -208,9 +216,17 @@ func (m *model) adminDone(r adminResponse) tea.Cmd {
 				m.problem = "Backend niedostępny. Sprawdź zakładkę Usługi."
 			}
 		case "stop":
-			a.notice = "Zatrzymano usługi."
+			if len(a.info.running) != 0 {
+				m.problem = "Po zatrzymaniu część usług nadal działa. Sprawdź logi."
+			} else {
+				a.notice = "Zatrzymano usługi."
+			}
 		case "start", "restart":
-			a.notice = "Uruchomiono usługi."
+			if len(a.info.running) != len(adminServices) {
+				m.problem = "Po uruchomieniu część usług nie działa. Sprawdź logi."
+			} else {
+				a.notice = "Uruchomiono usługi."
+			}
 		case "debug-on":
 			a.notice = fmt.Sprintf("DEBUG na serwerze · http://127.0.0.1:%d/", a.info.debugPort)
 		case "debug-off":
@@ -226,7 +242,14 @@ func (m *model) adminDone(r adminResponse) tea.Cmd {
 	if a.currentAccount() == nil {
 		a.accountID = 0
 	}
-	a.index = min(a.index, len(a.rows())-1)
+	// A removed row must not leave the cursor on an unrelated action.
+	a.index = 0
+	for i, row := range a.rows() {
+		if row.sameTarget(previous) {
+			a.index = i
+			break
+		}
+	}
 	return nil
 }
 
@@ -276,15 +299,15 @@ func (m *model) adminBack() tea.Cmd {
 
 func (m *model) adminChoose(index int) tea.Cmd {
 	a := m.admin
-	row := a.rows()[index]
-	r := row.request
 	m.problem, a.notice = "", ""
 	if a.pending != nil {
 		if index == 0 {
 			return m.adminBack()
 		}
-		return m.adminRun(r)
+		return m.adminRun(a.pending.request)
 	}
+	row := a.rows()[index]
+	r := row.request
 	a.index = index
 	switch r.Action {
 	case "status":
@@ -310,6 +333,25 @@ func (m *model) adminChoose(index int) tea.Cmd {
 		a.approve = false
 	}
 	return nil
+}
+
+// A short terminal can hide every service action below the list. Let the
+// wheel reveal those rows without wrapping or changing a confirmation.
+func (m *model) adminWheel(msg tea.MouseWheelMsg) {
+	a := m.admin
+	if a.pending != nil {
+		return
+	}
+	previous := a.index
+	switch msg.Button {
+	case tea.MouseWheelDown:
+		a.index = min(a.index+1, len(a.rows())-1)
+	case tea.MouseWheelUp:
+		a.index = max(a.index-1, 0)
+	}
+	if a.index != previous {
+		m.problem, a.notice = "", ""
+	}
 }
 
 func (m *model) adminKey(key string) tea.Cmd {

@@ -59,6 +59,105 @@ func TestAdminConfirmationCancelAndRefresh(t *testing.T) {
 	}
 }
 
+func TestAdminSettingsStayInPlaceDuringSave(t *testing.T) {
+	m, _ := testPanel(t)
+	m.Update(tea.WindowSizeMsg{Width: 197, Height: 55})
+	x, y := textPosition(t, m, "↑↓")
+	check := func(label string) {
+		t.Helper()
+		if left, top := textPosition(t, m, label); left != x || top != y {
+			t.Fatalf("%q moved from (%d,%d) to (%d,%d)", label, x, y, left, top)
+		}
+	}
+	adminKeys(m, tea.KeyEnter)
+	check("↑↓")
+	adminKeys(m, tea.KeyDown, tea.KeyEnter)
+	check("Ctrl+C")
+	m.Update(adminResponse{action: "registration", status: &adminStatus{OK: true}})
+	check("↑↓")
+	if view := ansi.Strip(m.View().Content); strings.Contains(view, "Potwierdź") || !strings.Contains(view, "Zapisano ustawienia.") {
+		t.Fatal("expected only the result of the confirmed change")
+	}
+}
+
+func TestAdminDoubleClickCannotConfirm(t *testing.T) {
+	for _, size := range [][2]int{{32, 14}, {32, 18}, {42, 14}, {44, 20}, {80, 24}, {106, 21}, {120, 27}, {135, 32}, {197, 55}} {
+		t.Run(fmt.Sprint(size), func(t *testing.T) {
+			m, sent := testPanel(t)
+			m.Update(tea.WindowSizeMsg{Width: size[0], Height: size[1]})
+			doubleClick := func(label string) {
+				t.Helper()
+				x, y := textPosition(t, m, label)
+				click := tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft}
+				m.Update(click)
+				m.Update(click)
+				if len(*sent) != 0 || m.admin.pending == nil {
+					t.Fatalf("double click on %q did not leave confirmation open", label)
+				}
+				adminKeys(m, tea.KeyEscape)
+			}
+			doubleClick("Rejestracja kont")
+			doubleClick("Strona /admin/")
+			doubleClick("Tryb DEBUG")
+			adminKeys(m, tea.KeyTab, tea.KeyDown, tea.KeyEnter)
+			doubleClick("Aktywność konta")
+			adminKeys(m, tea.KeyTab)
+			_, header := textPosition(t, m, "› Usługi")
+			for i, row := range m.admin.rows() {
+				m.admin.index = i
+				if _, y := textPosition(t, m, "› Usługi"); y != header {
+					t.Fatalf("header moved on selecting %q", row.title)
+				}
+				if row.request.Action == "status" || row.request.Action == "update" {
+					continue
+				}
+				doubleClick(row.title)
+				m.problem = "Operacja nie powiodła się. Sprawdź sh ancore-install.sh logs."
+				doubleClick(row.title)
+			}
+		})
+	}
+}
+
+func TestAdminWheelReachesHiddenRowsAndLeavesConfirmationsAlone(t *testing.T) {
+	m, sent := testPanel(t)
+	m.Update(tea.WindowSizeMsg{Width: 32, Height: 14})
+	clickText(t, m, "Usługi")
+	wheel := func(button tea.MouseButton, times int) {
+		for range times {
+			m.Update(tea.MouseWheelMsg{X: 10, Y: 5, Button: button})
+		}
+	}
+	if strings.Contains(m.View().Content, "Zatrzymaj usługi") {
+		t.Fatal("expected a short list with hidden actions")
+	}
+	wheel(tea.MouseWheelDown, 12)
+	if m.admin.index != len(m.admin.rows())-1 {
+		t.Fatal("wheel did not stop at the last service action")
+	}
+	clickText(t, m, "Zatrzymaj usługi")
+	wheel(tea.MouseWheelDown, 1)
+	wheel(tea.MouseWheelUp, 2)
+	if m.admin.pending == nil || m.admin.approve || m.admin.rows()[m.admin.index].request.Action != "stop" {
+		t.Fatal("wheel changed the pending confirmation")
+	}
+	adminKeys(m, tea.KeyEnter)
+	wheel(tea.MouseWheelUp, 12)
+	if m.admin.index != 0 || len(*sent) != 0 {
+		t.Fatal("wheel should stop at the first row without sending requests")
+	}
+
+	clickText(t, m, "Konta")
+	for id := int64(10); id <= 24; id++ {
+		m.admin.status.Admins = append(m.admin.status.Admins, administrator{ID: id, Email: "long-address@example.test"})
+	}
+	wheel(tea.MouseWheelDown, 20)
+	clickText(t, m, "#24")
+	if m.admin.accountID != 24 {
+		t.Fatal("wheel lost the account target in the scrolled list")
+	}
+}
+
 func TestAdminCreateValidationAndRetry(t *testing.T) {
 	m, sent := testPanel(t)
 	clickText(t, m, "Administratorzy")
@@ -125,6 +224,60 @@ func TestAdminAccountByIDAndBack(t *testing.T) {
 	}
 }
 
+func TestAdminRefreshKeepsSelectedAccountByID(t *testing.T) {
+	m, _ := testPanel(t)
+	adminKeys(m, tea.KeyTab, tea.KeyEnd, tea.KeyF5)
+	m.Update(adminResponse{action: "status", status: &adminStatus{OK: true, Admins: []administrator{
+		{ID: 9, Email: "renamed@example.test"}, {ID: 10, Email: "next@example.test"},
+	}}})
+	adminKeys(m, tea.KeyEnter)
+	if m.admin.accountID != 9 {
+		t.Fatal("refresh moved selection to another administrator")
+	}
+}
+
+func TestAdminRefreshDoesNotSelectHandoff(t *testing.T) {
+	m, _ := testPanel(t)
+	adminKeys(m, tea.KeyDown, tea.KeyDown, tea.KeyF5)
+	m.Update(adminResponse{action: "status", info: parseServerInfo([]byte("DEBUG_PORT=0\n"))})
+	if m.admin.rows()[m.admin.index].title != "Tryb DEBUG" {
+		t.Fatal("lost DEBUG selection when backend went offline")
+	}
+
+	m, sent := testPanel(t)
+	adminKeys(m, tea.KeyLeft, tea.KeyEnd, tea.KeyUp, tea.KeyEnter, tea.KeyDown, tea.KeyEnter)
+	if len(*sent) != 1 || (*sent)[0].Action != "stop" {
+		t.Fatal("expected a confirmed stop request")
+	}
+	m.Update(adminResponse{action: "stop", info: parseServerInfo([]byte("DEBUG_PORT=0\n"))})
+	if m.admin.rows()[m.admin.index].request.Action != "status" {
+		t.Fatal("removing Stop should return to a service, not select Update")
+	}
+}
+
+func TestAdminChecksServiceResultsBeforeShowingSuccess(t *testing.T) {
+	for _, action := range []string{"start", "restart", "stop"} {
+		t.Run(action, func(t *testing.T) {
+			m, _ := testPanel(t)
+			m.adminTab(servicesTab)
+			m.adminRun(adminRequest{Action: action})
+			m.Update(adminResponse{action: action, info: parseServerInfo([]byte("backend\nweb\n")), status: m.admin.status})
+			if m.problem == "" || m.admin.notice != "" || !strings.Contains(m.View().Content, m.problem) {
+				t.Fatal("a partially running stack must not be reported as a successful operation")
+			}
+			services := "backend\nweb\npostgres\nstorage\nonlyoffice\n"
+			if action == "stop" {
+				services = ""
+			}
+			m.adminRun(adminRequest{Action: action})
+			m.Update(adminResponse{action: action, info: parseServerInfo([]byte(services))})
+			if m.problem != "" || m.admin.notice == "" {
+				t.Fatal("expected confirmation once every service reached its requested state")
+			}
+		})
+	}
+}
+
 func TestAdminServicesDebugAndHandoff(t *testing.T) {
 	m, sent := testPanel(t)
 	clickText(t, m, "Tryb DEBUG")
@@ -147,6 +300,9 @@ func TestAdminServicesDebugAndHandoff(t *testing.T) {
 		t.Fatal("backend unavailable should not show stale flags")
 	}
 	clickText(t, m, "Usługi")
+	if !strings.Contains(m.View().Content, "Adres aplikacji jest niedostępny.") {
+		t.Fatal("missing feedback for unavailable application address")
+	}
 	clickText(t, m, "Uruchom usługi")
 	clickText(t, m, "Potwierdź")
 	if (*sent)[3].Action != "start" {

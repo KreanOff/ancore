@@ -112,6 +112,32 @@ func TestRejectInvalidManualSecrets(t *testing.T) {
 	}
 }
 
+func TestBackChecksTheCurrentSecretDrafts(t *testing.T) {
+	m := newModel("192.0.2.10", "8080", false, true)
+	m.focus(djangoKey)
+	m.nextPage()
+	original := strings.Repeat("a", 50)
+	replacement := strings.Repeat("b", 50)
+	m.inputs[dbPassword].SetValue(original)
+	m.nextPage()
+	m.back()
+	m.inputs[dbPassword].SetValue(replacement)
+	m.back()
+	m.inputs[djangoKey].SetValue(original)
+	m.goTo(review)
+	if m.field != review || m.values[djangoKey] != original || m.values[dbPassword] != replacement {
+		t.Fatal("a stale database password blocked a valid draft after Back")
+	}
+
+	m.selected = slices.Index(m.actions, editDjango)
+	m.menu("enter")
+	m.inputs[djangoKey].SetValue(replacement)
+	m.nextPage()
+	if m.field != djangoKey || m.problem == "" || m.values[djangoKey] != original {
+		t.Fatal("editing from the summary must still reject a duplicate of a committed password")
+	}
+}
+
 func TestExistingConfigurationSkipsSecretsEvenWithoutAdministrator(t *testing.T) {
 	m := newModel("192.0.2.10", "8080", false, false)
 	m.Init()

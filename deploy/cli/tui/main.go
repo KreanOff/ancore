@@ -3,6 +3,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -15,7 +16,24 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/colorprofile"
+	"github.com/charmbracelet/x/ansi"
 )
+
+// Keep the TTY descriptor available for size and colour detection. Bubble Tea
+// uses LF for vertical cursor movement. Some terminals also return to column
+// zero on LF, so use IND to move down without losing the current column.
+type terminalOutput struct{ *os.File }
+
+func (out terminalOutput) Write(frame []byte) (int, error) {
+	if bytes.IndexByte(frame, '\n') < 0 {
+		return out.File.Write(frame)
+	}
+	_, err := out.File.Write(bytes.ReplaceAll(frame, []byte{'\n'}, []byte(ansi.Index)))
+	if err != nil {
+		return 0, err
+	}
+	return len(frame), nil
+}
 
 type installStep int
 type installResult struct {
@@ -121,7 +139,7 @@ func run() int {
 		return 1
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGHUP)
-	options := []tea.ProgramOption{tea.WithContext(ctx)}
+	options := []tea.ProgramOption{tea.WithContext(ctx), tea.WithOutput(terminalOutput{os.Stdout})}
 	if os.Getenv("NO_COLOR") != "" {
 		options = append(options, tea.WithColorProfile(colorprofile.Ascii))
 	}
@@ -144,6 +162,9 @@ func run() int {
 	case err != nil:
 		fmt.Fprintln(os.Stderr, "Przerwano pracę kreatora.", err)
 		return 1
+	case m.admin != nil && m.busy():
+		fmt.Fprintln(os.Stderr, "Przerwano operację. Sprawdź stan po ponownym otwarciu panelu.")
+		return 130
 	case m.admin != nil:
 		if action := m.admin.handoff; action != "" {
 			shell, err := exec.LookPath("sh")

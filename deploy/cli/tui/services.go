@@ -113,6 +113,12 @@ func (m *model) validateSecret(field int, value string) string {
 		return "Użyj klucza produkcyjnego Django."
 	}
 	for other := range secretLengths {
+		// In the wizard a later page may have an unsaved draft after Back.
+		// Check the pair there. A single-page edit from review must instead
+		// compare against all other committed pages before returning.
+		if m.editFrom < 0 && other > field {
+			continue
+		}
 		// Check the pair on the second password so that the later field
 		// receives focus. Both passwords are drafts on the same page.
 		if other == field || (field == dbPassword && other == dbAdminPassword) {

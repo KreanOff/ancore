@@ -5280,7 +5280,10 @@ wybór repozytorium, poprawienie adresu, anulowanie, tryb lokalny, błędy
 budowania i zachowanie wybranego trybu po `exec`. Używają lokalnych
 repozytoriów Git z przekierowaniem adresów GitHub w konfiguracji testu.
 Scenariusze `test_terminal_admin_*` sprawdzają potwierdzanie i anulowanie,
-przesyłanie hasła przez standardowe wejście i obsługę zatrzymanej aplikacji.
+przesyłanie hasła przez standardowe wejście, obsługę zatrzymanej aplikacji
+i przewijanie listy usług myszą w oknie 32 × 14. Testy przerwania czekają,
+aż atrapa Compose odbierze `build` lub `stop`, po czym wysyłają Ctrl+C
+i sprawdzają kod 130, komunikat oraz przywrócenie ustawień terminala.
 `core.test_admin_debug` sprawdza kontrolę portu i cykl życia kontenera z atrapą
 Dockera. `accounts.test_server_admin` wymaga PostgreSQL i obejmuje m.in.
 równoczesne próby dezaktywacji ostatnich administratorów oraz blokadę

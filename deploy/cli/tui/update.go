@@ -12,11 +12,16 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
+const (
+	rebuildCommand = "sh ancore-install.sh update --local"
+	localSource    = "Pliki lokalne"
+)
+
 var updateStages = []stage{
 	{"check", "Sprawdzanie ustawień", "Sprawdź Docker Compose i konfigurację w deploy/.env."},
 	{"fetch", "Pobieranie kodu", "Sprawdź adres, gałąź i dostęp do repozytorium."},
 	{"verify", "Weryfikacja zmian", "Sprawdź historię Git i lokalne zmiany w katalogu Ancore."},
-	{"build", "Budowanie obrazów", "Sprawdź połączenie z internetem i miejsce na dysku. Ponów budowanie poleceniem\nsh ancore-install.sh update --local"},
+	{"build", "Budowanie obrazów", "Sprawdź połączenie z internetem i miejsce na dysku. Ponów budowanie poleceniem\n" + rebuildCommand},
 	{"start", "Uruchamianie usług", "Sprawdź stan usług i ich logi.\nsh ancore-install.sh status\nsh ancore-install.sh logs"},
 }
 
@@ -41,21 +46,42 @@ func newUpdateModel(defaultURL string, args []string) *model {
 	} else {
 		m.field = installing
 		if local {
-			m.update.repo = "Pliki lokalne"
+			m.update.repo = localSource
 		}
 	}
 	return m
 }
 
-func (m *model) beginUpdate() tea.Cmd {
+func (m *model) updateURL() string {
 	input := &m.inputs[0]
-	url := strings.TrimSpace(input.Value())
-	if url == "" {
-		url = input.Placeholder
+	if url := strings.TrimSpace(input.Value()); url != "" {
+		return url
 	}
-	input.Blur()
+	return input.Placeholder
+}
+
+// Keep both parts of the target visible when the user tabs to Start.
+// The editable URL and the value passed to the shell stay intact.
+func updateURLLabel(url string, width int) string {
+	if lipgloss.Width(url) <= width {
+		return url
+	}
+	for _, prefix := range []string{"https://github.com/", "git@github.com:"} {
+		if path, ok := strings.CutPrefix(url, prefix); ok {
+			path = strings.TrimSuffix(strings.TrimSuffix(path, "/"), ".git")
+			if owner, repo, ok := strings.Cut(path, "/"); ok && owner != "" && repo != "" {
+				owner = ansi.Truncate(owner, max(width/2, width-1-lipgloss.Width(repo)), "…")
+				return owner + "/" + ansi.Truncate(repo, width-1-lipgloss.Width(owner), "…")
+			}
+		}
+	}
+	return ansi.Truncate(url, width, "…")
+}
+
+func (m *model) beginUpdate() tea.Cmd {
+	m.inputs[0].Blur()
 	m.field, m.problem = installing, ""
-	m.launch(url + "\n")
+	m.launch(m.updateURL() + "\n")
 	return m.spinner.Tick
 }
 
@@ -102,7 +128,8 @@ func (m *model) applyUpdateEvent(event updateEvent) {
 			// A subsequent failure before build concerns the new checkout,
 			// even when its Compose check exits without a diagnostic.
 			if m.step > 0 && m.stages[m.step-1].key == "verify" {
-				m.stages[m.step-1].hint = "Kod zaktualizowano. Sprawdź konfigurację Docker Compose i ponów polecenie\nsh ancore-install.sh update --local"
+				m.stages[m.step-1].title = "Weryfikacja ustawień"
+				m.stages[m.step-1].hint = "Kod zaktualizowano. Sprawdź konfigurację Docker Compose i ponów polecenie\n" + rebuildCommand
 			}
 		}
 	case "ADDRESS":
@@ -113,6 +140,9 @@ func (m *model) applyUpdateEvent(event updateEvent) {
 }
 
 func (u *updatePlan) source(width int) string {
+	if u.repo == localSource && width < len(localSource) {
+		return "Lokalnie"
+	}
 	// Preserve the revision first, even on a narrow SSH terminal.
 	var source string
 	for _, part := range []string{u.commit, u.branch, u.repo} {

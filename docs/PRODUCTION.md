@@ -262,6 +262,11 @@ Zakładki zmieniasz klawiszem Tab lub strzałkami ← →. Klawisze ↑ ↓ wybi
 pozycję, Enter otwiera działanie, a Esc wraca. Zmiany przełączników oraz
 start, restart i zatrzymanie usług wymagają wyboru **Potwierdź**.
 Domyślnie zaznaczone jest **Anuluj**. F5 odczytuje bieżący stan.
+W niskim oknie ukryte wiersze listy możesz odsłonić kółkiem myszy.
+Panel potwierdza start lub restart po wykryciu wszystkich pięciu działających
+usług, a zatrzymanie po zniknięciu ich z listy uruchomionych usług.
+Ctrl+C w trakcie operacji przerywa pracę panelu z kodem 130.
+Wykonane zmiany mogą pozostać na serwerze. Otwórz panel ponownie, żeby sprawdzić stan.
 
 | Zakładka | Dostępne działania |
 | --- | --- |
@@ -318,7 +323,9 @@ przenoszą fokus między polem i przyciskami. Esc anuluje przed pobraniem.
 Spacje wokół odpowiedzi są pomijane. Po błędnym adresie możesz poprawić wpis.
 
 Kreator pokazuje sprawdzanie ustawień, pobieranie kodu, weryfikację zmian,
-budowanie obrazów i uruchamianie usług. W nagłówku widać repozytorium,
+budowanie obrazów i uruchamianie usług. Po zastosowaniu zmian w Git trzeci
+etap pokazuje „Weryfikacja ustawień”, gdy nowa wersja instalatora sprawdza
+konfigurację przed budowaniem. W nagłówku widać repozytorium,
 gałąź oraz skrót zastosowanej rewizji. Po zakończeniu w terminalu zostaje
 adres aplikacji lub opis błędu i etap, na którym przerwano pracę.
 Ctrl+C przerywa trwającą aktualizację. Sprawdź wtedy stan usług poleceniem

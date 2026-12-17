@@ -85,19 +85,24 @@ func TestBackFromReviewRestoresCommittedValues(t *testing.T) {
 }
 
 // Use rendered cell positions, independent of the hit map under test.
-func clickText(t *testing.T, m *model, text string) {
+func textPosition(t *testing.T, m *model, text string) (int, int) {
 	t.Helper()
-	v := m.View()
-	if v.MouseMode != tea.MouseModeCellMotion {
-		t.Fatal("mouse disabled")
-	}
-	for y, row := range strings.Split(ansi.Strip(v.Content), "\n") {
+	for y, row := range strings.Split(ansi.Strip(m.View().Content), "\n") {
 		if left, _, ok := strings.Cut(row, text); ok {
-			m.Update(tea.MouseClickMsg{X: lipgloss.Width(left), Y: y, Button: tea.MouseLeft})
-			return
+			return lipgloss.Width(left), y
 		}
 	}
 	t.Fatalf("missing click target %q at %dx%d", text, m.width, m.height)
+	return 0, 0
+}
+
+func clickText(t *testing.T, m *model, text string) {
+	t.Helper()
+	if m.View().MouseMode != tea.MouseModeCellMotion {
+		t.Fatal("mouse disabled")
+	}
+	x, y := textPosition(t, m, text)
+	m.Update(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
 }
 
 func TestClickControlsAndStepsAfterResize(t *testing.T) {
@@ -167,5 +172,26 @@ func TestMouseAndKeyboardOnExistingInstallation(t *testing.T) {
 	clickText(t, m, start)
 	if calls != 1 || m.View().MouseMode != tea.MouseModeNone {
 		t.Fatal("explicit start did not lock navigation")
+	}
+}
+
+func TestDoubleClickOnReviewCannotStartReinstallation(t *testing.T) {
+	for _, size := range [][2]int{{80, 21}, {80, 23}, {106, 21}} {
+		m := newModel("192.0.2.10", "8080", true, false)
+		m.Init()
+		m.Update(tea.WindowSizeMsg{Width: size[0], Height: size[1]})
+		calls := 0
+		m.launch = func(string) { calls++ }
+		x, y := textPosition(t, m, "Podsumowanie")
+		click := tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft}
+		m.Update(click)
+		m.Update(click)
+		if m.field != review || calls != 0 {
+			t.Fatalf("double click bypassed review at %v", size)
+		}
+		clickText(t, m, start)
+		if calls != 1 || !m.busy() {
+			t.Fatalf("explicit start did not work at %v", size)
+		}
 	}
 }

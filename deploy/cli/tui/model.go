@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/netip"
+	"regexp"
 	"strconv"
 	"strings"
 	"unicode"
@@ -70,6 +71,7 @@ type model struct {
 	systemIP        string
 	problem         string
 	actions         []string
+	reviewGuard     clickGuard
 	update          *updatePlan
 	admin           *adminPanel
 
@@ -224,6 +226,38 @@ func (m *model) answers() string {
 	return strings.Join(lines, "\n") + "\n"
 }
 
+// Catch malformed addresses before the installation starts. Match the user
+// model's EmailField length, quoted local parts, IDNs and IP literals.
+const emailAtom = "[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+"
+
+var (
+	emailUser  = regexp.MustCompile(`^(?:` + emailAtom + `(?:\.` + emailAtom + `)*|"(?:[!#-\[\]-~]|\\[ -~])*")$`)
+	emailLabel = regexp.MustCompile(`^[a-zA-Z0-9\x{a1}-\x{ffff}-]{1,63}$`)
+	emailTLD   = regexp.MustCompile(`(?i)^(?:[a-z\x{a1}-\x{ffff}-]{2,63}|xn--[a-z0-9]{1,59})$`)
+)
+
+func validEmail(value string) bool {
+	at := strings.LastIndexByte(value, '@')
+	if at < 1 || utf8.RuneCountInString(value) > 254 || !emailUser.MatchString(value[:at]) {
+		return false
+	}
+	domain := value[at+1:]
+	if domain == "localhost" {
+		return true
+	}
+	if strings.HasPrefix(domain, "[") && strings.HasSuffix(domain, "]") {
+		ip, err := netip.ParseAddr(domain[1 : len(domain)-1])
+		return err == nil && ip.Zone() == ""
+	}
+	parts := strings.Split(domain, ".")
+	for _, part := range parts {
+		if !emailLabel.MatchString(part) || strings.HasPrefix(part, "-") || strings.HasSuffix(part, "-") {
+			return false
+		}
+	}
+	return len(parts) > 1 && emailTLD.MatchString(parts[len(parts)-1])
+}
+
 func (m *model) validate(field int) (string, string) {
 	var problem string
 	value := m.inputs[field].Value()
@@ -247,9 +281,7 @@ func (m *model) validate(field int) (string, string) {
 		}
 		value = strconv.FormatUint(n, 10)
 	case email:
-		user, domain, ok := strings.Cut(value, "@")
-		if !ok || user == "" || !strings.Contains(domain, ".") || strings.Contains(domain, "@") ||
-			strings.HasPrefix(domain, ".") || strings.HasSuffix(domain, ".") || strings.ContainsFunc(value, unicode.IsSpace) {
+		if !validEmail(value) {
 			problem = "Podaj prawidłowy adres e-mail."
 		}
 	case username:
@@ -263,7 +295,7 @@ func (m *model) validate(field int) (string, string) {
 			problem = "Podaj od 1 do 150 znaków."
 		}
 	case password:
-		if size < 8 || size > 4096 || strings.Trim(value, "0123456789") == "" {
+		if size < 8 || size > 4096 || strings.TrimFunc(value, unicode.IsDigit) == "" {
 			problem = "Wpisz 8–4096 znaków, w tym przynajmniej jeden inny niż cyfra."
 		}
 	case confirmation:
@@ -428,6 +460,10 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.Button == tea.MouseLeft && !m.tooSmall() && !m.busy() {
 			return m, m.click(msg.X, msg.Y)
 		}
+	case tea.MouseWheelMsg:
+		if m.admin != nil && m.field == review && !m.busy() && !m.tooSmall() {
+			m.adminWheel(msg)
+		}
 	case tea.KeyPressMsg:
 		key := msg.String()
 		if key == "ctrl+c" || key == "ctrl+d" {
@@ -486,6 +522,12 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if paste, ok := msg.(tea.PasteMsg); ok {
 				if strings.ContainsAny(paste.Content, "\r\n\x00") {
 					m.problem = "Wklej tylko jedną linię."
+					return m, nil
+				}
+				// textinput would silently replace tabs and strip other
+				// control characters, including in masked passwords.
+				if strings.ContainsFunc(paste.Content, unicode.IsControl) || strings.ContainsRune(paste.Content, utf8.RuneError) {
+					m.problem = "Tekst zawiera niedozwolone znaki."
 					return m, nil
 				}
 				m.problem = ""

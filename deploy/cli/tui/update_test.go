@@ -43,6 +43,29 @@ func TestUpdateControlsAndRetry(t *testing.T) {
 	}
 }
 
+func TestUpdateKeepsRepositoryVisibleWhenChoosingStart(t *testing.T) {
+	for _, tt := range []struct{ input, label string }{
+		{"  https://github.com/user/repo.git/  ", "user/repo"},
+		{"git@github.com:user/repo.git", "user/repo"},
+		{"https://github.com/very-long-organization/repo", "…/repo"},
+		{"   ", "KreanOff/ancore"},
+	} {
+		m := newUpdateModel(defaultRepo, nil)
+		m.Init()
+		m.Update(tea.PasteMsg{Content: tt.input})
+		m.Update(tea.KeyPressMsg{Code: tea.KeyTab})
+		m.Update(tea.WindowSizeMsg{Width: 32, Height: 14})
+		view := ansi.Strip(m.View().Content)
+		if !strings.Contains(view, tt.label) || !strings.Contains(view, "› F2 Start") {
+			t.Errorf("missing repository for %q:\n%s", tt.input, view)
+		}
+		m.Update(tea.KeyPressMsg{Code: tea.KeyUp})
+		if !m.inputs[0].Focused() || m.inputs[0].Value() != tt.input {
+			t.Errorf("lost original URL when editing %q", tt.input)
+		}
+	}
+}
+
 func TestUpdateOnlyAdvancesOnExpectedEvents(t *testing.T) {
 	m := newUpdateModel(defaultRepo, []string{defaultRepo})
 	output := "STEP=check\nSTEP=build\nREPO=KreanOff/ancore\nBRANCH=main\n" +
@@ -79,6 +102,10 @@ func TestLocalUpdateSkipsGitAndUsesThreeSteps(t *testing.T) {
 	if count != 1 || m.field != installing {
 		t.Fatal("--local should start immediately")
 	}
+	m.Update(tea.WindowSizeMsg{Width: 32, Height: 14})
+	if !strings.Contains(m.View().Content, "Lokalnie") {
+		t.Fatal("the narrow header should identify a local rebuild")
+	}
 	for i, step := range []string{"check", "build", "start"} {
 		m.Update(updateEvent{"STEP", step})
 		view := ansi.Strip(m.View().Content)
@@ -98,12 +125,14 @@ func TestUpdateFailureAfterMergePointsToNewConfiguration(t *testing.T) {
 	output := "STEP=check\nSTEP=fetch\nSTEP=verify\nCOMMIT=23c9a8edabcdef\nSTEP=check\n"
 	readUpdateProgress(strings.NewReader(output), func(msg tea.Msg) { m.Update(msg) })
 	m.Update(tea.WindowSizeMsg{Width: 32, Height: 14})
-	if !strings.Contains(m.View().Content, "23c9a8ed") {
-		t.Fatal("the compact header should retain the applied revision")
+	view := ansi.Strip(m.View().Content)
+	if !strings.Contains(view, "23c9a8ed") || !strings.Contains(view, "Weryfikacja ustawień") ||
+		strings.Contains(view, "Weryfikacja zmian") || !strings.Contains(view, "Etap 3 z 5") {
+		t.Fatal(view)
 	}
 	m.Update(installResult{err: errors.New("config")})
 	panel := ansi.Strip(m.resultPanel())
-	if !strings.Contains(panel, "Kod zaktualizowano") || strings.Contains(panel, "historię Git") {
+	if !strings.Contains(panel, "Weryfikacja ustawień") || !strings.Contains(panel, "Kod zaktualizowano") || strings.Contains(panel, "historię Git") {
 		t.Fatal(panel)
 	}
 }
@@ -131,6 +160,24 @@ func TestUpdateScreensFitAfterResize(t *testing.T) {
 			check(m.View().Content)
 			m.result = &installResult{err: errors.New("failure")}
 			check(m.resultPanel())
+		}
+	}
+}
+
+func TestUpdateRetryCommandKeepsOptionIntact(t *testing.T) {
+	m := newUpdateModel(defaultRepo, []string{"--local"})
+	m.step = 2
+	m.result = &installResult{err: errors.New("build")}
+	for width := 32; width <= 48; width++ {
+		m.Update(tea.WindowSizeMsg{Width: width, Height: 14})
+		panel := ansi.Strip(m.resultPanel())
+		lines := strings.Split(panel, "\n")
+		for i := range lines {
+			lines[i] = strings.TrimLeft(lines[i], " ")
+		}
+		command := strings.ReplaceAll(strings.Join(lines, "\n"), "\\\n", "")
+		if !strings.Contains(command, "sh ancore-install.sh update --local") || lipgloss.Width(panel) > width {
+			t.Fatalf("broken retry command at width %d:\n%s", width, panel)
 		}
 	}
 }

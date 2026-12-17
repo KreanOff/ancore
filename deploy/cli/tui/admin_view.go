@@ -107,38 +107,82 @@ func adminLine(row adminRow, selected bool, width int) string {
 	return "  " + line + style.Render(tag) + " "
 }
 
+const (
+	adminQuestionLines    = 3
+	settingsQuestionLines = 2
+	adminHintLines        = 4
+)
+
+// Keep the list, confirmation and busy state in the same part of the screen.
+// In particular, a second click on a service action must miss "Potwierdź".
+func (a *adminPanel) bodyHeight(rows []adminRow, limit, width int) int {
+	listHeight := limit
+	if limit < len(rows) {
+		listHeight++ // position counter
+	}
+	// The question, a blank line and two choices replace the list. An account
+	// address may wrap even in wide terminals.
+	if a.accountID != 0 {
+		listHeight = adminQuestionLines + 3
+	} else if a.tab == settingsTab {
+		listHeight = settingsQuestionLines + 3
+	}
+	// Reserve an 80-column message for feedback. Account details can be much
+	// longer, but avoid wrapping an entire scrollable directory on every tick.
+	hintHeight := min(adminHintLines, (80+width-1)/width)
+	if a.tab == accountsTab && limit < len(rows) {
+		hintHeight = adminHintLines
+	} else {
+		for _, row := range rows {
+			hintHeight = max(hintHeight, lipgloss.Height(adminText(row.hint, width, adminHintLines)))
+		}
+	}
+	return listHeight + 1 + hintHeight
+}
+
 func (m *model) adminBody(width int, hits *hitMap, y int) string {
 	a := m.admin
 	// One heading and footer plus top, bottom and footer padding.
 	available := m.height - 2 - 3*(y-1)
 	rows := a.rows()
 	selected := a.index
+	limit := min(len(rows), m.height-10, 9)
+	first := max(0, selected-limit+1)
+	visible := rows[first : first+limit]
+	height := min(available, a.bodyHeight(rows, limit, width))
+	if m.busy() {
+		message := adminText(m.spinner.View()+" "+a.busy, width, height)
+		return lipgloss.PlaceVertical(height, lipgloss.Center, accent.Render(message))
+	}
+
 	var lines []string
-	hint := rows[min(selected, len(rows)-1)].hint
+	hint := rows[selected].hint
 	if a.pending != nil {
+		first = 0
+		visible = []adminRow{{title: "Anuluj"}, {title: "Potwierdź"}}
 		selected = 0
 		if a.approve {
 			selected = 1
 		}
-		question := adminText(a.question(), width, 3)
+		question := adminText(a.question(), width, adminQuestionLines)
+		if a.tab == settingsTab {
+			// Start both choices below the three switches, even if the
+			// question fits in one line. A second DEBUG click must miss Cancel.
+			question = lipgloss.PlaceVertical(settingsQuestionLines, lipgloss.Bottom, question)
+		}
 		lines = append(lines, strong.Render(question), "")
 		n := lipgloss.Height(question) + 1
 		y += n
 		available -= n
 		hint = a.pending.hint
-	}
-	// Reserve room for the title, wrapped feedback and navigation. Scroll
-	// through large administrator lists without losing the selected account.
-	limit := min(len(rows), max(3, m.height-10), 9)
-	first := max(0, selected-limit+1)
-	if first > 0 || limit < len(rows) {
+	} else if limit < len(rows) {
 		lines = append(lines, muted.Render(fmt.Sprintf("%d / %d", selected+1, len(rows))))
 		y++
 		available--
 	}
-	for i := first; i < first+limit; i++ {
-		hits.add(panelInset, y, width, 1, func() tea.Cmd { return m.adminChoose(i) })
-		lines = append(lines, adminLine(rows[i], i == selected, width))
+	for i, row := range visible {
+		hits.add(panelInset, y, width, 1, func() tea.Cmd { return m.adminChoose(first + i) })
+		lines = append(lines, adminLine(row, first+i == selected, width))
 		y++
 	}
 	style := muted
@@ -147,9 +191,9 @@ func (m *model) adminBody(width int, hits *hitMap, y int) string {
 	} else if a.notice != "" {
 		hint, style = "✓ "+a.notice, accent
 	}
-	hint = adminText(hint, width, min(4, available-limit-1))
+	hint = adminText(hint, width, min(adminHintLines, available-len(visible)-1))
 	lines = append(lines, rule.Render(strings.Repeat("─", width)), style.Render(hint))
-	return strings.Join(lines, "\n")
+	return lipgloss.PlaceVertical(height, lipgloss.Top, strings.Join(lines, "\n"))
 }
 
 func (m *model) adminFooter(hits *hitMap, y int) string {
