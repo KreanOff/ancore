@@ -167,11 +167,11 @@ ancore_bootstrap_prepare() {
 ancore_launch_wizard() {
     ANCORE_CAPTION='INSTALATOR SERWERA'
     ANCORE_SHORT_CAPTION='Instalator serwera'
-    ANCORE_PLAIN_COMMAND='sh ancore-install.sh --plain'
+    ANCORE_PLAIN_COMMAND='sh ancore-install.sh install --plain'
     if [ "$ANCORE_ACTION" = update ]; then
         ANCORE_CAPTION='AKTUALIZACJA SERWERA'
         ANCORE_SHORT_CAPTION='Aktualizacja'
-        ANCORE_PLAIN_COMMAND='sh ancore-install.sh update --plain'
+        ANCORE_PLAIN_COMMAND='sh ancore-install.sh admin update --plain'
         case "${1:-}" in
             --local) ANCORE_PLAIN_COMMAND="$ANCORE_PLAIN_COMMAND --local" ;;
             ?*) ANCORE_PLAIN_COMMAND="$ANCORE_PLAIN_COMMAND URL [GAŁĄŹ]" ;;
@@ -179,7 +179,7 @@ ancore_launch_wizard() {
     elif [ "$ANCORE_ACTION" = admin ]; then
         ANCORE_CAPTION='PANEL ADMINISTRACYJNY'
         ANCORE_SHORT_CAPTION='Administracja'
-        ANCORE_PLAIN_COMMAND='sh ancore-install.sh admin --plain, aby utworzyć konto'
+        ANCORE_PLAIN_COMMAND='sh ancore-install.sh admin --plain'
     fi
     ANCORE_CHILD=''
     ANCORE_FAILURE=''

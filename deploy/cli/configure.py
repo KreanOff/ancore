@@ -221,6 +221,6 @@ if __name__ == '__main__':
         elif len(sys.argv) == 4 and sys.argv[3] in INPUT_FIELDS:
             configure(sys.argv[1], sys.argv[2], stream=sys.stdin.buffer, fields=INPUT_FIELDS[sys.argv[3]])
         else:
-            raise ValueError('Uruchom instalację przez sh ancore-install.sh.')
+            raise ValueError('Uruchom instalację przez sh ancore-install.sh install.')
     except (OSError, ValueError, KeyboardInterrupt) as error:
         sys.exit(f'Błąd: {error or "Przerwano instalację."}')

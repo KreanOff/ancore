@@ -35,6 +35,7 @@ type serverInfo struct {
 
 type adminRequest struct {
 	Action       string `json:"action"`
+	Service      string `json:"-"` // Log selection stays on the host.
 	ID           int64  `json:"id,omitempty"`
 	Enabled      *bool  `json:"enabled,omitempty"`
 	Email        string `json:"email,omitempty"`
@@ -88,7 +89,7 @@ func parseServerInfo(output []byte) *serverInfo {
 }
 
 func adminCommand(ctx context.Context, payload []byte, args ...string) ([]byte, error) {
-	cmd := exec.CommandContext(ctx, "sh", append([]string{"ancore-install.sh"}, args...)...)
+	cmd := exec.CommandContext(ctx, "sh", append([]string{"ancore-install.sh", "admin"}, args...)...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM) }
 	cmd.Stdin = bytes.NewReader(payload)
@@ -103,18 +104,18 @@ func runAdmin(ctx context.Context, request adminRequest) adminResponse {
 	result := adminResponse{action: request.Action}
 	switch request.Action {
 	case "debug-on", "debug-off":
-		if _, err := adminCommand(ctx, nil, "admin", "--from-ui", request.Action); err != nil {
+		if _, err := adminCommand(ctx, nil, "--from-ui", request.Action); err != nil {
 			result.problem = "Nie udało się zmienić trybu DEBUG. Sprawdź Docker Engine 28+ i stan Django."
 		}
 	case "start", "stop", "restart":
 		if _, err := adminCommand(ctx, nil, request.Action); err != nil {
-			result.problem = "Operacja nie powiodła się. Sprawdź sh ancore-install.sh logs."
+			result.problem = "Operacja nie powiodła się. W zakładce Usługi wybierz Logi usług."
 		}
 	}
 	// Read the actual state after service changes, even on partial failures.
 	switch request.Action {
 	case "status", "start", "stop", "restart", "debug-on", "debug-off":
-		data, err := adminCommand(ctx, nil, "admin", "--from-ui", "info")
+		data, err := adminCommand(ctx, nil, "--from-ui", "info")
 		if err != nil {
 			result.problem = "Sprawdź Docker i deploy/.env. F5 ponawia odczyt."
 			result.info = &serverInfo{debugPort: -1}
@@ -140,7 +141,7 @@ func runAdmin(ctx context.Context, request adminRequest) adminResponse {
 		result.problem = "Nie można przygotować danych."
 		return result
 	}
-	out, err := adminCommand(ctx, payload, "admin", "--from-ui")
+	out, err := adminCommand(ctx, payload, "--from-ui")
 	clear(payload)
 	var status adminStatus
 	if json.Unmarshal(out, &status) != nil || err != nil || !status.OK {

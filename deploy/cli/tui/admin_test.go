@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -91,7 +92,7 @@ func TestAdminDoubleClickCannotConfirm(t *testing.T) {
 				click := tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft}
 				m.Update(click)
 				m.Update(click)
-				if len(*sent) != 0 || m.admin.pending == nil {
+				if len(*sent) != 0 || len(m.admin.handoff) != 0 || m.admin.pending == nil {
 					t.Fatalf("double click on %q did not leave confirmation open", label)
 				}
 				adminKeys(m, tea.KeyEscape)
@@ -102,18 +103,28 @@ func TestAdminDoubleClickCannotConfirm(t *testing.T) {
 			adminKeys(m, tea.KeyTab, tea.KeyDown, tea.KeyEnter)
 			doubleClick("Aktywność konta")
 			adminKeys(m, tea.KeyTab)
+			// In the shortest window, the last four rows include Rebuild
+			// exactly where the confirmation button will appear.
+			adminKeys(m, tea.KeyEnd)
+			doubleClick("Przebuduj")
 			_, header := textPosition(t, m, "› Usługi")
 			for i, row := range m.admin.rows() {
 				m.admin.index = i
 				if _, y := textPosition(t, m, "› Usługi"); y != header {
 					t.Fatalf("header moved on selecting %q", row.title)
 				}
-				if row.request.Action == "status" || row.request.Action == "update" {
+				switch row.request.Action {
+				case "start", "stop", "restart", "rebuild":
+				default:
 					continue
 				}
-				doubleClick(row.title)
-				m.problem = "Operacja nie powiodła się. Sprawdź sh ancore-install.sh logs."
-				doubleClick(row.title)
+				title := row.title
+				if row.request.Action == "rebuild" {
+					title = "Przebuduj"
+				}
+				doubleClick(title)
+				m.problem = "Operacja nie powiodła się. W zakładce Usługi wybierz Logi usług."
+				doubleClick(title)
 			}
 		})
 	}
@@ -135,6 +146,7 @@ func TestAdminWheelReachesHiddenRowsAndLeavesConfirmationsAlone(t *testing.T) {
 	if m.admin.index != len(m.admin.rows())-1 {
 		t.Fatal("wheel did not stop at the last service action")
 	}
+	wheel(tea.MouseWheelUp, 1)
 	clickText(t, m, "Zatrzymaj usługi")
 	wheel(tea.MouseWheelDown, 1)
 	wheel(tea.MouseWheelUp, 2)
@@ -245,7 +257,9 @@ func TestAdminRefreshDoesNotSelectHandoff(t *testing.T) {
 	}
 
 	m, sent := testPanel(t)
-	adminKeys(m, tea.KeyLeft, tea.KeyEnd, tea.KeyUp, tea.KeyEnter, tea.KeyDown, tea.KeyEnter)
+	adminKeys(m, tea.KeyLeft)
+	clickText(t, m, "Zatrzymaj usługi")
+	adminKeys(m, tea.KeyDown, tea.KeyEnter)
 	if len(*sent) != 1 || (*sent)[0].Action != "stop" {
 		t.Fatal("expected a confirmed stop request")
 	}
@@ -310,13 +324,55 @@ func TestAdminServicesDebugAndHandoff(t *testing.T) {
 	}
 	m.Update(adminResponse{action: "start", problem: "Nie można uruchomić usług."})
 	clickText(t, m, "Aktualizacja")
-	if m.admin.handoff != "update" {
+	if !slices.Equal(m.admin.handoff, []string{"admin", "update"}) {
 		t.Fatal("missing update handoff")
 	}
 	m, _ = testPanel(t)
 	clickText(t, m, "Konfiguracja serwera")
-	if m.admin.handoff != "install" {
+	if !slices.Equal(m.admin.handoff, []string{"install"}) {
 		t.Fatal("missing configuration handoff")
+	}
+}
+
+func TestAdminLogSelectionAndBack(t *testing.T) {
+	for i := 0; i <= len(adminServices); i++ {
+		m, sent := testPanel(t)
+		clickText(t, m, "Usługi")
+		clickText(t, m, "Logi usług")
+		adminKeys(m, tea.KeyEnd, tea.KeyEscape)
+		if m.admin.choosingLogs || m.admin.rows()[m.admin.index].request.Action != "logs" {
+			t.Fatal("Esc should return to Logi usług")
+		}
+		adminKeys(m, tea.KeyEnter)
+		if !m.admin.choosingLogs || m.admin.index != 0 || len(m.admin.handoff) != 0 {
+			t.Fatal("reopening the selection should default to all services")
+		}
+		want := []string{"admin", "logs"}
+		title := "Wszystkie usługi"
+		if i > 0 {
+			service := adminServices[i-1]
+			title = service.label
+			want = append(want, service.name)
+		}
+		clickText(t, m, title)
+		if !slices.Equal(m.admin.handoff, want) || len(*sent) != 0 {
+			t.Fatalf("unexpected log command for %q: %v", title, m.admin.handoff)
+		}
+	}
+}
+
+func TestAdminMaintenanceWithoutBackend(t *testing.T) {
+	m, sent := testPanel(t)
+	m.Update(adminResponse{action: "status", info: parseServerInfo(nil)})
+	clickText(t, m, "Usługi")
+	clickText(t, m, "Przebuduj lokalnie")
+	adminKeys(m, tea.KeyEnter)
+	if len(m.admin.handoff) != 0 || len(*sent) != 0 || m.admin.pending != nil {
+		t.Fatal("rebuild should default to cancel")
+	}
+	adminKeys(m, tea.KeyEnter, tea.KeyDown, tea.KeyEnter)
+	if !slices.Equal(m.admin.handoff, []string{"admin", "update", "--local"}) || len(*sent) != 0 {
+		t.Fatal("local rebuild should bypass the backend and Git")
 	}
 }
 
@@ -355,6 +411,13 @@ func TestAdminLayoutAndLongAccountNames(t *testing.T) {
 				check()
 				adminKeys(m, tea.KeyDown)
 			}
+			adminKeys(m, tea.KeyEnd, tea.KeyUp, tea.KeyUp, tea.KeyEnter)
+			if !m.admin.choosingLogs {
+				t.Fatal("expected log selector")
+			}
+			check()
+			adminKeys(m, tea.KeyEnd)
+			check()
 		})
 	}
 }

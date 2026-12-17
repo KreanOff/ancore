@@ -452,7 +452,7 @@ func (m *model) resultPanel() string {
 			hint = message
 			command := rebuildCommand
 			if m.width < len(command) {
-				command = "sh ancore-install.sh \\\n  update --local"
+				command = strings.Replace(command, " update", " \\\n  update", 1)
 			}
 			indent := strings.Repeat(" ", max(0, (m.width-lipgloss.Width(command))/2))
 			retry = "\n" + indent + strong.Render(strings.ReplaceAll(command, "\n", "\n"+indent))
@@ -481,9 +481,9 @@ type target struct {
 	activate func() tea.Cmd
 }
 
-// Changing the banner and panel height can put a review action (including
-// Start) under the button that opened the summary. Ignore the second click
-// there, without delaying clicks elsewhere or keyboard navigation.
+// The summary or a confirmation can place a new action under the button
+// that opened it, especially when scrolling a short service list. Ignore
+// the second click there without delaying other clicks or the keyboard.
 type clickGuard struct {
 	rect  image.Rectangle
 	until time.Time
@@ -495,7 +495,8 @@ func (hits *hitMap) add(x, y, width, height int, activate func() tea.Cmd) {
 
 func (m *model) click(x, y int) tea.Cmd {
 	cursor := image.Pt(x, y)
-	if m.field == review && cursor.In(m.reviewGuard.rect) && time.Now().Before(m.reviewGuard.until) {
+	if m.field == review && (m.admin == nil || m.admin.pending != nil) &&
+		cursor.In(m.reviewGuard.rect) && time.Now().Before(m.reviewGuard.until) {
 		return nil
 	}
 	_, hits := m.render()
@@ -503,8 +504,9 @@ func (m *model) click(x, y int) tea.Cmd {
 	for _, target := range hits.targets {
 		if point.In(target.rect) {
 			fromForm := m.field < review && m.admin == nil
+			fromAdminList := m.admin != nil && m.admin.pending == nil
 			cmd := target.activate()
-			if fromForm && m.field == review {
+			if (fromForm && m.field == review) || (fromAdminList && m.admin.pending != nil) {
 				m.reviewGuard = clickGuard{target.rect.Add(hits.origin), time.Now().Add(500 * time.Millisecond)}
 			}
 			return cmd

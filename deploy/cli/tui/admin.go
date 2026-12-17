@@ -25,10 +25,11 @@ type adminPanel struct {
 	info         *serverInfo
 	tab, index   int
 	accountID    int64
+	choosingLogs bool
 	pending      *adminRow
 	approve      bool
 	busy, notice string
-	handoff      string
+	handoff      []string
 	launch       func(adminRequest)
 }
 
@@ -123,6 +124,14 @@ func (a *adminPanel) rows() []adminRow {
 		}
 		return rows
 	default:
+		if a.choosingLogs {
+			const hint = "Otwiera ostatnie 100 wierszy i śledzi nowe wpisy. Ctrl+C kończy podgląd."
+			rows := []adminRow{{"Wszystkie usługi", "›", hint, adminRequest{Action: "follow"}}}
+			for _, service := range adminServices {
+				rows = append(rows, adminRow{service.label, "›", hint, adminRequest{Action: "follow", Service: service.name}})
+			}
+			return rows
+		}
 		var rows []adminRow
 		for _, service := range adminServices {
 			state := "Nie działa"
@@ -139,7 +148,11 @@ func (a *adminPanel) rows() []adminRow {
 				adminRow{"Uruchom ponownie", "›", "Na czas restartu aplikacja będzie niedostępna.", adminRequest{Action: "restart"}},
 				adminRow{"Zatrzymaj usługi", "›", "Aplikacja będzie niedostępna. Dane pozostaną na serwerze.", adminRequest{Action: "stop"}})
 		}
-		return append(rows, adminRow{"Aktualizacja", "›", "Otwiera ekran wyboru repozytorium i aktualizacji.", adminRequest{Action: "update"}})
+		return append(rows,
+			adminRow{"Stan kontenerów", "›", "Wyświetla w terminalu szczegóły wszystkich kontenerów, także zatrzymanych.", adminRequest{Action: "containers"}},
+			adminRow{"Logi usług", "›", "Wybierz wszystkie usługi lub jedną z nich.", adminRequest{Action: "logs"}},
+			adminRow{"Przebuduj lokalnie", "›", "Zbuduj i uruchom usługi z obecnych plików bez pobierania kodu.", adminRequest{Action: "rebuild"}},
+			adminRow{"Aktualizacja z GitHub", "›", "Wybierz repozytorium, pobierz kod i uruchom nową wersję.", adminRequest{Action: "update"}})
 	}
 }
 
@@ -267,6 +280,7 @@ func (m *model) saveAdministrator(values [review]string) tea.Cmd {
 func (m *model) adminTab(index int) tea.Cmd {
 	a := m.admin
 	a.tab, a.index, a.accountID = (index+len(adminTabs))%len(adminTabs), 0, 0
+	a.choosingLogs = false
 	a.notice, m.problem = "", ""
 	return nil
 }
@@ -280,11 +294,15 @@ func (m *model) adminBack() tea.Cmd {
 	case a.pending != nil:
 		a.pending = nil
 		a.approve = false
-	case a.accountID != 0:
-		id := a.accountID
+	case a.accountID != 0 || a.choosingLogs:
+		action, id := "account", a.accountID
+		if a.choosingLogs {
+			action = "logs"
+		}
 		a.accountID = 0
+		a.choosingLogs = false
 		for i, row := range a.rows() {
-			if row.request.ID == id {
+			if row.request.Action == action && row.request.ID == id {
 				a.index = i
 				break
 			}
@@ -297,12 +315,21 @@ func (m *model) adminBack() tea.Cmd {
 	return nil
 }
 
+// Hand off only after Bubble Tea has restored the terminal.
+func (a *adminPanel) open(args ...string) tea.Cmd {
+	a.handoff = args
+	return tea.Quit
+}
+
 func (m *model) adminChoose(index int) tea.Cmd {
 	a := m.admin
 	m.problem, a.notice = "", ""
 	if a.pending != nil {
 		if index == 0 {
 			return m.adminBack()
+		}
+		if a.pending.request.Action == "rebuild" {
+			return a.open("admin", "update", "--local")
 		}
 		return m.adminRun(a.pending.request)
 	}
@@ -324,10 +351,19 @@ func (m *model) adminChoose(index int) tea.Cmd {
 			return m.focus(password)
 		}
 		return m.focus(email)
-	case "install", "update":
-		// Hand off only after Bubble Tea has restored the terminal.
-		a.handoff = r.Action
-		return tea.Quit
+	case "install":
+		return a.open("install")
+	case "update":
+		return a.open("admin", "update")
+	case "containers":
+		return a.open("admin", "status")
+	case "logs":
+		a.choosingLogs, a.index = true, 0
+	case "follow":
+		if r.Service != "" {
+			return a.open("admin", "logs", r.Service)
+		}
+		return a.open("admin", "logs")
 	default:
 		a.pending = &row
 		a.approve = false
@@ -419,6 +455,7 @@ func (a *adminPanel) question() string {
 	} else {
 		what = strings.Replace(what, "Uruchom", "Uruchomić", 1)
 		what = strings.Replace(what, "Zatrzymaj", "Zatrzymać", 1)
+		what = strings.Replace(what, "Przebuduj", "Przebudować", 1)
 	}
 	return what + "?"
 }

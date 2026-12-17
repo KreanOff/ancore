@@ -18,7 +18,7 @@ oraz [Mechanizmy](MECHANISMS.md).
 | Katalog | Python poza migracjami | Migracje bez init | Szablony HTML | Metody test_* |
 | --- | ---: | ---: | ---: | ---: |
 | [backend/ancore](../backend/ancore) | 6 | 0 | 0 | 0 |
-| [backend/core](../backend/core) | 52 | 0 | 48 | 398 |
+| [backend/core](../backend/core) | 52 | 0 | 48 | 406 |
 | [backend/accounts](../backend/accounts) | 34 | 6 | 11 | 129 |
 | [backend/workplaces](../backend/workplaces) | 34 | 7 | 19 | 187 |
 | [backend/tasks](../backend/tasks) | 8 | 2 | 24 | 11 |
@@ -1902,7 +1902,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/core/test_production_installer.py](../backend/core/test_production_installer.py).
 
-- `ProductionInstallerTests`: 77 metod testowych.
+- `ProductionInstallerTests`: 85 metod testowych.
 
 ### backend/core/test_project_layout.py
 

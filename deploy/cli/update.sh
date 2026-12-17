@@ -96,7 +96,7 @@ ancore_update_sources() {
     # Credential helpers may outlive Git. Do not let them hold the UI pipe open.
     if ! git fetch --no-tags --no-recurse-submodules -- "$ANCORE_UPDATE_URL" "refs/heads/$ANCORE_UPDATE_BRANCH" 3>&-; then
         if [ "${ANCORE_UPDATE_MODE:-}" = ui ]; then
-            ancore_fail 'Sprawdź link, gałąź i dostęp do repozytorium. Jeśli Git wymaga logowania w terminalu, dodaj --plain po update.'
+            ancore_fail 'Sprawdź link, gałąź i dostęp do repozytorium. Jeśli Git wymaga logowania w terminalu, wybierz aktualizację w sh ancore-install.sh admin --plain.'
         fi
         ancore_fail 'Nie udało się pobrać kodu. Sprawdź link, gałąź i dostęp Git do repozytorium. Usługi nie zostały zmienione.'
     fi
@@ -114,5 +114,5 @@ ancore_update_sources() {
     printf 'Kod zaktualizowany do %s. Przebudowa i uruchomienie usług...\n' "$ANCORE_UPDATE_COMMIT"
     # Load the new installer and runtime, not functions from the previous version.
     # The explicit local mode resumes without fetching or prompting a second time.
-    exec sh "$ANCORE_ROOT/ancore-install.sh" update --local
+    exec sh "$ANCORE_ROOT/ancore-install.sh" admin update --local
 }

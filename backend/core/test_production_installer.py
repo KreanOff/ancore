@@ -208,7 +208,7 @@ class ProductionInstallerTests(SimpleTestCase):
                               env={**self.environment, **environment}, cwd=self.bin, timeout=30)
 
     def start_terminal(self, *arguments, columns=100, rows=32, **environment):
-        wizard = not arguments or (arguments[0] in ('update', 'admin') and '--plain' not in arguments)
+        wizard = '--plain' not in arguments and not environment.get('INSTALLER_NO_ACCESS')
         if wizard and environment.get('TERM') != 'dumb' and not shutil.which('go', path=self.environment['PATH']):
             self.skipTest('Test kreatora Bubble Tea wymaga lokalnego kompilatora Go.')
         master, slave = pty.openpty()
@@ -405,7 +405,7 @@ class ProductionInstallerTests(SimpleTestCase):
         before = self.git('rev-parse', 'HEAD')
         configuration = (self.root / 'deploy/.env').read_bytes()
         self.calls.write_text('')
-        result = self.run_script('update', *arguments)
+        result = self.run_script('admin', 'update', *arguments)
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(self.git('rev-parse', 'HEAD'), before)
         self.assertEqual((self.root / 'deploy/.env').read_bytes(), configuration)
@@ -414,8 +414,8 @@ class ProductionInstallerTests(SimpleTestCase):
         self.assertNotIn('Usługi Ancore są gotowe.', result.stdout)
         return result
 
-    def test_default_installation_configures_ip_port_and_prepares_admin_after_start(self):
-        result = self.run_script(answers='192.0.2.10\n8087\n' + self.admin_answers(), TERM='xterm-256color')
+    def test_install_configures_ip_port_and_prepares_admin_after_start(self):
+        result = self.run_script('install', answers='192.0.2.10\n8087\n' + self.admin_answers(), TERM='xterm-256color')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertNotIn('\x1b', result.stdout)
         self.assertNotIn('Rozpocznij instalację', result.stdout)
@@ -451,8 +451,9 @@ class ProductionInstallerTests(SimpleTestCase):
         for key in ('SECRET_KEY', 'POSTGRES_PASSWORD', 'POSTGRES_ADMIN_PASSWORD', 'ONLYOFFICE_JWT_SECRET'):
             self.assertNotIn(self.config()[key].strip("'"), result.stdout + result.stderr)
 
-    def test_setup_alias_collects_answers_upfront_and_pulls_missing_office(self):
-        result = self.run_script('setup', answers='192.0.2.10\n\n' + self.admin_answers(), INSTALLER_OFFICE_MISSING='1')
+    def test_plain_install_collects_answers_upfront_and_pulls_missing_office(self):
+        result = self.run_script('install', '--plain', answers='192.0.2.10\n\n' + self.admin_answers(),
+                                 INSTALLER_OFFICE_MISSING='1')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(self.config()['ANCORE_HTTP_PORT'], "'8080'")
         self.assertEqual(self.commands('pull')[0][-1], 'onlyoffice')
@@ -521,7 +522,7 @@ class ProductionInstallerTests(SimpleTestCase):
         self.assertLess(result.stdout.index('Powtórz hasło'), result.stdout.index('TEST: konfigurator Docker.'))
 
     def test_terminal_wizard_confirms_before_configuration_and_restores_echo(self):
-        process, master, slave = self.start_terminal(INSTALLER_SECRET_DIGESTS=secret_digests(self.password))
+        process, master, slave = self.start_terminal('install', INSTALLER_SECRET_DIGESTS=secret_digests(self.password))
         original = termios.tcgetattr(slave)
         self.terminal_review(master, slave)
         self.assertFalse(self.commands('run'))
@@ -545,7 +546,7 @@ class ProductionInstallerTests(SimpleTestCase):
 
     def test_terminal_wizard_back_and_next_preserve_drafts_without_starting(self):
         back, next_page = b'\x1b[5~', b'\x1bOQ'  # Page Up, F2
-        process, master, slave = self.start_terminal()
+        process, master, slave = self.start_terminal('install')
         original = termios.tcgetattr(slave)
         self.terminal_profile(master, wizard=True)
         self.terminal_password_prompt(master, slave, 'Minimum 8 znaków')
@@ -587,7 +588,8 @@ class ProductionInstallerTests(SimpleTestCase):
     def test_terminal_wizard_mixes_masked_secrets_with_generated_values_over_stdin(self):
         services = dict(self.manual_services, POSTGRES_PASSWORD='', WEB_THREADS='', ONLYOFFICE_SHM_MB='')
         process, master, slave = self.start_terminal(
-            INSTALLER_SECRET_DIGESTS=secret_digests(self.password, *(services[key] for key in self.service_secrets)))
+            'install', INSTALLER_SECRET_DIGESTS=secret_digests(
+                self.password, *(services[key] for key in self.service_secrets)))
         original = termios.tcgetattr(slave)
         self.terminal_review(master, slave, services)
         self.assertFalse(self.commands('run'))
@@ -603,7 +605,7 @@ class ProductionInstallerTests(SimpleTestCase):
         path = self.root / 'deploy/.env'
         before = path.read_bytes()
         path.rename(path.with_name('.env.production'))
-        process, master, slave = self.start_terminal(INSTALLER_BACKEND_ID='')
+        process, master, slave = self.start_terminal('install', INSTALLER_BACKEND_ID='')
         self.terminal_credentials(master, slave, wizard=True)
         self.terminal_until(master, 'Rozpocznij instalację')
         self.assertNotIn(b'SECRET_KEY', self.terminal_output)
@@ -617,7 +619,7 @@ class ProductionInstallerTests(SimpleTestCase):
     def test_terminal_wizard_edits_only_runtime_settings_on_existing_installation(self):
         self.prepare()
         before = self.config()
-        process, master, slave = self.start_terminal()
+        process, master, slave = self.start_terminal('install')
         original = termios.tcgetattr(slave)
         self.terminal_until(master, 'Adres IP serwera')
         os.write(master, b'\r\r')
@@ -659,7 +661,7 @@ class ProductionInstallerTests(SimpleTestCase):
             stub = self.bin / name
             stub.write_text('#!/bin/sh\n' + body + '\n')
             stub.chmod(0o700)
-        return self.start_terminal(*(arguments or ('setup',)), INSTALLER_GO_MISSING='1', **environment)
+        return self.start_terminal(*(arguments or ('install',)), INSTALLER_GO_MISSING='1', **environment)
 
     def test_terminal_linux_compiler_uses_only_wizard_sources_and_cache(self):
         process, master, _ = self.start_linux_compiler(COLORTERM='')
@@ -750,7 +752,7 @@ class ProductionInstallerTests(SimpleTestCase):
         self.assertFalse((self.root / 'deploy/.env').exists())
 
     def test_terminal_wizard_aborts_when_interrupted_while_typing_password(self):
-        process, master, slave = self.start_terminal()
+        process, master, slave = self.start_terminal('install')
         original = termios.tcgetattr(slave)
         self.terminal_profile(master, wizard=True)
         self.terminal_password_prompt(master, slave, 'Minimum 8 znaków')
@@ -782,7 +784,7 @@ class ProductionInstallerTests(SimpleTestCase):
 
     def test_terminal_plain_flag_skips_wizard_in_an_interactive_session(self):
         self.prepare()
-        process, master, _ = self.start_terminal('--plain')
+        process, master, _ = self.start_terminal('install', '--plain')
         self.terminal_until(master, 'Adres IP serwera')
         os.write(master, b'\r\r')
         self.terminal_until(master, 'Usługi Ancore są gotowe.')
@@ -794,7 +796,7 @@ class ProductionInstallerTests(SimpleTestCase):
     def test_terminal_plain_flag_hides_manual_secrets_and_restores_echo(self):
         secrets = [self.manual_services[key] for key in self.service_secrets]
         process, master, slave = self.start_terminal(
-            '--plain', INSTALLER_SECRET_DIGESTS=secret_digests(self.password, *secrets))
+            'install', '--plain', INSTALLER_SECRET_DIGESTS=secret_digests(self.password, *secrets))
         original = termios.tcgetattr(slave)
         self.terminal_credentials(master, slave, wizard=False)
         self.terminal_until(master, 'Dostosować ustawienia usług?')
@@ -820,7 +822,7 @@ class ProductionInstallerTests(SimpleTestCase):
         self.assert_service_setup(self.manual_services)
 
     def test_terminal_edits_server_and_profile_before_one_installation(self):
-        process, master, slave = self.start_terminal()
+        process, master, slave = self.start_terminal('install')
         self.terminal_review(master, slave)
         os.write(master, b'\x1b[B\r')
         self.terminal_until(master, 'Adres IP serwera')
@@ -844,7 +846,7 @@ class ProductionInstallerTests(SimpleTestCase):
         self.prepare()
         path = self.root / 'deploy/.env'
         before = path.read_bytes()
-        process, master, slave = self.start_terminal(columns=42, NO_COLOR='1')
+        process, master, slave = self.start_terminal('install', columns=42, NO_COLOR='1')
         original = termios.tcgetattr(slave)
         self.terminal_until(master, 'Adres IP serwera')
         os.write(master, b'\r\x158087\r')
@@ -864,7 +866,7 @@ class ProductionInstallerTests(SimpleTestCase):
         self.assertFalse(self.commands('up'))
 
     def test_terminal_build_error_restores_settings_and_stops_before_start(self):
-        process, master, slave = self.start_terminal(INSTALLER_BUILD_ERROR='1')
+        process, master, slave = self.start_terminal('install', INSTALLER_BUILD_ERROR='1')
         original = termios.tcgetattr(slave)
         self.terminal_review(master, slave)
         os.write(master, b'\r')
@@ -878,22 +880,23 @@ class ProductionInstallerTests(SimpleTestCase):
 
     def test_terminal_interrupts_build_during_installation_and_local_update(self):
         # After the first interrupted build the saved configuration can be reused.
-        for args, message in (((), 'Przerwano instalację'), (('update', '--local'), 'Przerwano aktualizację')):
+        for args, message in ((('install',), 'Przerwano instalację'),
+                              (('admin', 'update', '--local'), 'Przerwano aktualizację')):
             with self.subTest(args=args):
                 self.calls.write_text('')
                 process, master, slave = self.start_terminal(*args, INSTALLER_WAIT_FOR_INTERRUPT='build')
                 original = termios.tcgetattr(slave)
-                if not args:
+                if args[0] == 'install':
                     self.terminal_review(master, slave)
                     os.write(master, b'\r')
                 self.terminal_until(master, 'Budowanie obrazów')
                 self.interrupt_compose(process, master, slave, original, 'build', message)
-                self.assertIn(b'sh ancore-install.sh status', self.terminal_output)
+                self.assertIn(b'sh ancore-install.sh admin', self.terminal_output)
                 self.assertNotIn(self.password.encode(), self.terminal_output)
                 self.assertFalse(self.commands('exec'))
 
     def test_terminal_hides_password_and_restores_echo_after_success(self):
-        process, master, slave = self.start_terminal(TERM='dumb')
+        process, master, slave = self.start_terminal('install', TERM='dumb')
         original = termios.tcgetattr(slave)
         self.terminal_credentials(master, slave, wizard=False)
         self.terminal_until(master, 'Dostosować ustawienia usług?')
@@ -907,7 +910,7 @@ class ProductionInstallerTests(SimpleTestCase):
         self.assertEqual(self.admin_input.read_text(), self.admin_fields + self.password + '\n')
 
     def test_terminal_restores_echo_after_interruption_during_password(self):
-        process, master, slave = self.start_terminal(TERM='dumb')
+        process, master, slave = self.start_terminal('install', TERM='dumb')
         original = termios.tcgetattr(slave)
         self.terminal_profile(master)
         self.terminal_password_prompt(master, slave, 'Hasło administratora')
@@ -982,9 +985,9 @@ class ProductionInstallerTests(SimpleTestCase):
 
     def test_other_container_port_is_rejected_but_own_web_is_allowed(self):
         self.prepare()
-        rejected = self.run_script('start', INSTALLER_OTHER_PORTS='0.0.0.0:8080->80/tcp')
+        rejected = self.run_script('admin', 'start', INSTALLER_OTHER_PORTS='0.0.0.0:8080->80/tcp')
         self.assertNotEqual(rejected.returncode, 0)
-        allowed = self.run_script('start', INSTALLER_WEB_ID='own-web',
+        allowed = self.run_script('admin', 'start', INSTALLER_WEB_ID='own-web',
                                   INSTALLER_LISTENERS='LISTEN 0 511 0.0.0.0:8080')
         self.assertEqual(allowed.returncode, 0, allowed.stdout + allowed.stderr)
 
@@ -999,7 +1002,7 @@ class ProductionInstallerTests(SimpleTestCase):
 
     def test_failed_build_configuration_or_start_never_creates_admin_or_reports_ready(self):
         self.prepare()
-        for arguments in (('install',), ('update', '--local')):
+        for arguments in (('install',), ('admin', 'update', '--local')):
             for environment in ({'INSTALLER_BUILD_ERROR': '1'}, {'INSTALLER_START_ERROR': '1'},
                                 {'INSTALLER_CONFIG_ERROR': '1'}):
                 with self.subTest(arguments=arguments, environment=environment):
@@ -1019,10 +1022,12 @@ class ProductionInstallerTests(SimpleTestCase):
         self.assertFalse(self.commands('down'))
         self.assertFalse(self.commands('volume'))
 
-    def test_explicit_admin_command_remains_available_without_rebuild(self):
+    def test_plain_admin_creates_an_account_only_when_selected(self):
         self.prepare()
         for args in ((), ('--plain',)):
-            result = self.run_script('admin', *args)
+            self.assertNotEqual(self.run_script('admin', *args).returncode, 0)
+            self.assertEqual(self.run_script('admin', *args, answers='0\n').returncode, 0)
+            result = self.run_script('admin', *args, answers='9\n')
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertEqual(self.commands('exec')[-1][-4:], ['backend', 'python', 'manage.py', 'createsuperuser'])
         for args in (('--from-ui info',), ('--plain', 'info'), ('--from-ui', 'invalid'), ('--from-ui', 'info', 'extra')):
@@ -1030,6 +1035,52 @@ class ProductionInstallerTests(SimpleTestCase):
         self.assertEqual(len(self.commands('exec')), 2)
         self.assertFalse(self.commands('build'))
         self.assertFalse(self.commands('up'))
+
+    def test_plain_admin_status_and_log_selection(self):
+        self.prepare()
+        result = self.run_script('admin', answers='1\n')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('backend web storage postgres onlyoffice', result.stdout)
+        self.assertEqual(self.commands('ps')[-1][-2:], ['ps', '-a'])
+        for service in ('', 'storage'):
+            result = self.run_script('admin', '--plain', answers=f'2\n{service}\n')
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        for answers in ('2\n', '2\n--help\n', '2\nunknown\n'):
+            self.assertNotEqual(self.run_script('admin', answers=answers).returncode, 0)
+        all_logs, storage_logs = self.commands('logs')
+        self.assertEqual(all_logs[-3:], ['logs', '--tail=100', '--follow'])
+        self.assertEqual(storage_logs[-4:], ['logs', '--tail=100', '--follow', 'storage'])
+        self.assertFalse(self.commands('build'))
+        self.assertFalse(self.commands('up'))
+        self.assertFalse(self.commands('exec'))
+
+    def test_plain_admin_requires_confirmation_before_service_changes_and_local_rebuild(self):
+        self.prepare()
+        before = (self.root / 'deploy/.env').read_bytes()
+        for choice, expected in ((3, ['up']), (4, ['stop', 'up']), (5, ['stop']), (7, ['build', 'up'])):
+            with self.subTest(choice=choice):
+                self.calls.write_text('')
+                cancel = self.run_script('admin', '--plain', answers=f'{choice}\n\n')
+                self.assertEqual(cancel.returncode, 0, cancel.stdout + cancel.stderr)
+                self.assertFalse(self.recorded_calls())
+                result = self.run_script('admin', '--plain', answers=f'{choice}\nt\n')
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertNotIn('Podaj link do repozytorium GitHub', result.stdout)
+                actions = [arg for call in self.recorded_calls() if '--help' not in call
+                           for arg in call if arg in ('build', 'stop', 'up')]
+                self.assertEqual(actions, expected)
+                self.assertEqual((self.root / 'deploy/.env').read_bytes(), before)
+                self.assertFalse(self.commands('exec'))
+
+    def test_plain_admin_opens_configuration_with_saved_defaults(self):
+        self.prepare()
+        before = self.config()
+        result = self.run_script('admin', '--plain', answers='8\n\n8090\n')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.config(), {**before, 'ANCORE_HTTP_PORT': "'8090'",
+                                         'ANCORE_PUBLIC_URL': "'http://192.0.2.10:8090'"})
+        self.assertEqual(len(self.commands('up')), 1)
+        self.assertFalse(self.admin_input.exists())
 
     def test_terminal_admin_offline_can_start_services_without_build(self):
         self.prepare()
@@ -1039,7 +1090,7 @@ class ProductionInstallerTests(SimpleTestCase):
         self.terminal_until(master, 'Backend niedostępny')
         os.write(master, b'\t\t')
         self.terminal_until(master, 'Uruchom usługi')
-        os.write(master, b'\x1b[A\x1b[A\r')
+        os.write(master, b'\x1b[B' * 5 + b'\r')
         self.terminal_until(master, 'Uruchomić usługi?')
         self.assertFalse(self.commands('up'))
         os.write(master, b'\x1b[B\r')
@@ -1090,6 +1141,44 @@ class ProductionInstallerTests(SimpleTestCase):
                 self.assert_terminal_restored(slave, original)
                 self.assertFalse(self.commands('build'))
                 self.assertFalse(self.commands('up'))
+
+    def test_terminal_admin_shows_all_containers(self):
+        process, master, slave, original = self.open_admin_panel()
+        os.write(master, b'\t\t' + b'\x1b[A' * 4 + b'\r')
+        self.terminal_until(master, 'backend web storage postgres onlyoffice')
+        self.assertEqual(self.terminal_exit(process), 0)
+        self.assert_terminal_restored(slave, original)
+        self.assertEqual(self.commands('ps')[-1][-2:], ['ps', '-a'])
+        self.assertFalse(self.commands('build'))
+        self.assertFalse(self.commands('up'))
+
+    def test_terminal_admin_follows_logs_for_the_selected_service(self):
+        process, master, slave, original = self.open_admin_panel()
+        os.write(master, b'\t\t' + b'\x1b[A' * 3 + b'\r')
+        self.terminal_until(master, 'Wszystkie usługi')
+        self.assertFalse(self.commands('logs'))
+        os.write(master, b'\x1b[B' * 3 + b'\r')
+        self.assertEqual(self.terminal_exit(process), 0)
+        self.assert_terminal_restored(slave, original)
+        logs, = self.commands('logs')
+        self.assertEqual(logs[-3:], ['--tail=100', '--follow', 'storage'])
+        self.assertFalse(self.commands('build'))
+        self.assertFalse(self.commands('up'))
+
+    def test_terminal_admin_rebuilds_local_sources_only_after_confirmation(self):
+        process, master, slave, original = self.open_admin_panel()
+        os.write(master, b'\t\t\x1b[A\x1b[A\r')
+        self.terminal_until(master, 'Przebudować lokalnie?')
+        os.write(master, b'\r')  # The first choice cancels.
+        self.terminal_until(master, 'Przebuduj lokalnie')
+        self.assertFalse(self.commands('build'))
+        os.write(master, b'\r\x1b[B\r')
+        self.terminal_until(master, 'Aktualizacja zakończona')
+        self.assertEqual(self.terminal_exit(process), 0)
+        self.assert_terminal_restored(slave, original)
+        self.assertNotIn(b'Repozytorium GitHub', self.terminal_output)
+        self.assertEqual(len(self.commands('build')), 1)
+        self.assertEqual(len(self.commands('up')), 1)
 
     def open_admin_panel(self, **size):
         self.prepare()
@@ -1142,7 +1231,7 @@ class ProductionInstallerTests(SimpleTestCase):
         self.terminal_until(master, 'Rejestracja kont')
         os.write(master, b'\t\t')
         self.terminal_until(master, 'Nginx')
-        # Scroll from Nginx to Stop in a list showing only four of nine rows.
+        # Scroll from Nginx to Stop in a list showing only four rows at a time.
         os.write(master, b'\x1b[<65;14;7M' * 7)
         self.terminal_until(master, 'Zatrzymaj usługi')
         os.write(master, b'\r')
@@ -1172,7 +1261,7 @@ class ProductionInstallerTests(SimpleTestCase):
 
     def test_standalone_compose_status_does_not_build_or_start(self):
         self.prepare()
-        result = self.run_script('status', INSTALLER_STANDALONE='1')
+        result = self.run_script('admin', 'status', INSTALLER_STANDALONE='1')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertTrue(any(call[0] == 'docker-compose' for call in self.commands('ps')))
         self.assertFalse(self.commands('build'))
@@ -1180,23 +1269,34 @@ class ProductionInstallerTests(SimpleTestCase):
 
     def test_storage_logs_can_be_selected(self):
         self.prepare()
-        result = self.run_script('logs', 'storage')
+        result = self.run_script('admin', 'logs', 'storage')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         logs, = self.commands('logs')
         self.assertEqual(logs[-3:], ['--tail=100', '--follow', 'storage'])
 
-    def test_unknown_retired_commands_and_help_need_no_daemon(self):
-        result = self.run_script('--help', INSTALLER_NO_ACCESS='1')
-        self.assertEqual(result.returncode, 0)
-        for arguments in (('not-a-command',), ('backup',), ('restore',), ('configure',),
-                          ('start', '--configure-only'), ('install', '--url', 'https://example.test')):
+    def test_help_lists_only_install_and_admin_without_docker(self):
+        for arguments in ((), ('--help',), ('-h',)):
+            with self.subTest(arguments=arguments):
+                result = self.run_script(*arguments, INSTALLER_NO_ACCESS='1')
+                self.assertEqual(result.returncode, 0)
+                commands = [line.split()[2] for line in result.stdout.splitlines()
+                            if line.lstrip().startswith('sh ancore-install.sh ')]
+                self.assertEqual(commands, ['install', 'admin'])
+        self.assertFalse(self.calls.exists())
+
+    def test_unknown_and_retired_commands_fail_before_docker(self):
+        for arguments in (('not-a-command',), ('backup',), ('restore',), ('configure',), ('setup',), ('--plain',),
+                          ('start',), ('stop',), ('restart',), ('status',), ('logs',),
+                          ('update',), ('update', '--local'),
+                          ('admin', 'unknown'), ('admin', 'logs', 'unknown'), ('admin', 'logs', 'storage', 'web'),
+                          ('admin', 'start', '--configure-only'), ('install', '--url', 'https://example.test')):
             with self.subTest(arguments=arguments):
                 self.assertNotEqual(self.run_script(*arguments).returncode, 0)
         self.assertFalse(self.calls.exists())
 
     def test_terminal_update_linux_compiler_skips_admin_check_and_forwards_local_mode(self):
         self.prepare()
-        process, master, _ = self.start_linux_compiler('update', '--local')
+        process, master, _ = self.start_linux_compiler('admin', 'update', '--local')
         self.terminal_until(master, 'AKTUALIZACJA SERWERA')
         self.terminal_until(master, 'Pobieranie Go')
         self.terminal_until(master, 'TEST: kreator https://github.com/KreanOff/ancore.git --local')
@@ -1212,7 +1312,7 @@ class ProductionInstallerTests(SimpleTestCase):
         revision = self.commit_source()
         before = (self.root / 'deploy/.env').read_bytes()
 
-        process, master, slave = self.start_terminal('update')
+        process, master, slave = self.start_terminal('admin', 'update')
         original = termios.tcgetattr(slave)
         self.terminal_until(master, 'Repozytorium GitHub')
         self.assertIn(b'AKTUALIZACJA SERWERA', self.terminal_output)
@@ -1232,7 +1332,7 @@ class ProductionInstallerTests(SimpleTestCase):
 
     def test_terminal_update_retries_invalid_link_before_fetch(self):
         self.prepare_git_update()
-        process, master, slave = self.start_terminal('update', columns=80, NO_COLOR='1')
+        process, master, slave = self.start_terminal('admin', 'update', columns=80, NO_COLOR='1')
         original = termios.tcgetattr(slave)
         self.terminal_until(master, 'Repozytorium GitHub')
         os.write(master, b'not-a-link\r')
@@ -1249,7 +1349,7 @@ class ProductionInstallerTests(SimpleTestCase):
 
     def test_terminal_update_plain_keeps_logs_after_git_exec(self):
         self.prepare_git_update()
-        process, master, _ = self.start_terminal('update', '--plain')
+        process, master, _ = self.start_terminal('admin', 'update', '--plain')
         self.terminal_until(master, 'Podaj link do repozytorium GitHub:')
         os.write(master, (self.github_url + '\r').encode())
         self.terminal_until(master, 'TEST: Docker build')
@@ -1260,7 +1360,7 @@ class ProductionInstallerTests(SimpleTestCase):
 
     def test_terminal_update_cancels_before_fetch(self):
         self.prepare_git_update()
-        process, master, slave = self.start_terminal('update')
+        process, master, slave = self.start_terminal('admin', 'update')
         original = termios.tcgetattr(slave)
         self.terminal_until(master, 'Repozytorium GitHub')
         os.write(master, b'\x1b')
@@ -1274,7 +1374,7 @@ class ProductionInstallerTests(SimpleTestCase):
 
     def test_terminal_update_local_runs_without_prompting(self):
         self.prepare()
-        process, master, slave = self.start_terminal('update', '--local')
+        process, master, slave = self.start_terminal('admin', 'update', '--local')
         original = termios.tcgetattr(slave)
         self.terminal_until(master, 'Aktualizacja zakończona')
         self.assertEqual(self.terminal_exit(process), 0)
@@ -1288,26 +1388,36 @@ class ProductionInstallerTests(SimpleTestCase):
 
     def test_terminal_update_reports_build_error_without_raw_logs(self):
         self.prepare_git_update()
-        process, master, slave = self.start_terminal('update', self.github_url, 'main', INSTALLER_BUILD_ERROR='1')
+        process, master, slave = self.start_terminal(
+            'admin', 'update', self.github_url, 'main', INSTALLER_BUILD_ERROR='1')
         original = termios.tcgetattr(slave)
         self.terminal_until(master, 'Błąd aktualizacji')
         self.assertNotEqual(self.terminal_exit(process), 0)
         self.assert_terminal_restored(slave, original)
         self.assertNotIn(b'Repozytorium GitHub', self.terminal_output)
         self.assertNotIn(b'TEST:', self.terminal_output)
-        self.assertIn(b'sh ancore-install.sh update --local', self.terminal_output)
+        self.assertIn(b'sh ancore-install.sh admin update --local', self.terminal_output)
         self.assertNotIn('Aktualizacja zakończona'.encode(), self.terminal_output)
         self.assertEqual(len(self.commands('build')), 1)
         self.assertFalse(self.commands('up'))
         self.assertFalse(self.commands('stop'))
 
+    def test_previous_installer_can_complete_its_in_progress_plain_update(self):
+        self.prepare()
+        result = self.run_script('update', '--local', ANCORE_UPDATE_MODE='plain')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn('Podaj link do repozytorium GitHub', result.stdout)
+        self.assertEqual(len(self.commands('build')), 1)
+        self.assertEqual(len(self.commands('up')), 1)
+        self.assertFalse(self.commands('exec'))
+
     def test_local_update_requires_configuration_then_builds_without_prompting(self):
-        missing = self.run_script('update', '--local')
+        missing = self.run_script('admin', 'update', '--local')
         self.assertNotEqual(missing.returncode, 0)
         self.assertFalse((self.root / 'deploy/.env').exists())
         self.prepare()
         before = (self.root / 'deploy/.env').read_bytes()
-        update = self.run_script('update', '--local')
+        update = self.run_script('admin', 'update', '--local')
         self.assertEqual(update.returncode, 0, update.stdout + update.stderr)
         self.assertNotIn('Podaj link do repozytorium GitHub:', update.stdout)
         self.assertEqual((self.root / 'deploy/.env').read_bytes(), before)
@@ -1323,14 +1433,14 @@ class ProductionInstallerTests(SimpleTestCase):
             self.assertIsNotNone(executable, command)
             (no_git / command).symlink_to(executable)
         self.calls.write_text('')
-        local = self.run_script('update', '--local', PATH=str(no_git))
+        local = self.run_script('admin', 'update', '--local', PATH=str(no_git))
         self.assertEqual(local.returncode, 0, local.stdout + local.stderr)
         self.assertEqual(len(self.commands('build')), 1)
-        help_result = self.run_script('update', '--help', PATH=str(no_git), INSTALLER_NO_ACCESS='1')
+        help_result = self.run_script('admin', 'update', '--help', PATH=str(no_git), INSTALLER_NO_ACCESS='1')
         self.assertEqual(help_result.returncode, 0, help_result.stdout + help_result.stderr)
         self.assertNotIn('Podaj link do repozytorium GitHub:', help_result.stdout)
         self.calls.write_text('')
-        remote = self.run_script('update', 'https://github.com/installer-test/ancore', PATH=str(no_git))
+        remote = self.run_script('admin', 'update', 'https://github.com/installer-test/ancore', PATH=str(no_git))
         self.assertNotEqual(remote.returncode, 0)
         self.assertIn('git', remote.stderr)
         self.assertFalse(self.commands('build'))
@@ -1360,7 +1470,7 @@ class ProductionInstallerTests(SimpleTestCase):
             "    echo 'TEST: nowy runtime przed budowaniem.'\n", 1))
         revision = self.commit_source()
 
-        result = self.run_script('update', answers=f' \t{self.github_url}/\t  \n')
+        result = self.run_script('admin', 'update', answers=f' \t{self.github_url}/\t  \n')
 
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(result.stdout.count('Podaj link do repozytorium GitHub:'), 1)
@@ -1402,7 +1512,7 @@ class ProductionInstallerTests(SimpleTestCase):
             'ancore_build() {\n    : > media/update-private.txt\n', 1))
         revision = self.commit_source()
 
-        result = self.run_script('update', self.github_url)
+        result = self.run_script('admin', 'update', self.github_url)
 
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(self.git('rev-parse', 'HEAD'), revision)
@@ -1422,14 +1532,14 @@ class ProductionInstallerTests(SimpleTestCase):
                 self.assertEqual(path.stat().st_mode & 0o777, 0o600)
         self.assertEqual(self.git('status', '--porcelain'), '')
 
-    def test_git_update_prompt_uses_official_repository_on_enter(self):
+    def test_plain_admin_git_update_uses_official_repository_on_enter(self):
         self.prepare_git_update()
         official_url = 'https://github.com/KreanOff/ancore.git'
         self.git('config', '--global', '--add', f'url.{self.source}.insteadOf', official_url)
         (self.source / 'version.txt').write_text('Official release.\n')
         revision = self.commit_source()
 
-        result = self.run_script('update', answers='\n')
+        result = self.run_script('admin', '--plain', answers='6\n\n')
 
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('oficjalnego repozytorium Ancore', result.stdout)
@@ -1445,7 +1555,7 @@ class ProductionInstallerTests(SimpleTestCase):
         revision = self.commit_source()
         answers = 'not a GitHub link\nhttps://github.com/installer-test/ancore\\repo\n'
 
-        result = self.run_script('update', answers=answers + self.github_url + '\n')
+        result = self.run_script('admin', 'update', answers=answers + self.github_url + '\n')
 
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(result.stdout.count('Podaj link do repozytorium GitHub:'), 3)
@@ -1469,7 +1579,7 @@ class ProductionInstallerTests(SimpleTestCase):
                         'https://github.com/installer-test/$(touch should-not-exist)\n'):
             with self.subTest(answers=answers):
                 self.calls.write_text('')
-                result = self.run_script('update', answers=answers)
+                result = self.run_script('admin', 'update', answers=answers)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(result.stdout.count('Podaj link do repozytorium GitHub:'),
                                  len(answers.splitlines()) + 1)
@@ -1496,7 +1606,7 @@ class ProductionInstallerTests(SimpleTestCase):
                     'git@github.com:installer-test/ancore.git'):
             with self.subTest(url=url):
                 self.calls.write_text('')
-                result = self.run_script('update', url)
+                result = self.run_script('admin', 'update', url)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertNotIn('Podaj link do repozytorium GitHub:', result.stdout)
                 self.assertEqual(self.git('rev-parse', 'HEAD'), revision)
@@ -1510,7 +1620,7 @@ class ProductionInstallerTests(SimpleTestCase):
         (self.source / 'version.txt').write_text('selected release\n')
         revision = self.commit_source()
 
-        result = self.run_script('update', self.github_url, 'release/next')
+        result = self.run_script('admin', 'update', self.github_url, 'release/next')
 
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertNotIn('Podaj link do repozytorium GitHub:', result.stdout)
@@ -1621,13 +1731,13 @@ class ProductionInstallerTests(SimpleTestCase):
 
     def test_git_update_requires_checkout_at_the_installer_root(self):
         self.prepare()
-        result = self.run_script('update', 'https://github.com/installer-test/ancore')
+        result = self.run_script('admin', 'update', 'https://github.com/installer-test/ancore')
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse((self.root / '.git').exists())
         self.assertFalse(self.commands('build'))
         # A parent repository must not accidentally become the deployment target.
         self.git('init', '--initial-branch=main', cwd=self.root.parent)
-        result = self.run_script('update', 'https://github.com/installer-test/ancore')
+        result = self.run_script('admin', 'update', 'https://github.com/installer-test/ancore')
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(self.commands('build'))
         self.assertFalse(self.commands('up'))
@@ -1638,7 +1748,7 @@ class ProductionInstallerTests(SimpleTestCase):
         (self.source / 'version.txt').write_text('Next release.\n')
         revision = self.commit_source()
 
-        result = self.run_script('update', self.github_url, INSTALLER_BUILD_ERROR='1')
+        result = self.run_script('admin', 'update', self.github_url, INSTALLER_BUILD_ERROR='1')
 
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(self.git('rev-parse', 'HEAD'), revision)
@@ -1650,13 +1760,13 @@ class ProductionInstallerTests(SimpleTestCase):
 
     def test_start_restart_and_stop_preserve_data_without_rebuilding_or_admin_prompts(self):
         self.prepare()
-        started = self.run_script('start')
+        started = self.run_script('admin', 'start')
         self.assertEqual(started.returncode, 0, started.stdout + started.stderr)
         self.assertIn('--pull', self.commands('up')[0])
         self.assertIn('never', self.commands('up')[0])
-        restarted = self.run_script('restart')
+        restarted = self.run_script('admin', 'restart')
         self.assertEqual(restarted.returncode, 0, restarted.stdout + restarted.stderr)
-        stopped = self.run_script('stop')
+        stopped = self.run_script('admin', 'stop')
         self.assertEqual(stopped.returncode, 0, stopped.stdout + stopped.stderr)
         self.assertFalse(self.commands('build'))
         self.assertFalse(self.commands('pull'))
@@ -1671,7 +1781,8 @@ class ProductionInstallerTests(SimpleTestCase):
                    '  private:\n    name: previous-recovery-private\n'
                    '  media:\n    name: previous-recovery-media\n')
         override.write_text(content)
-        for arguments, answers in ((('start',), ''), (('update', '--local'), ''), (('install',), '\n\n')):
+        for arguments, answers in ((('admin', 'start'), ''), (('admin', 'update', '--local'), ''),
+                                   (('install',), '\n\n')):
             with self.subTest(arguments=arguments):
                 self.calls.write_text('')
                 result = self.run_script(*arguments, answers=answers)

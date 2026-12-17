@@ -37,6 +37,8 @@ func (m *model) adminHeading(hits *hitMap) string {
 	switch {
 	case a.pending != nil:
 		return active.Render(" › Potwierdzenie ")
+	case a.choosingLogs:
+		return active.Render(" › Logi usług ")
 	case m.field == password || m.field == confirmation:
 		if user := a.currentAccount(); user != nil {
 			return active.Render(" › Zmień hasło ") + "  " + user.label(width-17)
@@ -94,6 +96,10 @@ func adminLine(row adminRow, selected bool, width int) string {
 			title = "Dodaj konto"
 		case "install":
 			title = "Konfiguracja"
+		case "rebuild":
+			title = "Przebuduj z dysku"
+		case "update":
+			title = "Pobierz z GitHub"
 		}
 	}
 	line := title + strings.Repeat(" ", room-lipgloss.Width(title)+1)
@@ -146,7 +152,10 @@ func (m *model) adminBody(width int, hits *hitMap, y int) string {
 	available := m.height - 2 - 3*(y-1)
 	rows := a.rows()
 	selected := a.index
-	limit := min(len(rows), m.height-10, 9)
+	limit := min(len(rows), m.height-10)
+	if a.tab == accountsTab {
+		limit = min(limit, 9)
+	}
 	first := max(0, selected-limit+1)
 	visible := rows[first : first+limit]
 	height := min(available, a.bodyHeight(rows, limit, width))

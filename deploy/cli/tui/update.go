@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	rebuildCommand = "sh ancore-install.sh update --local"
+	rebuildCommand = "sh ancore-install.sh admin update --local"
 	localSource    = "Pliki lokalne"
 )
 
@@ -22,7 +22,7 @@ var updateStages = []stage{
 	{"fetch", "Pobieranie kodu", "Sprawdź adres, gałąź i dostęp do repozytorium."},
 	{"verify", "Weryfikacja zmian", "Sprawdź historię Git i lokalne zmiany w katalogu Ancore."},
 	{"build", "Budowanie obrazów", "Sprawdź połączenie z internetem i miejsce na dysku. Ponów budowanie poleceniem\n" + rebuildCommand},
-	{"start", "Uruchamianie usług", "Sprawdź stan usług i ich logi.\nsh ancore-install.sh status\nsh ancore-install.sh logs"},
+	{"start", "Uruchamianie usług", serviceHint},
 }
 
 type updatePlan struct {
@@ -113,7 +113,7 @@ func (m *model) applyUpdateEvent(event updateEvent) {
 	u := m.update
 	switch event.key {
 	case "STEP":
-		// The new installer's update --local repeats the configuration check.
+		// The new installer's local rebuild repeats the configuration check.
 		if m.step < len(m.stages) && m.stages[m.step].key == event.value {
 			m.step++
 			m.frame = 0

@@ -8,23 +8,53 @@ ANCORE_ENV="$ANCORE_ROOT/deploy/.env"
 . "$ANCORE_ROOT/deploy/cli/runtime.sh"
 cd "$ANCORE_ROOT"
 
-# Parse the complete function before a Git update can replace this script.
+# Keep the public commands separate from the operations selected in the panel.
 ancore_main() {
-    if [ "${1:-}" = --plain ]; then set -- install "$@"; fi
-    ANCORE_ACTION=${1:-install}
-    if [ "$#" -gt 0 ]; then shift; fi
-    case "$ANCORE_ACTION" in
-        help|--help|-h) ancore_help; exit 0 ;;
-        install|setup|update|start|stop|restart|status|logs|admin) ;;
-        *) ancore_fail 'Nieznane polecenie. Użyj sh ancore-install.sh --help.' ;;
+    case "${1:-}" in
+        ''|--help|-h) ancore_help ;;
+        install) ancore_run "$@" ;;
+        admin)
+            shift
+            case "${1:-}" in
+                --help|-h) ancore_help ;;
+                update|start|stop|restart|status|logs) ancore_run "$@" ;;
+                --from-ui) ancore_run admin "$@" ;;
+                ''|--plain)
+                    [ "$#" -le 1 ] || ancore_fail 'Użyj: sh ancore-install.sh admin [--plain].'
+                    if [ "$#" -eq 0 ] && ancore_interactive; then
+                        ANCORE_ACTION=admin
+                        . "$ANCORE_ROOT/deploy/cli/setup.sh"
+                        . "$ANCORE_ROOT/deploy/cli/bootstrap.sh"
+                        ancore_launch_wizard
+                    fi
+                    ancore_admin_menu ;;
+                *) ancore_fail 'Nieznana operacja. Otwórz panel przez sh ancore-install.sh admin.' ;;
+            esac ;;
+        update)
+            # An older installer may have just merged this version and exec'd
+            # its local rebuild. Preserve its progress pipe or plain mode.
+            if [ "$#" -eq 2 ] && [ "$2" = --local ]; then
+                case "${ANCORE_UPDATE_MODE:-}" in
+                    ui|plain) ancore_run update --local; return ;;
+                esac
+                ancore_fail 'Uruchom sh ancore-install.sh admin i wybierz Usługi → Przebuduj lokalnie.'
+            fi
+            ancore_fail 'Uruchom sh ancore-install.sh admin i wybierz Usługi → Aktualizacja z GitHub.' ;;
+        *) ancore_fail 'Nieznane polecenie. Użyj sh ancore-install.sh install lub sh ancore-install.sh admin.' ;;
     esac
-    if [ "${1:-}" = --help ] || [ "${1:-}" = -h ]; then ancore_help; exit 0; fi
+}
+
+# Parse the complete function before a Git update can replace this script.
+ancore_run() {
+    ANCORE_ACTION=$1
+    shift
     if [ "$ANCORE_ACTION" = update ]; then
         . "$ANCORE_ROOT/deploy/cli/update.sh"
         case "${1:-}" in
+            --help|-h) ancore_help; return ;;
             --plain) export ANCORE_UPDATE_MODE=plain; shift ;;
             --from-ui)
-                [ ! -t 0 ] || ancore_fail 'Uruchom aktualizację przez sh ancore-install.sh update.'
+                [ ! -t 0 ] || ancore_fail 'Uruchom aktualizację w panelu sh ancore-install.sh admin.'
                 # Only the updater writes events on fd 3. Git and Docker logs
                 # stay off the terminal, also after exec into the new checkout.
                 exec 3>&1 >/dev/null
@@ -33,10 +63,10 @@ ancore_main() {
         esac
         ANCORE_UPDATE_LOCAL=0
         if [ "${1:-}" = --local ]; then
-            [ "$#" -eq 1 ] || ancore_fail 'Użyj: sh ancore-install.sh update --local.'
+            [ "$#" -eq 1 ] || ancore_fail 'Użyj: sh ancore-install.sh admin update --local.'
             ANCORE_UPDATE_LOCAL=1
         else
-            [ "$#" -le 2 ] || ancore_fail 'Użyj: sh ancore-install.sh update [URL [GAŁĄŹ]].'
+            [ "$#" -le 2 ] || ancore_fail 'Użyj: sh ancore-install.sh admin update [URL [GAŁĄŹ]].'
             if [ "$#" -gt 0 ]; then ancore_update_url "$1"; fi
             if [ "$#" -eq 2 ]; then
                 [ -n "$2" ] || ancore_fail 'Nazwa gałęzi nie może być pusta.'
@@ -56,11 +86,12 @@ ancore_main() {
             fi
         fi
         ancore_update_event STEP check
-    elif [ "$ANCORE_ACTION" = install ] || [ "$ANCORE_ACTION" = setup ]; then
+    elif [ "$ANCORE_ACTION" = install ]; then
         [ "$#" -le 1 ] || ancore_fail 'Użyj: sh ancore-install.sh install [--plain].'
         . "$ANCORE_ROOT/deploy/cli/setup.sh"
         case "${1:-}" in
-            --from-ui) [ ! -t 0 ] || ancore_fail 'Uruchom kreator przez sh ancore-install.sh.' ;;
+            --help|-h) ancore_help; return ;;
+            --from-ui) [ ! -t 0 ] || ancore_fail 'Uruchom kreator przez sh ancore-install.sh install.' ;;
             ''|--plain)
                 if [ "$#" -eq 0 ] && ancore_interactive; then
                     . "$ANCORE_ROOT/deploy/cli/bootstrap.sh"
@@ -70,32 +101,26 @@ ancore_main() {
             *) ancore_fail 'Użyj: sh ancore-install.sh install [--plain].' ;;
         esac
     elif [ "$ANCORE_ACTION" = admin ]; then
-        if [ "$#" -eq 0 ]; then
-            if ancore_interactive; then
-                . "$ANCORE_ROOT/deploy/cli/setup.sh"
-                . "$ANCORE_ROOT/deploy/cli/bootstrap.sh"
-                ancore_launch_wizard
-            fi
-        elif [ "$1" = --from-ui ] && [ "$#" -le 2 ]; then
-            [ ! -t 0 ] || ancore_fail 'Uruchom panel przez sh ancore-install.sh admin.'
-            if [ "$#" -eq 2 ]; then
-                case "$2" in
-                    info|debug-on|debug-off) ;;
-                    *) ancore_fail 'Nieznane polecenie panelu.' ;;
-                esac
-            fi
-        elif [ "$#" -ne 1 ] || [ "$1" != --plain ]; then
-            ancore_fail 'Użyj: sh ancore-install.sh admin [--plain].'
+        [ ! -t 0 ] && [ "$#" -le 2 ] || ancore_fail 'Uruchom panel przez sh ancore-install.sh admin.'
+        if [ "$#" -eq 2 ]; then
+            case "$2" in
+                info|debug-on|debug-off) ;;
+                *) ancore_fail 'Nieznane polecenie panelu.' ;;
+            esac
         fi
     elif [ "$ANCORE_ACTION" = logs ]; then
-        [ "$#" -le 1 ] || ancore_fail 'Użyj: sh ancore-install.sh logs [web|backend|storage|postgres|onlyoffice].'
-        case "${1:-}" in ''|web|backend|storage|postgres|onlyoffice) ;; *) ancore_fail 'Nieznana usługa.' ;; esac
+        [ "$#" -le 1 ] || ancore_fail 'Użyj: sh ancore-install.sh admin logs [web|backend|storage|postgres|onlyoffice].'
+        case "${1:-}" in
+            '') set -- ;;
+            web|backend|storage|postgres|onlyoffice) ;;
+            *) ancore_fail 'Nieznana usługa.' ;;
+        esac
     else
         [ "$#" -eq 0 ] || ancore_fail 'To polecenie nie przyjmuje opcji. Użyj sh ancore-install.sh --help.'
     fi
     ancore_require_docker </dev/null
     case "$ANCORE_ACTION" in
-        install|setup)
+        install)
             ancore_collect_setup "${1:-}"
             ancore_install_step 1 '[1/3] Przygotowanie konfiguracji instalacji...'
             ancore_configure ;;
@@ -113,12 +138,12 @@ ancore_main() {
         ancore_update_sources "${2:-}"
     fi
     case "$ANCORE_ACTION" in
-        install|setup|update|stop|restart)
+        install|update|stop|restart)
             . "$ANCORE_ROOT/deploy/cli/debug.sh"
             ancore_debug stop >/dev/null || ancore_fail 'Nie można potwierdzić wyłączenia trybu DEBUG. Sprawdź Docker.' ;;
     esac
     case "$ANCORE_ACTION" in
-        install|setup)
+        install)
             ancore_install_step 2 '[2/3] Instalacja i uruchomienie usług...'
             ancore_build
             ancore_install_step 3
@@ -139,17 +164,14 @@ ancore_main() {
         restart) ancore_compose stop; ancore_start; ancore_show_ready ;;
         status) ancore_compose ps -a ;;
         logs) ancore_compose logs --tail=100 --follow "$@" ;;
+        createsuperuser) ancore_compose exec backend python manage.py createsuperuser ;;
         admin)
-            if [ "${1:-}" = --from-ui ]; then
-                . "$ANCORE_ROOT/deploy/cli/debug.sh"
-                case "${2:-}" in
-                    info) ancore_admin_info ;;
-                    debug-on) ancore_debug on ;;
-                    '') ancore_compose exec -T backend python manage.py server_admin ;;
-                esac
-            else
-                ancore_compose exec backend python manage.py createsuperuser
-            fi ;;
+            . "$ANCORE_ROOT/deploy/cli/debug.sh"
+            case "${2:-}" in
+                info) ancore_admin_info ;;
+                debug-on) ancore_debug on ;;
+                '') ancore_compose exec -T backend python manage.py server_admin ;;
+            esac ;;
     esac
 }
 

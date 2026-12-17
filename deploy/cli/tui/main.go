@@ -48,9 +48,11 @@ type stage struct {
 var installStages = []stage{
 	{"1", "Konfiguracja", "Sprawdź ustawienia i uprawnienia do zapisu w katalogu deploy."},
 	{"2", "Budowanie obrazów", "Sprawdź połączenie z internetem i dostępne miejsce na dysku."},
-	{"3", "Uruchamianie usług", "Sprawdź usługi i ich logi.\nsh ancore-install.sh status\nsh ancore-install.sh logs"},
+	{"3", "Uruchamianie usług", serviceHint},
 	{"4", "Konto administratora", "Sprawdź dane konta i ponów tworzenie administratora.\nsh ancore-install.sh admin"},
 }
+
+const serviceHint = "Sprawdź stan i logi w zakładce Usługi.\nsh ancore-install.sh admin"
 
 // Drain both streams without relaying Docker output or untrusted text to the
 // terminal. Only the next expected installer marker should trigger a redraw.
@@ -103,7 +105,7 @@ func runScript(ctx context.Context, args []string, answers string, send func(tea
 		return installResult{err: err}
 	}
 	progress := readProgress
-	if args[0] == "update" {
+	if args[0] == "admin" && args[1] == "update" {
 		// Isolate Git and SSH from the wizard's controlling terminal.
 		cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 		cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
@@ -125,7 +127,7 @@ func run() int {
 	if len(os.Args) == 2 && os.Args[1] == "admin" {
 		m = newAdminModel()
 	} else if len(os.Args) >= 3 && len(os.Args) <= 5 && os.Args[1] == "update" {
-		args = append([]string{"update", "--from-ui"}, os.Args[3:]...)
+		args = append([]string{"admin", "update", "--from-ui"}, os.Args[3:]...)
 		m = newUpdateModel(os.Args[2], os.Args[3:])
 	} else if (len(os.Args) == 5 && os.Args[4] == "1") || (len(os.Args) == 15 && os.Args[4] == "0") {
 		// Existing installations supply only non-secret defaults.
@@ -135,7 +137,7 @@ func run() int {
 		}
 		m.suggestHost(systemIPv4())
 	} else {
-		fmt.Fprintln(os.Stderr, "Uruchom kreator przez sh ancore-install.sh.")
+		fmt.Fprintln(os.Stderr, "Uruchom kreator przez sh ancore-install.sh install.")
 		return 1
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGHUP)
@@ -166,21 +168,21 @@ func run() int {
 		fmt.Fprintln(os.Stderr, "Przerwano operację. Sprawdź stan po ponownym otwarciu panelu.")
 		return 130
 	case m.admin != nil:
-		if action := m.admin.handoff; action != "" {
+		if args := m.admin.handoff; len(args) > 0 {
 			shell, err := exec.LookPath("sh")
-			if err != nil || syscall.Exec(shell, []string{"sh", "ancore-install.sh", action}, os.Environ()) != nil {
-				fmt.Fprintln(os.Stderr, "Nie udało się otworzyć kreatora.")
+			if err != nil || syscall.Exec(shell, append([]string{"sh", "ancore-install.sh"}, args...), os.Environ()) != nil {
+				fmt.Fprintln(os.Stderr, "Nie udało się uruchomić wybranej operacji.")
 				return 1
 			}
 		}
 		return 0
 	case m.result == nil:
 		if m.update != nil && m.field == installing {
-			fmt.Fprintln(os.Stderr, "Przerwano aktualizację. Sprawdź stan usług przez sh ancore-install.sh status.")
+			fmt.Fprintln(os.Stderr, "Przerwano aktualizację.", serviceHint)
 		} else if m.update != nil {
 			fmt.Fprintln(os.Stderr, "Anulowano aktualizację.")
 		} else if m.field == installing {
-			fmt.Fprintln(os.Stderr, "Przerwano instalację. Sprawdź stan usług przez sh ancore-install.sh status.")
+			fmt.Fprintln(os.Stderr, "Przerwano instalację.", serviceHint)
 		} else {
 			fmt.Fprintln(os.Stderr, "Anulowano instalację. Konfiguracja nie została zmieniona.")
 		}
