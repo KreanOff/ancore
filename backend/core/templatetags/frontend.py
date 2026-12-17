@@ -9,6 +9,13 @@ from django.utils.html import format_html
 register = template.Library()
 
 
+@register.filter
+def file_name_parts(name):
+    """Keep the original spelling, including the final dot of a file without an extension."""
+    stem, dot, extension = name.rpartition('.')
+    return (stem, dot + extension) if stem and extension else (name, '')
+
+
 @register.simple_tag
 def versioned_css(name):
     from core.shell import stylesheet_url

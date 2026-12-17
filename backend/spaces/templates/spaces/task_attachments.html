@@ -3,7 +3,7 @@
         <a class="tasks-attachment-info" href="{{ space_url }}tasks/{{ item.key }}/files/{{ file.pk }}/">
             {% if file.is_image %}<img src="{{ space_url }}tasks/{{ item.key }}/files/{{ file.pk }}/" alt="" loading="lazy" decoding="async">{% endif %}
             {% include 'core/includes/attachment_icon.html' with file=file size='lg' only %}
-            <span class="tasks-attachment-details"><span class="tasks-attachment-name">{{ file.filename }}</span><span class="tasks-attachment-size">{{ file.get_formatted_size }}</span></span>
+            <span class="tasks-attachment-details"><span class="tasks-attachment-name">{% include 'core/includes/file_name.html' with name=file.filename only %}</span><span class="tasks-attachment-size">{{ file.get_formatted_size }}</span></span>
             <i data-icon="download" aria-hidden="true"></i>
         </a>
         {% if can_edit_task %}<form method="post" data-confirm-delete="Usunąć załącznik?">{% csrf_token %}<input type="hidden" name="action" value="delete_file"><input type="hidden" name="file_id" value="{{ file.pk }}"><button class="tasks-delete-attach-btn" type="submit" aria-label="Usuń załącznik {{ file.filename }}" title="Usuń załącznik">{% include 'core/includes/trash_icon.html' %}</button></form>{% endif %}

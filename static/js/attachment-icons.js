@@ -97,6 +97,25 @@
         return wrap;
     }
 
+    function createFileName(name) {
+        const label = document.createElement('span');
+        label.className = 'app-file-name';
+        label.title = name;
+        const dot = name.lastIndexOf('.');
+        const split = dot > 0 && dot < name.length - 1 ? dot : name.length;
+        const stem = document.createElement('span');
+        stem.className = 'app-file-name__stem';
+        stem.textContent = name.slice(0, split);
+        label.append(stem);
+        if (split < name.length) {
+            const suffix = document.createElement('span');
+            suffix.className = 'app-file-name__extension';
+            suffix.textContent = name.slice(split);
+            label.append(suffix);
+        }
+        return label;
+    }
+
     function renderIcons(root) {
         if (global.AncoreIcons) {
             requestAnimationFrame(() => global.AncoreIcons.render(root || document));
@@ -112,6 +131,7 @@
         iconHtmlByExtension,
         createCatalogIcon,
         createIconElement,
+        createFileName,
         PAPERCLIP: 'paperclip',
         PAPERCLIP_SVG,
         UPLOAD: 'cloud-upload',

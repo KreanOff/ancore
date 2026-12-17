@@ -51,11 +51,13 @@
                 card.className = entry.url
                     ? 'tasks-comment-image tasks-comment-image--pending'
                     : 'tasks-attachment-card tasks-attachment-card--pending tasks-comment-file';
+                const name = window.AttachmentIcons.createFileName(entry.file.name);
+                name.classList.add('tasks-attachment-name');
                 if (entry.url) {
                     const img = document.createElement('img');
                     img.src = entry.url;
-                    img.alt = entry.file.name;
-                    card.append(img);
+                    img.alt = '';
+                    card.append(img, name);
                 } else {
                     const info = document.createElement('span');
                     info.className = 'tasks-attachment-info';
@@ -64,10 +66,6 @@
                     info.append(window.AttachmentIcons.createIconElement(type, 'lg', variants[ext]));
                     const details = document.createElement('span');
                     details.className = 'tasks-attachment-details';
-                    const name = document.createElement('span');
-                    name.className = 'tasks-attachment-name';
-                    name.textContent = entry.file.name;
-                    name.title = entry.file.name;
                     const size = document.createElement('span');
                     size.className = 'tasks-attachment-size';
                     let bytes = entry.file.size;

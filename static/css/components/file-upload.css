@@ -1,5 +1,25 @@
 /* File upload — aligned with Ancore design system */
 
+/* Leave the extension visible when the filename must fit on one line. */
+.app-file-name {
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+    white-space: nowrap;
+}
+
+.app-file-name__stem,
+.app-file-name__extension {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.app-file-name__extension {
+    flex-shrink: 0;
+    max-width: 100%;
+}
+
 .drop-zone,
 .tasks-drop-zone {
     border: 2px dashed var(--border-color);

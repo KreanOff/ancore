@@ -1,5 +1,6 @@
 import { FileIcon } from '../documents/Icons';
 import { Avatar } from '../shared/Avatar';
+import { FileName } from '../shared/FileName';
 import { Icon } from '../shared/Icon';
 import type { Activity, FileData, TaskData } from './types';
 
@@ -20,8 +21,8 @@ function AttachmentDetails({
         <FileIcon variant={variant} />
       </span>
       <span className="tasks-attachment-details">
-        <span className="tasks-attachment-name" title={name}>
-          {name}
+        <span className="tasks-attachment-name">
+          <FileName name={name} />
         </span>
         {size && <span className="tasks-attachment-size">{size}</span>}
       </span>
@@ -83,7 +84,10 @@ export function ActivityItem({ item }: { item: Activity }) {
                       rel="noopener"
                       title={`Otwórz zdjęcie: ${file.name}`}
                     >
-                      <img src={file.url} alt={file.name} loading="lazy" />
+                      <img src={file.url} alt="" loading="lazy" />
+                      <span className="tasks-attachment-name">
+                        <FileName name={file.name} />
+                      </span>
                     </a>
                   ) : (
                     <a

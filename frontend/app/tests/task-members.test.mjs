@@ -173,8 +173,14 @@ test('a read-only task previews images through file links and keeps other attach
     },
   ];
   const html = module.exports.render(props);
-  assert.ok(html.includes(`<img src="${files}1/" alt="" loading="lazy"`));
-  assert.ok(html.includes(`<img src="${files}1/" alt="photo.png" loading="lazy"`));
+  assert.equal(html.split(`<img src="${files}1/" alt="" loading="lazy"`).length - 1, 2);
+  for (const [stem, extension] of [
+    ['photo', '.png'],
+    ['brief', '.pdf'],
+  ]) {
+    const caption = `<span class="app-file-name__stem">${stem}</span><span class="app-file-name__extension">${extension}</span>`;
+    assert.equal(html.split(caption).length - 1, 2);
+  }
   assert.equal(html.match(/marathon\.svg#image"/g)?.length, 1);
   assert.equal(html.match(/marathon\.svg#pdf"/g)?.length, 2);
   assert.ok(html.includes('download="brief.pdf"'));
@@ -196,6 +202,25 @@ test('pending task and comment files use the final extension and a generic fallb
     assert.ok(html.includes(`/static/img/documents/marathon.svg#${variant}"`));
     assert.ok(html.includes('aria-hidden="true"'));
     assert.ok(html.includes(name));
+  }
+});
+
+test('attachment labels preserve the original name while keeping the final extension separate', () => {
+  for (const [stem, extension] of [
+    ['Bardzo długa nazwa dokumentu do załączenia.2', '.XLSX'],
+    ['zbiór.tar', '.gz'],
+    ['.ukryty', ''],
+    ['bez kropki', ''],
+    ['ostatnia kropka.', ''],
+  ]) {
+    const name = stem + extension;
+    const html = module.exports.renderPending({ name, variants: {} });
+    assert.ok(html.includes(`title="${name}"`));
+    assert.ok(html.includes(`<span class="app-file-name__stem">${stem}</span>`));
+    if (extension)
+      assert.ok(html.includes(`<span class="app-file-name__extension">${extension}</span>`));
+    else assert.doesNotMatch(html, /app-file-name__extension/);
+    assert.equal(html.replace(/<[^>]+>/g, ''), name);
   }
 });
 

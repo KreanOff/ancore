@@ -294,6 +294,8 @@ class CommentImageTests(TestCase):
             self.assertEqual(data['attachment_variants'][Path(name).suffix.lower()], variant)
         for files, html in [(data['files'], task_html), (data['comments'][0]['files'], comment_html)]:
             self.assertEqual({file['name']: file['variant'] for file in files}, expected)
+            for name in expected:
+                self.assertIn(f'class="app-file-name" title="{name}"', html)
             image = next(file for file in files if file['image'])
             self.assertIn(f'<img src="{image["url"]}"', html)
             for variant in set(expected.values()) - {'image'}:

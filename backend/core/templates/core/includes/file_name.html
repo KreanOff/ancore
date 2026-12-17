@@ -1,0 +1,1 @@
+{% load frontend %}{% with parts=name|file_name_parts %}<span class="app-file-name" title="{{ name }}"><span class="app-file-name__stem">{{ parts.0 }}</span>{% if parts.1 %}<span class="app-file-name__extension">{{ parts.1 }}</span>{% endif %}</span>{% endwith %}
