@@ -283,6 +283,11 @@
         }
         button.disabled = select.disabled;
         button.setAttribute('aria-disabled', select.disabled ? 'true' : 'false');
+        for (const name of ['aria-invalid', 'aria-describedby']) {
+            const value = select.getAttribute(name);
+            if (value) button.setAttribute(name, value);
+            else button.removeAttribute(name);
+        }
         wrapper.classList.toggle('is-disabled', select.disabled);
         wrapper.classList.toggle('is-multiple', select.multiple);
 
@@ -344,7 +349,9 @@
         window.AncoreDropdownLayer?.open(menu, button, () => closeWrapper(wrapper));
 
         if (focusSelected) {
-            selectedOptionButton(wrapper)?.focus({ preventScroll: true });
+            const selected = selectedOptionButton(wrapper);
+            selected?.focus({ preventScroll: true });
+            selected?.scrollIntoView({ block: 'nearest' });
         } else if (search) {
             search.focus({ preventScroll: true });
         }
@@ -386,13 +393,13 @@
     }
 
     function focusOption(wrapper, direction) {
-        const options = optionButtons(wrapper);
-        if (!options.length) return;
-
         if (!wrapper.classList.contains('is-open')) {
             openWrapper(wrapper);
         }
 
+        // Opening rebuilds the menu, so only use buttons from the live list.
+        const options = optionButtons(wrapper);
+        if (!options.length) return;
         const focusedIndex = options.indexOf(document.activeElement);
         const selectedIndex = options.indexOf(selectedOptionButton(wrapper));
         const currentIndex = focusedIndex >= 0 ? focusedIndex : Math.max(0, selectedIndex);

@@ -1,3 +1,9 @@
+import {
+  SettingsTitle,
+  SettingsActions,
+  SettingsBody,
+  SettingsSection,
+} from '../shared/SettingsForm';
 import { PageTabs } from '../shared/PageTabs';
 import { useCallback, useEffect, useState } from 'react';
 import { EmbeddedForm, type FormDialogData } from '../forms/FormDialog';
@@ -298,11 +304,7 @@ export default function SettingsPage({
     <>
       <div className="tasks-page work-page space-settings-page" data-react-screen="space-settings">
         <SpaceHeader
-          heading={
-            <h1 className="tasks-topbar-title work-space-title">
-              Ustawienia przestrzeni{data ? ` · ${data.space.name}` : ''}
-            </h1>
-          }
+          heading={<SettingsTitle context="Ustawienia przestrzeni" name={data?.space.name} />}
           actions={null}
           navigationContent={
             tab === 'statuses' && data?.can_configure && configuration ? (
@@ -394,31 +396,47 @@ export default function SettingsPage({
                   onSaved={() => stored('main')}
                   onStateChange={reportMain}
                   onCancel={close}
-                  actionsPosition="toolbar"
+                  variant="settings"
                   openAvatar={openAvatar}
                 />
               ) : null}
               {t.key === 'main' && data && !data.can_manage ? (
                 <>
-                  <div className="tasks-modal__body">
-                    <h3>{data.space.name}</h3>
-                    <p>{data.space.description}</p>
-                    <p>
-                      {data.space.kind_label} · {data.space.template_label}
-                    </p>
-                    <p>{data.space.management_label}</p>
-                    <p>
-                      Widoczność:{' '}
-                      {data.space.visibility === 'private'
-                        ? 'prywatna — wybrane osoby'
-                        : 'cały Workspace'}
-                    </p>
-                  </div>
-                  <footer className="tasks-modal__footer">
-                    <button type="button" className="btn btn-secondary" onClick={close}>
-                      Zamknij
-                    </button>
-                  </footer>
+                  <SettingsBody>
+                    <SettingsSection title="Dane podstawowe">
+                      <dl className="app-settings-summary">
+                        <div>
+                          <dt>Nazwa przestrzeni</dt>
+                          <dd>{data.space.name}</dd>
+                        </div>
+                        <div>
+                          <dt>Widoczność</dt>
+                          <dd>
+                            {data.space.visibility === 'private'
+                              ? 'Prywatna — wybrane osoby'
+                              : 'Cały Workspace'}
+                          </dd>
+                        </div>
+                        <div className="app-form-wide">
+                          <dt>Opis</dt>
+                          <dd>{data.space.description || '—'}</dd>
+                        </div>
+                        <div>
+                          <dt>Rodzaj przestrzeni</dt>
+                          <dd>{data.space.kind_label}</dd>
+                        </div>
+                        <div>
+                          <dt>Szablon</dt>
+                          <dd>{data.space.template_label}</dd>
+                        </div>
+                        <div>
+                          <dt>Sposób zarządzania</dt>
+                          <dd>{data.space.management_label}</dd>
+                        </div>
+                      </dl>
+                    </SettingsSection>
+                  </SettingsBody>
+                  <SettingsActions readOnly onCancel={close} />
                 </>
               ) : null}
               {t.key === 'members' && data ? (

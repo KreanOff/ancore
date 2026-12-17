@@ -2,7 +2,7 @@
 {% load space_ui %}
 {% block work_title %}Ustawienia przestrzeni · {{ space.name }}{% endblock %}
 {% block work_page_class %} space-settings-page{% endblock %}
-{% block work_heading %}<h1 class="tasks-topbar-title work-space-title">Ustawienia przestrzeni · {{ space.name }}</h1>{% endblock %}
+{% block work_heading %}{% include 'core/includes/settings_title.html' with label='Ustawienia przestrzeni' name=space.name only %}{% endblock %}
 {% block work_navigation %}
 {% if configuration_section == 'statuses' %}
 <nav class="notifications-tabs work-tabs app-page-tabs work-tabs--views" aria-label="Widoki procesu pracy">
@@ -78,8 +78,8 @@
             </details></div>
             {% if group.add_url %}<div class="app-toolbar__actions" data-toolbar-normal-actions><a href="{{ group.add_url }}" class="tasks-filter-button app-action-pill app-action-primary"><i data-icon="plus" aria-hidden="true"></i>{{ group.add_label }}</a></div>{% endif %}
             <div class="app-toolbar__actions" data-toolbar-selection-actions>
-                <a class="tasks-filter-button" data-space-selection-edit hidden><i data-icon="pencil" aria-hidden="true"></i>Edytuj</a>
-                <a class="tasks-filter-button" data-space-selection-delete hidden><i data-icon="trash-2" aria-hidden="true"></i>Usuń</a>
+                <a class="tasks-filter-button" data-space-selection-edit aria-disabled="true"><i data-icon="pencil" aria-hidden="true"></i>Edytuj</a>
+                <a class="tasks-filter-button" data-space-selection-delete aria-disabled="true"><i data-icon="trash-2" aria-hidden="true"></i>Usuń</a>
             </div>
         </div>
         <div class="tasks-table-wrap tasks-board tasks-directory-board tasks-directory-sheet tasks-tag-sheet tasks-spreadsheet-sheet tasks-project-sheet--selectable tasks-directory-menu-sheet settings-directory-sheet settings-directory-sheet--{{ group.key }} app-data-table{% if not group.rows %} tasks-tag-board--empty{% endif %}" role="region" aria-label="{{ group.title }} — tabela" tabindex="0">
@@ -116,7 +116,7 @@
                     </div>
                     {% endfor %}
                 </div>
-                <div data-space-configuration-empty hidden>{% include 'tasks/includes/detail_empty_state.html' with illustration='tasks' title='Brak pasujących wyników.' description='Zmień lub wyczyść filtry i wyszukiwanie.' only %}</div>
+                <div data-space-configuration-empty hidden>{% include 'tasks/includes/detail_empty_state.html' with text_only=True title='Brak pasujących wyników.' description='Zmień lub wyczyść filtry i wyszukiwanie.' only %}</div>
             </section>
         </div>
         {% endif %}

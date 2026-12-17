@@ -218,16 +218,27 @@ body .app-toolbar.tasks-filterbar :is(.tasks-filter-button, .tasks-icon-button,
 body :is(.app-toolbar, .tasks-modal, .app-page-header) :is(button, input, select, textarea):disabled {
     cursor: not-allowed;
 }
-body :is(.tasks-modal__body, .profile-edit-body, .space-settings-page) :is(.app-field-label > label, .tasks-form-field > label) {
-    --app-text-color: var(--text-secondary);
-    font-size: var(--font-size-sm);
-    font-weight: 550;
+body :is(.tasks-modal__body, .profile-edit-body, .space-settings-page) {
+    & :is(.app-form-field, .tasks-form-field, .documents-field) {
+        --app-form-label-color: color-mix(in srgb, var(--text-primary) 65%, var(--text-secondary));
+
+        &:focus-within { --app-form-label-color: var(--system-accent); }
+        &:has([aria-invalid="true"]) { --app-form-label-color: var(--error-color); }
+
+        & > label, & > .app-field-label > label, & > span:first-child, &:is(label) {
+            --app-text-color: var(--app-form-label-color);
+            font-size: var(--font-size-sm);
+            font-weight: 550;
+        }
+
+        & > .app-field-label > label > span[aria-hidden="true"] {
+            color: var(--system-accent);
+        }
+    }
+
+    & label.tasks-form-field :is(input, textarea) { --app-text-color: var(--text-primary); }
 }
 
-body :is(.tasks-modal__body, .profile-edit-body, .space-settings-page)
-:is(.app-form-field, .tasks-form-field):focus-within :is(.app-field-label > label, .tasks-form-field > label) {
-    --app-text-color: var(--system-accent);
-}
 body :is(.tasks-modal__errors, .tasks-error-banner, .form-error,
     .work-list-more-error, .tasks-form-error, .profile-field-error, .field-error, .errorlist) {
     --app-text-color: var(--error-color);

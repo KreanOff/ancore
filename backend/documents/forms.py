@@ -95,6 +95,7 @@ class LibraryForm(IconColorForm):
 
     def __init__(self, *args, actor, owner, workplace, separate_sharing=False, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields['key'].widget.attrs['class'] = 'form-input'
         self.owner, self.workplace = owner, workplace
         if self.instance.pk and actor.pk != (self.instance.created_by_id or owner.pk):
             self.fields.pop('visibility')

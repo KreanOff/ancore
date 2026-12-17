@@ -1,0 +1,12 @@
+<div class="app-form-heading app-settings-fields">
+    {% include 'core/includes/modal_form_field.html' with field=form.name %}
+    {% if form.visibility %}{% include 'core/includes/modal_form_field.html' with field=form.visibility %}{% endif %}
+    {% include 'core/includes/modal_form_field.html' with field=form.key %}
+    {% if form.drive_key %}{% include 'core/includes/modal_form_field.html' with field=form.drive_key %}{% endif %}
+</div>
+{% include 'core/includes/modal_form_field.html' with field=form.description %}
+{% if form.shared_with %}
+    <div class="app-form-wide"{% if field_scope == 'drive' %} data-document-sharing{% endif %}>
+        {% include 'core/includes/modal_form_field.html' with field=form.shared_with %}
+    </div>
+{% endif %}

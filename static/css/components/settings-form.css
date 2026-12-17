@@ -1,0 +1,251 @@
+/* Full-page resource preferences, shared by the first render and React. */
+.space-settings-page,
+.tasks-modal .app-settings-body {
+    --settings-width: 1040px;
+    --settings-visual-size: 160px;
+    --settings-section-gap: clamp(32px, 4cqi, 52px);
+}
+
+.app-page-header .tasks-titlebar-left .app-settings-title {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    min-width: 0;
+    line-height: 1.12;
+}
+
+.tasks-topbar.app-page-header .app-settings-title .app-settings-title__context {
+    display: flex;
+    align-items: center;
+    gap: var(--action-gap);
+    --app-text-color: var(--text-secondary);
+    font: var(--marathon-caption);
+    font-weight: 500 !important;
+    letter-spacing: var(--marathon-kicker-spacing);
+}
+
+.app-settings-title__context::before {
+    content: "";
+    flex: none;
+    width: 28px;
+    height: 10px;
+    color: var(--system-accent);
+    background: var(--marathon-stripes);
+}
+
+.app-settings-title__name {
+    overflow-wrap: anywhere;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+
+.app-settings-body { background: var(--bg-main); }
+
+.app-settings-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--settings-section-gap);
+    max-width: var(--settings-width);
+    margin-inline: auto;
+    padding-block: var(--app-modal-field-gap);
+    --app-form-textarea-min-height: 96px;
+}
+
+.app-settings-section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--section-gap);
+}
+
+.app-settings-section > .app-settings-heading {
+    display: flex;
+    align-items: center;
+    gap: var(--action-gap);
+    margin: 0;
+    font: var(--marathon-heading);
+}
+
+.app-settings-heading::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    margin-inline-start: var(--action-gap);
+    background: var(--border-color);
+}
+
+.app-settings-heading .app-field-label { font: inherit; }
+.app-settings-identity {
+    display: flex;
+    align-items: start;
+    gap: var(--app-modal-padding-x);
+}
+
+.app-settings-identity > .app-form-layout {
+    flex: 1;
+    container: settings-fields / inline-size;
+}
+
+.app-settings-visual {
+    flex: 0 0 var(--settings-visual-size);
+    min-width: 0;
+}
+
+.app-settings-body .app-settings-visual .profile-page-avatar {
+    width: var(--settings-visual-size);
+    height: var(--settings-visual-size);
+    flex-basis: var(--settings-visual-size);
+    margin: 0;
+    border-radius: var(--radius);
+}
+
+.app-settings-visual :is(.profile-photo-button, .emoji-picker-control--avatar) {
+    width: 100%;
+    min-height: var(--control-height);
+}
+
+/* Django's emoji widget pairs the preview with a native text field. */
+.app-settings-visual .app-form-field[data-pulpit-field="icon"] {
+    grid-template-columns: minmax(0, 1fr);
+}
+.app-settings-visual .app-form-field > .ancore-emoji {
+    justify-self: center;
+    width: var(--settings-visual-size);
+    height: var(--settings-visual-size);
+}
+
+.app-settings-visual .drive-settings-icon { width: 100%; }
+.app-settings-visual .drive-settings-icon .documents-drive-icon { max-width: 100px; }
+.app-settings-visual .drive-settings-icon .documents-color-control { gap: var(--action-gap); }
+
+/* Keep key fields short when they fit beside the name and visibility. */
+@container settings-fields (min-width: 660px) {
+    .app-settings-identity .app-form-heading.app-settings-fields:has(> :nth-child(3):last-child) {
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(150px, .5fr);
+    }
+}
+@container settings-fields (min-width: 816px) {
+    .app-settings-identity .app-form-heading.app-settings-fields:has(> :nth-child(4)) {
+        grid-template-columns: minmax(0, 1fr) minmax(244px, 1fr) minmax(152px, .6fr) minmax(124px, .5fr);
+    }
+}
+
+.app-settings-summary {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(240px, 45%)), 1fr));
+    gap: var(--section-gap);
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+.app-settings-summary dt { --app-text-color: var(--text-secondary); font-size: var(--font-size-sm); }
+.app-settings-summary dd { margin: var(--app-form-label-gap) 0 0; white-space: pre-line; }
+
+body .app-toolbar.app-settings-actions > .app-toolbar__actions {
+    flex: 1;
+    max-width: var(--settings-width);
+    margin-inline: auto;
+    justify-content: flex-end;
+}
+
+@container space-settings (max-width: 980px) {
+    .app-settings-content {
+        --settings-visual-size: 112px;
+        padding-block: 0;
+    }
+}
+
+@container space-settings (max-width: 700px) {
+    .app-settings-content { --settings-visual-size: 64px; }
+    .app-settings-identity { flex-direction: column; align-items: stretch; gap: var(--app-modal-field-gap); }
+    .app-settings-identity > .app-form-layout { flex: auto; }
+    .app-settings-visual { flex: auto; width: 100%; }
+    .app-settings-visual :is(.profile-photo-control, .emoji-picker-avatar-trigger) {
+        display: flex;
+        align-items: center;
+        gap: var(--app-modal-field-gap);
+    }
+    .app-settings-visual :is(.profile-photo-button, .emoji-picker-control--avatar) { width: fit-content; }
+    .app-settings-visual .app-form-field[data-pulpit-field="icon"] {
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+    }
+    .app-settings-visual .app-form-field > .ancore-emoji { grid-area: 1 / 1 / 3; }
+    .app-settings-visual .drive-settings-icon :is(.app-field-label, .documents-color-control) { justify-content: start; }
+    .app-settings-visual .drive-settings-icon .documents-color-preview { flex-basis: var(--settings-visual-size); }
+}
+
+@media (max-height: 700px) {
+    .app-settings-content {
+        --settings-section-gap: var(--app-modal-padding-y);
+        padding-block: 0;
+    }
+}
+
+.tasks-modal .app-settings-body { container: space-settings / inline-size; }
+
+.profile-banner.settings-banner {
+    display: block;
+    margin: 0;
+    height: clamp(104px, 14cqi, 154px);
+    aspect-ratio: auto;
+}
+
+summary.settings-banner { cursor: pointer; }
+summary.settings-banner::-webkit-details-marker { display: none; }
+summary.settings-banner + .app-form-layout { margin-block-start: var(--app-modal-field-gap); }
+
+.settings-banner-picker .tasks-modal__body {
+    display: grid;
+    gap: var(--app-modal-field-gap);
+    align-content: start;
+    justify-items: start;
+    container: banner-picker / inline-size;
+}
+
+.settings-banner-picker .profile-banner-grid {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--action-gap);
+}
+
+@container banner-picker (min-width: 580px) {
+    .settings-banner-picker .profile-banner-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@container banner-picker (min-width: 900px) {
+    .settings-banner-picker .profile-banner-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.settings-banner-picker .profile-banner-option {
+    display: grid;
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    text-align: start;
+    font-size: var(--font-size-sm);
+}
+
+.settings-banner-picker .profile-banner-option img {
+    grid-column: 1 / -1;
+    aspect-ratio: 3 / 1;
+    object-fit: cover;
+}
+
+.settings-banner-picker .profile-banner-option span {
+    padding: var(--action-gap);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.settings-banner-picker .profile-banner-option svg {
+    position: absolute;
+    top: var(--action-gap);
+    right: var(--action-gap);
+    color: var(--system-accent);
+    background: var(--card-bg);
+    border-radius: 50%;
+}

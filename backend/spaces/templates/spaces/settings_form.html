@@ -1,33 +1,48 @@
 <form method="post" action="{{ modal.action }}" enctype="multipart/form-data" class="tasks-modal__form" data-space-settings-form>
     {% csrf_token %}
-    <div class="tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--embedded workplace-edit-modal__team-toolbar member-access-toolbar work-flow-toolbar">
-        <div class="app-toolbar__actions">
-            <div class="member-access-save-actions app-toolbar__selection">
-                <button type="submit" class="tasks-filter-button app-action-pill app-action-primary"><i data-icon="check" aria-hidden="true"></i>{{ modal.form.submit_label|default:'Zapisz' }}</button>
-                <a href="{{ modal.return_url }}" class="tasks-filter-button app-action-pill">Anuluj</a>
-            </div>
+    <div class="tasks-modal__body app-settings-body">
+        <div class="app-settings-content">
+            {% if modal.form.non_field_errors %}<div class="tasks-modal__errors" role="alert">{{ modal.form.non_field_errors }}</div>{% endif %}
+            {% if modal.form.avatar_photo_crop.errors %}<div class="tasks-modal__errors" role="alert">{{ modal.form.avatar_photo_crop.errors }}</div>{% endif %}
+            {% if modal.form.inline_avatar %}
+                {% include 'core/includes/settings_banner.html' with form=modal.form only %}
+                <section class="app-settings-section">
+                    <h2 class="app-settings-heading">Dane podstawowe</h2>
+                    <div class="app-settings-identity">
+                        <div class="app-settings-visual">
+                            <div class="profile-photo-control">
+                                {% include 'spaces/avatar.html' with avatar_class='profile-page-avatar' %}
+                                <a href="{{ space_url }}avatar/" class="profile-photo-button">Zmień</a>
+                            </div>
+                        </div>
+                        <div class="app-form-layout">
+                            {% include 'core/includes/settings_fields.html' with form=modal.form only %}
+                            <details class="app-form-wide"{% if modal.form.avatar.errors or modal.form.avatar_photo.errors or modal.form.avatar_photo_crop.errors %} open{% endif %}>
+                                <summary class="btn btn-secondary">Wybierz awatar</summary>
+                                {% include 'spaces/avatar_picker.html' %}
+                                {{ modal.form.avatar_photo_crop }}{{ modal.form.avatar_photo_remove }}
+                            </details>
+                        </div>
+                    </div>
+                </section>
+                <section class="app-settings-section">
+                    <h2 class="app-settings-heading">Konfiguracja przestrzeni</h2>
+                    <div class="app-form-layout">
+                        {% include 'core/includes/modal_form_field.html' with field=modal.form.kind only %}
+                        {% include 'core/includes/modal_form_field.html' with field=modal.form.template only %}
+                        {% include 'core/includes/modal_form_field.html' with field=modal.form.management only %}
+                        {% include 'core/includes/modal_form_field.html' with field=modal.form.configuration only %}
+                    </div>
+                </section>
+            {% elif modal.form.avatar_options %}
+                {% include 'spaces/avatar_picker.html' %}
+                {{ modal.form.avatar_photo_crop }}{{ modal.form.avatar_photo_remove }}
+            {% else %}
+                <div class="app-form-layout">
+                    {% include 'core/includes/modal_form_fields.html' with form=modal.form only %}
+                </div>
+            {% endif %}
         </div>
     </div>
-    <div class="tasks-modal__body{% if modal.form.inline_avatar %} profile-edit-body space-settings-main app-form-avatar-layout{% else %} documents-form resources-form app-form-layout{% endif %}">
-        {% if modal.form.non_field_errors %}<div class="tasks-modal__errors app-form-wide" role="alert">{{ modal.form.non_field_errors }}</div>{% endif %}
-        {% if modal.form.inline_avatar %}
-            <div class="profile-photo-control">
-                {% include 'spaces/avatar.html' with avatar_class='profile-page-avatar' %}
-                <a href="{{ space_url }}avatar/" class="profile-photo-button">Zmień</a>
-            </div>
-            <div class="profile-edit-fields space-settings-fields app-form-layout">
-                {% include 'core/includes/modal_form_fields.html' with form=modal.form only %}
-                <details class="app-form-wide"{% if modal.form.avatar.errors or modal.form.avatar_photo.errors %} open{% endif %}>
-                    <summary class="btn btn-secondary">Wybierz awatar</summary>
-                    {% include 'spaces/avatar_picker.html' %}
-                    {{ modal.form.avatar_photo_crop }}{{ modal.form.avatar_photo_remove }}
-                </details>
-            </div>
-        {% elif modal.form.avatar_options %}
-            {% include 'spaces/avatar_picker.html' %}
-            {{ modal.form.avatar_photo_crop }}{{ modal.form.avatar_photo_remove }}
-        {% else %}
-            {% include 'core/includes/modal_form_fields.html' with form=modal.form only %}
-        {% endif %}
-    </div>
+    {% include 'core/includes/settings_actions.html' with return_url=modal.return_url can_edit=True submit_label=modal.form.submit_label only %}
 </form>

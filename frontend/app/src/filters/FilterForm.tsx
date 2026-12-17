@@ -19,14 +19,17 @@ export function FilterForm(props: Props) {
           <div
             className="app-form-field app-form-wide filter-settings-rules"
             role="group"
-            aria-labelledby={label}
+            aria-labelledby={props.variant === 'settings' ? undefined : label}
+            aria-label={props.variant === 'settings' ? field.label : undefined}
             aria-invalid={field.errors.length > 0 || undefined}
             aria-describedby={field.errors.length ? `${field.id}_error` : undefined}
             tabIndex={-1}
           >
-            <div id={label} className="app-field-label">
-              {field.label}
-            </div>
+            {props.variant !== 'settings' && (
+              <div id={label} className="app-field-label">
+                {field.label}
+              </div>
+            )}
             {editor ? (
               <RuleBuilder
                 key={String(field.value || '')}

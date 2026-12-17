@@ -1,7 +1,7 @@
 /* One shell for login, registration, workspace choice and invitation links. */
 body.auth-page {
     --auth-muted: var(--text-secondary);
-    --auth-input-border: color-mix(in srgb, var(--system-interaction) 52%, var(--card-bg));
+    --auth-input-border: var(--field-border);
     --auth-control-height: 52px;
     --auth-gutter: clamp(24px, 3.5vw, 56px);
     --auth-mark-size: clamp(48px, 5vw, 80px);
@@ -10,10 +10,6 @@ body.auth-page {
     overflow: auto;
     display: block;
     background: var(--bg-main) !important;
-}
-
-body.auth-page--login {
-    --auth-control-height: 58px;
 }
 
 .auth-shell {
@@ -219,29 +215,28 @@ body.auth-page .auth-kicker {
 .auth-form,
 .auth-field-row {
     display: grid;
-    gap: 18px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
 }
 
-.auth-page--login .auth-form {
-    gap: 25px;
-}
-
-.auth-field,
-.auth-field-row {
+.auth-field {
     min-width: 0;
-}
-
-.auth-field-row--names,
-.auth-field-row--passwords {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
 }
 
 .auth-label {
     display: block;
-    margin-bottom: 8px;
-    font-size: 16px;
-    font-weight: 500;
+    margin-bottom: 6px;
+    font-size: var(--font-size-sm);
+    font-weight: 550;
+    overflow-wrap: anywhere;
+}
+
+.auth-field--invalid .auth-label {
+    --app-text-color: var(--error-color);
+}
+
+.auth-field:focus-within .auth-label {
+    --app-text-color: var(--system-accent);
 }
 
 body.auth-page .auth-form :is(.auth-input, .form-input, .auth-input-control) {
@@ -250,7 +245,7 @@ body.auth-page .auth-form :is(.auth-input, .form-input, .auth-input-control) {
     height: var(--auth-control-height);
     padding: 0 15px;
     border: 1px solid var(--auth-input-border);
-    border-radius: 0;
+    border-radius: var(--radius);
     background: var(--card-bg);
     caret-color: var(--system-accent);
     font-size: 16px;
@@ -282,7 +277,7 @@ body.auth-page .auth-form input::placeholder {
 }
 
 .auth-field:hover {
-    --auth-input-border: var(--auth-muted);
+    --auth-input-border: var(--control-hover-border);
 }
 
 .auth-field:focus-within {
@@ -291,17 +286,14 @@ body.auth-page .auth-form input::placeholder {
 
 .auth-field.auth-field--invalid {
     --auth-input-border: var(--error-color);
-}
-
-/* Paint the focused outline on the combined input and action. */
-body.auth-page .auth-field .auth-input-control:has(> input:focus-visible),
-body.auth-page .auth-field .form-input:not(.auth-input-control > input):focus-visible {
-    outline: 2px solid var(--system-accent) !important;
-    outline-offset: var(--auth-focus-offset, -2px) !important;
-}
-
-.auth-field--invalid {
     --auth-focus-offset: 2px;
+}
+
+/* Keep the red validation border visible inside the focus indicator. */
+body.auth-page .auth-field .auth-input-control:has(> input:focus),
+body.auth-page .auth-field .form-input:not(.auth-input-control > input):focus {
+    outline: calc(2px / var(--app-ui-scale)) solid var(--system-accent) !important;
+    outline-offset: var(--auth-focus-offset, -2px) !important;
 }
 
 body.auth-page .auth-form input:is(:autofill, :-webkit-autofill) {
@@ -358,14 +350,19 @@ body.auth-page .auth-field-error {
     padding: 12px 16px;
     border: 1px solid var(--error-color);
     background: color-mix(in srgb, var(--error-color) 8%, var(--bg-main));
-    font-size: 15px;
+    font-size: var(--font-size-base);
     overflow-wrap: anywhere;
 }
 
-.auth-field-error {
+.auth-field > .errorlist {
+    list-style: none;
+}
+
+.auth-field-error,
+.auth-field > .errorlist > li {
     display: block;
     margin-top: 6px;
-    font-size: 14px;
+    font-size: var(--font-size-sm);
     overflow-wrap: anywhere;
 }
 
@@ -376,10 +373,9 @@ body.auth-page .auth-submit {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin-top: 10px;
     padding: 12px 21px;
     border: 0;
-    border-radius: 0;
+    border-radius: var(--radius);
     background: var(--system-accent);
     font-size: 18px;
     text-decoration: none;
@@ -387,7 +383,7 @@ body.auth-page .auth-submit {
 }
 
 body.auth-page .auth-submit:not(:focus-visible) {
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+    clip-path: var(--marathon-cut);
 }
 
 body.auth-page .auth-submit:hover:not(:disabled) {
@@ -474,7 +470,8 @@ body.auth-page .auth-form-inner :is(a:not(.auth-submit), .auth-link-button) {
     width: 100%;
     min-height: var(--auth-control-height);
     padding: 12px;
-    border: 0;
+    border: 1px solid var(--auth-input-border);
+    border-radius: var(--radius);
     background: var(--card-bg);
     font: inherit;
     font-size: 15px;
@@ -495,6 +492,7 @@ body.auth-page .auth-form-inner :is(a:not(.auth-submit), .auth-link-button) {
 }
 
 .auth-workspace-option:is(:hover, :focus-visible):not(:disabled) {
+    border-color: var(--control-hover-border);
     background: var(--surface-hover);
 }
 
@@ -546,10 +544,10 @@ body.auth-page .auth-form-inner :is(a:not(.auth-submit), .auth-link-button) {
     transform: translateY(0);
 }
 
-@container (max-width: 390px) {
+@container (width > 390px) {
     .auth-field-row--names,
     .auth-field-row--passwords {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
@@ -615,10 +613,6 @@ body.auth-page .auth-form-inner :is(a:not(.auth-submit), .auth-link-button) {
 
     body.auth-page .auth-kicker {
         margin-bottom: 16px;
-    }
-
-    .auth-page--login .auth-form {
-        gap: 16px;
     }
 
     .auth-signature {

@@ -40,11 +40,12 @@
                 value="{{ form.username.value|default:'' }}"
                 autocomplete="username"
                 placeholder="email@firma.pl"
-                {% if form.username.errors %}aria-invalid="true"{% endif %}
+                {% if form.username.errors %}aria-invalid="true" aria-describedby="{{ form.username.auto_id }}_error"{% endif %}
                 required
                 autofocus
             >
         </div>
+        {{ form.username.errors }}
     </div>
 
     <div class="auth-field{% if form.password.errors %} auth-field--invalid{% endif %}">
@@ -57,7 +58,7 @@
                 id="password"
                 class="auth-input"
                 autocomplete="current-password"
-                {% if form.password.errors %}aria-invalid="true"{% endif %}
+                {% if form.password.errors %}aria-invalid="true" aria-describedby="{{ form.password.auto_id }}_error"{% endif %}
                 required
             >
             <button type="button" class="auth-input-action auth-password-toggle" data-password-toggle aria-controls="password" aria-label="Pokaż hasło" aria-pressed="false">
@@ -65,6 +66,7 @@
                 <i class="auth-eye auth-eye--hide" data-icon="eye-off" aria-hidden="true"></i>
             </button>
         </div>
+        {{ form.password.errors }}
     </div>
 
     <button type="submit" class="auth-submit">

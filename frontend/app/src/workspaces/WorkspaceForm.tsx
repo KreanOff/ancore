@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { Modal } from '../shared/Modal';
 import { Icon } from '../shared/Icon';
 import { FieldLabel } from '../shared/FieldLabel';
+import { SettingsIdentity, SettingsSection } from '../shared/SettingsForm';
 import { WorkspaceNameButton } from '../shared/WorkspaceNameButton';
 import { errorMessage } from '../shared/api';
 import { PageError, pageRequest, type Page } from '../shared/page';
@@ -22,17 +23,21 @@ function FieldErrors({ id, errors }: { id: string; errors?: string[] }) {
   ) : null;
 }
 
-function ModuleFields({ field, id }: { field: Field; id: string }) {
+function ModuleFields({ field, id, create }: { field: Field; id: string; create: boolean }) {
   const selected = new Set(Array.isArray(field.value) ? field.value : []);
   const errorId = id + '-modules-error';
-  return (
+  const title = (
+    <FieldLabel
+      as={create ? 'div' : 'span'}
+      label={<span id={id + '-modules-label'}>{field.label}</span>}
+      helpText={field.help_text}
+      helpId={id + '-modules-hint'}
+      helpLabel={field.label}
+    />
+  );
+  const controls = (
     <div className="tasks-form-field workplace-module-fields app-form-field app-form-wide">
-      <FieldLabel
-        label={<span id={id + '-modules-label'}>{field.label}</span>}
-        helpText={field.help_text}
-        helpId={id + '-modules-hint'}
-        helpLabel={field.label}
-      />
+      {create && title}
       <input type="hidden" name="modules_submitted" value="1" />
       <div
         className="workplace-module-grid"
@@ -80,6 +85,7 @@ function ModuleFields({ field, id }: { field: Field; id: string }) {
       <FieldErrors id={errorId} errors={field.errors} />
     </div>
   );
+  return create ? controls : <SettingsSection title={title}>{controls}</SettingsSection>;
 }
 export function ErrorList({ schema, message = '' }: { schema?: Schema | null; message?: string }) {
   const labels: Record<string, string> = { name: 'Nazwa miejsca pracy', description: 'Opis' };
@@ -175,72 +181,99 @@ export function SettingsFields({
       required
     />
   );
+  const avatar =
+    schema && !readonly ? <AvatarControl schema={schema} formId={id} create={create} /> : null;
+  const nameField = (
+    <div className="tasks-form-field app-form-field">
+      <FieldLabel htmlFor={nameId} label="Nazwa miejsca pracy" required={!create && !readonly} />
+      {create && !readonly ? (
+        <div className="workplace-name-control">
+          {nameControl}
+          <WorkspaceNameButton
+            className="tasks-icon-button"
+            inputId={nameId}
+            onClick={() => {
+              const suggestion = window.AncoreWorkspaceNames?.suggest(name);
+              if (!suggestion) return;
+              setName(suggestion);
+              nameInput.current?.focus({ preventScroll: true });
+            }}
+          />
+        </div>
+      ) : (
+        nameControl
+      )}
+      <FieldErrors id={nameId + '-error'} errors={nameErrors} />
+    </div>
+  );
+  const descriptionField = (
+    <div className="tasks-form-field app-form-field app-form-description">
+      <label htmlFor={id + '-description'}>Opis</label>
+      <textarea
+        id={id + '-description'}
+        name="description"
+        aria-invalid={!!descriptionErrors?.length}
+        aria-describedby={descriptionErrors?.length ? id + '-description-error' : undefined}
+        className="tasks-inline-input tasks-modal-textarea workplace-create-modal__text-input workplace-create-modal__textarea"
+        rows={3}
+        value={description}
+        onChange={(e) => setDescription(e.target.value)}
+        placeholder="Dodaj krótki opis miejsca pracy…"
+        readOnly={readonly}
+      />
+      <FieldErrors id={id + '-description-error'} errors={descriptionErrors} />
+    </div>
+  );
+  const codeField = (
+    <div className="tasks-form-field workplace-edit-modal__code-field app-form-field">
+      <FieldLabel
+        htmlFor={id + '-code'}
+        label="Kod miejsca pracy"
+        helpText="Stały, unikatowy identyfikator Workspace. Zmiana nazwy nie zmienia kodu ani adresu."
+        helpId={id + '-code-hint'}
+        helpLabel="Kod miejsca pracy"
+      />
+      <input
+        id={id + '-code'}
+        aria-label="Kod miejsca pracy"
+        className="tasks-inline-input"
+        value={code || 'Generowany automatycznie'}
+        readOnly
+        aria-describedby={id + '-code-hint'}
+      />
+    </div>
+  );
+  const moduleFields =
+    modules && !readonly ? <ModuleFields field={modules} id={id} create={create} /> : null;
+  if (!create) {
+    return (
+      <>
+        <SettingsIdentity
+          visual={avatar}
+          fields={
+            <>
+              {nameField}
+              {codeField}
+            </>
+          }
+        >
+          {descriptionField}
+        </SettingsIdentity>
+        {moduleFields}
+      </>
+    );
+  }
   return (
     <div className="workplace-modal__content app-form-avatar-layout" data-profile-photo-layout>
-      {schema && !readonly ? <AvatarControl schema={schema} formId={id} create={create} /> : null}
+      {avatar}
       <div className="workplace-modal__details app-form-layout">
-        <div className="app-form-heading">
-          <div className="tasks-form-field app-form-field">
-            <label htmlFor={nameId}>Nazwa miejsca pracy</label>
-            {create && !readonly ? (
-              <div className="workplace-name-control">
-                {nameControl}
-                <WorkspaceNameButton
-                  className="tasks-icon-button"
-                  inputId={nameId}
-                  onClick={() => {
-                    const suggestion = window.AncoreWorkspaceNames?.suggest(name);
-                    if (!suggestion) return;
-                    setName(suggestion);
-                    nameInput.current?.focus({ preventScroll: true });
-                  }}
-                />
-              </div>
-            ) : (
-              nameControl
-            )}
-            <FieldErrors id={nameId + '-error'} errors={nameErrors} />
-          </div>
-        </div>
-        {create ? (
-          <span className="u-sr-only" aria-live="polite">
-            {name.length}/{WORKSPACE_NAME_MAX_LENGTH}
-          </span>
-        ) : null}
-        <div className="tasks-form-field app-form-field app-form-description">
-          <label htmlFor={id + '-description'}>Opis</label>
-          <textarea
-            id={id + '-description'}
-            name="description"
-            aria-invalid={!!descriptionErrors?.length}
-            aria-describedby={descriptionErrors?.length ? id + '-description-error' : undefined}
-            className="tasks-inline-input tasks-modal-textarea workplace-create-modal__text-input workplace-create-modal__textarea"
-            rows={3}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Dodaj krótki opis miejsca pracy…"
-            readOnly={readonly}
-          />
-          <FieldErrors id={id + '-description-error'} errors={descriptionErrors} />
-        </div>
-        <div className="tasks-form-field workplace-edit-modal__code-field app-form-field">
-          <FieldLabel
-            htmlFor={id + '-code'}
-            label="Kod miejsca pracy"
-            helpText="Stały, unikatowy identyfikator Workspace. Zmiana nazwy nie zmienia kodu ani adresu."
-            helpId={id + '-code-hint'}
-            helpLabel="Kod miejsca pracy"
-          />
-          <input
-            id={id + '-code'}
-            aria-label="Kod miejsca pracy"
-            className="tasks-inline-input"
-            value={code || 'Generowany automatycznie'}
-            readOnly
-            aria-describedby={id + '-code-hint'}
-          />
-        </div>
-        {modules && !readonly ? <ModuleFields field={modules} id={id} /> : null}
+        <div className="app-form-heading">{nameField}</div>
+        <span className="u-sr-only" aria-live="polite">
+          {name.length}/{WORKSPACE_NAME_MAX_LENGTH}
+        </span>
+        {descriptionField}
+        {codeField}
+        {moduleFields}
       </div>
     </div>
   );

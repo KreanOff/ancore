@@ -13,6 +13,9 @@ import {
 import { flushSync } from 'react-dom';
 import { Avatar, type AvatarData } from '../shared/Avatar';
 import { Icon } from '../shared/Icon';
+import { SettingsActions, SettingsBody } from '../shared/SettingsForm';
+import { SettingsBanner, type BannerDraft, type BannerSettings } from './SettingsBanner';
+import { SettingsLayout } from './SettingsLayout';
 import { FieldLabel } from '../shared/FieldLabel';
 import EmojiPicker, { type EmojiPickerConfig } from '../shared/EmojiPicker';
 import { Modal } from '../shared/Modal';
@@ -68,6 +71,7 @@ export interface FormSchema {
   layout?: 'filter' | 'tag' | 'pulpit';
   filter_rule_editor?: FilterRuleEditor;
   inline_avatar?: boolean;
+  banner?: BannerSettings;
   automatic_avatar?: AvatarData;
   gadget_catalog?: {
     kind: string;
@@ -79,6 +83,7 @@ export interface FormSchema {
   }[];
   illustration?: string;
   fields: Field[];
+  field_sections?: string[][];
   errors: string[];
   bound: boolean;
   compact: boolean;
@@ -94,6 +99,7 @@ const SpaceSettingsPage = lazy(() => import('../spaces/SettingsPage'));
 const FilterSettingsDialog = lazy(() => import('../filters/SettingsDialog'));
 const tagFieldOrder = [
   'name',
+  'code',
   'description',
   'category',
   'status',
@@ -387,9 +393,11 @@ export function FieldControl({
 /** Keep reading and keyboard order aligned with the shared form layout. */
 export function FormLayout({
   fields,
+  sections = [],
   renderField = (field) => <FieldControl key={field.name} field={field} />,
 }: {
   fields: Field[];
+  sections?: string[][];
   renderField?: (field: Field) => ReactNode;
 }) {
   const primary = fields.find(
@@ -401,6 +409,19 @@ export function FormLayout({
     (field) => !field.hidden && ['description', 'goal', 'notes'].includes(layoutFieldName(field)),
   );
   if (fields.every((field) => field.hidden)) return <>{fields.map(renderField)}</>;
+  const remaining = new Map(
+    fields
+      .filter((field) => field !== primary && field !== visibility && field !== description)
+      .map((field) => [field.name, field]),
+  );
+  const groups = sections.map((names) =>
+    names.flatMap((name) => {
+      const field = remaining.get(name);
+      if (!field || field.hidden) return [];
+      remaining.delete(name);
+      return [field];
+    }),
+  );
   return (
     <div className="app-form-layout">
       {primary ? (
@@ -410,9 +431,14 @@ export function FormLayout({
         </div>
       ) : null}
       {description ? <div className="app-form-description">{renderField(description)}</div> : null}
-      {fields
-        .filter((field) => field !== primary && field !== visibility && field !== description)
-        .map(renderField)}
+      {groups.map((group) =>
+        group.length ? (
+          <div className="app-form-section" key={group[0].name}>
+            {group.map(renderField)}
+          </div>
+        ) : null,
+      )}
+      {Array.from(remaining.values(), renderField)}
     </div>
   );
 }
@@ -427,7 +453,7 @@ export function FormFields({
   layout?: boolean;
 }) {
   const fields = schema.fields.filter((field) => !exclude.includes(field.name));
-  if (layout) return <FormLayout fields={fields} />;
+  if (layout) return <FormLayout fields={fields} sections={schema.field_sections} />;
   return (
     <>
       {fields.map((field) => (
@@ -521,16 +547,13 @@ export function EmbeddedForm({
   openAvatar = false,
   revisionChange,
   onCancel,
-  actionsPosition = 'footer',
-  embeddedToolbar = true,
+  variant = 'dialog',
   renderFilterField = (field) => <FieldControl field={field} />,
-  renderFields,
-  bodyClassName,
+  renderColorField,
   prepareSubmit,
 }: {
   onCancel?: () => void;
-  actionsPosition?: 'footer' | 'toolbar';
-  embeddedToolbar?: boolean;
+  variant?: 'dialog' | 'settings' | 'toolbar';
   openAvatar?: boolean;
   data: FormDialogData;
   api: string;
@@ -539,18 +562,23 @@ export function EmbeddedForm({
   onStateChange: (dirty: boolean, pending: boolean) => void;
   revisionChange?: { previous: number; current: number };
   renderFilterField?: (field: Field, schema: FormSchema, markDirty: () => void) => ReactNode;
-  renderFields?: (schema: FormSchema, visibility: string, markDirty: () => void) => ReactNode;
-  bodyClassName?: string;
+  renderColorField?: (field: Field, markDirty: () => void) => ReactNode;
   prepareSubmit?: (values: FormData, schema: FormSchema) => boolean;
 }) {
   const [schema, setSchema] = useState(data.form),
     [pending, setPending] = useState(false),
     [dirty, setDirty] = useState(data.form.bound),
     [error, setError] = useState('');
+  const [bannerDraft, setBannerDraft] = useState<BannerDraft>();
+  useEffect(
+    () => () => {
+      if (bannerDraft?.file) URL.revokeObjectURL(bannerDraft.url);
+    },
+    [bannerDraft],
+  );
   const pulpitAvatar =
     schema.layout === 'pulpit' &&
     schema.fields.some((field) => field.name === 'icon' && field.type === 'emoji');
-  const filterSettings = schema.layout === 'filter' && actionsPosition === 'toolbar';
   const form = useRef<HTMLFormElement>(null),
     errorTarget = useRef<HTMLDivElement>(null),
     controller = useRef(new AbortController()),
@@ -618,6 +646,10 @@ export function EmbeddedForm({
     event.preventDefault();
     if (sending.current || (schema.templates && choosingTemplate)) return;
     const values = new FormData(form.current!);
+    if (bannerDraft) {
+      values.set('banner_choice', bannerDraft.choice);
+      if (bannerDraft.file) values.set('banner_file', bannerDraft.file);
+    }
     if (prepareSubmit?.(values, schema) === false) return;
     sending.current = true;
     setPending(true);
@@ -631,7 +663,10 @@ export function EmbeddedForm({
         values,
       );
       flushSync(() => {
-        if (result.form) setSchema(result.form);
+        if (result.form) {
+          setSchema(result.form);
+          setBannerDraft(undefined);
+        }
         setDirty(false);
         setPending(false);
         onStateChange(false, false);
@@ -639,12 +674,19 @@ export function EmbeddedForm({
       await onSaved(result.redirect || result.url || data.return_url, result);
     } catch (exception) {
       if (controller.current.signal.aborted) return;
+      let message = errorMessage(exception);
       if (exception instanceof PageError) {
         const details = exception.data.data as
           | (FormDialogData & { modal?: FormDialogData })
           | undefined;
         const corrected = details?.modal || details;
         if (corrected?.form) {
+          if (
+            variant === 'settings' &&
+            corrected.form.fields.some((field) => field.errors.length)
+          ) {
+            message = 'Sprawdź zaznaczone pola.';
+          }
           setSchema(corrected.form);
           setVisibility(
             String(corrected.form.fields.find((field) => field.name === 'visibility')?.value || ''),
@@ -660,7 +702,7 @@ export function EmbeddedForm({
           );
         }
       }
-      setError(errorMessage(exception));
+      setError(message);
       requestAnimationFrame(() => focusFormError(form.current, errorTarget.current));
     } finally {
       sending.current = false;
@@ -672,29 +714,176 @@ export function EmbeddedForm({
     const modal = form.current?.closest<HTMLElement>('.tasks-modal');
     if (modal) window.AncoreTaskModals?.close(modal);
   }
-  return (
-    <form
-      ref={form}
-      id={
-        schema.inline_avatar
-          ? 'space-settings-form'
-          : schema.layout === 'tag'
-            ? 'tag-create-form'
-            : undefined
-      }
-      className="tasks-modal__form"
-      onSubmit={save}
-      encType="multipart/form-data"
-      aria-busy={pending}
-    >
-      {schema.templates ? <LoadingOverlay active={pending} label="Tworzenie przestrzeni…" /> : null}
-      {Object.entries(data.values || {}).map(([name, value]) => (
-        <input type="hidden" key={name} name={name} value={value} />
-      ))}
-      {actionsPosition === 'toolbar' ? (
+  const errors = (
+    <>
+      {error ? (
         <div
-          className={`tasks-filterbar tasks-filterbar--directory app-toolbar${embeddedToolbar ? ' app-toolbar--embedded' : ''} workplace-edit-modal__team-toolbar member-access-toolbar work-flow-toolbar`}
+          ref={errorTarget}
+          className="tasks-modal__errors resources-form-wide"
+          role="alert"
+          tabIndex={-1}
         >
+          {error}
+        </div>
+      ) : null}
+      {schema.errors.length ? (
+        <div className="tasks-modal__errors resources-form-wide" role="alert">
+          {schema.errors.map((message, index) => (
+            <p key={index}>{message}</p>
+          ))}
+        </div>
+      ) : null}
+    </>
+  );
+  const formProps = {
+    ref: form,
+    id: schema.inline_avatar
+      ? 'space-settings-form'
+      : schema.layout === 'tag'
+        ? 'tag-create-form'
+        : undefined,
+    className: 'tasks-modal__form',
+    onSubmit: save,
+    encType: 'multipart/form-data',
+    'aria-busy': pending,
+  };
+  const hiddenValues = Object.entries(data.values || {}).map(([name, value]) => (
+    <input type="hidden" key={name} name={name} value={value} />
+  ));
+  const dialogFooter =
+    variant === 'dialog' ? (
+      <footer className="tasks-modal__footer">
+        <button
+          type="button"
+          className="btn btn-secondary app-action-pill"
+          disabled={pending}
+          onClick={close}
+        >
+          Anuluj
+        </button>
+        {!schema.templates || !choosingTemplate ? (
+          <button type="submit" className="tasks-modal__submit" disabled={pending}>
+            {pending
+              ? 'Zapisywanie…'
+              : schema.templates
+                ? 'Utwórz przestrzeń'
+                : schema.submit_label}
+          </button>
+        ) : null}
+      </footer>
+    ) : null;
+  if (variant === 'settings' || schema.banner) {
+    const bannerFields = schema.banner
+      ? schema.fields.filter((field) => ['banner_choice', 'banner_file'].includes(field.name))
+      : [];
+
+    const markDirty = () => setDirty(true);
+    const icon = schema.fields.find((field) => field.name === 'icon' && field.type === 'emoji');
+    const color = renderColorField && schema.fields.find((field) => field.name === 'color');
+    const avatarFields = schema.inline_avatar
+      ? schema.fields.filter((field) =>
+          ['avatar', 'avatar_photo', 'avatar_photo_crop', 'avatar_photo_remove'].includes(
+            field.name,
+          ),
+        )
+      : [];
+    const visual = schema.inline_avatar ? (
+      <>
+        <AvatarControl schema={schema as AvatarForm} formId="space-settings-form" space />
+        {avatarFields
+          .flatMap((field) => field.errors)
+          .map((message, index) => (
+            <p key={index} className="tasks-modal__errors" role="alert">
+              {message}
+            </p>
+          ))}
+      </>
+    ) : icon ? (
+      <div data-pulpit-field="icon">
+        <FieldControl field={icon} bare emojiVariant="avatar" />
+      </div>
+    ) : color ? (
+      renderColorField(color, markDirty)
+    ) : null;
+    const privateVisibility =
+      schema.layout === 'filter' || schema.layout === 'pulpit' ? 'selected' : 'private';
+    const sectionTitle = schema.inline_avatar
+      ? 'Konfiguracja przestrzeni'
+      : schema.layout === 'pulpit'
+        ? 'Dane i odświeżanie'
+        : schema.fields.find((field) => field.name === 'query')?.label;
+    return (
+      <form {...formProps}>
+        {hiddenValues}
+        <SettingsBody>
+          {errors}
+          <fieldset className="resources-react-fieldset" disabled={pending}>
+            <SettingsLayout
+              fields={schema.fields.filter(
+                (field) =>
+                  field !== icon &&
+                  field !== color &&
+                  !avatarFields.includes(field) &&
+                  !bannerFields.includes(field),
+              )}
+              visual={visual}
+              banner={
+                schema.banner && (
+                  <SettingsBanner
+                    banner={schema.banner}
+                    draft={bannerDraft}
+                    errors={bannerFields.flatMap((field) => field.errors)}
+                    onChange={(draft) => {
+                      setBannerDraft(draft);
+                      markDirty();
+                      if (bannerFields.some((field) => field.errors.length))
+                        setSchema({
+                          ...schema,
+                          fields: schema.fields.map((field) =>
+                            bannerFields.includes(field) ? { ...field, errors: [] } : field,
+                          ),
+                        });
+                    }}
+                  />
+                )
+              }
+              sectionTitle={sectionTitle}
+              renderField={(field) => {
+                if (field.name === 'shared_with')
+                  return (
+                    <div className="app-form-wide" hidden={visibility !== privateVisibility}>
+                      <FieldControl field={field} />
+                    </div>
+                  );
+                if (schema.layout === 'filter') return renderFilterField(field, schema, markDirty);
+                if (
+                  schema.layout === 'pulpit' &&
+                  ['scope_spaces', 'scope_filter'].includes(field.name)
+                )
+                  return (
+                    <div
+                      className="app-form-wide"
+                      data-pulpit-field={field.name}
+                      hidden={field.name !== 'scope_' + dataScope}
+                    >
+                      <FieldControl field={field} />
+                    </div>
+                  );
+                return <FieldControl field={field} />;
+              }}
+            />
+          </fieldset>
+        </SettingsBody>
+        {dialogFooter ?? <SettingsActions dirty={dirty} pending={pending} onCancel={close} />}
+      </form>
+    );
+  }
+  return (
+    <form {...formProps}>
+      {schema.templates ? <LoadingOverlay active={pending} label="Tworzenie przestrzeni…" /> : null}
+      {hiddenValues}
+      {variant === 'toolbar' ? (
+        <div className="tasks-filterbar tasks-filterbar--directory app-toolbar workplace-edit-modal__team-toolbar member-access-toolbar work-flow-toolbar">
           <div className="member-access-save-actions app-toolbar__actions">
             <button
               type="submit"
@@ -716,25 +905,9 @@ export function EmbeddedForm({
         </div>
       ) : null}
       <div
-        className={`tasks-modal__body ${bodyClassName ?? (schema.inline_avatar || pulpitAvatar ? 'profile-edit-body space-settings-main app-form-avatar-layout' : schema.layout === 'tag' ? 'tasks-project-modal__body tasks-project-edit-modal__body tasks-issue-modal__body' : schema.layout === 'filter' ? 'documents-form task-filter-form' : schema.layout === 'pulpit' ? 'documents-form pulpit-form' : 'documents-form resources-form')}${pulpitAvatar ? ' pulpit-profile-form' : ''}${filterSettings ? ' space-settings-main filter-settings-main' : ''}`}
+        className={`tasks-modal__body ${pulpitAvatar ? 'profile-edit-body space-settings-main app-form-avatar-layout' : schema.layout === 'tag' ? 'tasks-project-modal__body tasks-project-edit-modal__body tasks-issue-modal__body' : schema.layout === 'filter' ? 'documents-form task-filter-form' : schema.layout === 'pulpit' ? 'documents-form pulpit-form' : 'documents-form resources-form'}${pulpitAvatar ? ' pulpit-profile-form' : ''}`}
       >
-        {error ? (
-          <div
-            ref={errorTarget}
-            className="tasks-modal__errors resources-form-wide"
-            role="alert"
-            tabIndex={-1}
-          >
-            {error}
-          </div>
-        ) : null}
-        {schema.errors.length ? (
-          <div className="tasks-modal__errors resources-form-wide" role="alert">
-            {schema.errors.map((message, index) => (
-              <p key={index}>{message}</p>
-            ))}
-          </div>
-        ) : null}
+        {errors}
         {schema.confirmation_message ? (
           <p className="resources-form-wide app-form-wide">{schema.confirmation_message}</p>
         ) : null}
@@ -750,26 +923,7 @@ export function EmbeddedForm({
             ) : null}
           </div>
         ) : null}
-        {schema.inline_avatar ? (
-          <fieldset className="resources-react-fieldset" disabled={pending}>
-            <AvatarControl schema={schema as AvatarForm} formId="space-settings-form" space />
-            <div className="space-settings-fields documents-form resources-form">
-              <FormFields
-                layout
-                schema={schema}
-                exclude={['avatar', 'avatar_photo', 'avatar_photo_crop', 'avatar_photo_remove']}
-              />
-              {schema.fields
-                .filter((field) => field.name.startsWith('avatar'))
-                .flatMap((field) => field.errors)
-                .map((message, index) => (
-                  <p key={index} className="tasks-modal__errors resources-form-wide" role="alert">
-                    {message}
-                  </p>
-                ))}
-            </div>
-          </fieldset>
-        ) : schema.layout === 'tag' ? (
+        {schema.layout === 'tag' ? (
           <fieldset className="resources-react-fieldset" disabled={pending}>
             <FormLayout
               fields={[
@@ -1021,33 +1175,11 @@ export function EmbeddedForm({
           </div>
         ) : (
           <fieldset className="resources-react-fieldset" disabled={pending}>
-            {renderFields?.(schema, visibility, () => setDirty(true)) ?? (
-              <FormFields schema={schema} layout />
-            )}
+            <FormFields schema={schema} layout />
           </fieldset>
         )}
       </div>
-      {actionsPosition === 'footer' ? (
-        <footer className="tasks-modal__footer">
-          <button
-            type="button"
-            className="btn btn-secondary app-action-pill"
-            disabled={pending}
-            onClick={close}
-          >
-            Anuluj
-          </button>
-          {!schema.templates || !choosingTemplate ? (
-            <button type="submit" className="tasks-modal__submit" disabled={pending}>
-              {pending
-                ? 'Zapisywanie…'
-                : schema.templates
-                  ? 'Utwórz przestrzeń'
-                  : schema.submit_label}
-            </button>
-          ) : null}
-        </footer>
-      ) : null}
+      {dialogFooter}
     </form>
   );
 }

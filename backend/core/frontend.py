@@ -178,6 +178,10 @@ def form_payload(form):
         fields.append(info)
     result = {'fields': fields, 'errors': list(form.non_field_errors()), 'bound': form.is_bound,
               'submit_label': getattr(form, 'submit_label', 'Zapisz'), 'compact': bool(getattr(form, 'compact', False))}
+    if banner := getattr(form, 'banner', None):
+        result['banner'] = banner
+    if sections := getattr(form, 'field_sections', None):
+        result['field_sections'] = [[field.html_name for field in section] for section in sections]
     if getattr(form, 'confirmation_message', None):
         result['confirmation_message'] = form.confirmation_message
     if getattr(form, 'template_options', None):

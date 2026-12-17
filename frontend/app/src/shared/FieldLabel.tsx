@@ -1,6 +1,7 @@
 import { type ReactNode, useId } from 'react';
 
 export function FieldLabel({
+  as: Wrapper = 'div',
   htmlFor,
   label,
   required = false,
@@ -8,6 +9,7 @@ export function FieldLabel({
   helpId,
   helpLabel,
 }: {
+  as?: 'div' | 'span';
   htmlFor?: string;
   label: ReactNode;
   required?: boolean;
@@ -18,7 +20,7 @@ export function FieldLabel({
   const generatedId = useId();
   const id = helpId || generatedId;
   return (
-    <div className="app-field-label">
+    <Wrapper className="app-field-label">
       <label htmlFor={htmlFor}>
         {label}
         {required ? <span aria-hidden="true"> *</span> : null}
@@ -49,6 +51,6 @@ export function FieldLabel({
           </span>
         </span>
       ) : null}
-    </div>
+    </Wrapper>
   );
 }

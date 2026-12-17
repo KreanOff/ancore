@@ -776,6 +776,7 @@ def item_edit(request, pk=None, space_pk=None, key=None):
     form_options = {'initial_status': request.GET.get('initial_status', '')} if not item and in_board else {}
     form_class = SubtaskForm if item and item.task.parent_id else ItemForm
     form = form_class(request.POST if request.method == 'POST' else None, request=request, space=space, item=item, **form_options)
+    form.submit_label = 'Zapisz zmiany' if item else 'Utwórz zadanie'
     in_planning = request.GET.get('view') == 'backlog' and space.template in {'scrum', 'kanban'}
     if not item and (in_planning or in_board):
         form.initial['in_backlog'] = in_planning

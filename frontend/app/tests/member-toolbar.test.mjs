@@ -8,6 +8,8 @@ import { build } from 'esbuild';
 const bundle = await build({
   stdin: {
     contents: `export { Members } from './src/shared/Members';
+      export { default as TeamTable } from './src/workspaces/TeamTable';
+      export { default as TeamSettings } from './src/workspaces/TeamSettings';
       export { default as SharingDialog } from './src/shared/SharingDialog';
       export { default as Picker } from './src/workspaces/Picker';`,
     resolveDir: new URL('..', import.meta.url).pathname,
@@ -94,6 +96,7 @@ function harness(stateful = false) {
 function nodes(element) {
   if (!element || typeof element !== 'object') return [];
   if (Array.isArray(element)) return element.flatMap(nodes);
+  if (element.type?.name === 'ToolbarSelectionActions') return nodes(element.type(element.props));
   return [element, ...nodes(element.props?.children)];
 }
 function text(element) {
@@ -127,6 +130,63 @@ const members = [
   member(4, 'observer'),
   member('inherited-5', 'inherited', false),
 ];
+
+test('workspace and resource members keep both selection actions with role restrictions', () => {
+  const app = harness(true);
+  const rows = [
+    { ...member('1', 'owner', false), change_url: '', can_role: false },
+    { ...member('2', 'member'), change_url: '/members/2/', can_role: true },
+  ];
+  const render = (canManage = true, busy = false) =>
+    app.render('TeamTable', { rows, canManage, busy });
+  function check(tree, count, editDisabled, removeDisabled) {
+    const toolbar = nodes(tree).find((node) => node.props?.listType === 'Udostępnienia');
+    assert.equal(toolbar.props.selectionCount, count);
+    const buttons = nodes(toolbar.props.selectionActions).filter((node) => node.type === 'button');
+    assert.deepEqual(buttons.map(text), ['Edytuj', 'Usuń']);
+    assert.deepEqual(
+      buttons.map((button) => button.props.disabled),
+      [editDisabled, removeDisabled],
+    );
+  }
+  input(render(), 'Zaznacz członka member').props.onChange();
+  check(render(false), 1, true, true);
+  check(render(true, true), 1, true, true);
+  check(render(), 1, false, false);
+  rows[1].can_role = false;
+  check(render(), 1, true, false);
+  input(render(), 'Zaznacz członka owner').props.onChange();
+  check(render(), 2, true, true);
+  input(render(), 'Zaznacz członka member').props.onChange();
+  check(render(), 1, true, true);
+  input(render(), 'Zaznacz członka owner').props.onChange();
+  check(render(), 0, true, true);
+});
+
+test('invite selection keeps copy and revoke available for a single link', () => {
+  const app = harness(true);
+  const team = {
+    can_manage: true,
+    members: [],
+    invite_links: ['1', '2'].map((id) => ({
+      id,
+      url: `/join/${id}/`,
+      revoke_url: `/revoke/${id}/`,
+    })),
+  };
+  const render = () => app.render('TeamSettings', { tab: 'links', team });
+  for (const [index, count] of [
+    [1, 1],
+    [2, 2],
+  ]) {
+    input(render(), `Zaznacz link ${index}`).props.onChange({ target: { checked: true } });
+    const toolbar = nodes(render()).find((node) => node.props?.listType === 'Linki do dołączenia');
+    assert.equal(toolbar.props.selectionCount, count);
+    const buttons = nodes(toolbar.props.selectionActions).filter((node) => node.type === 'button');
+    assert.deepEqual(buttons.map(text), ['Kopiuj link', 'Unieważnij link']);
+    for (const button of buttons) assert.equal(button.props.disabled, count !== 1);
+  }
+});
 
 test('toolbar selection includes owner and inherited rows without enabling their actions', () => {
   const { Members } = harness();

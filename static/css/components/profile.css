@@ -1689,20 +1689,6 @@
     }
 }
 
-@container profile-fields (max-width: 380px) {
-    .profile-edit-dialog .profile-edit-body .profile-edit-fields.app-form-layout .app-form-field {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .profile-edit-dialog .profile-edit-body .profile-edit-fields.app-form-layout .app-form-field > * {
-        grid-column: 1;
-    }
-
-    .profile-edit-dialog .profile-edit-body .profile-edit-fields.app-form-layout .app-form-field > .app-field-label {
-        min-height: auto;
-    }
-}
-
 .profile-edit-form .profile-name-fields .form-input,
 .profile-edit-form .profile-stacked-field > .form-input,
 .profile-edit-form .profile-email-field .form-input {

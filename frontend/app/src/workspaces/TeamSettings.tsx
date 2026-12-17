@@ -30,7 +30,7 @@ export default function TeamSettings({
   addOpen,
   api,
   token,
-  title,
+  heading,
   notice,
   workspace = false,
   reload,
@@ -40,7 +40,7 @@ export default function TeamSettings({
   addOpen: boolean;
   api: string;
   token: string;
-  title: string;
+  heading: ReactNode;
   notice?: ReactNode;
   workspace?: boolean;
   reload: (url: string) => Promise<void>;
@@ -174,7 +174,7 @@ export default function TeamSettings({
         data-react-screen={workspace ? 'workspace-settings' : 'resource-sharing'}
         aria-busy={pending}
       >
-        <PageHeader heading={<h1 className="tasks-topbar-title">{title}</h1>} />
+        <PageHeader heading={heading} />
         {notice ? (
           <p className="space-settings-message" role="status">
             {notice}

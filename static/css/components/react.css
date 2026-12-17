@@ -74,20 +74,6 @@
 [data-react-screen="document-directory"] .tasks-project-filter-choice > svg.ancore-icon { visibility: hidden; color: #59616d; }
 [data-react-screen="document-directory"] .tasks-project-sort-field-list > button.is-active > svg.ancore-icon,
 [data-react-screen="document-directory"] .tasks-project-filter-choice.is-active > svg.ancore-icon { visibility: visible; }
-@media (min-width: 1100px) {
-  .tasks-modal.app-modal-panel:not(.app-modal-panel--compact) .tasks-modal__body > fieldset > .tasks-form-field,
-  .tasks-modal.app-modal-panel:not(.app-modal-panel--compact) .tasks-modal__body > fieldset > :is([data-pulpit-field], .react-field-slot) > .tasks-form-field {
-    display: grid; grid-template-columns: 180px minmax(0, 1fr); column-gap: 24px; row-gap: 6px; align-items: start;
-  }
-  .tasks-modal.app-modal-panel:not(.app-modal-panel--compact) .tasks-modal__body > fieldset > .tasks-form-field > label,
-  .tasks-modal.app-modal-panel:not(.app-modal-panel--compact) .tasks-modal__body > fieldset > :is([data-pulpit-field], .react-field-slot) > .tasks-form-field > label { grid-column: 1; padding-top: 9px; }
-  .tasks-modal.app-modal-panel:not(.app-modal-panel--compact) .tasks-modal__body > fieldset > .tasks-form-field > :not(label),
-  .tasks-modal.app-modal-panel:not(.app-modal-panel--compact) .tasks-modal__body > fieldset > :is([data-pulpit-field], .react-field-slot) > .tasks-form-field > :not(label),
-  .tasks-modal.app-modal-panel:not(.app-modal-panel--compact) .tasks-modal__body > fieldset > .tasks-form-field > .react-field-control > *,
-  .tasks-modal.app-modal-panel:not(.app-modal-panel--compact) .tasks-modal__body > fieldset > :is([data-pulpit-field], .react-field-slot) > .tasks-form-field > .react-field-control > *,
-  .tasks-modal.app-modal-panel .tasks-modal__body > .tasks-form-field > .react-field-control > *,
-  .tasks-modal.app-modal-panel .tasks-project-heading-fields > .tasks-form-field > .react-field-control > * { grid-column: 2; }
-}
 .react-workspace-avatar, .react-invitation-detail { display: contents; }
 [data-react-screen="workspace-directory"] .tasks-directory-header svg.ancore-icon,
 .workplace-edit-modal .tasks-directory-header svg.ancore-icon { width: 0.875rem; height: 0.875rem; order: -1; }

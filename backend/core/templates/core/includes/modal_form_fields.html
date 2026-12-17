@@ -6,8 +6,14 @@
 </div>
 {% endif %}
 {% for field in form %}{% if not field.is_hidden %}{% if field.name == 'description' or field.name == 'goal' or field.name == 'notes' %}{% include 'core/includes/modal_form_field.html' %}{% endif %}{% endif %}{% endfor %}
+{% for section in form.field_sections %}
+<div class="app-form-section">
+    {% for field in section %}{% include 'core/includes/modal_form_field.html' %}{% endfor %}
+</div>
+{% empty %}
 {% for field in form %}{% if not field.is_hidden and field.name != 'name' and field.name != 'title' and field.name != 'description' and field.name != 'goal' and field.name != 'notes' %}
     {% if field.name != 'visibility' or not form.name and not form.title %}
         {% if not form.inline_avatar or field.name not in 'avatar avatar_photo avatar_photo_crop avatar_photo_remove' %}{% include 'core/includes/modal_form_field.html' %}{% endif %}
     {% endif %}
 {% endif %}{% endfor %}
+{% endfor %}

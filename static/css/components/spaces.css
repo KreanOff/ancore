@@ -601,7 +601,7 @@
 .work-modal [hidden] { display: none; }
 .work-modal .tasks-modal__footer .tasks-modal__submit[hidden] { display: none; }
 .work-space-wizard > .tasks-modal__dialog {
-    --app-panel-max-width: 1080px;
+    --app-form-panel-width: 1080px;
 }
 .work-template-picker, .work-space-details { min-width: 0; width: 100%; }
 .work-template-picker { container: template-picker / inline-size; }
@@ -908,27 +908,6 @@
 .space-settings-main .profile-photo-control { align-self: start; align-content: start; }
 .space-settings-fields { min-width: 0; }
 .space-settings-main > .tasks-modal__errors { grid-column: 1 / -1; }
-.space-settings-page .space-settings-panel > .tasks-modal__form > .space-settings-main {
-    padding: var(--app-modal-padding-y) max(var(--app-modal-padding-x), 10%);
-    grid-template-columns: 100px minmax(0, 1fr);
-    row-gap: 12px;
-    column-gap: 32px;
-}
-.space-settings-page .space-settings-main .profile-page-avatar { width: 100px; height: 100px; flex: 0 0 100px; }
-.space-settings-page .space-settings-main .app-form-layout { row-gap: 12px; column-gap: 48px; }
-.space-settings-page .space-settings-main .app-form-heading { row-gap: 12px; }
-.space-settings-page .space-settings-main .app-form-heading:has(> :nth-child(2)) { grid-template-columns: minmax(0, 1fr) minmax(248px, 32%); }
-@container space-settings (max-width: 960px) {
-    .space-settings-page .space-settings-panel > .tasks-modal__form > .space-settings-main { padding-inline: var(--app-modal-padding-x); column-gap: 24px; }
-    .space-settings-page .space-settings-main .app-form-layout { column-gap: 24px; }
-}
-@container space-settings (max-width: 640px) {
-    .space-settings-page .space-settings-panel > .tasks-modal__form > .space-settings-main { padding: var(--app-modal-padding-y) var(--app-page-padding-x); grid-template-columns: minmax(0, 1fr); }
-    .space-settings-page .space-settings-main .app-form-layout,
-    .space-settings-page .space-settings-main .app-form-heading:has(> :nth-child(2)) { grid-template-columns: minmax(0, 1fr); }
-    .space-settings-page .space-settings-main.app-form-avatar-layout > .app-form-layout { grid-column: 1 / -1; }
-}
-
 /* Type dialogs follow the Space form: icon beside name, description and key. */
 .tasks-modal.app-modal-panel .work-type-form {
     --app-form-textarea-min-height: 128px;
@@ -936,7 +915,6 @@
     row-gap: 12px;
     column-gap: 32px;
 }
-.tasks-modal.app-modal-panel .work-type-form .app-form-layout { row-gap: 12px; column-gap: 48px; }
 .tasks-modal.app-modal-panel .work-type-form .space-settings-fields { grid-column: 2; }
 .work-type-form > .tasks-modal__errors { grid-column: 1 / -1; }
 .work-type-icon-control { align-self: start; }
@@ -972,7 +950,6 @@
 .work-type-icon-options { margin-top: 12px; text-align: left; }
 @media (max-width: 960px) {
     .tasks-modal.app-modal-panel .work-type-form { column-gap: 24px; }
-    .tasks-modal.app-modal-panel .work-type-form .app-form-layout { column-gap: 24px; }
 }
 @media (max-width: 640px) {
     .tasks-modal.app-modal-panel .work-type-form { grid-template-columns: minmax(0, 1fr); }

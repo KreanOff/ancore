@@ -1,3 +1,4 @@
+import { SettingsTitle } from '../shared/SettingsForm';
 import { useCallback, useEffect, useState } from 'react';
 import { Icon } from '../shared/Icon';
 import { MemberDirectory } from '../shared/MemberDirectory';
@@ -87,7 +88,7 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
       className="tasks-page work-page space-settings-page filter-settings-page"
       data-react-screen="filter-settings"
     >
-      <PageHeader heading={<h1 className="tasks-topbar-title work-space-title">{title}</h1>} />
+      <PageHeader heading={<SettingsTitle context="Ustawienia filtra" name={team.name} />} />
       {notice ? (
         <p className="space-settings-message" role="status">
           {notice}
@@ -98,7 +99,7 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
           data={data}
           api={api}
           csrfToken={csrfToken}
-          actionsPosition="toolbar"
+          variant="settings"
           onCancel={() => navigate(data.return_url)}
           onStateChange={report}
           onSaved={(_url, result) => {

@@ -86,6 +86,10 @@ class SubtaskFieldsTests(TestCase):
                         self.assertEqual([field['field_name'] for field in visible], self.fields)
                         self.assertEqual([field['label'] for field in visible], labels)
                         fields = {field['field_name']: field for field in visible}
+                        self.assertEqual(schema['field_sections'], [
+                            [fields[name]['name'] for name in ('status', 'work_type', 'priority', 'assignee', 'points')],
+                            [fields[name]['name'] for name in ('start_at', 'due_at')],
+                        ])
                         priorities = {choice['value']: choice['priority'] for choice in fields['priority']['choices']}
                         self.assertEqual({key: priorities[key] for key in ['none', 'medium', 'high']},
                                          {'none': 'none', 'medium': 'medium', 'high': 'high'})

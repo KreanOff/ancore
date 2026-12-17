@@ -411,8 +411,6 @@
     background: var(--bg-main);
     border-top: 1px solid var(--border-color);
 }
-.work-task-edit-page .app-form-layout .app-field-label > label { --app-text-color: var(--text-secondary); }
-.work-task-edit-page .app-form-field:focus-within .app-field-label > label { --app-text-color: var(--system-accent); }
 .work-task-edit-page .app-form-heading .app-form-field > input[name="title"] {
     font-size: 16px;
     font-weight: 600 !important;

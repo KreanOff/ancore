@@ -23,10 +23,11 @@ vm.runInNewContext(bundle.outputFiles[0].text, {
 });
 const { FormLayout } = module.exports;
 
-function render(fields) {
+function render(fields, sections) {
   return renderToStaticMarkup(
     createElement(FormLayout, {
       fields,
+      sections,
       renderField: (field) =>
         createElement('input', {
           key: field.name,
@@ -37,6 +38,32 @@ function render(fields) {
     }),
   );
 }
+
+test('task sections keep prefixed controls, omit empty groups and retain ungrouped fields', () => {
+  const fields = ['title', 'description', 'priority', 'work_type', 'due_at', 'visibility'].map(
+    (field_name) => ({
+      field_name,
+      name: 'subtask-' + field_name,
+      hidden: field_name === 'visibility',
+    }),
+  );
+  const html = render(fields, [
+    ['subtask-work_type', 'subtask-priority'],
+    ['subtask-visibility', 'subtask-unavailable'],
+    ['subtask-due_at'],
+  ]);
+  const sections = html.split('<div class="app-form-section">');
+  assert.equal(sections.length, 3);
+  assert.match(sections[0], /subtask-title.*subtask-description/);
+  assert.equal(
+    sections[1],
+    '<input name="subtask-work_type"/><input name="subtask-priority"/></div>',
+  );
+  assert.equal(
+    sections[2],
+    '<input name="subtask-due_at"/></div><input name="subtask-visibility"/></div>',
+  );
+});
 
 test('subtask layout groups prefixed fields without changing control names or draft values', () => {
   const fields = ['title', 'visibility', 'description', 'status', 'due_at'].map((field_name) => ({

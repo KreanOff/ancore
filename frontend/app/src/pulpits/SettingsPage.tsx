@@ -1,3 +1,4 @@
+import { SettingsTitle } from '../shared/SettingsForm';
 import { PageHeader } from '../shared/PageHeader';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EmbeddedForm } from '../forms/FormDialog';
@@ -161,9 +162,7 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
         className="tasks-page work-page space-settings-page pulpit-settings-page"
         data-react-screen="pulpit-settings"
       >
-        <PageHeader
-          heading={<h1 className="tasks-topbar-title">Ustawienia pulpitu · {team.name}</h1>}
-        />
+        <PageHeader heading={<SettingsTitle context="Ustawienia pulpitu" name={team.name} />} />
         {error ? (
           <div className="tasks-modal__errors space-settings-message" role="alert">
             {error}
@@ -213,6 +212,7 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
                 />
               ) : page && data ? (
                 <EmbeddedForm
+                  variant="settings"
                   data={{
                     title: item.label,
                     action: data.action,

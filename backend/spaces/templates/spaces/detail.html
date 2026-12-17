@@ -4,7 +4,7 @@
 {% block extra_head %}{{ block.super }}{% if settings_team %}<script src="{% static 'js/workplace-team.js' %}?v=20261206-query-panels" defer></script>{% endif %}{% endblock %}
 {% block work_page_class %}{% if view == 'settings' %} space-settings-page{% endif %}{% endblock %}
 {% block work_heading %}
-    {% if view == 'settings' %}<h1 class="tasks-topbar-title work-space-title">Ustawienia przestrzeni · {{ space.name }}</h1>
+    {% if view == 'settings' %}{% include 'core/includes/settings_title.html' with label='Ustawienia przestrzeni' name=space.name only %}
     {% else %}{% include 'spaces/header_heading.html' %}{% endif %}
 {% endblock %}
 {% block work_actions %}
@@ -28,8 +28,24 @@
     {% elif settings_form %}
         {% include 'spaces/settings_form.html' with modal=settings_form %}
     {% else %}
-        <div class="tasks-modal__body"><h2>{{ space.name }}</h2><p>{{ space.description|linebreaksbr }}</p><p>{{ space.get_kind_display }} · {{ space.get_template_display }}</p><p>{{ space.get_management_display }}</p><p>Widoczność: {% if space.visibility == 'private' %}prywatna — wybrane osoby{% else %}cały Workspace{% endif %}</p></div>
-        <footer class="tasks-modal__footer"><a href="{{ settings_parent_url }}" class="btn btn-secondary">Zamknij</a></footer>
+        <div class="tasks-modal__body app-settings-body">
+            <div class="app-settings-content">
+                <section class="app-settings-section">
+                    <h2 class="app-settings-heading">Dane podstawowe</h2>
+                    <div class="app-form-layout">
+                        <dl class="app-settings-summary">
+                            <div><dt>Nazwa przestrzeni</dt><dd>{{ space.name }}</dd></div>
+                            <div><dt>Widoczność</dt><dd>{% if space.visibility == 'private' %}Prywatna — wybrane osoby{% else %}Cały Workspace{% endif %}</dd></div>
+                            <div class="app-form-wide"><dt>Opis</dt><dd>{{ space.description|default:'—'|linebreaksbr }}</dd></div>
+                            <div><dt>Rodzaj przestrzeni</dt><dd>{{ space.get_kind_display }}</dd></div>
+                            <div><dt>Szablon</dt><dd>{{ space.get_template_display }}</dd></div>
+                            <div><dt>Sposób zarządzania</dt><dd>{{ space.get_management_display }}</dd></div>
+                        </dl>
+                    </div>
+                </section>
+            </div>
+        </div>
+        {% include 'core/includes/settings_actions.html' with return_url=settings_parent_url can_edit=False only %}
     {% endif %}
 {% elif view == 'reports' %}
     {% include 'spaces/reports.html' %}

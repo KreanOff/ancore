@@ -22,7 +22,7 @@ export default function ResourceSharingPage({ initial, csrfToken }: PageProps) {
       addOpen={data.add_open ?? false}
       api={initial.api_url}
       token={csrfToken}
-      title={data.title}
+      heading={<h1 className="tasks-topbar-title">{data.title}</h1>}
       notice={
         data.notice ? (
           <>

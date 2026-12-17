@@ -1,0 +1,16 @@
+{% if form.banner %}
+    <section class="app-settings-section">
+        <h2 class="app-settings-heading">Baner</h2>
+        <details{% if form.banner_choice.errors or form.banner_file.errors %} open{% endif %}>
+            <summary class="profile-banner settings-banner">
+                <img class="profile-banner-image" src="{{ form.banner.url }}" alt="">
+                <span class="btn btn-secondary profile-banner-action">Zmień baner</span>
+            </summary>
+            <div class="app-form-layout">
+                {% include 'core/includes/modal_form_field.html' with field=form.banner_choice only %}
+                {% include 'core/includes/modal_form_field.html' with field=form.banner_file only %}
+                <p class="app-form-wide profile-banner-help">Własny obraz w formacie PNG, JPG lub WebP do {{ form.banner.max_size|filesizeformat }} zastąpi wybrany baner.</p>
+            </div>
+        </details>
+    </section>
+{% endif %}

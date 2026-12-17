@@ -78,8 +78,7 @@ export default function EditPage({ initial, csrfToken }: PageProps) {
           data={data}
           api={initial.api_url}
           csrfToken={csrfToken}
-          actionsPosition="toolbar"
-          embeddedToolbar={false}
+          variant="toolbar"
           onStateChange={report}
           onSaved={returnAfterSave}
           onCancel={() => void navigate(data.return_url)}

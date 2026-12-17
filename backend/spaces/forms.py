@@ -261,6 +261,19 @@ class ItemForm(StyledForm):
                 self.initial['custom_' + field['key']] = item.custom_values.get(field['key'])
         self.style()
 
+    @property
+    def field_sections(self):
+        """Group visible task controls for both renderers without changing validation order."""
+        remaining = {field.name: field for field in self.visible_fields()
+                     if field.name not in ('title', 'visibility', 'description')}
+        details = ('status', 'work_type', 'priority', 'assignee', 'task_type', 'task_group',
+                   'tags', 'epic', 'sprint', 'points', 'in_backlog')
+        dates = ('start_at', 'due_at', 'reminder_at')
+        sections = [[remaining.pop(name) for name in group if name in remaining]
+                    for group in (details, dates)]
+        sections.append(list(remaining.values()))
+        return [section for section in sections if section]
+
     def clean_status(self):
         # Older edit forms did not submit status; keep their current value.
         return self.cleaned_data.get('status') or self.item.status

@@ -1,9 +1,8 @@
-import { Toolbar } from '../shared/DirectoryToolbar';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { PageHeader } from '../shared/PageHeader';
 import { useDirtyGuard } from '../shared/useDirtyGuard';
-import { Icon } from '../shared/Icon';
+import { SettingsActions, SettingsBody, SettingsTitle } from '../shared/SettingsForm';
 import { pageRequest, PageError, type Page } from '../shared/page';
 import { errorMessage } from '../shared/api';
 import { SettingsFields, ErrorList, fieldValue } from './WorkspaceForm';
@@ -37,7 +36,7 @@ export default function SettingsPage({
         addOpen={addOpen}
         api={api}
         token={token}
-        title={'Ustawienia Workspace · ' + team.name}
+        heading={<SettingsTitle context="Ustawienia Workspace" name={team.name} />}
         workspace
         reload={reload}
       />
@@ -98,14 +97,7 @@ function WorkspacePreferences({
       data-react-screen="workspace-settings"
       aria-busy={pending}
     >
-      <PageHeader
-        heading={<h1 className="tasks-topbar-title">Ustawienia Workspace · {team.name}</h1>}
-      />
-      {error || schema?.errors.length || schema?.fields.some((field) => field.errors.length) ? (
-        <div className="space-settings-message" ref={errorBox} tabIndex={-1}>
-          <ErrorList schema={schema} message={error} />
-        </div>
-      ) : null}
+      <PageHeader heading={<SettingsTitle context="Ustawienia Workspace" name={team.name} />} />
       <section
         id="workspace-panel-main"
         aria-label="Ustawienia Workspace"
@@ -155,7 +147,14 @@ function WorkspacePreferences({
             }
           }}
         >
-          <div className="tasks-modal__body space-settings-main workspace-settings-main">
+          <SettingsBody>
+            {error ||
+            schema?.errors.length ||
+            schema?.fields.some((field) => field.errors.length) ? (
+              <div className="space-settings-message" ref={errorBox} tabIndex={-1}>
+                <ErrorList schema={schema} message={error} />
+              </div>
+            ) : null}
             <fieldset className="resources-react-fieldset" disabled={pending}>
               <SettingsFields
                 schema={schema}
@@ -168,31 +167,12 @@ function WorkspacePreferences({
                 readonly={!team.can_manage}
               />
             </fieldset>
-          </div>
-          <Toolbar
-            className="app-toolbar--footer"
-            actions={
-              <>
-                {team.can_manage ? (
-                  <button
-                    type="submit"
-                    className="tasks-filter-button app-action-pill app-action-primary"
-                    disabled={pending || !dirty}
-                  >
-                    <Icon name="check" />
-                    {pending ? 'Zapisywanie…' : 'Zapisz'}
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  className="tasks-filter-button app-action-pill"
-                  disabled={pending}
-                  onClick={onClose}
-                >
-                  {team.can_manage ? 'Anuluj' : 'Wróć'}
-                </button>
-              </>
-            }
+          </SettingsBody>
+          <SettingsActions
+            dirty={dirty}
+            pending={pending}
+            readOnly={!team.can_manage}
+            onCancel={onClose}
           />
         </form>
       </section>

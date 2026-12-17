@@ -30,25 +30,25 @@
         <div class="auth-field{% if form.first_name.errors %} auth-field--invalid{% endif %}">
             <label class="auth-label" for="{{ form.first_name.id_for_label }}">Imię</label>
             {{ form.first_name }}
-            {% for error in form.first_name.errors %}<span class="auth-field-error">{{ error }}</span>{% endfor %}
+            {{ form.first_name.errors }}
         </div>
         <div class="auth-field{% if form.last_name.errors %} auth-field--invalid{% endif %}">
             <label class="auth-label" for="{{ form.last_name.id_for_label }}">Nazwisko</label>
             {{ form.last_name }}
-            {% for error in form.last_name.errors %}<span class="auth-field-error">{{ error }}</span>{% endfor %}
+            {{ form.last_name.errors }}
         </div>
     </div>
 
     <div class="auth-field{% if form.middle_name.errors %} auth-field--invalid{% endif %}">
         <label class="auth-label" for="{{ form.middle_name.id_for_label }}">Drugie imię (opcjonalnie)</label>
         {{ form.middle_name }}
-        {% for error in form.middle_name.errors %}<span class="auth-field-error">{{ error }}</span>{% endfor %}
+        {{ form.middle_name.errors }}
     </div>
 
     <div class="auth-field{% if form.email.errors %} auth-field--invalid{% endif %}">
         <label class="auth-label" for="{{ form.email.id_for_label }}">Adres email</label>
         {{ form.email }}
-        {% for error in form.email.errors %}<span class="auth-field-error">{{ error }}</span>{% endfor %}
+        {{ form.email.errors }}
     </div>
 
     <div class="auth-field-row auth-field-row--passwords">
@@ -61,7 +61,8 @@
                     <i class="auth-eye auth-eye--hide" data-icon="eye-off" aria-hidden="true"></i>
                 </button>
             </div>
-            {% for error in form.password1.errors %}<span class="auth-field-error">{{ error }}</span>{% endfor %}
+            {% if form.password1.help_text %}<div class="u-sr-only" id="{{ form.password1.auto_id }}_helptext">{{ form.password1.help_text }}</div>{% endif %}
+            {{ form.password1.errors }}
         </div>
         <div class="auth-field{% if form.password2.errors %} auth-field--invalid{% endif %}">
             <label class="auth-label" for="{{ form.password2.id_for_label }}">Potwierdź hasło</label>
@@ -72,7 +73,8 @@
                     <i class="auth-eye auth-eye--hide" data-icon="eye-off" aria-hidden="true"></i>
                 </button>
             </div>
-            {% for error in form.password2.errors %}<span class="auth-field-error">{{ error }}</span>{% endfor %}
+            {% if form.password2.help_text %}<div class="u-sr-only" id="{{ form.password2.auto_id }}_helptext">{{ form.password2.help_text }}</div>{% endif %}
+            {{ form.password2.errors }}
         </div>
     </div>
 

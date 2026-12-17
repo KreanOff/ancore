@@ -1,4 +1,5 @@
 """Creating a task from a board column preserves its status, scope and return view."""
+import re
 from datetime import date
 from urllib.parse import parse_qs, urlencode, urlsplit
 
@@ -74,6 +75,24 @@ class BoardCreateTests(TestCase):
             self.assertEqual(form['status'].value(), 'closed')
             self.assertIn('status', [field.name for field in form.visible_fields()])
             self.assertContains(response, 'name="status"')
+
+    def test_api_and_html_share_details_dates_and_custom_field_sections(self):
+        config = self.space.configuration
+        config.settings['fields'] = [{'key': 'channel', 'label': 'Kanał', 'type': 'text'}]
+        config.save()
+        expected = [
+            ['status', 'work_type', 'priority', 'assignee', 'task_type', 'task_group', 'tags', 'epic', 'in_backlog'],
+            ['start_at', 'due_at', 'reminder_at'],
+            ['custom_channel'],
+        ]
+        target = self.target('items/create/')
+        schema = self.client.get(self.api(target)).json()['data']['form']
+        self.assertEqual(schema['field_sections'], expected)
+        html = self.client.get(target, HTTP_X_WORK_MODAL='true').json()['html']
+        heading, *sections = html.split('class="app-form-section"')
+        self.assertIn('name="title"', heading)
+        self.assertIn('name="description"', heading)
+        self.assertEqual([re.findall(r' name="([^"]+)"', section) for section in sections], expected)
 
     def test_create_html_and_api_persist_selected_column_and_completion_with_actual_actor(self):
         settings = self.space.configuration.settings
