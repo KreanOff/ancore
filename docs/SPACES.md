@@ -458,9 +458,10 @@ awatarów, nie pobiera plików poza kontrolowanym endpointem.
 ## Banery przestrzeni
 
 Szablon określa domyślną [panoramę nagłówka](../static/img/banners/README.md).
-Osoba z prawem do zmiany ustawień Przestrzeni może wybrać inną grafikę,
-wgrać własną lub przywrócić domyślną w sekcji „Baner”. Zmiana dotyczy jednej
-Przestrzeni i zachowuje szablon, wspólną konfigurację oraz awatar.
+Osoba z prawem do zmiany ustawień Przestrzeni może w sekcji „Baner” wybrać
+jedną z 50 grafik ze wspólnej galerii Przestrzeni i Pulpitów, wgrać własną
+lub przywrócić domyślną. Zmiana dotyczy jednej Przestrzeni i zachowuje
+szablon, wspólną konfigurację oraz awatar.
 
 [SpaceHeader](../frontend/app/src/spaces/SpaceHeader.tsx)
 i [pierwszy render Django](../backend/spaces/templates/spaces/header_heading.html)

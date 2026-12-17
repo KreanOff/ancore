@@ -4926,6 +4926,12 @@ i zapis każdego motywu wraz z kadrem. W przeglądarce sprawdź także przewini�
 do ostatniej miniatury, widoczność podglądu i stopki, zapis i ponowne otwarcie
 edytora na komputerze i telefonie.
 
+W [galerii Przestrzeni i Pulpitów](../static/img/banners/HEADERS.md)
+testy `spaces.test_banners` i `dashboard.test_pulpit_banners` sprawdzają
+zgodność listy 50 grafik, zapis, reset i uprawnienia. Sprawdź też na obu ekranach
+wybór ostatnich miniatur, ich widoczność po ponownym otwarciu okna oraz
+czytelność tytułów na zapisanych banerach.
+
 Automatyczne budowanie frontendu sprawdza
 `.venv/bin/python manage.py test core.test_dev_frontend` (bez bazy danych).
 Regresje obejmują zmiany i cofnięcia treści, konfigurację, współbieżne żądania,

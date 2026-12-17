@@ -1,4 +1,4 @@
-import { type ChangeEvent, useRef, useState } from 'react';
+import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { Icon } from '../shared/Icon';
 import { Modal } from '../shared/Modal';
 import { SettingsSection } from '../shared/SettingsForm';
@@ -97,9 +97,14 @@ function BannerPicker({
   onSelect: (value: BannerDraft) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const activePreset = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState('');
   const [checking, setChecking] = useState(false);
   const errorTarget = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    activePreset.current?.focus();
+  }, []);
+
   function showError(message: string) {
     setError(message);
     requestAnimationFrame(() => errorTarget.current?.scrollIntoView({ block: 'nearest' }));
@@ -138,6 +143,17 @@ function BannerPicker({
       className="settings-banner-picker"
       footer={
         <footer className="tasks-modal__footer">
+          {defaultPreset && (
+            <button
+              type="button"
+              className="btn btn-secondary app-action-pill"
+              disabled={checking || selected === banner.default}
+              onClick={() => onSelect({ choice: '', url: defaultPreset.url })}
+            >
+              <Icon name="rotate-ccw" />
+              Przywróć domyślny
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-secondary app-action-pill"
@@ -161,12 +177,23 @@ function BannerPicker({
     >
       <div className="tasks-modal__body">
         <input ref={input} hidden type="file" accept=".jpg,.jpeg,.png,.webp" onChange={upload} />
-        <div className="profile-banner-grid" role="group" aria-label="Gotowe banery">
+        <div
+          className="profile-banner-grid"
+          role="group"
+          aria-label="Gotowe banery"
+          onKeyDown={(event) => {
+            if (event.key !== 'Home' && event.key !== 'End') return;
+            event.preventDefault();
+            const options = event.currentTarget.querySelectorAll('button');
+            options[event.key === 'Home' ? 0 : options.length - 1]?.focus();
+          }}
+        >
           {banner.presets.map((preset) => (
             <button
               type="button"
               className="profile-banner-option"
               key={preset.key}
+              ref={preset.key === selected ? activePreset : null}
               disabled={checking}
               aria-pressed={preset.key === selected}
               onClick={() =>
@@ -176,23 +203,12 @@ function BannerPicker({
                 })
               }
             >
-              <img src={preset.url} alt="" />
+              <img src={preset.url} alt="" loading="lazy" />
               <span>{preset.label}</span>
               {preset.key === selected && <Icon name="check" />}
             </button>
           ))}
         </div>
-        {defaultPreset && (
-          <button
-            type="button"
-            className="btn btn-secondary app-action-pill"
-            disabled={checking || selected === banner.default}
-            onClick={() => onSelect({ choice: '', url: defaultPreset.url })}
-          >
-            <Icon name="rotate-ccw" />
-            Przywróć domyślny
-          </button>
-        )}
         <p id="settings-banner-help" className="profile-banner-help">
           Własny obraz w formacie PNG, JPG lub WebP do {size} MB. Najlepiej sprawdzi się szerokie
           zdjęcie.

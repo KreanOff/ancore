@@ -54,21 +54,23 @@ class SpaceBannerTests(TestCase):
         self.assertNotIn('banner', self.client.get(self.api, {'url': create}).json()['data']['form'])
         initial = self.client.get(self.api, {'url': self.base + 'edit/'}).json()['data']['form']['banner']
         self.assertEqual(initial['selected'], '')
-        self.assertEqual(len({preset['key'] for preset in initial['presets']}), 12)
+        self.assertEqual(len({preset['key'] for preset in initial['presets']}), 50)
         self.assertEqual(initial['max_size'], 5 * 1024 * 1024)
         self.assertEqual(initial['url'], static('img/banners/tasks.webp'))
-        saved = self.edit(banner_choice='scrum').json()
-        self.assertEqual(saved['redirect'], self.base)
-        self.assertEqual(saved['form']['banner']['selected'], 'scrum')
-        self.assertEqual(self.edit(description='Nowy opis').json()['form']['banner']['selected'], 'scrum')
-        self.space.refresh_from_db()
-        self.assertEqual(self.space.template, 'tasks')
-        self.assertEqual(self.space.banner_preset, 'scrum')
-        for view in ('overview', 'list', 'tags', 'documents'):
-            with self.subTest(view=view):
-                header = self.client.get(self.api, {'url': self.base + '?view=' + view}).json()['data']['space']
-                self.assertEqual(header['banner_preset'], 'scrum')
-                self.assertEqual(header['banner_url'], static('img/banners/scrum.webp'))
+        for key in ('scrum', 'solstice'):
+            with self.subTest(preset=key):
+                saved = self.edit(banner_choice=key).json()
+                self.assertEqual(saved['redirect'], self.base)
+                self.assertEqual(saved['form']['banner']['selected'], key)
+                self.assertEqual(self.edit(description='Nowy opis').json()['form']['banner']['selected'], key)
+                self.space.refresh_from_db()
+                self.assertEqual(self.space.template, 'tasks')
+                self.assertEqual(self.space.banner_preset, key)
+                for view in ('overview', 'list', 'tags', 'documents'):
+                    with self.subTest(view=view):
+                        header = self.client.get(self.api, {'url': self.base + '?view=' + view}).json()['data']['space']
+                        self.assertEqual(header['banner_preset'], key)
+                        self.assertEqual(header['banner_url'], static(f'img/banners/{key}.webp'))
         response = self.client.post(f'/spaces/{self.space.pk}/edit/', {
             'name': self.space.name, 'visibility': 'private', 'banner_choice': '',
         }, HTTP_X_WORK_MODAL='true')

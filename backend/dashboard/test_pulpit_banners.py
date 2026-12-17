@@ -1,12 +1,19 @@
 import base64
+import hashlib
+from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import urlencode
 
 from django.contrib.auth import get_user_model
+from django.contrib.staticfiles import finders
 from django.core.files.storage import InMemoryStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.templatetags.static import static
 from django.test import TestCase
 
+from core.banners import PRESETS
+from core.upload_validation import validate_image_bytes
+from spaces.testing import make_space
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
 from workplaces.services import scoped_workplace_app_path
 from .models import Dashboard, DashboardMembership
@@ -50,17 +57,42 @@ class DashboardBannerTests(TestCase):
         self.assertTrue(self.dashboard.banner_url.startswith(self.path('banner/') + '?v='))
         return self.dashboard.banner_url
 
+    def test_dashboard_and_space_offer_the_same_distinct_banner_files(self):
+        space = make_space(user=self.owner, workplace=self.workspace, name='Produkt')
+        space_edit = scoped_workplace_app_path(self.workspace, 'space', space.slug + '/edit/')
+        presets = self.client.get(self.endpoint(self.path('edit/'))).json()['data']['form']['banner']['presets']
+        space_presets = self.client.get(self.endpoint(space_edit)).json()['data']['form']['banner']['presets']
+        self.assertEqual(presets, space_presets)
+        self.assertEqual(len(presets), 50)
+        self.assertEqual([item['key'] for item in presets], list(PRESETS))
+        self.assertEqual(len({item['label'] for item in presets}), 50)
+        self.assertIn({'key': 'solstice', 'label': 'Przesilenie', 'url': static('img/banners/solstice.webp')}, presets)
+        fingerprints = set()
+        for item in presets:
+            with self.subTest(preset=item['key']):
+                path = PRESETS[item['key']][1]
+                self.assertEqual(item['url'], static(path))
+                source = finders.find(path)
+                self.assertIsNotNone(source)
+                content = Path(source).read_bytes()
+                self.assertEqual(validate_image_bytes(content, 'image/webp'), 'webp')
+                fingerprint = hashlib.sha256(content).digest()
+                self.assertNotIn(fingerprint, fingerprints)
+                fingerprints.add(fingerprint)
+
     def test_preset_settings_and_detail_leave_other_dashboards_unchanged(self):
         settings = self.client.get(self.endpoint(self.path('edit/'))).json()['data']['form']['banner']
         self.assertEqual((settings['default'], settings['selected']), ('station', ''))
         self.assertIn('img/marathon/stacja.webp', settings['url'])
-        response = self.save(banner_choice='scrum')
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()['form']['banner']['selected'], 'scrum')
-        self.assertEqual(self.save(description='Aktualizacja').json()['form']['banner']['selected'], 'scrum')
-        detail = self.client.get(self.endpoint(self.path())).json()['data']['dashboard']
-        self.assertEqual(detail['banner_preset'], 'scrum')
-        self.assertIn('img/banners/scrum.webp', detail['banner_url'])
+        for key in ('scrum', 'solstice'):
+            with self.subTest(preset=key):
+                response = self.save(banner_choice=key)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json()['form']['banner']['selected'], key)
+                self.assertEqual(self.save(description='Aktualizacja').json()['form']['banner']['selected'], key)
+                detail = self.client.get(self.endpoint(self.path())).json()['data']['dashboard']
+                self.assertEqual(detail['banner_preset'], key)
+                self.assertEqual(detail['banner_url'], static(f'img/banners/{key}.webp'))
         default = scoped_workplace_app_path(self.workspace, 'dashboards', 'default/')
         personal = self.client.get(self.endpoint(default)).json()['data']['dashboard']
         self.assertEqual(personal['banner_preset'], '')

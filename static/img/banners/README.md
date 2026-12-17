@@ -1,12 +1,13 @@
 # Banery Ancore · Marathon V1
 
-Wbudowane narzędzie ImageGen wygenerowało 57 osobnych panoram w formacie PNG
+Wbudowane narzędzie ImageGen wygenerowało 95 osobnych panoram w formacie PNG
 o wymiarach 2172 × 724 px. W aplikacji używamy WebP z jakością 89.
 Banery zachowują własne kolory. Nagłówek Przestrzeni nakłada gradient
 pod tekstem, aby tytuł i przyciski pozostawały czytelne.
 
-W ustawieniach Przestrzeni i Pulpitu można wybrać dowolną z pierwszych 11 panoram
-lub [stację](../marathon/stacja.webp), która jest domyślnym banerem Pulpitu.
+Przestrzenie i Pulpity mają wspólną galerię 50 banerów. Obejmuje ona sześć grafik
+szablonów, [stację](../marathon/stacja.webp), pięć pierwszych obrazów profilu
+oraz [38 dodatkowych panoram](HEADERS.md). Stacja jest domyślnym banerem Pulpitu.
 [Lista grafik](../../../backend/core/banners.py) łączy klucze z nazwami i ścieżkami.
 
 ## Przestrzenie

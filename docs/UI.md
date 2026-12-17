@@ -543,10 +543,13 @@ przyciemnij obszar za tekstem i przyciskami. Przy nazwach dłuższych niż 22 zn
 stosuj mniejszy krój i pozwól tytułowi zawinąć się na kolejne wiersze.
 
 W ustawieniach Przestrzeni i Pulpitu przycisk „Zmień baner” otwiera
-[galerię](../frontend/app/src/forms/SettingsBanner.tsx) w `shared/Modal`.
-Aktywną miniaturę oznaczają obramowanie i znacznik wyboru. Wybór miniatury,
-wgranie pliku lub „Przywróć domyślny” aktualizuje podgląd w formularzu.
-Zmianę zatwierdza „Zapisz” razem z pozostałymi ustawieniami.
+[wspólną galerię](../frontend/app/src/forms/SettingsBanner.tsx) 50 panoram
+w `shared/Modal`. Miniatury mają proporcje 3:1 i korzystają z `loading="lazy"`.
+Po otwarciu okna fokus trafia na wybraną miniaturę, którą wyróżniają ramka
+i znacznik wyboru. W siatce klawisze Home i End przechodzą do pierwszego
+i ostatniego banera. Wybór miniatury, wgranie pliku lub użycie przycisku
+„Przywróć domyślny” w stopce aktualizuje podgląd w formularzu.
+„Zapisz” zatwierdza zmianę razem z pozostałymi ustawieniami.
 
 W [edytorze profilu](../frontend/app/src/accounts/BannerEditor.tsx) podgląd
 zachowuje proporcje 4:1. Pod suwakiem powiększenia znajduje się przewijana

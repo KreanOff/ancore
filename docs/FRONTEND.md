@@ -359,7 +359,7 @@ sekcje ustawień bezpośrednio ze wspólnych komponentów i zachowuje własną
 obsługę awatara, kodu i modułów.
 
 W edycji Przestrzeni i Pulpitu obiekt `form.banner` zawiera adres obrazu,
-aktualny i domyślny wybór, limit rozmiaru oraz listę 12 gotowych panoram.
+aktualny i domyślny wybór, limit rozmiaru oraz wspólną listę [50 gotowych panoram](../static/img/banners/README.md).
 [SettingsBanner](../frontend/app/src/forms/SettingsBanner.tsx) przechowuje
 podgląd w formularzu, również w oknie edycji otwartym z listy Przestrzeni.
 Zmiana trafia do tego samego POST co pozostałe ustawienia. Pole `banner_choice`

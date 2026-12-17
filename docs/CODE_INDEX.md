@@ -22,7 +22,7 @@ oraz [Mechanizmy](MECHANISMS.md).
 | [backend/accounts](../backend/accounts) | 34 | 7 | 11 | 129 |
 | [backend/workplaces](../backend/workplaces) | 34 | 7 | 19 | 187 |
 | [backend/tasks](../backend/tasks) | 8 | 2 | 24 | 11 |
-| [backend/dashboard](../backend/dashboard) | 62 | 13 | 48 | 361 |
+| [backend/dashboard](../backend/dashboard) | 62 | 13 | 48 | 362 |
 | [backend/planner](../backend/planner) | 12 | 2 | 1 | 45 |
 | [backend/documents](../backend/documents) | 47 | 8 | 35 | 256 |
 | [backend/resources](../backend/resources) | 3 | 9 | 0 | 0 |
@@ -1460,10 +1460,38 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [static/img/auth/wallpaper-red-black-white.png](../static/img/auth/wallpaper-red-black-white.png)
 - [static/img/auth/wallpaper-violet-dunes-4k.webp](../static/img/auth/wallpaper-violet-dunes-4k.webp)
 - [static/img/auth/wallpaper-violet-dunes-light-4k.webp](../static/img/auth/wallpaper-violet-dunes-light-4k.webp)
+- [static/img/banners/HEADERS.md](../static/img/banners/HEADERS.md)
 - [static/img/banners/PROFILE.md](../static/img/banners/PROFILE.md)
 - [static/img/banners/README.md](../static/img/banners/README.md)
+- [static/img/banners/afterglow.webp](../static/img/banners/afterglow.webp)
+- [static/img/banners/archipelago.webp](../static/img/banners/archipelago.webp)
+- [static/img/banners/balloon.webp](../static/img/banners/balloon.webp)
+- [static/img/banners/canyon.webp](../static/img/banners/canyon.webp)
+- [static/img/banners/cavern.webp](../static/img/banners/cavern.webp)
+- [static/img/banners/circuits.webp](../static/img/banners/circuits.webp)
+- [static/img/banners/citadel.webp](../static/img/banners/citadel.webp)
+- [static/img/banners/coast.webp](../static/img/banners/coast.webp)
+- [static/img/banners/corona.webp](../static/img/banners/corona.webp)
+- [static/img/banners/docks.webp](../static/img/banners/docks.webp)
+- [static/img/banners/elevator.webp](../static/img/banners/elevator.webp)
+- [static/img/banners/fjord.webp](../static/img/banners/fjord.webp)
+- [static/img/banners/flux.webp](../static/img/banners/flux.webp)
+- [static/img/banners/fold.webp](../static/img/banners/fold.webp)
+- [static/img/banners/foundry.webp](../static/img/banners/foundry.webp)
+- [static/img/banners/freighter.webp](../static/img/banners/freighter.webp)
+- [static/img/banners/gears.webp](../static/img/banners/gears.webp)
+- [static/img/banners/harvest.webp](../static/img/banners/harvest.webp)
+- [static/img/banners/hydroponics.webp](../static/img/banners/hydroponics.webp)
+- [static/img/banners/jets.webp](../static/img/banners/jets.webp)
 - [static/img/banners/kanban.webp](../static/img/banners/kanban.webp)
+- [static/img/banners/lab.webp](../static/img/banners/lab.webp)
+- [static/img/banners/launch.webp](../static/img/banners/launch.webp)
 - [static/img/banners/marketing.webp](../static/img/banners/marketing.webp)
+- [static/img/banners/matrix.webp](../static/img/banners/matrix.webp)
+- [static/img/banners/mycelium.webp](../static/img/banners/mycelium.webp)
+- [static/img/banners/optics.webp](../static/img/banners/optics.webp)
+- [static/img/banners/outpost.webp](../static/img/banners/outpost.webp)
+- [static/img/banners/plasma.webp](../static/img/banners/plasma.webp)
 - [static/img/banners/profile-abyss.webp](../static/img/banners/profile-abyss.webp)
 - [static/img/banners/profile-antenna.webp](../static/img/banners/profile-antenna.webp)
 - [static/img/banners/profile-arches.webp](../static/img/banners/profile-arches.webp)
@@ -1516,9 +1544,20 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [static/img/banners/profile-zenith.webp](../static/img/banners/profile-zenith.webp)
 - [static/img/banners/profile-zeppelin.webp](../static/img/banners/profile-zeppelin.webp)
 - [static/img/banners/recruitment.webp](../static/img/banners/recruitment.webp)
+- [static/img/banners/reservoir.webp](../static/img/banners/reservoir.webp)
+- [static/img/banners/rotor.webp](../static/img/banners/rotor.webp)
 - [static/img/banners/scrum.webp](../static/img/banners/scrum.webp)
 - [static/img/banners/service.webp](../static/img/banners/service.webp)
+- [static/img/banners/shelter.webp](../static/img/banners/shelter.webp)
+- [static/img/banners/skylight.webp](../static/img/banners/skylight.webp)
+- [static/img/banners/solstice.webp](../static/img/banners/solstice.webp)
+- [static/img/banners/spectrum.webp](../static/img/banners/spectrum.webp)
 - [static/img/banners/tasks.webp](../static/img/banners/tasks.webp)
+- [static/img/banners/telescope.webp](../static/img/banners/telescope.webp)
+- [static/img/banners/terraces.webp](../static/img/banners/terraces.webp)
+- [static/img/banners/tundra.webp](../static/img/banners/tundra.webp)
+- [static/img/banners/valley.webp](../static/img/banners/valley.webp)
+- [static/img/banners/velocity.webp](../static/img/banners/velocity.webp)
 - [static/img/documents/drive-accent.svg](../static/img/documents/drive-accent.svg)
 - [static/img/documents/drive.svg](../static/img/documents/drive.svg)
 - [static/img/documents/file-types/archive.svg](../static/img/documents/file-types/archive.svg)
@@ -2251,7 +2290,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/dashboard/test_pulpit_banners.py](../backend/dashboard/test_pulpit_banners.py).
 
-- `DashboardBannerTests`: 6 metod testowych.
+- `DashboardBannerTests`: 7 metod testowych.
 
 ### backend/dashboard/test_pulpit_catalog.py
 
