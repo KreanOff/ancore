@@ -9,7 +9,8 @@ from django.templatetags.static import static
 from django.utils import timezone
 
 from accounts.widgets import UserChoiceField
-from core.catalog_keys import CatalogKeyField, clean_catalog_key
+from core.banners import add_banner_fields
+from core.catalog_keys import CatalogKeyField, available_catalog_key, clean_catalog_key, validate_catalog_key
 from core.upload_validation import validate_image_crop, validate_image_upload
 from core.widgets import VisualSelect
 from documents.models import DocumentLibrary
@@ -133,6 +134,7 @@ class SpaceForm(SpaceAvatarForm):
                 self.fields[field].disabled = True
             if space.visibility == 'private' and space.private_owner_id != request.user.pk:
                 self.fields['visibility'].disabled = True
+            add_banner_fields(self, space, space.template)
 
     def clean_avatar(self):
         if 'avatar' not in self.data:

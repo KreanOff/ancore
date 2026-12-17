@@ -1,5 +1,23 @@
 import type { ReactNode } from 'react';
 
+export function PageHeaderBanner({ url, preset }: { url?: string; preset?: string }) {
+  return (
+    <div className="app-page-banner" aria-hidden="true" data-banner={preset}>
+      {url && (
+        <img
+          key={url}
+          src={url}
+          alt=""
+          draggable={false}
+          onError={(event) => {
+            event.currentTarget.hidden = true;
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
 export function PageHeader({
   heading,
   actions,

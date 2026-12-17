@@ -236,8 +236,8 @@ Pozostałe przestrzenie, pulpity i konfiguracje pozostają.
 Istniejące sygnały sprzątają awatar i pliki zadań po zatwierdzeniu transakcji.
 Z otwartej Przestrzeni prowadzi na tę stronę menu „⋯” w nagłówku. Ustawienia
 są też dostępne w menu „Przestrzenie” na górnym pasku.
-Nagłówek pokazuje tytuł „Ustawienia przestrzeni · nazwa”.
-Typografia i odstępy odpowiadają nagłówkowi otwartej Przestrzeni.
+Nagłówek pokazuje etykietę „Ustawienia przestrzeni” nad nazwą.
+Tytuł karty przeglądarki zachowuje format „Ustawienia przestrzeni · nazwa”.
 Zakładki procesu „Stany” i „Mapa” zajmują drugi wiersz tego samego nagłówka,
 bez separatora między wierszami, z jedną dolną ramką nad treścią.
 
@@ -253,16 +253,20 @@ sortowania, filtrów, wyszukiwania oraz zapamiętywanych szerokości kolumn.
 Operacje dotyczą już pobranych danych; sortowanie stanów
 nie zmienia kolejności procesu. Zmiana wyszukiwania lub filtra czyści zaznaczenie,
 a zaznaczenie wszystkich obejmuje tylko widoczne wyniki.
-Awatar znajduje się w „Ustawienia”, po lewej stronie pól, tak jak
-w edycji profilu. Konfiguracja i operacje członkostwa zachowują istniejące
-uprawnienia. Osoby bez prawa zarządzania widzą podgląd i członków; publiczna
-przestrzeń pokazuje informację o dostępie przez Workspace.
+Główny formularz stosuje [wspólny układ ustawień](UI.md#formularze-na-stronach-ustawień).
+„Dane podstawowe” obejmują awatar, nazwę, widoczność, klucz przestrzeni,
+klucz dysku i opis. Na szerokim ekranie awatar znajduje się po lewej stronie
+pól, a w wąskim panelu nad nimi. Sekcja „Konfiguracja przestrzeni” zawiera
+rodzaj, szablon, sposób zarządzania i wspólną konfigurację.
+Osoby bez prawa zarządzania widzą podsumowanie danych i przycisk „Wróć”.
+Wciąż mają dostęp do listy członków. Publiczna przestrzeń pokazuje informację
+o dostępie przez Workspace.
 
 Zmiana sekcji zachowuje szkice ustawień i typów. „Zapisz” zapisuje
-główne ustawienia i pozostawia użytkownika na stronie; zmieniona nazwa odświeża
-nagłówek i tytuł strony. Przyciski głównych ustawień są nad formularzem po prawej,
-w kolejności „Zapisz” (z ikoną) i „Anuluj”, jak na mapie Procesu pracy.
-Nie ma dolnej stopki; w React zapis jest nieaktywny do zmiany danych.
+główne ustawienia i pozostawia użytkownika na stronie. Zmieniona nazwa odświeża
+nagłówek i tytuł strony. Przyciski „Anuluj” i „Zapisz” znajdują się po prawej
+stronie dolnego paska, który pozostaje widoczny podczas przewijania pól.
+W React zapis jest nieaktywny do zmiany danych i podczas wysyłania.
 „Typy zgłoszeń” mają pasek działań i odsuniętą od boków
 tabelę jak „Udostępnienia”. „Edytuj” obejmuje jeden zaznaczony typ, „Usuń”
 wszystkie zaznaczone, a „Dodaj typ” otwiera formularz nowej pozycji. Nazwa typu
@@ -453,13 +457,16 @@ awatarów, nie pobiera plików poza kontrolowanym endpointem.
 
 ## Banery przestrzeni
 
-Szablon przestrzeni określa [panoramę nagłówka](../static/img/banners/README.md).
-Wszystkie zakładki danej przestrzeni, także Tagi i Dokumenty, korzystają z tego
-samego motywu. [SpaceHeader](../frontend/app/src/spaces/SpaceHeader.tsx)
+Szablon określa domyślną [panoramę nagłówka](../static/img/banners/README.md).
+Osoba z prawem do zmiany ustawień Przestrzeni może wybrać inną grafikę,
+wgrać własną lub przywrócić domyślną w sekcji „Baner”. Zmiana dotyczy jednej
+Przestrzeni i zachowuje szablon, wspólną konfigurację oraz awatar.
+
+[SpaceHeader](../frontend/app/src/spaces/SpaceHeader.tsx)
 i [pierwszy render Django](../backend/spaces/templates/spaces/header_heading.html)
-podają klucz szablonu w `data-space-banner`. [Motyw Marathon](../static/css/theme/marathon-spaces.css)
-dobiera obraz, a dla nieznanego klucza stosuje tło Zarządzania zadaniami.
-Awatar pozostaje niezależny od banera.
+korzystają z `banner_url` na wszystkich zakładkach, również w Tagach i Dokumentach.
+Adres własnego obrazu `space/<slug>/banner/` wymaga dostępu do Przestrzeni.
+Szczegóły zapisu opisuje [formularz ustawień](FRONTEND.md#formularze-na-stronach-ustawień).
 
 ## Awatary przestrzeni
 

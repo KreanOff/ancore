@@ -8,6 +8,7 @@ from django.test.html import parse_html
 from django.urls import reverse
 
 from dashboard.models import Dashboard, DashboardMembership, SavedTaskFilter
+from documents.models import DocumentLibrary
 from spaces.models import SpaceTask
 from spaces.testing import make_space
 from workplaces.models import SidebarFavorite, WorkplaceMembership, create_workplace_for_user
@@ -318,6 +319,63 @@ class ReactNavigationTests(TestCase):
         self.assertEqual(response.json()['shell']['settings_category'], 'pulpits')
         self.assertTrue(response.json()['page']['data']['settings_tabs'])
         self.assertEqual(response.json()['shell']['pulpit_settings']['tab'], 'settings')
+
+    def test_native_settings_actions_follow_the_fields_and_keep_module_inputs(self):
+        self.client.force_login(self.owner)
+        self.activate(self.workspace)
+        drive = DocumentLibrary.objects.create(owner=self.owner, workplace=self.workspace, name='Dysk zespołu')
+        for target, fields in [
+            (reverse('workplaces:workplaces') + f'?workspace={self.workspace.pk}&tab=main',
+             ('modules_submitted', 'workplace_photo')),
+            (self.settings_url + f'?section=spaces&space={self.space.slug}',
+             ('key', 'drive_key', 'avatar_photo', 'kind', 'template', 'management', 'configuration',
+              'banner_choice', 'banner_file')),
+            (self.settings_url + f'?section=drives&drive={drive.pk}', ('key', 'visibility', 'color')),
+            (self.settings_url + f'?section=pulpits&pulpit={self.dashboard.slug}',
+             ('key', 'icon', 'data_scope', 'refresh_interval', 'scope_spaces', 'scope_filter',
+              'banner_choice', 'banner_file')),
+            (self.settings_url + f'?section=filters&filter={self.filter.pk}',
+             ('key', 'query', 'revision', 'settings_form')),
+        ]:
+            with self.subTest(target=target):
+                response = self.client.get(target)
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, 'app-settings-title__name', count=1)
+                self.assertContains(response, 'app-settings-actions', count=1)
+                document = parse_html(response.content.decode())
+                form, = (el for el in elements(document) if el.name == 'form' and 'Dane podstawowe' in el)
+                body, actions = form.children[-2:]
+                self.assertIn('app-settings-body', dict(body.attributes)['class'].split())
+                self.assertIn('app-settings-actions', dict(actions.attributes)['class'].split())
+                self.assertIn('Anuluj', actions)
+                self.assertIn('Zapisz', actions)
+                controls = [dict(el.attributes).get('name') for el in elements(form)
+                            if el.name in ('input', 'textarea', 'select')]
+                if 'banner_file' in fields:
+                    self.assertEqual(dict(form.attributes)['enctype'], 'multipart/form-data')
+                    self.assertIn('Zmień baner', body)
+                    headings = [el.children[0] for el in elements(body) if el.name == 'h2']
+                    self.assertEqual(headings[:2], ['Baner', 'Dane podstawowe'])
+                else:
+                    self.assertNotIn('banner_file', controls)
+                    self.assertNotIn('banner_choice', controls)
+                for field in ('csrfmiddlewaretoken', 'name', 'description', *fields):
+                    self.assertEqual(controls.count(field), 1, field)
+
+    def test_native_read_only_settings_only_offer_return(self):
+        for target in [
+            reverse('workplaces:workplaces') + f'?workspace={self.workspace.pk}&tab=main',
+            self.settings_url + f'?section=spaces&space={self.space.slug}',
+        ]:
+            with self.subTest(target=target):
+                response = self.client.get(target)
+                self.assertEqual(response.status_code, 200)
+                document = parse_html(response.content.decode())
+                actions, = (el for el in elements(document)
+                            if 'app-settings-actions' in dict(el.attributes).get('class', '').split())
+                self.assertIn('Wróć', actions)
+                self.assertNotIn('Zapisz', actions)
+                self.assertFalse(any(el.name == 'button' for el in elements(actions)))
 
     def test_workspace_settings_navigation_preserves_context_and_filters_links_by_role(self):
         self.client.force_login(self.owner)

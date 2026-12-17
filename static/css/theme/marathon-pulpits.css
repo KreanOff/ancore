@@ -26,16 +26,23 @@
     background: transparent;
 }
 
-.pulpit-topbar:has(.pulpit-kicker)::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    background:
-        linear-gradient(90deg, #08090afa, #08090aed 22%, #08090a80 40%, transparent 65%),
-        url("../../img/marathon/stacja.webp") right center / auto 115% no-repeat,
-        #0e0e0d;
+.pulpit-topbar .app-page-banner {
+    background-color: #0e0e0d;
     clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%);
+}
+.pulpit-topbar .app-page-banner:is(:empty, :has(> img[hidden])) {
+    background: #0e0e0d url("../../img/marathon/stacja.webp") right center / auto 115% no-repeat;
+}
+.pulpit-topbar .app-page-banner[data-banner="station"] > img {
+    position: absolute;
+    right: 0;
+    top: -7.5%;
+    width: auto;
+    max-width: none;
+    height: 115%;
+}
+.pulpit-topbar .app-page-banner::after {
+    background: linear-gradient(90deg, #08090afa, #08090aed 22%, #08090a80 40%, transparent 65%);
 }
 
 .pulpit-topbar:has(.pulpit-kicker)::after {
@@ -112,9 +119,8 @@
 
 @container pulpit (max-width: 680px) {
     .pulpit-topbar.app-page-header > .tasks-titlebar-left:has(.pulpit-kicker) { max-width: 70%; }
-    .pulpit-topbar:has(.pulpit-kicker)::before {
-        background-image: linear-gradient(90deg, #08090afa, #08090aae 53%, transparent 86%),
-            url("../../img/marathon/stacja.webp");
+    .pulpit-topbar .app-page-banner::after {
+        background: linear-gradient(90deg, #08090afa, #08090aae 53%, transparent 86%);
     }
 }
 

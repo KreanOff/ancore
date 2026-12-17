@@ -20,6 +20,8 @@ export interface Dashboard {
   key: string;
   description: string;
   icon: string;
+  banner_url?: string;
+  banner_preset?: string;
   emoji: string;
   emoji_art: EmojiArt;
   refresh_interval: number;

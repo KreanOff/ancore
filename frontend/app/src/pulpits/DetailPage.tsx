@@ -1,4 +1,4 @@
-import { PageHeader } from '../shared/PageHeader';
+import { PageHeader, PageHeaderBanner } from '../shared/PageHeader';
 import { useEffect, useId, useRef, useState } from 'react';
 import { FormDialog } from '../forms/FormDialog';
 import { DashboardCanvas } from '../shared/DashboardCanvas';
@@ -221,7 +221,15 @@ export function DashboardView(props: PageProps) {
         className="pulpit-topbar"
         heading={
           <>
-            {!editing && <span className="pulpit-kicker">Pulpity</span>}
+            {!editing && (
+              <>
+                <PageHeaderBanner
+                  url={dashboard.banner_url}
+                  preset={dashboard.banner_preset || 'station'}
+                />
+                <span className="pulpit-kicker">Pulpity</span>
+              </>
+            )}
             <h1 className="tasks-topbar-title" title={dashboard.name}>
               {dashboard.name}
             </h1>

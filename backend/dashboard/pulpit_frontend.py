@@ -70,7 +70,10 @@ def detail_page(request, context):
     dashboard = context['dashboard']
     editing = bool(context.get('editing_gadgets'))
     return {'type': 'pulpit-detail', 'title': dashboard.name, 'data': {
-        'dashboard': dashboard_payload(dashboard), 'editing': editing,
+        'dashboard': dashboard_payload(dashboard) | {
+            'banner_url': dashboard.banner_url, 'banner_preset': dashboard.banner_choice,
+        },
+        'editing': editing,
         'columns': [[gadget_payload(data, editable=dashboard.can_edit) for data in column] for column in context['columns']],
         'grid': {'widgets': context['grid_widgets'], 'revision': dashboard.revision, 'columns': COLUMNS,
                  'min_w': MIN_WIDTH, 'min_h': MIN_HEIGHT, 'max_h': MAX_HEIGHT, 'max_rows': MAX_ROWS,

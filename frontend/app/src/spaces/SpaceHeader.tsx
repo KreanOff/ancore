@@ -1,13 +1,20 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { Dropdown } from '../shared/Dropdown';
 import { Icon } from '../shared/Icon';
-import { PageHeader } from '../shared/PageHeader';
+import { PageHeader, PageHeaderBanner } from '../shared/PageHeader';
 import { PageTabs } from '../shared/PageTabs';
 import type { Space } from './DirectoryPage';
 
 type ActionSpace = Pick<
   Space,
-  'id' | 'name' | 'template' | 'favorite' | 'favorite_url' | 'settings_url'
+  | 'id'
+  | 'name'
+  | 'template'
+  | 'banner_url'
+  | 'banner_preset'
+  | 'favorite'
+  | 'favorite_url'
+  | 'settings_url'
 > & {
   key?: string;
 };
@@ -89,6 +96,7 @@ export function SpaceHeader({
               data-space-banner={space.template}
               data-long-title={space.name.length > 22 || undefined}
             >
+              <PageHeaderBanner url={space.banner_url} preset={space.banner_preset} />
               Przestrzenie
               {space.key && <span>{space.key}</span>}
             </div>

@@ -1,0 +1,133 @@
+import base64
+from unittest.mock import patch
+from urllib.parse import urlencode
+
+from django.contrib.auth import get_user_model
+from django.core.files.storage import InMemoryStorage
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase
+
+from workplaces.models import WorkplaceMembership, create_workplace_for_user
+from workplaces.services import scoped_workplace_app_path
+from .models import Dashboard, DashboardMembership
+
+
+PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=')
+
+
+class DashboardBannerTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        users = get_user_model()
+        cls.owner = users.objects.create_user(username='banner-owner', email='owner@example.test')
+        cls.viewer = users.objects.create_user(username='banner-viewer', email='viewer@example.test')
+        cls.workspace = create_workplace_for_user(cls.owner, 'Pulpity z banerem')
+        cls.other = create_workplace_for_user(cls.owner, 'Inny Workspace')
+        WorkplaceMembership.objects.create(workplace=cls.workspace, user=cls.viewer)
+        cls.dashboard = Dashboard.objects.create(owner=cls.owner, workplace=cls.workspace,
+                                                 created_by=cls.owner, name='Plan', visibility='private')
+
+    def setUp(self):
+        self.client.force_login(self.owner)
+        self.storage = InMemoryStorage()
+        self.enterContext(patch.object(Dashboard._meta.get_field('banner_image'), 'storage', self.storage))
+
+    def path(self, suffix=''):
+        return scoped_workplace_app_path(self.workspace, 'dashboards', self.dashboard.slug + '/' + suffix)
+
+    def endpoint(self, path):
+        return scoped_workplace_app_path(self.workspace, 'api', 'v1/page/') + '?' + urlencode({'url': path})
+
+    def save(self, **changes):
+        return self.client.post(self.endpoint(self.path('edit/')), {'name': self.dashboard.name, **changes})
+
+    def upload(self):
+        response = self.save(banner_choice='custom', banner_file=SimpleUploadedFile('baner.png', PNG, 'image/png'))
+        self.assertEqual(response.status_code, 200)
+        self.dashboard.refresh_from_db()
+        self.assertEqual(response.json()['form']['banner']['selected'], 'custom')
+        self.assertEqual(response.json()['form']['banner']['url'], self.dashboard.banner_url)
+        self.assertTrue(self.dashboard.banner_url.startswith(self.path('banner/') + '?v='))
+        return self.dashboard.banner_url
+
+    def test_preset_settings_and_detail_leave_other_dashboards_unchanged(self):
+        settings = self.client.get(self.endpoint(self.path('edit/'))).json()['data']['form']['banner']
+        self.assertEqual((settings['default'], settings['selected']), ('station', ''))
+        self.assertIn('img/marathon/stacja.webp', settings['url'])
+        response = self.save(banner_choice='scrum')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['form']['banner']['selected'], 'scrum')
+        self.assertEqual(self.save(description='Aktualizacja').json()['form']['banner']['selected'], 'scrum')
+        detail = self.client.get(self.endpoint(self.path())).json()['data']['dashboard']
+        self.assertEqual(detail['banner_preset'], 'scrum')
+        self.assertIn('img/banners/scrum.webp', detail['banner_url'])
+        default = scoped_workplace_app_path(self.workspace, 'dashboards', 'default/')
+        personal = self.client.get(self.endpoint(default)).json()['data']['dashboard']
+        self.assertEqual(personal['banner_preset'], '')
+        self.assertEqual(personal['banner_url'], settings['url'])
+
+    def test_upload_replacement_omission_and_reset(self):
+        url = self.upload()
+        first = self.dashboard.banner_image.name
+        self.assertEqual(self.save().json()['form']['banner']['url'], url)
+        detail = self.client.get(self.endpoint(self.path())).json()['data']['dashboard']
+        self.assertEqual((detail['banner_preset'], detail['banner_url']), ('custom', url))
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertNotEqual(self.upload(), url)
+        self.assertFalse(self.storage.exists(first))
+        second = self.dashboard.banner_image.name
+        self.assertTrue(self.storage.exists(second))
+        with self.captureOnCommitCallbacks(execute=True):
+            reset = self.save(banner_choice='').json()['form']['banner']
+        self.assertEqual(reset['selected'], '')
+        self.assertIn('img/marathon/stacja.webp', reset['url'])
+        self.assertFalse(self.storage.exists(second))
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_invalid_choice_or_upload_keeps_last_saved_banner(self):
+        self.assertEqual(self.save(banner_choice='marketing').status_code, 200)
+        for values in ({'banner_choice': 'unknown'}, {'banner_choice': 'custom'},
+                       {'banner_choice': 'custom', 'banner_file': SimpleUploadedFile('baner.png', b'bad')}):
+            self.assertEqual(self.save(**values).status_code, 400)
+        self.dashboard.refresh_from_db()
+        self.assertEqual((self.dashboard.banner_choice, self.dashboard.revision), ('marketing', 1))
+
+    def test_create_form_does_not_accept_banner_settings(self):
+        create = self.endpoint(scoped_workplace_app_path(self.workspace, 'dashboards', 'create/'))
+        form = self.client.get(create).json()['data']['modal']['form']
+        self.assertNotIn('banner', form)
+        response = self.client.post(create, {
+            'name': 'Nowy', 'visibility': 'private', 'banner_choice': 'custom',
+            'banner_file': SimpleUploadedFile('baner.png', PNG, 'image/png'),
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Dashboard.objects.get(workplace=self.workspace, name='Nowy').banner_choice, '')
+
+    def test_delete_removes_private_image_after_commit(self):
+        self.upload()
+        name = self.dashboard.banner_image.name
+        with self.captureOnCommitCallbacks(execute=True):
+            self.dashboard.delete()
+            self.assertTrue(self.storage.exists(name))
+        self.assertFalse(self.storage.exists(name))
+
+    def test_image_read_and_edit_follow_dashboard_permissions_and_workspace(self):
+        url = self.upload()
+        response = self.client.get(f'/dashboards/{self.dashboard.pk}/banner/', follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(b''.join(response.streaming_content), PNG)
+        self.assertEqual(response['Cache-Control'], 'private, no-store')
+        self.assertEqual(response['Content-Type'], 'image/png')
+        other = scoped_workplace_app_path(self.other, 'dashboards', f'{self.dashboard.pk}/banner/')
+        self.assertEqual(self.client.get(other).status_code, 404)
+        self.client.force_login(self.viewer)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        Dashboard.objects.filter(pk=self.dashboard.pk).update(visibility='selected')
+        membership = DashboardMembership.objects.create(dashboard=self.dashboard, user=self.viewer)
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertEqual(self.save(banner_choice='scrum').status_code, 403)
+        membership.role = DashboardMembership.Role.ADMIN
+        membership.save()
+        self.assertEqual(self.save(banner_choice='scrum', visibility='workspace').status_code, 200)
+        self.dashboard.refresh_from_db()
+        self.assertEqual((self.dashboard.banner_choice, self.dashboard.visibility), ('scrum', 'selected'))

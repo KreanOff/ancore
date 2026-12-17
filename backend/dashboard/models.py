@@ -1,8 +1,11 @@
 from django.conf import settings
 from django.db import models, router, transaction
 from django.utils import timezone
+from core import banners
 from core.catalog_keys import MAX_KEY_LENGTH
+from core.comment_images import comment_image_storage
 from core.emoji import emoji_payload, validate_emoji
+from workplaces.services import scoped_workplace_app_path
 
 from .identifiers import SLUG_MAX_LENGTH, assign_catalog_key, lock_catalog_workspace, unique_dashboard_slug
 
@@ -113,6 +116,8 @@ class Dashboard(models.Model):
     slug = models.SlugField(max_length=SLUG_MAX_LENGTH, editable=False)
     description = models.TextField('Opis', blank=True, max_length=2000)
     icon = models.CharField('Ikona', max_length=32, validators=[validate_emoji], default=Icon.DASHBOARD)
+    banner_preset = models.CharField(max_length=32, blank=True, default='')
+    banner_image = models.FileField(upload_to=banners.banner_upload_path, storage=comment_image_storage, blank=True)
     data_scope = models.CharField('Zakres danych', max_length=12, choices=DataScope.choices, default=DataScope.WORKSPACE)
     scope_spaces = models.ManyToManyField('spaces.Space', blank=True, related_name='scoped_dashboards', verbose_name='Przestrzenie')
     scope_filter = models.ForeignKey(SavedTaskFilter, on_delete=models.SET_NULL, null=True, blank=True,
@@ -166,6 +171,15 @@ class Dashboard(models.Model):
     @property
     def icon_emoji_art(self):
         return emoji_payload(self.icon)['art']
+
+    @property
+    def banner_choice(self):
+        return 'custom' if self.banner_image else self.banner_preset
+
+    @property
+    def banner_url(self):
+        image_url = scoped_workplace_app_path(self.workplace, 'dashboards', f'{self.slug}/banner/') if self.banner_image else ''
+        return banners.banner_url(self, 'station', image_url)
 
     @property
     def column_count(self):

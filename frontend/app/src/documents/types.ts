@@ -101,6 +101,8 @@ export interface DirectoryData {
     | 'id'
     | 'name'
     | 'template'
+    | 'banner_url'
+    | 'banner_preset'
     | 'avatar'
     | 'favorite'
     | 'favorite_url'

@@ -5,9 +5,13 @@ o wymiarach 2172 × 724 px. W aplikacji używamy WebP z jakością 89.
 Banery zachowują własne kolory. Nagłówek Przestrzeni nakłada gradient
 pod tekstem, aby tytuł i przyciski pozostawały czytelne.
 
+W ustawieniach Przestrzeni i Pulpitu można wybrać dowolną z tych 11 panoram
+lub [stację](../marathon/stacja.webp), która jest domyślnym banerem Pulpitu.
+[Lista grafik](../../../backend/core/banners.py) łączy klucze z nazwami i ścieżkami.
+
 ## Przestrzenie
 
-Arkusz stylów wybiera plik według klucza szablonu. Rozmiar to 1536 × 512 px.
+Klucz szablonu określa domyślny plik. Rozmiar to 1536 × 512 px.
 Przy zmianie wysokości nagłówka widoczna pozostaje środkowa część obrazu.
 
 | Szablon | Motyw | Plik |

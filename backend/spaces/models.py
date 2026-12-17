@@ -4,8 +4,10 @@ from django.core.exceptions import ValidationError
 from django.db import models, router, transaction
 from django.db.models import Q
 from django.utils import timezone
+from core import banners
 from core.catalog_keys import available_catalog_key
 from core.comment_images import comment_image_storage, AttachmentPresentation
+from workplaces.services import scoped_workplace_app_path
 
 from .defaults import KINDS, MANAGEMENT, TEMPLATES, TASK_CATEGORY_CHOICES, classification_label, classification_options, configuration_name_color, issue_type_icon, template_settings
 from .avatars import avatar_upload_path
@@ -41,6 +43,8 @@ class Space(models.Model):
     next_number = models.PositiveIntegerField(default=1)
     avatar = models.CharField(max_length=32, blank=True, default='')
     avatar_photo = models.FileField(upload_to=avatar_upload_path, storage=comment_image_storage, blank=True)
+    banner_preset = models.CharField(max_length=32, blank=True, default='')
+    banner_image = models.FileField(upload_to=banners.banner_upload_path, storage=comment_image_storage, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -48,6 +52,15 @@ class Space(models.Model):
             models.UniqueConstraint(fields=['workplace', 'key'], name='space_key_unique'),
             models.UniqueConstraint(fields=['workplace', 'slug'], name='space_workspace_slug'),
         ]
+
+    @property
+    def banner_choice(self):
+        return 'custom' if self.banner_image else self.banner_preset
+
+    @property
+    def banner_url(self):
+        image_url = scoped_workplace_app_path(self.workplace, 'space', f'{self.slug}/banner/') if self.banner_image else ''
+        return banners.banner_url(self, self.template, image_url)
 
     def save(self, *args, **kwargs):
         update_fields = kwargs.get('update_fields')

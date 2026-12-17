@@ -9,6 +9,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
+from core.banners import banner_response, banner_transaction
 from core.list_window import window_page
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Max, Q, Sum
@@ -16,7 +17,7 @@ from django.db.models.deletion import RestrictedError
 from django.forms import formset_factory
 from django.http import FileResponse, Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
-from core.frontend import render
+from core.frontend import form_payload, render
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
@@ -602,7 +603,7 @@ def edit(request, pk=None, management=False):
         data = form.cleaned_data
         saved_file = None
         try:
-            with transaction.atomic():
+            with banner_transaction() as apply_banner:
                 if space is not None:
                     Workplace.objects.select_for_update().get(pk=request.workplace.pk)
                 if space is None:
@@ -631,6 +632,7 @@ def edit(request, pk=None, management=False):
                         drive.save(update_fields=['key'])
                     if visibility_changed:
                         space.private_owner = request.user if space.visibility == 'private' else None
+                    apply_banner(space, form)
                     if 'avatar' in request.POST or data.get('avatar_photo') or data.get('avatar_photo_remove'):
                         saved_file = save_space_avatar(space, data)
                     else:
@@ -655,6 +657,8 @@ def edit(request, pk=None, management=False):
             field = 'drive_key' if constraint == 'documents_library_workspace_key' and 'drive_key' in form.fields else 'key'
             form.add_error(field, 'Ten klucz został właśnie zajęty. Wybierz inny.')
         else:
+            if pk and getattr(request, '_react_api', False):
+                return JsonResponse({'redirect': url, 'form': form_payload(SpaceForm(request=request, space=space))})
             return dialog_response(request, form, '', url, saved=True)
     return dialog_response(request, form, 'Ustawienia przestrzeni' if pk else 'Utwórz przestrzeń', url,
                            directory=(pk is None or from_directory) and not from_settings,
@@ -722,6 +726,12 @@ def avatar_edit(request, pk):
         if not form.errors:
             return dialog_response(request, form, '', url, saved=True)
     return dialog_response(request, form, 'Wybierz awatar', url, settings_space=space, settings_tab='avatar')
+
+
+@login_required
+@require_GET
+def banner(request, pk):
+    return banner_response(space_object(request, pk))
 
 
 @login_required

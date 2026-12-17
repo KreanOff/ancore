@@ -1,6 +1,7 @@
 from django import forms
 
 from accounts.widgets import UserSelectMultiple
+from core.banners import add_banner_fields
 from core.catalog_keys import CatalogKeyField, clean_catalog_key
 from core.widgets import EmojiPickerInput, VisualSelect
 from spaces.services import visible_spaces
@@ -150,6 +151,7 @@ class DashboardSettingsForm(DashboardPreferencesMixin, forms.ModelForm):
         self.fields['visibility'].disabled = self.instance.created_by_id != request.user.pk
         if self.instance.visibility == Dashboard.Visibility.SELECTED:
             self.initial['visibility'] = Dashboard.Visibility.PRIVATE
+        add_banner_fields(self, self.instance, 'station')
 
     def clean_visibility(self):
         value = self.cleaned_data.get('visibility')

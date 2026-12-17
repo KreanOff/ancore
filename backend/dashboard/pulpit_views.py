@@ -3,6 +3,7 @@ from urllib.parse import urlencode
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from core.banners import banner_response, banner_transaction
 from core.list_window import window_page, window_url
 from django.db import transaction
 from django.db.models import Count, Q
@@ -158,6 +159,12 @@ def detail(request, pk):
 
 @login_required
 @require_GET
+def banner(request, pk):
+    return banner_response(get_dashboard(request, pk))
+
+
+@login_required
+@require_GET
 def default(request):
     if getattr(request, 'workplace', None) is None:
         return redirect('workplaces:workplaces')
@@ -301,43 +308,45 @@ def _settings_save_url(request, dashboard, section, management, from_settings):
 
 @login_required
 @require_http_methods(['GET', 'POST'])
-@transaction.atomic
 def edit(request, pk=None, management=False, from_settings=False):
-    if request.method == 'POST':
-        lock_catalog_workspace(request.workplace.pk)
-    source = get_dashboard(request, pk, manage=True, lock=request.method == 'POST') if pk is not None else None
-    item = source if source else Dashboard(owner=workspace_owner(request), workplace=request.workplace, created_by=request.user)
-    editing_settings = source is not None
-    from_settings = editing_settings and (from_settings or request.GET.get('return_to') == 'settings')
-    form_type = DashboardSettingsForm if editing_settings else DashboardForm
-    form = form_type(request.POST if request.method == 'POST' else None, instance=item, request=request)
-    previous_visibility = item.visibility
-    if request.method == 'POST' and form.is_valid():
-        dashboard = form.save(commit=False)
-        dashboard.revision += 1
-        dashboard.save()
-        form.save_m2m()
-        if editing_settings and 'visibility' in request.POST and dashboard.visibility == Dashboard.Visibility.WORKSPACE:
-            dashboard.shared_with.clear()
-            if previous_visibility != Dashboard.Visibility.WORKSPACE:
-                revoke_resource_links('dashboards', dashboard)
-        if not editing_settings:
-            dashboard.favorited_by.add(request.user)
-            return saved_response(request, management_url(request) if management else dashboard_url(request, dashboard))
-        target = _settings_save_url(request, dashboard, 'settings', management, from_settings)
-        if getattr(request, '_react_api', False):
-            from .pulpit_frontend import pulpit_form_payload
-            return JsonResponse({'redirect': target, 'form': pulpit_form_payload(
-                DashboardSettingsForm(instance=dashboard, request=request))})
-        return saved_response(request, target)
-    if source:
-        return render(request, 'dashboard/pulpits/edit.html', {
-            **editor_navigation_context(request, source, 'settings', management, from_settings),
-            'form': form, 'action': _settings_form_action(request, source, 'edit/', from_settings),
-        }, status=400 if request.method == 'POST' else 200)
-    return form_response(request, form, 'Utwórz pulpit',
-                         management_url(request) if management else app_url(request),
-                         status=400 if request.method == 'POST' else 200, management=management)
+    with banner_transaction() as apply_banner:
+        if request.method == 'POST':
+            lock_catalog_workspace(request.workplace.pk)
+        source = get_dashboard(request, pk, manage=True, lock=request.method == 'POST') if pk is not None else None
+        item = source if source else Dashboard(owner=workspace_owner(request), workplace=request.workplace, created_by=request.user)
+        editing_settings = source is not None
+        from_settings = editing_settings and (from_settings or request.GET.get('return_to') == 'settings')
+        form_type = DashboardSettingsForm if editing_settings else DashboardForm
+        form = form_type(request.POST if request.method == 'POST' else None, request.FILES or None,
+                         instance=item, request=request)
+        previous_visibility = item.visibility
+        if request.method == 'POST' and form.is_valid():
+            dashboard = form.save(commit=False)
+            apply_banner(dashboard, form)
+            dashboard.revision += 1
+            dashboard.save()
+            form.save_m2m()
+            if editing_settings and 'visibility' in request.POST and dashboard.visibility == Dashboard.Visibility.WORKSPACE:
+                dashboard.shared_with.clear()
+                if previous_visibility != Dashboard.Visibility.WORKSPACE:
+                    revoke_resource_links('dashboards', dashboard)
+            if not editing_settings:
+                dashboard.favorited_by.add(request.user)
+                return saved_response(request, management_url(request) if management else dashboard_url(request, dashboard))
+            target = _settings_save_url(request, dashboard, 'settings', management, from_settings)
+            if getattr(request, '_react_api', False):
+                from .pulpit_frontend import pulpit_form_payload
+                return JsonResponse({'redirect': target, 'form': pulpit_form_payload(
+                    DashboardSettingsForm(instance=dashboard, request=request))})
+            return saved_response(request, target)
+        if source:
+            return render(request, 'dashboard/pulpits/edit.html', {
+                **editor_navigation_context(request, source, 'settings', management, from_settings),
+                'form': form, 'action': _settings_form_action(request, source, 'edit/', from_settings),
+            }, status=400 if request.method == 'POST' else 200)
+        return form_response(request, form, 'Utwórz pulpit',
+                             management_url(request) if management else app_url(request),
+                             status=400 if request.method == 'POST' else 200, management=management)
 
 
 @login_required

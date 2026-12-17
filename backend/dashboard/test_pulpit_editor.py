@@ -67,7 +67,8 @@ class PulpitEditorTests(TestCase):
                 root = prefix + ('manage/' if management else '') + f'{self.dashboard.slug}/'
                 response = self.client.get(root + 'edit/')
                 self.assertEqual(list(response.context['form'].fields),
-                                 ['name', 'key', 'description', 'icon', 'data_scope', 'scope_spaces', 'scope_filter', 'refresh_interval', 'visibility'])
+                                 ['name', 'key', 'description', 'icon', 'data_scope', 'scope_spaces', 'scope_filter',
+                                  'refresh_interval', 'visibility', 'banner_choice', 'banner_file'])
                 response = self.client.get(root + 'access/')
                 self.assertEqual(list(response.context['form'].fields), ['visibility', 'shared_with'])
                 self.dashboard.refresh_from_db()

@@ -112,26 +112,21 @@
 .work-space-context[data-space-banner="marketing"] { --space-banner: url("../../img/banners/marketing.webp"); }
 .work-space-context[data-space-banner="recruitment"] { --space-banner: url("../../img/banners/recruitment.webp"); }
 .work-space-context[data-space-banner="service"] { --space-banner: url("../../img/banners/service.webp"); }
-.work-space-context::after {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    pointer-events: none;
-    background:
-        linear-gradient(90deg, var(--card-bg), rgb(10 11 12 / 68%) 52%, rgb(10 11 12 / 23%) 78%, rgb(10 11 12 / 80%)),
-        var(--space-banner) 38% center / cover no-repeat;
+.work-space-context .app-page-banner:is(:empty, :has(> img[hidden])) {
+    background: var(--space-banner) 38% center / cover no-repeat;
 }
-.work-space-context[data-long-title]::after { opacity: .58; }
+.work-space-context .app-page-banner > img { object-position: 38% center; }
+.work-space-context .app-page-banner::after {
+    background: linear-gradient(90deg, var(--card-bg), rgb(10 11 12 / 68%) 52%, rgb(10 11 12 / 23%) 78%, rgb(10 11 12 / 80%));
+}
+.work-space-context[data-long-title] .app-page-banner { opacity: .58; }
 @container work-header (min-width: 670px) {
     .work-space-header .tasks-topbar.app-page-header:has(.work-space-context) {
         min-height: clamp(100px, 13cqi, 125px);
     }
-    .work-space-context::after {
-        inset-inline: 20% 12%;
-        background-image:
-            linear-gradient(90deg, var(--card-bg), rgb(16 17 18 / 80%) 32%, transparent 60% 73%, var(--card-bg)),
-            var(--space-banner);
+    .work-space-context .app-page-banner { inset-inline: 20% 12%; }
+    .work-space-context .app-page-banner::after {
+        background: linear-gradient(90deg, var(--card-bg), rgb(16 17 18 / 80%) 32%, transparent 60% 73%, var(--card-bg));
     }
     .work-space-header .app-page-header .tasks-titlebar-left:has(.work-space-context) {
         max-width: 58%;
@@ -148,6 +143,12 @@
     }
     .work-space-header .app-page-header:has(.work-context) .tasks-titlebar-actions {
         margin-inline-start: auto;
+    }
+    .work-space-header .app-page-header .tasks-titlebar-left:has(.work-space-context) {
+        flex: 1 1 0;
+    }
+    .work-space-header .app-page-header:has(.work-space-context) .tasks-titlebar-actions {
+        align-self: flex-end;
     }
     .work-context { font-size: 10px; gap: 6px; }
     .work-context > span::before { margin-inline-end: 6px; }

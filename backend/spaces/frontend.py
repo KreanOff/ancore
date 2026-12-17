@@ -14,6 +14,7 @@ def space_payload(space):
     return {'id': space.pk, 'slug': space.slug, 'name': space.name, 'key': space.key,
             'description': strip_tags(space.description), 'kind': space.kind, 'kind_label': space.get_kind_display(),
             'template': space.template, 'template_label': space.get_template_display(),
+            'banner_preset': space.banner_choice, 'banner_url': space.banner_url,
             'management': space.management, 'management_label': space.get_management_display(),
             'visibility': space.visibility, 'visibility_label': space.get_visibility_display(),
             'avatar': space_avatar(space),

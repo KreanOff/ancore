@@ -65,7 +65,10 @@ function nodes(element) {
   if (!element || typeof element !== 'object') return [];
   if (Array.isArray(element)) return element.flatMap(nodes);
   // Render the shared presentational shell so its real action slots remain testable.
-  if (typeof element.type === 'function' && element.type.name === 'PageHeader')
+  if (
+    typeof element.type === 'function' &&
+    ['PageHeader', 'PageHeaderBanner'].includes(element.type.name)
+  )
     return [element, ...nodes(element.type(element.props))];
   return [element, ...nodes(element.props?.children)];
 }
@@ -210,6 +213,30 @@ function harness(initialData = data()) {
     },
   };
 }
+
+test('refresh restores the default dashboard banner and editing hides the artwork', async () => {
+  const uploaded = { ...data().dashboard, banner_preset: 'custom', banner_url: '/banner/?v=2' };
+  const app = harness(data({ dashboard: uploaded }));
+  const banner = (tree) => nodes(tree).find((node) => node.props?.className === 'app-page-banner');
+  const view = app.render();
+  assert.equal(banner(view).props.children.props.src, uploaded.banner_url);
+  assert.equal(banner(view).props['data-banner'], 'custom');
+
+  const dashboard = {
+    ...uploaded,
+    banner_preset: '',
+    banner_url: '/static/img/marathon/stacja.webp',
+  };
+  app.respond(async () => ({ type: 'pulpit-detail', data: data({ dashboard }) }));
+  button(menuItems(view), 'Odśwież').props.onClick();
+  await flush();
+  const refreshed = app.render();
+  assert.equal(banner(refreshed).props.children.props.src, dashboard.banner_url);
+  assert.equal(banner(refreshed).props['data-banner'], 'station');
+  button(menuItems(refreshed), 'Edytuj pulpit').props.onClick();
+  assert.equal(banner(app.render()), undefined);
+  app.dispose();
+});
 
 test('dashboard menu shows each permitted action once and separates deletion', () => {
   const dashboard = data().dashboard;
