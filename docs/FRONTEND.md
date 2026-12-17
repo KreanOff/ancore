@@ -1706,7 +1706,9 @@ Wymaga sesji i CSRF; serwer zawsze zapisuje aktualnego użytkownika.
 Payload profilu zawiera `banner` z `url`, `default_url`, `custom`, `max_size`
 i `crop: {x, y, zoom}`, schemat `banner_form` i listę `banner_presets` z polami
 `key`, `label` i `url`. Domyślny obraz to `img/banners/profile-eclipse.webp`.
-`UserBannerForm` dopuszcza klucze `tide`, `echo`, `summit` i `orbit`.
+Formularz Django i API pobierają 50 motywów z [`PROFILE_BANNER_PRESETS`](../backend/accounts/forms.py).
+Lista jest niezależna od galerii Przestrzeni i Pulpitów. Domyślne „Zaćmienie”
+przywraca się przez reset. Nie zajmuje miejsca na liście.
 Łączenie gotowego motywu z uploadem lub resetem powoduje błąd walidacji.
 Po wyborze motywu serwer odczytuje lokalny WebP i zapisuje osobną kopię
 w dotychczasowym magazynie banerów. Dozwolone są JPG, PNG i WebP do 5 MB, sprawdzane wspólnym

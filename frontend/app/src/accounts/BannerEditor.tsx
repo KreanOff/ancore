@@ -273,7 +273,7 @@ export default function BannerEditor({
             }}
           />
           <fieldset className="profile-banner-presets" disabled={pending}>
-            <legend>Gotowe banery</legend>
+            <legend>Gotowe banery ({data.banner_presets.length})</legend>
             <div className="profile-banner-grid">
               {data.banner_presets.map((option) => (
                 <button
@@ -284,7 +284,13 @@ export default function BannerEditor({
                   aria-pressed={preset?.key === option.key}
                   onClick={() => choosePreset(option)}
                 >
-                  <img src={option.url} alt={option.label} width="1600" height="400" />
+                  <img
+                    src={option.url}
+                    alt={option.label}
+                    width="1600"
+                    height="400"
+                    loading="lazy"
+                  />
                 </button>
               ))}
             </div>

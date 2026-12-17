@@ -1,11 +1,11 @@
 # Banery Ancore · Marathon V1
 
-Wbudowane narzędzie ImageGen wygenerowało 11 osobnych panoram w formacie PNG
+Wbudowane narzędzie ImageGen wygenerowało 57 osobnych panoram w formacie PNG
 o wymiarach 2172 × 724 px. W aplikacji używamy WebP z jakością 89.
 Banery zachowują własne kolory. Nagłówek Przestrzeni nakłada gradient
 pod tekstem, aby tytuł i przyciski pozostawały czytelne.
 
-W ustawieniach Przestrzeni i Pulpitu można wybrać dowolną z tych 11 panoram
+W ustawieniach Przestrzeni i Pulpitu można wybrać dowolną z pierwszych 11 panoram
 lub [stację](../marathon/stacja.webp), która jest domyślnym banerem Pulpitu.
 [Lista grafik](../../../backend/core/banners.py) łączy klucze z nazwami i ścieżkami.
 
@@ -25,9 +25,14 @@ Przy zmianie wysokości nagłówka widoczna pozostaje środkowa część obrazu.
 
 ## Profile
 
+W oknie „Zmień baner” dostępnych jest 50 panoram. Cztery pierwsze pozycje
+to Przypływ, Echo, Szczyt i Orbita. [Pozostałe 46 motywów](PROFILE.md)
+jest dostępnych wyłącznie w profilu. O ich kolejności i nazwach decyduje
+[`PROFILE_BANNER_PRESETS`](../../../backend/accounts/forms.py).
+Domyślne Zaćmienie można przywrócić przez „Usuń” i „Zapisz”.
+
 Aby odtworzyć eksport, wytnij z PNG pas o wymiarach 2172 × 543 px od podanej
-w tabeli wysokości i zmniejsz go do 1600 × 400 px. Zaćmienie jest obrazem
-domyślnym. Pozostałe cztery panoramy można wybrać w oknie „Zmień baner”.
+w tabeli wysokości i zmniejsz go do 1600 × 400 px.
 
 | Baner | Początek kadru od góry | Plik |
 | --- | --- | --- |

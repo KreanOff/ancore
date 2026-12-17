@@ -70,7 +70,7 @@ nie zastępuje ręcznych statusów.
 
 `User.profile_banner` przechowuje osobisty obraz niezależny od awatara
 i Workspace. Bez własnego pliku profil pokazuje [Zaćmienie](../static/img/banners/profile-eclipse.webp).
-Okno „Zmień baner” oferuje też [cztery gotowe panoramy](../static/img/banners/README.md)
+Okno „Zmień baner” oferuje [50 gotowych panoram](../static/img/banners/README.md#profile)
 oraz własny JPG, PNG lub WebP do 5 MB. Po wybraniu panoramy i zatwierdzeniu
 formularza profil otrzymuje własną kopię pliku. „Usuń” i „Zapisz”
 przywracają domyślne tło. Osobny formularz

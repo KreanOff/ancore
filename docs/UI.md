@@ -549,8 +549,10 @@ wgranie pliku lub „Przywróć domyślny” aktualizuje podgląd w formularzu.
 Zmianę zatwierdza „Zapisz” razem z pozostałymi ustawieniami.
 
 W [edytorze profilu](../frontend/app/src/accounts/BannerEditor.tsx) podgląd
-zachowuje proporcje 4:1. Przyciski z miniaturami pojawiają się pod suwakiem
-powiększenia. Zapis i anulowanie korzystają ze wspólnej stopki edytora zdjęć.
+zachowuje proporcje 4:1. Pod suwakiem powiększenia znajduje się przewijana
+siatka 50 gotowych banerów. Miniatury mają zarezerwowane miejsce i korzystają
+z natywnego `loading="lazy"`. Wybór zmienia podgląd, a „Zapisz” zatwierdza
+obraz i kadr. Stopka pozostaje wspólna z edytorem zdjęć.
 
 ## Przestrzenie
 

@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import json
 import tempfile
 from pathlib import Path
@@ -89,24 +90,45 @@ class UserBannerTests(TestCase):
         self.assertContains(response, 'name="banner_preset"')
         self.assertIsNotNone(finders.find('img/banners/profile-eclipse.webp'))
         options = self.client.get(self.profile_api).json()['data']['banner_presets']
-        self.assertEqual([item['key'] for item in options], ['tide', 'echo', 'summit', 'orbit'])
+        keys = [item['key'] for item in options]
+        self.assertEqual(len(keys), 50)
+        self.assertEqual(len(set(keys)), 50)
+        self.assertEqual(keys[:4], ['tide', 'echo', 'summit', 'orbit'])
+        self.assertNotIn('eclipse', keys)
+        self.assertEqual(len({item['label'] for item in options}), 50)
+        choices = response.context['banner_form'].fields['banner_preset'].choices
+        self.assertEqual(
+            [(key, label) for key, label in choices if key],
+            [(item['key'], item['label']) for item in options],
+        )
+        fingerprints = set()
         previous = self.save_banner()
         for index, option in enumerate(options):
             with self.subTest(preset=option['key']):
                 path = f'img/banners/profile-{option["key"]}.webp'
                 self.assertEqual(option['url'], static(path))
                 self.assertContains(response, option['label'])
+                source = finders.find(path)
+                self.assertIsNotNone(source)
+                content = Path(source).read_bytes()
+                fingerprint = hashlib.sha256(content).digest()
+                self.assertNotIn(fingerprint, fingerprints)
+                fingerprints.add(fingerprint)
                 api = bool(index % 2)
                 with self.captureOnCommitCallbacks(execute=True):
                     saved = self.client.post(self.api_url if api else self.url, {
-                        'banner_preset': option['key'], 'profile_banner_zoom': '1.5', 'user_id': self.other.pk,
+                        'banner_preset': option['key'], 'user_id': self.other.pk,
+                        'profile_banner_x': '20', 'profile_banner_y': '75', 'profile_banner_zoom': '1.5',
                     })
                     self.assert_saved(saved, api)
                 self.assertFalse(previous.storage.exists(previous.name))
                 self.user.refresh_from_db()
                 previous = self.user.profile_banner
-                self.assertEqual(previous.read(), Path(finders.find(path)).read_bytes())
-                self.assertEqual(self.user.profile_banner_zoom, 1.5)
+                self.assertEqual(previous.read(), content)
+                self.assertEqual(
+                    (self.user.profile_banner_x, self.user.profile_banner_y, self.user.profile_banner_zoom),
+                    (20, 75, 1.5),
+                )
                 self.assertEqual(self.user.profile_photo.name, self.photo_name)
         self.other.refresh_from_db()
         self.assertFalse(self.other.profile_banner)
@@ -115,6 +137,8 @@ class UserBannerTests(TestCase):
         original = self.save_banner()
         for payload in [
             {'banner_preset': '../other'},
+            {'banner_preset': 'eclipse'},
+            {'banner_preset': 'kanban'},
             {'banner_preset': 'orbit', 'remove_banner': '1'},
             {'banner_preset': 'tide', 'profile_banner': self.upload()},
         ]:

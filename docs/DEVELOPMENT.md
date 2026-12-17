@@ -4919,6 +4919,13 @@ Przy ręcznym wdrożeniu buduj `frontend/board` przed `collectstatic`.
 
 ## 4. Testy
 
+Po zmianie [galerii profilu](../static/img/banners/README.md#profile) uruchom
+`.venv/bin/python scripts/run_tests.py accounts.test_banner accounts.test_frontend spaces.test_banners dashboard.test_pulpit_banners`.
+Test profilu porównuje 50 pozycji formularza i API, sprawdza unikalność plików
+i zapis każdego motywu wraz z kadrem. W przeglądarce sprawdź także przewinięcie
+do ostatniej miniatury, widoczność podglądu i stopki, zapis i ponowne otwarcie
+edytora na komputerze i telefonie.
+
 Automatyczne budowanie frontendu sprawdza
 `.venv/bin/python manage.py test core.test_dev_frontend` (bez bazy danych).
 Regresje obejmują zmiany i cofnięcia treści, konfigurację, współbieżne żądania,
