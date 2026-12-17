@@ -128,27 +128,30 @@
         <details class="app-toolbar__search-disclosure">
             {% include 'core/includes/toolbar_search_toggle.html' %}
             <div class="app-toolbar__search-body">
-                <label class="tasks-search-field work-view-toolbar-search"><i data-icon="search" aria-hidden="true"></i><input type="search" form="space-item-filters" name="q" value="{{ query }}" placeholder="{% if view == 'timeline' %}Szukaj na osi czasu{% else %}Szukaj zadań{% endif %}" aria-label="{% if view == 'timeline' %}Szukaj na osi czasu{% else %}Szukaj zadań{% endif %}" maxlength="120" autocomplete="off"><button type="submit" form="space-item-filters" class="tasks-filter-button" aria-label="Szukaj zadań"><i data-icon="arrow-right" aria-hidden="true"></i></button></label>
+                <label class="tasks-search-field work-view-toolbar-search"><i data-icon="search" aria-hidden="true"></i><input type="search" form="space-item-filters" name="q" value="{{ query }}" placeholder="{% if view == 'timeline' %}Szukaj na osi czasu{% else %}Szukaj zadań{% endif %}" aria-label="{% if view == 'timeline' %}Szukaj na osi czasu{% else %}Szukaj zadań{% endif %}" maxlength="120" autocomplete="off"><button type="submit" hidden form="space-item-filters">Szukaj</button></label>
             </div>
         </details>
     </div>
     {% endif %}
-    {% if view == 'list' or view == 'backlog' %}
-    <div class="app-toolbar__actions">
-        <a class="tasks-filter-button" data-work-open data-space-selection-edit aria-haspopup="dialog" hidden><i data-icon="pencil" aria-hidden="true"></i>Edytuj</a>
-        <form method="post" data-space-selection-delete-form hidden>
-            {% csrf_token %}<input type="hidden" name="action" value="delete">
-            <button type="submit" class="tasks-filter-button" aria-haspopup="dialog"><i data-icon="trash-2" aria-hidden="true"></i>Usuń</button>
-        </form>
-        {% if view == 'backlog' and can_edit %}
-        <form class="app-toolbar__selection" method="post" action="{{ bulk_plan_url }}" data-backlog-bulk hidden>
-            {% csrf_token %}
-            <select name="destination" class="tasks-inline-select" aria-label="Miejsce docelowe zaznaczonych zadań"><option value="">Backlog</option>{% if space.template == 'scrum' %}{% for destination in sprints %}<option value="{{ destination.pk }}">{{ destination.name }} · {{ destination.get_state_display }}</option>{% endfor %}{% else %}<option value="board">Tablica</option>{% endif %}</select>
-            <button type="submit" class="tasks-filter-button"><i data-icon="arrow-right" aria-hidden="true"></i>Przenieś zaznaczone</button>
-            <button type="button" class="tasks-filter-button" data-backlog-clear-selection>Odznacz</button>
-        </form>
-        {% endif %}
+    {% if can_edit %}
+    <div class="app-toolbar__actions" data-toolbar-normal-actions>
+        {% include 'spaces/create_task_action.html' %}
     </div>
+    {% endif %}
+    {% if view == 'list' or view == 'backlog' %}
+    {% if view == 'backlog' and can_edit %}
+    <form class="app-toolbar__selection" method="post" action="{{ bulk_plan_url }}" data-toolbar-selection-tools data-backlog-bulk hidden>
+        {% csrf_token %}
+        <select name="destination" class="tasks-inline-select" aria-label="Miejsce docelowe zaznaczonych zadań"><option value="">Backlog</option>{% if space.template == 'scrum' %}{% for destination in sprints %}<option value="{{ destination.pk }}">{{ destination.name }} · {{ destination.get_state_display }}</option>{% endfor %}{% else %}<option value="board">Tablica</option>{% endif %}</select>
+        <button type="submit" class="tasks-filter-button"><i data-icon="arrow-right" aria-hidden="true"></i>Przenieś zaznaczone</button>
+        <button type="button" class="tasks-filter-button" data-backlog-clear-selection>Odznacz</button>
+    </form>
+    {% endif %}
+    <form method="post" class="app-toolbar__actions" data-toolbar-selection-actions data-space-selection-delete-form>
+        {% csrf_token %}<input type="hidden" name="action" value="delete">
+        <a class="tasks-filter-button" data-work-open data-space-selection-edit aria-haspopup="dialog" aria-disabled="true"><i data-icon="pencil" aria-hidden="true"></i>Edytuj</a>
+        <button type="submit" class="tasks-filter-button" aria-haspopup="dialog" disabled><i data-icon="trash-2" aria-hidden="true"></i>Usuń</button>
+    </form>
     {% endif %}
 </div>
 {% endif %}

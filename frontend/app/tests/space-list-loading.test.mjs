@@ -46,7 +46,6 @@ const detailRender = await callbacks('spaces/DetailPage.tsx', ['DetailPage']);
 const loadMoreRender = await callbacks('shared/LoadMore.tsx', ['LoadMore']);
 const queryCallbacks = await callbacks('spaces/ItemToolbar.tsx', [
   'itemQueryUrl',
-  'changeQuery',
   'hasItemFilters',
   'itemFilterValues',
 ]);
@@ -753,15 +752,13 @@ for (const invalid of ['list', 'space', 'type']) {
 for (const view of ['list', 'backlog', 'timeline']) {
   for (const values of [{ priority: 'high' }, { sort: 'title_desc' }, { status: '' }]) {
     test(`changing ${Object.keys(values)[0]} in ${view} resets all group windows and retains the scoped context`, () => {
-      const navigations = [],
-        { changeQuery } = execute(queryCallbacks, { navigate: (url) => navigations.push(url) });
-      changeQuery(
+      const { itemQueryUrl } = execute(queryCallbacks, {});
+      const result = itemQueryUrl(
         (view === 'list' ? initialUrl : view === 'backlog' ? backlogUrl : timelineUrl) +
           '&status=new&page=3&list_limit_new=60&list_limit_review=40&backlog_limit_backlog=60&backlog_limit_sprint_5=40&timeline_limit=60&other=keep',
         values,
       );
-      assert.equal(navigations.length, 1);
-      const target = new URL(navigations[0], 'http://localhost');
+      const target = new URL(result, 'http://localhost');
       assert.equal(target.pathname, path);
       assert.equal(target.searchParams.get('view'), view);
       assert.equal(target.searchParams.get('assignee'), 'me');
@@ -790,9 +787,9 @@ function nodes(element) {
   return [element, ...nodes(element.props?.children)];
 }
 
-function renderDetail(initialData, url = initialUrl) {
+function renderDetail(initialData, url = initialUrl, selected = new Set()) {
   const { DetailPage } = execute(detailRender, {
-    useState: (initial) => [initial, () => {}],
+    useState: (initial) => [initial instanceof Set ? selected : initial, () => {}],
     useRef: (initial) => ({ current: initial }),
     useEffect() {},
     useLayoutEffect() {},
@@ -801,6 +798,8 @@ function renderDetail(initialData, url = initialUrl) {
     Avatar: 'Avatar',
     Icon: 'Icon',
     ItemToolbar: 'ItemToolbar',
+    ToolbarSelectionActions: 'ToolbarSelectionActions',
+    Select: 'Select',
     hasItemFilters,
     Timeline: 'Timeline',
     StatusGroup: 'StatusGroup',
@@ -812,6 +811,58 @@ function renderDetail(initialData, url = initialUrl) {
   });
   return DetailPage({ initial: { data: initialData, url }, csrfToken: 'token' });
 }
+
+test('only an unfiltered empty task list has an illustration', () => {
+  for (const [filters, illustrated] of [
+    [{ q: '' }, true],
+    [{ q: 'raport' }, false],
+    [{ assignee: 'me' }, false],
+  ]) {
+    const snapshot = { ...data(), filters, items: [], columns: [] };
+    const empty = nodes(renderDetail(snapshot)).find((node) => node.type === 'EmptyState');
+    assert.equal(empty.props.showIllustration, illustrated);
+  }
+});
+
+test('empty backlog and sprint only suggest actions to editors', () => {
+  const snapshot = { ...backlogData(), filters: {}, items: [] };
+  snapshot.sprints[0].finished_count = 0;
+  for (const can_edit of [true, false]) {
+    const empty = nodes(renderDetail({ ...snapshot, can_edit }, backlogUrl))
+      .filter((node) => node.props?.className === 'tasks-empty-section')
+      .map((node) => node.props.children);
+    assert.ok(empty.length > 1);
+    assert.equal(
+      empty.some((message) => message.includes('Dodaj zadanie')),
+      can_edit,
+    );
+    assert.equal(
+      empty.some((message) => message.includes('Przeciągnij zadania')),
+      can_edit,
+    );
+  }
+});
+
+test('list and backlog retain both selection commands for multiple or read-only rows', () => {
+  for (const snapshot of [data(), backlogData()]) {
+    snapshot.can_edit = true;
+    Object.assign(snapshot.items[0], { url: '/task/1/', edit_url: '/task/1/edit/' });
+    snapshot.items[1].editable = false;
+    for (const [ids, disabled] of [
+      [[1], false],
+      [[1, 2], true],
+      [[2], true],
+    ]) {
+      const tree = nodes(renderDetail(snapshot, path, new Set(ids)));
+      const toolbar = tree.find((node) => node.type === 'ItemToolbar').props;
+      assert.equal(toolbar.selectionCount, ids.length);
+      assert.equal(toolbar.selectionActions.type, 'ToolbarSelectionActions');
+      assert.equal(toolbar.selectionActions.props.edit.disabled, disabled);
+      assert.equal(toolbar.selectionActions.props.remove.disabled, disabled);
+      assert.equal(!!toolbar.selectionTools, snapshot.view === 'backlog');
+    }
+  }
+});
 
 test('timeline reuses the list control and blocks loading while dates are being saved', () => {
   const tree = nodes(renderDetail(timelineData(20, 21), timelineUrl)),
@@ -908,3 +959,25 @@ test('completed backlog and sprint controls stay focusable with full totals', ()
     props.onClick();
   }
 });
+
+for (const searchFirst of [true, false]) {
+  test(`task search ${searchFirst ? 'before' : 'after'} filtering retains both requests' criteria`, async () => {
+    const app = harness();
+    const older = deferred();
+    const filter = initialUrl + '&status=new&status=review';
+    const search = initialUrl + '&q=Korekta';
+    const first = searchFirst ? search : filter;
+    app.context.requestResult = ({ url }) =>
+      url === first ? older.promise : { type: 'space-detail', data: data(5) };
+    const pending = app.updateItemQuery(first, searchFirst ? 'search' : 'filter');
+    await app.updateItemQuery(searchFirst ? filter : search, searchFirst ? 'filter' : 'search');
+    older.resolve({ type: 'space-detail', data: data(3) });
+    await pending;
+    assert.equal(app.requests[0].signal.aborted, true);
+    assert.equal(app.locations.length, 1);
+    const params = new URL(app.locations[0], 'http://localhost').searchParams;
+    assert.deepEqual(params.getAll('status'), ['new', 'review']);
+    assert.equal(params.get('q'), 'Korekta');
+    assert.equal(params.get('sort'), 'title_asc');
+  });
+}

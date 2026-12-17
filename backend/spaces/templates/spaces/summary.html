@@ -12,7 +12,7 @@
         {% else %}
         <div class="tasks-empty-state tasks-empty-state--illustrated" role="status">
             <span class="tasks-empty-state__illustration tasks-empty-state__illustration--work" aria-hidden="true"></span>
-            <div class="tasks-empty-state__copy"><h2>Ten pulpit jest pusty.</h2><p>Otwórz edycję pulpitu i wybierz gadżety, które chcesz tutaj wyświetlać.</p></div>
+            <div class="tasks-empty-state__copy"><h2>Ten pulpit jest pusty.</h2><p>{% if frontend_bootstrap.read_only %}W tym widoku nie dodano jeszcze gadżetów.{% else %}Otwórz edycję pulpitu i wybierz gadżety, które chcesz tutaj wyświetlać.{% endif %}</p></div>
         </div>
         {% endif %}
     </div>

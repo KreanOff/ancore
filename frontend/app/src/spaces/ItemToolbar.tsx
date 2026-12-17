@@ -1,10 +1,10 @@
+import { liveSearch } from '../shared/liveSearch';
 import { issueTypeBadgeStyle } from '../shared/issue-type-color';
 import { statusColorStyle } from '../shared/status-color';
 import { type ReactNode, useId, useRef, useState } from 'react';
 import { ViewToolbar } from './ViewToolbar';
 import { ToolbarFilter, ToolbarSort } from '../shared/DirectoryToolbar';
 import { Icon } from '../shared/Icon';
-import { navigate } from '../shared/page';
 import type { DetailData } from './types';
 
 const FILTERS = [
@@ -18,7 +18,10 @@ type FilterKey = (typeof FILTERS)[number]['key'];
 const FILTER_KEYS = [...FILTERS.map(({ key }) => key), 'summary'] as const;
 type FilterKeyWithSummary = (typeof FILTER_KEYS)[number];
 type FilterSelection = Partial<Record<FilterKeyWithSummary, string[]>>;
-export type FilterUrlChange = (target: string, operation?: 'filter' | 'sort') => Promise<void>;
+export type FilterUrlChange = (
+  target: string,
+  operation?: 'filter' | 'sort' | 'search',
+) => Promise<void>;
 const matches = (text: string, query: string) =>
   text.toLocaleLowerCase('pl').includes(query.trim().toLocaleLowerCase('pl'));
 
@@ -51,17 +54,17 @@ function itemQueryUrl(url: string, values: Record<string, string | readonly stri
   return next.pathname + next.search;
 }
 
-function changeQuery(url: string, values: Record<string, string | readonly string[]>) {
-  navigate(itemQueryUrl(url, values));
-}
-
 export function ItemToolbar({
   data,
   url,
   children,
   actions,
-  search,
+  searchLabel = 'Szukaj zadań',
   selectionCount,
+  onClearSelection,
+  singleSelectionOnly,
+  selectionReadOnly,
+  selectionTools,
   selectionActions,
   switchOnSelection,
   onFilterUrlChange,
@@ -71,49 +74,53 @@ export function ItemToolbar({
   onFilterUrlChange: FilterUrlChange;
   children?: ReactNode;
   actions?: ReactNode;
-  search?: ReactNode;
+  searchLabel?: string;
   selectionCount?: number;
+  onClearSelection?: () => void;
+  singleSelectionOnly?: boolean;
+  selectionReadOnly?: boolean;
+  selectionTools?: ReactNode;
   selectionActions?: ReactNode;
   switchOnSelection?: boolean;
 }) {
-  const change = (values: Record<string, string>) => changeQuery(url, values);
-
   return (
     <ViewToolbar
       className="work-item-toolbar app-toolbar--embedded"
       listType="Zadania"
       listCount={data.item_count}
       selectionCount={selectionCount}
+      onClearSelection={onClearSelection}
+      singleSelectionOnly={singleSelectionOnly}
+      selectionReadOnly={selectionReadOnly}
       actions={actions}
+      selectionTools={selectionTools}
       selectionActions={selectionActions}
       switchOnSelection={switchOnSelection}
       search={
-        search ?? (
-          <form
-            className="tasks-search-field work-view-toolbar-search"
-            role="search"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const query = new FormData(event.currentTarget).get('q');
-              change({ q: typeof query === 'string' ? query.trim() : '' });
-            }}
-          >
-            <Icon name="search" />
-            <input
-              key={data.filters.q}
-              type="search"
-              name="q"
-              defaultValue={data.filters.q}
-              placeholder="Szukaj zadań"
-              aria-label="Szukaj zadań"
-              autoComplete="off"
-              maxLength={120}
-            />
-            <button type="submit" className="tasks-filter-button" aria-label="Szukaj zadań">
-              <Icon name="arrow-right" />
-            </button>
-          </form>
-        )
+        <form
+          className="tasks-search-field work-view-toolbar-search"
+          role="search"
+          {...liveSearch}
+          onSubmit={(event) => {
+            event.preventDefault();
+            const query = new FormData(event.currentTarget).get('q');
+            void onFilterUrlChange(
+              itemQueryUrl(url, { q: typeof query === 'string' ? query.trim() : '' }),
+              'search',
+            );
+          }}
+        >
+          <Icon name="search" />
+          <input
+            type="search"
+            name="q"
+            defaultValue={data.filters.q}
+            placeholder={searchLabel}
+            aria-label={searchLabel}
+            autoComplete="off"
+            maxLength={120}
+          />
+        </form>
       }
     >
       <ItemFiltering data={data} url={url} onFilterUrlChange={onFilterUrlChange} />

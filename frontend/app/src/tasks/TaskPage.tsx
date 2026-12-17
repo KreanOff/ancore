@@ -1,4 +1,6 @@
+import { TaskMetadata } from '../shared/TaskMetadata';
 import {
+  ToolbarSelectionActions,
   DirectoryToolbar,
   Toolbar,
   ToolbarChoiceFilter,
@@ -278,7 +280,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
     selection.forEach((file) => body.append('files', file));
     if (await act(body)) setUploads([]);
   }
-  function confirm(title: string, message: string, action: () => void, confirmText = 'Usuń') {
+  function confirm(title: string, message: string, action: () => void, confirmText = title) {
     window.showConfirmModal({
       title,
       message: window.escapeHtmlForModal(message),
@@ -371,6 +373,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
       });
     });
   }
+  const logFiltered = !!(data.work_log.query || data.work_log.toolbar?.filter.active);
   const selectedLogs = data.can_edit
     ? data.work_log.results.filter((entry) => logSelected.has(entry.id))
     : [];
@@ -455,7 +458,10 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
           groupClassName="work-space-header"
           heading={
             <>
-              <div className="work-context work-task-context">
+              <div
+                className="work-context work-task-context"
+                data-long-title={data.item.title.length > 32 || undefined}
+              >
                 <a
                   className="tasks-issue-close"
                   href={data.back_url}
@@ -670,6 +676,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                     listType="Podzadania"
                     listCount={shownChildren.length}
                     selectionCount={selectedChildren.length}
+                    onClearSelection={() => setSelected(new Set())}
                     filters={
                       <>
                         <ToolbarChoiceFilter
@@ -716,31 +723,20 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                     }
                     selectionActions={
                       data.can_edit ? (
-                        <div className="app-toolbar__selection">
-                          <button
-                            type="button"
-                            className="tasks-filter-button"
-                            aria-haspopup="dialog"
-                            disabled={busy || !childToEdit}
-                            onClick={(event) =>
-                              childToEdit && void editChild(childToEdit, event.currentTarget)
-                            }
-                          >
-                            <Icon name="pencil" />
-                            Edytuj
-                          </button>
-                          <button
-                            type="button"
-                            className="tasks-filter-button"
-                            aria-label="Usuń zaznaczone podzadania"
-                            aria-haspopup="dialog"
-                            disabled={busy}
-                            onClick={removeChildren}
-                          >
-                            <Icon name="trash-2" />
-                            Usuń
-                          </button>
-                        </div>
+                        <ToolbarSelectionActions
+                          edit={{
+                            'aria-haspopup': 'dialog',
+                            disabled: busy || !childToEdit,
+                            onClick: (event) =>
+                              childToEdit && void editChild(childToEdit, event.currentTarget),
+                          }}
+                          remove={{
+                            'aria-label': 'Usuń zaznaczone podzadania',
+                            'aria-haspopup': 'dialog',
+                            disabled: busy,
+                            onClick: removeChildren,
+                          }}
+                        />
                       ) : null
                     }
                     actions={
@@ -842,28 +838,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                                     </span>
                                   </a>
                                   <ItemType item={item} />
-                                  <span
-                                    className="tasks-row-tags"
-                                    title={`Tagi: ${item.tags_count}`}
-                                  >
-                                    <Icon name="tag" />
-                                    {item.tags_count}
-                                  </span>
-                                  <span
-                                    className="tasks-row-attachments"
-                                    title={`Załączniki: ${item.attachments_count}`}
-                                  >
-                                    <Icon name="paperclip" />
-                                    {item.attachments_count}
-                                  </span>
-                                  <span
-                                    className={`tasks-row-date tasks-row-due tasks-row-due--${item.due_urgency}`}
-                                    title={
-                                      item.due_at ? dateLabel(item.due_at, true) : 'Brak terminu'
-                                    }
-                                  >
-                                    {item.due_at ? <Icon name="flame" /> : null}
-                                  </span>
+                                  <TaskMetadata item={item} />
                                 </article>
                               ))}
                             </div>
@@ -873,6 +848,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                     </div>
                   ) : (
                     <EmptyState
+                      showIllustration={!childStatus && !childSearch}
                       illustration="tasks"
                       title={
                         childStatus || childSearch ? 'Brak pasujących podzadań.' : 'Brak podzadań.'
@@ -911,6 +887,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                     listType="Wpisy"
                     listCount={data.work_log.count}
                     selectionCount={selectedLogs.length}
+                    onClearSelection={() => setLogSelected(new Set())}
                     filters={
                       <>
                         {data.work_log.toolbar ? (
@@ -951,31 +928,20 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                     }
                     selectionActions={
                       data.can_edit ? (
-                        <div className="app-toolbar__selection">
-                          <button
-                            type="button"
-                            className="tasks-filter-button"
-                            aria-haspopup="dialog"
-                            disabled={busy || !logToEdit}
-                            onClick={(event) =>
-                              logToEdit && openLog(event.currentTarget, logToEdit)
-                            }
-                          >
-                            <Icon name="pencil" />
-                            Edytuj
-                          </button>
-                          <button
-                            type="button"
-                            className="tasks-filter-button"
-                            aria-label="Usuń zaznaczone wpisy"
-                            aria-haspopup="dialog"
-                            disabled={busy}
-                            onClick={removeLogs}
-                          >
-                            <Icon name="trash-2" />
-                            Usuń
-                          </button>
-                        </div>
+                        <ToolbarSelectionActions
+                          edit={{
+                            'aria-haspopup': 'dialog',
+                            disabled: busy || !logToEdit,
+                            onClick: (event) =>
+                              logToEdit && openLog(event.currentTarget, logToEdit),
+                          }}
+                          remove={{
+                            'aria-label': 'Usuń zaznaczone wpisy',
+                            'aria-haspopup': 'dialog',
+                            disabled: busy,
+                            onClick: removeLogs,
+                          }}
+                        />
                       ) : null
                     }
                     actions={
@@ -1126,16 +1092,17 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                     </div>
                   ) : (
                     <EmptyState
+                      showIllustration={!logFiltered}
                       illustration="work"
                       title={
-                        data.work_log.query || data.work_log.toolbar?.filter.active
-                          ? 'Brak pasujących wpisów.'
-                          : 'Brak wpisów w dzienniku pracy'
+                        logFiltered ? 'Brak pasujących wpisów.' : 'Brak wpisów w dzienniku pracy'
                       }
                       description={
-                        data.work_log.query || data.work_log.toolbar?.filter.active
+                        logFiltered
                           ? 'Zmień lub wyczyść filtry i wyszukiwanie.'
-                          : 'Dodaj czas, aby zapisać pracę wykonaną nad tym zadaniem.'
+                          : data.can_edit
+                            ? 'Dodaj czas, aby zapisać pracę wykonaną nad tym zadaniem.'
+                            : 'Tutaj pojawią się wpisy czasu pracy nad tym zadaniem.'
                       }
                     />
                   )}
@@ -1164,6 +1131,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                     listType="Członkowie"
                     listCount={shownMembers.length}
                     selectionCount={selectedMembers.length}
+                    onClearSelection={() => setMemberSelected(new Set())}
                     filters={
                       <>
                         <ToolbarChoiceFilter
@@ -1205,31 +1173,21 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                     }
                     selectionActions={
                       canManageSharing ? (
-                        <div className="app-toolbar__selection">
-                          <button
-                            type="button"
-                            className="tasks-filter-button"
-                            aria-haspopup="dialog"
-                            disabled={busy || !memberToEdit}
-                            onClick={(event) => {
+                        <ToolbarSelectionActions
+                          edit={{
+                            'aria-haspopup': 'dialog',
+                            disabled: busy || !memberToEdit,
+                            onClick: (event) => {
                               dialogReturnFocus.current = event.currentTarget;
                               setRoleMember(memberToEdit);
-                            }}
-                          >
-                            <Icon name="pencil" />
-                            Edytuj
-                          </button>
-                          <button
-                            type="button"
-                            className="tasks-filter-button"
-                            aria-haspopup="dialog"
-                            disabled={busy}
-                            onClick={revokeTaskAccess}
-                          >
-                            <Icon name="trash-2" />
-                            Usuń
-                          </button>
-                        </div>
+                            },
+                          }}
+                          remove={{
+                            'aria-haspopup': 'dialog',
+                            disabled: busy,
+                            onClick: revokeTaskAccess,
+                          }}
+                        />
                       ) : null
                     }
                     actions={
@@ -1274,6 +1232,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                     />
                   ) : (
                     <EmptyState
+                      showIllustration={!memberRole && !memberSearch}
                       illustration="people"
                       title={
                         memberRole || memberSearch ? 'Brak pasujących członków.' : 'Brak członków.'

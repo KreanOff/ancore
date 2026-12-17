@@ -1,3 +1,4 @@
+import { ToolbarSelectionActions } from '../shared/DirectoryToolbar';
 import { type DragEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Avatar } from '../shared/Avatar';
 import { Icon } from '../shared/Icon';
@@ -58,6 +59,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     backgroundRead = useRef<AbortController | null>(null),
     resultsLocked = useRef<Promise<void> | null>(null),
     modalReturnFocus = useRef<HTMLElement | null>(null),
+    reorderFocus = useRef<HTMLAnchorElement | null>(null),
     pending = useRef(false),
     currentUrl = useRef(initial.url),
     listScroll = useRef<number | null>(null);
@@ -137,6 +139,12 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     const incoming = new URL(target, location.origin);
     const pending = new URL(pendingTarget, location.origin);
     if (incoming.pathname !== pending.pathname) return target;
+    if (operation === 'search') {
+      const phrase = incoming.searchParams.get('q');
+      if (phrase) pending.searchParams.set('q', phrase);
+      else pending.searchParams.delete('q');
+      return pending.pathname + pending.search;
+    }
     const [next, sort] = operation === 'sort' ? [pending, incoming] : [incoming, pending];
     const [first, ...others] = sort.searchParams.getAll('sort');
     if (first === undefined) next.searchParams.delete('sort');
@@ -152,7 +160,11 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     const pending = previous && !previous.controller.signal.aborted ? previous : null;
     const sorting = operation === 'sort';
     const sortRequested = sorting || !!pending?.sortRequested;
-    if (pending && sortRequested) target = mergeItemQuery(target, operation, pending.target);
+    if (pending) {
+      if (operation === 'search' || sortRequested)
+        target = mergeItemQuery(target, operation, pending.target);
+      if (operation === 'filter') target = mergeItemQuery(pending.target, 'search', target);
+    }
     previous?.controller.abort();
     backgroundRead.current?.abort();
     const controller = new AbortController();
@@ -256,6 +268,19 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
       listScroll.current = null;
     }
   }, [data]);
+  useLayoutEffect(() => {
+    // Moving a keyed node can blur its link. Leave focus alone if the user moved on.
+    const link = reorderFocus.current;
+    if (!link) return;
+    if (
+      link.isConnected &&
+      (document.activeElement === link || document.activeElement === document.body)
+    ) {
+      if (document.activeElement !== link) link.focus({ preventScroll: true });
+      link.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    } else reorderFocus.current = null;
+    if (!operationBusy) reorderFocus.current = null;
+  }, [data, operationBusy]);
   async function loadMore(
     column: Pick<Status, 'key' | 'label' | 'count' | 'loaded_count' | 'more_url'>,
   ) {
@@ -341,6 +366,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     url: string,
     values: Record<string, string> | FormData,
     optimistic?: DetailData,
+    keyboardMove?: { link: HTMLAnchorElement; notice: string },
   ) {
     const unlock = lockResults();
     if (!unlock) return;
@@ -354,7 +380,8 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     const previous = data;
     let saved = false;
     if (optimistic) {
-      motion.prepareDrop();
+      if (keyboardMove) reorderFocus.current = keyboardMove.link;
+      else motion.prepareDrop();
       setData(optimistic);
       setDragged(null);
     }
@@ -371,13 +398,14 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
       setData(page.data as DetailData);
       setListError(null);
       setSelected(new Set());
-      setNotice('Zmiany zostały zapisane.');
+      setNotice(keyboardMove?.notice ?? 'Zmiany zostały zapisane.');
     } catch (exception) {
       if (!life.current.signal.aborted) {
         if (optimistic && !saved) {
-          motion.capture();
+          if (!keyboardMove) motion.capture();
           setData(previous);
         }
+        setNotice('');
         setError(errorMessage(exception));
       }
     } finally {
@@ -419,6 +447,36 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     event.dataTransfer.effectAllowed = 'move';
     event.dataTransfer.setData('text/plain', item.key);
   }
+  function groupItems(group: string | number | null) {
+    return data.items.filter((item) =>
+      data.view === 'board' ? item.status === group : item.sprint_id === group,
+    );
+  }
+  function reorder(item: Item, step: -1 | 1, link: HTMLAnchorElement) {
+    if (busy || dragged || pending.current || !item.editable || !data.sort.manual) return;
+    const group = data.view === 'board' ? item.status : item.sprint_id;
+    const rows = groupItems(group);
+    const current = rows.findIndex((row) => row.id === item.id);
+    if (current < 0) return;
+    const index = current + step;
+    if (index < 0 || index >= rows.length) {
+      const more =
+        data.view === 'backlog' &&
+        (group === null
+          ? data.backlog_more_url
+          : data.sprints.find((sprint) => sprint.id === group)?.more_url);
+      setNotice(
+        index < 0
+          ? 'To pierwsze zadanie w grupie.'
+          : more
+            ? 'Aby przesunąć zadanie niżej, wybierz „Pokaż więcej”.'
+            : 'To ostatnie zadanie w grupie.',
+      );
+      return;
+    }
+    rows.splice(current, 1);
+    moveItem(item, group, rows, index, link);
+  }
   function drop(event: DragEvent, group: string | number | null, before?: Item) {
     event.preventDefault();
     event.stopPropagation();
@@ -433,11 +491,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     if (target && target.group === String(group ?? '')) {
       before = data.items.find((item) => item.id === target.before);
     }
-    const board = data.view === 'board',
-      rows = data.items.filter(
-        (item) =>
-          item.id !== dragged.id && (board ? item.status === group : item.sprint_id === group),
-      );
+    const rows = groupItems(group).filter((item) => item.id !== dragged.id);
     const bounds = before ? event.currentTarget.getBoundingClientRect() : null,
       afterHalf = !!bounds && event.clientY > bounds.top + bounds.height / 2;
     const index =
@@ -448,21 +502,31 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
         : before
           ? rows.findIndex((item) => item.id === before.id) + (afterHalf ? 1 : 0)
           : rows.length;
-    const previous = rows[index - 1],
-      next = rows[index];
-    const sourceGroup = board ? dragged.status : dragged.sprint_id;
-    const original = data.items.filter((item) =>
-      board ? item.status === sourceGroup : item.sprint_id === sourceGroup,
-    );
-    if (sourceGroup === group && original.findIndex((item) => item.id === dragged.id) === index) {
+    const sourceGroup = data.view === 'board' ? dragged.status : dragged.sprint_id;
+    if (
+      sourceGroup === group &&
+      groupItems(group).findIndex((item) => item.id === dragged.id) === index
+    ) {
       motion.clearDrag();
       setDragged(null);
       setNotice('Położenie zadania nie zmieniło się.');
       return;
     }
+    moveItem(dragged, group, rows, index);
+  }
+  function moveItem(
+    source: Item,
+    group: string | number | null,
+    rows: Item[],
+    index: number,
+    link?: HTMLAnchorElement,
+  ) {
+    const board = data.view === 'board',
+      previous = rows[index - 1],
+      next = rows[index];
     const column = data.columns.find((column) => column.key === group);
     if (board && column) {
-      const reason = boardMoveError(dragged, column);
+      const reason = boardMoveError(source, column);
       if (reason) {
         motion.clearDrag();
         setDragged(null);
@@ -472,14 +536,14 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     }
     const moved = board
       ? {
-          ...dragged,
+          ...source,
           status: String(group),
-          status_label: column?.label || dragged.status_label,
+          status_label: column?.label || source.status_label,
           status_color: column?.color,
-          category: column?.category || dragged.category,
+          category: column?.category || source.category,
         }
-      : { ...dragged, sprint_id: group as number | null, in_backlog: group === null };
-    const items = data.items.filter((item) => item.id !== dragged.id);
+      : { ...source, sprint_id: group as number | null, in_backlog: group === null };
+    const items = data.items.filter((item) => item.id !== source.id);
     const insertion = next
       ? items.findIndex((item) => item.id === next.id)
       : previous
@@ -494,35 +558,42 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
         count:
           column.count +
           (board && column.key === group ? 1 : 0) -
-          (board && column.key === dragged.status ? 1 : 0),
+          (board && column.key === source.status ? 1 : 0),
       })),
     };
     const snapshot = {
       space: String(data.space.id),
-      source_sprint: String(dragged.sprint_id ?? ''),
-      source_rank: String(dragged.rank),
+      source_sprint: String(source.sprint_id ?? ''),
+      source_rank: String(source.rank),
       return_view: data.view,
       before: String(next?.id ?? ''),
       after: String(previous?.id ?? ''),
     };
     void act(
-      dragged.action_url,
+      source.action_url,
       board
         ? {
             ...snapshot,
             action: 'position',
-            source_status: dragged.status,
+            source_status: source.status,
             status: String(group),
             before_rank: String(next?.rank ?? ''),
             after_rank: String(previous?.rank ?? ''),
           }
         : { ...snapshot, action: 'plan', sprint: String(group ?? '') },
       optimistic,
+      link
+        ? { link, notice: `Zadanie ${source.key} jest na pozycji ${index + 1} w grupie.` }
+        : undefined,
     );
   }
   const actionProps = {
     data,
     busy,
+    onReorder:
+      (data.view === 'board' || data.view === 'backlog') && data.sort.manual && !initial.read_only
+        ? reorder
+        : undefined,
   };
   const tableView = ['list', 'board', 'backlog', 'timeline'].includes(data.view),
     filtered = hasItemFilters(data);
@@ -536,7 +607,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     window.showConfirmModal({
       title: 'Usuń zadanie',
       messageText: `Usunąć zadanie „${item.title}” razem z jego podzadaniami?`,
-      confirmText: 'Usuń',
+      confirmText: 'Usuń zadanie',
       cancelText: 'Anuluj',
       onConfirm: () => void act(item.url, { action: 'delete' }),
     });
@@ -681,8 +752,12 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
                 : sprint
                   ? sprint.finished_count
                     ? 'Wszystkie zadania w tym sprincie są ukończone.'
-                    : 'Przeciągnij zadania lub zaznacz je i wybierz ten sprint.'
-                  : 'Backlog jest pusty. Dodaj zadanie, aby zaplanować kolejne prace.'}
+                    : data.can_edit
+                      ? 'Przeciągnij zadania lub zaznacz je i wybierz ten sprint.'
+                      : 'Brak zadań do zaplanowania w tym sprincie.'
+                  : data.can_edit
+                    ? 'Backlog jest pusty. Dodaj zadanie, aby zaplanować kolejne prace.'
+                    : 'Backlog jest pusty.'}
             </div>
           )}
           {data.can_edit ? (
@@ -717,6 +792,18 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
         initialDetail={data}
       />
     );
+  const createAction = data.can_edit ? (
+    <button
+      type="button"
+      className="tasks-filter-button app-action-pill app-action-primary"
+      aria-haspopup="dialog"
+      disabled={busy}
+      onClick={() => void openForm(data.create_item_url)}
+    >
+      <Icon name="plus" />
+      Utwórz zadanie
+    </button>
+  ) : null;
   return (
     <div className="tasks-page tasks-list-page work-page" data-react-screen="space-detail">
       <section className="tasks-workspace" aria-busy={busy}>
@@ -741,19 +828,6 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
               )}
               <h1 className="tasks-topbar-title work-space-title">{data.space.name}</h1>
             </>
-          }
-          actions={
-            data.can_edit ? (
-              <button
-                type="button"
-                className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill"
-                disabled={busy}
-                onClick={() => void openForm(data.create_item_url)}
-              >
-                <Icon name="plus" />
-                Utwórz zadanie
-              </button>
-            ) : null
           }
         />
         {error ? (
@@ -783,6 +857,11 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
         <span className="u-sr-only" role="status" aria-live="polite">
           {notice}
         </span>
+        {actionProps.onReorder ? (
+          <span className="u-sr-only" id="work-reorder-help">
+            Alt ze strzałką w górę lub w dół przesuwa zadanie o jedno miejsce w grupie.
+          </span>
+        ) : null}
         <div
           ref={motion.root}
           onPointerDownCapture={motion.pointerDown}
@@ -796,86 +875,73 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
               url={currentUrl.current}
               onFilterUrlChange={updateItemQuery}
               selectionCount={selectableView ? selected.size : 0}
-              switchOnSelection={selectableView}
-              actions={
-                <>
-                  {selectedItem ? (
-                    <>
-                      <button
-                        type="button"
-                        className="tasks-filter-button"
-                        disabled={busy}
-                        aria-haspopup="dialog"
-                        onClick={() => void openForm(selectedItem.edit_url)}
-                      >
-                        <Icon name="pencil" /> Edytuj
-                      </button>
-                      <button
-                        type="button"
-                        className="tasks-filter-button"
-                        disabled={busy}
-                        aria-haspopup="dialog"
-                        onClick={() => confirmDelete(selectedItem)}
-                      >
-                        <Icon name="trash-2" /> Usuń
-                      </button>
-                    </>
-                  ) : null}
-                  {data.view === 'backlog' && data.can_edit && selected.size ? (
-                    <form
-                      className="app-toolbar__selection"
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        bulk();
-                      }}
-                    >
-                      <div className="app-toolbar__selection">
-                        <Select
-                          hideLabel
-                          label="Miejsce docelowe zaznaczonych zadań"
-                          value={destination}
-                          options={
-                            data.space.template === 'scrum'
-                              ? [
-                                  ['', 'Backlog'],
-                                  ...data.sprints
-                                    .filter((sprint) => sprint.state !== 'closed')
-                                    .map(
-                                      (sprint) =>
-                                        [
-                                          String(sprint.id),
-                                          `${sprint.name} · ${sprint.state_label}`,
-                                        ] as [string, string],
-                                    ),
-                                ]
-                              : [
-                                  ['', 'Backlog'],
-                                  ['board', 'Tablica'],
-                                ]
-                          }
-                          onChange={setDestination}
-                        />
-                        <button type="submit" className="tasks-filter-button" disabled={busy}>
-                          <Icon name="arrow-right" />
-                          Przenieś zaznaczone
-                        </button>
-                        <button
-                          type="button"
-                          className="tasks-filter-button"
-                          onClick={() => setSelected(new Set())}
-                        >
-                          Odznacz
-                        </button>
-                      </div>
-                    </form>
-                  ) : null}
-                </>
+              onClearSelection={() => setSelected(new Set())}
+              singleSelectionOnly
+              selectionReadOnly={selected.size === 1 && !selectedItem}
+              actions={createAction}
+              selectionTools={
+                data.view === 'backlog' && data.can_edit ? (
+                  <form
+                    className="app-toolbar__selection"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      bulk();
+                    }}
+                  >
+                    <Select
+                      hideLabel
+                      label="Miejsce docelowe zaznaczonych zadań"
+                      value={destination}
+                      options={
+                        data.space.template === 'scrum'
+                          ? [
+                              ['', 'Backlog'],
+                              ...data.sprints
+                                .filter((sprint) => sprint.state !== 'closed')
+                                .map(
+                                  (sprint) =>
+                                    [
+                                      String(sprint.id),
+                                      `${sprint.name} · ${sprint.state_label}`,
+                                    ] as [string, string],
+                                ),
+                            ]
+                          : [
+                              ['', 'Backlog'],
+                              ['board', 'Tablica'],
+                            ]
+                      }
+                      onChange={setDestination}
+                    />
+                    <button type="submit" className="tasks-filter-button" disabled={busy}>
+                      <Icon name="arrow-right" />
+                      Przenieś zaznaczone
+                    </button>
+                  </form>
+                ) : null
+              }
+              selectionActions={
+                selectableView ? (
+                  <ToolbarSelectionActions
+                    edit={{
+                      disabled: busy || !selectedItem?.edit_url,
+                      'aria-haspopup': 'dialog',
+                      onClick: () => selectedItem && void openForm(selectedItem.edit_url),
+                    }}
+                    remove={{
+                      disabled: busy || !selectedItem?.url,
+                      'aria-haspopup': 'dialog',
+                      onClick: () => selectedItem && confirmDelete(selectedItem),
+                    }}
+                  />
+                ) : undefined
               }
             />
           ) : null}
           {data.view === 'overview' && data.summary ? (
             <Summary
               data={data.summary}
+              createAction={createAction}
               filters={
                 <>
                   <ItemFiltering
@@ -924,6 +990,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
                   ))
               ) : (
                 <EmptyState
+                  showIllustration={!filtered}
                   illustration="tasks"
                   title={filtered ? 'Nie znaleziono zadań.' : 'Nie ma jeszcze zadań.'}
                   description={
@@ -939,7 +1006,10 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
             <>
               {data.space.template === 'scrum' && !data.active_sprint ? (
                 <div className="work-panel-heading">
-                  <p>Brak aktywnego sprintu. Przygotuj i rozpocznij sprint w backlogu.</p>
+                  <p>
+                    Brak aktywnego sprintu.
+                    {data.can_manage ? ' Przygotuj i rozpocznij sprint w backlogu.' : null}
+                  </p>
                   <a className="btn btn-secondary" href={data.space.url + '?view=backlog'}>
                     Otwórz backlog
                   </a>
@@ -1048,6 +1118,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
           {data.view === 'timeline' ? (
             <Timeline
               data={data}
+              createAction={createAction}
               url={currentUrl.current}
               csrfToken={csrfToken}
               busy={busy}
@@ -1069,6 +1140,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
           {data.view === 'reports' ? (
             <ReportsView
               data={data}
+              createAction={createAction}
               url={currentUrl.current}
               filterLoading={queryLoading}
               onFilterUrlChange={updateItemQuery}

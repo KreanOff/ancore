@@ -568,9 +568,16 @@
 .work-view-toolbar-fields > .documents-field, .work-view-toolbar-field { display: block; width: 190px; min-width: 0; max-width: 100%; margin: 0; }
 .work-view-toolbar-fields > .documents-field > div { display: block; }
 .work-view-toolbar-fields .ancore-custom-select { width: 100%; min-width: 0; max-width: none; }
+@container app-toolbar (width < 1080px) {
+    .work-view-toolbar-fields > .documents-field, .work-view-toolbar-field { width: 160px; }
+    body .app-toolbar.tasks-filterbar .work-view-toolbar-fields .ancore-custom-select__button {
+        padding-inline: var(--app-toolbar-gap);
+        gap: calc(var(--app-toolbar-gap) / 2);
+    }
+}
 @media (max-width: 650px) {
     .work-view-toolbar-fields { flex: 1 1 100%; }
-    .work-view-toolbar-fields > .documents-field, .work-view-toolbar-field { flex: 1 1 190px; }
+    .work-view-toolbar-fields > .documents-field, .work-view-toolbar-field { flex: 1 1 160px; }
 }
 .work-content--items > .tasks-board { padding: 0; }
 .work-content--items > .work-panel-heading { padding: 0; }
@@ -806,8 +813,7 @@
     .work-content--tasks, .work-content--directory { padding: 0; }
     .work-sprint > .tasks-issue-group-header > .tasks-rail-count { margin-left: auto; }
     .work-item-list { overflow-x: auto; }
-    .work-item-list > .tasks-issue-group { min-width: 560px; }
-    .work-item-list--incremental > .tasks-issue-group { min-width: 0; }
+    .work-item-list > .tasks-issue-group { min-width: 0; }
     .work-item-list--incremental .tasks-issue-list { overflow-x: auto; }
     .work-item-list--incremental .tasks-issue-row { min-width: 560px; }
     .work-tabs { padding: 0 var(--work-space-inline-padding, var(--app-page-padding-x)); }

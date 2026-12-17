@@ -159,6 +159,11 @@ function harness(initialItem = item()) {
     module,
     exports: module.exports,
     require: (name) => (name === 'react' ? { ...require('react'), ...react } : require(name)),
+    FormData: class {
+      get(key) {
+        return key === 'q' ? '  Makiety ' : null;
+      }
+    },
     AbortController,
     AbortSignal,
     URL,
@@ -201,6 +206,7 @@ function harness(initialItem = item()) {
     lockResults: () => () => {},
     moreControl: () => null,
     onUpdate: (next) => updates.push(next),
+    onFilterUrlChange: (url, operation) => navigation.push({ url, operation }),
   };
   function renderComponent(name, component, values) {
     if (!slots.has(name)) slots.set(name, []);
@@ -308,10 +314,16 @@ test('loading more preserves the calendar viewport and uses the shared control b
 test('timeline search resets its loaded range while retaining filters', () => {
   const app = harness();
   const tree = app.render({ url: pageUrl + '&timeline_limit=60' });
-  nodes(tree)
-    .find((node) => node.type === 'form')
-    .props.onSubmit({ preventDefault() {} });
-  const next = new URL(app.navigation[0], 'http://localhost');
+  const toolbar = nodes(tree).find((node) => node.type?.name === 'ItemToolbar');
+  const search = toolbar.type(toolbar.props).props.search;
+  assert.equal(
+    nodes(search).find((node) => node.type === 'input').props.placeholder,
+    'Szukaj na osi czasu',
+  );
+  search.props.onSubmit({ preventDefault() {} });
+  assert.equal(app.navigation[0].operation, 'search');
+  const next = new URL(app.navigation[0].url, 'http://localhost');
+  assert.equal(next.searchParams.get('q'), 'Makiety');
   assert.equal(next.searchParams.has('timeline_limit'), false);
   assert.equal(next.searchParams.has('page'), false);
   assert.equal(next.searchParams.get('assignee'), 'me');

@@ -7,8 +7,8 @@
     <div class="work-sprint-card-meta" aria-label="Metadane zadania">
         {% include 'spaces/issue_type.html' %}
         {% include 'spaces/item_planning.html' with item=item only %}
-        <span class="tasks-row-tags" title="Tagi: {{ item.tags_count }}" aria-label="Tagi: {{ item.tags_count }}"><i data-icon="tag" aria-hidden="true"></i>{{ item.tags_count }}</span>
-        <span class="tasks-row-attachments" title="Załączniki: {{ item.attachments_count }}" aria-label="Załączniki: {{ item.attachments_count }}"><i data-icon="paperclip" aria-hidden="true"></i>{{ item.attachments_count }}</span>
+        <span class="tasks-row-tags" title="Tagi: {{ item.tags_count }}" aria-label="Tagi: {{ item.tags_count }}">{% if item.tags_count %}<i data-icon="tag" aria-hidden="true"></i>{{ item.tags_count }}{% endif %}</span>
+        <span class="tasks-row-attachments" title="Załączniki: {{ item.attachments_count }}" aria-label="Załączniki: {{ item.attachments_count }}">{% if item.attachments_count %}<i data-icon="paperclip" aria-hidden="true"></i>{{ item.attachments_count }}{% endif %}</span>
         {% if item.task.due_at %}<span class="tasks-row-date tasks-row-due tasks-row-due--{{ item.task.due_urgency }}" title="Termin: {{ item.task.due_at|date:'d.m.Y, H:i' }}" aria-label="Termin: {{ item.task.due_at|date:'d.m.Y, H:i' }}"><i data-icon="flame" aria-hidden="true"></i></span>{% endif %}
     </div>
     {% if item.task.blocked_at %}<div class="work-card-blocked" aria-label="Blokada zadania"><span><i data-icon="circle-alert" aria-hidden="true"></i>Zablokowane · {{ item.task.blocked_at|timesince }}</span><span class="work-card-blocked-reason" title="{{ item.task.blocked_reason }}">{{ item.task.blocked_reason }}</span>{% if item.task.blocked_responsible %}<span>Odpowiedzialny: {{ item.task.blocked_responsible.get_full_name|default:item.task.blocked_responsible.email }}</span>{% endif %}</div>{% endif %}

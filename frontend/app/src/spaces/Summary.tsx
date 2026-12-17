@@ -184,6 +184,7 @@ export default function Summary({
   readOnly,
   refresh,
   filters,
+  createAction,
 }: {
   data: Data;
   software: boolean;
@@ -192,6 +193,7 @@ export default function Summary({
   readOnly: boolean;
   refresh: () => Promise<void>;
   filters?: ReactNode;
+  createAction: ReactNode;
 }) {
   const root = useSummaryMotion();
   function panel(title: string, children: ReactNode, extra = '', description?: ReactNode) {
@@ -366,6 +368,7 @@ export default function Summary({
         initial={s.dashboard}
         taskCount={s.total}
         filters={filters}
+        createAction={createAction}
         api={api}
         csrfToken={csrfToken}
         readOnly={readOnly}

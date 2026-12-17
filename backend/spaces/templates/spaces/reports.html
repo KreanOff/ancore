@@ -13,6 +13,7 @@
         </div>
         <div class="app-toolbar__actions work-view-toolbar-actions">
             <a class="tasks-filter-button" href="{{ reports.export_url }}" title="Eksportuj bieżące zadania po filtrach, niezależnie od okresu aktywności" download><i data-icon="download" aria-hidden="true"></i>Eksport CSV</a>
+            {% if can_edit %}{% include 'spaces/create_task_action.html' %}{% endif %}
         </div>
     </form>
     <header class="work-reports-header">
@@ -20,7 +21,13 @@
     </header>
     {% if reports.filter_error %}<p role="alert">{{ reports.filter_error }}</p>{% endif %}
     <section class="work-panel"><h2>Stan bieżący</h2><p>{{ reports.snapshot.total }} zadań · {{ reports.snapshot.open }} otwartych · {{ reports.snapshot.completed }} zakończonych ({{ reports.snapshot.completion_percent }}%)</p><p>{{ reports.snapshot.overdue }} po terminie · {{ reports.snapshot.due_soon }} z terminem w ciągu 7 dni · {{ reports.snapshot.unassigned }} otwartych bez wykonawcy</p><p>{{ reports.snapshot.completed_points }} / {{ reports.snapshot.points }} punktów zakończonych · {{ reports.snapshot.unestimated }} otwartych bez estymacji</p></section>
-    {% if not reports.snapshot.total %}<section class="work-panel" role="status"><h2>Brak zadań w tym zakresie</h2><p>Zmień filtry lub utwórz zadanie w przestrzeni.</p></section>{% endif %}
+    {% if not reports.snapshot.total %}
+        {% if query or item_filter_count or reports.filters.report_sprint != 'all' or reports.filter_error %}
+            {% include 'tasks/includes/detail_empty_state.html' with text_only=True title='Brak zadań dla wybranych filtrów' description='Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.' only %}
+        {% else %}
+            {% include 'tasks/includes/detail_empty_state.html' with illustration='tasks' title='Raporty zaczynają się od zadań' description='Po utworzeniu zadań zobaczysz tutaj ich postęp, terminy i obciążenie zespołu.' only %}
+        {% endif %}
+    {% endif %}
     <section class="work-panel"><h2>Aktywność · {{ reports.period.label }}</h2><p>{{ reports.activity.created }} utworzonych · {{ reports.activity.completed }} ostatnich zakończeń · {{ reports.activity.logged_label }} zapisanej pracy</p><p>Zakończenia dotyczą zadań nadal zakończonych; ponowne otwarcie usuwa je z tej serii. Czas pracy obejmuje wybrany okres; wpisy przecinające jego granice są przycięte.</p><details><summary>Dane dzienne</summary><div class="work-reports-table-wrap work-reports-trend-table"><table class="work-reports-table app-data-table app-data-table--native"><thead><tr><th scope="col"><span class="app-table-heading"><i data-icon="calendar-days" aria-hidden="true"></i>Dzień</span></th><th scope="col"><span class="app-table-heading"><i data-icon="plus" aria-hidden="true"></i>Utworzone</span></th><th scope="col"><span class="app-table-heading"><i data-icon="check" aria-hidden="true"></i>Ostatnie zakończenia</span></th><th scope="col"><span class="app-table-heading"><i data-icon="clock" aria-hidden="true"></i>Czas pracy (min)</span></th></tr></thead><tbody>{% for row in reports.trend %}<tr><td>{{ row.date }}</td><td>{{ row.created }}</td><td>{{ row.completed }}</td><td>{{ row.logged_minutes }}</td></tr>{% endfor %}</tbody></table></div></details></section>
     <section class="work-panel"><h2>Statusy</h2>{% for status in reports.statuses %}<div class="work-report-row"><a href="{{ status.url }}" aria-label="Filtruj raport: {{ status.label }}">{{ status.label }}</a><progress max="{{ reports.snapshot.total|default:1 }}" value="{{ status.count }}" aria-label="{{ status.label }}">{{ status.count }}</progress><span>{{ status.count }}</span></div>{% endfor %}</section>
     <section class="work-panel"><h2>Priorytety otwartych zadań</h2>{% for priority in reports.priorities %}<div class="work-report-row"><a href="{{ priority.url }}" aria-label="Filtruj raport: {{ priority.label }}">{{ priority.label }}</a><progress max="{{ reports.snapshot.open|default:1 }}" value="{{ priority.count }}" aria-label="{{ priority.label }}">{{ priority.count }}</progress><span>{{ priority.count }}</span></div>{% endfor %}</section>

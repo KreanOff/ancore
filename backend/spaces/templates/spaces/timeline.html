@@ -14,6 +14,12 @@
     </div>
     {% include 'spaces/load_more.html' with more_url=timeline.more_url loaded_count=timeline.loaded_count count=timeline.count label='Oś czasu' only %}
     {% else %}
-    <div class="tasks-empty-state tasks-empty-state--illustrated" role="status"><span class="tasks-empty-state__illustration tasks-empty-state__illustration--work" aria-hidden="true"></span><div class="tasks-empty-state__copy"><h2>Brak zadań na osi czasu</h2><p>{% if query or item_filter_count %}Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.{% else %}Utwórz zadanie, aby rozpocząć planowanie.{% endif %}</p></div></div>
+    {% if query or item_filter_count %}
+        {% include 'tasks/includes/detail_empty_state.html' with text_only=True title='Brak zadań na osi czasu' description='Zmień kryteria wyszukiwania lub filtry, aby zobaczyć zadania.' only %}
+    {% elif can_edit and not frontend_bootstrap.read_only %}
+        {% include 'tasks/includes/detail_empty_state.html' with illustration='work' title='Brak zadań na osi czasu' description='Zadania tej przestrzeni pojawią się tutaj. Terminy możesz ustawić bezpośrednio na osi czasu.' only %}
+    {% else %}
+        {% include 'tasks/includes/detail_empty_state.html' with illustration='work' title='Brak zadań na osi czasu' description='Tutaj pojawią się zadania tej przestrzeni.' only %}
+    {% endif %}
     {% endif %}
 </section>

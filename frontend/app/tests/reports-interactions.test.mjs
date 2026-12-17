@@ -175,21 +175,23 @@ function reportApp(value = data(), refresh = async () => {}, assignees = '') {
     refresh,
   });
 }
-function emptyTitle(tree) {
-  return nodes(tree).find((node) => node.props?.illustration === 'tasks')?.props.title;
+function emptyState(tree) {
+  return nodes(tree).find((node) => node.props?.illustration === 'tasks')?.props;
 }
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
 test('empty report distinguishes a new space from an actively filtered result', () => {
   const app = reportApp(data(0));
   let tree = app.render();
-  assert.equal(emptyTitle(tree), 'Raporty zaczynają się od zadań');
+  assert.equal(emptyState(tree).title, 'Raporty zaczynają się od zadań');
+  assert.equal(emptyState(tree).showIllustration, true);
   assert.equal(
     nodes(tree).some((node) => node.type === 'a' && text(node) === 'Wyczyść filtry'),
     false,
   );
   tree = app.render({ data: data(0, 'none') });
-  assert.equal(emptyTitle(tree), 'Brak zadań dla wybranych filtrów');
+  assert.equal(emptyState(tree).title, 'Brak zadań dla wybranych filtrów');
+  assert.equal(emptyState(tree).showIllustration, false);
   assert.ok(nodes(tree).some((node) => node.type === 'a' && text(node) === 'Wyczyść filtry'));
   const invalid = data(0, '999');
   invalid.reports.filter_error = 'Wybrany sprint jest niedostępny.';

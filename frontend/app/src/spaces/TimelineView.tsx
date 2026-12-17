@@ -114,6 +114,7 @@ interface Props {
   csrfToken: string;
   busy: boolean;
   onFilterUrlChange: FilterUrlChange;
+  createAction: ReactNode;
   lockResults: () => (() => void) | null;
   moreControl: (locked: boolean) => ReactNode;
   onUpdate: (item: Item) => void;
@@ -136,6 +137,7 @@ export default function Timeline({
   csrfToken,
   busy,
   onFilterUrlChange,
+  createAction,
   lockResults,
   moreControl,
   onUpdate,
@@ -148,7 +150,6 @@ export default function Timeline({
     });
     return dates.length ? Math.min(...dates) : todayDay();
   });
-  const [query, setQuery] = useState(data.filters.q || '');
   const [editing, setEditing] = useState<Item | null>(null);
   const [saving, setSaving] = useState<number | null>(null);
   const [error, setError] = useState('');
@@ -369,61 +370,37 @@ export default function Timeline({
         data={data}
         url={url}
         onFilterUrlChange={onFilterUrlChange}
-        search={
-          <form
-            className="tasks-search-field work-view-toolbar-search"
-            role="search"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const next = new URL(url, location.origin);
-              query.trim()
-                ? next.searchParams.set('q', query.trim())
-                : next.searchParams.delete('q');
-              next.searchParams.delete('page');
-              next.searchParams.delete('timeline_limit');
-              navigate(next.pathname + next.search);
-            }}
-          >
-            <Icon name="search" />
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Szukaj na osi czasu"
-              aria-label="Szukaj na osi czasu"
-            />
-            <button type="submit" className="tasks-filter-button" aria-label="Szukaj zadań">
-              <Icon name="arrow-right" />
-            </button>
-          </form>
-        }
+        searchLabel="Szukaj na osi czasu"
         actions={
-          <div
-            className="tasks-segments work-timeline-navigation work-timeline-scales"
-            role="group"
-            aria-label="Nawigacja osi czasu"
-          >
-            <button
-              type="button"
-              className="tasks-filter-button"
-              disabled={locked}
-              onClick={() => focusDay(todayDay())}
+          <>
+            <div
+              className="tasks-segments work-timeline-navigation work-timeline-scales"
+              role="group"
+              aria-label="Nawigacja osi czasu"
             >
-              Dzisiaj
-            </button>
-            {SCALES.map(([value, label]) => (
               <button
-                key={value}
                 type="button"
-                className={`tasks-filter-button${scale === value ? ' is-active' : ''}`}
-                aria-pressed={scale === value}
+                className="tasks-filter-button"
                 disabled={locked}
-                onClick={() => focusDay(visibleDay(), value)}
+                onClick={() => focusDay(todayDay())}
               >
-                {label}
+                Dzisiaj
               </button>
-            ))}
-          </div>
+              {SCALES.map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`tasks-filter-button${scale === value ? ' is-active' : ''}`}
+                  aria-pressed={scale === value}
+                  disabled={locked}
+                  onClick={() => focusDay(visibleDay(), value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {createAction}
+          </>
         }
       />
       {error && !editing ? (
@@ -636,12 +613,15 @@ export default function Timeline({
         </div>
       ) : (
         <EmptyState
+          showIllustration={!hasItemFilters(data)}
           illustration="work"
           title="Brak zadań na osi czasu"
           description={
             hasItemFilters(data)
               ? 'Zmień kryteria wyszukiwania lub filtry, aby zobaczyć zadania.'
-              : 'Zadania tej Przestrzeni pojawią się tutaj. Terminy możesz ustawić bezpośrednio na osi czasu.'
+              : data.can_edit
+                ? 'Zadania tej przestrzeni pojawią się tutaj. Terminy możesz ustawić bezpośrednio na osi czasu.'
+                : 'Tutaj pojawią się zadania tej przestrzeni.'
           }
         />
       )}

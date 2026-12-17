@@ -148,6 +148,8 @@ class BacklogWindowTests(TestCase):
         self.assertNotContains(backlog, 'Backlog jest pusty.')
         task_list = self.client.get(self.url(view='list', **blocked_query))
         self.assertContains(task_list, 'Nie znaleziono zadań.')
+        self.assertContains(task_list, 'tasks-empty-state--text-only')
+        self.assertNotContains(task_list, 'tasks-empty-state__illustration--tasks')
         self.assertNotContains(task_list, 'Nie ma jeszcze zadań.')
 
     def test_malformed_and_huge_limits_are_bounded_by_visible_group_total(self):

@@ -12,7 +12,7 @@
         <header class="app-page-header-group work-space-header">
             <div class="tasks-topbar tasks-topbar--directory tasks-topbar--project-directory app-page-header">
                 <div class="tasks-titlebar-left">
-                    <div class="work-context work-task-context">
+                    <div class="work-context work-task-context"{% if task.title|length > 32 %} data-long-title{% endif %}>
                         <a class="tasks-issue-close" href="{{ back_url }}" aria-label="Wróć do przestrzeni" title="Wróć do przestrzeni"><i data-icon="arrow-left" aria-hidden="true"></i></a>
                         Przestrzenie{% if space.name %}<span>{{ space.name }}</span>{% endif %}<span>{{ item.key }}</span>
                     </div>
@@ -98,7 +98,7 @@
                             </details></div>
                             {% if can_edit_task %}
                                 <div class="app-toolbar__actions" data-toolbar-selection-actions data-space-subtasks-selection-actions hidden>
-                                    <a class="tasks-filter-button" data-work-open data-space-subtasks-edit aria-haspopup="dialog" hidden><i data-icon="pencil" aria-hidden="true"></i>Edytuj</a>
+                                    <a class="tasks-filter-button" data-work-open data-space-subtasks-edit aria-haspopup="dialog" aria-disabled="true"><i data-icon="pencil" aria-hidden="true"></i>Edytuj</a>
                                     <button type="button" class="tasks-filter-button" aria-label="Usuń zaznaczone podzadania" aria-haspopup="dialog" data-space-subtasks-delete>{% include 'core/includes/trash_icon.html' %}Usuń</button>
                                 </div>
                                 <div class="app-toolbar__actions" data-toolbar-normal-actions><button type="button" class="tasks-filter-button app-action-pill app-action-primary" data-space-subtask-open aria-haspopup="dialog" aria-controls="space-subtask-modal"><i data-icon="plus" aria-hidden="true"></i>Dodaj podzadanie</button></div>
@@ -110,7 +110,7 @@
                                 <div class="tasks-issue-list">{% for item in group.tasks %}{% include 'spaces/row.html' with view='subtasks' %}{% endfor %}</div>
                             </section>{% endif %}{% endfor %}
                         </div>{% else %}{% include 'tasks/includes/detail_empty_state.html' with illustration='tasks' title='Brak podzadań.' description='Podzadania pomagają podzielić pracę na mniejsze kroki.' only %}{% endif %}
-                        <p class="work-alert" data-space-subtasks-empty role="status" hidden>Brak pasujących podzadań.</p>
+                        <div data-space-subtasks-empty hidden>{% include 'tasks/includes/detail_empty_state.html' with text_only=True title='Brak pasujących podzadań.' description='Zmień lub wyczyść filtry i wyszukiwanie.' only %}</div>
                     </section>
                     <section id="task-work-log" class="tasks-work-log tasks-issue-content" role="tabpanel" aria-labelledby="task-tab-work-log" tabindex="0" data-task-tab-panel="work-log"{% if task_tab != 'work-log' %} hidden{% endif %}>{% include 'tasks/includes/work_log_list.html' %}</section>
                     <section id="task-members" class="tasks-issue-content" role="tabpanel" aria-labelledby="task-tab-members" data-task-tab-panel="members"{% if task_tab != 'members' %} hidden{% endif %}>

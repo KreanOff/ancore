@@ -82,6 +82,8 @@ class SpaceTests(TestCase):
                 response = self.client.get(path, filters, follow=True)
                 self.assertEqual(response.status_code, 200)
                 self.assertContains(response, 'app-toolbar--switch-on-selection')
+                self.assertContains(response, 'data-space-selection-edit aria-haspopup="dialog" aria-disabled="true"')
+                self.assertContains(response, 'data-space-selection-delete aria-haspopup="dialog" aria-disabled="true"')
                 data = response.context['frontend_bootstrap']['data']
                 self.assertEqual([space['id'] for space in data['results']], [second.pk, self.space.pk])
                 self.assertEqual(data['sort_label'], 'Nazwa Z–A')
@@ -105,6 +107,19 @@ class SpaceTests(TestCase):
                 response = self.client.get(self.space_url(f'?view={view}'))
                 self.assertEqual(response.status_code, 200)
         self.assertEqual(self.client.get(self.space_url('configuration/')).status_code, 200)
+
+    def test_list_and_backlog_keep_edit_and_delete_after_selection_tools(self):
+        for view in ('list', 'backlog'):
+            with self.subTest(view=view):
+                response = self.client.get(self.space_url(f'?view={view}'))
+                html = response.content.decode()
+                before, actions = html.split('data-toolbar-selection-actions', 1)
+                self.assertIn('data-toolbar-selection-count', before)
+                self.assertEqual('data-backlog-bulk' in before, view == 'backlog')
+                actions = actions.split('</form>', 1)[0]
+                self.assertLess(actions.index('Edytuj'), actions.index('Usuń'))
+                self.assertIn('data-space-selection-edit aria-haspopup="dialog" aria-disabled="true"', actions)
+                self.assertIn('type="submit" class="tasks-filter-button" aria-haspopup="dialog" disabled', actions)
 
     def test_space_search_respects_workspace_and_project_access(self):
         self.client.force_login(self.member)

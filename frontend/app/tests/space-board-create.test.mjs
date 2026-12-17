@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { transform } from 'esbuild';
+import { build, transform } from 'esbuild';
 import ts from 'typescript';
 
 // Exercise the production board render and callbacks with only hooks and HTTP controlled.
@@ -24,6 +24,20 @@ const { code } = await transform(detail.getText(), {
   jsx: 'automatic',
 });
 const require = createRequire(import.meta.url);
+const itemModule = { exports: {} };
+const itemBundle = await build({
+  entryPoints: [new URL('../src/spaces/Item.tsx', import.meta.url).pathname],
+  bundle: true,
+  platform: 'node',
+  format: 'cjs',
+  external: ['react', 'react/jsx-runtime', 'react-dom'],
+  write: false,
+});
+vm.runInNewContext(itemBundle.outputFiles[0].text, {
+  module: itemModule,
+  exports: itemModule.exports,
+  require,
+});
 const kanbanModule = { exports: {} };
 vm.runInNewContext(
   (
@@ -78,7 +92,10 @@ function harness(data = board()) {
     navigations = [],
     initial = {
       data,
-      url: data.space.url + '?view=board&assignee=me&sort=title_asc',
+      url:
+        data.space.url +
+        `?view=${data.view}&assignee=me` +
+        (data.sort.manual ? '' : '&sort=title_asc'),
       api_url: '/api/v1/page/',
     },
     response = {
@@ -131,14 +148,27 @@ function harness(data = board()) {
     useEffect(effect) {
       effects.push(effect);
     },
-    useLayoutEffect() {},
-    useItemMotion: () => ({ root: { current: null } }),
+    useLayoutEffect(effect) {
+      effect();
+    },
+    useItemMotion: () => ({
+      root: { current: null },
+      capture() {},
+      start: () => true,
+      target: () => null,
+      prepareDrop: () => (controls.dropped = true),
+    }),
     SpaceHeader: 'SpaceHeader',
     Avatar: 'Avatar',
     Icon: 'Icon',
     ItemToolbar: 'ItemToolbar',
     hasItemFilters: () => false,
     ItemCard: 'ItemCard',
+    ItemRow: 'ItemRow',
+    LoadMore: 'LoadMore',
+    ToolbarSelectionActions: 'ToolbarSelectionActions',
+    Select: 'Select',
+    dateLabel: () => '',
     StatusGroup: 'StatusGroup',
     FormDialog: 'FormDialog',
     errorMessage: (error) => error.message,
@@ -174,6 +204,161 @@ function harness(data = board()) {
     focus: () => listeners.get('focus')?.(),
     leave: (event) => listeners.get('ancore:before-navigate')?.(event),
   };
+}
+
+function orderedView(view) {
+  const data = board('/workplaces/w_0123456789abcdefghijklmnop/space/produkt/');
+  data.sort.manual = true;
+  data.view = view;
+  data.space.template = 'scrum';
+  data.active_sprint = { id: 5 };
+  data.sprints = [
+    { id: 5, state: 'active', planning: { total: 4, finished: 0 }, more_url: '/more/' },
+  ];
+  data.backlog_totals = { total: 1, finished: 0 };
+  data.items = [1, 2, 3, 4].map((id) => ({
+    id,
+    key: `PRO-${id}`,
+    title: `Zadanie ${id}`,
+    status: id === 2 ? 'new' : 'review',
+    transitions: [{ key: 'new' }, { key: 'review' }],
+    sprint_id: view === 'backlog' && id === 2 ? null : 5,
+    rank: id * 100,
+    editable: id !== 4,
+    url: data.space.url + 'tasks/PRO-' + id + '/',
+    action_url: data.space.url + 'items/PRO-' + id + '/action/?view=' + view + '&assignee=me',
+  }));
+  return data;
+}
+
+function itemLinks(app, id) {
+  const item = app.render().find((node) => node.props.item?.id === id);
+  const tree = itemModule.exports[item.type](item.props);
+  const identity = nodes(tree).find((node) => node.type.name === 'ItemIdentity');
+  return nodes(identity ? identity.type(identity.props) : tree).filter((node) => node.type === 'a');
+}
+
+for (const view of ['board', 'backlog']) {
+  test(`${view}: Alt+Arrow reorders in the same group, keeps focus and reports the new position`, async () => {
+    const data = orderedView(view);
+    const app = harness(data);
+    const links = itemLinks(app, 3);
+    assert.equal(links.length, 2);
+    for (const link of links) {
+      assert.equal(link.props['aria-keyshortcuts'], 'Alt+ArrowUp Alt+ArrowDown');
+      assert.equal(link.props['aria-describedby'], 'work-reorder-help');
+      assert.match(link.props.title, /Alt/);
+    }
+    const link = links[1].props;
+    const target = {
+      isConnected: true,
+      focus: () => (app.document.activeElement = target),
+      scrollIntoView: () => {},
+    };
+    const key = { key: 'ArrowUp', altKey: true, currentTarget: target, preventDefault() {} };
+    link.onKeyDown({ ...key, altKey: false });
+    link.onKeyDown({ ...key, repeat: true });
+    link.onKeyDown({ ...key, ctrlKey: true });
+    assert.equal(app.requests.length, 0);
+    app.controls.response = {
+      type: 'space-detail',
+      data: { ...data, items: [data.items[2], data.items[0], data.items[1], data.items[3]] },
+    };
+    link.onKeyDown(key);
+    link.onKeyDown(key);
+    assert.equal(app.requests.length, 1, 'a pending reorder blocks repeated requests');
+    const { url, body } = app.requests[0];
+    assert.equal(url, data.items[2].action_url);
+    assert.equal(body.get('action'), view === 'board' ? 'position' : 'plan');
+    assert.equal(body.get('source_sprint'), '5');
+    assert.equal(body.get('source_rank'), '300');
+    assert.equal(body.get('before'), '1');
+    assert.equal(body.get('after'), '');
+    assert.equal(body.get('before_rank'), view === 'board' ? '100' : null);
+    assert.equal(body.get('status'), view === 'board' ? 'review' : null);
+    assert.equal(body.get('sprint'), view === 'backlog' ? '5' : null);
+    app.document.activeElement = app.document.body;
+    const ids = () =>
+      app
+        .render()
+        .filter((node) => node.props.item)
+        .map((node) => node.props.item.id);
+    assert.deepEqual(ids(), view === 'board' ? [2, 3, 1, 4] : [3, 1, 4, 2]);
+    assert.equal(app.document.activeElement, target);
+    app.document.activeElement = app.trigger;
+    await flush();
+    assert.equal(app.requests[1].url, app.initial.url);
+    assert.match(
+      app.render().find((node) => node.props.role === 'status').props.children,
+      /PRO-3.*pozycji 1/,
+    );
+    assert.equal(
+      app.document.activeElement,
+      app.trigger,
+      'do not steal focus after the user tabs away',
+    );
+  });
+
+  test(`${view}: manual order respects access, group boundaries and a failed save`, async () => {
+    const data = orderedView(view);
+    const app = harness(data);
+    assert.equal(itemLinks(app, 4)[0].props.onKeyDown, undefined);
+    const sorted = harness({ ...data, sort: { manual: false } });
+    assert.equal(itemLinks(sorted, 3)[1].props['aria-keyshortcuts'], undefined);
+    const readOnly = harness(data);
+    readOnly.initial.read_only = true;
+    assert.equal(itemLinks(readOnly, 3)[1].props.onKeyDown, undefined);
+    const key = { key: 'ArrowUp', altKey: true, currentTarget: app.trigger, preventDefault() {} };
+    itemLinks(app, 1)[0].props.onKeyDown(key);
+    assert.equal(app.requests.length, 0);
+    data.items[3].editable = true;
+    itemLinks(app, 4)[0].props.onKeyDown({ ...key, key: 'ArrowDown' });
+    assert.equal(app.requests.length, 0);
+    if (view === 'backlog')
+      assert.match(
+        app.render().find((node) => node.props.role === 'status').props.children,
+        /Pokaż więcej/,
+      );
+    app.controls.failure = new Error('Zadanie zmieniło położenie.');
+    itemLinks(app, 1)[0].props.onKeyDown({ ...key, key: 'ArrowDown' });
+    assert.equal(app.requests[0].body.get('before'), '4');
+    assert.equal(app.requests[0].body.get('after'), '3');
+    await flush();
+    const tree = app.render();
+    assert.deepEqual(
+      tree.filter((node) => node.props.item).map((node) => node.props.item.id),
+      view === 'board' ? [2, 1, 3, 4] : [1, 3, 4, 2],
+    );
+    assert.ok(
+      tree
+        .find((node) => node.props.role === 'alert')
+        .props.children.includes(app.controls.failure.message),
+    );
+  });
+
+  test(`${view}: the shortcut leaves an active drag and its cross-group destination alone`, async () => {
+    const data = orderedView(view);
+    const app = harness(data);
+    app.controls.response = { type: 'space-detail', data };
+    const task = (id) => app.render().find((node) => node.props.item?.id === id).props;
+    task(1).onDragStart({ dataTransfer: { setData() {} } });
+    itemLinks(app, 3)[1].props.onKeyDown({ key: 'ArrowUp', altKey: true, preventDefault() {} });
+    assert.equal(app.requests.length, 0);
+    task(2).onDrop({
+      preventDefault() {},
+      stopPropagation() {},
+      currentTarget: { getBoundingClientRect: () => ({ top: 0, height: 20 }) },
+      clientY: 2,
+    });
+    const { body } = app.requests[0];
+    assert.equal(app.controls.dropped, true);
+    assert.equal(body.get('before'), '2');
+    assert.equal(body.get('after'), '');
+    assert.equal(body.get('source_sprint'), '5');
+    if (view === 'board') assert.equal(body.get('status'), 'new');
+    else assert.equal(body.get('sprint'), '');
+    await flush();
+  });
 }
 
 test('every editable board column offers creation, including empty columns', () => {

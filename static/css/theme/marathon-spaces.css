@@ -16,6 +16,9 @@
     flex: 1 1 auto;
     min-width: 0;
 }
+.work-space-header .app-page-header .tasks-titlebar-left:has(.work-task-context) {
+    flex-basis: 0;
+}
 .work-space-header .app-page-header .tasks-titlebar-left:has(.work-space-context) {
     grid-template-columns: auto minmax(0, 1fr);
 }
@@ -47,7 +50,7 @@
 }
 .work-space-context::before,
 .work-task-sidebar .tasks-issue-side-section > h2::after,
-:is(.work-item-list--incremental, .tasks-subtasks-board) .tasks-issue-group-header::after {
+:is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .tasks-issue-group-header::after {
     content: "";
     width: 38px;
     height: 10px;
@@ -73,8 +76,8 @@
 }
 .work-space-header .work-context ~ .work-space-title {
     min-width: 0;
-    max-height: 2.2em;
-    overflow: auto;
+    display: block;
+    overflow-wrap: anywhere;
     white-space: normal;
     font-family: var(--marathon-display);
     font-size: clamp(23px, 4.4cqi, 48px);
@@ -82,6 +85,13 @@
     letter-spacing: -.045em;
     line-height: 1.07;
     color: var(--text-primary);
+}
+.work-space-header .work-task-context[data-long-title] ~ .work-space-title {
+    font-size: clamp(18px, 2.6cqi, 32px);
+    line-height: 1.18;
+    text-wrap: balance;
+    text-transform: none;
+    letter-spacing: -.025em;
 }
 .work-space-header .work-space-context ~ .work-space-title {
     font-size: clamp(28px, 4.8cqi, 62px);
@@ -175,16 +185,16 @@
     --app-text-color: color-mix(in srgb, var(--tasks-status-color, var(--marathon-accent)) 43%, var(--text-primary));
     box-shadow: inset 3px 0 currentColor;
 }
-:is(.work-item-list--incremental, .tasks-subtasks-board) .tasks-issue-group + .tasks-issue-group {
+:is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .tasks-issue-group + .tasks-issue-group {
     margin-top: 13px;
 }
-:is(.work-item-list--incremental, .tasks-subtasks-board) .tasks-issue-group-header {
+:is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .tasks-issue-group-header {
     min-height: 40px;
     height: auto;
     padding: 6px 14px;
     gap: 10px;
 }
-:is(.work-item-list--incremental, .tasks-subtasks-board) .tasks-status-block-header > .status-indicator {
+:is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .tasks-status-block-header > .status-indicator {
     min-width: 0;
     overflow-wrap: anywhere;
     font: 13px/1.3 var(--marathon-mono);
@@ -192,10 +202,10 @@
     letter-spacing: .045em;
     text-transform: uppercase;
 }
-:is(.work-item-list--incremental, .tasks-subtasks-board) .tasks-status-block-header > .status-indicator::before {
+:is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .tasks-status-block-header > .status-indicator::before {
     display: none;
 }
-:is(.work-item-list--incremental, .tasks-subtasks-board) .tasks-status-block-header > .tasks-rail-count,
+:is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .tasks-status-block-header > .tasks-rail-count,
 .work-task-page .work-task-heading .tasks-rail-count {
     min-width: 22px;
     width: auto;
@@ -208,7 +218,7 @@
     font: 12px/20px var(--marathon-mono);
     text-align: center;
 }
-:is(.work-item-list--incremental, .tasks-subtasks-board) .tasks-issue-list {
+:is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .tasks-issue-list {
     overflow-x: auto;
     container: work-list / inline-size;
 }
@@ -221,7 +231,7 @@
 :is(.work-page, .work-task-page) .tasks-issue-row.work-issue-row:has(> .tasks-row-checkbox:checked):hover {
     background: color-mix(in srgb, var(--marathon-accent) 8%, var(--work-surface));
 }
-:is(.work-item-list--incremental, .tasks-subtasks-board) .tasks-issue-row.work-issue-row {
+:is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .tasks-issue-row.work-issue-row {
     min-height: 49px;
     column-gap: clamp(7px, 1.1cqi, 16px);
     padding-inline: clamp(10px, 1.3cqi, 18px);
@@ -229,7 +239,7 @@
 .work-issue-row .tasks-row-title {
     color: var(--text-primary);
 }
-:is(.work-item-list--incremental, .tasks-subtasks-board) .work-issue-row .tasks-row-title-text {
+:is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .work-issue-row .tasks-row-title-text {
     font-size: clamp(14px, 1.35cqi, 16px);
     font-weight: 500 !important;
 }
@@ -244,6 +254,9 @@
 }
 .work-issue-row > .status-indicator::before {
     background-color: color-mix(in srgb, var(--tasks-status-color) 55%, var(--text-primary));
+}
+.work-sprint-card :is(.tasks-row-tags, .tasks-row-attachments):empty {
+    display: none;
 }
 .work-issue-row :is(.tasks-row-tags, .tasks-row-attachments) {
     min-width: 38px;
@@ -275,16 +288,16 @@
     font-size: 14px;
     gap: 9px;
 }
-.work-item-list--incremental .work-issue-row > .tasks-row-due {
+:is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .work-issue-row > .tasks-row-due {
     width: 76px;
     gap: 5px;
     font: 12px/1.4 var(--marathon-mono);
 }
-.work-item-list--incremental .tasks-row-due--red { --app-text-color: var(--error-color); }
+:is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .tasks-row-due--red { --app-text-color: var(--error-color); }
 @container work-list (max-width: 870px) {
     .work-item-list--incremental .work-backlog-assignee--named,
-    .work-item-list--incremental .work-issue-row > .tasks-row-due { width: 24px; }
-    .work-item-list--incremental :is(.work-assignee-name, .tasks-row-due time) { display: none; }
+    :is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .work-issue-row > .tasks-row-due { width: 24px; }
+    :is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) :is(.work-assignee-name, .tasks-row-due time) { display: none; }
 }
 
 /* The board and the task list share their status and metadata colours. */
@@ -669,7 +682,7 @@
 
 /* Keep metadata below the title when the side panels leave little room. */
 @container work-list (max-width: 640px) {
-    .work-item-list--incremental .tasks-issue-row.work-issue-row--planning {
+    :is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .tasks-issue-row.work-issue-row {
         grid-template-columns: 19px 18px minmax(0, 1fr) repeat(5, auto);
         align-items: center;
         row-gap: 6px;
@@ -677,35 +690,38 @@
         padding-block: 10px;
         height: auto;
     }
-    .work-item-list--incremental .work-issue-row > .tasks-row-checkbox { grid-area: 1 / 1; }
-    .work-item-list--incremental .work-issue-row > .tasks-row-title { grid-area: 1 / 2 / 2 / -2; }
-    .work-item-list--incremental .work-issue-row > .work-backlog-assignee { grid-area: 1 / -2; }
-    .work-item-list--incremental .work-issue-row > .tasks-row-priority { grid-area: 2 / 1; }
-    .work-item-list--incremental .work-issue-row > .status-indicator { grid-area: 2 / 2; }
-    .work-item-list--incremental .work-issue-row > .work-item-key {
+    :is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .work-issue-row > .tasks-row-checkbox { grid-area: 1 / 1; }
+    :is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .work-issue-row > .tasks-row-title { grid-area: 1 / 2 / 2 / -2; }
+    :is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .work-issue-row:not(.work-issue-row--planning) > .tasks-row-title { grid-column-end: -1; }
+    .for-you-status-groups .work-issue-row--unselectable > .tasks-row-title { grid-column-start: 1; }
+    :is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .work-issue-row > .work-backlog-assignee { grid-area: 1 / -2; }
+    :is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .work-issue-row > .tasks-row-priority { grid-area: 2 / 1; }
+    :is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .work-issue-row > .status-indicator { grid-area: 2 / 2; }
+    :is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .work-issue-row > .work-item-key {
         grid-area: 2 / 3;
         min-width: 0;
         overflow: hidden;
         font-size: 12px;
         text-overflow: ellipsis;
     }
-    .work-item-list--incremental .work-issue-row > .tasks-issue-type { width: 18px; }
-    .work-item-list--incremental .tasks-issue-type > span { display: none; }
-    .work-item-list--incremental .work-issue-row :is(.tasks-row-attachments, .tasks-row-tags) {
+    :is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .work-issue-row > .tasks-issue-type { width: 18px; }
+    :is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .work-issue-row > :is(.tasks-issue-type, .tasks-row-tags, .tasks-row-attachments, .tasks-row-due, .work-item-points) { grid-row: 2; }
+    :is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .tasks-issue-type > span { display: none; }
+    :is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .work-issue-row :is(.tasks-row-attachments, .tasks-row-tags) {
         min-width: 0;
         gap: 3px;
     }
-    .work-item-list--incremental .work-issue-row > .tasks-row-due { width: auto; }
-    .work-item-list--incremental .tasks-row-due time { display: inline; }
+    :is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .work-issue-row > .tasks-row-due { width: auto; }
+    :is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .tasks-row-due time { display: inline; }
 }
 
 
 @container work-list (max-width: 340px) {
-    .work-item-list--incremental .tasks-issue-row.work-issue-row--planning {
+    :is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .tasks-issue-row.work-issue-row {
         column-gap: 4px;
         padding-inline: 7px;
     }
-    .work-item-list--incremental .tasks-row-due:has(time) > :is(svg, [data-icon]) { display: none; }
+    :is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .tasks-row-due:has(time) > :is(svg, [data-icon]) { display: none; }
 }
 
 @media (scripting: none) {

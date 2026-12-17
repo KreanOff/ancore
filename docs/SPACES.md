@@ -586,6 +586,10 @@ przekierowuje do „Filtry → Wszystkie zadania”. [Schemat i migracje](DATABA
 
 ### Tworzenie zadań na tablicy
 
+W widokach zadań przycisk „Utwórz zadanie” znajduje się po prawej stronie
+paska z filtrami. Na liście i w Backlogu po zaznaczeniu zadań jego miejsce
+zajmują działania dla zaznaczenia.
+
 Każda kolumna tablicy ma akcję „Utwórz zadanie”, dostępną dla osób
 z prawem edycji Przestrzeni. Wspólny formularz otwiera się ze statusem
 wybranej kolumny; można go zmienić przed zapisem. Zadanie trafia poza

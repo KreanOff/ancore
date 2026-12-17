@@ -1,6 +1,7 @@
+import { TaskMetadata } from '../shared/TaskMetadata';
 import { issueTypeBadgeStyle, issueTypeIconStyle } from '../shared/issue-type-color';
 import { statusColorStyle } from '../shared/status-color';
-import { type DragEvent } from 'react';
+import { type DragEvent, type KeyboardEvent } from 'react';
 import { Avatar } from '../shared/Avatar';
 import { Icon } from '../shared/Icon';
 import { dateLabel, type DetailData, type Item } from './types';
@@ -54,46 +55,42 @@ function Planning({
     </>
   );
 }
-function Counts({ item, showDate = false }: { item: Item; showDate?: boolean }) {
-  return (
-    <>
-      <span className="tasks-row-tags" title={`Tagi: ${item.tags_count}`}>
-        <Icon name="tag" />
-        {item.tags_count}
-      </span>
-      <span className="tasks-row-attachments" title={`Załączniki: ${item.attachments_count}`}>
-        <Icon name="paperclip" />
-        {item.attachments_count}
-      </span>
-      <span
-        className={`tasks-row-date tasks-row-due tasks-row-due--${item.due_urgency}`}
-        title={item.due_at ? `Termin: ${dateLabel(item.due_at, true)}` : 'Brak terminu'}
-      >
-        {item.due_at ? <Icon name="flame" /> : null}
-        {showDate && item.due_at ? (
-          <time dateTime={item.due_at}>
-            {new Date(item.due_at).toLocaleDateString('pl-PL', {
-              timeZone: 'Europe/Warsaw',
-              day: 'numeric',
-              month: 'short',
-            })}
-          </time>
-        ) : null}
-      </span>
-    </>
-  );
-}
 export interface ActionsProps {
   item: Item;
   data: DetailData;
   busy: boolean;
+  onReorder?: (item: Item, step: -1 | 1, link: HTMLAnchorElement) => void;
 }
 
-function ItemIdentity({ item }: { item: Item }) {
+function itemLink(item: Item, onReorder: ActionsProps['onReorder'], title?: string) {
+  const link = { href: item.url, title };
+  if (!onReorder || !item.editable) return link;
+  return {
+    ...link,
+    title: `${title ?? item.title}\nAlt + ↑ lub ↓ przesuwa zadanie o jedno miejsce.`,
+    'aria-keyshortcuts': 'Alt+ArrowUp Alt+ArrowDown',
+    'aria-describedby': 'work-reorder-help',
+    onKeyDown(event: KeyboardEvent<HTMLAnchorElement>) {
+      if (
+        event.defaultPrevented ||
+        !event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')
+      )
+        return;
+      event.preventDefault();
+      if (!event.repeat) onReorder(item, event.key === 'ArrowUp' ? -1 : 1, event.currentTarget);
+    },
+  };
+}
+
+function ItemIdentity({ item, onReorder }: Pick<ActionsProps, 'item' | 'onReorder'>) {
   return (
     <>
       <Priority value={item.priority} label={item.priority_label} />
-      <a href={item.url} className="work-item-key" title={`${item.key} · ${item.title}`}>
+      <a className="work-item-key" {...itemLink(item, onReorder, `${item.key} · ${item.title}`)}>
         {item.key}
       </a>
       <span
@@ -103,9 +100,8 @@ function ItemIdentity({ item }: { item: Item }) {
         aria-label={item.status_label}
       />
       <a
-        href={item.url}
         className="tasks-row-title"
-        title={`${item.key} · ${item.title} · ${item.type_label}`}
+        {...itemLink(item, onReorder, `${item.key} · ${item.title} · ${item.type_label}`)}
       >
         <span className="tasks-row-title-content">
           <span className="tasks-row-title-main">
@@ -171,10 +167,10 @@ export function ItemRow(props: RowProps) {
         disabled={planning && !item.editable}
         onChange={(event) => select(event.target.checked)}
       />
-      <ItemIdentity item={item} />
+      <ItemIdentity item={item} onReorder={props.onReorder} />
       <ItemType item={item} />
       <Planning item={item} scrum={data.space.template === 'scrum'} showAssigneeName={!planning} />
-      <Counts item={item} showDate={!planning} />
+      <TaskMetadata item={item} showDate={!planning} />
     </article>
   );
 }
@@ -207,7 +203,10 @@ export function ItemCard(
       {...drag}
     >
       <Priority value={item.priority} label={item.priority_label} />
-      <a href={item.url} className="work-item-key" title={`${item.key} · ${item.title}`}>
+      <a
+        className="work-item-key"
+        {...itemLink(item, props.onReorder, `${item.key} · ${item.title}`)}
+      >
         {item.key}
       </a>
       <span
@@ -215,13 +214,13 @@ export function ItemCard(
         style={statusColorStyle(item.status_color)}
         title={item.status_label}
       />
-      <a href={item.url} className="tasks-row-title">
+      <a className="tasks-row-title" {...itemLink(item, props.onReorder)}>
         {item.title}
       </a>
       <div className="work-sprint-card-meta" aria-label="Metadane zadania">
         <ItemType item={item} />
         <Planning item={item} scrum={scrum} />
-        <Counts item={item} />
+        <TaskMetadata item={item} showDate={false} />
       </div>
       {item.blocked ? (
         <div className="work-card-blocked" aria-label="Blokada zadania">

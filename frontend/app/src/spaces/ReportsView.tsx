@@ -1,6 +1,6 @@
 import { statusColorStyle } from '../shared/status-color';
 import { ViewToolbar } from './ViewToolbar';
-import { type CSSProperties, useEffect, useId, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Avatar, type AvatarData } from '../shared/Avatar';
 import { EmptyState } from '../shared/EmptyState';
 import { Icon } from '../shared/Icon';
@@ -347,12 +347,14 @@ export default function ReportsView({
   data,
   url,
   filterLoading,
+  createAction,
   onFilterUrlChange,
   refresh,
 }: {
   data: DetailData;
   url: string;
   filterLoading: boolean;
+  createAction: ReactNode;
   onFilterUrlChange: (target: string) => Promise<void>;
   refresh: () => Promise<boolean | void>;
 }) {
@@ -419,6 +421,7 @@ export default function ReportsView({
                 Eksport CSV
               </a>
             ) : null}
+            {createAction}
           </>
         }
       >
@@ -522,6 +525,7 @@ export default function ReportsView({
       ) : !snapshot?.total ? (
         <div className="work-panel work-reports-empty">
           <EmptyState
+            showIllustration={!hasFilters && !report.filter_error}
             illustration="tasks"
             title={
               hasFilters || report.filter_error
@@ -530,7 +534,7 @@ export default function ReportsView({
             }
             description={
               hasFilters || report.filter_error
-                ? 'Zmień sprint lub wykonawcę albo wyczyść filtry, aby zobaczyć inne wyniki.'
+                ? 'Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.'
                 : 'Po utworzeniu zadań zobaczysz tutaj ich postęp, terminy i obciążenie zespołu.'
             }
           />

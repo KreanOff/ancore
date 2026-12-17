@@ -13,7 +13,7 @@
         if (!link) return;
         if (url) link.href = url;
         else link.removeAttribute('href');
-        link.hidden = !url;
+        link.setAttribute('aria-disabled', String(!url));
     }
 
     function bindTaskQueryPopup(details, panel, titleId, restore, prepareOpen, signal) {
@@ -462,6 +462,7 @@
         const edit = toolbar.querySelector('[data-space-selection-edit]');
         const remove = toolbar.querySelector('[data-space-selection-delete]');
         const removeForm = toolbar.querySelector('[data-space-selection-delete-form]');
+        const removeButton = removeForm?.querySelector('button[type="submit"]');
         const all = page.querySelector('[data-space-selection-all]');
         const rows = [...page.querySelectorAll('[data-space-selection-edit-url]')]
             .map(row => ({ row, box: row.querySelector('.tasks-row-checkbox') }));
@@ -483,7 +484,7 @@
             setSelectionLink(edit, current?.dataset.spaceSelectionEditUrl);
             setSelectionLink(remove, deleteUrl);
             if (removeForm) {
-                removeForm.hidden = !deleteUrl;
+                removeButton.disabled = !deleteUrl;
                 if (deleteUrl) removeForm.action = deleteUrl;
                 else removeForm.removeAttribute('action');
             }
@@ -916,7 +917,7 @@
             const trigger = event.target.closest('[data-work-open]');
             if (!trigger || (!page.contains(trigger) && !trigger.closest('.sidebar, [data-sidebar-collapsed-flyout]')) || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
-            if (pending || modal()) return;
+            if (pending || modal() || trigger.getAttribute('aria-disabled') === 'true') return;
             pending = true;
             previousFocus = trigger.closest('[data-sidebar-collapsed-flyout]')
                 ? document.querySelector('[data-sidebar-group="spaces"] [data-sidebar-group-toggle]')

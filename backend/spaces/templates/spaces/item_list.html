@@ -8,9 +8,10 @@
         </div>
     </section>
     {% empty %}
-    <div class="tasks-empty-state tasks-empty-state--centered tasks-empty-state--illustrated" role="status">
-        <span class="tasks-empty-state__illustration tasks-empty-state__illustration--tasks" aria-hidden="true"></span>
-        <div class="tasks-empty-state__copy"><h2>{% if query or item_filter_count %}Nie znaleziono zadań.{% else %}Nie ma jeszcze zadań.{% endif %}</h2><p>{% if query or item_filter_count %}Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.{% else %}Nowe zadania pojawią się tutaj po ich utworzeniu.{% endif %}</p></div>
-    </div>
+    {% if query or item_filter_count %}
+        {% include 'tasks/includes/detail_empty_state.html' with text_only=True extra_class='tasks-empty-state--centered' title='Nie znaleziono zadań.' description='Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.' only %}
+    {% else %}
+        {% include 'tasks/includes/detail_empty_state.html' with illustration='tasks' extra_class='tasks-empty-state--centered' title='Nie ma jeszcze zadań.' description='Nowe zadania pojawią się tutaj po ich utworzeniu.' only %}
+    {% endif %}
     {% endfor %}
 </div>

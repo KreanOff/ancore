@@ -9,7 +9,6 @@
 {% endblock %}
 {% block work_actions %}
 {% if view != 'settings' %}
-    {% if can_edit %}<a href="{{ create_item_url }}" class="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary" data-work-open aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i>Utwórz zadanie</a>{% endif %}
     {% include 'spaces/header_actions.html' %}
 {% endif %}
 {% endblock %}
@@ -53,7 +52,7 @@
 
     {% if view == 'list' %}{% include 'spaces/task_list.html' with show_work_metadata=True %}
     {% elif view == 'board' %}
-        {% if space.template == 'scrum' and not active_sprint %}<div class="work-panel-heading"><p>Brak aktywnego sprintu. Przygotuj i rozpocznij sprint w backlogu.</p><a class="btn btn-secondary" href="{{ space_url }}?view=backlog">Otwórz backlog</a></div>{% endif %}
+        {% if space.template == 'scrum' and not active_sprint %}<div class="work-panel-heading"><p>Brak aktywnego sprintu.{% if can_manage and not frontend_bootstrap.read_only %} Przygotuj i rozpocznij sprint w backlogu.{% endif %}</p><a class="btn btn-secondary" href="{{ space_url }}?view=backlog">Otwórz backlog</a></div>{% endif %}
         <form hidden data-board-csrf>{% csrf_token %}</form>
         <span class="u-sr-only" role="status" aria-live="polite" data-board-status></span>
         <div class="tasks-table-wrap tasks-board tasks-kanban-board work-sprint-board" data-work-board data-space-id="{{ space.pk }}">

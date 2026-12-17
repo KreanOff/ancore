@@ -47,6 +47,7 @@ export default function SummaryDashboard({
   renderWidget,
   refresh,
   filters,
+  createAction,
   taskCount,
 }: {
   initial: SummaryDashboardData;
@@ -56,6 +57,7 @@ export default function SummaryDashboard({
   renderWidget: (id: string) => ReactNode;
   refresh: () => Promise<void>;
   filters?: ReactNode;
+  createAction: ReactNode;
   taskCount: number;
 }) {
   const [saved, setSaved] = useState(initial);
@@ -168,18 +170,23 @@ export default function SummaryDashboard({
                 {busy ? 'Zapisywanie…' : 'Zapisz'}
               </button>
             </>
-          ) : !readOnly && saved.save_url ? (
-            <button
-              ref={editButton}
-              type="button"
-              className="tasks-filter-button"
-              disabled={busy}
-              onClick={beginEditing}
-            >
-              <Icon name="pencil" />
-              Edytuj pulpit
-            </button>
-          ) : null
+          ) : (
+            <>
+              {!readOnly && saved.save_url ? (
+                <button
+                  ref={editButton}
+                  type="button"
+                  className="tasks-filter-button"
+                  disabled={busy}
+                  onClick={beginEditing}
+                >
+                  <Icon name="pencil" />
+                  Edytuj pulpit
+                </button>
+              ) : null}
+              {createAction}
+            </>
+          )
         }
       >
         {editing ? (
