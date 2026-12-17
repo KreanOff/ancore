@@ -14,6 +14,13 @@ AUTOMATIC_AVATARS = (
 AVATARS = AUTOMATIC_AVATARS + (
     ('octopus', 'Ośmiornica'), ('whale', 'Wieloryb'), ('turtle', 'Żółw'),
     ('bat', 'Nietoperz'), ('bee', 'Pszczoła'), ('dinosaur', 'Dinozaur'),
+    ('elephant', 'Słoń'), ('shark', 'Rekin'), ('toucan', 'Tukan'),
+    ('zebra', 'Zebra'), ('gorilla', 'Goryl'), ('crocodile', 'Krokodyl'),
+    ('rhino', 'Nosorożec'), ('butterfly', 'Motyl'), ('horse', 'Koń'),
+    ('crab', 'Krab'), ('eagle', 'Orzeł'), ('sheep', 'Owca'),
+    ('giraffe', 'Żyrafa'), ('walrus', 'Mors'), ('snail', 'Ślimak'),
+    ('bull', 'Byk'), ('flamingo', 'Flaming'), ('axolotl', 'Aksolotl'),
+    ('cobra', 'Kobra'), ('peacock', 'Paw'),
 )
 AVATAR_CHOICES = [('auto', 'Automatyczny')] + list(AVATARS) + [('upload', 'Własny obraz')]
 

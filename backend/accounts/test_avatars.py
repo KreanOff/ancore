@@ -49,7 +49,7 @@ class UserAvatarTests(TestCase):
         return self.user.profile_photo
 
     def test_personal_pool_is_separate_and_automatic_choice_is_stable(self):
-        self.assertEqual(len(AVATARS), 30)
+        self.assertEqual(len(AVATARS), 50)
         self.assertFalse(set(dict(AVATARS)) & set(dict(WORKSPACE_AVATARS)))
         self.assertEqual(account_avatar(self.user), account_avatar(get_user_model().objects.get(pk=self.user.pk)))
         self.assertTrue(account_avatar(self.user)['preset_class'].startswith('user-avatar-art--'))
@@ -66,7 +66,7 @@ class UserAvatarTests(TestCase):
                 self.assertEqual(self.user.avatar, key)
         for path in [self.url, '/spaces/', f'/workplaces/{self.workspace.slug}/spaces/']:
             response = self.client.get(path)
-            self.assertContains(response, 'user-avatar-art--dinosaur')
+            self.assertContains(response, f'user-avatar-art--{self.user.avatar}')
         self.post(avatar='auto')
         self.user.refresh_from_db()
         self.assertEqual(self.user.avatar, '')

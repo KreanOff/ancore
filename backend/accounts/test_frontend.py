@@ -9,6 +9,7 @@ from django.urls import reverse
 
 from workplaces.models import create_workplace_for_user
 from workplaces.services import ACTIVE_WORKPLACE_SESSION_KEY, WORKPLACE_URL_SCOPE_SESSION_KEY
+from .avatar_presets import AVATARS
 
 
 class AccountFrontendTests(TestCase):
@@ -159,7 +160,9 @@ class AccountFrontendTests(TestCase):
         self.assertEqual(data['user']['email'], self.user.email)
         self.assertNotIn('accounts', data)
         self.assertEqual(set(data['urls']), {'profile', 'update_profile_banner', 'update_presence_status', 'logout'})
-        self.assertEqual(len(data['form']['avatars']), 30)
+        avatars = data['form']['avatars']
+        self.assertEqual(tuple((item['key'], item['label']) for item in avatars), AVATARS)
+        self.assertEqual(len({item['preset_class'] for item in avatars}), len(avatars))
         self.assertNotIn(self.other.email, response.content.decode())
         self.assertNotIn(self.user.get_session_auth_hash(), response.content.decode())
         self.assertNotIn('password', response.content.decode())

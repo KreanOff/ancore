@@ -4992,24 +4992,27 @@ ani przepełnienia strony. Plugin Browser był niedostępny. Kontrola Django,
 składni Pythona, linków dokumentacji, indeksu i `git diff --check` przeszła.
 Nie uruchamiano całego repozytorium ani innych przeglądarek.
 
-Awatary użytkowników wymagają migracji `accounts.0009_user_avatar`, dodającej
-pole wyboru bez zmiany dotychczasowych zdjęć. `accounts.0010_user_avatar_thirty`
-rozszerza wybór do 30 ilustracji bez zmiany danych. Uruchamiaj `accounts.test_avatars`,
+Migracja [accounts.0001_initial](../backend/accounts/migrations/0001_initial.py)
+tworzy pole `User.avatar` z 30 motywami. Migracja
+[accounts.0007_user_avatar_fifty](../backend/accounts/migrations/0007_user_avatar_fifty.py)
+rozszerza wyłącznie listę `choices` do 50 motywów. Zachowuje dotychczasowe klucze
+i zdjęcia. Wybór automatyczny nadal korzysta z pierwszych 24 ilustracji.
+Uruchamiaj `accounts.test_avatars`, `accounts.test_frontend`,
 `accounts.tests`, `accounts.test_email_identity`, `workplaces.test_avatars`,
 `spaces.test_avatars` i `core.test_file_lifecycle`. Testy obejmują odrębną pulę,
 stabilny wybór automatyczny, zapis zalogowanego konta, CSRF, zwykły/scoped kontekst,
 walidację obrazu/kadru, zachowanie starszych formularzy oraz sprzątanie po commit
-i rollback. Testy historycznych migracji Accounts muszą używać modeli historycznych,
-ponieważ starszy schemat nie zawiera pola `avatar`.
+i rollback.
 Browser QA: Profil → kliknięcie awatara → wybór → zapis pickera → zapis profilu,
 przeładowanie, pasek konta, błąd formularza, anulowanie ilustracji i kadru, własny
 obraz, brak obrazu/błędny format, Escape/Tab/fokus, szkic profilu, częściowa nawigacja
 oraz desktop/telefon. Sprawdź również referencyjne pickery Workspace i Przestrzeni.
 
-Awatary Workspace wymagają migracji `workplaces.0009_workplace_avatar`.
-Dodaje ona puste pole motywu; zachowuje istniejące obrazy. Rozszerzenie wspólnej
-puli Przestrzeni i Workspace do 30 ilustracji nie wymaga kolejnej migracji:
-wybór walidują formularze przez `core.avatars`. Uruchamiaj
+Pole `Workplace.avatar` tworzy migracja
+[workplaces.0001_initial](../backend/workplaces/migrations/0001_initial.py).
+Rozszerzenie wspólnej puli Przestrzeni i Workspace do 50 ilustracji
+nie wymaga kolejnej migracji.
+Formularze sprawdzają wybór w katalogu `core.avatars`. Uruchamiaj
 `manage.py test workplaces.test_avatars spaces.test_avatars core.test_file_lifecycle`
 oraz regresje `workplaces` i `spaces`. Testy obejmują tworzenie/edycję, wszystkie
 motywy, zwykłe/scoped ekrany, role, CSRF, walidację uploadu i kadru, zachowanie
@@ -5020,7 +5023,8 @@ anulowanie motywu i kadru, zachowanie szkicu głównego formularza, błąd formu
 Escape/fokus/Tab w zagnieżdżonych oknach oraz desktop i telefon.
 
 
-Awatary przestrzeni wymagają migracji `spaces.0003_space_avatar_space_avatar_photo`.
+Pola `Space.avatar` i `Space.avatar_photo` tworzy migracja
+[spaces.0001_initial](../backend/spaces/migrations/0001_initial.py).
 `spaces.test_avatars` sprawdza domyślny wybór, zapis ikon, zwykłe/scoped adresy,
 role, prywatny upload, walidację, cofnięcie dostępu, CSRF, podmianę i usuwanie
 plików oraz rollback. Przy zmianach sprawdzaj też `spaces`, `core.tests`,

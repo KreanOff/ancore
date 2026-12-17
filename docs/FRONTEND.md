@@ -25,7 +25,7 @@ Interfejs aktywnej aplikacji korzysta z Reacta i TypeScriptu. Przeniesione ekran
   członkowie i role, ręczne dodawanie istniejących kont, linki do dołączenia
   z potwierdzeniem oraz jawne przełączanie kontekstu.
 - **Konta:** logowanie, rejestracja, profil i edycja danych,
-  30 awatarów użytkownika oraz zdjęcie z kadrowaniem, osobisty baner, status obecności,
+  50 awatarów użytkownika oraz zdjęcie z kadrowaniem, osobisty baner, status obecności,
   wylogowanie; jedna tożsamość w sesji przeglądarki.
 - **Globalne panele:** wyszukiwanie z ostatnio oglądanymi i filtrami typów,
   centrum powiadomień z licznikami, filtrami, doładowywaniem i akcjami oraz Sticker.
@@ -1569,7 +1569,7 @@ Zakładka `links` korzysta z `link_form`, `link_create_url` i `invite_links`;
 nie zawiera domeny e-mail. Nie ma `incoming`, wysyłania ani odbioru zaproszeń e-mail.
 
 Awatar jest odizolowaną wyspą DOM używającą istniejących `AncorePhotoEditors`
-i `AncoreWorkplaceAvatars`. Zachowuje 30 ilustracji, wybór automatyczny,
+i `AncoreWorkplaceAvatars`. Obsługuje 50 ilustracji, wybór automatyczny,
 własny obraz i kadrowanie, anulowanie wyboru oraz walidację Django.
 Komponent inicjalizuje widget po montażu, a przy odmontowaniu zamyka okna,
 odłącza listenery i zwalnia obraz. Formularz zachowuje wybór po błędzie zapisu.
@@ -1686,8 +1686,10 @@ powiązania błędów z kontrolkami oraz blokadę pól i awatara podczas zapisu.
 Wybrany awatar i kadr nie są resetowane przez odpowiedź walidacji.
 Edytor profilu korzysta ze wspólnego modalu: Escape, fokus,
 inert oraz potwierdzenie odrzucenia zmian. `shared/AvatarControl.tsx` współdzieli
-z Workspace izolowany picker i canvas, z osobną pulą ilustracji użytkownika,
-polami uploadu i etykietami. `auth.js` pomija kontener Reacta. Po zapisie
+z Workspace okno wyboru i narzędzie kadrowania. Profil ma własne pola przesyłania
+zdjęcia i etykiety. API zwraca listę 50 awatarów zwierzęcych w `form.avatars`.
+Pole `form.automatic_avatar` wskazuje stały dla danego konta motyw spośród pierwszych 24.
+`auth.js` pomija kontener Reacta. Po zapisie
 profilu lub zmianie tożsamości React wykonuje pełne przejście na otrzymany
 adres, aby odświeżyć powłokę, awatar, Workspace i token formularzy. Heartbeat
 obecności nadal jest wspólnym serwisem Django/JS.

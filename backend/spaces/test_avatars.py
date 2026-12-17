@@ -1,4 +1,3 @@
-from .testing import make_space
 import base64
 import tempfile
 from pathlib import Path
@@ -10,10 +9,11 @@ from django.db import transaction
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
-from .models import SpaceMembership
+from core.avatars import AUTOMATIC_AVATARS, AVATARS, preset_avatar
 from workplaces.models import WorkplaceMembership
-from .avatars import AVATARS, preset_avatar, space_avatar
-from .models import Space
+from .avatars import space_avatar
+from .models import Space, SpaceMembership
+from .testing import make_space
 
 
 PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=')
@@ -56,7 +56,7 @@ class SpaceAvatarTests(TestCase):
 
     def test_preset_plain_and_scoped_persists_in_header_directory_and_sidebar(self):
         choices = [(f'/spaces/{self.space.pk}/avatar/', 'rocket'), (self.url(), 'leaf')]
-        choices += [(self.url(), key) for key, _ in AVATARS[-6:]]
+        choices += [(self.url(), key) for key, _ in AVATARS[len(AUTOMATIC_AVATARS):]]
         for url, choice in choices:
             response = self.client.post(url, {'avatar': choice}, HTTP_X_WORK_MODAL='true')
             self.assertEqual(response.status_code, 200)

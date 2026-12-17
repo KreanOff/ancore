@@ -35,7 +35,7 @@ Przestrzeni i zadań oraz przypisanie zadań do osób nadal działają.
 [formularze](../backend/accounts/forms.py), [obecność](../backend/accounts/presence.py).
 
 **Funkcje:** rejestracja, logowanie przez e-mail, wylogowanie, edycja profilu,
-30 gotowych awatarów zwierzęcych, wybór automatyczny oraz zdjęcie z kadrowaniem/usuwaniem,
+50 gotowych awatarów zwierzęcych, wybór automatyczny oraz zdjęcie z kadrowaniem/usuwaniem,
 osobisty baner, publiczny identyfikator Ancore, dane kontaktowe,
 status obecności oraz jedno zalogowane konto w sesji przeglądarki.
 
@@ -53,10 +53,11 @@ nazwisko, telefon, stanowisko, opis, zdjęcie, baner i dane obecności.
 
 `User.avatar` zapisuje klucz z [katalogu profilu](../backend/accounts/avatar_presets.py).
 Osobny zestaw Marathon V1 obejmuje [24 robotyczne zwierzęta](../static/img/user-avatars/marathon-v1.webp)
-oraz [sześć dodatkowych motywów](../static/img/user-avatars/marathon-extra-v1.webp).
-Pusty identyfikator oznacza
-stabilny wybór automatyczny według użytkownika z pierwotnych 24 ilustracji;
-rozszerzenie katalogu nie zmienia wcześniejszych przypisań. Istniejące zdjęcie ma pierwszeństwo.
+oraz dwa arkusze z [sześcioma](../static/img/user-avatars/marathon-extra-v1.webp)
+i [dwudziestoma](../static/img/user-avatars/marathon-more-v1.webp) dodatkowymi motywami.
+Gdy pole jest puste, system wybiera jeden z pierwszych 24 motywów na podstawie
+identyfikatora użytkownika. Rozszerzenie katalogu zachowuje wcześniejsze
+przypisania. Istniejące zdjęcie ma pierwszeństwo.
 Zmiana na ilustrację lub wybór automatyczny usuwa powiązanie ze zdjęciem;
 poprzedni plik jest sprzątany dopiero po zatwierdzeniu transakcji.
 Wspólny helper `accounts.avatar.account_avatar` i include avatara udostępniają
@@ -137,9 +138,9 @@ preferencja nadal działa: etykieta „Domyślny” wskazuje osobisty wybór, ni
 od „Bieżącego”. Służy do ustalenia kontekstu przy braku dostępnego aktywnego
 Workspace w sesji. Po zalogowaniu pojawia się ekran wyboru Workspace;
 preferencja go nie pomija. Endpoint zachowuje dotychczasowe uprawnienia.
-`Workplace.avatar` zapisuje identyfikator jednej z 30 ilustracji współdzielonych
-z Przestrzeniami; pusta wartość oznacza wybór automatyczny według ID z pierwotnej
-puli 24 motywów, zachowujący wcześniejsze przypisania.
+`Workplace.avatar` zapisuje identyfikator jednej z 50 ilustracji współdzielonych
+z Przestrzeniami. Pusta wartość oznacza wybór automatyczny według ID
+z pierwotnej puli 24 motywów, zachowujący wcześniejsze przypisania.
 `workplace_photo` zachowuje istniejący upload i kadrowanie własnego obrazu.
 Wybór ilustracji usuwa poprzedni plik po zatwierdzeniu transakcji.
 Właściciel i administrator otwierają wybór kliknięciem awatara lub „Dodaj”/„Zmień”

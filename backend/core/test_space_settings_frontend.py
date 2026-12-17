@@ -8,6 +8,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils.html import escape
 
+from core.avatars import AVATARS
 from spaces.defaults import ISSUE_TYPE_ICONS
 from spaces.models import SpaceMembership
 from spaces.testing import make_space
@@ -99,7 +100,10 @@ class SpaceSettingsFrontendTests(TestCase):
         self.client.force_login(self.owner)
         form = self.page('edit/').json()['data']['form']
         self.assertTrue(form['inline_avatar'])
-        self.assertEqual(len(form['avatars']), 30)
+        avatars = tuple((item['key'], item['label']) for item in form['avatars'])
+        self.assertEqual(len(avatars), 50)
+        self.assertEqual(avatars, AVATARS)
+        self.assertEqual(len({item['preset_class'] for item in form['avatars']}), len(avatars))
         self.assertIn('preset_class', form['automatic_avatar'])
         self.assertIn('avatar_photo_crop', {field['name'] for field in form['fields']})
         api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/')

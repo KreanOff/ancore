@@ -19,7 +19,7 @@ oraz [Mechanizmy](MECHANISMS.md).
 | --- | ---: | ---: | ---: | ---: |
 | [backend/ancore](../backend/ancore) | 6 | 0 | 0 | 0 |
 | [backend/core](../backend/core) | 52 | 0 | 48 | 406 |
-| [backend/accounts](../backend/accounts) | 34 | 6 | 11 | 129 |
+| [backend/accounts](../backend/accounts) | 34 | 7 | 11 | 129 |
 | [backend/workplaces](../backend/workplaces) | 34 | 7 | 19 | 187 |
 | [backend/tasks](../backend/tasks) | 8 | 2 | 24 | 11 |
 | [backend/dashboard](../backend/dashboard) | 62 | 13 | 48 | 361 |
@@ -1519,8 +1519,10 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [static/img/marathon/stacja.webp](../static/img/marathon/stacja.webp)
 - [static/img/marathon/znak-limonka.svg](../static/img/marathon/znak-limonka.svg)
 - [static/img/space-avatars/PROMPT-extra.txt](../static/img/space-avatars/PROMPT-extra.txt)
+- [static/img/space-avatars/PROMPT-more.txt](../static/img/space-avatars/PROMPT-more.txt)
 - [static/img/space-avatars/PROMPT.txt](../static/img/space-avatars/PROMPT.txt)
 - [static/img/space-avatars/marathon-extra-v1.webp](../static/img/space-avatars/marathon-extra-v1.webp)
+- [static/img/space-avatars/marathon-more-v1.webp](../static/img/space-avatars/marathon-more-v1.webp)
 - [static/img/space-avatars/marathon-v1.webp](../static/img/space-avatars/marathon-v1.webp)
 - [static/img/space-templates/README.md](../static/img/space-templates/README.md)
 - [static/img/space-templates/kanban.webp](../static/img/space-templates/kanban.webp)
@@ -1530,8 +1532,10 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [static/img/space-templates/service.webp](../static/img/space-templates/service.webp)
 - [static/img/space-templates/tasks.webp](../static/img/space-templates/tasks.webp)
 - [static/img/user-avatars/PROMPT-extra.txt](../static/img/user-avatars/PROMPT-extra.txt)
+- [static/img/user-avatars/PROMPT-more.txt](../static/img/user-avatars/PROMPT-more.txt)
 - [static/img/user-avatars/PROMPT.txt](../static/img/user-avatars/PROMPT.txt)
 - [static/img/user-avatars/marathon-extra-v1.webp](../static/img/user-avatars/marathon-extra-v1.webp)
+- [static/img/user-avatars/marathon-more-v1.webp](../static/img/user-avatars/marathon-more-v1.webp)
 - [static/img/user-avatars/marathon-v1.webp](../static/img/user-avatars/marathon-v1.webp)
 
 ### React — frontend/app
@@ -2722,6 +2726,7 @@ Obecność na tej liście nie oznacza śledzenia w Git lub zastosowania w bazie.
 - [backend/accounts/migrations/0004_user_profile_banner_crop.py](../backend/accounts/migrations/0004_user_profile_banner_crop.py)
 - [backend/accounts/migrations/0005_registration_settings.py](../backend/accounts/migrations/0005_registration_settings.py)
 - [backend/accounts/migrations/0006_registration_settings_admin_enabled.py](../backend/accounts/migrations/0006_registration_settings_admin_enabled.py)
+- [backend/accounts/migrations/0007_user_avatar_fifty.py](../backend/accounts/migrations/0007_user_avatar_fifty.py)
 
 ### workplaces
 

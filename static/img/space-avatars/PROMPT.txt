@@ -1,13 +1,20 @@
 Ancore · Marathon V1 · Przestrzenie i Workspace
-Wygenerowano we wbudowanym ImageGen. Każdy arkusz źródłowy ma 3 × 2 ilustracje
+Wygenerowano we wbudowanym ImageGen. Pierwsze cztery arkusze mają po 3 × 2 ilustracje
 na płótnie 1536 × 1024 px. Wiersze czytaj od lewej do prawej i od góry do dołu.
-Cztery arkusze zawierają 24 motywy z puli automatycznej. Kolejne sześć opisuje PROMPT-extra.txt.
+Te arkusze zawierają 24 motywy z puli automatycznej. Motywy 25–30 opisuje
+PROMPT-extra.txt, a motywy 31–50 plik PROMPT-more.txt.
 
 Eksport do marathon-v1.webp (1152 × 768 px)
+Przedmioty i faktury powstają osobno. Jednolity kolor w promptach przedmiotów
+ułatwia oddzielenie ich od tła. Prompty faktur są na końcu pliku.
 Z każdej płytki o boku 512 px wytnij centralny kwadrat 496 × 496 px.
-Powiel piksele brzegowe na szerokość 36 px z każdej strony, a następnie
-przeskaluj do 192 × 192 px. Złóż w kolejności z katalogu w sześciu kolumnach.
-Ustawienia Sharp dla WebP to quality 91, smartSubsample true i effort 6.
+Powiel piksele brzegowe na szerokość 36 px z każdej strony. Wyodrębnij tło
+od krawędzi i w otworach przedmiotów, zachowując detale o podobnej barwie.
+Z pola faktury wytnij środkowe 506 × 506 px i dopasuj do 568 × 568 px.
+Podłóż fakturę pod przedmiot, przeskaluj całość do 192 × 192 px i złóż
+w kolejności z katalogu w sześciu kolumnach. W CSS widać środkowe 180 × 180 px.
+Ustawienia Sharp dla WebP to quality 87, smartSubsample true i effort 6.
+Parametr v w adresie arkusza w space-avatars.css to pierwsze osiem znaków SHA-256.
 
 Do wspólnego początku dopisz osobno opis każdego arkusza poniżej.
 Use case: stylized-concept. Deliver ONE production sprite sheet for Ancore. Exactly THREE columns by TWO rows of six equally sized SQUARE avatar images, landscape 3:2 canvas 1536 by 1024. Edge-to-edge perfect aligned grid. Each 512px square has a different opaque SOLID saturated flat background all the way to its edges. No gaps, bleed, outlines between panels, margins, rounded corners or borders. Each subject floats alone dead center, ALL parts including tips within middle 76% of its tile with safe clear space all around. Each cell has the same optical scale. These need to look phenomenal at 32px, instantly recognizable with a BIG simple unmistakable silhouette, bold graphic shapes, strong figure/background contrast.
@@ -52,3 +59,40 @@ TOP RIGHT on acid LIME: a single chunky black industrial open-ended WRENCH, turn
 BOTTOM LEFT on rich cobalt BLUE: a large angular vivid lime FIVE POINTED STAR, machined solid dimensional plate with a few small dark fasteners.
 BOTTOM CENTER on clean bone WHITE: sleek black SAILBOAT with a pair of large striking vermilion triangular sails on a black mast above a dark sculpted boat hull. No water.
 BOTTOM RIGHT on near BLACK: one neon lime circular physical SMILEY FACE disc with two black vertical oval eyes and a wide simple curved black smile, black-and-ivory mechanical rim, slight tilt.
+
+Faktury tła · Przestrzenie i Workspace
+
+Każdy z trzech arkuszy tła ma 3 × 2 pola. Z pierwszych dwóch wybierz limonkę,
+grafit, czerwień i kobalt. Z trzeciego wykorzystaj wszystkie sześć kolorów.
+Obróć lub odbij wzór, aby jego detale były widoczne wokół przedmiotu.
+Poniższy przydział kolorów obejmuje wszystkie trzy pliki WebP.
+
+Limonka     rocket, puzzle, wrench, gamepad, train
+Fiolet      compass, cloud, star, robot, sneaker
+Czerwień    lightbulb, plane, gem, satellite, clapperboard
+Cyjan       leaf, book-open, ship, helmet, gear
+Róż         palette, shield-check, headphones, cassette, vinyl
+Grafit      globe, heart, smile, magnet, battery
+Kobalt      flask-conical, layers, mountain, microscope, anchor
+Żółty       target, zap, camera, key, gift
+Bordo       laptop, trophy, coffee, backpack, city
+Szmaragd    flag, megaphone, hot-air-balloon, stopwatch, ufo
+
+Arkusz tła 1 · ImageGen
+Use case: stylized-concept. A production background texture atlas for six square avatar tiles, inspired by the striking graphic industrial sci-fi art direction of Marathon (2020s). One horizontal 3:2 sheet 1536 by 1024 pixels. EXACTLY 3 columns by 2 rows, equal square tiles touching edge to edge, absolutely zero borders, padding or gaps. Just six full-bleed graphic textures WITHOUT subjects: no objects, characters, icons, scenery, lettering, digits, logos or text.
+
+Each tile is its own stunning mostly monochromatic screen print on finely scuffed powder-coated equipment. Physical matte ink, visible analogue grain, small flecks and scratches, irregular worn screenprinting. Combine tactile texture with very graphic precise hard-edged industrial geometry. Think Swiss sci-fi graphic design, large angular sliced panels, bold directional bands and neatly aligned halftone dot patterns. Use the specified hue on hue, subdued contrast, varying value of that same ink. Keep a quieter zone in the center of each square where an object will be superimposed later. The distinctive graphic work should be very visible around the perimeter and corners, readable at a thumbnail size. A few tasteful small technical ticks, plus registration marks and calibration slashes. Clean, premium and minimal. No frames, no corner brackets, no interface, no mockup, no 3D perspective, no shadows.
+
+TOP LEFT saturated fluorescent acid LIME chartreuse: diagonal slash of deeper chartreuse, fading halftone dot matrix in upper left and three diagonal safety stripes bottom right. TOP MIDDLE charcoal GRAPHITE: precision concentric radar arcs cropped off two edges, sparse technical white ticks on gritty charcoal black. TOP RIGHT saturated VERMILION red orange: striking tone on tone red angular diagonal panels, a coarse translucent halftone in one corner and precision index marks. BOTTOM LEFT chalk BONE WHITE: warm grey diagonal banded stencil with faint drafting grid and a few fine black print registration marks. BOTTOM MIDDLE rich intense electric ultramarine COBALT BLUE: diagonal blue on blue directional cutouts, lighter blue halftone dots, sparse cool bright calibration ticks. BOTTOM RIGHT almost BLACK: sophisticated graphite black distressed print with subtle dark grey hazard bands at bottom left and fine white dotted grid at top right.
+
+All six backgrounds consistent optical weight, bold saturated graphic colors, fine organic surface imperfections, no gradients to black. Fill the image with the grid and nothing else.
+
+Arkusz tła 2 · ImageGen z pierwszym arkuszem tła jako wzorcem
+Use case: style-transfer. This is a second set of SIX BACKGROUND TEXTURES ONLY, for the same tiny industrial sci-fi avatars. Keep the attached background atlas dimensions 1536 by 1024, exactly 3 columns by 2 rows of full-bleed square tiles touching edge to edge, zero gaps. Preserve exactly the same colors in the same positions, screen-printed analogue wear, graphic design spirit of Marathon, and scale of detail, with a different bold composition of patterns and marks in each square. Each tile must be quite readable as a graphic print even at 64px. Use LARGE, restrained color-on-color graphics and a couple of contrasting precise small edge details. The center 65% of each tile will be covered by an icon later; leave it quiet with subtle scuffs. Let the strongest design motifs bleed off the edges and corners. No text, no numbers, no lettering, no icons, no logos, no subjects, no perspective, no shadows, no objects, no frames.
+
+Top left acid lime: a broad chartreuse partial concentric targeting ring, a sharply cut chartreuse patch on one corner and little black calibration stripes. Top middle graphite: graphite grey angular chevron hazard bands in two corners with a few bright dot matrix rows. Top right vermilion: a cropped-off oversized dark red circular band like an orbital track crossing the corners, fading red halftone inside the circle, a few short white registration marks. Bottom left bone white: light grey halftone dot field fading from the corners, small charcoal diagonal safety hatch block and a plus mark. Bottom middle saturated electric ultramarine: several precise light blue topographical contour lines curving along the perimeter, large cobalt geometric shape, white plus marks. Bottom right near black: broad graphite angled panel cut and a sharply printed grey halftone field in a corner, some tiny chalk technical ticks. Everything strictly two dimensional, carefully screen printed onto worn equipment, industrial, analogue ink texture visible.
+
+Arkusz tła 3 · ImageGen z pierwszym arkuszem tła jako wzorcem
+Use case: style-transfer. Expand this family of square background textures for Marathon-inspired app avatars with SIX new clearly distinct bold industrial ink colors. Produce ONE horizontal 1536 by 1024 pixel texture atlas exactly 3 columns by 2 rows of full-bleed square tiles touching edge to edge, absolutely zero gaps or borders. Match the reference precisely in scale of design details, distressed tactile screen-printing, ink grain, subtle physical worn paint and strong technical graphic design. BACKGROUNDS ONLY without any objects or icons. The center 65% of each tile will be covered by an icon, so keep its center quiet apart from the analogue grain. At the edges and corners give each tile a distinctive large angular shape, tone on tone safety slashes or halftone dots, sparse precise calibration marks. Must read at 56px. Keep the patterns subordinate to the image that will be placed later. Flat 2D screenprint with no 3D shapes, no shadows, no mockup, no text, no numerals, no letters, no logos or symbols other than tiny technical ticks and registration pluses.
+
+Top left bright SAFETY GOLD YELLOW #ffbf00, with honey-yellow stencil bands sliced across opposite corners, some black calibration marks and a corner of halftone dots. Top center rich ELECTRIC VIOLET #802afa, violet-on-violet large cropped orbital radar ring with some lighter purple arcs, a little white technical index and a short strip of diagonal hatching. Top right brilliant ICE CYAN #00d9f5, deeper turquoise directional bands with fading dot matrix, black registration marks. Bottom left vivid HOT PINK #ff409b, dark pink cropped precision ring across the corners, fading screen print halftone dots and plus marks. Bottom center intense EMERALD GREEN #00b765, darker green angular chevrons, broad diagonal cut panels with a few bright mint calibration ticks and dots. Bottom right dark saturated CRANBERRY BURGUNDY #940031, lighter ruby red diagonals and an understated dotted halftone mosaic with white registration marks. Maintain obvious differentiation between all hues. Bold colors yet tactile premium ink texture. Follow the reference visual contrast. Output just this production sheet.

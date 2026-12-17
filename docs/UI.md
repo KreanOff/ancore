@@ -518,13 +518,17 @@ przeglądarka może pobrać tę samą ikonę przez [przekierowanie z `/favicon.i
 
 [AvatarControl](../frontend/app/src/shared/AvatarControl.tsx) i
 [szablon Django](../backend/core/templates/core/includes/avatar_presets.html)
-pokazują po 30 motywów. Przestrzenie i Workspace współdzielą przedmioty
-z klasy `space-avatar-art`, a profile osób korzystają ze zwierząt z klasy
-`user-avatar-art`. [Wspólna siatka](../static/css/components/space-avatars.css)
-mieści dziesięć ikon w rzędzie w pełnym oknie wyboru. Na telefonie liczba
-kolumn zależy od szerokości okna.
+pokazują po 50 motywów. Przestrzenie i Workspace współdzielą zestaw
+`space-avatar-art`, a profile osób korzystają z osobnej serii zwierząt
+`user-avatar-art`. W obu seriach każdy z 10 kolorów tła występuje na pięciu
+awatarach. Kolor, faktura sitodruku, rastry, pasy i podziałki są częścią
+ilustracji. [Wspólna siatka](../static/css/components/space-avatars.css)
+dopasowuje liczbę kolumn do szerokości okna wyboru.
 
-Każda seria ma dwa arkusze WebP. Pierwszy zawiera 6 × 4 motywy, drugi 3 × 2.
+W obu seriach pierwszy arkusz WebP ma układ 6 × 4, a drugi 3 × 2.
+Ostatnie 20 motywów zajmuje trzeci arkusz w układzie 5 × 4, osobny dla
+[Przestrzeni i Workspace](../static/img/space-avatars/marathon-more-v1.webp)
+oraz [profili](../static/img/user-avatars/marathon-more-v1.webp).
 CSS pokazuje środkowe 180 × 180 px z każdego pola 192 × 192 px, aby przy
 skalowaniu nie pokazywać sąsiednich grafik. Zachowuj kolejność kluczy
 i pierwszeństwo własnych zdjęć. Prompty ImageGen i parametry eksportu

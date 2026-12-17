@@ -1,0 +1,55 @@
+Ancore · Marathon V1 · Przestrzenie i Workspace · motywy 31–50
+
+Wbudowany ImageGen wygenerował arkusze 6–9. Wzorem dla każdego z nich był
+pierwszy arkusz źródłowy z rakietą opisany w PROMPT.txt. Arkusze 6 i 7 mają
+po 3 × 2 pola (1536 × 1024 px), arkusze 8 i 9 po 2 × 2 pola (1254 × 1254 px).
+Czytaj pola od lewej do prawej i od góry do dołu.
+
+Eksport do marathon-more-v1.webp (960 × 768 px)
+Usuń niebieskie tło, także w otworach przedmiotów. Wyśrodkuj przedmioty
+na fakturach 568 × 568 px zgodnie z przydziałem kolorów w PROMPT.txt.
+Dłuższy bok obiektu z dwupikselowym marginesem po przycięciu ma kolejno
+426, 458, 439, 423, 452, 422, 451, 456, 434, 434, 423, 462, 427, 451, 423,
+443, 454, 440, 419 i 462 px. Zachowaj proporcje. Przeskaluj każde pole do
+192 × 192 px, następnie złóż w pięciu kolumnach i czterech wierszach.
+Ustawienia Sharp dla WebP to quality 87, smartSubsample true i effort 6.
+
+Do wspólnego początku każdej pary dopisz osobno opis wybranego arkusza.
+
+Początek promptów dla arkuszy 6 i 7
+Use case: stylized-concept. The reference is a sheet of existing Ancore space avatars for STYLE ONLY. Produce a new production sprite sheet, using ONLY the new objects described below. EXACTLY 3 columns by 2 rows of SIX square tiles on a horizontal landscape 1536 by 1024 canvas. Perfect even spacing on an invisible 512px grid, centers at x=256,768,1280 and y=256,768. Use ONE perfectly flat uniform saturated pure chroma BLUE #0015FF background across the entire sheet, edge to edge, without texture, lines or separators. Absolutely no blue on objects. No cast shadows, no highlights or reflections on background. The flat blue field will be removed in production.
+
+New original industrial sci-fi physical collectibles inspired by Marathon's graphic art direction. Match the reference objects closely in studio lighting, bold chunky geometric proportions, materials, optical size and perspective: premium photorealistic 3D product renders, bone-white ceramic, matte black graphite rubber, fluorescent acid lime safety panels (#c2ff02), vermilion latch accents, small black diagonal safety stripes, machined bevels, crisp inset screw heads, very fine surface texture. Punchy hard key light above left, rim light for dark areas, black ambient occlusion within the subject, crisp graphic read at tiny size. Each object floats completely alone in 3/4 view in its own square, centered, BIG bold recognizable silhouette filling 80 percent of its square, all tips included with safe even margins. No frames, no borders, no logos, no labels, no letters, no words, no numbers, no people, no scenery, no extra props, no sparks, no gradients on background. Show only the following distinct objects once each, left to right, top row then bottom row.
+
+Arkusz 6 · robot, satellite, gamepad, helmet, cassette, magnet
+TOP LEFT a cute yet premium cube-shaped ROBOT HEAD, two little round lime eyes on a glossy black visor, broad ivory helmet-like housing, short stubby red antenna on top, small lime round ear modules, no body.
+TOP MIDDLE a space SATELLITE tilted diagonally, compact cylindrical white central body, two wide symmetric black photovoltaic panel wings with lime ribs, one small radio dish facing the viewer on a red base.
+TOP RIGHT an unmistakable video game GAMEPAD controller, milky white sculpted grips with black rubber accents, one large black directional cross and four round lime and red buttons, two black thumbsticks, no button labels.
+BOTTOM LEFT a lone ASTRONAUT HELMET with a huge convex dark smoked mirror golden visor reflecting a soft studio light, thick bone white pressurised casing, a small orange latch, neon yellow-green side earpiece, no head or shoulders.
+BOTTOM MIDDLE an analog audio CASSETTE tape, angled dynamic front view, milky white outer shell, dark label, two unmistakable large reel windows, strong orange and lime diagonal stripes, no labels.
+BOTTOM RIGHT a classic U-shaped chunky red horseshoe MAGNET slightly tilted, two off-white and metal tips pointing up, small black and lime hazard stripe along one side. No field lines, no sparks.
+
+Arkusz 7 · microscope, key, backpack, stopwatch, clapperboard, sneaker
+TOP LEFT a compact laboratory MICROSCOPE with a dark black eyepiece at top, chunky white curved body with lime knobs, black stage and white foot. Iconic side view with clearly visible empty gap.
+TOP MIDDLE one bold industrial silver KEY with thick graphite octagonal bow, a hole in it, stepped teeth on the metal shaft, luminous lime insert, diagonally oriented. No ring.
+TOP RIGHT a striking rugged modern technical BACKPACK standing upright, ivory padded case, chunky dark straps, broad acid-lime front pocket, small orange carabiner buckle. No other objects.
+BOTTOM LEFT one classic round mechanical STOPWATCH, orange thumb button above, ivory and black industrial housing and vivid lime dial with black index ticks and a single black hand. No numerals.
+BOTTOM MIDDLE classic movie CLAPPERBOARD, black, ivory and fluorescent lime alternating diagonal hazard stripes on the raised clapper, black board with two simple thin parallel white rules, red hinge and no writing.
+BOTTOM RIGHT one athletic futuristic running SHOE, external side profile in white mesh with black laces, graphite panel and oversized chunky fluorescent lime sole, small orange pull tab. One shoe only.
+
+Początek promptów dla arkuszy 8 i 9
+Use case: stylized-concept. The reference is a sheet of existing Ancore space avatars for STYLE ONLY. Produce a new production sprite sheet, using ONLY the new objects described below. EXACTLY 2 columns by 2 rows of FOUR square tiles on a square 1024 by 1024 canvas. Perfect even spacing on an invisible 512px grid, centers at x=256,768 and y=256,768. Use ONE perfectly flat uniform saturated pure chroma BLUE #0015FF background across the entire sheet, edge to edge, without texture, lines or separators. Absolutely no blue on objects. No cast shadows, no highlights or reflections on background. The flat blue field will be removed in production.
+
+New original industrial sci-fi physical collectibles inspired by Marathon's graphic art direction. Match the reference objects closely in studio lighting, bold chunky geometric proportions, materials, optical size and perspective: premium photorealistic 3D product renders, bone-white ceramic, matte black graphite rubber, fluorescent acid lime safety panels (#c2ff02), vermilion latch accents, small black diagonal safety stripes, machined bevels, crisp inset screw heads, very fine surface texture. Punchy hard key light above left, rim light for dark areas, black ambient occlusion within the subject, crisp graphic read at tiny size. Each object floats completely alone in 3/4 view in its own square, centered, BIG bold recognizable silhouette filling 80 percent of its square, all tips included with safe even margins. No frames, no borders, no logos, no labels, no letters, no words, no numbers, no people, no scenery, no extra props, no sparks, no gradients on background. Show only the following distinct objects once each, left to right, top row then bottom row.
+
+Arkusz 8 · gear, train, vinyl, battery
+TOP LEFT a single colossal bold eight-tooth industrial GEAR wheel in three-quarter view with a large circular central hole, ivory front face, brushed dark thick sides, fluorescent yellow-green inner ring, tiny red screw.
+TOP RIGHT a short sleek high-speed electric passenger TRAIN, one chunky locomotive only, iconic rounded angular nose in three-quarter view approaching camera with blunt nose to lower left, dark wide windshield, bone white body, two red running lights, acid lime stripe. No rails.
+BOTTOM LEFT one black VINYL RECORD on a slight tilt with realistic concentric grooves, big vermilion circular label with a central hole and two tiny lime stripes, sharp ivory highlights, no sleeve, no text.
+BOTTOM RIGHT one chunky cylindrical rechargeable BATTERY, tilted right, acid lime metal shell, black flat base and ivory metal positive nub, bold black lightning bolt pictogram, black hazard marks, no text.
+
+Arkusz 9 · anchor, city, gift, ufo
+TOP LEFT a single classic naval ANCHOR in thick heavy satin ivory metal with a lime center collar, black flukes, top eye ring and one red fastening band, angled slightly clockwise. No chain or rope.
+TOP RIGHT a miniature CITY skyline as one tightly grouped cluster of three chunky ivory and graphite towers at three different heights with bold dark window bands and one lime rooftop, tiny red antenna. No landscape, no ground or base.
+BOTTOM LEFT one wrapped cube GIFT box with chunky ivory metallic sides, a bright orange-red ribbon wrapping around both ways and a big sculpted vermilion ribbon bow on top, black hazard stripe accent and small lime clasp.
+BOTTOM RIGHT one iconic retro-futuristic UFO flying saucer angled up, broad ivory disc with bold black rim, little lime portholes, a large glossy dark canopy dome and orange circular thruster underneath, no light beam, no aliens.

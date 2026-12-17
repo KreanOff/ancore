@@ -1,0 +1,54 @@
+Ancore · Marathon V1 · Profile użytkowników · motywy 31–50
+
+Wbudowany ImageGen wygenerował arkusze 6–9 na podstawie pierwszego arkusza
+z lisem opisanego w PROMPT.txt. Arkusze 6 i 7 mają po 3 × 2 pola (1536 × 1024 px),
+arkusze 8 i 9 po 2 × 2 pola (1254 × 1254 px). Czytaj od lewej do prawej
+i od góry do dołu.
+
+Eksport do marathon-more-v1.webp (960 × 768 px)
+Usuń niebieskie tło i wyśrodkuj zwierzęta na fakturach 592 × 592 px zgodnie
+z przydziałem kolorów w PROMPT.txt. Zachowaj proporcje. Dłuższy bok sylwetki
+z dwupikselowym marginesem po przycięciu ma kolejno 450, 496, 483, 440, 434,
+490, 456, 449, 431, 441, 446, 444, 431, 447, 454, 434, 447, 480, 430 i 440 px.
+Przeskaluj każde pole do 192 × 192 px i złóż w pięciu kolumnach i czterech
+wierszach. Ustawienia Sharp dla WebP to quality 87, smartSubsample true i effort 6.
+
+Do wspólnego początku każdej pary dopisz osobno opis wybranego arkusza.
+
+Początek promptów dla arkuszy 6 i 7
+Use case: stylized-concept. A production sprite sheet of NEW robotic animal avatars for Ancore. The reference is STYLE ONLY. Render ONLY the animals listed at the end in exactly the same gorgeous 3D collectible design, optical weight and lighting as the reference. EXACTLY 3 columns by 2 rows of SIX square tiles on a horizontal landscape 1536 by 1024 canvas. Equally spaced on a perfectly even invisible grid. Background is ONE solid perfectly flat, pure saturated chroma blue #0010FF across the entire sheet without texture, gradients, dividing lines or separators. Absolutely NO blue on the animals. We remove the blue during production. No drop shadows, no floor, no reflections outside animals. Each single animal is centered in its own square, isolated and floating, filling about 78 percent of that square. Leave generous margins, important for circular avatar crops at 32 pixels. Keep ears, horns, beaks, wings and every tip fully within the square with ample breathing space. No cropping!
+
+Original premium hard-surface 3D studio renders of mechanical animal mascots inspired by Marathon's industrial sci-fi art direction. Match the reference. Bold graphic silhouettes, chunky bevelled bone-white industrial ceramic and matte graphite-black rubber, striking fluorescent acid-lime plates, vermilion orange latches, inset screws, diagonal black safety stripes and strong clear species markings. Above-left key light, subtle rim light, beautiful black ambient occlusion, little material scuffs, high fidelity. Big glossy dark glass lens eyes with pin-sharp white highlights. Strong, friendly and confident. Sculpted robotic animal heads only with no neck or body except where specified. No organic fur, no humans, no logos, no labels, no numerals, no letters, no text, no decorations outside the animals, no added elements. No alternate characters, each animal once.
+
+Arkusz 6 · elephant, shark, toucan, zebra, gorilla, crocodile
+TOP LEFT a front-facing ELEPHANT head drone, huge round grey and ivory ear panels each with a small lime accent, two white tusks and a distinctly long articulated graphite trunk curling up at its tip.
+TOP MIDDLE a streamlined whole great white SHARK robot, profile facing left. Silver graphite triangular dorsal fin and tall crescent tail, off-white belly, bright vermilion gills, small triangular white teeth, bright black eye, friendly confident expression.
+TOP RIGHT a striking TOUCAN robot head in side view, huge long amber-orange to lime banana-shaped bill with a black tip, ivory throat and black crown, a circular glossy eye.
+BOTTOM LEFT a ZEBRA robot head in a slight 3/4 view with a long ivory angular muzzle, expressive dark eye lenses, two upright ears and short stiff black and white mohawk crest. Iconic wide black zebra stripes across white face.
+BOTTOM MIDDLE front-facing powerful black GORILLA robotic mask with a high domed graphite forehead, wide flat nose with two nostrils, angular side cheek plates, silver lower jaw and a fluorescent lime brow.
+BOTTOM RIGHT a vivid acid-lime CROCODILE robot head in side view facing left, long blocky tapered snout, black raised mechanical ridges, big glass eye under an angular brow, a row of ivory triangular teeth in a cheeky grin.
+
+Arkusz 7 · rhino, butterfly, horse, crab, eagle, sheep
+TOP LEFT a RHINOCEROS robot head in profile facing right, bold graphite and brushed silver armour, huge upward-pointing single bone white nose horn, smaller secondary horn and little alert ears. Lime latch and cool black glass eyes.
+TOP MIDDLE front-facing robotic BUTTERFLY, wide open symmetrical wings with strong vermilion plates, bold black outer sections, small cream and lime spots like a monarch butterfly, dark tiny body with two antennae.
+TOP RIGHT unmistakable chestnut HORSE head in 3/4 profile facing left, two short alert ears, long dark comb-shaped mane plates, slender russet head, vertical ivory blaze and broad black muzzle. No harness.
+BOTTOM LEFT a whole little bright red-orange CRAB robot viewed from the front, broad angular shell, two protruding glass lens eyes and two raised matching pincer claws with white tips flanking the face, short legs.
+BOTTOM MIDDLE noble bald EAGLE robotic head looking right in 3/4 profile. Layered ivory angular metal feathers, large bright yellow hooked beak, stern black eye with lime housing, broad white brow.
+BOTTOM RIGHT front-facing friendly fluffy white SHEEP robotic head, charcoal face and horizontal black ears with a big cloud of round white ceramic curls like wool around it, tiny orange fastener, wide black shiny eyes, no horns.
+
+Początek promptów dla arkuszy 8 i 9
+Use case: stylized-concept. A production sprite sheet of NEW robotic animal avatars for Ancore. The reference is STYLE ONLY. Render ONLY the animals listed at the end in exactly the same gorgeous 3D collectible design, optical weight and lighting as the reference. EXACTLY 2 columns by 2 rows of FOUR square tiles on a square 1024 by 1024 canvas. Equally spaced on a perfectly even invisible grid. Background is ONE solid perfectly flat, pure saturated chroma blue #0010FF across the entire sheet without texture, gradients, dividing lines or separators. Absolutely NO blue on the animals. We remove the blue during production. No drop shadows, no floor, no reflections outside animals. Each single animal is centered in its own square, isolated and floating, filling about 78 percent of that square. Leave generous margins, important for circular avatar crops at 32 pixels. Keep ears, horns, beaks, wings and every tip fully within the square with ample breathing space. No cropping!
+
+Original premium hard-surface 3D studio renders of mechanical animal mascots inspired by Marathon's industrial sci-fi art direction. Match the reference. Bold graphic silhouettes, chunky bevelled bone-white industrial ceramic and matte graphite-black rubber, striking fluorescent acid-lime plates, vermilion orange latches, inset screws, diagonal black safety stripes and strong clear species markings. Above-left key light, subtle rim light, beautiful black ambient occlusion, little material scuffs, high fidelity. Big glossy dark glass lens eyes with pin-sharp white highlights. Strong, friendly and confident. Sculpted robotic animal heads only with no neck or body except where specified. No organic fur, no humans, no logos, no labels, no numerals, no letters, no text, no decorations outside the animals, no added elements. No alternate characters, each animal once.
+
+Arkusz 8 · giraffe, walrus, snail, bull
+TOP LEFT friendly golden GIRAFFE head robot, two short blunt ossicones, large splayed ears and caramel orange graphic patch shapes on ivory, large black lens eyes and an extended cream muzzle. Slight 3/4 front view. No neck.
+TOP RIGHT symmetric front-facing WALRUS head mask, rugged bronze metal plates, wide cream double moustache with black whisker lines, black nose and two huge long tapered ivory tusks descending, dark glass eye lenses.
+BOTTOM LEFT an entire charming mechanical SNAIL in side profile, a huge coiled bright orange and black spiral plated shell, milky white body with lime bumper and two stubby stalks capped with large black camera lens eyes.
+BOTTOM RIGHT front-facing fierce black BULL robot head with two huge upturned white horns, powerful black central snout, vermilion triangular forehead panel and bright safety yellow nose ring.
+
+Arkusz 9 · flamingo, axolotl, cobra, peacock
+TOP LEFT a bright coral pink FLAMINGO head robot in side view with its elegant curved S shaped neck, pale ivory beak curving down with a chunky black tip, hot pink ceramic panels around a large black glass eye. No body.
+TOP RIGHT cute AXOLOTL robotic head from the front. Broad, smooth bone-white capsule with big glossy round black button eyes, tiny curved smiling seam and THREE chunky vermilion coral gill branches extending like fins on EACH side of the head, bright lime forehead latch.
+BOTTOM LEFT an unmistakable upright COBRA robot, front view with its huge flared black and fluorescent yellow-green hood, dramatic angular side markings, small red eyes and curved short ribbed belly. Strong cobra silhouette, no loose tail.
+BOTTOM RIGHT a whole elegant robotic PEACOCK front view with a magnificent wide semicircle of overlapping fan tail feathers in bright jade green and vivid lime ceramic, black and ivory graphic eye spots on each feather, upright teal green neck, little three-part crest and tiny ivory beak. No blue.

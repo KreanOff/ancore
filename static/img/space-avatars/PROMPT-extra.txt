@@ -5,9 +5,10 @@ Arkusz 5 zawiera sześć dodatkowych motywów.
 
 Eksport do marathon-extra-v1.webp (576 × 384 px)
 Z każdej płytki o boku 512 px wytnij centralny kwadrat 496 × 496 px.
-Powiel piksele brzegowe na szerokość 36 px z każdej strony, a następnie
-przeskaluj do 192 × 192 px. Złóż w kolejności z katalogu w trzech kolumnach.
-Ustawienia Sharp dla WebP to quality 91, smartSubsample true i effort 6.
+Powiel piksele brzegowe na szerokość 36 px z każdej strony. Zastąp jednolite
+tło fakturą zgodnie z opisem i promptami w PROMPT.txt. Przeskaluj całość do
+192 × 192 px. Złóż w kolejności z katalogu w trzech kolumnach.
+Ustawienia Sharp dla WebP to quality 87, smartSubsample true i effort 6.
 
 Pełny prompt
 Use case: stylized-concept. Deliver ONE production sprite sheet for Ancore. Exactly THREE columns by TWO rows of six equally sized SQUARE avatar images, landscape 3:2 canvas 1536 by 1024. Edge-to-edge perfect aligned grid. Each 512px square has a different opaque SOLID saturated flat background all the way to its edges. No gaps, bleed, outlines between panels, margins, rounded corners or borders. Each subject floats alone dead center, ALL parts including tips within middle 76% of its tile with safe clear space all around. Each cell has the same optical scale. These need to look phenomenal at 32px, instantly recognizable with a BIG simple unmistakable silhouette, bold graphic shapes, strong figure/background contrast.

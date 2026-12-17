@@ -1,13 +1,33 @@
 Ancore · Marathon V1 · Profile użytkowników
 Wygenerowano we wbudowanym ImageGen. Każdy arkusz źródłowy ma 3 × 2 ilustracje
 na płótnie 1536 × 1024 px. Wiersze czytaj od lewej do prawej i od góry do dołu.
-Cztery arkusze zawierają 24 motywy z puli automatycznej. Kolejne sześć opisuje PROMPT-extra.txt.
+Cztery arkusze zawierają 24 motywy z puli automatycznej. Motywy 25–30 opisuje
+PROMPT-extra.txt, a motywy 31–50 plik PROMPT-more.txt.
 
 Eksport do marathon-v1.webp (1152 × 768 px)
 Z każdej płytki o boku 512 px wytnij centralny kwadrat 496 × 496 px.
-Powiel piksele brzegowe na szerokość 48 px z każdej strony, a następnie
-przeskaluj do 192 × 192 px. Złóż w kolejności z katalogu w sześciu kolumnach.
-Ustawienia Sharp dla WebP to quality 91, smartSubsample true i effort 6.
+Dodaj po 48 px z każdej strony, powielając piksele brzegowe. Aby zachować
+całą sylwetkę w okrągłym kadrze, przesuń jelenia o 20 px w dół, fokę o 26 px
+w górę, a wiewiórkę o 10 px w prawo i 6 px w górę.
+Oddziel jednolite tło od zwierzęcia, zaczynając od brzegów. Zastąp je fakturą
+z arkuszy tła opisanych w ../space-avatars/PROMPT.txt. Z każdego pola faktury
+wytnij środkowe 506 × 506 px i dopasuj do 592 × 592 px. Obracaj lub odbijaj
+wzór, aby odsłonić detale przy krawędziach. Przeskaluj całość do 192 × 192 px
+i złóż w kolejności z katalogu w sześciu kolumnach. W CSS widać środkowe
+180 × 180 px. Ustawienia Sharp dla WebP to quality 87, smartSubsample true i effort 6.
+Parametr v w adresie arkusza w space-avatars.css to pierwsze osiem znaków SHA-256.
+
+Przydział kolorów we wszystkich trzech plikach WebP
+Limonka     fox, raccoon, parrot, butterfly, flamingo
+Fiolet      cat, frog, bee, elephant, eagle
+Czerwień    panda, dog, bat, gorilla, sheep
+Cyjan       owl, red-panda, squirrel, shark, snail
+Róż         penguin, sloth, chameleon, toucan, bull
+Grafit      rabbit, deer, octopus, crab, giraffe
+Kobalt      koala, seal, whale, crocodile, axolotl
+Żółty       bear, hedgehog, dinosaur, horse, peacock
+Bordo       lion, wolf, turtle, rhino, cobra
+Szmaragd    tiger, otter, capybara, zebra, walrus
 
 Do wspólnego początku dopisz osobno opis każdego arkusza poniżej.
 Use case: stylized-concept. Deliver ONE production sprite sheet for Ancore. Exactly THREE columns by TWO rows of six equally sized SQUARE avatar images, landscape 3:2 canvas 1536 by 1024. Edge-to-edge perfect aligned grid. Each 512px square has a different opaque SOLID saturated flat background all the way to its edges. No gaps, bleed, outlines between panels, margins, rounded corners or borders. Each subject floats alone dead center, ALL parts including tips within middle 76% of its tile with safe clear space all around. Each cell has the same optical scale. These need to look phenomenal at 32px, instantly recognizable with a BIG simple unmistakable silhouette, bold graphic shapes, strong figure/background contrast.

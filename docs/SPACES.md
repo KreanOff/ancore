@@ -482,11 +482,12 @@ transakcji. Anulowanie wyboru przywraca poprzedni podgląd. Zapis wymaga tego sa
 prawa zarządzania co edycja przestrzeni (`manage_space`); członek i obserwator
 widzą awatar, ale go nie zmieniają.
 
-Można wybrać jedną z 30 ilustracji, przywrócić awatar automatyczny albo przesłać własny PNG,
+Można wybrać jedną z 50 ilustracji, przywrócić awatar automatyczny albo przesłać własny PNG,
 JPG lub WebP do 5 MB, również przez przeciągnięcie. Przestrzenie i Workspace
 współdzielą [24 podstawowe ilustracje Marathon V1](../static/img/space-avatars/marathon-v1.webp)
-oraz [sześć dodatkowych](../static/img/space-avatars/marathon-extra-v1.webp).
-Te ostatnie przedstawiają aparat, słuchawki, góry, diament, kawę i balon.
+oraz dwa arkusze z [sześcioma](../static/img/space-avatars/marathon-extra-v1.webp)
+i [dwudziestoma](../static/img/space-avatars/marathon-more-v1.webp) dodatkowymi
+motywami. Te 26 ilustracji jest dostępnych przy ręcznym wyborze awatara.
 Pole `Space.avatar` przechowuje stabilny identyfikator motywu, a `Space.avatar_photo`
 opcjonalny obraz. Nowa grafika zachowuje wcześniejsze wybory i automatyczne
 przypisania. [Wspólny CSS](../static/css/components/space-avatars.css) wybiera
@@ -502,7 +503,8 @@ Obrazy mają losowe nazwy w prywatnym storage; pobieranie przez
 oraz widoczność przestrzeni. Odpowiedź ma `private, no-store` i `nosniff`.
 Wybór ikony usuwa własny obraz po zatwierdzeniu transakcji. Podmiana i usunięcie
 przestrzeni sprzątają nieużywany plik dopiero po commit; nieudany zapis usuwa
-nowo przesłany plik. Wymagana migracja: `spaces.0003_space_avatar_space_avatar_photo`.
+nowo przesłany plik. Pola awatara tworzy migracja
+[spaces.0001_initial](../backend/spaces/migrations/0001_initial.py).
 
 Weryfikacja awatarów (3.10.2026): 43 testy `spaces` i `core.test_file_lifecycle`
 przeszły; lokalna migracja została zastosowana. Playwright/Chrome na izolowanej

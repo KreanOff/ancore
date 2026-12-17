@@ -43,9 +43,9 @@
     .space-avatar-upload__content { padding: 12px; }
 }
 
-/* Both sets use 192px cells with a 180px visible square to prevent edge bleed. */
+/* All sheets use 192px cells with a 180px visible square to prevent edge bleed. */
 .profile-avatar.space-avatar-art {
-    background-image: var(--space-avatar-image, url("../../img/space-avatars/marathon-v1.webp"));
+    background-image: var(--space-avatar-image, url("../../img/space-avatars/marathon-v1.webp?v=c88679e9"));
     background-repeat: no-repeat;
     background-size: var(--space-avatar-size, 640% 426.666667%);
     background-position: var(--space-avatar-x) var(--space-avatar-y);
@@ -81,7 +81,7 @@
 .space-avatar-art--gem,
 .space-avatar-art--coffee,
 .space-avatar-art--hot-air-balloon {
-    --space-avatar-image: url("../../img/space-avatars/marathon-extra-v1.webp");
+    --space-avatar-image: url("../../img/space-avatars/marathon-extra-v1.webp?v=ad227d71");
     --space-avatar-size: 320% 213.333333%;
 }
 .space-avatar-art--camera { --space-avatar-x: 1.515152%; --space-avatar-y: 2.941176%; }
@@ -91,16 +91,60 @@
 .space-avatar-art--coffee { --space-avatar-x: 50%; --space-avatar-y: 97.058824%; }
 .space-avatar-art--hot-air-balloon { --space-avatar-x: 98.484848%; --space-avatar-y: 97.058824%; }
 
+.space-avatar-art--robot,
+.space-avatar-art--satellite,
+.space-avatar-art--gamepad,
+.space-avatar-art--helmet,
+.space-avatar-art--cassette,
+.space-avatar-art--magnet,
+.space-avatar-art--microscope,
+.space-avatar-art--key,
+.space-avatar-art--backpack,
+.space-avatar-art--stopwatch,
+.space-avatar-art--clapperboard,
+.space-avatar-art--sneaker,
+.space-avatar-art--gear,
+.space-avatar-art--train,
+.space-avatar-art--vinyl,
+.space-avatar-art--battery,
+.space-avatar-art--anchor,
+.space-avatar-art--city,
+.space-avatar-art--gift,
+.space-avatar-art--ufo {
+    --space-avatar-image: url("../../img/space-avatars/marathon-more-v1.webp?v=30e6ab8a");
+    --space-avatar-size: 533.333333% 426.666667%;
+}
+.space-avatar-art--robot { --space-avatar-x: 0.769231%; --space-avatar-y: 1.020408%; }
+.space-avatar-art--satellite { --space-avatar-x: 25.384615%; --space-avatar-y: 1.020408%; }
+.space-avatar-art--gamepad { --space-avatar-x: 50%; --space-avatar-y: 1.020408%; }
+.space-avatar-art--helmet { --space-avatar-x: 74.615385%; --space-avatar-y: 1.020408%; }
+.space-avatar-art--cassette { --space-avatar-x: 99.230769%; --space-avatar-y: 1.020408%; }
+.space-avatar-art--magnet { --space-avatar-x: 0.769231%; --space-avatar-y: 33.673469%; }
+.space-avatar-art--microscope { --space-avatar-x: 25.384615%; --space-avatar-y: 33.673469%; }
+.space-avatar-art--key { --space-avatar-x: 50%; --space-avatar-y: 33.673469%; }
+.space-avatar-art--backpack { --space-avatar-x: 74.615385%; --space-avatar-y: 33.673469%; }
+.space-avatar-art--stopwatch { --space-avatar-x: 99.230769%; --space-avatar-y: 33.673469%; }
+.space-avatar-art--clapperboard { --space-avatar-x: 0.769231%; --space-avatar-y: 66.326531%; }
+.space-avatar-art--sneaker { --space-avatar-x: 25.384615%; --space-avatar-y: 66.326531%; }
+.space-avatar-art--gear { --space-avatar-x: 50%; --space-avatar-y: 66.326531%; }
+.space-avatar-art--train { --space-avatar-x: 74.615385%; --space-avatar-y: 66.326531%; }
+.space-avatar-art--vinyl { --space-avatar-x: 99.230769%; --space-avatar-y: 66.326531%; }
+.space-avatar-art--battery { --space-avatar-x: 0.769231%; --space-avatar-y: 98.979592%; }
+.space-avatar-art--anchor { --space-avatar-x: 25.384615%; --space-avatar-y: 98.979592%; }
+.space-avatar-art--city { --space-avatar-x: 50%; --space-avatar-y: 98.979592%; }
+.space-avatar-art--gift { --space-avatar-x: 74.615385%; --space-avatar-y: 98.979592%; }
+.space-avatar-art--ufo { --space-avatar-x: 99.230769%; --space-avatar-y: 98.979592%; }
+
 /* Workspace keeps its existing row/header sizes and photo cropper. */
 .profile-avatar.profile-avatar--workplace.space-avatar-art,
 .profile-avatar.sidebar-workspace-avatar.space-avatar-art { border-radius: var(--radius); }
 .workplace-avatar-modal .tasks-modal__body { display: block; }
 .workplace-avatar-modal .profile-photo-input[hidden] { display: none; }
 
-/* Personal accounts have their own atlas; inset tiles avoid neighbouring edges. */
+/* Personal accounts use separate sheets with the same inset as Spaces. */
 .profile-avatar.user-avatar-art,
 .profile-avatar.profile-avatar--user.user-avatar-art {
-    background-image: var(--user-avatar-image, url("../../img/user-avatars/marathon-v1.webp"));
+    background-image: var(--user-avatar-image, url("../../img/user-avatars/marathon-v1.webp?v=9572386b"));
     background-repeat: no-repeat;
     background-size: var(--user-avatar-size, 640% 426.666667%);
     background-position: var(--user-avatar-x) var(--user-avatar-y);
@@ -137,7 +181,7 @@
 .user-avatar-art--bat,
 .user-avatar-art--bee,
 .user-avatar-art--dinosaur {
-    --user-avatar-image: url("../../img/user-avatars/marathon-extra-v1.webp");
+    --user-avatar-image: url("../../img/user-avatars/marathon-extra-v1.webp?v=b85a7cf0");
     --user-avatar-size: 320% 213.333333%;
 }
 .user-avatar-art--octopus { --user-avatar-x: 1.515152%; --user-avatar-y: 2.941176%; }
@@ -146,3 +190,47 @@
 .user-avatar-art--bat { --user-avatar-x: 1.515152%; --user-avatar-y: 97.058824%; }
 .user-avatar-art--bee { --user-avatar-x: 50%; --user-avatar-y: 97.058824%; }
 .user-avatar-art--dinosaur { --user-avatar-x: 98.484848%; --user-avatar-y: 97.058824%; }
+
+.user-avatar-art--elephant,
+.user-avatar-art--shark,
+.user-avatar-art--toucan,
+.user-avatar-art--zebra,
+.user-avatar-art--gorilla,
+.user-avatar-art--crocodile,
+.user-avatar-art--rhino,
+.user-avatar-art--butterfly,
+.user-avatar-art--horse,
+.user-avatar-art--crab,
+.user-avatar-art--eagle,
+.user-avatar-art--sheep,
+.user-avatar-art--giraffe,
+.user-avatar-art--walrus,
+.user-avatar-art--snail,
+.user-avatar-art--bull,
+.user-avatar-art--flamingo,
+.user-avatar-art--axolotl,
+.user-avatar-art--cobra,
+.user-avatar-art--peacock {
+    --user-avatar-image: url("../../img/user-avatars/marathon-more-v1.webp?v=0b6d4d7e");
+    --user-avatar-size: 533.333333% 426.666667%;
+}
+.user-avatar-art--elephant { --user-avatar-x: 0.769231%; --user-avatar-y: 1.020408%; }
+.user-avatar-art--shark { --user-avatar-x: 25.384615%; --user-avatar-y: 1.020408%; }
+.user-avatar-art--toucan { --user-avatar-x: 50%; --user-avatar-y: 1.020408%; }
+.user-avatar-art--zebra { --user-avatar-x: 74.615385%; --user-avatar-y: 1.020408%; }
+.user-avatar-art--gorilla { --user-avatar-x: 99.230769%; --user-avatar-y: 1.020408%; }
+.user-avatar-art--crocodile { --user-avatar-x: 0.769231%; --user-avatar-y: 33.673469%; }
+.user-avatar-art--rhino { --user-avatar-x: 25.384615%; --user-avatar-y: 33.673469%; }
+.user-avatar-art--butterfly { --user-avatar-x: 50%; --user-avatar-y: 33.673469%; }
+.user-avatar-art--horse { --user-avatar-x: 74.615385%; --user-avatar-y: 33.673469%; }
+.user-avatar-art--crab { --user-avatar-x: 99.230769%; --user-avatar-y: 33.673469%; }
+.user-avatar-art--eagle { --user-avatar-x: 0.769231%; --user-avatar-y: 66.326531%; }
+.user-avatar-art--sheep { --user-avatar-x: 25.384615%; --user-avatar-y: 66.326531%; }
+.user-avatar-art--giraffe { --user-avatar-x: 50%; --user-avatar-y: 66.326531%; }
+.user-avatar-art--walrus { --user-avatar-x: 74.615385%; --user-avatar-y: 66.326531%; }
+.user-avatar-art--snail { --user-avatar-x: 99.230769%; --user-avatar-y: 66.326531%; }
+.user-avatar-art--bull { --user-avatar-x: 0.769231%; --user-avatar-y: 98.979592%; }
+.user-avatar-art--flamingo { --user-avatar-x: 25.384615%; --user-avatar-y: 98.979592%; }
+.user-avatar-art--axolotl { --user-avatar-x: 50%; --user-avatar-y: 98.979592%; }
+.user-avatar-art--cobra { --user-avatar-x: 74.615385%; --user-avatar-y: 98.979592%; }
+.user-avatar-art--peacock { --user-avatar-x: 99.230769%; --user-avatar-y: 98.979592%; }
