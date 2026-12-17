@@ -130,20 +130,21 @@ class TaskClassificationTests(TestCase):
                 group_index = int(payload['groups-INITIAL_FORMS'])
                 suffix = 'scoped' if scoped else 'plain'
                 payload.update({
-                    f'categories-{category_index}-key': 'billing_' + suffix,
+                    f'categories-{category_index}-key': '',
                     f'categories-{category_index}-label': 'Rozliczenia ' + suffix,
                     f'categories-{category_index}-description': 'Obsługa faktur',
                     f'categories-{category_index}-icon': 'square-check',
                     f'categories-{category_index}-color': '#A153CC',
-                    f'groups-{group_index}-key': 'support_' + suffix,
+                    f'groups-{group_index}-key': 'ws' if scoped else 'wp',
                     f'groups-{group_index}-label': 'Wsparcie ' + suffix,
                 })
                 target = self.configuration_target(scoped=scoped)
                 response = self.client.post(self.api(target, scoped), payload)
                 self.assertEqual(response.status_code, 200, response.content)
                 config.refresh_from_db()
-                category = next(row for row in config.settings['categories'] if row['key'] == 'billing_' + suffix)
-                self.assertEqual(category, {'key': 'billing_' + suffix, 'label': 'Rozliczenia ' + suffix,
+                category = config.settings['categories'][-1]
+                self.assertEqual(config.settings['groups'][-1]['key'], 'WS' if scoped else 'WP')
+                self.assertEqual(category, {'key': 'RS' if scoped else 'RP', 'label': 'Rozliczenia ' + suffix,
                                             'description': 'Obsługa faktur'})
                 self.assertEqual(config.settings['groups'][-1]['label'], 'Wsparcie ' + suffix)
                 for section in ('statuses', 'types', 'fields'):

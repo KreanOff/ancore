@@ -12,7 +12,7 @@ from django.utils import timezone
 
 from accounts.avatar import account_avatar
 from .models import SpaceTask, SpaceTaskActivity
-from .defaults import configuration_name_color, issue_type_icon
+from .defaults import classification_key, configuration_name_color, issue_type_icon
 from .access import visible_to
 from .item_query import item_filter_parameters
 from .services import app_url, space_url, task_url
@@ -153,8 +153,9 @@ def space_summary(request, space, items, now=None):
                       'title': activity.task.title, 'url': task_url(request, activity.task)} for activity in activities]
 
     epics = []
-    if space.kind == 'software':
-        epic_items = list(items.filter(work_type='epic').order_by('rank', 'pk'))
+    epic_type = classification_key(space.configuration.settings['types'], 'epic')
+    if space.kind == 'software' and epic_type:
+        epic_items = list(items.filter(work_type=epic_type).order_by('rank', 'pk'))
         child_counts = {row['epic_id']: row for row in items.filter(epic_id__in=[item.pk for item in epic_items]).order_by().values('epic_id').annotate(
             total=Count('pk'), closed=Count('pk', filter=Q(task__status='closed')),
         )}

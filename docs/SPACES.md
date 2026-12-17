@@ -512,6 +512,21 @@ oraz 390×844. Szerszy zestaw Core/Workplaces ma wcześniejsze błędy; porówna
 z ostatnim commitem potwierdziło te same 13 nieudanych asercji i 14 błędów
 w starszych testach nawigacji oraz Workspace.
 
+## Klucze w konfiguracji Przestrzeni
+
+Typy zgłoszeń, kategorie, grupy, stany procesu pracy i pola dodatkowe korzystają
+z [generatora kluczy katalogowych](MECHANISMS.md#5-identyfikatory-i-numeracja).
+Przy wpisywaniu nazwy formularz podpowiada skrót, np. `DS` dla „Do sprawdzenia”.
+Ręczny klucz zastępuje podpowiedź. Po wyczyszczeniu pola skrót powstaje ponownie.
+Każda sekcja ma oddzielną pulę kluczy. Pola dodatkowe nadal są ukryte.
+
+Nowe konfiguracje z szablonu powstają przez `template_settings`. Generator
+nadaje klucze na podstawie polskich nazw i przelicza odwołania przejść.
+Techniczne kategorie statusów pozostają stałe. Rola `epic` wskazuje typ Epik,
+a `general` domyślną kategorię Ogólne. Role pochodzą z konfiguracji na serwerze.
+Starsze konfiguracje, również współdzielone, zachowują zapisane klucze
+i dotychczasowe przypisania. Numeracja zadań i podzadań pozostaje wspólna.
+
 ## Typy zgłoszeń
 
 Typ zgłoszenia jest zapisywany w `WorkItem.work_type` należącym do `SpaceTask`. Formularz tworzenia/edycji w przestrzeni
@@ -532,7 +547,7 @@ Typ ma klucz, nazwę, opcjonalną ikonę z lokalnego zestawu i opis przeznaczeni
 (do 500 znaków). Tabela ustawień pokazuje klucz, nazwę z ikoną po lewej
 stronie oraz opis, tak jak nazwa i awatar na liście Przestrzeni.
 Formularz dodawania i edycji ma ikonę z przyciskiem „Zmień” po lewej, a nazwę,
-opis i klucz po prawej, jak główne ustawienia Przestrzeni. Na telefonie
+opis i klucz po prawej. Na telefonie
 pola znajdują się pod ikoną. Wybór ikony pokazuje 50 ciemnych symboli
 lokalnego zestawu w przewijanej siatce z wyszukiwaniem, jak w Etapach.
 Pusta wartość pola używa dotychczasowego symbolu znanego klucza, a dla

@@ -11,7 +11,7 @@ from django.utils import timezone
 from tasks.models import TaskTag
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
 from workplaces.services import ACTIVE_WORKPLACE_SESSION_KEY, scoped_workplace_app_path
-from .defaults import template_settings
+from .defaults import template_definitions
 from .models import Space, SpaceConfiguration, SpaceMembership, SpaceTask, SpaceTaskActivity, SpaceTaskMembership, SpaceTaskFile, WorkItem
 
 
@@ -24,7 +24,7 @@ class IndependentTaskTests(TestCase):
         cls.workspace = create_workplace_for_user(cls.owner, 'Workspace')
         for user in [cls.member, cls.observer]:
             WorkplaceMembership.objects.create(workplace=cls.workspace, user=user)
-        cls.config = SpaceConfiguration.objects.create(workplace=cls.workspace, name='Scrum', settings=template_settings('scrum'))
+        cls.config = SpaceConfiguration.objects.create(workplace=cls.workspace, name='Scrum', settings=template_definitions('scrum'))
         cls.space = Space.objects.create(user=cls.owner, workplace=cls.workspace, name='Scrum szablon', key='SZ', template='scrum', kind='software', configuration=cls.config, visibility='private', private_owner=cls.owner)
         SpaceMembership.objects.create(space=cls.space, user=cls.member)
         SpaceMembership.objects.create(space=cls.space, user=cls.observer, role='observer')

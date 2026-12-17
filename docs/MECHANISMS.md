@@ -238,8 +238,10 @@ Dawne modele udostępniania i ich sygnały usunięto. [Role](TEAMWORK.md).
 
 ## 5. Identyfikatory i numeracja
 
-Dla Przestrzeni, Dysków, Pulpitów i Filtrów obowiązuje wspólny format klucza:
-od 1 do 5 wielkich liter A–Z, mniej niż znaków w nazwie. Kreator podpowiada
+Dla Przestrzeni, Dysków, Pulpitów, zapisanych Filtrów i Tagów oraz dla typów
+zgłoszeń, kategorii, grup, etapów procesu pracy i pól dodatkowych obowiązuje
+[wspólny generator kluczy](../backend/core/catalog_keys.py). Nowy klucz ma
+od 1 do 5 wielkich liter A–Z, mniej niż znaków w nazwie. Formularz podpowiada
 pierwsze trzy litery jednego słowa albo inicjały kilku słów, po uproszczeniu
 polskich znaków. W nazwach liczbowych korzysta z inicjałów polskich nazw cyfr.
 Nazwa tworzona w formularzu ma co najmniej dwa znaki. Jeśli nazwa nie zawiera
@@ -248,20 +250,30 @@ Wpisanie klucza ręcznie zastępuje podpowiedź. Puste pole wybiera podpowiedź
 ponownie, także w ustawieniach istniejącego rekordu. Automatyczny zapis może
 wybrać inny wolny skrót, gdy podpowiedź jest już używana w tym module i Workspace.
 Django zamienia wpisaną wartość na wielkie litery i sprawdza długość oraz
-dostępność klucza. Zmiana samej nazwy zachowuje klucz, o ile mieści się
-w nowym limicie długości. Dotychczasowe klucze Przestrzeni działają
-w zapisanych filtrach dzięki aliasom.
+dostępność klucza. W konfiguracji Przestrzeni każdy słownik ma własny zakres
+unikalności, wspólny dla wszystkich Przestrzeni używających tej konfiguracji.
+W jednym zapisie pierwszeństwo mają klucze ręczne i już przydzielone.
+Zmiana samej nazwy zachowuje klucz, o ile mieści się w nowym limicie długości.
+Klucze ze starszych formatów pozostają ważne. Dotychczasowe klucze Przestrzeni
+działają w zapisanych filtrach dzięki aliasom.
 
-`pk` jest technicznym kluczem rekordu. Trwały klucz zadania, np. `PRO-7`,
-przechowuje `WorkItem.key`; licznik `Space.next_number` jest zwiększany
-pod blokadą przestrzeni w transakcji. Usunięcie nie renumeruje pozostałych zadań
+`pk` jest technicznym kluczem rekordu. `WorkItem.key` przechowuje trwały
+klucz zadania głównego (np. `KK-10`) lub podzadania (np. `KK-10-16`).
+Podzadanie używa bieżącego klucza Przestrzeni, numeru bezpośredniego
+rodzica i własnego numeru. Obie liczby pochodzą z `WorkItem.number`.
+Wspólny licznik `Space.next_number` rośnie pod blokadą Przestrzeni
+w transakcji. Usunięcie nie renumeruje pozostałych zadań
 ani nie przydziela ponownie ich kluczy. Baza wymusza unikalność `(space, number)`.
-`SpaceTask.save()` blokuje przestrzeń, odrzuca przeniesienie i rodzica z innej
-przestrzeni oraz cykle. `WorkItem.save()` chroni tożsamość zadania i klucza.
+`SpaceTask.save()` blokuje przestrzeń, odrzuca przeniesienie, zmianę rodzica,
+rodzica z innej przestrzeni oraz cykle. `WorkItem.save()` chroni tożsamość
+zadania, klucza i aliasu. `WorkItem.legacy_key` przechowuje dawny klucz
+podzadania tylko dla rekordów objętych migracją. Adresy z dawnym kluczem
+korzystają z tej samej kontroli widoczności co adresy z nowym kluczem.
 
 Adres zadania używa slugu przestrzeni i klucza WorkItem, także w scoped URL.
 Workspace ma losowy stały kod `w_` + 26 znaków, przestrzenie i pulpity osobne slugi.
-Tag ma losowy, globalnie unikatowy kod `T-` + 8 znaków base36.
+Klucz tagu jest przechowywany w `TaskTag.code`. Starsze kody `T-` i 8 znaków
+pozostają bez zmian. Nowe skróty są unikalne wśród tagów tego samego Workspace.
 Nie ma dawnych liczników `Task.task_id`, kodów projektów i grup ani mapowań importu.
 
 ## 6. Zapis zadania, status i historia
@@ -524,6 +536,8 @@ prywatnych Workspace tego właściciela.
 
 Wyszukiwanie traktuje również znaki Unicode i długie ciągi cyfr jako tekst.
 Linki bieżących zadań zawierają stały klucz `WorkItem.key` w adresie przestrzeni.
+Wyszukiwanie globalne, lista zadań w Przestrzeni i „Dla ciebie” uwzględniają
+także dawny klucz podzadania. Wyniki pokazują aktualny klucz.
 Historyczne wyniki Tasks i Kanbana są wycofane.
 
 Wybrane grupy porządkują dopasowanie dokładne, początek nazwy i fragment nazwy.

@@ -20,7 +20,7 @@ from core.work_logs import TimeLogForm
 from .models import SpaceTask, SpaceTaskWorkLog
 from workplaces.policy import module_enabled
 from workplaces.services import can_manage_team, workplace_people, workspace_owner
-from .defaults import FLOW_STAGES, KINDS, MANAGEMENT, TEMPLATES, ISSUE_TYPE_ICON_CHOICES, STATUS_ICON_CHOICES, classification_options, configuration_name_color, issue_type_icon, status_flow_stage, status_icon
+from .defaults import FLOW_STAGES, KINDS, MANAGEMENT, TEMPLATES, ISSUE_TYPE_ICON_CHOICES, STATUS_ICON_CHOICES, classification_key, classification_options, configuration_name_color, issue_type_icon, status_flow_stage, status_icon
 from .avatars import AVATARS, AVATAR_CHOICES, preset_avatar, space_avatar
 from .models import Space, SpaceConfiguration, SpaceKeyAlias, Sprint, WorkItem
 from .services import transition_allowed, visible_items
@@ -210,11 +210,10 @@ class ItemForm(StyledForm):
                 kwargs.setdefault('auto_id', f'subtask-{item.pk}-%s')
         super().__init__(*args, **kwargs)
         config = space.configuration.settings
-        for name, section in (('task_type', 'categories'), ('task_group', 'groups')):
-            options = classification_options(config, section)
+        categories = classification_options(config, 'categories')
+        for name, options in (('task_type', categories), ('task_group', classification_options(config, 'groups'))):
             self.fields[name].choices = ([('', 'Brak grupy')] if name == 'task_group' else []) + [(row['key'], row['label']) for row in options]
-        categories = dict(self.fields['task_type'].choices)
-        self.default_task_type = 'general' if 'general' in categories else next(iter(categories), 'general')
+        self.default_task_type = classification_key(categories, 'general') or (categories[0]['key'] if categories else 'general')
         if not item:
             self.initial['task_type'] = self.default_task_type
         if item:
@@ -244,13 +243,15 @@ class ItemForm(StyledForm):
         self.fields['work_type'].widget.type_colors = {t['key']: configuration_name_color('types', t) for t in config['types']}
         self.fields['assignee'].queryset = workplace_people(request.workplace)
         self.fields['sprint'].queryset = Sprint.objects.filter(space=space).filter(~Q(state='closed') | Q(pk=getattr(item, 'sprint_id', None)))
-        self.fields['epic'].queryset = visible_items(request).filter(space=space, work_type='epic').exclude(pk=getattr(item, 'pk', None))
-        self.fields['epic'].label_from_instance = lambda epic: f'{epic.key} · {epic.task.title}'
+        self.epic_type = classification_key(config['types'], 'epic')
+        if self.epic_type:
+            self.fields['epic'].queryset = visible_items(request).filter(space=space, work_type=self.epic_type).exclude(pk=getattr(item, 'pk', None))
+            self.fields['epic'].label_from_instance = lambda epic: f'{epic.key} · {epic.task.title}'
+        else:
+            del self.fields['epic']
         if space.template != 'scrum':
             del self.fields['sprint']
             del self.fields['points']
-        if not any(t['key'] == 'epic' for t in config['types']):
-            del self.fields['epic']
         if space.template not in {'scrum', 'kanban'}:
             del self.fields['in_backlog']
         for field in config.get('fields', []):
@@ -292,9 +293,9 @@ class ItemForm(StyledForm):
         data = super().clean()
         if data.get('sprint'):
             data['in_backlog'] = False
-        if data.get('work_type') == 'epic' and data.get('epic'):
+        if data.get('work_type') == self.epic_type and data.get('epic'):
             self.add_error('epic', 'Epik nie może należeć do innego epika.')
-        if self.item and self.item.epic_items.exists() and data.get('work_type') != 'epic':
+        if self.item and self.item.epic_items.exists() and data.get('work_type') != self.epic_type:
             self.add_error('work_type', 'Najpierw odłącz zadania należące do tego epika.')
         try:
             validate_range(data.get('start_at'), data.get('due_at'))
@@ -390,7 +391,7 @@ class SubtaskForm(ItemForm):
         data = super().clean()
         # The existing epic relation is not edited by this form. Keep it while
         # enforcing the same no-nested-epic rule as the full task form.
-        if self.item and self.item.epic_id and data.get('work_type') == 'epic':
+        if self.item and self.item.epic_id and data.get('work_type') == self.epic_type:
             self.add_error('work_type', 'Epik nie może należeć do innego epika.')
         return data
 
@@ -449,10 +450,84 @@ class ConfigurationColorField(forms.CharField):
         return '#' + value.lstrip('#').lower()
 
 
-class StatusForm(StyledForm):
-    key = forms.RegexField(label='Klucz', regex=r'^[a-z][a-z0-9_]{0,39}$', max_length=40,
-                           help_text='Małe litery, cyfry i podkreślenia; pierwszym znakiem musi być litera. Klucza etapu używanego przez zadania nie można zmienić.',
-                           widget=forms.TextInput(attrs={'pattern': '[a-z][a-z0-9_]{0,39}'}))
+class ConfigurationFormSet(forms.BaseFormSet):
+    """Reserve manual keys first, then allocate blanks within this section."""
+
+    def get_form_kwargs(self, index):
+        return {**super().get_form_kwargs(index), 'saved_rows': self.initial or []}
+
+    def clean(self):
+        super().clean()
+        if any(self.errors):
+            return
+        rows = [form for form in self.forms if form.cleaned_data and not self._should_delete_form(form)]
+        occupied = set()
+        for form in rows:
+            data = form.cleaned_data
+            key = data['key'].upper()
+            if not key:
+                continue
+            if key in occupied:
+                form.add_error('key', 'Ten klucz jest już używany w tej sekcji.')
+            occupied.add(key)
+        if any(self.errors):
+            return
+        for form in rows:
+            data = form.cleaned_data
+            if not data['key']:
+                key = available_catalog_key(data['label'], occupied, fallback=form.fields['key'].fallback)
+                if not key:
+                    form.add_error('key', 'Brak wolnego klucza o tej długości. Wpisz dłuższą nazwę.')
+                    return
+                data['key'] = key
+                occupied.add(key)
+        role = {'types': 'epic', 'categories': 'general'}.get(self.prefix)
+        if role:
+            # Roles are server-owned. Follow an existing key across reordering
+            # and keep the role on its row when the key itself is edited.
+            previous = classification_key(self.initial or [], role)
+            if previous:
+                target = next((form for form in rows if form.cleaned_data['key'] == previous), None)
+                if target is None:
+                    target = next((form for form in rows if form.initial.get('key') == previous), None)
+                if target and target.cleaned_data['key'] != role:
+                    target.cleaned_data['role'] = role
+        if self.prefix == 'statuses':
+            # Native forms can submit a renamed stage with its original incoming
+            # transitions. React can also reference a new stage in the same draft.
+            keys = {form.cleaned_data['key'] for form in rows}
+            renamed = {}
+            for form in rows:
+                for source in (form.initial.get('key'), form.data.get(form.add_prefix('key'))):
+                    if source and source not in keys:
+                        renamed[source] = form.cleaned_data['key']
+            for form in rows:
+                data = form.cleaned_data
+                data['transitions'] = [renamed.get(target, target) for target in data['transitions']]
+
+
+class ConfigurationRowForm(StyledForm):
+    def __init__(self, *args, saved_rows=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.is_bound:
+            # Reordering a row must not uppercase its old key or change its role.
+            key = self.data.get(self.add_prefix('key'), '').strip()
+            if key:
+                self.initial = next((row for row in saved_rows if row['key'] == key), self.initial)
+                self.empty_permitted = False
+        field = self.fields['key']
+        field.preserved = self.initial.get('key')
+        field.widget.attrs['data-catalog-key-name'] = 'label'
+
+    def clean(self):
+        data = super().clean()
+        validate_catalog_key(self, name_field='label', previous_key=self.initial.get('key'),
+                             previous_name=self.initial.get('label'))
+        return data
+
+
+class StatusForm(ConfigurationRowForm):
+    key = CatalogKeyField(fallback='E')
     label = forms.CharField(label='Nazwa etapu', max_length=80)
     color = ConfigurationColorField()
     category = forms.ChoiceField(label='Stan zadania', choices=SpaceTask.STATUS_CHOICES, initial='in_progress')
@@ -472,8 +547,11 @@ class StatusForm(StyledForm):
                                     widget=forms.HiddenInput)
 
     def __init__(self, *args, statuses, **kwargs):
+        if 'saved_rows' not in kwargs:
+            kwargs['saved_rows'] = [status for status in statuses if 'category' in status]
         super().__init__(*args, **kwargs)
         self.initial = dict(self.initial)
+        self.fields['key'].help_text += ' Klucza etapu używanego przez zadania nie można zmienić.'
         self.fields['transitions'].choices = [(s['key'], s['label']) for s in statuses]
         if self.initial:
             self.initial.setdefault('flow_stage', status_flow_stage(self.initial))
@@ -533,8 +611,8 @@ class StatusForm(StyledForm):
         return data
 
 
-class ConfigurationLabelForm(StyledForm):
-    key = forms.RegexField(label='Klucz typu', regex=r'^[a-z][a-z0-9_]{0,39}$', max_length=40)
+class ConfigurationLabelForm(ConfigurationRowForm):
+    key = CatalogKeyField(label='Klucz typu', fallback='T')
     label = forms.CharField(label='Nazwa typu', max_length=80)
 
 
@@ -600,14 +678,15 @@ class ClassificationForm(ConfigurationLabelForm):
 
 class CategoryForm(ClassificationForm):
     subject = 'kategorii'
-    key = forms.RegexField(label='Klucz kategorii', regex=r'^[a-z][a-z0-9_]{0,19}$', max_length=20)
+    key = CatalogKeyField(label='Klucz kategorii', fallback='K')
 
 
 class GroupForm(ClassificationForm):
-    pass
+    key = CatalogKeyField(label='Klucz grupy', fallback='G')
 
 
 class CustomFieldForm(ConfigurationLabelForm):
+    key = CatalogKeyField(label='Klucz pola', fallback='P')
     type = forms.ChoiceField(label='Rodzaj pola', choices=[('text', 'Tekst'), ('number', 'Liczba'), ('date', 'Data')], initial='text')
     required = forms.BooleanField(label='Wymagane', required=False)
 

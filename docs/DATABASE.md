@@ -29,6 +29,26 @@ wymaga kopii bazy sprzed migracji.
 
 ## Pozostałe migracje przyrostowe
 
+`spaces.0011_subtask_keys` rozszerza `WorkItem.key` do 34 znaków i dodaje
+`legacy_key`. Podzadanie `KK-16` z rodzicem o numerze 10 otrzymuje klucz
+`KK-10-16`. Migracja zachowuje pierwotny prefiks, poprzedni klucz jako alias
+oraz numery, relacje i liczniki. Zadania główne pozostają bez zmian.
+Cofnięcie migracji przywraca poprzednie klucze, a dla podzadań dodanych po
+aktualizacji pomija numer rodzica. Przed aktualizacją wykonaj kopię bazy.
+
+`tasks.0002_tag_workspace_code` zastępuje globalną unikalność `TaskTag.code`
+unikalnością pary `(workplace, code)`. Zachowuje dotychczasowe kody, relacje
+zadań i notatki. Dla historycznych wierszy bez Workspace obowiązuje
+`NULLS NOT DISTINCT`. Przed cofnięciem migracji trzeba rozwiązać ewentualne
+powtórzenia kluczy tagów pomiędzy Workspace.
+
+`spaces.0010_space_banner` i `dashboard.0013_dashboard_banner` dodają pola
+`banner_preset` i `banner_image` do Przestrzeni i Pulpitu. Obie wartości są
+początkowo puste, więc dotychczasowe nagłówki zachowują domyślne grafiki.
+Pierwsze pole zawiera klucz gotowej panoramy, drugie ścieżkę własnego pliku
+w prywatnym magazynie. Cofnięcie migracji usuwa wybory i ścieżki z bazy,
+pozostawiając pliki w magazynie.
+
 `dashboard.0012_default_dashboard_dismissal` dodaje zapis usunięcia domyślnego
 pulpitu, unikalny dla pary konto–Workspace. Migracja tworzy pustą tabelę.
 Usunięcie konta lub Workspace kasuje powiązany zapis.

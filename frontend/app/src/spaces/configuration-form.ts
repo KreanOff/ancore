@@ -15,7 +15,7 @@ export function configurationEditorSchema(schema: FormSchema): FormSchema {
       .filter((field) => configurationFieldName(field) !== 'DELETE')
       .map((field) => ({
         ...field,
-        required: ['key', 'label', 'category', 'flow_stage', 'type'].includes(
+        required: ['label', 'category', 'flow_stage', 'type'].includes(
           configurationFieldName(field),
         ),
       })),
@@ -100,36 +100,17 @@ export function configurationDraftKey(data: ConfigurationData) {
   );
 }
 
-export function configurationStatusKey(data: ConfigurationData, label: string): string {
-  const keys = new Set(
-    data.sets
-      .find((group) => group.key === 'statuses')
-      ?.forms.filter(
-        (schema) =>
-          !schema.fields.some(
-            (field) => configurationFieldName(field) === 'DELETE' && field.checked,
-          ),
-      )
-      .map((schema) =>
-        String(schema.fields.find((field) => configurationFieldName(field) === 'key')?.value || ''),
-      ),
-  );
-  let base = label
-    .toLowerCase()
-    .replace(/ł/g, 'l')
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '');
-  if (!base) base = 'etap';
-  if (!/^[a-z]/.test(base)) base = 'etap_' + base;
-  base = base.slice(0, 40).replace(/_+$/g, '');
-  let key = base;
-  for (let suffix = 2; keys.has(key); suffix += 1) {
-    const ending = `_${suffix}`;
-    key = base.slice(0, 40 - ending.length) + ending;
-  }
-  return key;
+export function configurationTakenKeys(data: ConfigurationData, editor: ConfigurationEditor) {
+  const group = data.sets.find((group) => group.key === editor.section);
+  return (group?.forms || []).flatMap((schema, index) => {
+    if (
+      index === editor.index ||
+      schema.fields.some((field) => configurationFieldName(field) === 'DELETE' && field.checked)
+    )
+      return [];
+    const key = schema.fields.find((field) => configurationFieldName(field) === 'key')?.value;
+    return key ? [String(key).toUpperCase()] : [];
+  });
 }
 
 export function configurationStage(
@@ -141,22 +122,21 @@ export function configurationStage(
     throw new Error('Pozycja konfiguracji jest niedostępna. Odśwież stronę.');
   const row = data.sets.find((group) => group.key === editor.section)!.forms[editor.index];
   const keyField = row.fields.find((field) => configurationFieldName(field) === 'key');
-  const key = keyField ? String(draft.get(keyField.name) || '').trim() : '';
   const previousKey = String(keyField?.value || '');
-  if (editor.section === 'statuses') {
-    const duplicate = data.sets
-      .find((group) => group.key === 'statuses')!
-      .forms.some(
-        (schema, index) =>
-          index !== editor.index &&
-          !schema.fields.some(
-            (field) => configurationFieldName(field) === 'DELETE' && field.checked,
-          ) &&
-          schema.fields.some(
-            (field) => configurationFieldName(field) === 'key' && String(field.value || '') === key,
-          ),
-      );
-    if (duplicate) throw new Error('Etap z tym kluczem już istnieje. Wybierz inny klucz.');
+  const input = keyField ? String(draft.get(keyField.name) || '').trim() : '';
+  const key = previousKey === input ? input : input.toUpperCase();
+  if (configurationTakenKeys(data, editor).includes(key.toUpperCase()))
+    throw new Error('Ten klucz jest już używany w tej sekcji.');
+  const label = row.fields.find((field) => configurationFieldName(field) === 'label');
+  const name = label ? String(draft.get(label.name) || '').trim() : '';
+  const length = Array.from(name.normalize('NFC')).length;
+  if (key !== previousKey || name !== label?.value || !key) {
+    if (length < 2) throw new Error('Nazwa musi mieć co najmniej 2 znaki.');
+    if (!key) throw new Error('Brak wolnego klucza o tej długości. Wpisz dłuższą nazwę.');
+    if (key !== previousKey && !/^[A-Z]{1,5}$/.test(key))
+      throw new Error('Wpisz od 1 do 5 wielkich liter A–Z.');
+    if (/^[A-Z]{1,5}$/.test(key) && key.length >= length)
+      throw new Error('Klucz musi być krótszy od nazwy.');
   }
   const knownType = data.sets
     .find((group) => group.key === 'types')

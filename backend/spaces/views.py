@@ -37,7 +37,7 @@ from .backlog_window import backlog_more_url, backlog_window
 from .board import move_board_item
 from .defaults import TEMPLATES, classification_options, configuration_name_color, issue_type_icon, status_appearance, status_flow_stage, status_icon, template_settings
 from .dashboard import dashboard_payload
-from .forms import CategoryForm, CustomFieldForm, GroupForm, ItemForm, MemberForm, SpaceAvatarForm, SpaceDeleteForm, SpaceForm, SprintCloseForm, SprintForm, StatusForm, SubtaskForm, TypeForm
+from .forms import CategoryForm, ConfigurationFormSet, CustomFieldForm, GroupForm, ItemForm, MemberForm, SpaceAvatarForm, SpaceDeleteForm, SpaceForm, SprintCloseForm, SprintForm, StatusForm, SubtaskForm, TypeForm
 from .models import Space, SpaceConfiguration, Sprint, WorkItem
 from .services import app_url, can_manage_spaces, decorate_directory_spaces, manage_configuration, manage_space, record, set_status, space_settings_filters, space_settings_url, space_url, task_subtasks_url, task_url, transition_allowed, update_sprint, visible_items, visible_spaces
 from .summary import SUMMARY_SCOPES, materialized_summary_items, space_summary, summary_scope
@@ -1135,11 +1135,15 @@ def _configuration(request, space, *, requested_section):
     workflow_query = f'&workflow_view={workflow_view}'
     directory_filters = space_settings_filters(request)
     data = request.POST.copy() if request.method == 'POST' else None
-    StatusSet = formset_factory(StatusForm, extra=1, can_delete=True, max_num=40, validate_max=True)
-    TypeSet = formset_factory(TypeForm, extra=1, can_delete=True, max_num=30, validate_max=True)
-    FieldSet = formset_factory(CustomFieldForm, extra=1, can_delete=True, max_num=30, validate_max=True)
-    CategorySet = formset_factory(CategoryForm, extra=1, can_delete=True, max_num=50, validate_max=True)
-    GroupSet = formset_factory(GroupForm, extra=1, can_delete=True, max_num=50, validate_max=True)
+    def configuration_set(form, limit):
+        return formset_factory(form, formset=ConfigurationFormSet, extra=1, can_delete=True,
+                               max_num=limit, validate_max=True)
+
+    StatusSet = configuration_set(StatusForm, 40)
+    TypeSet = configuration_set(TypeForm, 30)
+    FieldSet = configuration_set(CustomFieldForm, 30)
+    CategorySet = configuration_set(CategoryForm, 50)
+    GroupSet = configuration_set(GroupForm, 50)
     classification_initial = {key: classification_options(config.settings, key) for key in ('categories', 'groups')}
     if data is not None:
         # Old editors only know the original three formsets. Preserve the new
@@ -1155,10 +1159,12 @@ def _configuration(request, space, *, requested_section):
     if data:
         known = {row['key'] for row in status_choices}
         for index in range(40):
-            key = data.get(f'statuses-{index}-key')
+            key = data.get(f'statuses-{index}-key', '').strip()
             if key and key not in known:
-                status_choices.append({'key': key, 'label': data.get(f'statuses-{index}-label', key)})
-                known.add(key)
+                for candidate in (key, key.upper()):
+                    if candidate not in known:
+                        status_choices.append({'key': candidate, 'label': data.get(f'statuses-{index}-label', key)})
+                        known.add(candidate)
     sets = [StatusSet(data, initial=config.settings['statuses'], prefix='statuses', form_kwargs={'statuses': status_choices}), TypeSet(data, initial=config.settings['types'], prefix='types'), FieldSet(data, initial=config.settings.get('fields', []), prefix='fields'),
             CategorySet(data, initial=classification_initial['categories'], prefix='categories'),
             GroupSet(data, initial=classification_initial['groups'], prefix='groups')]
@@ -1184,9 +1190,6 @@ def _configuration(request, space, *, requested_section):
     errors = []
     if request.method == 'POST' and all([formset.is_valid() for formset in sets]):
         settings = {formset.prefix: [{k: v for k, v in form.cleaned_data.items() if k != 'DELETE'} for form in formset if form.cleaned_data and not form.cleaned_data.get('DELETE')] for formset in sets}
-        for key, rows in settings.items():
-            if len({row['key'] for row in rows}) != len(rows):
-                errors.append('Klucze w każdej sekcji muszą być unikalne.')
         keys = {row['key'] for row in settings['statuses']}
         if {row['flow_stage'] for row in settings['statuses']} != {'queue', 'active', 'done'}:
             errors.append('Proces pracy wymaga co najmniej jednej kolejki, etapu pracy w toku i zakończenia.')

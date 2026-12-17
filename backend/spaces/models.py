@@ -9,7 +9,7 @@ from core.catalog_keys import available_catalog_key
 from core.comment_images import comment_image_storage, AttachmentPresentation
 from workplaces.services import scoped_workplace_app_path
 
-from .defaults import KINDS, MANAGEMENT, TEMPLATES, TASK_CATEGORY_CHOICES, classification_label, classification_options, configuration_name_color, issue_type_icon, template_settings
+from .defaults import KINDS, MANAGEMENT, TEMPLATES, TASK_CATEGORY_CHOICES, classification_key, classification_label, classification_options, configuration_name_color, issue_type_icon, template_settings
 from .avatars import avatar_upload_path
 from .identifiers import LEGACY_SPACE_KEY_MAX_LENGTH, SLUG_MAX_LENGTH, unique_space_slug
 
@@ -207,8 +207,8 @@ class SpaceTask(models.Model):
                 # its default only after serializing with dictionary writes.
                 self.space = locked_space
                 categories = classification_options(locked_space.configuration.settings, 'categories')
-                if self.task_type == 'general' and categories and not any(row['key'] == 'general' for row in categories):
-                    self.task_type = categories[0]['key']
+                if self.task_type == 'general' and categories:
+                    self.task_type = classification_key(categories, 'general') or categories[0]['key']
             from django.core.exceptions import ValidationError
             if self.pk:
                 original = type(self).objects.filter(pk=self.pk).values('space_id', 'parent_id').first()

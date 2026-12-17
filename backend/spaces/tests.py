@@ -12,7 +12,7 @@ from dashboard.models import SavedTaskFilter
 from .models import SpaceTask, Space, SpaceMembership
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
 from workplaces.services import scoped_workplace_app_path
-from .defaults import TEMPLATES, template_settings
+from .defaults import TEMPLATES, template_definitions, template_settings
 from .models import Space, SpaceTaskMembership, Sprint, WorkItem
 
 
@@ -35,7 +35,7 @@ class SpaceTests(TestCase):
         cls.space.template = 'scrum'
         cls.space.kind = 'software'
         cls.space.save()
-        cls.space.configuration.settings = template_settings('scrum')
+        cls.space.configuration.settings = template_definitions('scrum')
         cls.space.configuration.save()
         cls.section = cls.project
         cls.task = SpaceTask.objects.create(created_by=cls.owner, space=cls.section, title='Wspólne zadanie')
@@ -283,6 +283,80 @@ class SpaceTests(TestCase):
                 self.assertEqual(space.kind, template['kind'])
                 self.assertEqual(space.configuration.settings, template_settings(key))
                 self.assertEqual(space.private_owner, self.owner)
+
+    def test_new_template_keys_preserve_task_defaults_and_transitions(self):
+        for index, template in enumerate(TEMPLATES):
+            with self.subTest(template=template):
+                settings = template_settings(template)
+                for rows in settings.values():
+                    self.assertEqual(len({row['key'] for row in rows}), len(rows))
+                    for row in rows:
+                        self.assertRegex(row['key'], r'^[A-Z]{1,5}$')
+                        self.assertLess(len(row['key']), len(row['label']))
+                stages = settings['statuses']
+                self.assertEqual([row['transitions'] for row in stages],
+                                 [[stages[target]['key']] for target in (1, 2, 3, 4, 1)])
+                space = make_space(user=self.owner, workplace=self.workspace, name='Szablon ' + template,
+                                   key='TEST' + chr(65 + index), kind=TEMPLATES[template]['kind'], template=template)
+                space.configuration.settings = settings
+                space.configuration.save(update_fields=['settings'])
+                base = self.url(space.slug + '/', app='space')
+                custom = {field['key']: 'Treść' for field in settings['fields']}
+                response = self.client.post(base + 'items/create/', {
+                    'title': 'Błąd', 'work_type': 'BLA', 'priority': 'high',
+                    **{'custom_' + key: value for key, value in custom.items()},
+                })
+                self.assertEqual(response.status_code, 302)
+                task = SpaceTask.objects.get(space=space)
+                item = task.work_item
+                self.assertEqual((item.key, item.status, task.task_type), (f'{space.key}-1', stages[0]['key'], 'OGO'))
+                self.assertEqual((item.type_icon, item.type_color), ('circle-alert', '#dc4b3e'))
+                self.assertEqual(item.custom_values, custom)
+                detail = base + f'tasks/{item.key}/'
+                self.assertEqual(self.client.post(detail, {'action': 'subtask', 'title': 'Podzadanie'}).status_code, 302)
+                child = task.subtasks.get()
+                self.assertEqual((child.work_item.key, child.work_item.work_type, child.task_type),
+                                 (f'{space.key}-1-2', settings['types'][0]['key'], 'OGO'))
+                for stage in stages[1:4]:
+                    result = self.client.post(detail + 'action/', {'action': 'status', 'status': stage['key']},
+                                              HTTP_X_WORK_ACTION='true')
+                    self.assertEqual(result.status_code, 200)
+                task.refresh_from_db()
+                self.assertTrue(task.is_completed)
+                self.assertEqual(task.work_item.key, item.key)
+
+    def test_new_template_roles_do_not_depend_on_the_display_key_or_order(self):
+        space = make_space(user=self.owner, workplace=self.workspace, name='Role', template='scrum', kind='software')
+        base = self.url(space.slug + '/', app='space')
+        settings = template_settings('scrum')
+        space.configuration.settings = settings
+        space.configuration.save(update_fields=['settings'])
+        editor = base + 'configuration/'
+        values = {'revision': self.client.get(editor).context['revision'], 'configuration_section': 'types'}
+        settings['categories'].append(settings['categories'].pop(0))
+        for section, rows in settings.items():
+            values[f'{section}-TOTAL_FORMS'] = values[f'{section}-INITIAL_FORMS'] = len(rows)
+            for index, row in enumerate(rows):
+                for name, value in row.items():
+                    if name != 'role':
+                        values[f'{section}-{index}-{name}'] = value if value is not None else ''
+        values.update({'types-3-key': 'EP', 'types-0-role': 'epic', 'categories-0-role': 'general'})
+        self.assertEqual(self.client.post(editor, values).status_code, 302)
+        space.configuration.refresh_from_db()
+        self.assertNotIn('role', space.configuration.settings['types'][0])
+        self.assertNotIn('role', space.configuration.settings['categories'][0])
+        epic = SpaceTask.objects.create(space=space, created_by=self.owner, title='Plan').work_item
+        epic.work_type = 'EP'
+        epic.save(update_fields=['work_type'])
+        self.assertEqual(epic.task.task_type, 'OGO')
+        payload = {'title': 'Wdrożenie', 'work_type': 'ZAD', 'priority': 'medium', 'epic': epic.pk}
+        response = self.client.post(base + 'items/create/', payload)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(epic.epic_items.get().task.task_type, 'OGO')
+        nested = self.client.post(base + 'items/create/', {**payload, 'work_type': 'EP'})
+        self.assertEqual(nested.status_code, 400)
+        summary = self.client.get(base + '?view=overview').context['summary']
+        self.assertEqual([(row['key'], row['total']) for row in summary['epics']], [(epic.key, 1)])
 
     def test_template_error_keeps_selection_and_space_details(self):
         payload = {'name': 'Szkic rekrutacji', 'key': '!', 'kind': 'business', 'template': 'recruitment', 'management': 'team', 'visibility': 'private'}

@@ -25,7 +25,7 @@ const {
   configurationFieldName,
   configurationMove,
   configurationStage,
-  configurationStatusKey,
+  configurationTakenKeys,
   configurationAdd,
   configurationRemove,
   configurationDraftSubmission,
@@ -237,25 +237,31 @@ function rowDraft(data, section, index) {
   );
 }
 
-test('new stage keys are readable, unique and compatible with backend validation', () => {
+test('the editor reserves only active sibling keys, independent of case and row order', () => {
   const data = fixture();
-  const before = JSON.stringify(data);
-  assert.equal(configurationStatusKey(data, 'Żółć — do sprawdzenia!'), 'zolc_do_sprawdzenia');
-  assert.equal(configurationStatusKey(data, '123 oczekuje'), 'etap_123_oczekuje');
-  assert.equal(configurationStatusKey(data, '🎉'), 'etap');
-  assert.equal(configurationStatusKey(data, 'New'), 'new_2');
-  assert.equal(JSON.stringify(data), before);
-  data.sets[0].forms.push(row('statuses', 3, 'new_2'));
-  assert.equal(configurationStatusKey(data, 'New'), 'new_3');
-  const label = 'bardzo_dluga_nazwa_etapu_'.repeat(5);
-  const first = configurationStatusKey(data, label);
-  data.sets[0].forms.push(row('statuses', 4, first));
-  const second = configurationStatusKey(data, label);
-  assert.notEqual(first, second);
-  for (const key of [first, second]) assert.match(key, /^[a-z][a-z0-9_]{0,39}$/);
-  assert.equal(second.endsWith('_2'), true);
-  const removed = configurationRemove(fixture(), 'statuses', [1]);
-  assert.equal(configurationStatusKey(removed, 'Done'), 'done');
+  const editor = { section: 'statuses', index: 2 };
+  assert.deepEqual([...configurationTakenKeys(data, editor)], ['NEW', 'DONE']);
+  const removed = configurationRemove(data, 'statuses', [1]);
+  assert.deepEqual([...configurationTakenKeys(removed, editor)], ['NEW']);
+  const moved = configurationMove(data, 'statuses', 1, -1);
+  assert.deepEqual([...configurationTakenKeys(moved, { ...editor, index: 0 })], ['NEW']);
+});
+
+test('manual draft keys follow the same constraints as catalog keys', () => {
+  const data = fixture();
+  const editor = { section: 'types', index: 2 };
+  const draft = rowDraft(data, 'types', 2);
+  draft.set('types-2-label', 'Przegląd');
+  for (const invalid of ['TOOLONG', 'T-1', 'a_b', 'T2']) {
+    draft.set('types-2-key', invalid);
+    assert.throws(() => configurationStage(data, editor, draft), /wielkich liter/);
+  }
+  draft.set('types-2-key', 'prz');
+  draft.set('types-2-label', 'Prz');
+  assert.throws(() => configurationStage(data, editor, draft), /krótszy/);
+  draft.set('types-2-label', 'Przegląd');
+  const changed = configurationStage(data, editor, draft);
+  assert.equal(configurationDraftSubmission(changed).get('types-2-key'), 'PRZ');
 });
 
 test('duplicate stage keys reject the local edit without damaging transitions or draft', () => {
@@ -265,7 +271,7 @@ test('duplicate stage keys reject the local edit without damaging transitions or
   edited.set('statuses-0-key', ' done ');
   assert.throws(
     () => configurationStage(data, { section: 'statuses', index: 0 }, edited),
-    /Etap z tym kluczem już istnieje/,
+    /Ten klucz jest już używany/,
   );
   assert.equal(JSON.stringify(data), before);
   edited.set('statuses-0-key', 'new');
@@ -274,7 +280,7 @@ test('duplicate stage keys reject the local edit without damaging transitions or
   added.set('statuses-2-key', 'done');
   assert.throws(
     () => configurationStage(data, { section: 'statuses', index: 2 }, added),
-    /Etap z tym kluczem już istnieje/,
+    /Ten klucz jest już używany/,
   );
 });
 
@@ -285,9 +291,9 @@ test('renaming an unused stage keeps incoming and self transitions in the full s
   edited.set('statuses-0-key', 'queue');
   const changed = configurationStage(data, { section: 'statuses', index: 0 }, edited);
   const values = configurationDraftSubmission(changed);
-  assert.equal(values.get('statuses-0-key'), 'queue');
-  assert.deepEqual(values.getAll('statuses-0-transitions'), ['done', 'queue']);
-  assert.deepEqual(values.getAll('statuses-1-transitions'), ['queue']);
+  assert.equal(values.get('statuses-0-key'), 'QUEUE');
+  assert.deepEqual(values.getAll('statuses-0-transitions'), ['done', 'QUEUE']);
+  assert.deepEqual(values.getAll('statuses-1-transitions'), ['QUEUE']);
   assert.equal(values.get('revision'), 'revision-1');
   assert.equal(values.get('types-0-key'), 'task');
   assert.equal(values.get('fields-0-required'), 'on');
@@ -429,7 +435,7 @@ test('dialog schema retains values and errors while requiring row fields and omi
   );
   assert.equal(
     edited.fields.find((entry) => configurationFieldName(entry) === 'key').required,
-    true,
+    false,
   );
   assert.equal(
     edited.fields.find((entry) => configurationFieldName(entry) === 'category').required,
@@ -1127,13 +1133,13 @@ test('adding multiple issue types creates separate local rows and preserves thei
   }
   assert.equal(app.requests.length, 0);
   const tree = app.render();
-  assert.equal(typeField(tree, 2, 'key').value, 'idea');
-  assert.equal(typeField(tree, 3, 'key').value, 'story');
+  assert.equal(typeField(tree, 2, 'key').value, 'IDEA');
+  assert.equal(typeField(tree, 3, 'key').value, 'STORY');
   app.save();
   await app.settle();
   const values = app.requests[0].body;
-  assert.equal(values.get('types-2-key'), 'idea');
-  assert.equal(values.get('types-3-key'), 'story');
+  assert.equal(values.get('types-2-key'), 'IDEA');
+  assert.equal(values.get('types-3-key'), 'STORY');
   assert.ok(Number(values.get('types-TOTAL_FORMS')) >= 4);
   assert.equal(values.get('types-INITIAL_FORMS'), '2');
   assertPreservedGroups(values);
@@ -1177,13 +1183,13 @@ test('removing a saved type frees capacity for its replacement without rewriting
   assert.equal(values.get('types-TOTAL_FORMS'), '3');
   assert.equal(values.get('types-0-key'), 'task');
   assert.equal(values.get('types-0-DELETE'), 'on');
-  assert.equal(values.get('types-2-key'), 'idea');
+  assert.equal(values.get('types-2-key'), 'IDEA');
   assertPreservedGroups(values);
 });
 
 test('new local type rows use the server default icon for their staged key', async () => {
   const data = fixture();
-  data.type_icon_defaults = { story: 'book-open' };
+  data.type_icon_defaults = { STORY: 'book-open' };
   data.sets[1].forms[2].fields.find((entry) => entry.field_name === 'icon').choices = [
     { value: '', label: 'Domyślna dla typu', icon: 'shapes' },
     { value: 'rocket', label: 'Wdrożenie', icon: 'rocket' },
@@ -1416,7 +1422,9 @@ function tableHarness(group = fixture().sets[1]) {
     if (
       (element.props.rows && element.props.onSelect) ||
       (typeof element.type === 'function' &&
-        ['ViewToolbar', 'Toolbar', 'ToolbarContents'].includes(element.type.name))
+        ['ViewToolbar', 'Toolbar', 'ToolbarContents', 'ToolbarSelectionActions'].includes(
+          element.type.name,
+        ))
     )
       return expand(element.type(element.props));
     return { ...element, props: { ...element.props, children: expand(element.props.children) } };
@@ -1508,7 +1516,8 @@ test('filtering clears hidden selections and editing a filtered row uses its ori
   search.props.onChange({ target: { value: 'brak-wyników' } });
   tree = app.render();
   assert.equal(button(tree, 'Usuń').props.disabled, true);
-  assert.ok(nodes(tree).some((node) => node.props?.title === 'Nie znaleziono wyników.'));
+  const empty = nodes(tree).find((node) => node.props?.title === 'Nie znaleziono wyników.');
+  assert.equal(empty.props.showIllustration, false);
 });
 
 const settingsBundle = await build({
@@ -2207,16 +2216,14 @@ test('workflow reorder preserves metadata and posts contiguous field identities'
 test('new workflow stages become transition choices before saving and removal clears incoming transitions', () => {
   const data = fixture();
   const draft = formValues(data.sets[0].forms[2]);
-  draft.set('statuses-2-key', 'review');
+  draft.set('statuses-2-key', 'wer');
   draft.set('statuses-2-label', 'Weryfikacja');
   const staged = configurationStage(data, { section: 'statuses', index: 2 }, draft);
   const transitions = staged.sets[0].forms[0].fields.find(
     (item) => item.field_name === 'transitions',
   );
   assert.ok(
-    transitions.choices.some(
-      (choice) => choice.value === 'review' && choice.label === 'Weryfikacja',
-    ),
+    transitions.choices.some((choice) => choice.value === 'WER' && choice.label === 'Weryfikacja'),
   );
   const removed = configurationRemove(staged, 'statuses', [1]);
   assert.deepEqual(
@@ -2270,30 +2277,16 @@ const stageBundle = await build({
   external: ['react', 'react/jsx-runtime', 'react-dom'],
   write: false,
 });
-class StageInput {
-  constructor(name, value) {
-    this.name = name;
-    this.value = value;
-  }
-}
-
 test('editing a stage name preserves its visible key, transitions and board positions', () => {
   const data = fixture();
   data.sets[0].forms[0].fields.push(
     field('statuses-0-position_x', '0', { hidden: true }),
     field('statuses-0-position_y', '240', { hidden: true }),
   );
-  const app = hookHarness(
-    stageBundle.outputFiles[0].text,
-    'default',
-    { data, schema: configurationEditorSchema(data.sets[0].forms[0]), adding: false },
-    { HTMLInputElement: StageInput },
-  );
-  let tree = app.render();
-  nodes(tree)
-    .find((node) => node.props.className === 'space-settings-fields work-flow-stage-form')
-    .props.onInput({ target: new StageInput('statuses-0-label', 'Nowa nazwa kolejki') });
-  tree = app.render();
+  const app = hookHarness(stageBundle.outputFiles[0].text, 'default', {
+    schema: configurationEditorSchema(data.sets[0].forms[0]),
+  });
+  const tree = app.render();
   const inputs = nodes(tree).filter((node) => node.type === 'input');
   assert.equal(
     nodes(tree).find((node) => node.props?.field?.field_name === 'key').props.field.value,
@@ -2311,77 +2304,6 @@ test('editing a stage name preserves its visible key, transitions and board posi
   ]) {
     const control = nodes(tree).find((node) => node.props?.field?.field_name === name);
     assert.equal(control.props.field.value, value);
-  }
-});
-
-test('adding a stage derives a unique key from its name and allows an explicit key override', () => {
-  const data = fixture();
-  const app = hookHarness(
-    stageBundle.outputFiles[0].text,
-    'default',
-    { data, schema: configurationEditorSchema(data.sets[0].forms[2]), adding: true },
-    { HTMLInputElement: StageInput },
-  );
-  let tree = app.render();
-  nodes(tree)
-    .find((node) => node.props.className === 'space-settings-fields work-flow-stage-form')
-    .props.onInput({ target: new StageInput('statuses-2-label', 'New') });
-  tree = app.render();
-  assert.equal(
-    nodes(tree).find((node) => node.props?.field?.field_name === 'key').props.field.value,
-    'new_2',
-  );
-  assert.equal(
-    nodes(tree).some((node) => node.props?.field?.field_name === 'key' && !node.props.field.hidden),
-    true,
-  );
-  nodes(tree)
-    .find((node) => node.props.className === 'space-settings-fields work-flow-stage-form')
-    .props.onInput({ target: new StageInput('statuses-2-label', 'Do sprawdzenia') });
-  assert.equal(
-    nodes(app.render()).find((node) => node.props?.field?.field_name === 'key').props.field.value,
-    'do_sprawdzenia',
-  );
-  tree = app.render();
-  const keyControl = nodes(tree).find((node) => node.props?.field?.field_name === 'key');
-  const edit = nodes(tree).find(
-    (node) => node.props.className === 'space-settings-fields work-flow-stage-form',
-  ).props.onInput;
-  edit({ target: new StageInput('statuses-2-key', 'moj_klucz') });
-  edit({ target: new StageInput('statuses-2-label', 'Inna nazwa') });
-  assert.strictEqual(
-    nodes(app.render()).find((node) => node.props?.field?.field_name === 'key').props.field,
-    keyControl.props.field,
-    'Manual key input must not be recreated or overwritten when the name changes',
-  );
-});
-
-test('generating the new stage key keeps the imperative name control stable while typing', () => {
-  const data = fixture();
-  const app = hookHarness(
-    stageBundle.outputFiles[0].text,
-    'default',
-    { data, schema: configurationEditorSchema(data.sets[0].forms[2]), adding: true },
-    { HTMLInputElement: StageInput },
-  );
-  let tree = app.render();
-  const nameField = nodes(tree).find((node) => node.props?.field?.field_name === 'label').props
-    .field;
-  // FieldControl recreates its DOM input whenever this object changes. Updating
-  // the generated key must therefore retain this object, typed text and focus.
-  for (const label of ['D', 'Do', 'Do sprawdzenia']) {
-    nodes(tree)
-      .find((node) => node.props.className === 'space-settings-fields work-flow-stage-form')
-      .props.onInput({ target: new StageInput('statuses-2-label', label) });
-    tree = app.render();
-    assert.strictEqual(
-      nodes(tree).find((node) => node.props?.field?.field_name === 'label').props.field,
-      nameField,
-    );
-    assert.equal(
-      nodes(tree).find((node) => node.props?.field?.field_name === 'key').props.field.value,
-      configurationStatusKey(data, label),
-    );
   }
 });
 

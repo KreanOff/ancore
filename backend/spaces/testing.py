@@ -1,7 +1,7 @@
 """Explicit fixtures for the independent Space domain."""
 from uuid import uuid4
 
-from .defaults import template_settings
+from .defaults import template_definitions
 from .models import Space, SpaceConfiguration, SpaceTask
 
 
@@ -9,9 +9,11 @@ def make_space(**values):
     workplace_id = values.get('workplace_id') or values['workplace'].pk
     template = values.get('template', 'tasks')
     values.setdefault('key', 'S' + uuid4().hex[:10].upper())
+    # Exercise existing spaces whose keys predate the catalog generator.
+    # New space creation and model defaults use template_settings instead.
     if 'configuration' not in values:
         values['configuration'] = SpaceConfiguration.objects.create(
-            workplace_id=workplace_id, name=values['name'], settings=template_settings(template),
+            workplace_id=workplace_id, name=values['name'], settings=template_definitions(template),
         )
     return Space.objects.create(**values)
 

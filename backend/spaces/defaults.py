@@ -1,6 +1,8 @@
 from copy import deepcopy
 import re
 
+from core.catalog_keys import available_catalog_key
+
 
 KINDS = [('software', 'Programistyczna'), ('business', 'Biznesowa'), ('service', 'Obsługowa')]
 MANAGEMENT = [('team', 'Zarządzana przez zespół'), ('company', 'Zarządzana przez organizację')]
@@ -16,6 +18,11 @@ def classification_options(settings, section):
 def classification_label(settings, section, key):
     fallback = dict(TASK_CATEGORY_CHOICES).get(key, key) if section == 'categories' else key or 'Brak grupy'
     return next((row['label'] for row in classification_options(settings, section) if row['key'] == key), fallback)
+
+
+def classification_key(rows, role):
+    """Older configurations use their original keys to identify special rows."""
+    return next((row['key'] for row in rows if row.get('role', row['key']) == role), None)
 
 
 TEMPLATES = {
@@ -134,7 +141,8 @@ def status_flow_stage(status):
     return status.get('flow_stage') or {'new': 'queue', 'closed': 'done'}.get(status.get('category'), 'active')
 
 
-def template_settings(template='tasks'):
+def template_definitions(template='tasks'):
+    """Named template entries, also the shape stored in older configurations."""
     labels = {
         'marketing': ['Pomysły', 'W przygotowaniu', 'Do akceptacji', 'Opublikowane', 'Do poprawy'],
         'recruitment': ['Nowe zgłoszenia', 'Rozmowy', 'Decyzja', 'Zakończone', 'Ponowny kontakt'],
@@ -163,3 +171,26 @@ def template_settings(template='tasks'):
         for key, label in zip(keys, labels)
     ], 'types': types, 'fields': fields,
         'categories': classification_options({}, 'categories'), 'groups': []})
+
+
+def template_settings(template='tasks'):
+    """Assign catalog keys only when instantiating a fresh space configuration."""
+    settings = template_definitions(template)
+    for section, rows in settings.items():
+        keys = {}
+        for row in rows:
+            original = row['key']
+            key = available_catalog_key(row['label'], keys.values())
+            if not key:
+                raise ValueError(f'Cannot assign a key for {template}.{section}.{original}')
+            keys[original] = key
+            if section == 'types':
+                row['icon'] = issue_type_icon(original)
+                row['color'] = configuration_name_color(section, row)
+            if original in {'epic', 'general'}:
+                row['role'] = original
+            row['key'] = key
+        if section == 'statuses':
+            for row in rows:
+                row['transitions'] = [keys[target] for target in row['transitions']]
+    return settings

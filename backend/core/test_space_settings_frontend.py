@@ -541,12 +541,12 @@ class SpaceSettingsFrontendTests(TestCase):
         response = self.client.get(base + f'configuration/?section=types&edit={index}')
         self.assertEqual(response.status_code, 200)
         values = self.configuration_modal_values(response)
-        values[f'types-{index}-key'] = 'review'
+        values[f'types-{index}-key'] = ''
         values[f'types-{index}-label'] = 'Przegląd'
         saved = self.client.post(base + 'configuration/?section=types', dict(values.lists()))
         self.assertEqual(saved.status_code, 302)
         self.space.configuration.refresh_from_db()
-        self.assertEqual(self.space.configuration.settings['types'], original['types'] + [{'key': 'review', 'label': 'Przegląd'}])
+        self.assertEqual(self.space.configuration.settings['types'], original['types'] + [{'key': 'PRZ', 'label': 'Przegląd'}])
         response = self.client.get(base + f'configuration/?section=types&remove={index}')
         values = self.configuration_modal_values(response)
         self.assertEqual([name for name in values if name.endswith('-DELETE')], [f'types-{index}-DELETE'])
@@ -587,7 +587,7 @@ class SpaceSettingsFrontendTests(TestCase):
         api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/')
         values = self.configuration_values(self.client.get(api, {'url': target}).json()['data'])
         values.update({'statuses-0-label': 'Nowy status', 'types-0-label': 'Nowy typ',
-                       'fields-0-key': 'details', 'fields-0-label': 'Dodatkowy opis', 'fields-0-type': 'text'})
+                       'fields-0-key': '', 'fields-0-label': 'Dodatkowy opis', 'fields-0-type': 'text'})
         response = self.client.post(api, values, QUERY_STRING='url=' + target)
         self.assertEqual(response.status_code, 200)
         self.assertIn('redirect', response.json())
@@ -595,7 +595,7 @@ class SpaceSettingsFrontendTests(TestCase):
         saved = self.space.configuration.settings
         self.assertEqual(saved['statuses'][0]['label'], 'Nowy status')
         self.assertEqual(saved['types'][0]['label'], 'Nowy typ')
-        self.assertEqual(saved['fields'][0]['key'], 'details')
+        self.assertEqual(saved['fields'][0]['key'], 'DO')
         values['types-0-label'] = 'Zmiana ze starej wersji'
         stale = self.client.post(api, values, QUERY_STRING='url=' + target)
         self.assertEqual(stale.status_code, 400)

@@ -10,7 +10,7 @@ from dashboard.filter_forms import BasicTaskSearchForm
 from .models import SpaceTask, SpaceMembership
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
 from workplaces.services import scoped_workplace_app_path
-from .defaults import TEMPLATES, issue_type_icon, template_settings
+from .defaults import TEMPLATES, issue_type_icon, template_definitions, template_settings
 from .models import WorkItem
 
 
@@ -32,7 +32,7 @@ class IssueTypeTests(TestCase):
         cls.space = cls.project
         cls.space.template = 'marketing'
         cls.space.save()
-        cls.space.configuration.settings = template_settings('marketing')
+        cls.space.configuration.settings = template_definitions('marketing')
         cls.space.configuration.save()
         cls.section = cls.project
         cls.task = SpaceTask.objects.create(created_by=cls.owner, space=cls.section, title='Kampania zespołu')
@@ -58,10 +58,10 @@ class IssueTypeTests(TestCase):
     def test_all_templates_offer_standard_types_and_keep_domain_defaults(self):
         for template in TEMPLATES:
             types = template_settings(template)['types']
-            self.assertTrue({'task', 'bug', 'story', 'epic'}.issubset({row['key'] for row in types}))
-        self.assertEqual(template_settings('service')['types'][0]['key'], 'request')
-        self.assertEqual(template_settings('recruitment')['types'][0]['key'], 'candidate')
-        self.assertTrue({'campaign', 'content'}.issubset({row['key'] for row in template_settings('marketing')['types']}))
+            self.assertTrue({'ZAD', 'BLA', 'HIS', 'EPI'}.issubset({row['key'] for row in types}))
+        self.assertEqual(template_settings('service')['types'][0]['key'], 'ZGL')
+        self.assertEqual(template_settings('recruitment')['types'][0]['key'], 'KAN')
+        self.assertTrue({'KAM', 'MAT'}.issubset({row['key'] for row in template_settings('marketing')['types']}))
 
     def test_creation_and_edit_in_marketing_use_same_task_and_actor(self):
         for scoped in (False, True):

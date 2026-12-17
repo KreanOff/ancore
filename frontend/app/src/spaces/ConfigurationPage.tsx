@@ -12,6 +12,7 @@ import {
   configurationEditorSchema,
   configurationFieldName,
   configurationHasRow,
+  configurationTakenKeys,
   configurationAdd,
   configurationDraftKey,
   configurationDraftSubmission,
@@ -500,6 +501,7 @@ export function ConfigurationForm({
         >
           <form
             ref={form}
+            data-catalog-key-taken={configurationTakenKeys(data, editor).join(' ')}
             className="tasks-modal__form"
             noValidate
             onSubmit={stage}
@@ -545,11 +547,7 @@ export function ConfigurationForm({
               ) : (
                 <fieldset className="resources-react-fieldset" disabled={pending}>
                   {editor.section === 'statuses' ? (
-                    <WorkflowStageFields
-                      schema={editor.schema}
-                      data={data}
-                      adding={editor.adding}
-                    />
+                    <WorkflowStageFields schema={editor.schema} />
                   ) : (
                     <TypeFields
                       schema={editor.schema}

@@ -63,7 +63,9 @@ class KanbanConfigurationTests(TestCase):
         statuses = next(group for group in data['sets'] if group['key'] == 'statuses')
         for index in (0, 1, 3, 5):
             fields = {field['field_name']: field for field in statuses['forms'][index]['fields']}
-            self.assertEqual(fields['key']['attrs']['pattern'], '[a-z][a-z0-9_]{0,39}')
+            self.assertEqual(fields['key']['attrs']['data-catalog-key'], 'E')
+            self.assertEqual(fields['key']['attrs']['data-catalog-key-name'], 'label')
+            self.assertNotIn('pattern', fields['key']['attrs'])
             self.assertEqual('readonly' in fields['wip_limit']['attrs'], index in (0, 3))
             self.assertEqual(fields['wip_limit']['attrs']['min'], '1')
 
@@ -194,7 +196,7 @@ class KanbanConfigurationTests(TestCase):
         for key in list(payload):
             if key.endswith(('-category', '-flow_stage')):
                 del payload[key]
-        payload.update({'statuses-5-key': 'review', 'statuses-5-label': 'Weryfikacja',
+        payload.update({'statuses-5-key': 'wer', 'statuses-5-label': 'Weryfikacja',
                         'statuses-5-wip_limit': '2', 'statuses-5-policy': 'Po przeglądzie.',
                         'statuses-5-icon': 'eye', 'statuses-5-transitions': ['closed']})
         self.assertEqual(self.client.post(self.url, payload).status_code, 302)
@@ -211,12 +213,12 @@ class KanbanConfigurationTests(TestCase):
         config.settings['statuses'][1]['icon'] = 'rocket'
         config.save(update_fields=['settings'])
         payload = self.payload()
-        payload['statuses-1-key'] = 'working'
+        payload['statuses-1-key'] = 'wrk'
         for field in ('category', 'flow_stage', 'icon'):
             del payload['statuses-1-' + field]
         for key, value in list(payload.items()):
             if key.endswith('-transitions'):
-                payload[key] = ['working' if target == 'in_progress' else target for target in value]
+                payload[key] = ['wrk' if target == 'in_progress' else target for target in value]
         self.assertEqual(self.client.post(self.url, payload).status_code, 302)
         config.refresh_from_db()
         self.assertEqual(config.settings['statuses'][1]['icon'], 'rocket')
@@ -278,7 +280,10 @@ class KanbanConfigurationTests(TestCase):
                     'closed': ['reopened'], 'reopened': ['in_progress']}
         for template in TEMPLATES:
             with self.subTest(template=template):
-                self.assertEqual({row['key']: row['transitions'] for row in template_settings(template)['statuses']}, expected)
+                statuses = template_settings(template)['statuses']
+                categories = {row['key']: row['category'] for row in statuses}
+                self.assertEqual({row['category']: [categories[key] for key in row['transitions']]
+                                  for row in statuses}, expected)
 
     def test_board_positions_round_trip_and_hidden_fields_are_not_table_columns(self):
         payload = self.payload()
@@ -408,14 +413,54 @@ class KanbanConfigurationTests(TestCase):
 
     def test_new_status_can_be_referenced_in_same_snapshot(self):
         payload = self.payload()
-        payload.update({'statuses-5-key': 'review', 'statuses-5-label': 'Weryfikacja',
+        payload.update({'statuses-5-key': 'wer', 'statuses-5-label': 'Weryfikacja',
                         'statuses-5-category': 'in_progress', 'statuses-5-flow_stage': 'active',
                         'statuses-5-wip_limit': '2', 'statuses-5-transitions': ['closed'],
-                        'statuses-1-transitions': ['review']})
+                        'statuses-1-transitions': ['wer']})
         self.assertEqual(self.client.post(self.url, payload).status_code, 302)
         self.space.configuration.refresh_from_db()
-        self.assertEqual(self.space.configuration.settings['statuses'][1]['transitions'], ['review'])
-        self.assertEqual(self.space.configuration.settings['statuses'][-1]['key'], 'review')
+        self.assertEqual(self.space.configuration.settings['statuses'][1]['transitions'], ['WER'])
+        self.assertEqual(self.space.configuration.settings['statuses'][-1]['key'], 'WER')
+
+    def test_blank_keys_share_the_catalog_generator_and_reserve_manual_keys_first(self):
+        payload = self.payload()
+        for section in ('types', 'statuses', 'categories', 'groups', 'fields'):
+            index = int(payload[f'{section}-INITIAL_FORMS'])
+            payload[f'{section}-{index}-label'] = 'Żółć Łąka'
+            payload[f'{section}-{index}-key'] = ''
+        payload.update({'groups-TOTAL_FORMS': '3', 'groups-1-label': 'Zespół lokalny',
+                        'groups-1-key': 'zl', 'groups-2-label': 'Żółć Łąka',
+                        'groups-2-key': '', 'fields-0-type': 'text'})
+        self.assertEqual(self.client.post(self.url, payload).status_code, 302)
+        self.space.configuration.refresh_from_db()
+        settings = self.space.configuration.settings
+        self.assertEqual([row['key'] for row in settings['groups']], ['ZLO', 'ZL', 'ZLOL'])
+        for section in ('types', 'statuses', 'categories', 'fields'):
+            self.assertEqual(settings[section][-1]['key'], 'ZL')
+
+    def test_regeneration_preserves_edges_and_the_roles_of_old_template_entries(self):
+        payload = self.payload()
+        payload.update({'statuses-1-key': '', 'statuses-1-label': 'Trwa praca',
+                        'types-3-key': 'epi', 'categories-0-key': 'ogo'})
+        self.assertEqual(self.client.post(self.url, payload).status_code, 302)
+        self.space.configuration.refresh_from_db()
+        settings = self.space.configuration.settings
+        self.assertEqual(settings['statuses'][1]['key'], 'TP')
+        self.assertEqual(settings['statuses'][0]['transitions'], ['TP'])
+        self.assertEqual(settings['statuses'][4]['transitions'], ['TP'])
+        self.assertEqual(settings['types'][3]['role'], 'epic')
+        self.assertEqual(settings['categories'][0]['role'], 'general')
+
+    def test_key_validation_handles_existing_lowercase_keys_and_name_length(self):
+        payload = self.payload()
+        before = deepcopy(self.space.configuration.settings)
+        for key, label in [('NEW', 'Nowa kolejka'), ('new', 'Do zrobienia'), ('IT', 'IT'),
+                           ('A_1', 'Nowy etap'), ('abcdef', 'Nowy etap'), ('', 'X')]:
+            with self.subTest(key=key, label=label):
+                response = self.client.post(self.url, {**payload, 'statuses-5-key': key, 'statuses-5-label': label})
+                self.assertEqual(response.status_code, 400)
+                self.space.configuration.refresh_from_db()
+                self.assertEqual(self.space.configuration.settings, before)
 
     def test_old_status_read_does_not_mutate_configuration_before_revision(self):
         statuses = [{'key': 'new', 'category': 'new', 'label': 'Kolejka', 'transitions': []}]
