@@ -4,6 +4,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
+from django.test.html import parse_html
 from django.urls import reverse
 
 from dashboard.models import Dashboard, DashboardMembership, SavedTaskFilter
@@ -11,6 +12,13 @@ from spaces.models import SpaceTask
 from spaces.testing import make_space
 from workplaces.models import SidebarFavorite, WorkplaceMembership, create_workplace_for_user
 from workplaces.services import scoped_workplace_app_path
+
+
+def elements(node):
+    if not isinstance(node, str):
+        yield node
+        for child in node.children:
+            yield from elements(child)
 
 
 class ReactNavigationTests(TestCase):
@@ -99,6 +107,26 @@ class ReactNavigationTests(TestCase):
                 )
                 for href in payload['page']['styles']:
                     self.assertContains(initial, href.split('?')[0], count=1)
+
+    def test_directory_create_actions_follow_search_in_rendered_toolbar(self):
+        for route, label in (
+            ('spaces:index', 'Utwórz przestrzeń'),
+            ('pulpits:index', 'Utwórz pulpit'),
+            ('workplaces:workplaces', 'Dodaj Workspace'),
+            ('filters:index', 'Nowe wyszukiwanie'),
+        ):
+            with self.subTest(route=route):
+                response = self.client.get(reverse(route), follow=True)
+                self.assertEqual(response.status_code, 200)
+                document = parse_html(response.content.decode())
+                page = next(el for el in elements(document) if dict(el.attributes).get('data-react-root') == 'page')
+                toolbar = next(el for el in elements(page) if 'app-toolbar' in dict(el.attributes).get('class', '').split())
+                slots = [child for child in toolbar.children if not isinstance(child, str)]
+                search = next(el for el in slots if 'app-toolbar__search' in dict(el.attributes).get('class', '').split())
+                actions = next(el for el in slots if 'data-toolbar-normal-actions' in dict(el.attributes))
+                self.assertLess(slots.index(search), slots.index(actions))
+                self.assertIn(label, actions)
+                self.assertEqual(page.count(label), 1)
 
     def test_private_task_and_foreign_context_stay_inaccessible(self):
         visible = scoped_workplace_app_path(self.workspace, 'space', f'{self.space.slug}/tasks/{self.task.work_item.key}/')

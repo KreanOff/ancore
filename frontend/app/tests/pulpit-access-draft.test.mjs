@@ -64,7 +64,7 @@ function nodes(element) {
   // Render the actual stateless wrappers so controls remain exercised through their real slots.
   if (
     typeof element.type === 'function' &&
-    ['Toolbar', 'ToolbarContents'].includes(element.type.name)
+    ['Toolbar', 'ToolbarContents', 'ToolbarSelectionActions'].includes(element.type.name)
   )
     return [element, ...nodes(element.type(element.props))];
   if (element.type?.name === 'MemberDirectory') {

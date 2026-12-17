@@ -1,3 +1,4 @@
+import { ToolbarSelectionActions } from '../shared/DirectoryToolbar';
 import { LoadMore } from '../shared/LoadMore';
 import { useLoadMorePage } from '../shared/useLoadMorePage';
 import { PageHeader } from '../shared/PageHeader';
@@ -37,44 +38,59 @@ export default function SearchPage(props: PageProps) {
       data.modal,
     ),
     saved = data.saved_filter;
+  const filtered = !!(
+    saved ||
+    data.search_error ||
+    data.result_status ||
+    (!data.basic_available && data.jql) ||
+    data.form.fields.some(
+      ({ name, value }) => name !== 'sort' && (Array.isArray(value) ? value.length : value),
+    )
+  );
   const selection = useDirectorySelection(data.items, initial);
   const selected =
     selection.count === 1 && !initial.read_only
       ? data.items.find((item) => item.editable && selection.selected.has(item.id))
       : undefined;
-  const selectionActions = (
-    <>
+  const saveAction =
+    data.changed && saved?.query_editable && data.can_save ? (
       <button
         type="button"
-        className="tasks-filter-button"
-        aria-haspopup="dialog"
-        disabled={actions.busy || !selected?.edit_url}
-        onClick={() => selected && void actions.open(selected.edit_url)}
+        className="tasks-filter-button app-action-pill app-action-primary"
+        disabled={actions.busy}
+        onClick={() =>
+          void actions.act(saved.url + 'save/', {
+            jql: data.jql,
+            revision: String(saved.revision),
+          })
+        }
       >
-        <Icon name="pencil" />
-        Edytuj
+        Zapisz
       </button>
-      <button
-        type="button"
-        className="tasks-filter-button"
-        aria-haspopup="dialog"
-        disabled={actions.busy || !selected?.url}
-        onClick={() => {
+    ) : null;
+  const selectionActions = (
+    <ToolbarSelectionActions
+      edit={{
+        'aria-haspopup': 'dialog',
+        disabled: actions.busy || !selected?.edit_url,
+        onClick: () => selected && void actions.open(selected.edit_url),
+      }}
+      remove={{
+        'aria-haspopup': 'dialog',
+        disabled: actions.busy || !selected?.url,
+        onClick: () => {
           if (!selected) return;
           window.showConfirmModal({
             title: 'Usuń zadanie',
             messageText: `Usunąć zadanie „${selected.title}” razem z jego podzadaniami?`,
-            confirmText: 'Usuń',
+            confirmText: 'Usuń zadanie',
             cancelText: 'Anuluj',
             confirmClass: 'btn-danger',
             onConfirm: () => void actions.act(selected.url, { action: 'delete' }, data.list_url),
           });
-        }}
-      >
-        <Icon name="trash-2" />
-        Usuń
-      </button>
-    </>
+        },
+      }}
+    />
   );
   const groups = new Map<string, Item[]>();
   for (const item of data.items) {
@@ -97,65 +113,43 @@ export default function SearchPage(props: PageProps) {
             </>
           }
           actions={
-            <>
-              {data.changed && saved?.query_editable && data.can_save ? (
-                <button
-                  className="tasks-filter-button app-action-pill app-action-primary"
-                  disabled={actions.busy}
-                  onClick={() =>
-                    void actions.act(saved.url + 'save/', {
-                      jql: data.jql,
-                      revision: String(saved.revision),
-                    })
-                  }
-                >
-                  Zapisz
-                </button>
-              ) : null}
-              {!saved && data.can_save ? (
-                <button
-                  className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill"
-                  disabled={actions.busy}
-                  onClick={() => void actions.open(data.save_as_url)}
-                >
-                  <Icon name="filter" />
-                  Utwórz filtr
-                </button>
-              ) : null}
-              {saved?.editable ? (
-                <Dropdown
-                  label={`Opcje filtra: ${saved.name}`}
-                  className="documents-item-actions"
-                  triggerClassName="tasks-icon-button documents-icon-button"
-                  menuClass="tasks-section-menu documents-item-menu"
-                  role="group"
-                  searchable={false}
-                  trigger={<Icon name="ellipsis" />}
-                >
-                  {(close) => (
-                    <div className="documents-menu-actions">
-                      <a
-                        className="tasks-project-menu-button"
-                        href={saved.edit_url}
-                        onClick={close}
-                      >
-                        <Icon name="settings" />
-                        <span>Edytuj filtr</span>
-                      </a>
-                    </div>
-                  )}
-                </Dropdown>
-              ) : null}
-            </>
+            saved?.editable ? (
+              <Dropdown
+                label={`Opcje filtra: ${saved.name}`}
+                className="documents-item-actions"
+                triggerClassName="tasks-icon-button documents-icon-button"
+                menuClass="tasks-section-menu documents-item-menu"
+                role="group"
+                searchable={false}
+                trigger={<Icon name="ellipsis" />}
+              >
+                {(close) => (
+                  <div className="documents-menu-actions">
+                    <a className="tasks-project-menu-button" href={saved.edit_url} onClick={close}>
+                      <Icon name="settings" />
+                      <span>Edytuj filtr</span>
+                    </a>
+                  </div>
+                )}
+              </Dropdown>
+            ) : null
           }
         />
         <div className="work-content work-content--items work-content--tasks">
           <SearchToolbar
             data={toolbarData}
+            saveAction={saveAction}
             selectionCount={selection.count}
+            onClearSelection={() => selection.toggleAll(false)}
+            selectionReadOnly={selection.count === 1 && !selected}
+            creating={actions.busy}
             selectionActions={selectionActions}
-            onChange={async (url) => {
-              if (await more.changeQuery(url)) selection.toggleAll(false);
+            onChange={async (url, trigger) => {
+              const result = await more.changeQuery(url);
+              if (!result) return;
+              selection.toggleAll(false);
+              if (trigger && result.can_save && !result.search_error)
+                await actions.open(result.save_as_url, trigger);
             }}
             error={more.queryError}
           />
@@ -224,15 +218,22 @@ export default function SearchPage(props: PageProps) {
             ) : (
               <EmptyState
                 illustration="tasks"
+                showIllustration={!filtered}
                 title={
-                  data.search_error ? 'Nie udało się zastosować warunków' : 'Nie znaleziono zadań'
+                  data.search_error
+                    ? 'Nie udało się zastosować warunków'
+                    : filtered
+                      ? 'Nie znaleziono zadań'
+                      : 'Nie ma jeszcze zadań.'
                 }
                 description={
-                  saved
-                    ? 'Sprawdź warunki filtra i szukaną frazę.'
-                    : data.basic_available
-                      ? 'Zmień warunki lub wyczyść filtry, aby zobaczyć inne wyniki.'
-                      : 'Wyczyść filtry, aby zobaczyć dostępne zadania.'
+                  !filtered
+                    ? 'Nowe zadania pojawią się tutaj po ich utworzeniu.'
+                    : saved
+                      ? 'Sprawdź warunki filtra i szukaną frazę.'
+                      : data.basic_available
+                        ? 'Zmień warunki lub wyczyść filtry, aby zobaczyć inne wyniki.'
+                        : 'Wyczyść filtry, aby zobaczyć dostępne zadania.'
                 }
               />
             )}

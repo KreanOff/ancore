@@ -2,8 +2,6 @@
 {% block work_title %}{% if saved_filter %}{{ saved_filter.name }}{% else %}Wszystkie zadania{% endif %}{% endblock %}
 {% block work_heading %}<h1 class="tasks-topbar-title work-space-title">{% if saved_filter %}{{ saved_filter.name }}{% else %}Wszystkie zadania{% endif %}</h1>{% if changed %}<span class="work-caption">Zmienione warunki</span>{% endif %}{% endblock %}
 {% block work_actions %}
-    {% if changed and saved_filter.query_editable and can_save %}<form action="{{ saved_filter.url }}save/" method="post" data-filter-action>{% csrf_token %}<input type="hidden" name="jql" value="{{ jql }}"><input type="hidden" name="revision" value="{{ saved_filter.revision }}"><button class="tasks-filter-button app-action-pill app-action-primary" type="submit">Zapisz</button></form>{% endif %}
-    {% if can_save and not saved_filter %}<a class="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary" href="{{ save_as_url }}" data-filter-open><i data-icon="filter" aria-hidden="true"></i>Utwórz filtr</a>{% endif %}
     {% if saved_filter.editable %}
         <div class="documents-item-actions" data-row-actions>
             <button type="button" class="tasks-icon-button documents-icon-button" data-row-actions-toggle popovertarget="filter-header-actions-{{ saved_filter.pk }}" aria-controls="filter-header-actions-{{ saved_filter.pk }}" aria-expanded="false" aria-haspopup="menu" aria-label="Opcje filtra: {{ saved_filter.name }}"><i data-icon="ellipsis" aria-hidden="true"></i></button>

@@ -22,8 +22,8 @@
     </section>
     {% else %}
     <section class="space-settings-panel space-settings-table-body" aria-label="Udostępnienia">
-        <div class="tasks-filterbar tasks-filterbar--directory app-toolbar workplace-edit-modal__team-toolbar">
-            {% include 'core/includes/toolbar_list_count.html' with list_type='Udostępnienia' list_count=members|length only %}
+        <div class="tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--switch-on-selection workplace-edit-modal__team-toolbar">
+            {% include 'core/includes/toolbar_list_count.html' with list_type='Udostępnienia' list_count=members|length selectable=True only %}
             {% include 'workplaces/includes/directory_controls.html' with filters=member_directory_filters sorts=member_directory_sorts filter_label='Rola członka' sort_label='Sortowanie członków' only %}
             <div class="tasks-filterbar-right app-toolbar__search">
                 <details class="app-toolbar__search-disclosure">
@@ -34,7 +34,7 @@
                 </details>
             </div>
             {% if can_manage_team %}
-            <div class="app-toolbar__actions">
+            <div class="app-toolbar__actions" data-toolbar-normal-actions>
                 <details class="workplace-invite-links__create"{% if add_form.errors %} open{% endif %}>
                     <summary class="tasks-filter-button app-action-pill app-action-primary"><i data-icon="plus" aria-hidden="true"></i><span>Dodaj osoby</span></summary>
                     <form class="workplace-invite-link-form" method="post" action="{{ add_url }}">
@@ -46,6 +46,7 @@
                 </details>
             </div>
             {% endif %}
+            {% include 'workplaces/includes/member_selection_actions.html' only %}
         </div>
         {% include 'workplaces/includes/members_table.html' with workspace_team=True %}
     </section>

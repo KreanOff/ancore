@@ -4,7 +4,6 @@
     <section class="tasks-workspace">
         <header class="tasks-topbar app-page-header tasks-topbar--directory tasks-topbar--project-directory">
             <div class="tasks-titlebar-left"><h1 class="tasks-topbar-title">Pulpity</h1></div>
-            {% if create_url %}<div class="tasks-titlebar-actions"><a href="{{ create_url }}" class="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary" data-pulpit-open aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i><span>Utwórz pulpit</span></a></div>{% endif %}
         </header>
         <form class="app-toolbar tasks-filterbar tasks-filterbar--directory work-item-toolbar app-toolbar--switch-on-selection" method="get" action="{{ dashboards_url }}" data-pulpit-search>
             {% if settings_directory %}<input type="hidden" name="section" value="pulpits">{% endif %}
@@ -22,6 +21,11 @@
                     </div>
                 </details>
             </div>
+            {% if create_url %}
+            <div class="app-toolbar__actions" data-toolbar-normal-actions>
+                <a href="{{ create_url }}" class="tasks-filter-button app-action-pill app-action-primary" data-pulpit-open aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i><span>Utwórz pulpit</span></a>
+            </div>
+            {% endif %}
             {% include 'dashboard/includes/settings_directory_actions.html' %}
         </form>
         <div class="work-content work-content--directory">

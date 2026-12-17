@@ -14,7 +14,9 @@ Status, Priorytet, Wykonawca i Tagi. Wiele wartości jednego pola łączy się
 alternatywą, a różne pola koniunkcją. Wykonawca ma dodatkowe wartości
 „Przypisane do mnie” i „Nieprzypisane”. „Szukaj” stosuje wybrane kryteria.
 
-Tytuł i działania są w nagłówku, a pod nim znajduje się pasek narzędzi.
+Na liście filtrów „Nowe wyszukiwanie” znajduje się po prawej stronie paska
+z filtrami i sortowaniem. W wynikach w tym miejscu można utworzyć filtr
+lub zapisać zmiany we własnym filtrze.
 „Sortuj” zmienia kolejność, zachowując kryteria.
 Pole „Szukaj zadań” zawęża wyniki według tytułu, opisu lub klucza.
 Licznik przy „Filtruj” pokazuje liczbę aktywnych pól, a liczba wyników jest
@@ -49,7 +51,10 @@ resetuje limit do pierwszych 20 wyników. Błędne
 warunki pokazują komunikat oraz pusty wynik i blokują zapis definicji.
 
 W niezapisanym wyszukiwaniu „Utwórz filtr” otwiera okno o tej samej nazwie
-z polami nazwy, opisu i widoczności. Po zapisaniu filtr automatycznie trafia
+z polami nazwy, opisu i widoczności. Przycisk od razu uwzględnia wpisaną
+frazę, również przed naciśnięciem Enter lub zakończeniem wyszukiwania.
+Okno korzysta z warunków zatwierdzonych w odpowiedzi serwera.
+Po zapisaniu filtr automatycznie trafia
 do ulubionych twórcy.
 W formularzu tworzenia i edycji każdy warunek, który można odwzorować w edytorze,
 składa się z pola, operatora i wartości. „Dodaj warunek” dodaje wiersz

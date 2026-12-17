@@ -12,7 +12,10 @@
             </div>
         </details>
     </div>
-    <div class="app-toolbar__actions">
+    <div class="app-toolbar__actions" data-toolbar-normal-actions>
+        <button type="button" class="tasks-filter-button app-action-pill app-action-primary" aria-haspopup="dialog" aria-expanded="{{ workplace_create_modal_open|yesno:'true,false' }}" aria-controls="workplace-create-modal" data-workplace-create-open><i data-icon="plus" aria-hidden="true"></i><span>Dodaj Workspace</span></button>
+    </div>
+    <div class="app-toolbar__actions" data-toolbar-selection-actions>
         <button type="button" class="tasks-filter-button" data-workplaces-edit disabled><i data-icon="pencil" aria-hidden="true"></i><span>Edytuj</span></button>
         <button type="button" class="tasks-filter-button" data-workplaces-delete disabled><i data-icon="trash-2" aria-hidden="true"></i><span>Usuń</span></button>
     </div>

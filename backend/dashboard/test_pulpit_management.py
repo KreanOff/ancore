@@ -255,7 +255,9 @@ class PulpitManagementTests(TestCase):
         self.assertContains(filtered, 'Brak pasujących pulpitów')
         self.assertNotContains(filtered, image_class)
         catalog = scoped_workplace_app_path(self.workspace, 'dashboards')
-        self.assertContains(self.client.get(catalog, {'q': 'nieznana'}), image_class)
+        filtered = self.client.get(catalog, {'q': 'nieznana'})
+        self.assertContains(filtered, 'tasks-empty-state--text-only')
+        self.assertNotContains(filtered, image_class)
 
         empty = create_workplace_for_user(self.owner, 'Pusty katalog ustawień')
         WorkplaceMembership.objects.create(workplace=empty, user=self.member)

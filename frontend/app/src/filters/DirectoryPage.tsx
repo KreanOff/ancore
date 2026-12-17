@@ -1,9 +1,9 @@
+import { liveSearch } from '../shared/liveSearch';
 import { LoadMore } from '../shared/LoadMore';
 import { EmptyState } from '../shared/EmptyState';
 import { useLoadMorePage } from '../shared/useLoadMorePage';
 import { PageHeader } from '../shared/PageHeader';
 import { DirectoryToolbar, ToolbarQueryOptions } from '../shared/DirectoryToolbar';
-import type { FormEvent } from 'react';
 import { SettingsDirectoryActions } from '../dashboard/SettingsDirectoryActions';
 import { FormDialog } from '../forms/FormDialog';
 import { Icon } from '../shared/Icon';
@@ -18,7 +18,7 @@ const catalogColumns = [
   { key: 'name', label: 'Filtr', width: 320, icon: 'filter' },
   { key: 'leader', label: 'Twórca', width: 220, icon: 'user-round' },
   { key: 'visibility', label: 'Widoczność', width: 190, icon: 'lock' },
-  { key: 'description', label: 'Opis', width: 320, icon: 'align-left' },
+  { key: 'description', label: 'Opis', width: 320, icon: 'align-left', grow: true },
 ];
 const settingsColumns = [
   catalogColumns[0],
@@ -47,18 +47,11 @@ export default function DirectoryPage(props: PageProps) {
     window.showConfirmModal({
       title: 'Usuń filtr',
       messageText: `Usunąć „${item.name}”?`,
-      confirmText: 'Usuń',
+      confirmText: 'Usuń filtr',
       cancelText: 'Anuluj',
       confirmClass: 'btn-danger',
       onConfirm: () => void actions.act(item.delete_url, { return_to: data.list_url }),
     });
-  }
-  function search(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const params = new URLSearchParams();
-    for (const [key, value] of new FormData(form)) params.set(key, String(value));
-    void navigate(form.action + '?' + params);
   }
   const filtered = !!(data.query || data.visibility);
   return (
@@ -67,8 +60,21 @@ export default function DirectoryPage(props: PageProps) {
       data-react-screen="filter-directory"
     >
       <section className="tasks-workspace" aria-busy={actions.busy}>
-        <PageHeader
-          heading={<h1 className="tasks-topbar-title">{initial.title}</h1>}
+        <PageHeader heading={<h1 className="tasks-topbar-title">{initial.title}</h1>} />
+        <DirectoryToolbar
+          action={data.filters_url}
+          listType="Filtry"
+          listCount={data.pagination.count}
+          selectionCount={selection.count}
+          onClearSelection={() => selection.toggleAll(false)}
+          singleSelectionOnly
+          selectionReadOnly={
+            selection.count === 1 && !selectedFilter?.editable && !selectedFilter?.deletable
+          }
+          {...liveSearch}
+          onSubmit={async (event) => {
+            if (await more.search(event)) selection.toggleAll(false);
+          }}
           actions={
             settings ? null : (
               <a
@@ -80,15 +86,7 @@ export default function DirectoryPage(props: PageProps) {
               </a>
             )
           }
-        />
-        <DirectoryToolbar
-          action={data.filters_url}
-          onSubmit={search}
-          listType="Filtry"
-          listCount={data.pagination.count}
-          selectionCount={selection.count}
-          switchOnSelection
-          actions={
+          selectionActions={
             <SettingsDirectoryActions
               editUrl={selectedFilter?.editable ? selectedFilter.edit_url : undefined}
               onDelete={
@@ -109,22 +107,19 @@ export default function DirectoryPage(props: PageProps) {
             />
           }
           search={
-            <>
-              <label className="tasks-search-field tasks-project-search">
-                <Icon name="search" />
-                <input
-                  type="search"
-                  name="q"
-                  key={data.query}
-                  defaultValue={data.query}
-                  placeholder="Szukaj filtrów"
-                  aria-label="Szukaj filtrów"
-                />
-              </label>
-              <button className="tasks-filter-button" type="submit">
-                Szukaj
-              </button>
-            </>
+            <label className="tasks-search-field tasks-project-search">
+              <Icon name="search" />
+              <input
+                type="search"
+                name="q"
+                maxLength={120}
+                autoComplete="off"
+                key={initial.url}
+                defaultValue={data.query}
+                placeholder="Szukaj filtrów"
+                aria-label="Szukaj filtrów"
+              />
+            </label>
           }
         >
           <input type="hidden" name="filter_visibility" value={data.visibility} />
@@ -249,7 +244,7 @@ export default function DirectoryPage(props: PageProps) {
               <EmptyState
                 className="tasks-empty-state--centered"
                 src={data.illustration}
-                showIllustration={!settings || !filtered}
+                showIllustration={!filtered}
                 title={
                   filtered
                     ? 'Brak pasujących filtrów'
@@ -260,13 +255,15 @@ export default function DirectoryPage(props: PageProps) {
                 description={
                   filtered
                     ? 'Zmień wyszukiwanie lub wyczyść jego warunki.'
-                    : settings
-                      ? 'W katalogu Filtry zapisz wyszukiwanie, aby wracać do jego aktualnych wyników.'
-                      : data.tab === 'favorites'
-                        ? 'Oznacz filtr gwiazdką w menu bocznym, aby mieć go pod ręką.'
-                        : data.tab === 'shared'
-                          ? 'Filtry udostępnione przez inne osoby pojawią się tutaj.'
-                          : 'Zapisz wyszukiwanie, aby wracać do aktualnych wyników.'
+                    : data.tab === 'favorites'
+                      ? 'Oznacz filtr gwiazdką, aby mieć go pod ręką.'
+                      : data.tab === 'shared'
+                        ? 'Filtry udostępnione przez inne osoby pojawią się tutaj.'
+                        : initial.read_only
+                          ? 'W tym Workspace masz dostęp tylko do odczytu.'
+                          : settings
+                            ? 'W katalogu Filtry zapisz wyszukiwanie, aby wracać do jego aktualnych wyników.'
+                            : 'Zapisz wyszukiwanie, aby wracać do aktualnych wyników.'
                 }
               />
             )}

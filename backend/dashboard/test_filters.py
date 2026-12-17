@@ -109,7 +109,11 @@ class TaskFilterTests(TestCase):
                         self.assertContains(response, 'Brak pasujących filtrów')
                         self.assertNotContains(response, illustration)
 
-        self.assertContains(self.client.get(self.url(), {'q': 'nieistniejący'}), illustration)
+        for url in ['/filters/', self.url()]:
+            with self.subTest(url=url):
+                response = self.client.get(url, {'q': 'nieistniejący'}, follow=True)
+                self.assertContains(response, 'tasks-empty-state--text-only')
+                self.assertNotContains(response, illustration)
 
         empty_workplace = create_workplace_for_user(self.owner, 'Workspace bez filtrów')
         empty_settings = scoped_workplace_app_path(empty_workplace, 'settings')

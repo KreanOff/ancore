@@ -37,11 +37,11 @@
     </section>
     {% if not directory_compact %}{% include 'spaces/pagination.html' %}{% endif %}
     {% else %}
-    <div class="tasks-empty-state tasks-empty-state--illustrated work-space-empty-state" role="status">
-        <img class="tasks-empty-state__illustration work-space-empty-state__illustration" src="{% static 'img/empty-states/spaces-empty.webp' %}" alt="" width="720" height="540" draggable="false">
+    <div class="tasks-empty-state tasks-empty-state--{% if query or kind %}text-only{% else %}illustrated{% endif %} work-space-empty-state" role="status">
+        {% if not query and not kind %}<img class="tasks-empty-state__illustration work-space-empty-state__illustration" src="{% static 'img/empty-states/spaces-empty.webp' %}" alt="" width="720" height="540" draggable="false">{% endif %}
         <div class="tasks-empty-state__copy">
         <h2>{% if query or kind %}Brak pasujących przestrzeni{% elif tab == 'favorites' %}Brak ulubionych przestrzeni{% elif tab == 'private' %}Brak prywatnych przestrzeni{% else %}Brak przestrzeni{% endif %}</h2>
-        <p>{% if query or kind %}Zmień wyszukiwanie lub filtry.{% elif tab == 'favorites' %}Oznacz przestrzeń gwiazdką, aby pojawiła się na tej liście.{% else %}Utwórz przestrzeń i wybierz sposób pracy swojego zespołu.{% endif %}</p>
+        <p>{% if query or kind %}Zmień wyszukiwanie lub filtry.{% elif tab == 'favorites' %}Oznacz przestrzeń gwiazdką, aby pojawiła się na tej liście.{% elif create_url and not frontend_bootstrap.read_only %}Utwórz przestrzeń i wybierz sposób pracy swojego zespołu.{% else %}Tutaj pojawią się przestrzenie, do których uzyskasz dostęp.{% endif %}</p>
     </div></div>
     {% endif %}
 </div>

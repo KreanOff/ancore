@@ -1,3 +1,4 @@
+import { liveSearch, cancelSearch } from '../shared/liveSearch';
 import { type FormEvent, type ReactNode, useRef, useState } from 'react';
 import { FieldControl, type Field } from '../forms/FormDialog';
 import { Avatar } from '../shared/Avatar';
@@ -58,7 +59,11 @@ function optionVisual(option: NonNullable<Field['choices']>[number]) {
 
 export function SearchToolbar({
   data,
+  saveAction,
   selectionCount,
+  onClearSelection,
+  selectionReadOnly,
+  creating,
   selectionActions,
   onChange = async (url) => {
     await navigate(url);
@@ -66,9 +71,13 @@ export function SearchToolbar({
   error,
 }: {
   data: SearchData;
+  saveAction: ReactNode;
   selectionCount: number;
+  onClearSelection: () => void;
+  selectionReadOnly: boolean;
+  creating: boolean;
   selectionActions: ReactNode;
-  onChange?: (url: string) => Promise<void>;
+  onChange?: (url: string, trigger?: HTMLButtonElement) => Promise<void>;
   error?: string;
 }) {
   const form = useRef<HTMLFormElement>(null);
@@ -92,8 +101,9 @@ export function SearchToolbar({
   };
   const active = fields.filter((item) => selected(item.name).length > 0).length;
 
-  function apply(changes: SearchChanges = {}) {
+  function apply(changes: SearchChanges = {}, trigger?: HTMLButtonElement) {
     if (!form.current) return;
+    cancelSearch(form.current);
     const updated = { ...desired.current, ...changes };
     const params = new URLSearchParams(
       Array.from(new FormData(form.current), ([key, value]): [string, string] => [
@@ -110,7 +120,7 @@ export function SearchToolbar({
     setOptimistic(updated);
     async function refresh() {
       try {
-        await onChange(data.search_url + '?' + params);
+        await onChange(data.search_url + '?' + params, trigger);
       } finally {
         if (desired.current === updated) {
           desired.current = undefined;
@@ -126,8 +136,27 @@ export function SearchToolbar({
     apply();
   }
 
+  const action =
+    !saved && data.can_save ? (
+      <button
+        type="button"
+        className="tasks-filter-button app-action-pill app-action-primary"
+        aria-haspopup="dialog"
+        disabled={creating}
+        onClick={(event) => apply({}, event.currentTarget)}
+      >
+        <Icon name="filter" />
+        Utwórz filtr
+      </button>
+    ) : (
+      saveAction
+    );
   return (
     <DirectoryToolbar
+      {...liveSearch}
+      onClearSelection={onClearSelection}
+      selectionReadOnly={selectionReadOnly}
+      singleSelectionOnly
       ref={form}
       className="task-filter-search app-toolbar--embedded"
       listType="Zadania"
@@ -137,10 +166,15 @@ export function SearchToolbar({
       switchOnSelection
       actions={
         !saved && !basic ? (
-          <a className="tasks-filter-button" href={data.clear_url}>
-            Wyczyść filtry
-          </a>
-        ) : null
+          <>
+            <a className="tasks-filter-button" href={data.clear_url}>
+              Wyczyść filtry
+            </a>
+            {action}
+          </>
+        ) : (
+          action
+        )
       }
       action={data.search_url}
       onSubmit={search}

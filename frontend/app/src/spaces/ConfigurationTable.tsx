@@ -1,3 +1,4 @@
+import { ToolbarSelectionActions } from '../shared/DirectoryToolbar';
 import { useState, type CSSProperties } from 'react';
 import { LocalDirectoryTable } from '../shared/LocalDirectoryTable';
 import type { Field } from '../forms/FormDialog';
@@ -179,6 +180,7 @@ export default function ConfigurationTable({
                   : field.label,
             icon: columnIcons[key] || 'list-ordered',
             width: widths[key] || 180,
+            grow: key === (isStatus ? 'transitions' : 'description'),
             filterable: ['key', 'category', 'flow_stage', 'type', 'required'].includes(key),
           };
         })}
@@ -243,31 +245,6 @@ export default function ConfigurationTable({
         }
         selectionActions={
           <>
-            <button
-              type="button"
-              className="tasks-filter-button"
-              disabled={pending || selectedCount !== 1}
-              onClick={() => {
-                if (!pending && selectedRows.length === 1) onEdit(selectedRows[0].index);
-              }}
-              aria-haspopup="dialog"
-            >
-              <Icon name="pencil" />
-              Edytuj
-            </button>
-            <button
-              type="button"
-              className="tasks-filter-button"
-              disabled={pending || !selectedCount}
-              onClick={() => {
-                if (pending || !selectedRows.length) return;
-                onRemove(selectedRows.map((row) => row.index));
-                setSelected(new Set());
-              }}
-            >
-              <Icon name="trash-2" />
-              Usuń
-            </button>
             {onMove
               ? ([-1, 1] as const).map((direction) => (
                   <button
@@ -293,6 +270,23 @@ export default function ConfigurationTable({
                 ))
               : null}
             {saveActions}
+            <ToolbarSelectionActions
+              edit={{
+                disabled: pending || selectedCount !== 1,
+                onClick: () => {
+                  if (!pending && selectedRows.length === 1) onEdit(selectedRows[0].index);
+                },
+                'aria-haspopup': 'dialog',
+              }}
+              remove={{
+                disabled: pending || !selectedCount,
+                onClick: () => {
+                  if (pending || !selectedRows.length) return;
+                  onRemove(selectedRows.map((row) => row.index));
+                  setSelected(new Set());
+                },
+              }}
+            />
           </>
         }
       />

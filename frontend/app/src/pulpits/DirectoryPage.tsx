@@ -1,10 +1,10 @@
+import { liveSearch } from '../shared/liveSearch';
 import { DirectoryToolbar, ToolbarQueryOptions } from '../shared/DirectoryToolbar';
 import { LoadMore } from '../shared/LoadMore';
 import { EmptyState } from '../shared/EmptyState';
 import { useDirectorySelection } from '../shared/useDirectorySelection';
 import { useLoadMorePage } from '../shared/useLoadMorePage';
 import { PageHeader } from '../shared/PageHeader';
-import type { FormEvent } from 'react';
 import { SettingsDirectoryActions } from '../dashboard/SettingsDirectoryActions';
 import { FormDialog } from '../forms/FormDialog';
 import { Icon } from '../shared/Icon';
@@ -20,7 +20,7 @@ const columns = [
   { key: 'leader', label: 'Twórca', width: 220, icon: 'user-round' },
   { key: 'visibility', label: 'Widoczność', width: 190, icon: 'lock' },
   { key: 'gadgets', label: 'Gadżety', width: 130, icon: 'layout-dashboard' },
-  { key: 'description', label: 'Opis', width: 320, icon: 'align-left' },
+  { key: 'description', label: 'Opis', width: 320, icon: 'align-left', grow: true },
 ];
 const settingsColumns = [
   columns[0],
@@ -31,7 +31,7 @@ const settingsColumns = [
 const settingsWidthKeys = columns.slice(1).map((column) => column.key);
 export default function DirectoryPage(props: PageProps) {
   const { initial, csrfToken } = props;
-  const { data, loading, error, queryError, loadMore, changeQuery, url } =
+  const { data, loading, error, queryError, loadMore, search, changeQuery, url } =
     useLoadMorePage<DirectoryData>(props, (current) => current.pagination.next);
   const actions = usePageActions({ ...props, initial: { ...initial, url } }, data.modal);
   const { selected, count, allRef, allChecked, toggle, toggleAll } = useDirectorySelection(
@@ -47,19 +47,6 @@ export default function DirectoryPage(props: PageProps) {
     'pulpits-directory',
     settings ? settingsWidthKeys : undefined,
   );
-  function search(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void navigate(
-      data.base_url +
-        '?' +
-        new URLSearchParams(
-          Array.from(new FormData(event.currentTarget), ([key, value]): [string, string] => [
-            key,
-            String(value),
-          ]),
-        ),
-    );
-  }
   const filtered = !!(data.query || data.visibility),
     page = data.pagination;
   return (
@@ -68,16 +55,27 @@ export default function DirectoryPage(props: PageProps) {
       data-react-screen="pulpit-directory"
     >
       <section className="tasks-workspace" aria-busy={actions.busy || loading}>
-        <PageHeader
-          heading={
-            <>
-              <h1 className="tasks-topbar-title">{initial.title}</h1>
-            </>
+        <PageHeader heading={<h1 className="tasks-topbar-title">{initial.title}</h1>} />
+        <DirectoryToolbar
+          action={data.base_url}
+          listType="Pulpity"
+          listCount={page.count}
+          selectionCount={count}
+          onClearSelection={() => toggleAll(false)}
+          singleSelectionOnly
+          selectionReadOnly={
+            count === 1 && !selectedDashboard?.manageable && !selectedDashboard?.deletable
           }
+          {...liveSearch}
+          onSubmit={async (event) => {
+            if (await search(event)) toggleAll(false);
+          }}
           actions={
             settings ? null : (
               <button
-                className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill"
+                type="button"
+                className="tasks-filter-button app-action-pill app-action-primary"
+                aria-haspopup="dialog"
                 disabled={actions.busy || !data.create_url}
                 onClick={() => void actions.open(data.create_url)}
               >
@@ -86,15 +84,7 @@ export default function DirectoryPage(props: PageProps) {
               </button>
             )
           }
-        />
-        <DirectoryToolbar
-          action={data.base_url}
-          onSubmit={search}
-          listType="Pulpity"
-          listCount={page.count}
-          selectionCount={count}
-          switchOnSelection
-          actions={
+          selectionActions={
             <SettingsDirectoryActions
               busy={actions.busy || loading}
               editUrl={selectedDashboard?.manageable ? selectedDashboard.edit_url : undefined}
@@ -120,19 +110,19 @@ export default function DirectoryPage(props: PageProps) {
             />
           }
           search={
-            <>
-              <label className="tasks-search-field tasks-project-search">
-                <Icon name="search" />
-                <input
-                  name="q"
-                  type="search"
-                  key={data.query}
-                  defaultValue={data.query}
-                  placeholder="Szukaj pulpitu"
-                  aria-label="Szukaj pulpitu"
-                />
-              </label>
-            </>
+            <label className="tasks-search-field tasks-project-search">
+              <Icon name="search" />
+              <input
+                name="q"
+                type="search"
+                maxLength={120}
+                autoComplete="off"
+                key={initial.url}
+                defaultValue={data.query}
+                placeholder="Szukaj pulpitu"
+                aria-label="Szukaj pulpitu"
+              />
+            </label>
           }
         >
           {settings ? <input type="hidden" name="section" value="pulpits" /> : null}
@@ -265,7 +255,7 @@ export default function DirectoryPage(props: PageProps) {
             ) : (
               <EmptyState
                 className="pulpit-directory-empty-state"
-                showIllustration={!settings || !filtered}
+                showIllustration={!filtered}
                 src={data.illustration}
                 title={filtered ? 'Brak pasujących pulpitów' : 'Brak pulpitów'}
                 description={
@@ -273,7 +263,9 @@ export default function DirectoryPage(props: PageProps) {
                     ? 'Zmień wyszukiwanie lub filtry.'
                     : settings
                       ? 'Brak pulpitów, którymi możesz zarządzać.'
-                      : 'Utwórz pulpit z własnymi gadżetami.'
+                      : data.create_url
+                        ? 'Utwórz pulpit z własnymi gadżetami.'
+                        : 'Tutaj pojawią się udostępnione Ci pulpity.'
                 }
               />
             )}

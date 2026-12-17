@@ -162,15 +162,15 @@
             const execute = async () => {
                 if (signal.aborted || pending) return;
                 pending = true;
-                const button = action.querySelector('button');
-                button.disabled = true;
+                const button = event.submitter || [...action.elements].find(control => control.type === 'submit');
+                if (button) button.disabled = true;
                 try {
                     const data = await request(action.action, { method: 'POST', body: new FormData(action) });
                     pending = false;
                     if (!signal.aborted) await navigate(data.url, true);
                 } catch (error) {
                     if (!signal.aborted) window.showNotification?.(error.message, 'error');
-                } finally { pending = false; button.disabled = false; }
+                } finally { pending = false; if (button) button.disabled = false; }
             };
             if (action.dataset.confirmName) window.showConfirmModal({
                 title: 'Usuń filtr', message: window.escapeHtmlForModal('Usunąć „' + action.dataset.confirmName + '”?'),

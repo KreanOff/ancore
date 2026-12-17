@@ -1,3 +1,4 @@
+import { liveSearch } from '../shared/liveSearch';
 import { DriveIcon } from '../documents/Icons';
 import {
   DirectoryToolbar,
@@ -49,10 +50,8 @@ const headings = [
 ] as const;
 
 export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
-  const { data, loading, error, queryError, loadMore, changeQuery, url } = useLoadMorePage<Data>(
-    { initial, csrfToken },
-    (value) => value.pagination.next,
-  );
+  const { data, loading, error, queryError, loadMore, search, changeQuery, url } =
+    useLoadMorePage<Data>({ initial, csrfToken }, (value) => value.pagination.next);
   const { drives, pagination, query } = data;
   const selection = useDirectorySelection(drives, initial);
   const actions = usePageActions({ initial: { ...initial, url }, csrfToken });
@@ -66,7 +65,7 @@ export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
     window.showConfirmModal({
       title: 'Usuń dysk',
       messageText: `Usunąć dysk „${name}”? Można usunąć tylko pusty dysk.`,
-      confirmText: 'Usuń',
+      confirmText: 'Usuń dysk',
       cancelText: 'Anuluj',
       onConfirm: () => void actions.act(url, {}),
     });
@@ -87,7 +86,13 @@ export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
         listType="Dyski"
         listCount={pagination.count}
         selectionCount={selection.count}
-        switchOnSelection
+        onClearSelection={() => selection.toggleAll(false)}
+        singleSelectionOnly
+        selectionReadOnly={selection.count === 1 && !editUrl && !deleteUrl}
+        {...liveSearch}
+        onSubmit={async (event) => {
+          if (await search(event)) selection.toggleAll(false);
+        }}
         filters={
           data.toolbar && (
             <ToolbarQueryOptions
@@ -99,7 +104,7 @@ export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
             />
           )
         }
-        actions={
+        selectionActions={
           <SettingsDirectoryActions
             busy={loading || actions.busy}
             editUrl={editUrl}
@@ -114,7 +119,7 @@ export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
           <label className="tasks-search-field tasks-project-search">
             <Icon name="search" />
             <input
-              key={query}
+              key={initial.url}
               type="search"
               name="q"
               defaultValue={query}

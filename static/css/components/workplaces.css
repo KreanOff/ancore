@@ -3707,9 +3707,9 @@
 .tasks-directory-board.tasks-project-sheet.workplaces-project-sheet {
     --tasks-directory-select-width: 40px;
     --tasks-project-row-height: 35px;
-    --tasks-project-action-width: 40px;
+    --tasks-project-action-width: var(--data-table-control-width);
     --workplaces-name-width: 276px;
-    --workplaces-code-width: 232px;
+    --workplaces-code-width: 252px;
     --workplaces-description-width: 114px;
     --workplaces-members-width: 126px;
     --workplaces-context-width: 125px;
@@ -3865,25 +3865,6 @@
     background: rgba(var(--system-accent-rgb), 0.24);
     color: #343842;
     outline: 0;
-}
-
-.tasks-directory-board.tasks-project-sheet.workplaces-project-sheet .workplace-row.is-active::before {
-    content: "";
-    position: absolute;
-    z-index: 2;
-    inset: 0 auto 0 0;
-    width: 3px;
-    background: var(--system-accent);
-    pointer-events: none;
-}
-
-.tasks-directory-board.tasks-project-sheet.workplaces-project-sheet .workplace-row.is-active > .tasks-project-sheet__cell:not(.tasks-row-checkbox) {
-    background: var(--workplaces-accent-selected);
-}
-
-.tasks-directory-board.tasks-project-sheet.workplaces-project-sheet .workplace-row.is-active > [data-column="name"] {
-    color: #252830;
-    font-weight: 650;
 }
 
 .workplace-row__current-badge {

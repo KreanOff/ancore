@@ -1,4 +1,4 @@
-import { Icon } from '../shared/Icon';
+import { ToolbarSelectionActions } from '../shared/DirectoryToolbar';
 import { navigate } from '../shared/page';
 
 export function SettingsDirectoryActions({
@@ -11,26 +11,9 @@ export function SettingsDirectoryActions({
   busy?: boolean;
 }) {
   return (
-    <>
-      <button
-        type="button"
-        className="tasks-filter-button"
-        disabled={busy || !editUrl}
-        onClick={() => editUrl && void navigate(editUrl)}
-      >
-        <Icon name="pencil" />
-        Edytuj
-      </button>
-      <button
-        type="button"
-        className="tasks-filter-button"
-        disabled={busy || !onDelete}
-        aria-haspopup="dialog"
-        onClick={onDelete}
-      >
-        <Icon name="trash-2" />
-        Usuń
-      </button>
-    </>
+    <ToolbarSelectionActions
+      edit={{ disabled: busy || !editUrl, onClick: () => editUrl && void navigate(editUrl) }}
+      remove={{ disabled: busy || !onDelete, 'aria-haspopup': 'dialog', onClick: onDelete }}
+    />
   );
 }

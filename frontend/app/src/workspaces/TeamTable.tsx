@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Avatar } from '../shared/Avatar';
-import { Toolbar } from '../shared/DirectoryToolbar';
+import { ToolbarSelectionActions, Toolbar } from '../shared/DirectoryToolbar';
 import { Icon } from '../shared/Icon';
 import { EmptyState } from '../shared/EmptyState';
 import { DirectoryControls, nameSortChoices } from './DirectoryControls';
@@ -51,7 +51,7 @@ export default function TeamTable({
   const ids = visible.map((p) => p.id),
     chosen = visible.filter((person) => selected.has(person.id)),
     count = chosen.length,
-    selectedPerson = count === 1 ? chosen[0] : undefined;
+    selectedPerson = canManage && count === 1 ? chosen[0] : undefined;
   useLayoutEffect(() => {
     if (all.current) all.current.indeterminate = count > 0 && count < ids.length;
   }, [count, ids.length]);
@@ -70,33 +70,20 @@ export default function TeamTable({
         listType="Udostępnienia"
         listCount={visible.length}
         selectionCount={count}
-        switchOnSelection
         actions={actions}
         selectionActions={
-          canManage ? (
-            <>
-              <button
-                type="button"
-                className="tasks-filter-button"
-                aria-haspopup="dialog"
-                disabled={busy || !selectedPerson?.can_role}
-                onClick={(event) => selectedPerson && onEdit(selectedPerson, event.currentTarget)}
-              >
-                <Icon name="pencil" />
-                Edytuj
-              </button>
-              <button
-                type="button"
-                className="tasks-filter-button"
-                aria-haspopup="dialog"
-                disabled={busy || !selectedPerson?.change_url}
-                onClick={() => selectedPerson && onRemove(selectedPerson)}
-              >
-                <Icon name="trash-2" />
-                Usuń
-              </button>
-            </>
-          ) : undefined
+          <ToolbarSelectionActions
+            edit={{
+              'aria-haspopup': 'dialog',
+              disabled: busy || !selectedPerson?.can_role || !selectedPerson.change_url,
+              onClick: (event) => selectedPerson && onEdit(selectedPerson, event.currentTarget),
+            }}
+            remove={{
+              'aria-haspopup': 'dialog',
+              disabled: busy || !selectedPerson?.change_url,
+              onClick: () => selectedPerson && onRemove(selectedPerson),
+            }}
+          />
         }
         filters={
           <DirectoryControls

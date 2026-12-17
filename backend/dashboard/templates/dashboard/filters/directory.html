@@ -25,13 +25,18 @@
     </section>
     {% include 'spaces/pagination.html' %}
     {% else %}
-    <div class="tasks-empty-state tasks-empty-state--centered {% if settings_directory and query or settings_directory and visibility_filter %}tasks-empty-state--text-only{% else %}tasks-empty-state--illustrated{% endif %}" role="status">
-        {% if not settings_directory or not query and not visibility_filter %}
+    <div class="tasks-empty-state tasks-empty-state--centered tasks-empty-state--{% if query or visibility_filter %}text-only{% else %}illustrated{% endif %}" role="status">
+        {% if not query and not visibility_filter %}
         <img class="tasks-empty-state__illustration" src="{% static 'img/empty-states/filters-empty.webp' %}" alt="" width="720" height="540" draggable="false">
         {% endif %}
         <div class="tasks-empty-state__copy">
             <h2>{% if query or visibility_filter %}Brak pasujących filtrów{% elif settings_directory %}Brak filtrów, którymi możesz zarządzać.{% else %}Brak filtrów{% endif %}</h2>
-            <p>{% if query or visibility_filter %}Zmień wyszukiwanie lub wyczyść jego warunki.{% elif settings_directory %}W katalogu Filtry zapisz wyszukiwanie, aby wracać do jego aktualnych wyników.{% elif tab == 'favorites' %}Oznacz filtr gwiazdką w menu bocznym, aby mieć go pod ręką.{% elif tab == 'shared' %}Filtry udostępnione przez inne osoby pojawią się tutaj.{% else %}Zapisz wyszukiwanie, aby wracać do aktualnych wyników.{% endif %}</p>
+            <p>{% if query or visibility_filter %}Zmień wyszukiwanie lub wyczyść jego warunki.
+                {% elif tab == 'favorites' %}Oznacz filtr gwiazdką, aby mieć go pod ręką.
+                {% elif tab == 'shared' %}Filtry udostępnione przez inne osoby pojawią się tutaj.
+                {% elif directory_read_only %}W tym Workspace masz dostęp tylko do odczytu.
+                {% elif settings_directory %}W katalogu Filtry zapisz wyszukiwanie, aby wracać do jego aktualnych wyników.
+                {% else %}Zapisz wyszukiwanie, aby wracać do aktualnych wyników.{% endif %}</p>
         </div>
     </div>
     {% endif %}

@@ -1,6 +1,5 @@
 {% extends 'dashboard/filters/base.html' %}
 {% block work_heading %}<h1 class="tasks-topbar-title">Filtry</h1>{% endblock %}
-{% block work_actions %}{% if not settings_directory %}<a class="tasks-filter-button app-action-pill app-action-primary" href="{{ search_url }}"><i data-icon="plus" aria-hidden="true"></i>Nowe wyszukiwanie</a>{% endif %}{% endblock %}
 {% block work_toolbar %}
 <form method="get" action="{{ filters_url }}" class="tasks-filterbar tasks-filterbar--directory work-item-toolbar app-toolbar app-toolbar--switch-on-selection" data-filter-search>
     {% if settings_directory %}
@@ -19,10 +18,15 @@
             {% include 'core/includes/toolbar_search_toggle.html' %}
             <div class="app-toolbar__search-body">
                 <label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" name="q" value="{{ query }}" placeholder="Szukaj filtrów" aria-label="Szukaj filtrów"></label>
-                <button type="submit" class="tasks-filter-button">Szukaj</button>
+                <button type="submit" hidden>Szukaj</button>
             </div>
         </details>
     </div>
+    {% if not settings_directory %}
+    <div class="app-toolbar__actions" data-toolbar-normal-actions>
+        <a class="tasks-filter-button app-action-pill app-action-primary" href="{{ search_url }}"><i data-icon="plus" aria-hidden="true"></i>Nowe wyszukiwanie</a>
+    </div>
+    {% endif %}
     {% include 'dashboard/includes/settings_directory_actions.html' %}
 </form>
 {% endblock %}

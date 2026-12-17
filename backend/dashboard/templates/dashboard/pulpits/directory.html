@@ -28,13 +28,13 @@
     </section>
     {% include 'spaces/pagination.html' %}
     {% else %}
-    <div class="tasks-empty-state {% if not settings_directory or not query and not visibility_filter %}tasks-empty-state--illustrated{% else %}tasks-empty-state--text-only{% endif %} pulpit-directory-empty-state" role="status">
-        {% if not settings_directory or not query and not visibility_filter %}
+    <div class="tasks-empty-state tasks-empty-state--{% if query or visibility_filter %}text-only{% else %}illustrated{% endif %} pulpit-directory-empty-state" role="status">
+        {% if not query and not visibility_filter %}
         <img class="tasks-empty-state__illustration pulpit-directory-empty-state__illustration" src="{% static 'img/empty-states/dashboard-empty.webp' %}" alt="" width="1448" height="1086" draggable="false">
         {% endif %}
         <div class="tasks-empty-state__copy">
             <h2>{% if query or visibility_filter %}Brak pasujących pulpitów{% else %}Brak pulpitów{% endif %}</h2>
-            <p>{% if query or visibility_filter %}Zmień wyszukiwanie lub filtry.{% elif settings_directory %}Brak pulpitów, którymi możesz zarządzać.{% else %}Utwórz pulpit z własnymi gadżetami.{% endif %}</p>
+            <p>{% if query or visibility_filter %}Zmień wyszukiwanie lub filtry.{% elif settings_directory %}Brak pulpitów, którymi możesz zarządzać.{% elif create_url and not directory_read_only %}Utwórz pulpit z własnymi gadżetami.{% else %}Tutaj pojawią się udostępnione Ci pulpity.{% endif %}</p>
         </div>
     </div>
     {% endif %}

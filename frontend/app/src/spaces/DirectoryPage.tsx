@@ -1,9 +1,14 @@
+import { liveSearch } from '../shared/liveSearch';
 import { LoadMore } from '../shared/LoadMore';
 import { EmptyState } from '../shared/EmptyState';
 import { useLoadMorePage } from '../shared/useLoadMorePage';
 import { useDirectorySelection } from '../shared/useDirectorySelection';
 import { PageHeader } from '../shared/PageHeader';
-import { DirectoryToolbar, ToolbarQueryOptions } from '../shared/DirectoryToolbar';
+import {
+  ToolbarSelectionActions,
+  DirectoryToolbar,
+  ToolbarQueryOptions,
+} from '../shared/DirectoryToolbar';
 import { setPageLocation } from '../shared/page';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Avatar, type AvatarData } from '../shared/Avatar';
@@ -23,6 +28,8 @@ export interface Space {
   kind_label: string;
   template: string;
   template_label: string;
+  banner_url?: string;
+  banner_preset?: string;
   management: string;
   management_label: string;
   visibility: string;
@@ -116,8 +123,13 @@ export default function DirectoryPage(props: PageProps) {
     ['description', 'OPIS', 'align-left'],
     ['tasks_count', 'ZADANIA', 'list-checks'],
   ];
-  const widths = [40, 150, 320, 150, 190, 220, 320, 130];
-  const columns = headings.map(([key, label], index) => ({ key, label, width: widths[index] }));
+  const widths = [40, 96, 224, 136, 144, 184, 180, 112];
+  const columns = headings.map(([key, label], index) => ({
+    key,
+    label,
+    width: widths[index],
+    grow: key === 'description',
+  }));
   const sizing = useTableWidths(
     columns,
     location.pathname.split('/').filter(Boolean)[0] || 'spaces',
@@ -127,12 +139,24 @@ export default function DirectoryPage(props: PageProps) {
   return (
     <div className="tasks-page tasks-list-page work-page" data-react-screen="space-directory">
       <section className="tasks-workspace" aria-busy={busy}>
-        <PageHeader
-          heading={<h1 className="tasks-topbar-title">{initial.title}</h1>}
+        <PageHeader heading={<h1 className="tasks-topbar-title">{initial.title}</h1>} />
+        <DirectoryToolbar
+          method="get"
+          action={data.base_url}
+          listType="Przestrzenie"
+          listCount={data.pagination.count}
+          selectionCount={selection.count}
+          onClearSelection={() => selection.toggleAll(false)}
+          singleSelectionOnly
+          selectionReadOnly={selection.count === 1 && !editUrl && !deleteUrl}
+          {...liveSearch}
+          onSubmit={async (event) => {
+            if (await more.search(event)) selection.toggleAll(false);
+          }}
           actions={
             <button
               type="button"
-              className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill"
+              className="tasks-filter-button app-action-pill app-action-primary"
               disabled={busy || !data.create_url}
               aria-haspopup="dialog"
               onClick={() => void openForm(data.create_url)}
@@ -141,14 +165,6 @@ export default function DirectoryPage(props: PageProps) {
               Utwórz przestrzeń
             </button>
           }
-        />
-        <DirectoryToolbar
-          method="get"
-          action={data.base_url}
-          listType="Przestrzenie"
-          listCount={data.pagination.count}
-          selectionCount={selection.count}
-          switchOnSelection
           filters={
             <ToolbarQueryOptions
               filter={{
@@ -170,31 +186,19 @@ export default function DirectoryPage(props: PageProps) {
               }}
             />
           }
-          actions={
-            <>
-              {editUrl ? (
-                <button
-                  type="button"
-                  className="tasks-filter-button"
-                  disabled={busy}
-                  aria-haspopup="dialog"
-                  onClick={() => void openForm(editUrl)}
-                >
-                  <Icon name="pencil" /> Edytuj
-                </button>
-              ) : null}
-              {deleteUrl ? (
-                <button
-                  type="button"
-                  className="tasks-filter-button"
-                  disabled={busy}
-                  aria-haspopup="dialog"
-                  onClick={() => void openForm(deleteUrl)}
-                >
-                  <Icon name="trash-2" /> Usuń
-                </button>
-              ) : null}
-            </>
+          selectionActions={
+            <ToolbarSelectionActions
+              edit={{
+                disabled: busy || !editUrl,
+                'aria-haspopup': 'dialog',
+                onClick: () => editUrl && void openForm(editUrl),
+              }}
+              remove={{
+                disabled: busy || !deleteUrl,
+                'aria-haspopup': 'dialog',
+                onClick: () => deleteUrl && void openForm(deleteUrl),
+              }}
+            />
           }
           search={
             <label className="tasks-search-field tasks-project-search">
@@ -202,6 +206,8 @@ export default function DirectoryPage(props: PageProps) {
               <input
                 type="search"
                 name="q"
+                key={initial.url}
+                autoComplete="off"
                 defaultValue={data.query}
                 placeholder="Szukaj przestrzeni"
                 aria-label="Szukaj przestrzeni"
@@ -309,13 +315,19 @@ export default function DirectoryPage(props: PageProps) {
                       >
                         {space.visibility_label}
                       </span>
-                      <span className="tasks-directory-sheet__cell" data-column="kind" role="cell">
+                      <span
+                        className="tasks-directory-sheet__cell"
+                        data-column="kind"
+                        role="cell"
+                        title={space.kind_label}
+                      >
                         {space.kind_label}
                       </span>
                       <span
                         className="tasks-directory-sheet__cell"
                         data-column="template"
                         role="cell"
+                        title={space.template_label}
                       >
                         {space.template_label}
                       </span>
@@ -340,6 +352,7 @@ export default function DirectoryPage(props: PageProps) {
               </section>
             ) : (
               <EmptyState
+                showIllustration={!filtered}
                 className="work-space-empty-state"
                 src={data.illustration}
                 title={
@@ -356,7 +369,9 @@ export default function DirectoryPage(props: PageProps) {
                     ? 'Zmień wyszukiwanie lub filtry.'
                     : data.tab === 'favorites'
                       ? 'Oznacz przestrzeń gwiazdką, aby pojawiła się na tej liście.'
-                      : 'Utwórz przestrzeń i wybierz sposób pracy swojego zespołu.'
+                      : data.create_url
+                        ? 'Utwórz przestrzeń i wybierz sposób pracy swojego zespołu.'
+                        : 'Tutaj pojawią się przestrzenie, do których uzyskasz dostęp.'
                 }
               />
             )}

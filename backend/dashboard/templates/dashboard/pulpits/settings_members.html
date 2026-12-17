@@ -5,13 +5,8 @@
             <button type="button" class="tasks-filter-button" disabled><i data-icon="{% if settings_team.visibility == 'workspace' %}users{% else %}lock{% endif %}" aria-hidden="true"></i>Widoczność: {% if settings_team.visibility == 'workspace' %}Publiczna{% else %}Prywatna{% endif %}<i data-icon="chevron-down" aria-hidden="true"></i></button>
         </div>
         {% include 'core/includes/settings_member_controls.html' %}
-        <div class="app-toolbar__actions">
-            <button type="button" class="tasks-filter-button" title="Zmień rolę" disabled><i data-icon="pencil" aria-hidden="true"></i>Edytuj</button>
-            <button type="button" class="tasks-filter-button" title="Usuń dostęp wybranych osób" disabled><i data-icon="trash-2" aria-hidden="true"></i>Usuń</button>
-        </div>
-        <div class="app-toolbar__actions" data-toolbar-normal-actions>
-            {% if settings_team.can_manage or settings_team.is_owner %}<button type="button" class="tasks-filter-button" disabled><i data-icon="plus" aria-hidden="true"></i>Udostępnij</button>{% endif %}
-        </div>
+        {% if settings_team.can_manage or settings_team.is_owner %}<div class="app-toolbar__actions" data-toolbar-normal-actions><button type="button" class="tasks-filter-button app-action-pill app-action-primary" disabled><i data-icon="plus" aria-hidden="true"></i>Udostępnij</button></div>{% endif %}
+        {% include 'workplaces/includes/member_selection_actions.html' only %}
     </div>
     <div class="tasks-table-wrap tasks-board tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable workplace-team-sheet workplace-members-sheet workplace-members-sheet--toolbar app-data-table" role="region" aria-label="Udostępnienia — tabela" tabindex="0" data-settings-member-table>
         <section class="tasks-directory-group" role="table" aria-label="Osoby z dostępem do pulpitu">
@@ -38,7 +33,7 @@
             </div>
         </section>
     </div>
-    {% if settings_team.members %}<div data-settings-member-empty hidden>{% include 'tasks/includes/detail_empty_state.html' with illustration='tasks' title='Brak pasujących członków.' description='Zmień wyszukiwanie lub wyczyść filtr roli.' only %}</div>{% endif %}
+    {% if settings_team.members %}<div data-settings-member-empty hidden>{% include 'tasks/includes/detail_empty_state.html' with text_only=True title='Brak pasujących członków.' description='Zmień wyszukiwanie lub wyczyść filtr roli.' only %}</div>{% endif %}
     {% if settings_team.is_owner %}
     <details class="space-settings-table-fallback"{% if form.is_bound %} open{% endif %}>
         <summary class="btn btn-secondary">Zmień osoby z dostępem</summary>

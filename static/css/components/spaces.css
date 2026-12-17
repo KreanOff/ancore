@@ -383,28 +383,28 @@
 .work-reports:has(> .work-reports-empty),
 .work-reports-empty { flex: 1 0 auto; }
 .tasks-directory-board.work-space-sheet {
-    --tasks-directory-grid: 150px 320px 190px 220px 320px 130px;
+    --tasks-directory-grid: 150px 320px 190px 220px minmax(320px, 1fr) 130px;
     flex: 1;
     min-height: 0;
 }
 .tasks-directory-board.work-space-sheet.tasks-project-sheet--selectable {
-    --tasks-directory-grid: var(--tasks-directory-select-width) 150px 320px 190px 220px 320px 130px;
+    --tasks-directory-grid: var(--tasks-directory-select-width) 150px 320px 190px 220px minmax(320px, 1fr) 130px;
 }
 .tasks-directory-board.work-space-sheet--directory.tasks-project-sheet--selectable {
-    --tasks-directory-grid: var(--tasks-directory-select-width) 150px 320px 150px 190px 220px 320px 130px;
+    --tasks-directory-grid: var(--tasks-directory-select-width) 96px 224px 136px 144px 184px minmax(180px, 1fr) 112px;
 }
 .tasks-directory-board.work-space-sheet--compact.tasks-project-sheet--selectable {
-    --tasks-directory-grid: var(--tasks-directory-select-width) 320px 150px 320px;
+    --tasks-directory-grid: var(--tasks-directory-select-width) 320px 150px minmax(320px, 1fr);
 }
 .tasks-directory-board.work-space-sheet--compact.work-space-sheet--unselectable.tasks-project-sheet--selectable {
     --tasks-directory-select-width: 0px;
-    --tasks-directory-grid: 320px 150px 320px;
+    --tasks-directory-grid: 320px 150px minmax(320px, 1fr);
 }
 .tasks-directory-board.work-space-sheet--compact.work-space-sheet--no-actions.tasks-project-sheet--selectable {
-    --tasks-directory-grid: var(--tasks-directory-select-width) 320px 150px 320px;
+    --tasks-directory-grid: var(--tasks-directory-select-width) 320px 150px minmax(320px, 1fr);
 }
 .tasks-directory-board.work-space-sheet--compact.work-space-sheet--no-actions.work-space-sheet--unselectable.tasks-project-sheet--selectable {
-    --tasks-directory-grid: 320px 150px 320px;
+    --tasks-directory-grid: 320px 150px minmax(320px, 1fr);
 }
 .tasks-directory-board.work-space-sheet .tasks-directory-header,
 .tasks-directory-board.work-space-sheet .tasks-directory-list .tasks-directory-row {
@@ -878,9 +878,9 @@
 /* The first Django render uses the same default widths as the React sheet. */
 .tasks-directory-board.settings-directory-sheet--types,
 .tasks-directory-board.settings-directory-sheet--categories,
-.tasks-directory-board.settings-directory-sheet--groups { --tasks-directory-grid: 40px 250px 250px 320px; }
-.tasks-directory-board.settings-directory-sheet--statuses { --tasks-directory-grid: 40px 250px 250px 180px 180px 230px 300px 320px; }
-.tasks-directory-board.settings-directory-sheet--members { --tasks-directory-grid: 40px 250px 320px 160px 150px; }
+.tasks-directory-board.settings-directory-sheet--groups { --tasks-directory-grid: var(--tasks-directory-select-width) 250px 250px minmax(320px, 1fr); }
+.tasks-directory-board.settings-directory-sheet--statuses { --tasks-directory-grid: var(--tasks-directory-select-width) 250px 250px 180px 180px 230px 300px minmax(320px, 1fr); }
+.tasks-directory-board.settings-directory-sheet--members { --tasks-directory-grid: var(--tasks-directory-select-width) 250px minmax(320px, 1fr) 160px 150px; }
 .settings-directory-sheet [data-column="select"] { justify-content: center; }
 .settings-directory-sheet .tasks-directory-header > [data-column] { grid-area: auto; }
 .settings-directory-sheet [data-column="label"],

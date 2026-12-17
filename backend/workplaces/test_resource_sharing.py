@@ -86,6 +86,23 @@ class ResourceSharingTests(TestCase):
                         self.assertEqual([item['key'] for item in sidebar['links']], expected_order)
                         self.assertEqual(sidebar['tab'], tab)
 
+    def test_member_selection_toolbar_keeps_read_only_access(self):
+        self.space.memberships.create(user=self.member, role='observer')
+        url = sharing_url(self.workplace, 'spaces', self.space.pk)
+        for actor in (self.owner, self.member):
+            with self.subTest(actor=actor.username):
+                self.client.force_login(actor)
+                page = self.client.get(url)
+                self.assertContains(page, 'app-toolbar--switch-on-selection')
+                toolbar = page.content.decode().split('app-toolbar--switch-on-selection', 1)[1]
+                toolbar = toolbar.split('data-team-selection', 1)[0]
+                self.assertLess(toolbar.index('data-toolbar-selection-count'), toolbar.index('data-toolbar-selection-actions'))
+                self.assertIn('title="Zmień rolę" disabled', toolbar)
+                self.assertIn('title="Usuń dostęp wybranych osób" disabled', toolbar)
+                self.assertEqual('data-toolbar-normal-actions' in toolbar, actor == self.owner)
+                if actor == self.member:
+                    self.assertNotContains(page, 'data-workplace-member-url=')
+
     def test_resource_sharing_keeps_the_settings_directory_context(self):
         cases = (
             ('filters', 'filters', 'filter', self.saved_filter.pk, 'filter_settings', 'members',

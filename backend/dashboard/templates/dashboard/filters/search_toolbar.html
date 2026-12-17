@@ -56,9 +56,27 @@
             </div>
         </details>
     </div>
-    {% if not saved_filter and not basic_available %}<div class="app-toolbar__actions" data-toolbar-normal-actions><a class="tasks-filter-button" href="{{ clear_url }}">Wyczyść filtry</a></div>{% endif %}
+    {% if not saved_filter %}
+        {% if not basic_available or can_save %}
+        <div class="app-toolbar__actions" data-toolbar-normal-actions>
+            {% if not basic_available %}<a class="tasks-filter-button" href="{{ clear_url }}">Wyczyść filtry</a>{% endif %}
+            {% if can_save %}<a class="tasks-filter-button app-action-pill app-action-primary" href="{{ save_as_url }}" data-filter-open aria-haspopup="dialog"><i data-icon="filter" aria-hidden="true"></i>Utwórz filtr</a>{% endif %}
+        </div>
+        {% endif %}
+    {% elif changed and saved_filter.query_editable and can_save %}
+        <div class="app-toolbar__actions" data-toolbar-normal-actions>
+            <button class="tasks-filter-button app-action-pill app-action-primary" type="submit" form="filter-result-save">Zapisz</button>
+        </div>
+    {% endif %}
     <div class="app-toolbar__actions" data-toolbar-selection-actions>
         <button type="button" class="tasks-filter-button" data-filter-result-edit disabled><i data-icon="pencil" aria-hidden="true"></i><span>Edytuj</span></button>
         <button type="submit" form="filter-result-delete" class="tasks-filter-button" data-filter-result-delete aria-haspopup="dialog" disabled><i data-icon="trash-2" aria-hidden="true"></i><span>Usuń</span></button>
     </div>
 </form>
+{% if changed and saved_filter.query_editable and can_save %}
+<form id="filter-result-save" action="{{ saved_filter.url }}save/" method="post" data-filter-action hidden>
+    {% csrf_token %}
+    <input type="hidden" name="jql" value="{{ jql }}">
+    <input type="hidden" name="revision" value="{{ saved_filter.revision }}">
+</form>
+{% endif %}

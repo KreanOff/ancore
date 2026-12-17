@@ -1,5 +1,4 @@
 {% extends 'spaces/base.html' %}
-{% block work_actions %}<a href="{{ create_url }}" class="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary" data-work-open aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i>Utwórz przestrzeń</a>{% endblock %}
 {% block work_toolbar %}
 <form class="tasks-filterbar tasks-filterbar--directory app-toolbar work-item-toolbar app-toolbar--switch-on-selection" method="get" action="{{ spaces_url }}" data-space-directory-toolbar>
     <input type="hidden" name="tab" value="{{ tab }}">
@@ -61,9 +60,12 @@
             </div>
         </details>
     </div>
-    <div class="app-toolbar__actions">
-        <a class="tasks-filter-button" data-work-open data-space-selection-edit aria-haspopup="dialog" hidden><i data-icon="pencil" aria-hidden="true"></i>Edytuj</a>
-        <a class="tasks-filter-button" data-work-open data-space-selection-delete aria-haspopup="dialog" hidden><i data-icon="trash-2" aria-hidden="true"></i>Usuń</a>
+    <div class="app-toolbar__actions" data-toolbar-normal-actions>
+        <a href="{{ create_url }}" class="tasks-filter-button app-action-pill app-action-primary" data-work-open aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i>Utwórz przestrzeń</a>
+    </div>
+    <div class="app-toolbar__actions" data-toolbar-selection-actions>
+        <a class="tasks-filter-button" data-work-open data-space-selection-edit aria-haspopup="dialog" aria-disabled="true"><i data-icon="pencil" aria-hidden="true"></i>Edytuj</a>
+        <a class="tasks-filter-button" data-work-open data-space-selection-delete aria-haspopup="dialog" aria-disabled="true"><i data-icon="trash-2" aria-hidden="true"></i>Usuń</a>
     </div>
 </form>
 {% endblock %}

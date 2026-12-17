@@ -1,4 +1,4 @@
-import { Toolbar } from '../shared/DirectoryToolbar';
+import { ToolbarSelectionActions, Toolbar } from '../shared/DirectoryToolbar';
 import { PageHeader } from '../shared/PageHeader';
 import { EmptyState } from '../shared/EmptyState';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -202,33 +202,18 @@ export default function DirectoryPage(props: PageProps) {
           </h1>
           <PageHeader
             className="workplaces-task-topbar"
-            heading={
-              <>
-                <span className="tasks-topbar-title">Workspace</span>
-              </>
-            }
-            actions={
-              <>
-                <button
-                  type="button"
-                  className="tasks-tag-topbar-button tasks-tag-topbar-button--project-add workplaces-create-button app-action-pill"
-                  aria-haspopup="dialog"
-                  aria-expanded={create}
-                  disabled={busy}
-                  onClick={() => setCreate(true)}
-                >
-                  <Icon name="plus" />
-                  <span>Dodaj Workspace</span>
-                </button>
-              </>
-            }
+            heading={<span className="tasks-topbar-title">Workspace</span>}
           />
           <Toolbar
             className="tasks-filterbar--project-directory workplaces-management__toolbar"
             listType="Workspace"
             listCount={filtered.length}
             selectionCount={count}
-            switchOnSelection
+            onClearSelection={() => setSelected(new Set())}
+            singleSelectionOnly
+            selectionReadOnly={
+              count === 1 && !selectedWorkspace?.can_manage && !selectedWorkspace?.can_delete
+            }
             filters={
               <DirectoryControls
                 filter={{
@@ -252,33 +237,35 @@ export default function DirectoryPage(props: PageProps) {
               />
             }
             actions={
-              <>
-                <button
-                  type="button"
-                  className="tasks-filter-button"
-                  disabled={busy || !selectedWorkspace?.can_manage || !selectedWorkspace.edit_url}
-                  title={editTitle}
-                  data-workplaces-edit-selected=""
-                  onClick={() => selectedWorkspace && void navigate(selectedWorkspace.edit_url)}
-                >
-                  <Icon name="pencil" />
-                  Edytuj
-                </button>
-                <button
-                  type="button"
-                  className="tasks-filter-button"
-                  disabled={busy || !selectedWorkspace?.can_delete || !selectedWorkspace.delete_url}
-                  title={deleteTitle}
-                  aria-haspopup="dialog"
-                  data-workplaces-delete-selected=""
-                  onClick={(event) =>
-                    selectedWorkspace && void openDelete(selectedWorkspace, event.currentTarget)
-                  }
-                >
-                  <Icon name="trash-2" />
-                  Usuń
-                </button>
-              </>
+              <button
+                type="button"
+                className="tasks-filter-button app-action-pill app-action-primary"
+                aria-haspopup="dialog"
+                aria-expanded={create}
+                disabled={busy}
+                onClick={() => setCreate(true)}
+              >
+                <Icon name="plus" />
+                <span>Dodaj Workspace</span>
+              </button>
+            }
+            selectionActions={
+              <ToolbarSelectionActions
+                edit={{
+                  disabled: busy || !selectedWorkspace?.can_manage || !selectedWorkspace.edit_url,
+                  title: editTitle,
+                  'data-workplaces-edit-selected': '',
+                  onClick: () => selectedWorkspace && void navigate(selectedWorkspace.edit_url),
+                }}
+                remove={{
+                  disabled: busy || !selectedWorkspace?.can_delete || !selectedWorkspace.delete_url,
+                  title: deleteTitle,
+                  'aria-haspopup': 'dialog',
+                  'data-workplaces-delete-selected': '',
+                  onClick: (event) =>
+                    selectedWorkspace && void openDelete(selectedWorkspace, event.currentTarget),
+                }}
+              />
             }
             search={
               <label className="tasks-search-field tasks-project-search">

@@ -27,9 +27,9 @@ const bundle = await build({
           const mocks = {
             useLoadMorePage: 'export const useLoadMorePage = () => globalThis.currentWindow;',
             usePageActions:
-              'export const usePageActions = () => ({ busy: false, error: "", modal: null });',
+              'export const usePageActions = () => ({ busy: false, error: "", modal: null, open: globalThis.openDialog });',
             useDirectorySelection:
-              'export const useDirectorySelection = () => ({ count: 0, selected: new Set(), toggle() {} });',
+              'export const useDirectorySelection = () => ({ count: 0, selected: new Set(), toggle() {}, toggleAll() {} });',
           };
           return { contents: mocks[args.path.split('/').at(-1)] };
         });
@@ -82,7 +82,7 @@ function harness() {
       name === 'react'
         ? {
             ...require(name),
-            useRef: () => ({ current: root }),
+            useRef: (initial) => ({ current: initial === null ? root : initial }),
             useState: (initial) => [initial, () => {}],
             useLayoutEffect: (effect, dependencies) => {
               if (previous && dependencies.every((value, index) => value === previous[index]))
@@ -93,6 +93,13 @@ function harness() {
             },
           }
         : require(name),
+    URLSearchParams,
+    clearTimeout,
+    FormData: class {
+      constructor(form) {
+        return form.children.map((input) => [input.name, input.value]);
+      }
+    },
     HTMLInputElement: Input,
     HTMLSelectElement: class {},
     document: {
@@ -176,8 +183,23 @@ test('a query outside the basic controls offers a result count and reset without
   const count = find(renderToolbar(result), undefined, (node) => node.props.listType === 'Zadania');
   assert.equal(count.props.listCount, 45);
   assert.equal(count.type(count.props).props.role, 'status');
-  assert.equal(result.props.actions.type, 'a');
-  assert.equal(result.props.actions.props.href, initial.data.clear_url);
+  const reset = find(result.props.actions, 'a');
+  assert.equal(reset.props.href, initial.data.clear_url);
+  assert.equal(find(result.props.actions, 'button'), undefined);
+});
+
+test('filter creation belongs to normal toolbar actions and cannot submit the search', () => {
+  const app = harness(),
+    initial = page();
+  initial.data.can_save = true;
+  const screen = app.searchPage(initial);
+  const toolbar = find(screen, undefined, (node) => node.props.data?.form === initial.data.form);
+  const result = renderToolbar(toolbar.type(toolbar.props));
+  const normal = find(result, 'div', (node) => node.props['data-toolbar-normal-actions'] === '');
+  const create = find(normal, 'button');
+  assert.ok(create.props.children.includes('Utwórz filtr'));
+  assert.equal(create.props.type, 'button');
+  assert.equal(create.props['aria-haspopup'], 'dialog');
 });
 
 test('loading more filter results preserves an unapplied input draft and field identity', () => {
@@ -282,4 +304,27 @@ test('the q search field retains its draft and identity after loading more, inde
   assert.equal(count.props.listType, 'Zadania');
   assert.equal(count.props.listCount, 45, 'the result count reflects all matching tasks');
   assert.equal(controls.props.className, 'tasks-filterbar-left app-toolbar__controls');
+});
+
+test('creating a filter before the search delay submits the current input and opens the returned draft', async () => {
+  const app = harness();
+  const initial = page('');
+  initial.data.can_save = true;
+  initial.data.save_as_url = '/stale/';
+  Object.assign(initial.data.form.fields[0], { name: 'q', id: 'query' });
+  const calls = [];
+  app.context.openDialog = (...args) => calls.push(args);
+  const { tree } = app.render(initial);
+  const action = find(tree, 'button', (node) => node.props.children?.includes('Utwórz filtr'));
+  assert.ok(action);
+  app.context.currentWindow.changeQuery = async (target) => {
+    calls.push(target);
+    return { can_save: true, save_as_url: '/filters/create/?q=Korekta' };
+  };
+  app.root.children[0].value = 'Korekta';
+  const trigger = {};
+  action.props.onClick({ currentTarget: trigger });
+  await new Promise(setImmediate);
+  assert.equal(new URL(calls[0], 'https://test.invalid').searchParams.get('q'), 'Korekta');
+  assert.deepEqual(calls[1], ['/filters/create/?q=Korekta', trigger]);
 });

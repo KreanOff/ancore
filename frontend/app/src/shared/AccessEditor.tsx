@@ -1,3 +1,4 @@
+import { ToolbarSelectionActions } from './DirectoryToolbar';
 import { useEffect, useRef, useState } from 'react';
 import type { MemberRow } from './Members';
 import { MemberDirectory } from './MemberDirectory';
@@ -237,34 +238,24 @@ export default function AccessEditor<T extends AccessTeam>({
     </Dropdown>
   );
   const memberActions = (
-    <>
-      <button
-        type="button"
-        className="tasks-filter-button"
-        disabled={!canEdit || !selectedMembers.length}
-        onClick={() => setRoleMembers(selectedMembers)}
-        aria-haspopup="dialog"
-        title="Zmień rolę"
-      >
-        <Icon name="pencil" />
-        Edytuj
-      </button>
-      <button
-        type="button"
-        className="tasks-filter-button"
-        disabled={!canEdit || !selectedMembers.length}
-        onClick={removeSelected}
-        title="Usuń dostęp wybranych osób"
-      >
-        <Icon name="trash-2" />
-        Usuń
-      </button>
-    </>
+    <ToolbarSelectionActions
+      edit={{
+        disabled: !canEdit || !selectedMembers.length,
+        onClick: () => setRoleMembers(selectedMembers),
+        'aria-haspopup': 'dialog',
+        title: 'Zmień rolę',
+      }}
+      remove={{
+        disabled: !canEdit || !selectedMembers.length,
+        onClick: removeSelected,
+        title: 'Usuń dostęp wybranych osób',
+      }}
+    />
   );
   const shareAction = canManage ? (
     <button
       type="button"
-      className="tasks-filter-button"
+      className="tasks-filter-button app-action-pill app-action-primary"
       disabled={!canEdit || publicAccess}
       onClick={() => setSharing(true)}
       aria-haspopup="dialog"

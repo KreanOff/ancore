@@ -1,6 +1,8 @@
+import { liveSearch } from '../shared/liveSearch';
 import { useEffect, useRef, useState } from 'react';
 import { Avatar, type AvatarData } from '../shared/Avatar';
 import {
+  ToolbarSelectionActions,
   DirectoryToolbar,
   ToolbarQueryOptions,
   type ToolbarQueryOptionsData,
@@ -131,18 +133,6 @@ export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
             {initial.title}
           </h1>
         }
-        actions={
-          <button
-            type="button"
-            className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill"
-            disabled={busy || more.loading || !!initial.read_only || !data.create_url}
-            aria-haspopup="dialog"
-            onClick={(event) => void openForm(data.create_url, event.currentTarget)}
-          >
-            <Icon name="plus" />
-            Utwórz przestrzeń
-          </button>
-        }
       />
       <DirectoryToolbar
         method="get"
@@ -151,7 +141,25 @@ export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
         listType="Przestrzenie"
         listCount={data.pagination.count}
         selectionCount={selectedCount}
-        switchOnSelection
+        onClearSelection={() => setSelected(new Set())}
+        singleSelectionOnly
+        selectionReadOnly={selectedCount === 1 && !canManage}
+        {...liveSearch}
+        onSubmit={async (event) => {
+          if (await more.search(event)) setSelected(new Set());
+        }}
+        actions={
+          <button
+            type="button"
+            className="tasks-filter-button app-action-pill app-action-primary"
+            disabled={busy || more.loading || !!initial.read_only || !data.create_url}
+            aria-haspopup="dialog"
+            onClick={(event) => void openForm(data.create_url, event.currentTarget)}
+          >
+            <Icon name="plus" />
+            Utwórz przestrzeń
+          </button>
+        }
         filters={
           data.toolbar && (
             <ToolbarQueryOptions
@@ -163,40 +171,29 @@ export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
             />
           )
         }
-        actions={
-          <>
-            <button
-              type="button"
-              className="tasks-filter-button"
-              disabled={busy || more.loading || !canManage || !selectedSpace?.edit_url}
-              title={actionTitle}
-              onClick={() => selectedSpace && void navigate(selectedSpace.edit_url)}
-              data-settings-spaces-edit=""
-            >
-              <Icon name="pencil" />
-              Edytuj
-            </button>
-            <button
-              type="button"
-              className="tasks-filter-button"
-              disabled={busy || more.loading || !canManage || !selectedSpace?.delete_url}
-              title={actionTitle}
-              aria-haspopup="dialog"
-              onClick={(event) =>
-                selectedSpace && void openForm(selectedSpace.delete_url, event.currentTarget)
-              }
-              data-settings-spaces-delete=""
-            >
-              <Icon name="trash-2" />
-              Usuń
-            </button>
-          </>
+        selectionActions={
+          <ToolbarSelectionActions
+            edit={{
+              disabled: busy || more.loading || !canManage || !selectedSpace?.edit_url,
+              title: actionTitle,
+              onClick: () => selectedSpace && void navigate(selectedSpace.edit_url),
+              'data-settings-spaces-edit': '',
+            }}
+            remove={{
+              disabled: busy || more.loading || !canManage || !selectedSpace?.delete_url,
+              title: actionTitle,
+              'aria-haspopup': 'dialog',
+              onClick: (event) =>
+                selectedSpace && void openForm(selectedSpace.delete_url, event.currentTarget),
+              'data-settings-spaces-delete': '',
+            }}
+          />
         }
         search={
           <label className="tasks-search-field tasks-project-search">
             <Icon name="search" />
             <input
-              key={data.query}
+              key={initial.url}
               type="search"
               name="q"
               defaultValue={data.query}

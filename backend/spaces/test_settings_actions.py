@@ -242,9 +242,10 @@ class SpaceSettingsActionTests(TestCase):
         response = self.client.get(target)
         html = response.content.decode()
         sections = ('<span>Filtruj</span>', '<span>Sortuj</span>', 'data-settings-spaces-search',
-                    'data-settings-spaces-edit', 'data-settings-spaces-delete')
+                    'data-toolbar-normal-actions', 'data-settings-spaces-create',
+                    'data-toolbar-selection-actions', 'data-settings-spaces-edit', 'data-settings-spaces-delete')
         start = html.index('settings-spaces-toolbar')
-        positions = [html.index('data-settings-spaces-create'), *(html.index(hook, start) for hook in sections)]
+        positions = [html.index(hook, start) for hook in sections]
         self.assertEqual(positions, sorted(positions))
         criteria = {'q': self.managed.name, 'kind': self.managed.kind, 'sort': 'key_desc'}
         data = self.api(target + '&' + urlencode(criteria)).json()['data']

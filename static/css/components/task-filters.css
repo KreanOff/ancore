@@ -69,20 +69,14 @@
 .task-filter-query-error { margin: 8px var(--work-space-inline-padding, 22px); flex-shrink: 0; }
 .task-filter-form { display: flex; flex-direction: column; gap: var(--app-modal-field-gap); }
 .task-filter-form [hidden] { display: none !important; }
-.space-settings-page .filter-settings-main .app-form-heading :is(
-    .tasks-form-field[data-filter-field="visibility"],
-    [data-filter-field="visibility"] > .tasks-form-field
-) {
-    grid-template-columns: minmax(96px, 32%) minmax(0, 1fr);
-}
 .tasks-directory-board.work-space-sheet.task-filter-directory {
-    --tasks-directory-grid: 320px 220px 190px 320px;
+    --tasks-directory-grid: 320px 220px 190px minmax(320px, 1fr);
 }
 .tasks-directory-board.work-space-sheet.task-filter-directory.tasks-project-sheet--selectable {
-    --tasks-directory-grid: var(--tasks-directory-select-width) 320px 220px 190px 320px;
+    --tasks-directory-grid: var(--tasks-directory-select-width) 320px 220px 190px minmax(320px, 1fr);
 }
 .tasks-directory-board.work-space-sheet.task-filter-directory--settings.tasks-project-sheet--selectable {
-    --tasks-directory-grid: var(--tasks-directory-select-width) 230px 110px 220px 190px 320px;
+    --tasks-directory-grid: var(--tasks-directory-select-width) 230px 110px 220px 190px minmax(320px, 1fr);
 }
 .task-filter-directory a { text-decoration: none; }
 .task-filter-directory a:hover { text-decoration: underline; }
