@@ -797,7 +797,7 @@ Przy ponownej instalacji po serwerze i ewentualnych pytaniach o konto
 kreator pokazuje podsumowanie. Edycja usług pomija zablokowane pola kluczy
 i haseł, nazwy bazy oraz nazw obu ról PostgreSQL.
 
-Polecenie [update](PRODUCTION.md#aktualizacja-z-github) używa tej samej
+Opcja [Usługi → Aktualizacja z GitHub](PRODUCTION.md#aktualizacja-z-github) używa tej samej
 powłoki, kontrolek i paska postępu z nagłówkiem „Aktualizacja serwera”.
 [Ekran aktualizacji](../deploy/cli/tui/update.go) zawiera jedno pole na adres
 repozytorium i przyciski „Anuluj” oraz „Aktualizuj”. W wąskim oknie mieści
@@ -811,7 +811,7 @@ szerokości pierwszeństwo ma skrót rewizji. Tryb lokalny pomija etapy Git
 i w najwęższym nagłówku pokazuje „Lokalnie”.
 Po zastosowaniu rewizji „Weryfikacja ustawień” oznacza sprawdzanie konfiguracji
 przez nowy instalator. W wąskim oknie wskazówka po błędzie budowania
-zachowuje całe `update --local` w jednym wierszu.
+zachowuje polecenie `admin update --local` w formie gotowej do skopiowania.
 
 [Panel administracyjny](PRODUCTION.md#panel-administracyjny) wykorzystuje
 ten sam baner, formularze i przyciski. [Zakładki i listy](../deploy/cli/tui/admin_view.go)
@@ -826,6 +826,13 @@ jest „Anuluj”. Panel rezerwuje miejsce na podpowiedzi i potwierdzenie,
 żeby dwuklik w działanie pozostawił otwarte pytanie. Po odświeżeniu utrzymuje
 wybór tego samego konta według ID lub tej samej pozycji menu. Gdy pozycja
 znika, zaznacza pierwszy wiersz.
+
+W zakładce „Usługi” operator widzi stan pięciu usług. „Stan kontenerów”
+zamyka panel i pokazuje pełną listę z Compose. „Logi usług” otwierają wybór
+między wszystkimi usługami a pojedynczą usługą. Esc wraca do listy, a wybór
+otwiera logi w terminalu po zamknięciu panelu. „Przebuduj lokalnie” wymaga
+potwierdzenia przed rozpoczęciem budowania. Bez interaktywnego panelu
+`admin` wyświetla [menu tekstowe](PRODUCTION.md#menu-tekstowe).
 
 Formularze kont mają przycisk F2 i maskują oba pola hasła.
 Błąd zapisu usuwa hasła i zachowuje wprowadzone dane osobowe do poprawienia.

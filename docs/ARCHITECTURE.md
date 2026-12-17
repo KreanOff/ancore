@@ -66,7 +66,7 @@ scripts/                narzędzia dokumentacji, utrzymania i lokalnego ONLYOFFI
   office/               konfiguracja i start lokalnego ONLYOFFICE
 .local/                 opcjonalne pliki lokalne, poza Git i buildem
 .cache/                 odtwarzalny cache narzędzi, poza Git i buildem
-ancore-install.sh       wspólne polecenia instalacji i utrzymania produkcji
+ancore-install.sh       instalacja (install) i administracja serwerem (admin)
 manage.py               wejście do poleceń Django
 requirements.txt        zależności Pythona
 AGENTS.md               instrukcje pracy agenta
@@ -106,7 +106,13 @@ przed startem backendu. Walidacja uploadu i kontrola dostępu do plików pozosta
 w Django. Osobny endpoint `/health/ready/` backendu sprawdza gotowość bazy.
 Instalacja nie uruchamia backupu ani mechanizmu blokowania żądań na czas kopii.
 
-`ancore-install.sh` jest wspólnym wejściem instalacji i utrzymania. W terminalu
+`ancore-install.sh` udostępnia dwa polecenia. `install` uruchamia instalację,
+a `admin` zbiera konfigurację serwera, konta, usługi i aktualizacje w jednym
+[panelu](PRODUCTION.md#panel-administracyjny). Bez argumentów skrypt wyświetla
+pomoc. [Menu tekstowe](../deploy/cli/runtime.sh) i [panel Go](../deploy/cli/tui/admin.go)
+korzystają z tych samych operacji powłoki co [wywołania w skryptach](PRODUCTION.md#wywołania-w-skryptach).
+
+Przy instalacji w terminalu
 [ekran startowy w sh](../deploy/cli/bootstrap.sh) pokazuje postęp od sprawdzenia
 Dockera przez ewentualne pobranie obrazu Go i kompilację po sprawdzenie konta.
 Następnie [kreator Bubble Tea](../deploy/cli/tui/main.go) wyświetla formularz
@@ -152,31 +158,33 @@ Ponowne uruchomienie zachowuje sekrety, konta i wolumeny. Budowanie obrazów i o
 frontendów odbywa się na tym samym serwerze; obrazy bazowe i zależności są
 pobierane z internetu przy instalacji.
 
-W terminalu `update` uruchamia [ekran aktualizacji](../deploy/cli/tui/update.go)
-przez ten sam mechanizm kompilacji co instalacja. Kreator przekazuje wpisany
-link przez standardowe wejście do `update --from-ui`. Powłoka sprawdza adres
+Wybór „Aktualizacja z GitHub” w zakładce „Usługi” przekazuje terminal do
+`admin update`. [Ekran aktualizacji](../deploy/cli/tui/update.go) korzysta
+z tego samego mechanizmu kompilacji co instalacja. Kreator przekazuje wpisany
+link przez standardowe wejście do `admin update --from-ui`. Powłoka sprawdza adres
 przed pobraniem kodu. W trybie tekstowym pytanie poprzedza wywołanie Dockera.
 Enter wybiera oficjalne repozytorium Ancore (`https://github.com/KreanOff/ancore.git`).
-Wariant `update URL [GAŁĄŹ]` przyjmuje adres bez pytania. Skrypt korzysta
+Wariant `admin update URL [GAŁĄŹ]` przyjmuje adres bez pytania. Skrypt korzysta
 z `deploy/cli/update.sh` i Git na hoście, aby pobrać kod do istniejącego klonu.
 Bez jawnej gałęzi wybiera nazwę bieżącej lokalnej gałęzi.
 Wymaga czystego repozytorium i aktualizacji
 fast-forward; chroni konfigurację, dane oraz ignorowane pliki przed
 nadpisaniem. Następnie uruchamia nową wersję instalatora, która buduje
-i uruchamia usługi ze starej konfiguracji przez `update --local`, bez kolejnego
-pytania. `update --local` służy także do jawnej przebudowy lokalnych źródeł
-bez pobierania kodu. [Kontrakt aktualizacji](PRODUCTION.md#aktualizacja-z-github).
+i uruchamia usługi z zapisanej konfiguracji przez `admin update --local`, bez kolejnego
+pytania. Ta sama operacja obsługuje „Przebuduj lokalnie” bez pobierania kodu.
+[Kontrakt aktualizacji](PRODUCTION.md#aktualizacja-z-github).
 
 Podczas aktualizacji kreator pozostaje uruchomiony. Powłoka zachowuje tryb
 pracy i deskryptor 3 przy zmianie wersji skryptu przez `exec`. Przesyła nim
 etap, nazwę repozytorium, gałąź, rewizję, adres aplikacji i komunikaty błędów.
-Kreator nie wyświetla strumieni Git i Dockera. Opcja `update --plain` pomija
+Kreator nie wyświetla strumieni Git i Dockera. Opcja `admin update --plain` pomija
 kompilację i zachowuje tekstowy przebieg również po zmianie wersji skryptu.
 
-[Panel administracyjny](PRODUCTION.md#panel-administracyjny) otwiera się
-przez `admin`. [Klient Go](../deploy/cli/tui/admin_client.go) pobiera wybrane
+[Klient panelu](../deploy/cli/tui/admin_client.go) pobiera wybrane
 jawne parametry i stan usług przez `admin --from-ui info`. Podczas awarii
-backendu nadal można uruchomić usługi. Polecenia dotyczące kont i dostępności
+backendu nadal można uruchomić usługi. Pełny stan kontenerów i logi trafiają
+do terminala po zamknięciu panelu przez `admin status` lub `admin logs [USŁUGA]`.
+Polecenia dotyczące kont i dostępności
 stron trafiają przez standardowe wejście do `docker compose exec -T backend
 python manage.py server_admin`. [Polecenie Django](../backend/accounts/management/commands/server_admin.py)
 obsługuje jedno żądanie JSON w transakcji, zwraca aktualne flagi i listę

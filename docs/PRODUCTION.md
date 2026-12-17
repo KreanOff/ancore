@@ -41,15 +41,12 @@ Kontener kompilatora dostaje tylko źródła kreatora do odczytu i katalog
 
 ## Instalacja
 
-Po pobraniu lub skopiowaniu projektu na serwer:
+Po pobraniu lub skopiowaniu projektu na serwer uruchom kreator instalacji.
 
 ```sh
 cd ancore
-./ancore-install.sh
+sh ancore-install.sh install
 ```
-
-Równoważne polecenia to `./ancore-install.sh install` i `./ancore-install.sh setup`.
-Można również użyć `sh ancore-install.sh`.
 
 Ekran „Przygotowanie kreatora” pojawia się przed sprawdzeniem Dockera.
 Pokazuje też pobieranie obrazu Go, jeśli jest potrzebny, kompilację kreatora
@@ -176,7 +173,7 @@ nowego wolumenu. Sama edycja pliku nie zmieni kont w działającej bazie.
 
 ### Tryb tekstowy
 
-`sh ancore-install.sh --plain` pomija kompilację, uruchamia pytania w `sh`
+`sh ancore-install.sh install --plain` pomija kompilację, uruchamia pytania w `sh`
 i wyświetla komunikaty Dockera podczas instalacji. Przy pierwszej instalacji
 w terminalu po pytaniach o administratora zobaczysz „Dostosować ustawienia usług?”.
 Naciśnij Enter, aby użyć wartości domyślnych i wygenerować sekrety. Wpisz `t`,
@@ -225,42 +222,22 @@ Nie importuje lokalnej bazy developerskiej ani uploadów z repozytorium.
 
 | Polecenie | Działanie |
 | --- | --- |
-| `./ancore-install.sh` | Kreator instalacji w terminalu |
-| `./ancore-install.sh --plain` | Pytania w powłoce bez kompilacji kreatora |
-| `./ancore-install.sh start` | Uruchomienie wcześniej zbudowanych usług |
-| `./ancore-install.sh stop` | Zatrzymanie usług z zachowaniem danych |
-| `./ancore-install.sh restart` | Ponowne uruchomienie usług |
-| `./ancore-install.sh status` | Stan kontenerów |
-| `./ancore-install.sh logs [USŁUGA]` | Logi wszystkich usług albo wskazanego kontenera |
-| `./ancore-install.sh logs storage` | Logi magazynu plików |
-| `./ancore-install.sh update` | Wybór repozytorium GitHub, pobranie kodu, przebudowa i start |
-| `./ancore-install.sh update URL [GAŁĄŹ]` | Aktualizacja z podanego repozytorium bez pytania o link |
-| `./ancore-install.sh update --local` | Przebudowa i start z obecnych plików bez pobierania kodu |
-| `./ancore-install.sh update --plain` | Aktualizacja z pytaniem tekstowym i komunikatami Git oraz Dockera |
-| `./ancore-install.sh admin` | Panel administracyjny w terminalu |
-| `./ancore-install.sh admin --plain` | Tekstowe tworzenie administratora Django |
-| `./ancore-install.sh --help` | Lista poleceń |
+| `sh ancore-install.sh install` | [Instalacja Ancore](#instalacja) i utworzenie pierwszego administratora |
+| `sh ancore-install.sh admin` | [Panel administracyjny](#panel-administracyjny) z konfiguracją serwera, kontami, usługami i aktualizacjami |
 
-`start` wymaga wcześniejszego zbudowania obrazów przez instalator.
-`start`, `restart` i `update` nie pytają o administratora.
+Bez argumentów oraz z opcją `-h` lub `--help` skrypt wyświetla krótką pomoc.
+Do obu poleceń możesz dopisać `--plain`, aby pracować bez kompilowania kreatora.
 
 ## Panel administracyjny
 
-W katalogu wdrożonej aplikacji na serwerze uruchom w interaktywnym terminalu
-
-```sh
-sh ancore-install.sh admin
-```
-
-W starszej instalacji najpierw [zaktualizuj aplikację](#aktualizacja-z-github).
-Przy uruchomieniu nowego backendu Django zastosuje migrację `accounts.0006`.
+W katalogu wdrożonej aplikacji na serwerze uruchom `sh ancore-install.sh admin`.
 Panel korzysta z uprawnień operatora do lokalnego Dockera i pliku `deploy/.env`.
 Nie wymaga sesji w przeglądarce ani logowania do Django. Dostęp do serwera
 i Dockera powierz wyłącznie zaufanym administratorom.
 
 Zakładki zmieniasz klawiszem Tab lub strzałkami ← →. Klawisze ↑ ↓ wybierają
-pozycję, Enter otwiera działanie, a Esc wraca. Zmiany przełączników oraz
-start, restart i zatrzymanie usług wymagają wyboru **Potwierdź**.
+pozycję, Enter otwiera działanie, a Esc wraca. Zmiany przełączników, start,
+restart, zatrzymanie usług i lokalna przebudowa wymagają wyboru **Potwierdź**.
 Domyślnie zaznaczone jest **Anuluj**. F5 odczytuje bieżący stan.
 W niskim oknie ukryte wiersze listy możesz odsłonić kółkiem myszy.
 Panel potwierdza start lub restart po wykryciu wszystkich pięciu działających
@@ -273,12 +250,48 @@ Wykonane zmiany mogą pozostać na serwerze. Otwórz panel ponownie, żeby spraw
 | Ustawienia | Przełączaj [rejestrację kont](MODULES.md#1-konta-i-profil--accounts), stronę Django `/admin/` i lokalny DEBUG. Obie strony są domyślnie włączone. Wyłączenie `/admin/` zwraca HTTP 404 także przy logowaniu. Możesz ją przywrócić w terminalu. |
 | Ustawienia → Konfiguracja serwera | Otwórz kreator dla zapisanej konfiguracji. Zmień IP i port HTTP, a w podsumowaniu edytuj [ustawienia usług](#ustawienia-usług) Django, PostgreSQL i ONLYOFFICE. Dopiero zatwierdzenie instalacji zapisuje konfigurację i przebudowuje usługi. Istniejące sekrety, nazwa bazy i role PostgreSQL pozostają zablokowane. |
 | Administratorzy | Utwórz pełne konto administratora Django albo wybierz istniejące, by zmienić hasło lub przełączyć aktywność. F2 zapisuje formularz. Panel chroni ostatniego aktywnego administratora z hasłem przed wyłączeniem. |
-| Usługi | Sprawdź stan kontenerów, uruchom, zrestartuj lub zatrzymaj cały zestaw usług. „Aktualizacja” otwiera wybór repozytorium i opuszcza panel. |
+| Usługi | Sprawdź, które usługi działają. Uruchom, zrestartuj lub zatrzymaj cały zestaw. Start wymaga wcześniej zbudowanych obrazów. |
+| Usługi → Stan kontenerów | Opuść panel i wyświetl pełny wynik `docker compose ps -a`, również dla zatrzymanych kontenerów. |
+| Usługi → Logi usług | Wybierz „Wszystkie usługi” lub jedną usługę. Panel zamknie się, a terminal pokaże ostatnie 100 wierszy logów każdego wybranego kontenera i kolejne wpisy. Ctrl+C kończy śledzenie. |
+| Usługi → Przebuduj lokalnie | Przebuduj i uruchom aplikację z plików na serwerze bez pobierania kodu. |
+| Usługi → Aktualizacja z GitHub | Wybierz repozytorium i [zaktualizuj aplikację](#aktualizacja-z-github). |
 
 Przy zatrzymanym backendzie dostępne są operacje na usługach. Zarządzanie
-kontami i stronami wymaga działającego Django oraz bazy. `admin --plain`
-i wywołanie bez obsługi interaktywnego panelu zachowują poprzednie polecenie
-`createsuperuser`. Do odpowiedzi na jego pytania potrzebny jest terminal.
+kontami i stronami wymaga działającego Django oraz bazy. Przy starszym
+backendzie najpierw zaktualizuj aplikację, aby Django zastosowało migrację
+`accounts.0006`. Start, restart i aktualizacja nie pytają o konto administratora.
+
+### Menu tekstowe
+
+`sh ancore-install.sh admin --plain` wyświetla ponumerowane menu. Ten sam
+tryb działa przy przekierowanym wejściu lub wyjściu, braku `TERM` oraz
+`TERM=dumb`. Wybierz numer i naciśnij Enter. Skrypt kończy pracę po jednej
+operacji. Sam Enter lub `0` zamyka menu bez zmian.
+
+- **1–2** pokazują stan kontenerów lub logi. Przy wyborze usługi pozostaw
+  puste pole, aby śledzić wszystkie logi.
+- **3–5** uruchamiają, restartują lub zatrzymują usługi. Potwierdź przez `t`.
+- **6** rozpoczyna aktualizację z GitHuba od pytania o repozytorium.
+  **7** przebudowuje lokalne źródła po potwierdzeniu przez `t`.
+- **8** otwiera [tekstowy instalator](#tryb-tekstowy) z zapisanymi ustawieniami.
+  **9** uruchamia `createsuperuser` w terminalu, aby dodać administratora.
+
+Pełna edycja usług, zarządzanie istniejącymi kontami i przełączniki ustawień
+są dostępne w panelu interaktywnym.
+
+### Wywołania w skryptach
+
+Aby pominąć menu i jego potwierdzenia, podaj działanie po `admin`.
+W dotychczasowych skryptach dodaj `admin` przed `start`, `stop`, `restart`,
+`status`, `logs` lub `update`. Instalację uruchamiaj przez `install`.
+Przykładowo `sh ancore-install.sh admin logs storage` śledzi logi magazynu
+plików. Po `logs` możesz podać nazwę dowolnej usługi z [tabeli kontenerów](#instalacja-na-serwerze)
+lub pominąć nazwę, aby śledzić wszystkie usługi. [Opcje aktualizacji](#aktualizacja-z-github)
+pozwalają wskazać repozytorium i gałąź albo przebudować lokalne pliki.
+
+Jeżeli starszy skrypt bez terminala pobrał już nowy kod i zatrzymał się
+przy przebudowie, wybierz **Usługi → Przebuduj lokalnie**. Aktualizacje
+rozpoczęte w kreatorze lub z jawną opcją `--plain` wznawiają się automatycznie.
 
 ### Tryb DEBUG
 
@@ -305,19 +318,16 @@ usług automatycznie kończą ten proces.
 
 ## Aktualizacja z GitHub
 
-W katalogu istniejącej instalacji pobranej przez `git clone` uruchom:
-
-```sh
-sh ancore-install.sh update
-```
-
-W interaktywnym terminalu otworzy się [ekran aktualizacji](UI.md#kreator-w-terminalu).
+W katalogu istniejącej instalacji pobranej przez `git clone` uruchom
+`sh ancore-install.sh admin`. Wybierz **Usługi → Aktualizacja z GitHub**.
+Po zamknięciu panelu pojawi się [ekran aktualizacji](UI.md#kreator-w-terminalu).
 Kompilacja kreatora przebiega jak przy instalacji. Jeśli lokalne Go jest niedostępne
 lub kompilacja się nie powiedzie, na Linuksie skrypt może pobrać i uruchomić
 kontener Go przed wyświetleniem formularza.
 
-W polu „Repozytorium GitHub” zostaw domyślny adres
-(`https://github.com/KreanOff/ancore.git`) albo wpisz własny. Enter w polu,
+W polu „Repozytorium GitHub” sprawdź adres i w razie potrzeby wpisz własny.
+Domyślna propozycja to `https://github.com/KreanOff/ancore.git` niezależnie
+od adresu `origin` w lokalnym klonie. Enter w polu,
 F2 lub kliknięcie „Aktualizuj” od razu rozpoczyna pracę. Tab i strzałki
 przenoszą fokus między polem i przyciskami. Esc anuluje przed pobraniem.
 Spacje wokół odpowiedzi są pomijane. Po błędnym adresie możesz poprawić wpis.
@@ -328,22 +338,22 @@ etap pokazuje „Weryfikacja ustawień”, gdy nowa wersja instalatora sprawdza
 konfigurację przed budowaniem. W nagłówku widać repozytorium,
 gałąź oraz skrót zastosowanej rewizji. Po zakończeniu w terminalu zostaje
 adres aplikacji lub opis błędu i etap, na którym przerwano pracę.
-Ctrl+C przerywa trwającą aktualizację. Sprawdź wtedy stan usług poleceniem
-`sh ancore-install.sh status`.
+Ctrl+C przerywa trwającą aktualizację. Otwórz wtedy panel ponownie i sprawdź
+zakładkę **Usługi**.
 
 Przy przekierowaniu wejścia lub wyjścia, braku `TERM`, `TERM=dumb` lub opcji
-`update --plain` skrypt pomija kompilację kreatora i pokazuje komunikaty
+`admin update --plain` skrypt pomija kompilację kreatora i pokazuje komunikaty
 Git oraz Dockera. W tym trybie pytanie o adres poprzedza wywołanie Dockera.
 Koniec wejścia (EOF) podczas pytania kończy polecenie bez zmiany kodu,
 konfiguracji i usług. Tryb tekstowy umożliwia też obsługę pytań Git lub SSH
 w terminalu. W kreatorze dostęp do repozytorium powinien już być skonfigurowany.
 
 Skrypt pobiera z wybranego repozytorium gałąź o tej samej nazwie co bieżąca
-lokalna gałąź. Możesz też podać URL od razu jako argument i opcjonalnie wskazać
-gałąź — wtedy skrypt nie pyta o link:
+lokalna gałąź. Aby pominąć pytanie o link, podaj adres jako argument
+`admin update`. Po adresie możesz wskazać gałąź.
 
 ```sh
-sh ancore-install.sh update https://github.com/WLASCICIEL/ancore main
+sh ancore-install.sh admin update https://github.com/WLASCICIEL/ancore main
 ```
 
 Link może mieć końcówkę `.git` lub `/`. Obsługiwany jest także adres SSH,
@@ -367,15 +377,15 @@ i danych lokalnych w chronionych ścieżkach pobranej wersji. Zachowuje
 kolizja z lokalnym ignorowanym plikiem również zatrzymuje aktualizację.
 Błąd pobrania lub zastosowania zmian nie uruchamia budowania ani zatrzymania
 usług. Po aktualizacji kodu skrypt uruchamia nową wersję instalatora
-z `update --local`, bez ponownego pytania o link, przebudowuje obrazy
+z `admin update --local`, bez ponownego pytania o link, przebudowuje obrazy
 i uruchamia usługi ze sprawdzeniem gotowości.
 
-`sh ancore-install.sh update --local` przebudowuje obecne źródła bez pytań
-i pobierania kodu. Pokazuje tylko sprawdzanie ustawień, budowanie i start.
-Możesz go użyć do ponowienia budowania po błędzie. Instalator nie cofa
-automatycznie pobranego kodu. Aby przy ponowieniu zobaczyć pełny zapis
-budowania, użyj `sh ancore-install.sh update --plain --local`. Opcję
-`--plain` można też podać przed adresem i opcjonalną nazwą gałęzi.
+Instalator nie cofa automatycznie pobranego kodu. Aby ponowić budowanie
+po błędzie, wybierz **Usługi → Przebuduj lokalnie** i potwierdź.
+Kreator pominie pobieranie kodu. Pokaże tylko sprawdzanie ustawień,
+budowanie i start. W skryptach użyj `sh ancore-install.sh admin update --local`.
+Dla pełnych logów Git i Dockera dodaj `--plain` po `update`, przed `--local`
+lub przed adresem repozytorium.
 
 Po aktualizacji instalacji bez osobnego magazynu kontener `storage` przejmuje
 zapis w dotychczasowych wolumenach `private` i `media`. Zachowuje ich zawartość
@@ -396,10 +406,10 @@ PostgreSQL również otrzymują jawne uprawnienia w swoich obrazach.
 
 Jeżeli backend po aktualizacji zgłasza `PermissionError: [Errno 13]` przy
 odczycie `/app/backend/ancore/settings.py`, pobierz wersję zawierającą tę
-poprawkę przez zwykłe `sh ancore-install.sh update`. Jeśli poprawiony kod
-jest już na serwerze, wystarczy `sh ancore-install.sh update --local`.
-Sam `restart` nie zmienia uprawnień zapisanych w obrazie. Naprawa odbywa się
-w nowym obrazie; nie wymaga zmiany praw konfiguracji ani wolumenów danych.
+poprawkę przez **Usługi → Aktualizacja z GitHub**. Jeśli poprawiony kod
+jest już na serwerze, wystarczy **Usługi → Przebuduj lokalnie**.
+Sam restart nie zmienia uprawnień zapisanych w obrazie. Naprawa odbywa się
+w nowym obrazie i nie wymaga zmiany praw konfiguracji ani wolumenów danych.
 
 ## Konfiguracja i dane
 
@@ -416,8 +426,8 @@ tego projektu. Nie usuwa jego archiwów ani wolumenów danych.
 
 Wolumeny przechowują bazę, media, prywatne dokumenty, zasoby statyczne,
 pliki tymczasowe oraz dane robocze ONLYOFFICE. Nazwa projektu domyślnie wynosi
-`ancore-prod`; przy istniejącej konfiguracji pozostaje zachowana. `stop`
-nie usuwa danych. Nie używaj `docker compose down --volumes`, jeśli mają pozostać.
+`ancore-prod` i pozostaje bez zmian przy istniejącej konfiguracji. Zatrzymanie
+usług nie usuwa danych. Nie używaj `docker compose down --volumes`, jeśli mają pozostać.
 
 Backend i magazyn plików działają jako UID/GID 10001. W `deploy/.env`
 `POSTGRES_USER` oznacza ograniczoną rolę aplikacji (domyślnie `ancore`).
@@ -458,8 +468,9 @@ edytowanego pliku Django przekazuje jego zawartość do magazynu.
 Domyślnie nowa instalacja używa obrazu ONLYOFFICE Docs Community
 `onlyoffice/documentserver:10.0`. Tag `10.0` wskazuje serię wydań 10.0.
 Na działającym serwerze aktualizacja zachowuje wartość `ONLYOFFICE_IMAGE`
-z `deploy/.env`. Aby zmienić wersję, uruchom `sh ancore-install.sh`, wybierz
-„Edytuj ONLYOFFICE” w podsumowaniu, podaj tag i zatwierdź instalację.
+z `deploy/.env`. Aby zmienić wersję, w panelu **admin** wybierz
+**Ustawienia → Konfiguracja serwera**. W podsumowaniu wybierz „Edytuj
+ONLYOFFICE”, podaj tag i zatwierdź instalację.
 Jeśli masz niestandardowy obraz, pozostaw pole wersji bez zmian, aby go zachować.
 
 Przeglądarka używa `/onlyoffice/` pod tym samym adresem HTTP i portem co Ancore.
@@ -481,8 +492,9 @@ Testy instalatora, konfiguracji i magazynu plików.
 .venv/bin/python scripts/update_code_index.py --check
 ```
 
-Po instalacji sprawdź `./ancore-install.sh status`, w tym gotowość `storage`,
-oraz logowanie, upload, pobranie i zapis dokumentu w ONLYOFFICE. Przy aktualizacji
+Po instalacji wybierz **Usługi → Stan kontenerów** w panelu **admin** i sprawdź
+gotowość usług, w tym `storage`. Sprawdź też logowanie, upload, pobranie i zapis
+dokumentu w ONLYOFFICE. Przy aktualizacji
 sprawdź także pobranie pliku zapisanego przed zmianą. Ponowna instalacja powinna
 zachować konto i hasło administratora, a przy działającym backendzie pominąć
 pytania o jego dane. Ponowny start powinien zachować dane.

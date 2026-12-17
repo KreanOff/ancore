@@ -113,15 +113,15 @@ na serwerze. Zmiana nie dotyczy UI ani schematu bazy.
 
 ## Aktualizacja kodu z GitHub (13.11.2026)
 
-`sh ancore-install.sh update` pyta o link do repozytorium GitHub,
+Aktualizacja (obecnie `sh ancore-install.sh admin update`) pyta o link do repozytorium GitHub,
 pobiera kod przez Git na hoście, aktualizuje istniejący
 klon metodą fast-forward, a następnie uruchamia nową wersję instalatora
-z `update --local` do przebudowy i startu usług bez kolejnego pytania.
-Wariant `update URL [GAŁĄŹ]` przyjmuje link bez pytania. Domyślnie
+z `admin update --local` do przebudowy i startu usług bez kolejnego pytania.
+Wariant `admin update URL [GAŁĄŹ]` przyjmuje link bez pytania. Domyślnie
 pobiera gałąź o nazwie bieżącej lokalnej gałęzi. `deploy/cli/update.sh`
 sprawdza adres, czystość repozytorium, ciągłość historii, podstawowe pliki
 Ancore i chronione ścieżki konfiguracji oraz danych. Nie zmienia `origin`
-ani nazwy lokalnej gałęzi. `update --local` buduje obecne źródła bez pytań
+ani nazwy lokalnej gałęzi. `admin update --local` buduje obecne źródła bez pytań
 i pobierania kodu. Enter przy pustej odpowiedzi wybiera oficjalne repozytorium
 Ancore (`https://github.com/KreanOff/ancore.git`). Błędny adres ponawia pytanie.
 EOF kończy polecenie bez zmian. Białe znaki wokół wpisanego linku są pomijane.
@@ -136,7 +136,7 @@ EOF bez wywołania Git ani Dockera, pobranie, dodanie i usunięcie
 źródeł przed budowaniem, uruchomienie nowego instalatora, wybór gałęzi,
 zachowanie konfiguracji i danych, odmowę dla lokalnych zmian i rozbieżnej
 historii, kolizje z ignorowanymi plikami oraz błędy pobierania i budowania.
-Sprawdzono także `update --local` i pomoc bez Git oraz brak ponownego pytania
+Sprawdzono także przebudowę lokalną i pomoc bez Git oraz brak ponownego pytania
 po pobraniu kodu. Przeszły kontrola składni
 czterech skryptów `sh`, indeks kodu, nowe lokalne odnośniki dokumentacji
 i `git diff --check`. Nie łączono się z GitHub ani nie budowano pełnego
@@ -144,7 +144,7 @@ zestawu kontenerów; zmiana nie dotyczy ekranów przeglądarki.
 
 ## Prosta instalacja HTTP (13.11.2026)
 
-`./ancore-install.sh` pokazuje terminalowe logo i napis ANCORE. Powłoka hosta
+Instalator z 13.11.2026 pokazuje terminalowe logo i napis ANCORE. Powłoka hosta
 pyta o IPv4, port HTTP, e-mail, nazwę administratora, imię, nazwisko i dwukrotnie
 ukryte hasło, zanim Docker pobierze pierwszy obraz. Potem automatycznie buduje
 oraz uruchamia cztery usługi: `web`, `backend`, `postgres`, `onlyoffice`.
@@ -155,8 +155,8 @@ procesów. Przerwanie odczytu przywraca echo terminala. Przy ponownej instalacji
 działający backend z zapisanej konfiguracji sprawdzany jest przez `--check-only`;
 istniejący administrator pozwala pominąć pytania o konto. Gdy backend nie działa
 lub nie obsługuje sprawdzenia, dane są zbierane z wyprzedzeniem, ale istniejący
-administrator zawsze zachowuje swoje konto i hasło. `start`, `restart` i `update`
-nie pytają o konto, a `admin` pozwala utworzyć dodatkowego administratora.
+administrator zawsze zachowuje swoje konto i hasło. Start, restart i aktualizacja
+nie wymagają podania danych konta. Panel `admin` pozwala utworzyć dodatkowego administratora.
 Usunięto konfigurację HTTPS, backup, odtwarzanie i middleware blokad backupu.
 Ponowna instalacja zachowuje sekrety, projekt Compose i wolumeny, także
 istniejące mapowanie starszych odzyskanych instalacji. Aktualna instrukcja:
@@ -3173,7 +3173,7 @@ Docker Linux, bez bazy ani uploadów użytkownika:
   obrazy, odtworzył bazę i pliki oraz uruchomił pięć zdrowych usług z ONLYOFFICE;
 - porównano odzyskany rekord i treść plików ze stanem sprzed zmian; stary wolumen
   nadal zawierał późniejszą treść, co potwierdziło jego zachowanie;
-- polecenie `ancore-install.sh status` odtworzonej instalacji wskazało właściwe usługi;
+- sprawdzenie stanu odtworzonej instalacji wskazało właściwe usługi;
   uszkodzona kopia została odrzucona bez zatrzymania odzyskanej aplikacji;
 - wykonano 11 kolejnych rzeczywistych kopii i potwierdzono dokładnie 10 archiwów
   oraz 10 odpowiadających plików SHA-256.
@@ -3223,7 +3223,7 @@ Opis historyczny. Instalator został zastąpiony 13.11.2026 wersją HTTP
 z czterema kontenerami i bez backupu/odtwarzania. Bieżące polecenia:
 [Instalacja na serwerze](PRODUCTION.md).
 
-Wspólnym publicznym wejściem jest `ancore-install.sh`: `setup`, `configure`, `install`,
+W tej wersji skrypt `ancore-install.sh` obsługiwał `setup`, `configure`, `install`,
 `update`, `start`, `stop`, `restart`, `status`, `logs`, `backup`, `restore`,
 `unlock`, `reload`, `admin` i `doctor`. `configure` zapisuje ustawienia bez startu; `update` wymaga
 istniejącej konfiguracji. Obsługiwane są globalne `--env-file` i `--context`
@@ -4914,7 +4914,7 @@ schematu. Procedura i zakres resetu: [Baza danych](DATABASE.md).
 Pełne edytory Dokumentów wymagają dodatkowej konfiguracji opisanej w
 [OFFICE.md](OFFICE.md): lokalnego ONLYOFFICE oraz zbudowania zasobów tablicy.
 Starszy `./scripts/start_office.sh` wymaga lokalnego `deploy/office.compose.yml`,
-którego nie ma w repozytorium. Kompletny zestaw uruchamia `./ancore-install.sh setup`.
+którego nie ma w repozytorium. Kompletny zestaw uruchamia `sh ancore-install.sh install`.
 Przy ręcznym wdrożeniu buduj `frontend/board` przed `collectstatic`.
 
 ## 4. Testy
@@ -5242,7 +5242,7 @@ lub workerów na podstawie samej konfiguracji modeli.
 ## 8. Wdrożenie
 
 Wariant jednego serwera z trwałymi wolumenami opisuje
-[Instalacja na serwerze](PRODUCTION.md). Kreator `./ancore-install.sh`
+[Instalacja na serwerze](PRODUCTION.md). Kreator `sh ancore-install.sh install`
 zbiera IP, port HTTP i dane administratora Django. Na nowym serwerze pokazuje
 osobne formularze Django, PostgreSQL i ONLYOFFICE. F2 zatwierdza cały
 formularz usługi. Przy ponownej instalacji usługi edytuje się z podsumowania,
@@ -5250,6 +5250,12 @@ z zachowaniem sekretów oraz nazw bazy i ról. Działający backend pozwala
 pominąć pytania o istniejące konto po potwierdzeniu, że administrator jest
 aktywny i ma ustawione hasło. Po zatwierdzeniu instalator buduje obrazy
 aplikacji i uruchamia `web`, `backend`, `storage`, `postgres` i `onlyoffice`.
+
+`sh ancore-install.sh admin` otwiera [panel administracyjny](PRODUCTION.md#panel-administracyjny).
+Zmiany konfiguracji, konta, stan i logi usług oraz aktualizacje należą do
+`admin`. Przy zmianie operacji sprawdzaj jej wywołanie z [panelu Go](../deploy/cli/tui/admin.go),
+[menu tekstowego](../deploy/cli/runtime.sh) i [ze skryptów](PRODUCTION.md#wywołania-w-skryptach),
+jeśli dany tryb ją udostępnia. Oba polecenia obsługuje [ten sam skrypt](../ancore-install.sh).
 
 Przy zmianie pól sprawdź ich kolejność w [modelu kreatora](../deploy/cli/tui/model.go),
 [obsłudze usług](../deploy/cli/tui/services.go), [powłoce](../deploy/cli/setup.sh)
@@ -5274,13 +5280,15 @@ terminala po błędzie. Dla sekretów obejmują wartości automatyczne i ręczne
 maskowanie, brak wartości w argumentach i środowisku konfiguratora oraz
 zachowanie wcześniejszej konfiguracji. Bez lokalnego Go pomijają scenariusze
 wymagające kompilacji kreatora. Testy powłoki i trybu `--plain` działają
-niezależnie od Go. Scenariusze `test_terminal_update_*` sprawdzają także
+niezależnie od Go. Obejmują pomoc bez Dockera, odrzucanie dawnych poleceń
+i wybór operacji z menu. Scenariusze `test_terminal_update_*` sprawdzają także
 wybór repozytorium, poprawienie adresu, anulowanie, tryb lokalny, błędy
 budowania i zachowanie wybranego trybu po `exec`. Używają lokalnych
 repozytoriów Git z przekierowaniem adresów GitHub w konfiguracji testu.
 Scenariusze `test_terminal_admin_*` sprawdzają potwierdzanie i anulowanie,
-przesyłanie hasła przez standardowe wejście, obsługę zatrzymanej aplikacji
-i przewijanie listy usług myszą w oknie 32 × 14. Testy przerwania czekają,
+przesyłanie hasła przez standardowe wejście, obsługę zatrzymanej aplikacji,
+stan kontenerów, wybór logów, lokalną przebudowę oraz przewijanie listy
+usług myszą w oknie 32 × 14. Testy przerwania czekają,
 aż atrapa Compose odbierze `build` lub `stop`, po czym wysyłają Ctrl+C
 i sprawdzają kod 130, komunikat oraz przywrócenie ustawień terminala.
 `core.test_admin_debug` sprawdza kontrolę portu i cykl życia kontenera z atrapą

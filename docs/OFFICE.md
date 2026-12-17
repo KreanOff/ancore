@@ -111,7 +111,7 @@ Kod lokalnych narzędzi znajduje się w `scripts/office/`: `start.sh` uruchamia
 usługę, a `configure.py` tworzy `.env.office`. `scripts/start_office.sh`
 pozostaje skrótem zgodności do `scripts/office/start.sh`.
 
-Kompletną wersjonowaną instalację z ONLYOFFICE uruchamia `./ancore-install.sh setup`,
+Kompletną wersjonowaną instalację z ONLYOFFICE uruchamia `sh ancore-install.sh install`,
 według [instrukcji produkcji](PRODUCTION.md). Poniższy starszy wariant wymaga
 własnego `deploy/office.compose.yml`, którego nie ma w bieżącym repozytorium.
 Przy jego braku skrypt kończy pracę przed tworzeniem konfiguracji i startem Colimy.
@@ -209,13 +209,14 @@ dotyczą starszego skryptu `scripts/start_office.sh`.
 | `ONLYOFFICE_ANCORE_URL` | Bazowy adres Ancore osiągalny z serwera dokumentów |
 | `ONLYOFFICE_JWT_SECRET` | Wspólny sekret, minimum 32 znaki, taki sam jak `JWT_SECRET` serwera |
 
-Produkcyjny instalator `sh ancore-install.sh` pokazuje osobny
+Produkcyjny instalator `sh ancore-install.sh install` pokazuje osobny
 [formularz ONLYOFFICE](PRODUCTION.md#ustawienia-usług) po ustawieniach
 Django i PostgreSQL. Przy pierwszej instalacji wpisz klucz JWT lub pozostaw
 pole puste, aby go wygenerować. Domyślne ustawienia to port zwrotny `8081`,
 256 MB pamięci współdzielonej i tag `10.0` obrazu `onlyoffice/documentserver`.
-F2 zatwierdza cały formularz. Przy ponownej instalacji wybierz „Edytuj ONLYOFFICE”
-w podsumowaniu, aby zmienić port, pamięć lub wersję. Klucz JWT pozostaje zachowany.
+F2 zatwierdza cały formularz. Aby zmienić port, pamięć lub wersję, uruchom
+`sh ancore-install.sh admin` i wybierz **Ustawienia → Konfiguracja serwera**.
+W podsumowaniu wybierz „Edytuj ONLYOFFICE”. Klucz JWT pozostaje zachowany.
 
 Publiczny prefiks `/onlyoffice` działa pod tym samym adresem HTTP i portem
 co Ancore. Django używa `ONLYOFFICE_INTERNAL_URL=http://onlyoffice` na porcie 80.

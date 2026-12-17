@@ -51,7 +51,7 @@ Instalator zbuduje aplikację i uruchomi PostgreSQL oraz ONLYOFFICE w kontenerac
 ```sh
 git clone https://github.com/the-krian/ancore.git
 cd ancore
-sh ancore-install.sh
+sh ancore-install.sh install
 ```
 
 1. Potwierdź adres IPv4 serwera i port HTTP. Podaj e-mail, nazwę użytkownika,
@@ -63,9 +63,8 @@ sh ancore-install.sh
 4. Na ekranie **Wybierz Workspace** kliknij **Utwórz Workspace**. Nadaj mu nazwę,
    a następnie wybierz **Przestrzenie → Utwórz przestrzeń** i wskaż szablon.
 
-Wersję tekstową uruchomisz przez `sh ancore-install.sh --plain`.
 [Pełna instrukcja instalacji](docs/PRODUCTION.md) opisuje konfigurację usług,
-ponowną instalację i zmianę adresu serwera.
+tryb tekstowy i ponowną instalację.
 
 ## Codzienna obsługa
 
@@ -75,32 +74,25 @@ także po zatrzymaniu usług.
 
 | Polecenie | Działanie |
 | --- | --- |
-| `sh ancore-install.sh status` | Sprawdź stan kontenerów |
-| `sh ancore-install.sh logs` | Śledź logi wszystkich usług lub dopisz nazwę jednej, np. `storage` |
-| `sh ancore-install.sh admin` | Otwórz panel administracyjny w terminalu |
-| `sh ancore-install.sh stop` | Zatrzymaj usługi z zachowaniem danych |
-| `sh ancore-install.sh start` | Uruchom wcześniej zbudowaną aplikację |
-| `sh ancore-install.sh restart` | Uruchom usługi ponownie |
-| `sh ancore-install.sh update` | Wybierz repozytorium i zaktualizuj aplikację |
-| `sh ancore-install.sh update --local` | Przebuduj i uruchom aplikację z lokalnych źródeł |
-| `sh ancore-install.sh --help` | Wyświetl wszystkie polecenia |
+| `sh ancore-install.sh install` | Zainstaluj Ancore i utwórz pierwsze konto administratora |
+| `sh ancore-install.sh admin` | Otwórz panel z aktualizacjami, ustawieniami serwera, usługami i kontami administratorów |
 
 <details>
 <summary><strong>Panel administracyjny</strong></summary>
 
-W interaktywnym terminalu uruchom `sh ancore-install.sh admin`. Klawisz Tab
-przełącza zakładki, strzałki wybierają pozycję, Enter zatwierdza, a Esc wraca.
-F5 odświeża stan.
+W panelu **admin** klawisz Tab przełącza zakładki, strzałki wybierają pozycję,
+Enter zatwierdza, a Esc wraca. F5 odświeża stan.
 
-- **Ustawienia** pozwalają przełączać rejestrację, stronę `/admin/` i lokalny
-  serwer DEBUG oraz otworzyć kreator konfiguracji usług.
+- **Ustawienia → Konfiguracja serwera** otwiera kreator zmiany adresu, portów
+  i parametrów usług. W tej zakładce możesz też włączyć lub wyłączyć rejestrację,
+  stronę `/admin/` i lokalny serwer DEBUG.
 - **Administratorzy** pozwalają tworzyć konta, zmieniać hasła i blokować
   lub odblokowywać logowanie.
-- **Usługi** pokazują stan kontenerów. Możesz uruchomić, zatrzymać lub
-  zrestartować aplikację oraz przejść do aktualizacji.
+- **Usługi** pokazują stan kontenerów. Tutaj uruchomisz, zatrzymasz lub
+  zrestartujesz aplikację, sprawdzisz **Logi usług** i przejdziesz do
+  aktualizacji. **Przebuduj lokalnie** używa plików z serwera.
 
-Polecenie `sh ancore-install.sh admin --plain` tworzy administratora w trybie
-tekstowym. Wyłączenie `/admin/` pozostawia dostęp do panelu w terminalu. DEBUG używa
+Wyłączenie `/admin/` pozostawia dostęp do panelu w terminalu. DEBUG używa
 tej samej bazy i osobnego portu na `127.0.0.1` serwera. Po diagnostyce wyłącz
 go w panelu. [Wymagania, dostęp przez SSH i zakres ustawień](docs/PRODUCTION.md#panel-administracyjny).
 
@@ -109,22 +101,15 @@ go w panelu. [Wymagania, dostęp przez SSH i zakres ustawień](docs/PRODUCTION.m
 <details>
 <summary><strong>Aktualizacja z GitHuba</strong></summary>
 
+W panelu **admin** wybierz **Usługi → Aktualizacja z GitHub**. Sprawdź adres
+repozytorium przed zatwierdzeniem. Kreator proponuje `KreanOff/ancore` niezależnie
+od `origin`. Jeśli aktualizujesz z repozytorium użytego przy instalacji, wklej
+jego adres bez hasła ani tokenu.
+
+Enter lub F2 rozpoczyna aktualizację, a Esc anuluje ją przed pobraniem kodu.
 Aktualizacja wymaga czystego katalogu roboczego i historii pozwalającej na
-fast-forward. Poniższe polecenie pobierze bieżącą gałąź z repozytorium
-`origin`. Upewnij się, że jego adres prowadzi do GitHuba i nie zawiera hasła ani tokenu.
-
-```sh
-sh ancore-install.sh update "$(git remote get-url origin)"
-```
-
-Samo `sh ancore-install.sh update` otwiera ekran „Aktualizacja serwera”.
-Kreator domyślnie proponuje `KreanOff/ancore`, niezależnie od `origin`.
-Sprawdź adres przed zatwierdzeniem. Enter lub F2 rozpoczyna aktualizację,
-a Esc anuluje ją przed pobraniem kodu. Podczas pracy widać kolejne etapy,
-gałąź i skrót pobranej rewizji.
-
-Skrypt przebuduje obrazy i uruchomi usługi z zapisaną konfiguracją.
-Tryb tekstowy `sh ancore-install.sh update --plain` pokazuje pełne logi Git i Dockera.
+fast-forward. Skrypt pobierze bieżącą gałąź, przebuduje obrazy i uruchomi
+usługi z zapisaną konfiguracją.
 [Wybór innej gałęzi i dostęp do prywatnego repozytorium](docs/PRODUCTION.md#aktualizacja-z-github).
 
 </details>
