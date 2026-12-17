@@ -3,16 +3,16 @@
 ## Obowiązujący wzorzec — zacznij tutaj
 
 Nowy ekran składaj z komponentów Ancore i porównuj z najbliższym działającym
-ekranem. Otwarta Przestrzeń jest wzorcem nagłówka i zakładek, lista zadań oraz
-katalog Dysków wzorcem paska narzędzi, a Tagi wzorcem tabeli danych. Teksty
+ekranem. Otwarta Przestrzeń jest wzorcem nagłówka i zakładek, ustawienia
+Przestrzeni wzorcem paska nad tabelą, a Tagi wzorcem tabeli danych. Teksty
 interfejsu pisz po polsku, używając nazw i etykiet danego modułu.
 
 ```text
 ┌─────────────────────────────────────────────────────────┐
-│ Tytuł strony                           Główne działania │
+│ Tytuł strony                               Opcje strony │
 │ Zakładki                              (jeśli potrzebne) │
 ├─────────────────────────────────────────────────────────┤
-│ Licznik · kontrolki · wyszukiwanie            Działania │
+│ Licznik · Filtruj · Sortuj · Szukaj      Dodaj / Utwórz │
 ├─────────────────────────────────────────────────────────┤
 │ Przewijana tabela, lista, karty lub stan pusty           │
 ├─────────────────────────────────────────────────────────┤
@@ -23,10 +23,11 @@ interfejsu pisz po polsku, używając nazw i etykiet danego modułu.
 | Element | Komponent i ekran referencyjny |
 | --- | --- |
 | Nagłówek i zakładki | [PageHeader](../frontend/app/src/shared/PageHeader.tsx), [PageTabs](../frontend/app/src/shared/PageTabs.tsx), [nagłówek otwartej Przestrzeni](../frontend/app/src/spaces/SpaceHeader.tsx) |
-| Pasek pod nagłówkiem | [Toolbar i DirectoryToolbar](../frontend/app/src/shared/DirectoryToolbar.tsx), [lista zadań Przestrzeni](../frontend/app/src/spaces/DetailPage.tsx), [Dyski w Ustawieniach](../frontend/app/src/dashboard/DrivesSettingsDirectory.tsx) |
+| Pasek pod nagłówkiem | [Toolbar i DirectoryToolbar](../frontend/app/src/shared/DirectoryToolbar.tsx), [Typy zgłoszeń w ustawieniach Przestrzeni](../frontend/app/src/spaces/ConfigurationTable.tsx), [lista zadań Przestrzeni](../frontend/app/src/spaces/DetailPage.tsx) |
 | Tabela danych | [Tagi Przestrzeni](../frontend/app/src/tags/TagsPage.tsx), [data-table.css](../static/css/components/data-table.css) |
 | Kolejne wyniki | [LoadMore](../frontend/app/src/shared/LoadMore.tsx), [szablon Pokaż więcej](../backend/core/templates/core/includes/load_more.html), [list_window.py](../backend/core/list_window.py) |
 | Okno i formularz | [Modal](../frontend/app/src/shared/Modal.tsx), [FormDialog](../frontend/app/src/forms/FormDialog.tsx), [modal-system.css](../static/css/components/modal-system.css) |
+| Formularz na stronie ustawień | [SettingsForm](../frontend/app/src/shared/SettingsForm.tsx), [SettingsLayout](../frontend/app/src/forms/SettingsLayout.tsx), [settings-form.css](../static/css/components/settings-form.css) |
 | Pusty wynik | [EmptyState](../frontend/app/src/shared/EmptyState.tsx), [katalog Dokumentów](../frontend/app/src/documents/DirectoryPage.tsx) |
 
 ### Nagłówek i zakładki
@@ -38,6 +39,9 @@ wiersz minimum 68 px. Na telefonie te wartości wynoszą 22 i 50 px.
 W widokach Pulpitu, Przestrzeni i zadania rozmiar tytułu dopasowuje się do szerokości nagłówka. Awatar obok tytułu jest zarezerwowany dla otwartej Przestrzeni.
 Ikony pozostają w działaniach, odnośnikach powrotu i zakładkach. Na małej
 szerokości działania mogą zawinąć się, a zakładki przewijają się wewnątrz nagłówka.
+`PageTabs` odsłania aktywną pozycję po zmianie widoku i szerokości paska.
+Długi tytuł zadania zachowuje pełną treść i wielkość liter, a nagłówek
+rośnie wraz z liczbą wierszy. Uchwyt panelu mieści się przy górnym wierszu.
 
 Aktywny odnośnik oznacz `aria-current="page"`. Zakładki przełączające panele
 w obrębie strony zachowują semantykę i obsługę klawiaturą właściwą dla danego
@@ -56,13 +60,31 @@ Kolejność w DOM i na ekranie jest wspólna dla Reacta i Django.
 2. `filters` zawiera kontrolki widoku, „Filtruj”, „Sortuj”, a także informacje
    o zastosowanych filtrach i ich usuwanie w `app-toolbar__summary`.
 3. `search` umieszcza wyszukiwarkę za kontrolkami. Przycisk z lupą ustawia
-   fokus w polu, a × i Escape zwijają wyszukiwarkę, przywracając fokus na lupę
-   i zachowując wpisany tekst. Szablon Django również używa `details`.
-4. `actions` i `selectionActions` wyrównują działania do prawej. W trybie
-   zaznaczenia `switchOnSelection` pozwala użyć tej samej powłoki dla licznika
-   „Zaznaczono (n)” i odpowiednich działań. Dostępność działań wynika z liczby
-   zaznaczeń, stanu modułu i uprawnień. Odznaczenie przywraca zwykły pasek
-   z dotychczasowymi filtrami.
+   fokus w polu. Strzałka po lewej i Escape zwijają wyszukiwarkę, przywracają
+   fokus na lupę i zachowują wpisany tekst. Natywny × w polu czyści frazę.
+   Szablon Django również używa `details`.
+   Wyszukiwanie serwerowe na listach uruchamia się po 300 ms od wpisania
+   frazy lub od razu po Enter. W formularzu paska użyj
+   [liveSearch](../frontend/app/src/shared/liveSearch.ts) i pola `name="q"`.
+   Wyszukiwanie lokalne, np. w aktualnym okresie Kalendarza, działa od razu.
+4. W `actions` umieść „Dodaj”, „Utwórz” lub „Nowy…” na prawym końcu tego
+   samego wiersza co „Filtruj” i „Sortuj”, również przy pustej tabeli.
+   Przycisk otwierający okno ma `type="button"`, żeby nie wysyłał formularza
+   wyszukiwania. Na wąskim ekranie działania mogą przejść do kolejnego
+   wiersza i pozostają wyrównane do prawej.
+5. Po zaznaczeniu wierszy `switchOnSelection` pokazuje „Zaznaczono (n)” po lewej
+   oraz „Edytuj” i „Usuń” po prawej, w tym samym wierszu. Użyj
+   `ToolbarSelectionActions` w `selectionActions`. Przyciski pozostają widoczne.
+   Wyłącz działanie, gdy nie pozwalają na nie liczba zaznaczeń, stan modułu
+   lub uprawnienia. Tabele linków do dołączenia zachowują własne działania
+   „Kopiuj link” i „Unieważnij link”. Odznaczenie ostatniego wiersza
+   przywraca zwykły pasek z dotychczasowymi filtrami.
+   Przekaż `onClearSelection` dla „Odznacz wszystko”. Przy działaniach
+   dostępnych dla jednej pozycji `singleSelectionOnly` wyjaśnia ograniczenie.
+   Przy braku uprawnień przekaż `selectionReadOnly`.
+6. W `selectionTools` umieść dodatkowe kontrolki, np. przenoszenie zadań
+   w Backlogu, lub informację o ograniczeniach usuwania dysku. Gdy pasek
+   ma mniej niż 840 px szerokości, te elementy przechodzą pod licznik i przyciski.
 
 Używaj `ToolbarFilter` i `ToolbarSort` z istniejącymi polami i opcjami modułu.
 `active` i `activeCount` sygnalizują aktywne filtry, a `current` pokazuje
@@ -106,13 +128,42 @@ wartości wynoszą odpowiednio 38, 6 i 8 px. Wymiary pochodzą z `--app-toolbar-
 Przy szerokości kontenera poniżej 768 px rozwinięta wyszukiwarka zajmuje pełny
 wiersz, a działania pozostają po prawej. `app-toolbar--embedded` zeruje
 poziomy padding, gdy zapewnia go kontener nadrzędny.
-W ustawieniach Workspace `app-toolbar--footer` oddziela działania od treści
-linią i wyśrodkowuje je. Pasek jest ostatnim elementem formularza, pod
-przewijanymi polami.
+Na [stronach ustawień](#formularze-na-stronach-ustawień) pasek działań
+formularza znajduje się pod przewijanymi polami.
 [app-toolbar.css](../static/css/components/app-toolbar.css),
 [licznik Django](../backend/core/templates/core/includes/toolbar_list_count.html),
 [wyszukiwarka Django](../backend/core/templates/core/includes/toolbar_search_toggle.html),
 [obsługa wyszukiwarki](../static/js/toolbar-search.js)
+
+## Formularze na stronach ustawień
+
+Główne ustawienia Workspace, Przestrzeni, Dysku, Pulpitu i Filtra mają wspólny
+układ. W `PageHeader` umieść `SettingsTitle`. W jednym `h1` nad nazwą widać
+rodzaj ustawień, np. „Ustawienia przestrzeni”. Długa nazwa zajmuje do dwóch
+wierszy, a pełna treść pozostaje w atrybucie `title`.
+
+1. W `SettingsBody` umieść błędy formularza i sekcje z nagłówkami `h2`.
+   Treść ma do 1040 px szerokości. W Przestrzeni i Pulpicie pierwszą sekcją
+   jest „Baner” z podglądem na całą szerokość formularza.
+   W sekcji „Dane podstawowe” (`SettingsIdentity`)
+   awatar, ikona lub wybór koloru zajmuje miejsce po lewej, jeśli występuje.
+   Obok są nazwa, opcjonalna widoczność i klucze lub kod. Pod nimi opis
+   zajmuje pełną szerokość pól.
+2. Dodatkowe pola grupuj w `SettingsSection`. W Workspace jest to sekcja
+   „Włączone moduły”, w Przestrzeni „Konfiguracja przestrzeni”, w Pulpicie
+   „Dane i odświeżanie”, a w Filtrze „Warunki wyszukiwania”. W ustawieniach
+   Dysku wystarczą „Dane podstawowe”.
+3. Za `SettingsBody` umieść `SettingsActions`. Pasek
+   `app-toolbar--footer app-settings-actions` pozostaje widoczny przy przewijaniu.
+   „Anuluj” i „Zapisz” z ikoną są wyrównane do prawej krawędzi treści.
+   W trybie odczytu pasek zawiera tylko „Wróć”.
+
+Liczba kolumn zależy od szerokości dostępnej na pola. Przy trzech polach
+jeden wiersz wymaga 660 px, przy czterech 816 px. Gdy panel ustawień ma
+do 700 px szerokości, podgląd przechodzi nad pola. Na telefonie pola układają
+się w jednej kolumnie. Reguły dla obu wersji widoku zawiera
+[settings-form.css](../static/css/components/settings-form.css).
+[Składanie formularza w React i Django](FRONTEND.md#formularze-na-stronach-ustawień)
 
 ## Tabele według Tagów
 
@@ -136,16 +187,25 @@ pozostają niezależne, a szeroką tabelę przewija jej własny kontener.
 - **Geometria.** Tokeny `--data-table-*` określają podstawowe wiersze
   46 px, tekst 14 px, ikony nagłówka 15 px i kolumny kontrolek 44 px
   (40 px na telefonie).
-  Nagłówki mają wielkie litery, wiersze delikatne separatory, a najechanie
-  i zaznaczenie używają wspólnego podświetlenia.
+  Nagłówek pozostaje widoczny przy przewijaniu pionowym tabeli. Ma tło
+  `--chrome-bg-soft`, ikony i etykiety zapisane wielkimi literami (12 px).
+  Tło `--card-bg` wypełnia wiersze oraz obszar pod krótką listą. Kolor
+  najechania lub fokusu klawiatury, wyróżnienie zaznaczenia i linię akcentu
+  przy lewej krawędzi ustala wspólny arkusz. Komórki siatki są przezroczyste.
 - **Zaznaczenie i skróty.** Kolumnę zaznaczenia dodawaj tam, gdzie ekran jej
   używa. Zachowuj dostępne nazwy skrótów i istniejące działania. Menu
   z ikoną trzech pasków i jego kolumna są wycofane. Wariant
   `tasks-directory-menu-sheet` obsługuje siatkę. Istniejące menu „⋯” używa
   wspólnej reguły bez obramowania dla bezpośredniego `data-icon="ellipsis"`.
-- **Szerokości.** Zachowuj je dla tabel z uchwytami zmiany rozmiaru.
-  `useTableWidths` zapisuje je w `localStorage`. Ustawienia kolumn Tagów
-  należą do wariantu `tasks-tag-sheet`.
+- **Szerokości.** Nagłówek i wszystkie wiersze zajmują co najmniej szerokość
+  panelu i mają ten sam układ kolumn. W siatkach z uchwytami jedna kolumna
+  tekstowa, zwykle „Opis”, wypełnia wolne miejsce. Przeciągnięcie uchwytu lub
+  strzałki w lewo i w prawo ustawiają szerokość, którą `useTableWidths` zapisuje
+  w `localStorage`. Dwuklik lub Home przywraca domyślną szerokość kolumny.
+  Z wciśniętym Shift ta sama czynność przywraca cały układ tabeli.
+  W tabeli Tagów o szerokości co najmniej 768 px nazwa pozostaje widoczna
+  podczas przewijania, jeśli jej kolumna zajmuje najwyżej 320 px.
+  Kolumna zaznaczenia zawsze korzysta z `--data-table-control-width`.
 
 Grupowane listy zadań bez nagłówków kolumn, kalendarz, oś czasu, tablice
 i zawartość arkuszy zachowują własną strukturę.
@@ -196,19 +256,32 @@ Na stronie potwierdzenia Django przycisk destrukcyjny używa
 ┌─────────────────────────────────────────────────────┐
 │ Tytuł okna                                  Zamknij │
 ├─────────────────────────────────────────────────────┤
-│ Tytuł [pole]                   Widoczność [wybór]   │
-│ Opis  [pole na pełną szerokość]                      │
-│ Etykieta [kontrolka]           Etykieta [kontrolka]  │
-│           Błąd pod kontrolką                        │
+│ Tytuł *                     Widoczność              │
+│ [pole                    ]  [wybór               ]  │
+│ Opis                                                │
+│ [pole na pełną szerokość                         ]  │
+├─────────────────────────────────────────────────────┤
+│ Typ zgłoszenia    Priorytet       Wykonawca         │
+│ [wybór        ]   [wybór      ]   [wybór         ]  │
+│ Błąd pod polem                                      │
 ├─────────────────────────────────────────────────────┤
 │                                    Anuluj   Zapisz  │
 └─────────────────────────────────────────────────────┘
 ```
 
 - `FormLayout` umieszcza tytuł lub nazwę i opcjonalną widoczność na początku.
-  Opis zajmuje pełną szerokość, a dalsze pola układają się parami. Na wąskim
-  ekranie formularz ma jedną parę etykieta–kontrolka w wierszu, z etykietą
-  po lewej. Szablony Django korzystają z tych samych klas `app-form-*`.
+  Opis zajmuje pełną szerokość. Etykiety są nad polami, a w przypadku
+  pojedynczego pola wyboru tekst znajduje się obok kwadratu. Błędy trafiają
+  pod kontrolkę. Szablony Django korzystają z tych samych klas `app-form-*`.
+- W oknach `app-form-layout` i `app-form-heading` mieszczą do dwóch kolumn. W zadaniach
+  `app-form-section` oddziela właściwości, terminy i pola dodatkowe.
+  Każda z tych sekcji mieści do trzech kolumn. Liczba kolumn zależy od miejsca
+  dostępnego w formularzu, również obok awatara i w ustawieniach. Na telefonie
+  pola tworzą jedną kolumnę.
+- Standardowy formularz ma maksymalną szerokość `--app-form-panel-width`
+  (880 px), a krótki `--app-form-compact-width` (560 px). Przy małej wysokości
+  ekranu zmniejszają się odstępy. Nagłówek i przyciski pozostają widoczne
+  podczas przewijania treści okna.
 - `Modal` i `AncoreTaskModals` obsługują fokus w oknie, Escape, nieaktywne tło,
   zatrzymanie zamknięcia w trakcie zapisu i potwierdzenie porzucenia szkicu.
   Przed rozpoczęciem asynchronicznego otwierania przechwyć przycisk, zanim
@@ -216,6 +289,10 @@ Na stronie potwierdzenia Django przycisk destrukcyjny używa
 - Wspólne klasy przycisków określają wygląd akcji głównej, anulowania
   i operacji destrukcyjnej. Nazwa przycisku opisuje wykonywaną akcję,
   np. „Utwórz”, „Zapisz” lub „Usuń”.
+- Edytowalny klucz katalogowy podpowiada skrót z nazwy. Pole jest opcjonalne.
+  Ręczne wpisanie klucza zatrzymuje podpowiedzi, a wyczyszczenie pola przywraca
+  generowanie. Użyj `CatalogKeyField` i [wspólnego adaptera](../static/js/catalog-keys.js)
+  także w formularzach Tagów i konfiguracji Przestrzeni.
 
 W oknie „Dodaj osoby” do Workspace wybór z podpowiedzi przenosi konto na listę
 pod polem wyszukiwania. Każdy wiersz zachowuje awatar, nazwę, e-mail i przycisk
@@ -259,9 +336,12 @@ widocznego, aktywnego pola z błędem albo do komunikatu ogólnego
 
 Główny pusty wynik zajmuje obszar treści i korzysta z `EmptyState`.
 Wariant `tasks-empty-state--illustrated` pokazuje dekoracyjną ilustrację,
-tytuł i opis w `role="status"`. Komunikat dopasuj do przyczyny, np. do
-pustego katalogu albo braku wyników po filtrach. Na wąskim ekranie
-ilustracja skaluje się do kontenera, a niska treść może się przewijać.
+tytuł i opis w `role="status"`. Podpowiedź utworzenia pierwszej pozycji
+pokazuj tylko wtedy, gdy użytkownik może ją utworzyć. Przy braku dopasowań
+po wyszukaniu lub filtrowaniu użyj krótkiego komunikatu bez ilustracji
+(`showIllustration={false}`, w Django `tasks-empty-state--text-only`).
+Na wąskim ekranie ilustracja pustego katalogu skaluje się do kontenera,
+a niska treść może się przewijać.
 
 W ustawieniach Workspace, Przestrzeni, Dysku i Pulpitu widok „Linki do
 dołączenia” pokazuje ilustrację pod nagłówkami tabeli, gdy lista aktywnych
@@ -276,8 +356,8 @@ wyszukiwania ani filtra. Przy braku dopasowań używają wariantu tekstowego
 `tasks-empty-state--text-only` (`showIllustration={false}` w React).
 Pierwszy render Django stosuje te same warianty.
 
-Akcje tworzenia, przejścia i filtrowania należą do istniejącego nagłówka,
-paska narzędzi lub nawigacji. Błąd zachowuje własny komunikat i akcję
+Tworzenie i filtrowanie pozostają na pasku nad listą, a przejścia w nagłówku
+lub nawigacji. Błąd zachowuje własny komunikat i akcję
 ponowienia. Małe sekcje, kolumny tablicy, powiadomienia i listy wyboru
 korzystają z kompaktowych stanów właściwych dla swojego układu.
 [tasks.css](../static/css/components/tasks.css),
@@ -324,6 +404,11 @@ Górny pasek łączy logo ANCORE, przełącznik Workspace, główną nawigację,
 wyszukiwarkę, Sticker, powiadomienia, Ustawienia i profil. Logo prowadzi
 do domyślnego Pulpitu lub „Dla ciebie”. Treść strony zaczyna się przy lewej
 krawędzi z odstępem `--app-shell-gap`. Nie ma tam panelu ani uchwytów.
+
+Na wszystkich szerokościach `--app-topbar-padding-y` wynosi 8 px.
+Przed skalowaniem pasek ma 57 px wysokości, a na ekranach do 767 px ma 55 px.
+Treść i prawy panel korzystają ze wspólnej wysokości `--app-topbar-height`
+obliczanej w [main.css](../static/css/layout/main.css).
 
 Na szerokim ekranie pozioma nawigacja zawiera linki „Dla ciebie”, „Kalendarz”,
 „Dysk” i „Dokumenty” oraz rozwijane menu „Pulpity”, „Przestrzenie” i „Filtry”.
@@ -408,7 +493,7 @@ wygrywa.
 | Typografia | Lokalny Funnel Sans w `--font-family-ui`, Funnel Display w `--font-family-display`, podstawowe rozmiary 13, 14 i 15 px. Duże nagłówki używają `--marathon-display`, a klucze i etykiety `--marathon-mono`. |
 | Kolor | Ciemne tło `#0c0d0e`, karty `#191a1c`, limonkowy `--system-accent` (`#c0fc16`), szare interakcje `--system-interaction`, tekst `--text-primary`. Na jasnym akcencie używaj `--text-inverse`. |
 | Powierzchnie | `--bg-main`, `--card-bg`, `--panel-bg`, `--border-color` i `--radius`. Statusy, tagi i terminy mają własne kolory związane z danymi. |
-| Akcje i pola | Przyciski korzystają z `--marathon-button`, `--action-height`, `--action-padding`, `--action-gap` i ikon 18 px. Główna akcja tekstowa ma ścięty narożnik `--marathon-cut`. Przyciski pomocnicze używają `--control-surface` i `--control-border`, a pola `--field-surface` i `--field-border`. |
+| Akcje i pola | Przyciski korzystają z `--marathon-button`, `--action-height`, `--action-padding`, `--action-gap` i ikon 18 px. Główna akcja tekstowa ma ścięty narożnik `--marathon-cut`. Przyciski pomocnicze używają `--control-surface` i `--control-border`. Pola używają `--field-surface` i `--field-border`. W formularzach okien oraz ustawieniach Przestrzeni tło pola pochodzi z `--card-bg`, a ramka z `--app-modal-field-outline`. |
 | Geometria | `--app-page-padding-x` dla odstępów stron, `--app-toolbar-*` i `--data-table-*` dla pasków i tabel, `--app-shell-*` dla powłoki. Układ uwzględnia `--app-ui-scale`. |
 
 [variables.css](../static/css/base/variables.css),
@@ -424,6 +509,10 @@ najbliższy istniejącemu zastosowaniu.
 [Avatar](../frontend/app/src/shared/Avatar.tsx),
 [ColorControl](../frontend/app/src/shared/ColorControl.tsx),
 [EmojiPicker](../frontend/app/src/shared/EmojiPicker.tsx)
+
+Ikoną karty jest [favicon.svg](../static/img/marathon/favicon.svg).
+Na stronach bez własnego `<link rel="icon">`, w tym w panelu Django,
+przeglądarka może pobrać tę samą ikonę przez [przekierowanie z `/favicon.ico`](../backend/ancore/urls.py).
 
 ### Awatary Marathon V1
 
@@ -448,6 +537,13 @@ i [profili](../static/img/user-avatars/PROMPT.txt).
 Przestrzeni i profili. W [nagłówku](../static/css/theme/marathon-spaces.css)
 przyciemnij obszar za tekstem i przyciskami. Przy nazwach dłuższych niż 22 znaki
 stosuj mniejszy krój i pozwól tytułowi zawinąć się na kolejne wiersze.
+
+W ustawieniach Przestrzeni i Pulpitu przycisk „Zmień baner” otwiera
+[galerię](../frontend/app/src/forms/SettingsBanner.tsx) w `shared/Modal`.
+Aktywną miniaturę oznaczają obramowanie i znacznik wyboru. Wybór miniatury,
+wgranie pliku lub „Przywróć domyślny” aktualizuje podgląd w formularzu.
+Zmianę zatwierdza „Zapisz” razem z pozostałymi ustawieniami.
+
 W [edytorze profilu](../frontend/app/src/accounts/BannerEditor.tsx) podgląd
 zachowuje proporcje 4:1. Przyciski z miniaturami pojawiają się pod suwakiem
 powiększenia. Zapis i anulowanie korzystają ze wspólnej stopki edytora zdjęć.
@@ -460,13 +556,18 @@ i karty identyfikują zadanie kolejno przez priorytet, klucz, stan i tytuł.
 Klucz i tytuł zachowują dotychczasowe wejście do zadania. Szczegóły i osobna
 edycja korzystają z widoków zadań, a panel właściwości pozostaje częścią
 wspólnej powłoki. W wąskim kontenerze listy metadane przechodzą pod
-tytuł. W szczegółach nazwa zadania jest nagłówkiem strony, a „Opis”,
+tytuł. Ten układ obowiązuje też w widokach „Dla ciebie”, „Wszystkie zadania”
+i na liście podzadań. [TaskMetadata](../frontend/app/src/shared/TaskMetadata.tsx)
+pomija zerowe liczniki tagów i załączników. Przy ręcznym sortowaniu na Tablicy
+i w Backlogu Alt + ↑ lub Alt + ↓ na kluczu albo tytule przesuwa zadanie
+w obrębie grupy i zachowuje fokus.
+W szczegółach nazwa zadania jest nagłówkiem strony, a „Opis”,
 „Załączniki” i „Czat” są nagłówkami sekcji. Karty plików w zadaniu i jego
 komentarzach korzystają z tych samych ikon Marathon (24 px) co
 [lista Dokumentów](#katalog-i-edytor-dokumentów), również przed wysłaniem
 i przy ponawianiu próby. Miniatury obrazów ładują się na żądanie z tego
-samego chronionego adresu co plik. W zadaniu miniatura jest obok ikony,
-a w wysłanym komentarzu zastępuje kartę pliku.
+samego chronionego adresu co plik. W zadaniu miniatura jest obok ikony.
+W wysłanym komentarzu zdjęcie ma pod miniaturą podpis z nazwą i rozszerzeniem.
 [SpaceHeader](../frontend/app/src/spaces/SpaceHeader.tsx),
 [wiersz i karta](../frontend/app/src/spaces/Item.tsx),
 [szczegóły zadania](../frontend/app/src/tasks/TaskPage.tsx),
@@ -517,6 +618,19 @@ zachowuje układ właściwy dla kart. Wybór listy lub kafelków jest zapamięty
 w sesji Django dla użytkownika, Workspace i zakresu widoku. Osadzony Dysk
 w zakładce „Dokumenty” korzysta z nagłówka Przestrzeni. Ustawienia samodzielnego
 dysku używają wspólnego układu ustawień z „Wróć” w górnej nawigacji.
+
+„Kosz” otwiera listę usuniętych pozycji w bieżącym zakresie. Lista i kafelki
+pokazują datę usunięcia. Po zaznaczeniu jednej pozycji „Przywróć” jest dostępne
+dla osób z prawem zapisu. „Wróć” prowadzi do katalogu.
+
+Listy, kafelki, panel ostatnio używanych dokumentów i pasek edytora pokazują
+nazwę pliku z rozszerzeniem, np. „Plan wdrożenia.docx”. Przy małej szerokości
+wielokropek skraca część przed rozszerzeniem. Pełna nazwa jest też w podpowiedzi.
+Ten sam układ stosują załączniki zadań i komentarzy, również przed wysłaniem.
+Używaj [FileName](../frontend/app/src/shared/FileName.tsx) lub
+[szablonu Django](../backend/core/templates/core/includes/file_name.html)
+z [wspólnymi stylami](../static/css/components/file-upload.css).
+
 Ikony plików, folderów i dysków mają ścięte narożniki i ukośne pasy Marathon.
 [Komponenty React](../frontend/app/src/documents/Icons.tsx) i szablony Django
 korzystają z [jednego arkusza SVG](../static/img/documents/marathon.svg).
@@ -528,6 +642,15 @@ znak zaznaczenia. Otwarty folder z kartką oznacza obecność plików.
 kolory na ekranie, zachowując zapisaną wartość. W prawym panelu ikona
 aktywnego dysku przejmuje limonkowy kolor nazwy. Przyciski działań i nagłówki
 kolumn zachowują ikony Lucide.
+
+Okno „Dane dokumentu” ma do 640 px szerokości. Nad nazwą dokumentu pokazuje
+informacje o pliku i przycisk pobierania. Opcja „Używaj jako szablonu” ma
+klikalną etykietę, a wybór nowej wersji zajmuje całą szerokość. W stopce
+otwieranie edytora lub podglądu jest oddzielone od anulowania i zapisu.
+Tworzenie dokumentu z szablonu korzysta z wariantu `compact`.
+W oknie tworzenia Dysku klucz i kolor ikony mieszczą się obok siebie, gdy jest
+miejsce na dwie kolumny. W ustawieniach kolor wybiera się przy podglądzie ikony.
+Wybór osób zajmuje całą szerokość.
 
 [katalog Dysku i Dokumentów](../frontend/app/src/documents/DirectoryPage.tsx),
 [wiersze i kafelki](../frontend/app/src/documents/Rows.tsx),
@@ -550,7 +673,7 @@ powłok.
 ## Pulpity
 
 Katalog Pulpitów korzysta ze wspólnego nagłówka, paska i tabeli. Przegląd
-pokazuje nagłówek z ilustracją stacji i nazwą z danych Pulpitu.
+pokazuje nazwę i baner wybranego Pulpitu. Domyślna ilustracja przedstawia stację.
 Gadżet postępu z wynikiem ma limonkowe tło i segmentowany pasek.
 Wykres tygodniowy ma pionowe słupki przy szerokości karty od 390 px,
 a w węższych kartach poziome. Edytor
@@ -576,6 +699,8 @@ korzystają ze wspólnej powłoki Marathon V1 w `AuthLayout` i `accounts/auth_ba
 Na komputerze obok formularza znajduje się portret, a na telefonie grafika
 tworzy niski baner nad formularzem. Obraz i znak ANCORE pochodzą z
 [lokalnych zasobów](../static/img/marathon/) i działają bez JavaScriptu.
+Etykiety logowania i rejestracji są nad polami. Aktywna etykieta i obrys
+pola przyjmują limonkowy kolor, a komunikaty walidacji są pod polami.
 Zachowuj etykiety
 formularza, autouzupełnianie, kontrolkę pokazywania hasła i komunikaty walidacji.
 Profil korzysta z powłoki aplikacji, z awatarem, banerem i kontrolką
@@ -640,7 +765,10 @@ zamiast „Administrator”. W terminalach z obsługą myszy można kliknąć
 pole, nazwę kroku, przycisk albo działanie w podsumowaniu. Powrót zachowuje
 szkic, a przejście do późniejszego kroku sprawdza formularze po drodze.
 „Instalacja” pokazuje stan procesu. Uruchomienie wymaga wyboru
-„Rozpocznij instalację” w podsumowaniu.
+„Rozpocznij instalację” w podsumowaniu. Jeśli po otwarciu podsumowania
+pod kursorem znajdzie się działanie, kreator ignoruje drugie kliknięcie
+w obszarze poprzedniego przycisku przez 500 ms. Pozostałe miejsca
+i klawiatura działają od razu.
 
 Tab i ↓ przenoszą fokus do następnego pola lub przycisku, Shift+Tab i ↑
 do poprzedniego. Ruch fokusu pozostaje na stronie. Enter zatwierdza pole
@@ -652,6 +780,14 @@ przyciski „Odrzuć” i „Zapisz”.
 Klucze i hasła są maskowane. Puste pole sekretu oznacza automatyczne
 generowanie wartości. Podsumowanie pozwala wrócić do każdej usługi bez
 ujawniania sekretów. Esc przy edycji odrzuca poprawki.
+Po cofnięciu kreator sprawdza powtórzone sekrety przy zatwierdzaniu
+późniejszego formularza. Podczas edycji z podsumowania porównuje je
+z zatwierdzonymi wartościami pozostałych usług.
+
+Instalator i panel sprawdzają format i długość adresu e-mail oraz odrzucają
+hasła złożone wyłącznie z cyfr, również spoza ASCII. Ostateczną walidację
+konta wykonuje Django. Jeśli wklejony tekst zawiera tabulator, znak sterujący
+lub znak zastępczy U+FFFD, formularz wyświetla błąd i zachowuje treść pola.
 
 Przy ponownej instalacji po serwerze i ewentualnych pytaniach o konto
 kreator pokazuje podsumowanie. Edycja usług pomija zablokowane pola kluczy
@@ -661,21 +797,40 @@ Polecenie [update](PRODUCTION.md#aktualizacja-z-github) używa tej samej
 powłoki, kontrolek i paska postępu z nagłówkiem „Aktualizacja serwera”.
 [Ekran aktualizacji](../deploy/cli/tui/update.go) zawiera jedno pole na adres
 repozytorium i przyciski „Anuluj” oraz „Aktualizuj”. W wąskim oknie mieści
-się skrót nazwy repozytorium, a przycisk ma etykietę „Start”. Puste pole
-wciąż przekazuje pełny adres domyślny. Po błędzie można poprawić wpis.
+się skrót nazwy repozytorium, a przycisk ma etykietę „Start”. Po przejściu
+na przycisk podgląd długiego adresu pokazuje właściciela i repozytorium.
+Powrót do pola przywraca pełny wpis. Puste pole przekazuje pełny adres domyślny.
+Po błędzie można poprawić wpis.
 Przy podanym URL lub `--local` od razu pojawia się postęp. Nagłówek pokazuje
 źródło i gałąź, a po zastosowaniu zmian również skrót rewizji. Przy małej
-szerokości pierwszeństwo ma skrót rewizji. Tryb lokalny pomija etapy Git.
+szerokości pierwszeństwo ma skrót rewizji. Tryb lokalny pomija etapy Git
+i w najwęższym nagłówku pokazuje „Lokalnie”.
+Po zastosowaniu rewizji „Weryfikacja ustawień” oznacza sprawdzanie konfiguracji
+przez nowy instalator. W wąskim oknie wskazówka po błędzie budowania
+zachowuje całe `update --local` w jednym wierszu.
 
 [Panel administracyjny](PRODUCTION.md#panel-administracyjny) wykorzystuje
 ten sam baner, formularze i przyciski. [Zakładki i listy](../deploy/cli/tui/admin_view.go)
 pokazują ustawienia, administratorów i usługi. Tab, Shift+Tab lub ← → zmieniają
 zakładkę. ↑ ↓, Home i End przesuwają wybór, Enter otwiera działanie, Esc
 wraca, a F5 pobiera stan serwera. Można klikać zakładki, pozycje i przyciski.
+Kółko myszy przesuwa wybór o jeden wiersz i zatrzymuje się na końcach
+listy. W oknie potwierdzenia kółko nie zmienia wyboru.
 Wąski widok skraca nazwy zakładek, pokazuje aktywność jako ● lub ○ i dodaje
 ID do skróconych adresów. Przy ryzykownych operacjach najpierw zaznaczone
-jest „Anuluj”. Formularze kont mają przycisk F2 i maskują oba pola hasła.
+jest „Anuluj”. Panel rezerwuje miejsce na podpowiedzi i potwierdzenie,
+żeby dwuklik w działanie pozostawił otwarte pytanie. Po odświeżeniu utrzymuje
+wybór tego samego konta według ID lub tej samej pozycji menu. Gdy pozycja
+znika, zaznacza pierwszy wiersz.
+
+Formularze kont mają przycisk F2 i maskują oba pola hasła.
 Błąd zapisu usuwa hasła i zachowuje wprowadzone dane osobowe do poprawienia.
+
+W interaktywnym panelu, instalatorze i aktualizatorze
+[wyjście Bubble Tea](../deploy/cli/tui/main.go) używa sekwencji IND do
+przesuwania kursora w dół w tej samej kolumnie. Dzięki temu w terminalach
+z automatycznym powrotem do pierwszej kolumny po LF skróty pozostają pod
+panelem, a po zamknięciu potwierdzenia nie zostają fragmenty poprzedniego widoku.
 
 Zmiany kreatora sprawdzaj w terminalu, w tym po zmianie rozmiaru okna,
 przy poprawianiu pól, anulowaniu i po przerwaniu instalacji lub aktualizacji.

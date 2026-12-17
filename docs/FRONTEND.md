@@ -150,9 +150,8 @@ zmian grafu, listy stanów, formularzy etapów i położenia kart. Historia nie 
 rewizji API, jest blokowana podczas zapisu/konfliktu i czyszczona po sukcesie
 lub odrzuceniu. Błąd zapisu zachowuje szkic. `WorkflowStageFields` zachowuje
 stabilną tożsamość pól adaptera `FieldControl`, aby wpisywanie nazwy nie
-odtwarzało inputu. Klucz nowego etapu jest generowany lokalnie z nazwy,
-z limitem 40 znaków i unikalnym sufiksem, dopóki użytkownik nie zmieni widocznego
-pola klucza ręcznie. Edycja samej nazwy istniejącego etapu nie zmienia klucza.
+odtwarzało inputu. Klucz nowego etapu podpowiada wspólny adapter kluczy
+katalogowych. Edycja samej nazwy istniejącego etapu nie zmienia klucza.
 `configurationStage` odrzuca duplikat klucza przed aktualizacją grafu,
 a przy dopuszczonej zmianie klucza zachowuje odwołania przejść.
 
@@ -252,7 +251,11 @@ Zmiany z paska używają `changeQuery`. Scalają oczekujące wybory z różnych
 pól, anulują starszy odczyt i zapisują nowy adres po przyjęciu odpowiedzi.
 Wyszukiwarka Filtrów dostaje przyjęte kryteria osobno od kolejnego okna
 wyników, żeby doładowanie zachowywało bieżący tekst wyszukiwania.
-Dokumenty zachowują własne wyszukiwanie z opóźnieniem i anulowaniem.
+`shared/liveSearch.ts` uruchamia wysłanie formularza po 300 ms od wpisania
+frazy w polu `q`. Enter anuluje oczekiwanie i wysyła formularz bez zwłoki.
+`useLoadMorePage.search` scala wpisaną frazę z oczekującą zmianą kryteriów.
+W Przestrzeni lista zadań, Tablica, Backlog i Oś czasu używają `ItemToolbar`.
+Dokumenty i Tagi zachowują własną obsługę żądań z tym samym opóźnieniem.
 Po zmianie zapytania wcześniejsza odpowiedź jest pomijana. Dopiero sukces zapisuje
 limit w URL. Zmiana filtra lub sortowania zaczyna od pierwszych 20 pozycji.
 Workspace rozszerza prefiks lokalnie, bo API przekazuje już dostępną listę.
@@ -332,6 +335,55 @@ Zmiana wyszukiwania, filtrów lub sortowania usuwa `tags_limit`.
 Pierwszy render Django używa `spaces/load_more.html` z etykietą końcową
 „Wszystkie tagi”; nie wyświetla strzałek stron ani wyboru liczby wierszy.
 
+## Formularze na stronach ustawień
+
+[Wspólny układ](UI.md#formularze-na-stronach-ustawień) głównych ustawień
+Workspace, Przestrzeni, Dysku, Pulpitu i Filtra składa się z komponentów
+[shared/SettingsForm](../frontend/app/src/shared/SettingsForm.tsx).
+`SettingsTitle` trafia do nagłówka strony. Przewijany `SettingsBody` zawiera
+`SettingsIdentity` i opcjonalne `SettingsSection`. Pod nim `SettingsActions`
+renderuje `Toolbar` z przyciskami „Anuluj” i „Zapisz” po prawej. Zapis jest
+aktywny po zmianie danych. Podczas wysyłania oba przyciski są zablokowane.
+W trybie `readOnly` dostępne jest tylko „Wróć”.
+
+[EmbeddedForm](../frontend/app/src/forms/FormDialog.tsx) z `variant="settings"`
+obsługuje ustawienia Przestrzeni, Dysku, Pulpitu i Filtra.
+[SettingsLayout](../frontend/app/src/forms/SettingsLayout.tsx) grupuje pola
+według `field_name` lub `name`. Zachowuje ukryte pola formularza, w tym
+rewizję. Ukryte w Django pole `query` obsługuje w React edytor warunków
+[FilterForm](../frontend/app/src/filters/FilterForm.tsx). Pulpit pokazuje
+wybór przestrzeni lub filtra zależnie od zakresu danych. Strona edycji
+zadania używa `variant="toolbar"`, a okna domyślnego wariantu `dialog`.
+[WorkspaceForm](../frontend/app/src/workspaces/WorkspaceForm.tsx) składa
+sekcje ustawień bezpośrednio ze wspólnych komponentów i zachowuje własną
+obsługę awatara, kodu i modułów.
+
+W edycji Przestrzeni i Pulpitu obiekt `form.banner` zawiera adres obrazu,
+aktualny i domyślny wybór, limit rozmiaru oraz listę 12 gotowych panoram.
+[SettingsBanner](../frontend/app/src/forms/SettingsBanner.tsx) przechowuje
+podgląd w formularzu, również w oknie edycji otwartym z listy Przestrzeni.
+Zmiana trafia do tego samego POST co pozostałe ustawienia. Pole `banner_choice`
+przyjmuje klucz panoramy, pusty tekst dla domyślnej grafiki lub `custom`
+dla własnego obrazu. Plik `banner_file` ma pierwszeństwo. Pominięcie obu pól
+zachowuje obecny wybór. Po błędzie walidacji React zachowuje plik do ponownego
+zapisu. Po udanym zapisie serwer zwraca aktualny formularz.
+
+[Wspólna obsługa banerów](../backend/core/banners.py) używa walidatora
+`validate_image_upload` (JPG, PNG, WebP do 5 MB) i prywatnego magazynu.
+Adresy `space/<slug>/banner/` i `dashboards/<slug>/banner/` sprawdzają dostęp
+do obiektu w aktywnym Workspace przy każdym pobraniu. Poprzedni plik jest
+usuwany po zatwierdzeniu transakcji, jeśli żaden rekord go już nie używa.
+[Natywny formularz](../backend/core/templates/core/includes/settings_banner.html)
+udostępnia listę i pole pliku także bez JavaScriptu.
+
+Pierwszy render Django korzysta z szablonów
+[settings_title.html](../backend/core/templates/core/includes/settings_title.html)
+i [settings_actions.html](../backend/core/templates/core/includes/settings_actions.html).
+[settings_fields.html](../backend/core/templates/core/includes/settings_fields.html)
+grupuje wspólne pola poza Workspace, który ma własny formularz. Natywne
+formularze zachowują adresy POST, pola ukryte i token CSRF. Bez JavaScriptu
+zapis Filtra zachowuje dotychczasowe warunki wyszukiwania.
+
 ## Strona ustawień Przestrzeni
 
 `ConfigurationColor` współdzieli z Dokumentami próbkę koloru i przycisk
@@ -383,8 +435,8 @@ zadań. To wyłącznie dane prezentacji; nie ma nowych pól ani migracji.
 
 [`spaces/SettingsPage.tsx`](../frontend/app/src/spaces/SettingsPage.tsx) łączy
 pola główne, awatar oraz konfigurację zadań na osobnej stronie.
-Nagłówek używa wspólnego `SpaceHeader` z tytułem
-„Ustawienia przestrzeni · nazwa”. `navigationContent` pozwala umieścić podzakładki
+Nagłówek używa wspólnego `SpaceHeader` z `SettingsTitle` pokazującym nazwę
+pod etykietą „Ustawienia przestrzeni”. `navigationContent` pozwala umieścić podzakładki
 „Stany”/„Mapa” w tej samej powłoce co zwykła nawigacja Przestrzeni,
 z jedną dolną ramką. Przyciski podzakładek należą do `SettingsPage`,
 a `ConfigurationForm` otrzymuje wyłącznie wybrany `workflowView`.
@@ -421,9 +473,10 @@ identyfikator, nazwę i awatar, etykietę widoczności (`visibility_label`), klu
 opis, rodzaj, szablon, liczbę widocznych zadań oraz adres istniejących ustawień.
 Nazwa i kliknięcie wiersza prowadzą pod ten adres; checkboxy zaznaczają
 wczytane wiersze bez działań zbiorczych.
-Pasek działań udostępnia „Edytuj” i „Usuń” dla jednej zaznaczonej przestrzeni
-z prawem zarządzania, a nagłówek „Utwórz przestrzeń” według dotychczasowych
-zasad tworzenia. Formularze tworzenia i potwierdzenia usunięcia używają wspólnego
+Po prawej stronie paska z filtrami jest „Utwórz przestrzeń”. Po zaznaczeniu
+wierszy w tym miejscu są „Edytuj” i „Usuń”. Oba przyciski są aktywne tylko
+dla jednej przestrzeni z prawem zarządzania.
+Formularze tworzenia i potwierdzenia usunięcia używają wspólnego
 `FormDialog`, a edycja prowadzi do istniejących ustawień. Przyciski zapamiętują
 `returnFocus` przed odczytem formularza i wyłączeniem na czas żądania.
 Gość nie otrzymuje możliwości zapisu; Django ponownie sprawdza uprawnienia
@@ -443,9 +496,14 @@ niezależnie od pomocy pojedynczego pola.
 
 Pola kluczy katalogowych przekazują znacznik `data-catalog-key`.
 Wspólny [adapter formularzy](../static/js/catalog-keys.js) pokazuje skrót
-podczas wpisywania nazwy w React i Django. Automatyczna podpowiedź wysyła
-puste pole, żeby Django przydzielił wolny klucz. Ręczna zmiana zachowuje
-wpisaną wartość i podlega tej samej walidacji.
+podczas wpisywania nazwy w React i Django. W katalogach, w tym w Tagach
+(pole `code`), automatyczna podpowiedź wysyła puste pole, żeby Django
+przydzielił wolny klucz. Ręczna zmiana zachowuje wpisaną wartość.
+W konfiguracji Przestrzeni `data-catalog-key-name="label"` wskazuje nazwę
+z prefiksem bieżącego wiersza. React przekazuje aktywne klucze pozostałych
+wierszy w `data-catalog-key-taken`. Adapter zapisuje w szkicu wolny skrót,
+aby można było użyć go na mapie przed zapisem. Django sprawdza każdą sekcję
+przy zapisie i uzupełnia klucze pozostawione puste przez formularze HTML.
 
 Zmiana wyszukiwania zaczyna okno od nowa; `useLoadMorePage` zachowuje wiersze
 i zaznaczenia podczas doładowania. Widok Ogólne zawiera jedynie skrót do
@@ -473,15 +531,13 @@ z nazwą, aktywnym `tab` oraz autoryzowanymi adresami w `links` (`main`,
 „Udostępnienia” i dostępne zarządzającym „Linki do dołączenia”. Zwykłe linki
 zachowują bezpośrednie wejście i historię przeglądarki; formularz chroni
 niezapisane zmiany przy opuszczaniu sekcji.
-`PageHeader` zawiera „Ustawienia Workspace · <nazwa>”. „Wróć” w górnym menu
-prowadzi do katalogu Workspace.
-`Toolbar` umieszcza „Zapisz” i „Anuluj” na środku dolnego paska
-głównego formularza. Pasek pozostaje widoczny podczas przewijania pól.
+`PageHeader` zawiera `SettingsTitle` z etykietą „Ustawienia Workspace”
+i nazwą. „Wróć” w górnym menu prowadzi do katalogu Workspace.
 Pierwszy render Django zachowuje tę samą stronę i nawigację.
 Formularze, endpointy oraz zakresy dostępu pozostają wspólne z dotychczasowym
 katalogiem; wybór ustawień nie przełącza aktywnego Workspace.
-Toolbar katalogu Workspace dodaje „Edytuj” i „Usuń” dla jednej zaznaczonej
-widocznej pozycji, z uprawnieniami przekazanymi dla konkretnego wiersza.
+Pasek katalogu Workspace włącza „Edytuj” i „Usuń” dla jednej zaznaczonej
+pozycji zgodnie z uprawnieniami przekazanymi dla konkretnego wiersza.
 Edycja otwiera istniejącą stronę ustawień, usuwanie wspólny kompaktowy
 `FormDialog` z widocznym `confirmation_message` i aktualną nazwą do przepisania.
 Kontrakt `workspace-form` korzysta z tego samego `forms/FormDialog` co zwykły
@@ -497,15 +553,12 @@ od roli gościa w aktywnym kontekście. Backend nadal chroni ostatni własny
 Workspace. Usunięcie bieżącego środowiska wybiera inne własne i odświeża
 powłokę z nowym kontekstem; usunięcie pozostałego zachowuje aktywne środowisko.
 
-Dane sekcji są ładowane przy jej pierwszym otwarciu, a formularz głównych
+Dane sekcji Przestrzeni są ładowane przy jej pierwszym otwarciu, a formularz głównych
 ustawień pozostaje zamontowany po ukryciu panelu. `EmbeddedForm`
 z `forms/FormDialog.tsx` współdzieli pola, upload,
 walidację i zapis z `FormDialog`.
-Główny formularz włącza `actionsPosition="toolbar"`: „Zapisz” z ikoną i „Anuluj”
-są po prawej nad polami, we wspólnych klasach paska Procesu pracy. Nie renderuje
-dolnej stopki; zapis jest wyłączony przed zmianą danych i podczas wysyłania.
-Pozostali odbiorcy `EmbeddedForm` zachowują domyślną stopkę. Anulowanie nadal
-korzysta z dotychczasowego adresu powrotu oraz ochrony niezapisanych zmian.
+Główny formularz używa [wariantu ustawień](#formularze-na-stronach-ustawień).
+Anulowanie korzysta z dotychczasowego adresu powrotu oraz ochrony niezapisanych zmian.
 `SpaceForm.inline_avatar` udostępnia
 w „Ustawienia” ten sam `shared/AvatarControl` co Profil, z wariantem `space`,
 nazwami pól `avatar_photo*` i dotychczasową pulą ilustracji Przestrzeni. Wybrany
@@ -529,16 +582,16 @@ Szerokości kolumn mają osobne klucze `space-settings-types`,
 `AccessEditor.directory` włącza ten wariant tylko dla Przestrzeni;
 Pulpity i pozostałe listy członków zachowują `Members`.
 Tabela zachowuje pasek działań i boczne odstępy „Udostępnień”. Zaznaczenie jednego wiersza włącza
-„Edytuj”, jednego lub kilku — „Usuń”. „Dodaj typ” jest obok w grupie po prawej,
-a pary „Zapisz” / „Anuluj” nie ma. Typy używają wariantu
+„Edytuj”, jednego lub kilku — „Usuń”. „Dodaj typ” wraca po prawej po odznaczeniu
+wszystkich wierszy. Typy używają wariantu
 `ConfigurationForm.commitOnSubmit`: formularz lub potwierdzenie usuwania
 wysyła konfigurację. Lista stanów nadal odkłada zapis i odrzucenie na mapę.
-Nie ma menu wierszy, licznika ani dolnej stopki.
+Tabela nie ma menu wierszy ani dolnej stopki.
 Tabele typów, stanów i udostępnień używają wariantu `space-settings-table-body`: wypełniają dostępną
 wysokość i przewijają się we własnym kontenerze, z `--app-page-padding-x`
 po bokach. Odpowiada za to wspólny wariant `settings-directory-sheet`.
 Pierwszy render Django ma te same klasy i układ; rozwijany fallback zachowuje
-linki natywnego usuwania. Formularz głównych ustawień zachowuje własne odstępy.
+linki natywnego usuwania.
 Typy mają kolumny `key`, `label` i `description`; ikona jest przed nazwą
 w komórce `label`, jak na liście Przestrzeni. Glif tabeli pochodzi z `choices[].icon` wybranej opcji pola
 formularza. `TypeForm` udostępnia ikony przez wspólny `VisualSelect`, w tym
@@ -548,8 +601,8 @@ w `spaces.defaults`, aby także szkic zmienionego klucza miał poprawny symbol.
 Nie utrzymuje osobnej mapy ikon typów. Przycisk „Dodaj typ”, nazwa lub „Edytuj”
 otwierają pojedynczy formularz we wspólnym `Modal`.
 [`spaces/TypeFields.tsx`](../frontend/app/src/spaces/TypeFields.tsx) układa
-podgląd ikony z „Zmień” po lewej, a nazwę, opis i klucz po prawej, według
-struktury głównych ustawień. Pola tekstowe nadal używają `FieldControl`;
+podgląd ikony z „Zmień” po lewej, a nazwę, opis i klucz po prawej.
+Pola tekstowe nadal używają `FieldControl`.
 `label` jest jawnie w `app-form-heading`, bez zmiany nazwy przesyłanej do Django.
 Wspólny `Dropdown` wyświetla wyszukiwarkę i przewijaną siatkę 50 ciemnych ikon
 w ośmiu kolumnach. Opcje pochodzą z `choices` dostarczanych przez Django.
@@ -801,17 +854,18 @@ wiążą tytuł, odstępy oraz aktywne zakładki z jednym wzorcem, także
 w pierwszym renderze Django.
 
 Dolne paski narzędzi współdzielą `shared/DirectoryToolbar.tsx` i
-`components/app-toolbar.css`, zgodnie z listą zadań Przestrzeni. `Toolbar` renderuje `div`,
-a `DirectoryToolbar` formularz. Oba przyjmują `filters`, `actions`, `search`,
-`children` i `className`: kontrolki widoku, filtry, sortowanie i wyszukiwarka
-są po lewej, a działania po prawej, poza przewijaną listą. „Zapisz”, „Edytuj”,
-„Usuń”, „Dodaj”, eksport, odświeżanie i operacje zbiorcze należą do `actions`;
-liczniki wyników pozostają przy kontrolkach. `children` może zawierać ukryte pola;
-osobny formularz wyszukiwania wymaga wariantu `Toolbar`, bez zagnieżdżania
-formularzy. `spaces/ViewToolbar` jest adapterem przekazującym `children`
+`components/app-toolbar.css`, zgodnie z [ustawieniami Przestrzeni](UI.md#wspólny-dolny-pasek-narzędzi).
+Po lewej są licznik, kontrolki widoku, filtry i sortowanie w `filters` oraz
+wyszukiwarka w `search`. W tym samym wierszu po prawej `actions` zawiera
+działania listy, np. eksport i „Utwórz”. Po zaznaczeniu wierszy
+`selectionActions` zajmuje ich miejsce. `Toolbar` renderuje `div` i pozwala
+osadzić osobny formularz wyszukiwania. `DirectoryToolbar` sam jest formularzem,
+a `children` może zawierać ukryte pola. Domyślny przycisk wysłania obsługuje
+Enter w wyszukiwarce listy także po otwarciu paneli z własnymi polami
+wyszukiwania. `spaces/ViewToolbar` jest adapterem przekazującym `children`
 do `filters`. Aktywne filtry i informacja o zakresie wyników używają
-`app-toolbar__summary` wewnątrz `filters`, a zaznaczenie Backlogu
-`app-toolbar__selection` w `actions`; nie tworzą osobnego paska.
+`app-toolbar__summary` wewnątrz `filters`. Przenoszenie zaznaczonych zadań
+w Backlogu korzysta z `app-toolbar__selection` w `selectionTools`.
 `ItemSummaryFilter` współdzieli opis i usuwanie filtra podsumowania między
 widokami Przestrzeni, z resetem limitów przez istniejący `changeQuery`.
 Django Backlog umieszcza formularze GET filtrów i POST operacji jako sąsiadów
@@ -829,7 +883,11 @@ obok dotychczasowych klas i atrybutów JS. Ta sama kolejność w React odpowiada
 kolejności klawiatury, bez dodatkowej powłoki grup. Wyszukiwarka zaczyna się
 za kontrolkami, a działania są odsuwane do prawej przez `margin-left: auto`.
 `Toolbar` i `DirectoryToolbar` przełączają stany listy według `selectionCount`.
-`selectionActions` umieszcza działania dla zaznaczenia obok zwykłych `actions`.
+Licznik „Zaznaczono (n)” z `role="status"` pozostaje po lewej.
+`ToolbarSelectionActions` w `selectionActions` wyświetla „Edytuj” i „Usuń”
+po prawej. Moduł przekazuje obsługę obu działań i ustala, które są wyłączone.
+Szablony używają `data-toolbar-selection-count`, `data-toolbar-selection-actions`
+i opcjonalnie `data-toolbar-selection-tools` dla dodatkowych kontrolek.
 Klasę `app-toolbar--switch-on-selection` i atrybuty slotów współdzieli pierwszy
 render Django. Kontrolki pozostają zamontowane, więc odznaczenie odtwarza stan
 wyszukiwarki. `ToolbarQueryOptions` i `toolbar_query_options.html` konsumują
@@ -841,19 +899,13 @@ ukrywa pole, które zachowuje wartość i powiązanie z formularzem. Wspólny
 przeładowuje bieżący ekran podczas pisania, pole pozostaje rozwinięte i ma
 fokus. W pierwszym renderze szablony współdzielą
 `core/includes/toolbar_search_toggle.html`.
-Token `--app-toolbar-control-height` wyznacza wspólną
-wysokość 36px samodzielnych przycisków, selectów i wyszukiwarki na wszystkich
-szerokościach ekranu; wysokość wyszukiwarki i wiersza odwołuje się do niego.
-Pozostałe tokeny `--app-toolbar-*` określają maksymalną szerokość wyszukiwarki
-420px, odstęp między kontrolkami 8px i pionowy padding 4px.
-Sloty mają minimalną wysokość wiersza 36px (`--app-toolbar-row-height`),
-więc jednowierszowy pasek ma wspólne 44px również bez wyszukiwarki.
-Minimalna wysokość wynika z wysokości wiersza i obu pionowych paddingów.
-Do 767px szerokości paska rozwinięta wyszukiwarka przechodzi do pełnego
-wiersza, działania zachowują wyrównanie do prawej, a wysokość kontrolek
-pozostaje 36px.
-Przy zawijaniu kontrolek pasek rośnie do naturalnej wysokości treści,
-zachowując po 4px u góry i dołu.
+Token `--app-toolbar-control-height` pobiera wysokość przycisków, pól wyboru
+i wyszukiwarki z `--action-height`. Wartość domyślna to 40 px, a na ekranie
+do 767 px wynosi 38 px. Minimalna wysokość paska obejmuje jeden wiersz
+i dwa odstępy `--app-toolbar-padding-y`. Poniżej 768 px szerokości paska
+rozwinięta wyszukiwarka zajmuje pełny wiersz. Działania pozostają po prawej.
+W Raportach pola okresu i sprintu zwężają się razem z paskiem, żeby zostawić
+miejsce na odświeżanie, eksport i tworzenie zadania.
 `app-toolbar--embedded` zeruje wyłącznie padding poziomy, gdy zapewnia go
 rodzic. Kontenery treści nie dokładają górnego paddingu ani odstępu `gap`
 na granicy z paskiem; odstępy między dalszymi panelami pozostają domenowe.
@@ -869,6 +921,15 @@ Wzorcem wizualnym jest `tags/TagsPage.tsx`. Siatki oznaczają nagłówek
 `app-table-header`, wiersz `app-table-row`, a komórki przez `data-column`,
 role ARIA albo `app-table-cell`. Natywne tabele używają dodatkowo
 `app-data-table--native` i `app-table-heading` wokół ikony oraz etykiety.
+W siatkach z regulacją szerokości ustaw `grow: true` na jednej kolumnie
+tekstowej. [useTableWidths](../frontend/app/src/shared/table.tsx) traktuje
+jej `width` jako minimum, a do podziału reszty panelu używa `1fr`.
+Pierwszy render Django powinien mieć taki sam tor `minmax(…px, 1fr)`.
+Uchwyt mierzy bieżącą szerokość komórki. Ręczna zmiana zastępuje elastyczny
+tor stałym do czasu przywrócenia wartości domyślnej dwuklikiem lub klawiszem
+Home. W połączeniu z Shift taki reset obejmuje wszystkie kolumny. Kolumna
+`select` pobiera szerokość z CSS również po odtworzeniu preferencji.
+
 `LocalDirectoryTable`, `Members`, katalogi i natywne tabele raportów/plików
 zachowują własne dane, kolumny, przewijanie i działania. Kontrakt nie dotyczy
 Gantta ani treści importowanych arkuszy. [Szkic i parametry](UI.md#tabele-według-tagów).
@@ -883,11 +944,21 @@ przycisku menu. `useTableWidths` i `tasks.js` odczytują
 preferencje dawnych schematów kolumn i pomijają usuniętą kolumnę.
 Usunięcie kontrolek nie usuwa endpointów ani zasad uprawnień backendu.
 
-Formularze modalne współdzielą `forms/FormDialog.tsx`: `FormLayout` układa
-nazwę/tytuł i opcjonalną widoczność, pełny opis oraz pozostałe pola parami.
-Etykiety są po lewej stronie kontrolek również na wąskich ekranach, a błędy
-pod kontrolkami. Wspólny CSS obejmuje `FieldLabel`, zwykłe etykiety i pierwszy
-render Django; host `react-field-control` zajmuje jedną komórkę siatki pola.
+Formularze modalne współdzielą `forms/FormDialog.tsx`. `FormLayout` układa
+nazwę lub tytuł i opcjonalną widoczność, opis na pełną szerokość oraz
+pozostałe pola w jednej lub dwóch kolumnach. Wspólny CSS umieszcza
+`FieldLabel` i zwykłe etykiety nad kontrolkami, etykiety pojedynczych pól
+wyboru obok nich, a błędy pod kontrolkami. Obejmuje pierwszy render Django
+oraz kontrolki w kontenerze `react-field-control`.
+
+`ItemForm.field_sections` grupuje widoczne właściwości zadania, terminy
+i pola dodatkowe po uwzględnieniu konfiguracji Przestrzeni. Szablon
+`core/includes/modal_form_fields.html` odczytuje te grupy bezpośrednio.
+`form_payload` przekazuje je do Reacta w opcjonalnym `field_sections`
+jako listy nazw HTML z prefiksami. `FormLayout` renderuje niepuste grupy
+w kolejności klawiatury, w maksymalnie trzech kolumnach. Pola ukryte
+pozostają w formularzu. Podział na sekcje nie zmienia kolejności walidacji.
+
 `FormFields` włącza ten układ przez `layout`; domyślny wariant pozostaje
 bez kontenera dla konfiguracji i osadzonych kontrolek. `PulpitFields` oraz
 zakładki Filtrów zachowują warunkową widoczność swoich pól we wspólnym układzie.
@@ -1348,11 +1419,24 @@ Dokumentów. Dane zawierają autoryzowane metadane, schemat formularza i kontrol
 URL, bez ścieżek storage. API deleguje upload, przenoszenie, metadane i szablony
 do istniejących formularzy/widoków. Zachowuje ograniczenia folderów, sygnatury
 plików, limity uploadu, niezależne kopie szablonów oraz prywatne pobieranie.
-Plik w koszu udostępnia jedynie przywrócenie i nawigację do jego lokalizacji.
+Link `trash_view_url` otwiera Kosz Dysku, Dokumentów lub bieżącej Przestrzeni.
+W widoku `view=trash` lista i kafelki pokazują datę usunięcia. Przywracanie
+korzysta z `restore_url` dla jednej wskazanej pozycji i dotychczasowych kontroli
+zapisu. Powrót do katalogu zachowuje kontekst folderu.
 Starsze nagłówki `X-Document-Modal`, `X-Document-Move` i `X-Office-Editor` nie
 przełączają API na HTML. Konflikt rewizji tekstu lub metadanych Dokumentów daje
 HTTP 409; formularz i wybrany plik pozostają w oknie. Metadane Dysku nie
 nadpisują rewizji ani treści pełnego edytora.
+
+Pole `name` pliku w katalogu, panelu ostatnich dokumentów i podglądzie pochodzi
+z `display_name` w [modelach Dokumentów](../backend/documents/models.py).
+Wyszukiwarka globalna używa tej samej wartości jako etykiety wyniku.
+Do tytułu dochodzi końcowe rozszerzenie z `filename`, chyba że już w nim
+występuje na końcu, niezależnie od wielkości liter. Tablice mają rozszerzenie
+`.excalidraw`. Starszy dokument tekstowy Ancore oraz plik bez rozszerzenia
+zachowują sam tytuł. W pełnym edytorze `document.title` zawiera wartość
+do edycji. Odpowiedź `rename/` zwraca `title` i `name`, aby po zapisie
+odświeżyć nagłówek i tytuł karty bez zmiany oryginalnego `filename`.
 
 `?view=documents` w Przestrzeni deleguje katalog do `documents.views` i używa
 tego samego ekranu `document-directory`. Opcjonalne `space` wnosi nagłówek
@@ -1413,6 +1497,8 @@ panelem tworzenia i przesyłania oraz listą ostatnio używanych plików. React
 umieszcza skróty w `shared/RightSidebarContent`, a pierwszy render Django w bloku
 `right_sidebar` szablonu `documents/office/index.html`. Kafelki tworzenia
 i przesyłania są dostępne poza koszem dla osób z uprawnieniami do zapisu.
+W tych samych warunkach „Utwórz dokument” po prawej stronie paska otwiera
+panel i ustawia fokus na pierwszym kafelku wyboru typu dokumentu.
 Zwijanie, szerokość i szufladę
 na mniejszych ekranach obsługuje wspólna powłoka. Skróty korzystają z istniejących
 formularzy i adresów aktywnego Workspace.
