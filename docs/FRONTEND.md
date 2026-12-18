@@ -726,11 +726,15 @@ nie są zapisywane jako część osobistego układu gadżetów.
 
 ## Animacje zadań Przestrzeni
 
-Wszystkie sześć szablonów tablic Przestrzeni korzysta z jednego `ItemCard`
-i `StatusGroup` w `spaces/DetailPage.tsx`. Wspólny wariant `work-sprint-board`
-zachowuje wygląd aktywnego sprintu: kolorowe, zwijane kolumny, zwarte karty
-i puste kolumny bez ramki „Brak zadań”. Django używa tego samego układu przez
-`spaces/card.html`; `spaces/sprint_card.html` pozostaje aliasem.
+Wszystkie sześć szablonów tablic Przestrzeni w `spaces/DetailPage.tsx` używa
+`shared/StatusGroup` i `ItemCard` z `spaces/Item.tsx`. Kolumny `work-sprint-board`
+mają nagłówki Listy zadań. Karta i wiersz współdzielą `ItemIdentity`, `ItemType`,
+`Planning` i `TaskMetadata`. Kolumny współdzielą wysokość nagłówków dzięki
+CSS `subgrid`. Zasady etapu i komunikaty przeciągania zajmują dolny wiersz.
+Karta pokazuje opis i czas blokady. Tablica pomija czas w etapie i wiersz WIP.
+W pierwszym renderze `spaces/card.html` i `spaces/row.html` używają tych samych
+fragmentów `item_identity.html`, `issue_type.html`, `item_planning.html`
+i `item_metadata.html`. Plik `spaces/sprint_card.html` pozostaje aliasem karty.
 
 `spaces/useItemMotion.ts` łączy natywne przeciąganie z podglądem karty,
 animowanym miejscem wstawienia i FLIP po zmianie danych Reacta. `DetailPage`

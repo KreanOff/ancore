@@ -115,10 +115,11 @@ również zbiorowe. Limit obejmuje wszystkie nieukończone karty danej kolumny
 poza backlogiem, w tym prywatne i zablokowane. Nie zależy od filtrów widoku.
 Edycja lub zmiana kolejności już przyjętej karty pozostaje możliwa po obniżeniu
 limitu poniżej aktualnej liczby. W tej wersji nie ma obejścia limitu ani limitu
-łącznego dla kilku kolumn. Nagłówek pokazuje tylko liczbę zadań dostępnych
-oglądającemu przed filtrami i jawny limit; odpowiedź API nie ujawnia ukrytych
-liczb ani wolnej pojemności. Serwer może więc odrzucić ruch mimo niższego
-widocznego licznika, bez ujawniania prywatnych kart.
+łącznego dla kilku kolumn. Nagłówek tablicy pokazuje liczbę dostępnych zadań
+po zastosowaniu filtrów. Tablica pomija wiersz WIP i czas przebywania karty
+w etapie. API przekazuje limit i liczbę dostępnych kart przed filtrowaniem.
+Serwer może odrzucić ruch mimo niższego widocznego licznika, bez ujawniania
+prywatnych kart.
 
 Blokada jest niezależna od statusu. `SpaceTask` przechowuje powód, czas,
 autora, opcjonalną osobę odpowiedzialną za usunięcie przeszkody i rewizję
@@ -666,9 +667,9 @@ numeryczne warianty adresów. Nie wymagają nowych modeli ani migracji.
   oraz styl zadań. Tak jak backlog pokazują punkty w Scrum i awatar wykonawcy.
   Lista, Backlog, sprinty i karty Tablicy nie pokazują hamburgera ani jego
   kolumny; tytuł nadal otwiera zadanie.
-  Wszystkie szablony tablic używają
-  osobnych, zwartych kafelków w kolumnach, według wzorca aktywnego sprintu: priorytet, klucz,
-  status i zawijany tytuł u góry oraz metadane poniżej, bez osobnej kolumny menu.
+  We wszystkich szablonach tablic karty w kolumnie tworzą zwartą listę
+  z pojedynczymi liniami między zadaniami. Pokazują priorytet, klucz, status,
+  liczniki i termin, a pod zawijanym tytułem typ zgłoszenia oraz nazwę wykonawcy.
   Puste kolumny nie pokazują ramki ani komunikatu „Brak zadań”; zachowują
   nagłówek z licznikiem i dostępną akcję „Utwórz zadanie”. Przeciąganie zapisuje
   kolejność w kolumnie oraz miejsce wstawienia w innym statusie. Podgląd śledzi kursor, a przerywane
@@ -677,8 +678,8 @@ numeryczne warianty adresów. Nie wymagają nowych modeli ani migracji.
   układ. Backlog współdzieli te animacje, także przy przenoszeniu między sprintami.
   Efekty respektują ustawienie ograniczonego ruchu.
   Usunięte menu działań nie otrzymało zastępczych kontrolek.
-  Pasek ma dwa istniejące menu: „Sortowanie” i „Filtrowanie”,
-  bez osobnej wyszukiwarki. Filtry obejmują typ, wykonawcę, status, priorytet i blokadę;
+  Pasek zawiera „Filtruj”, „Sortuj” i rozwijaną wyszukiwarkę zadań.
+  Filtry obejmują typ, wykonawcę, status, priorytet i blokadę,
   można je łączyć i wyczyścić. Panel „Filtruj” pokazuje po lewej listę pól
   z aktywnymi wartościami. Po prawej wyświetla wyszukiwarkę wartości
   wybranego pola i listę z oznaczeniami typów oraz statusów. Początkowo

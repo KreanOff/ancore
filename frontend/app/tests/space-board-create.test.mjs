@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import { build, transform } from 'esbuild';
+import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 
 // Exercise the production board render and callbacks with only hooks and HTTP controlled.
@@ -237,6 +238,30 @@ function itemLinks(app, id) {
   const identity = nodes(tree).find((node) => node.type.name === 'ItemIdentity');
   return nodes(identity ? identity.type(identity.props) : tree).filter((node) => node.type === 'a');
 }
+
+test('board cards show task details and blocks without the stage age', () => {
+  const data = board();
+  const item = {
+    ...data.items[0],
+    title: 'Diagnoza',
+    assignee: { label: 'Anna Nowak', avatar: {} },
+    due_at: '2026-12-16T12:00:00Z',
+    flow: { stage_entered_at: '2026-12-14T12:00:00Z' },
+    blocked: { reason: 'Brak danych', at: '2026-12-15T12:00:00Z' },
+  };
+  const card = renderToStaticMarkup(itemModule.exports.ItemCard({ data, item }));
+  assert.match(card, /class="tasks-row-title-text">Diagnoza</);
+  assert.match(card, /class="work-assignee-name">Anna Nowak</);
+  assert.match(card, /<time dateTime="2026-12-16T12:00:00Z">16 gru<\/time>/);
+  assert.match(card, /class="work-card-blocked-reason"/);
+  assert.doesNotMatch(card, /work-blocked-indicator|tasks-row-checkbox|W etapie/);
+
+  const unassigned = renderToStaticMarkup(
+    itemModule.exports.ItemCard({ data, item: data.items[0] }),
+  );
+  assert.match(unassigned, /Nie przypisano/);
+  assert.doesNotMatch(unassigned, /<time/);
+});
 
 for (const view of ['board', 'backlog']) {
   test(`${view}: Alt+Arrow reorders in the same group, keeps focus and reports the new position`, async () => {
@@ -509,10 +534,14 @@ test('an in-flight form request blocks activation while keeping its trigger focu
   );
 });
 
-test('a visibly full WIP column prevents creating more work even when filters show no cards', async () => {
+test('a full column hides the WIP row and still prevents creation after filtering', async () => {
   const data = board();
   Object.assign(data.columns[0], { flow_stage: 'active', wip_limit: 2, wip_count: 2, count: 0 });
   const app = harness(data);
+  assert.equal(
+    app.render().some((node) => node.props.className === 'work-board-policy'),
+    false,
+  );
   assert.equal(app.buttons()[0].props['aria-disabled'], true);
   app.buttons()[0].props.onClick();
   await flush();

@@ -216,6 +216,21 @@ class ListWindowTests(TestCase):
                     self.assertEqual({item.task_id for item in response.context['items']}, expected)
                     self.assertContains(response, 'data-work-card', count=163)
                     self.assertNotContains(response, 'work-pagination')
+                    self.assertNotContains(response, 'WIP:')
+                    self.assertNotContains(response, 'W etapie')
+
+    def test_board_and_list_render_the_same_assignee_and_due_date(self):
+        self.space.template = 'kanban'
+        self.space.save(update_fields=['template'])
+        task = self.tasks['new'][0]
+        task.due_at = timezone.make_aware(datetime(2026, 12, 16, 12))
+        task.save(update_fields=['due_at'])
+        for view in ('list', 'board'):
+            with self.subTest(view=view):
+                response = self.client.get(self.url(view=view, q=task.title))
+                self.assertContains(response, f'<span class="work-assignee-name">{self.member.email}</span>')
+                self.assertContains(response, '>16 gru</time>')
+                self.assertContains(response, f'<span class="tasks-row-title-text">{task.title}</span>')
 
     def test_board_keeps_filters_and_sort_and_has_no_footer_when_empty(self):
         self.space.template = 'kanban'

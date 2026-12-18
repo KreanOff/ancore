@@ -1021,29 +1021,6 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
                   const moveError = dragged ? boardMoveError(dragged, column) : '';
                   const cards = (
                     <>
-                      {column.flow_stage === 'active' || column.policy || moveError ? (
-                        <div className="work-board-policy">
-                          {column.flow_stage === 'active' ? (
-                            <span
-                              className={`work-board-wip${wipReached(column) ? ' is-full' : ''}`}
-                              title="Liczba dostępnych zadań w etapie, niezależnie od filtrów. Limit obejmuje całą tablicę."
-                            >
-                              <Icon name={wipReached(column) ? 'circle-alert' : 'layers'} />
-                              WIP: {column.wip_count ?? 0} widoczne ·{' '}
-                              {column.wip_limit == null
-                                ? 'bez limitu'
-                                : `limit ${column.wip_limit}`}
-                            </span>
-                          ) : null}
-                          {column.policy ? (
-                            <details className="work-board-policy-details">
-                              <summary>Zasady etapu</summary>
-                              <p>{column.policy}</p>
-                            </details>
-                          ) : null}
-                          {moveError ? <p className="work-board-move-error">{moveError}</p> : null}
-                        </div>
-                      ) : null}
                       <div className="tasks-issue-list tasks-kanban-column__list">
                         {rows.map((item) => (
                           <ItemCard
@@ -1080,6 +1057,17 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
                           </button>
                         ) : null}
                       </div>
+                      {column.policy || moveError ? (
+                        <div className="work-board-policy">
+                          {column.policy ? (
+                            <details className="work-board-policy-details">
+                              <summary>Zasady etapu</summary>
+                              <p>{column.policy}</p>
+                            </details>
+                          ) : null}
+                          {moveError ? <p className="work-board-move-error">{moveError}</p> : null}
+                        </div>
+                      ) : null}
                     </>
                   );
                   return (

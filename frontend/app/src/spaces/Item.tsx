@@ -4,7 +4,7 @@ import { statusColorStyle } from '../shared/status-color';
 import { type DragEvent, type KeyboardEvent } from 'react';
 import { Avatar } from '../shared/Avatar';
 import { Icon } from '../shared/Icon';
-import { dateLabel, type DetailData, type Item } from './types';
+import type { DetailData, Item } from './types';
 import { flowAge } from './kanban';
 import { TaskPriority as Priority } from '../shared/TaskPriority';
 export { Priority };
@@ -86,7 +86,11 @@ function itemLink(item: Item, onReorder: ActionsProps['onReorder'], title?: stri
   };
 }
 
-function ItemIdentity({ item, onReorder }: Pick<ActionsProps, 'item' | 'onReorder'>) {
+function ItemIdentity({
+  item,
+  onReorder,
+  showBlockIcon = true,
+}: Pick<ActionsProps, 'item' | 'onReorder'> & { showBlockIcon?: boolean }) {
   return (
     <>
       <Priority value={item.priority} label={item.priority_label} />
@@ -106,7 +110,7 @@ function ItemIdentity({ item, onReorder }: Pick<ActionsProps, 'item' | 'onReorde
         <span className="tasks-row-title-content">
           <span className="tasks-row-title-main">
             <span className="tasks-row-title-text">{item.title}</span>
-            {item.blocked ? (
+            {showBlockIcon && item.blocked ? (
               <span
                 className="work-blocked-indicator"
                 title={`Zablokowane: ${item.blocked.reason}`}
@@ -202,25 +206,13 @@ export function ItemCard(
       className={`tasks-issue-row work-issue-row work-sprint-card ${item.category === 'closed' ? 'completed' : ''}`}
       {...drag}
     >
-      <Priority value={item.priority} label={item.priority_label} />
-      <a
-        className="work-item-key"
-        {...itemLink(item, props.onReorder, `${item.key} · ${item.title}`)}
-      >
-        {item.key}
-      </a>
-      <span
-        className={`status-indicator status-${item.category}`}
-        style={statusColorStyle(item.status_color)}
-        title={item.status_label}
-      />
-      <a className="tasks-row-title" {...itemLink(item, props.onReorder)}>
-        {item.title}
-      </a>
+      <ItemIdentity item={item} onReorder={props.onReorder} showBlockIcon={false} />
+      <div className="work-sprint-card-details">
+        <TaskMetadata item={item} />
+      </div>
       <div className="work-sprint-card-meta" aria-label="Metadane zadania">
         <ItemType item={item} />
-        <Planning item={item} scrum={scrum} />
-        <TaskMetadata item={item} showDate={false} />
+        <Planning item={item} scrum={scrum} showAssigneeName />
       </div>
       {item.blocked ? (
         <div className="work-card-blocked" aria-label="Blokada zadania">
@@ -233,14 +225,6 @@ export function ItemCard(
           {item.blocked.responsible ? (
             <span>Odpowiedzialny: {item.blocked.responsible.label}</span>
           ) : null}
-        </div>
-      ) : null}
-      {item.flow?.stage_entered_at && item.category !== 'closed' ? (
-        <div
-          className="work-card-age"
-          title={`W etapie od ${dateLabel(item.flow.stage_entered_at, true)}`}
-        >
-          <Icon name="clock" /> W etapie: {flowAge(item.flow.stage_entered_at)}
         </div>
       ) : null}
     </article>

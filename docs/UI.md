@@ -621,6 +621,20 @@ jednoliniowym typ zgłoszenia zajmuje od 80 do 120 px zależnie od długości na
 Kolumna wykonawcy z nazwą ma od 128 do 160 px zależnie od szerokości listy.
 Puste liczniki tagów i załączników zachowują miejsce w wierszu.
 
+Na Tablicy każda kolumna wygląda jak grupa na Liście zadań. Nagłówek ma
+kolorowy pasek, przycisk zwijania, nazwę statusu, licznik obok nazwy
+i ukośne paski po prawej. Karty stykają się krawędziami, a sąsiednie
+zadania rozdziela pojedyncza linia. Obok priorytetu, klucza i ikony statusu
+widać dostępne liczniki i termin. Niżej są zawijany tytuł, typ zgłoszenia,
+punkty w Scrum oraz wykonawca z nazwą lub „Nie przypisano”.
+Pierwsze karty zaczynają się na tej samej wysokości pod nagłówkami,
+również gdy nazwa statusu zajmuje kilka wierszy. Tablica pomija wiersz
+WIP i czas w etapie. Karta zachowuje informacje o blokadzie. Kolumny
+przewijają się w pionie niezależnie, a cała tablica w poziomie. Opcjonalne
+„Zasady etapu” i komunikaty o niedozwolonym ruchu są pod listą kart.
+[Karta w Django](../backend/spaces/templates/spaces/card.html),
+[układ kolumn](../static/css/components/spaces.css)
+
 W szczegółach nazwa zadania jest nagłówkiem strony, a „Opis”,
 „Załączniki” i „Czat” są nagłówkami sekcji. Karty plików w zadaniu i jego
 komentarzach korzystają z tych samych ikon Marathon (24 px) co

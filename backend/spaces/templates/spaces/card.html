@@ -1,16 +1,11 @@
-{% load space_ui %}
 <article class="tasks-issue-row work-issue-row work-sprint-card{% if item.task.status == 'closed' %} completed{% endif %}" data-work-card data-item-id="{{ item.pk }}" data-action-url="{{ item.action_url }}" data-rank="{{ item.rank }}" data-sprint-id="{{ item.sprint_id|default_if_none:'' }}" data-status="{{ item.status }}"{% if item.editable and can_reorder %} draggable="true"{% endif %}>
-    <span class="tasks-row-priority priority-{{ item.task.priority }}" title="Priorytet: {{ item.task.get_priority_display }}" aria-label="Priorytet: {{ item.task.get_priority_display }}">{% include 'core/includes/priority_icon.html' with priority=item.task.priority only %}</span>
-    <a href="{{ item.url }}" class="work-item-key" title="{{ item.key }} · {{ item.task.title }}">{{ item.key }}</a>
-    <span class="status-indicator status-{{ item.task.status }}" style="{{ item.status_color|status_style }}" title="{{ item.status_label }}" aria-label="{{ item.status_label }}"></span>
-    <a href="{{ item.url }}" class="tasks-row-title" title="{{ item.key }} · {{ item.task.title }}">{{ item.task.title }}</a>
+    {% include 'spaces/item_identity.html' %}
+    <div class="work-sprint-card-details">
+        {% include 'spaces/item_metadata.html' %}
+    </div>
     <div class="work-sprint-card-meta" aria-label="Metadane zadania">
         {% include 'spaces/issue_type.html' %}
-        {% include 'spaces/item_planning.html' with item=item only %}
-        <span class="tasks-row-tags" title="Tagi: {{ item.tags_count }}" aria-label="Tagi: {{ item.tags_count }}">{% if item.tags_count %}<i data-icon="tag" aria-hidden="true"></i>{{ item.tags_count }}{% endif %}</span>
-        <span class="tasks-row-attachments" title="Załączniki: {{ item.attachments_count }}" aria-label="Załączniki: {{ item.attachments_count }}">{% if item.attachments_count %}<i data-icon="paperclip" aria-hidden="true"></i>{{ item.attachments_count }}{% endif %}</span>
-        {% if item.task.due_at %}<span class="tasks-row-date tasks-row-due tasks-row-due--{{ item.task.due_urgency }}" title="Termin: {{ item.task.due_at|date:'d.m.Y, H:i' }}" aria-label="Termin: {{ item.task.due_at|date:'d.m.Y, H:i' }}"><i data-icon="flame" aria-hidden="true"></i></span>{% endif %}
+        {% include 'spaces/item_planning.html' with item=item show_name=True only %}
     </div>
     {% if item.task.blocked_at %}<div class="work-card-blocked" aria-label="Blokada zadania"><span><i data-icon="circle-alert" aria-hidden="true"></i>Zablokowane · {{ item.task.blocked_at|timesince }}</span><span class="work-card-blocked-reason" title="{{ item.task.blocked_reason }}">{{ item.task.blocked_reason }}</span>{% if item.task.blocked_responsible %}<span>Odpowiedzialny: {{ item.task.blocked_responsible.get_full_name|default:item.task.blocked_responsible.email }}</span>{% endif %}</div>{% endif %}
-    {% if item.status_entered_at and item.task.status != 'closed' %}<div class="work-card-age" title="W etapie od {{ item.status_entered_at|date:'d.m.Y, H:i' }}"><i data-icon="clock" aria-hidden="true"></i>W etapie: {{ item.status_entered_at|timesince }}</div>{% endif %}
 </article>

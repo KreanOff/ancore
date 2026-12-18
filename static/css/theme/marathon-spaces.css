@@ -50,7 +50,7 @@
 }
 .work-space-context::before,
 .work-task-sidebar .tasks-issue-side-section > h2::after,
-:is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .tasks-issue-group-header::after {
+:is(.work-item-list, .work-sprint-board, .tasks-subtasks-board, .for-you-status-groups) .tasks-issue-group-header::after {
     content: "";
     width: 38px;
     height: 10px;
@@ -193,13 +193,13 @@
 :is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .tasks-issue-group + .tasks-issue-group {
     margin-top: 13px;
 }
-:is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .tasks-issue-group-header {
+:is(.work-item-list, .work-sprint-board, .tasks-subtasks-board, .for-you-status-groups) .tasks-issue-group-header {
     min-height: 40px;
     height: auto;
     padding: 6px 14px;
     gap: 10px;
 }
-:is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .tasks-status-block-header > .status-indicator {
+:is(.work-item-list, .work-sprint-board, .tasks-subtasks-board, .for-you-status-groups) .tasks-status-block-header > .status-indicator {
     min-width: 0;
     overflow-wrap: anywhere;
     font: 13px/1.3 var(--marathon-mono);
@@ -207,10 +207,10 @@
     letter-spacing: .045em;
     text-transform: uppercase;
 }
-:is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .tasks-status-block-header > .status-indicator::before {
+:is(.work-item-list, .work-sprint-board, .tasks-subtasks-board, .for-you-status-groups) .tasks-status-block-header > .status-indicator::before {
     display: none;
 }
-:is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .tasks-status-block-header > .tasks-rail-count,
+:is(.work-item-list, .work-sprint-board, .tasks-subtasks-board, .for-you-status-groups) .tasks-status-block-header > .tasks-rail-count,
 .work-task-page .work-task-heading .tasks-rail-count {
     min-width: 22px;
     width: auto;
@@ -244,7 +244,8 @@
 .work-issue-row .tasks-row-title {
     color: var(--text-primary);
 }
-:is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .work-issue-row .tasks-row-title-text {
+:is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .work-issue-row .tasks-row-title-text,
+.work-sprint-card .tasks-row-title-text {
     font-size: clamp(14px, 1.35cqi, 16px);
     font-weight: 500 !important;
 }
@@ -260,7 +261,8 @@
 .work-issue-row > .status-indicator::before {
     background-color: color-mix(in srgb, var(--tasks-status-color) 55%, var(--text-primary));
 }
-.work-sprint-card :is(.tasks-row-tags, .tasks-row-attachments):empty {
+.work-sprint-card :is(.tasks-row-tags, .tasks-row-attachments):empty,
+.work-sprint-card .tasks-row-due:not(:has(time)) {
     display: none;
 }
 .work-issue-row :is(.tasks-row-tags, .tasks-row-attachments) {
@@ -290,14 +292,19 @@
 }
 .work-item-list--incremental .work-backlog-assignee--named {
     width: clamp(128px, 15cqi, 160px);
+}
+:is(.work-item-list--incremental, .work-sprint-card) .work-backlog-assignee--named {
     font-size: 14px;
 }
 :is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .work-issue-row > .tasks-row-due {
     width: 76px;
+}
+:is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .work-issue-row > .tasks-row-due,
+.work-sprint-card .tasks-row-due {
     gap: 5px;
     font: 12px/1.4 var(--marathon-mono);
 }
-:is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .tasks-row-due--red { --app-text-color: var(--error-color); }
+:is(.work-item-list, .work-sprint-card, .tasks-subtasks-board, .for-you-status-groups) .tasks-row-due--red { --app-text-color: var(--error-color); }
 @container work-list (width > 640px) {
     .work-item-list--incremental .work-issue-row > .tasks-issue-type {
         min-width: 80px;
@@ -315,52 +322,33 @@
     :is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) :is(.work-assignee-name, .tasks-row-due time) { display: none; }
 }
 
-/* The board and the task list share their status and metadata colours. */
-.work-page .work-sprint-board {
-    --tasks-kanban-header-radius: var(--radius);
-}
+/* Keep the drop target tall, but end the visible group at the last task. */
 .work-sprint-board > .tasks-issue-group.tasks-kanban-column:not(.is-drag-over, .is-drop-unavailable) {
     background: var(--bg-main);
 }
-.work-page .work-sprint-board .tasks-issue-group-header {
-    min-height: 41px;
-    gap: 8px;
-    padding-inline: 10px;
+.work-sprint-board .tasks-issue-group-header {
+    /* StatusGroup sets an inline stage border. The list uses a neutral frame. */
+    border-color: var(--border-color) !important;
+    min-height: 42px;
 }
-.work-sprint-board .tasks-issue-group-header > .status-indicator,
+.work-sprint-board .tasks-issue-group-header::after {
+    flex: 1 1 0;
+    min-width: 14px;
+    max-width: 38px;
+}
 .work-backlog .tasks-issue-group-header > .tasks-issue-group-label {
     font: 12px/1.35 var(--marathon-mono);
     font-weight: 700 !important;
     text-transform: uppercase;
     letter-spacing: .04em;
 }
-.work-sprint-board .tasks-issue-group-header > .tasks-rail-count {
-    background: var(--border-color);
-    border-radius: var(--radius);
-    font-family: var(--marathon-mono);
-}
-.work-page .work-sprint-board .work-issue-row.work-sprint-card {
-    grid-template-columns: 19px minmax(0, 1fr) 19px;
-    align-items: center;
-    padding: 12px 14px;
-    gap: 9px;
-}
-.work-sprint-card > .tasks-row-title {
-    grid-column: 1 / -1;
-    font-size: 15px;
-    font-weight: 600 !important;
-    line-height: 1.35;
-}
-.work-sprint-card-meta { gap: 8px; }
-.work-sprint-card-meta > .tasks-issue-type { margin-inline-end: auto; }
-.work-sprint-card .work-card-age {
-    padding-top: 9px;
-    border-top: 1px solid var(--border-color);
+.work-sprint-card .tasks-row-due { width: auto; }
+.work-sprint-card :is(.tasks-row-tags, .tasks-row-attachments) { min-width: 0; gap: 4px; }
+.work-sprint-board .work-board-policy {
+    background: var(--work-surface);
     --app-text-color: var(--text-secondary);
-    font-size: 12px;
 }
-.work-sprint-board .work-board-policy { --app-text-color: var(--text-secondary); }
-.work-page :is(.work-board-wip.is-full, .work-board-move-error, .work-blocked-indicator, .work-card-blocked > span:first-child) {
+.work-page :is(.work-board-move-error, .work-blocked-indicator, .work-card-blocked > span:first-child) {
     --app-text-color: var(--error-color);
 }
 .work-sprint-board .work-board-create:not([aria-disabled="true"]):is(:hover, :focus-visible) {
