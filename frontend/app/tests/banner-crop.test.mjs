@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { build } from 'esbuild';
 
 const bundle = await build({
-  entryPoints: [new URL('../src/accounts/banner-crop.ts', import.meta.url).pathname],
+  entryPoints: [new URL('../src/shared/banner-crop.ts', import.meta.url).pathname],
   bundle: true,
   platform: 'node',
   format: 'cjs',
@@ -12,8 +12,13 @@ const bundle = await build({
 });
 const module = { exports: {} };
 vm.runInNewContext(bundle.outputFiles[0].text, { module, exports: module.exports });
-const { bannerOverflow, moveBannerCrop, normalizeBannerCrop, bannerCropFromFields } =
-  module.exports;
+const {
+  bannerOverflow,
+  moveBannerCrop,
+  normalizeBannerCrop,
+  bannerCropFromFields,
+  zoomBannerCrop,
+} = module.exports;
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-8);
 const center = Object.freeze({ x: 50, y: 50, zoom: 1 });
@@ -28,6 +33,15 @@ test('cover permits panning only along the overflowing axis for wide and tall im
   assert.deepEqual(plain(moveBannerCrop(center, tall, stage, 100, 140)), { x: 50, y: 40, zoom: 1 });
 });
 
+test('a 1600 × 400 image can be panned vertically in the shorter header frame at 100%', () => {
+  const image = { width: 1600, height: 400 };
+  for (const scale of [0.2, 0.5, 1]) {
+    const header = { width: 1600 * scale, height: 220 * scale };
+    const result = moveBannerCrop(center, image, header, 60 * scale, -36 * scale);
+    assert.deepEqual(plain(result), { x: 50, y: 70, zoom: 1 });
+  }
+});
+
 test('zoom enables both axes and image pixels follow the pointer displacement', () => {
   const image = { width: 1600, height: 400 };
   assert.deepEqual(plain(moveBannerCrop(center, image, stage, 80, 20)), center);
@@ -37,6 +51,30 @@ test('zoom enables both axes and image pixels follow the pointer displacement', 
   close((-overflow.width * after.x) / 100 - (-overflow.width * before.x) / 100, 80);
   close((-overflow.height * after.y) / 100 - (-overflow.height * before.y) / 100, 20);
   assert.deepEqual(plain(after), { x: 40, y: 40, zoom: 2 });
+});
+
+test('wheel zoom keeps the source point under the cursor, controls zoom about the centre', () => {
+  const image = { width: 1600, height: 400 };
+  const anchor = { x: 160, y: 140 };
+  const crop = zoomBannerCrop(center, image, stage, 1.08, anchor);
+  close(crop.x, 20);
+  close(crop.y, 70);
+  close(crop.zoom, 1.08);
+  const next = zoomBannerCrop(crop, image, stage, 1.23);
+  const before = bannerOverflow(image, stage, crop.zoom);
+  const after = bannerOverflow(image, stage, next.zoom);
+  for (const [axis, dimension] of [
+    ['x', 'width'],
+    ['y', 'height'],
+  ]) {
+    const middle = stage[dimension] / 2;
+    close(
+      (middle + (before[dimension] * crop[axis]) / 100) / crop.zoom,
+      (middle + (after[dimension] * next[axis]) / 100) / next.zoom,
+    );
+  }
+  assert.deepEqual(plain(zoomBannerCrop(next, image, stage, 0.9)), center);
+  assert.equal(zoomBannerCrop(center, image, stage, 5).zoom, 4);
 });
 
 test('viewport-scaled stage and pointer deltas preserve the crop under CSS zoom', () => {
@@ -63,7 +101,7 @@ test('drag limits keep every frame edge covered at every supported zoom and aspe
     { width: 8000, height: 800 },
     { width: 800, height: 4000 },
   ]) {
-    for (const zoom of [1, 1.01, 2, 3]) {
+    for (const zoom of [1, 1.01, 2, 3, 4]) {
       for (const [dx, dy] of [
         [-1e6, -1e6],
         [1e6, 1e6],
@@ -94,7 +132,7 @@ test('unloaded images and non-finite pointer coordinates cannot corrupt crop met
   assert.deepEqual(plain(normalizeBannerCrop({ x: -30, y: 140, zoom: 10 })), {
     x: 0,
     y: 100,
-    zoom: 3,
+    zoom: 4,
   });
   assert.deepEqual(plain(normalizeBannerCrop({ x: Number.NaN, y: Infinity, zoom: 0 })), {
     x: 50,

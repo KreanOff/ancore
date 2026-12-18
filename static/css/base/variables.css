@@ -21,6 +21,8 @@
     --action-padding: 15px;
     --action-gap: 9px;
     --section-gap: 20px;
+    --banner-ratio: 4;
+    --page-banner-ratio: calc(1600 / 220);
     --app-ui-scale: 0.9;
     --app-viewport-width: calc(100vw / var(--app-ui-scale));
     --app-viewport-height: calc(100vh / var(--app-ui-scale));
@@ -75,6 +77,7 @@
     --nav-selected-bg: var(--system-accent-soft);
     --radius-max: 2px;
     --radius: var(--radius-max);
+    --avatar-radius: 6px;
     --refract-radius-pill: var(--radius);
     --toolbar-height: 52px;
     --secondary-menu-min-width: 230px;

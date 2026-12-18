@@ -1,5 +1,5 @@
 {% extends 'core/base.html' %}
-{% load static l10n %}
+{% load static %}
 
 {% block title %}Profil | ancore{% endblock %}
 
@@ -33,7 +33,7 @@
             <div class="profile-overview-inner">
                 <section class="profile-hero profile-summary" aria-label="Dane profilu">
                     <div class="profile-banner">
-                        <img class="profile-banner-image" src="{{ frontend_bootstrap.data.banner.url }}" alt="" style="object-position: {{ frontend_bootstrap.data.banner.crop.x|unlocalize }}% {{ frontend_bootstrap.data.banner.crop.y|unlocalize }}%; transform: scale({{ frontend_bootstrap.data.banner.crop.zoom|unlocalize }}); transform-origin: {{ frontend_bootstrap.data.banner.crop.x|unlocalize }}% {{ frontend_bootstrap.data.banner.crop.y|unlocalize }}%;">
+                        <img class="profile-banner-image" src="{{ frontend_bootstrap.data.banner.url }}" alt="" {% include 'core/includes/banner_crop_style.html' with crop=frontend_bootstrap.data.banner.crop only %}>
                     </div>
                     <details class="profile-banner-settings"{% if banner_form.errors %} open{% endif %}>
                         <summary class="tasks-filter-button profile-banner-action"><i data-icon="image" aria-hidden="true"></i>Zmień baner</summary>
@@ -48,13 +48,13 @@
                             </div>
                             {% endif %}
                             <div class="app-form-field">
-                                <label for="{{ banner_form.banner_preset.id_for_label }}">Gotowy baner</label>
-                                {{ banner_form.banner_preset }}
-                            </div>
-                            <div class="app-form-field">
                                 <label for="{{ banner_form.profile_banner.id_for_label }}">Własny obraz</label>
                                 {{ banner_form.profile_banner }}
                                 <p class="profile-banner-help">PNG, JPG lub WebP · do 5 MB. Zalecany rozmiar: 1600 × 400 px. Ustaw pozycję i powiększenie kadru bez zmieniania oryginalnego obrazu.</p>
+                            </div>
+                            <div class="app-form-field">
+                                <label for="{{ banner_form.banner_preset.id_for_label }}">Gotowy baner</label>
+                                {{ banner_form.banner_preset }}
                             </div>
                             <div class="profile-banner-crop-fields">
                                 <div class="app-form-field">

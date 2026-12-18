@@ -215,17 +215,26 @@ function harness(initialData = data()) {
 }
 
 test('refresh restores the default dashboard banner and editing hides the artwork', async () => {
-  const uploaded = { ...data().dashboard, banner_preset: 'custom', banner_url: '/banner/?v=2' };
+  const uploaded = {
+    ...data().dashboard,
+    banner_preset: 'custom',
+    banner_url: '/banner/?v=2',
+    banner_crop: { x: 5, y: 65, zoom: 1.7 },
+  };
   const app = harness(data({ dashboard: uploaded }));
   const banner = (tree) => nodes(tree).find((node) => node.props?.className === 'app-page-banner');
   const view = app.render();
   assert.equal(banner(view).props.children.props.src, uploaded.banner_url);
+  assert.equal(banner(view).props.children.props.style.objectPosition, '5% 65%');
+  assert.equal(banner(view).props.children.props.style.transform, 'scale(1.7)');
+  assert.equal(banner(view).props.children.props.style.transformOrigin, '5% 65%');
   assert.equal(banner(view).props['data-banner'], 'custom');
 
   const dashboard = {
     ...uploaded,
     banner_preset: '',
     banner_url: '/static/img/marathon/stacja.webp',
+    banner_crop: { x: 50, y: 50, zoom: 1 },
   };
   app.respond(async () => ({ type: 'pulpit-detail', data: data({ dashboard }) }));
   button(menuItems(view), 'Odśwież').props.onClick();
@@ -233,6 +242,14 @@ test('refresh restores the default dashboard banner and editing hides the artwor
   const refreshed = app.render();
   assert.equal(banner(refreshed).props.children.props.src, dashboard.banner_url);
   assert.equal(banner(refreshed).props['data-banner'], 'station');
+  assert.deepEqual(
+    { ...banner(refreshed).props.children.props.style },
+    {
+      objectPosition: '50% 50%',
+      transform: 'scale(1)',
+      transformOrigin: '50% 50%',
+    },
+  );
   button(menuItems(refreshed), 'Edytuj pulpit').props.onClick();
   assert.equal(banner(app.render()), undefined);
   app.dispose();

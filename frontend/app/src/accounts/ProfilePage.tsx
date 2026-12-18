@@ -8,7 +8,7 @@ import { pageRequest, type PageProps } from '../shared/page';
 import PresenceSelect, { PresenceIcon } from './PresenceSelect';
 import ProfileEditor from './ProfileEditor';
 import BannerEditor from './BannerEditor';
-import { bannerCropStyle } from './banner-crop';
+import { bannerCropStyle } from '../shared/banner-crop';
 import type { ProfileData } from './types';
 
 export default function ProfilePage({ initial, csrfToken }: PageProps) {

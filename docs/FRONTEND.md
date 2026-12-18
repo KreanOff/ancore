@@ -385,15 +385,46 @@ zadania używa `variant="toolbar"`, a okna domyślnego wariantu `dialog`.
 sekcje ustawień bezpośrednio ze wspólnych komponentów i zachowuje własną
 obsługę awatara, kodu i modułów.
 
-W edycji Przestrzeni i Pulpitu obiekt `form.banner` zawiera adres obrazu,
+W edycji Workspace, Przestrzeni i Pulpitu obiekt `form.banner` zawiera adres obrazu, kadr `crop`,
 aktualny i domyślny wybór, limit rozmiaru oraz wspólną listę [50 gotowych panoram](../static/img/banners/README.md).
-[SettingsBanner](../frontend/app/src/forms/SettingsBanner.tsx) przechowuje
-podgląd w formularzu, również w oknie edycji otwartym z listy Przestrzeni.
-Zmiana trafia do tego samego POST co pozostałe ustawienia. Pole `banner_choice`
+[SettingsBanner](../frontend/app/src/forms/SettingsBanner.tsx) otwiera
+[BannerPicker](../frontend/app/src/shared/BannerPicker.tsx) z bieżącym
+podglądem, również w oknie edycji otwartym z listy Przestrzeni.
+„Zapisz” w oknie przekazuje wybór do formularza. Dla nowego pliku formularz
+tworzy własny URL `blob:`, dzięki czemu zamknięcie okna lub anulowanie
+kolejnej zmiany zachowuje podgląd. Formularz zwalnia ten adres po zmianie
+pliku albo przy odmontowaniu. Zapis ustawień wysyła jeden POST. Pole `banner_choice`
 przyjmuje klucz panoramy, pusty tekst dla domyślnej grafiki lub `custom`
 dla własnego obrazu. Plik `banner_file` ma pierwszeństwo. Pominięcie obu pól
-zachowuje obecny wybór. Po błędzie walidacji React zachowuje plik do ponownego
-zapisu. Po udanym zapisie serwer zwraca aktualny formularz.
+zachowuje obecny wybór. Po błędzie walidacji React zachowuje plik i kadr
+do ponownego zapisu. Po udanym zapisie Przestrzeni i Pulpitu serwer zwraca
+aktualny formularz. Workspace ładuje go pod adresem zwróconym w `redirect`.
+
+[BannerCropDialog](../frontend/app/src/shared/BannerCropDialog.tsx) otwiera się
+po wybraniu pliku lub kliknięciu „Kadruj” w podglądzie. Na czas edycji
+galeria jest nieaktywna (`inert`). Edytor ma własną kopię wyboru i wspólne
+z awatarami style ramki, szachownicy, suwaka i stopki.
+[BannerCropper](../frontend/app/src/shared/BannerCropper.tsx) oblicza kadr
+`{x, y, zoom}` na podstawie wymiarów ramki. `SettingsBanner` włącza wariant
+`compact` w galerii i osobnym oknie kadrowania dla Workspace, Przestrzeni
+i Pulpitu. Profil korzysta z wariantu domyślnego. „Zapisz” przekazuje
+wybór do galerii, a Escape i × przywracają fokus bez zmiany jej zawartości.
+[Obsługa plików](../frontend/app/src/shared/banner-upload.tsx) sprawdza obraz
+i zwalnia lokalny URL każdego podglądu przy jego zmianie lub odmontowaniu.
+Formularz ustawień wysyła `banner_x` i `banner_y` (0–100%) oraz `banner_zoom` (1–4).
+Zmiana samego kadru zachowuje plik i adres. Pominięte wartości pozostają
+bez zmian dla tego samego obrazu, a przy zmianie obrazu przyjmują wartości
+domyślne (50, 50, 1). Dane nagłówków zawierają `banner_crop`.
+[PageHeaderBanner](../frontend/app/src/shared/PageHeader.tsx) i
+[szablon Django](../backend/core/templates/core/includes/page_banner.html)
+stosują pozycję, powiększenie i punkt skalowania z edytora także dla wartości
+domyślnych. Edytor, podglądy i zapisany obraz korzystają z klasy `profile-banner-image`
+i proporcji `--banner-ratio`. Profil ma proporcje 4:1, a nagłówki i wariant
+`compact` używają `--page-banner-ratio` (1600 × 220 px, czyli 80:11). Obramowanie edytora nie zmniejsza pola obrazu.
+[Nagłówek](../static/css/components/page-header.css) rezerwuje na baner całą szerokość
+kontenera i wylicza wysokość z proporcji kadru. Zmiana wysokości okna nie zwęża
+obrazu. Zawinięcie tytułu może zwiększyć wysokość nagłówka bez zmiany kadru.
+W szerokich i niskich oknach można przewinąć nagłówek, aby odsłonić treść.
 
 [Wspólna obsługa banerów](../backend/core/banners.py) używa walidatora
 `validate_image_upload` (JPG, PNG, WebP do 5 MB) i prywatnego magazynu.
@@ -401,7 +432,7 @@ Adresy `space/<slug>/banner/` i `dashboards/<slug>/banner/` sprawdzają dostęp
 do obiektu w aktywnym Workspace przy każdym pobraniu. Poprzedni plik jest
 usuwany po zatwierdzeniu transakcji, jeśli żaden rekord go już nie używa.
 [Natywny formularz](../backend/core/templates/core/includes/settings_banner.html)
-udostępnia listę i pole pliku także bez JavaScriptu.
+udostępnia listę, pole pliku i trzy pola liczbowe kadru także bez JavaScriptu.
 
 Pierwszy render Django korzysta z szablonów
 [settings_title.html](../backend/core/templates/core/includes/settings_title.html)
@@ -1579,6 +1610,16 @@ dodanie osób nie zmienia kontekstu zarządzającego.
 Zarządzanie innym dostępnym Workspace może korzystać z API aktywnego kontekstu;
 nie udostępnia obcych Workspace ani nie rozszerza ACL Przestrzeni.
 
+Główne [ustawienia](../frontend/app/src/workspaces/SettingsPage.tsx) pokazują
+baner wybranego Workspace. Właściciel i administrator otrzymują `team.form.banner`
+i korzystają z tego samego edytora co Przestrzeń i Pulpit. Zatwierdzenie wyboru
+oznacza formularz jako zmieniony. Dopiero zapis ustawień przesyła wybór i kadr
+razem z pozostałymi danymi. Formularz tworzenia pomija baner.
+Członek i gość mają tylko podgląd z `team.banner_url` i `team.banner_crop`.
+[„Dla ciebie”](../frontend/app/src/dashboard/ForYouPage.tsx) pobiera
+`workspace_name`, `banner_url`, `banner_preset` i `banner_crop` z aktywnego
+`request.workplace`. Tę samą prezentację stosuje [pierwszy render Django](../backend/dashboard/templates/dashboard/for_you.html).
+
 Dane obejmują ograniczone schematy formularzy, awatary i dozwolone akcje.
 Członek otrzymuje ustawienia tylko do odczytu i listę członków, bez formularza
 dodawania i tokenów linków. Administrator dodaje wyłącznie członków i gości;
@@ -1595,9 +1636,12 @@ można odtworzyć po pełnym renderze błędu.
 Zakładka `links` korzysta z `link_form`, `link_create_url` i `invite_links`;
 nie zawiera domeny e-mail. Nie ma `incoming`, wysyłania ani odbioru zaproszeń e-mail.
 
-Awatar jest odizolowaną wyspą DOM używającą istniejących `AncorePhotoEditors`
-i `AncoreWorkplaceAvatars`. Obsługuje 50 ilustracji, wybór automatyczny,
-własny obraz i kadrowanie, anulowanie wyboru oraz walidację Django.
+[AvatarControl](../frontend/app/src/shared/AvatarControl.tsx) obsługuje awatary
+Workspace, Przestrzeni i użytkownika przez `AncorePhotoEditors`
+i `AncoreWorkplaceAvatars` w wydzielonej części DOM. Okno otwiera się
+na polu własnego obrazu z możliwością kadrowania. Dalej pokazuje 50 ilustracji
+i wybór automatyczny. Przy zmianie z pliku na ilustrację lub awatar automatyczny
+formularz Przestrzeni pomija poprzedni plik i kadr podczas zapisu.
 Komponent inicjalizuje widget po montażu, a przy odmontowaniu zamyka okna,
 odłącza listenery i zwalnia obraz. Formularz zachowuje wybór po błędzie zapisu.
 Zmiany nazw nie zmieniają stałego kodu. Usunięcie członka zachowuje istniejące
@@ -1725,7 +1769,7 @@ Baner ma osobny POST `/accounts/profile/banner/`, dostępny również przez API
 Accounts jako `urls.update_profile_banner`. Żądanie multipart zawiera plik
 `profile_banner` lub klucz gotowej ilustracji `banner_preset`, pola `profile_banner_x`, `profile_banner_y`,
 `profile_banner_zoom` albo `remove_banner` przy przywracaniu domyślnego obrazu.
-Pozycje mają zakres 0–100, a powiększenie 1–3; wartości domyślne to 50, 50 i 1.
+Pozycje mają zakres 0–100, a powiększenie 1–4. Wartości domyślne to 50, 50 i 1.
 Samą zmianę kadru można zapisać dla istniejącego własnego banera bez uploadu:
 aktualizuje wyłącznie podane metadane, zachowując plik, URL i pozostałe wartości.
 Nowy upload bez metadanych oraz reset przywracają domyślny kadr.
@@ -1743,24 +1787,22 @@ walidatorem uploadu. Sukces zwraca przekierowanie do profilu; błąd HTTP 400
 zachowuje błędy formularza banera, pozostawiając zwykły formularz profilu
 niezwiązany z żądaniem. Zapis i reset nie modyfikują awatara ani danych
 kontaktowych. Poprzedni plik jest sprzątany po zatwierdzeniu transakcji.
-`src/accounts/BannerEditor.tsx` używa wspólnego `Modal` z klasami
-`contacts-photo-editor-overlay` i `contacts-photo-editor-dialog`: dużej powłoki
-edytora zdjęcia awatara wysuwanej z góry. `BannerCropper.tsx` umieszcza
-prostokątny kadr 4:1 na tej samej szachownicy oraz zachowuje stale widoczne
-przyciski minus/plus i suwak powiększenia. Stopka „Usuń” / „Zmień” / „Zapisz”
-korzysta ze wspólnych klas edytora zdjęcia. „Zmień” otwiera ukryty input pliku;
-lokalny URL `blob:` służy do podglądu i jest zwalniany po zmianie pliku
-oraz odmontowaniu.
-Kadrowanie obsługuje przeciąganie wskaźnikiem i strzałki. Gdy brak własnego
-obrazu, podgląd pokazuje domyślne tło z wyłączonymi kontrolkami kadru.
-Wybór miniatury lub pliku zeruje poprzedni wybór i przywraca środkowy kadr.
+
+`src/accounts/BannerEditor.tsx` korzysta z tego samego `shared/BannerPicker`
+co ustawienia Przestrzeni i Pulpitu. Okno obsługuje wybór lub upuszczenie
+pliku, weryfikuje format, rozmiar i odczyt obrazu, a pod podglądem wyświetla
+galerię. Zwalnia lokalny URL `blob:` po zmianie obrazu lub odmontowaniu.
+Osobny edytor obsługuje przeciąganie wskaźnikiem i strzałki. Suwak i przyciski
+minus/plus zmieniają powiększenie względem środka kadru, a kółko myszy względem
+kursora. Domyślne tło profilu nie ma przycisku „Kadruj”. Zmiana grafiki
+przywraca środkowy kadr.
 Kadrowanie i powiększenie są zablokowane do poprawnego odczytu obrazu,
-przy błędzie pliku oraz podczas zapisu. Obliczenia w `banner-crop.ts` uwzględniają proporcje obrazu,
+przy błędzie pliku oraz podczas zapisu. Obliczenia w [banner-crop.ts](../frontend/app/src/shared/banner-crop.ts) uwzględniają proporcje obrazu,
 ramkę 4:1 i skalę UI. Wspólna funkcja stylu stosuje pozycję, powiększenie
 i punkt skalowania w podglądzie oraz na profilu, bez przetwarzania oryginału.
 Wybrany `File`, kadr i podgląd pozostają dostępne po błędzie walidacji lub sieci;
 zapis blokuje równoległe wysyłki, zmianę kadru i błędny obraz.
-„Usuń” czyści wybór i pokazuje domyślny podgląd. Dla zapisanego własnego banera
+„Przywróć domyślny” czyści wybór i pokazuje domyślny podgląd. Dla zapisanego własnego banera
 ustawia `remove_banner`, a dopiero „Zapisz” przywraca na profilu domyślne tło
 i kadr. Usunięcie nowego pliku przy braku własnego banera nie wymaga zapisu.
 Anulowanie zachowuje dotychczasowy obraz. Natywny formularz pierwszego renderu Django

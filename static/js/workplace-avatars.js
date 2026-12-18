@@ -20,8 +20,10 @@
             const artClass = picker.dataset.avatarArtClass || 'space-avatar-art';
             const file = picker.querySelector('[type=file]');
             const drop = picker.querySelector('[data-workplace-avatar-drop]');
+            const upload = picker.querySelector('[data-workplace-avatar-upload]');
             const uploadPreview = picker.querySelector('[data-workplace-avatar-upload-preview]');
             const error = picker.querySelector('[data-workplace-avatar-error]');
+            error.id = modal.id + '-upload-error';
             const triggers = [...editor.querySelectorAll('[data-workplace-avatar-open]')];
             const radios = [...picker.querySelectorAll('input[name="avatar"]')];
             // Keep fields in their owning form while the shared dialog is above its parent.
@@ -30,8 +32,19 @@
             let snapshot, anchor, committed = false, inertElements = [];
             const selected = () => radios.find(radio => radio.checked)?.value || 'auto';
             const select = value => { radios.find(radio => radio.value === value).checked = true; };
-            const clearError = () => { error.hidden = true; error.textContent = ''; };
-            const showError = message => { error.textContent = message; error.hidden = false; };
+            function clearError() {
+                error.hidden = true;
+                error.textContent = '';
+                upload.removeAttribute('aria-invalid');
+                upload.removeAttribute('aria-describedby');
+            }
+            function showError(message) {
+                error.textContent = message;
+                error.hidden = false;
+                upload.setAttribute('aria-invalid', 'true');
+                upload.setAttribute('aria-describedby', error.id);
+                error.focus();
+            }
             function render() {
                 const choice = selected();
                 [...preview.classList].filter(name => name.startsWith('space-avatar-art') || name.startsWith('user-avatar-art')).forEach(name => preview.classList.remove(name));
@@ -55,7 +68,7 @@
                     uploadPreview.append(image);
                 }
             }
-            function open() {
+            function open(event) {
                 if (modal.classList.contains('is-open')) return;
                 snapshot = { choice: selected(), photo: api.snapshot() };
                 committed = false;
@@ -66,15 +79,16 @@
                 inertElements = [...document.body.children].filter(element => element !== modal && !element.inert);
                 inertElements.forEach(element => { element.inert = true; });
                 triggers.forEach(trigger => trigger.setAttribute('aria-expanded', 'true'));
-                window.AncoreTaskModals.open(modal, picker.querySelector('input:checked') || radios[0]);
+                window.AncoreTaskModals.open(modal, upload, undefined, event.currentTarget);
+                modal.querySelector('.tasks-modal__body').scrollTop = 0;
             }
             function close() { window.AncoreTaskModals.close(modal); }
             function save() {
+                if (!error.hidden) return error.focus();
                 if (selected() === 'upload' && (!photoUrl || file.files.length)) {
                     showError('Wybierz obraz i zatwierdź jego kadr.');
                     return;
                 }
-                if (!error.hidden) return;
                 committed = true;
                 close();
                 form.dispatchEvent(new Event('change', { bubbles: true }));

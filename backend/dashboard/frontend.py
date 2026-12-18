@@ -37,6 +37,9 @@ def for_you_page(request, context):
             'spaces': [_space(space, request) for space in block['spaces']],
             'other_rows': [_row(row, request) for row in block['other_rows']]})
     return {'type': 'for-you', 'title': 'Dla ciebie', 'data': {
+        'workspace_name': request.workplace.name,
+        'banner_url': request.workplace.banner_url, 'banner_crop': request.workplace.banner_crop,
+        'banner_preset': request.workplace.banner_choice or request.workplace.DEFAULT_BANNER,
         'tab': context['for_you_tab'], 'tabs': context['for_you_tabs'], 'groups': groups,
         'projects': [_row(row, request) for row in context['for_you_projects']],
         'projects_url': context['for_you_projects_url'], 'assigned_count': context['for_you_assigned_count'],

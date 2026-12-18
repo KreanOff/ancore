@@ -526,9 +526,15 @@ wskaźnik ładowania. `office.js` inicjalizuje obsługę przy starcie i
 
 Przy DEBUG routing mediów używa `core.media.public_media`: udostępnia tylko
 JPEG/PNG/WebP bezpośrednio w `profile_photos`, `profile_banners` i `workplace_photos`.
-Załączniki i próby wyjścia poza te katalogi zwracają 404. Baner jest obrazem
-profilu udostępnianym tak samo jak awatar; pliki zadań Przestrzeni i Dokumentów
-korzystają z kontrolowanego pobierania.
+Załączniki i próby wyjścia poza te katalogi zwracają 404. Baner profilu
+jest udostępniany tak samo jak awatar. Własne banery Workspace, Przestrzeni
+i Pulpitów korzystają z [prywatnego magazynu i kontrolowanego pobierania](../backend/core/banners.py).
+Adres `/workplaces/<id>/banner/` sprawdza prawo właściciela lub aktywne
+członkostwo przy każdym pobraniu. Pobranie obrazu podczas edycji innego
+Workspace zachowuje bieżący kontekst sesji. Zapis blokuje wiersz wybranego
+Workspace i sprawdza rolę zarządzającego. Poprzedni plik jest usuwany po
+zatwierdzeniu transakcji, jeśli żaden rekord go już nie używa.
+Pliki zadań Przestrzeni i Dokumentów również korzystają z kontrolowanego pobierania.
 Serwer produkcyjny musi stosować tę samą listę publicznych katalogów;
 nie wolno publicznie mapować całego `MEDIA_ROOT`. Szczegóły wdrożenia:
 [DEVELOPMENT.md](DEVELOPMENT.md#8-wdrożenie).

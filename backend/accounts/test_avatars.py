@@ -48,6 +48,12 @@ class UserAvatarTests(TestCase):
         self.user.refresh_from_db()
         return self.user.profile_photo
 
+    def test_profile_offers_upload_before_avatar_and_banner_presets(self):
+        html = self.client.get(self.url).content.decode()
+        self.assertLess(html.index('data-workplace-avatar-drop'), html.index('class="space-avatar-grid"'))
+        self.assertLess(html.index('name="profile_banner"'), html.index('name="banner_preset"'))
+        self.assertIn(f'Gotowe awatary ({len(AVATARS)})', html)
+
     def test_personal_pool_is_separate_and_automatic_choice_is_stable(self):
         self.assertEqual(len(AVATARS), 50)
         self.assertFalse(set(dict(AVATARS)) & set(dict(WORKSPACE_AVATARS)))

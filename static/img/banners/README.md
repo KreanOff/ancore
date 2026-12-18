@@ -2,18 +2,19 @@
 
 Wbudowane narzędzie ImageGen wygenerowało 95 osobnych panoram w formacie PNG
 o wymiarach 2172 × 724 px. W aplikacji używamy WebP z jakością 89.
-Banery zachowują własne kolory. Nagłówek Przestrzeni nakłada gradient
-pod tekstem, aby tytuł i przyciski pozostawały czytelne.
+Banery zachowują własne kolory i [kadr z edytora](../../../docs/UI.md#banery-marathon-v1).
+Workspace, Przestrzenie i Pulpity używają proporcji 80:11 (1600 × 220 px), a profil 4:1.
+W nagłówkach tekst ma cień, a przyciski mają własne tło.
 
-Przestrzenie i Pulpity mają wspólną galerię 50 banerów. Obejmuje ona sześć grafik
+Workspace, Przestrzenie i Pulpity mają wspólną galerię 50 banerów. Obejmuje ona sześć grafik
 szablonów, [stację](../marathon/stacja.webp), pięć pierwszych obrazów profilu
-oraz [38 dodatkowych panoram](HEADERS.md). Stacja jest domyślnym banerem Pulpitu.
+oraz [38 dodatkowych panoram](HEADERS.md). Stacja jest domyślnym banerem Workspace i Pulpitu.
 [Lista grafik](../../../backend/core/banners.py) łączy klucze z nazwami i ścieżkami.
 
 ## Przestrzenie
 
 Klucz szablonu określa domyślny plik. Rozmiar to 1536 × 512 px.
-Przy zmianie wysokości nagłówka widoczna pozostaje środkowa część obrazu.
+Domyślny kadr jest wyśrodkowany. Przy zmianie rozmiaru okna pozostaje widoczny cały wybrany kadr.
 
 | Szablon | Motyw | Plik |
 | --- | --- | --- |

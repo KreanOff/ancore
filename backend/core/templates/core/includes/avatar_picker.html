@@ -7,23 +7,23 @@
             </header>
             <div class="tasks-modal__body">
                 <div class="space-avatar-picker" data-workplace-avatar-picker data-automatic-avatar="{{ form.automatic_avatar.preset_class }}" data-avatar-art-class="{{ form.avatar_art_class|default:'space-avatar-art' }}">
-                    {% include 'core/includes/avatar_presets.html' with form=form only %}
-                    <div class="space-avatar-upload" data-workplace-avatar-drop>
+                    <div class="space-avatar-upload image-picker-upload" data-workplace-avatar-drop>
                         <label class="space-avatar-auto"><input type="radio" name="avatar" value="upload"{% if form.avatar.value == 'upload' %} checked{% endif %}> Własny obraz</label>
-                        <div class="space-avatar-upload__content">
+                        <div class="image-picker-upload__content">
                             <span class="profile-avatar space-avatar space-avatar--picker has-photo" data-workplace-avatar-upload-preview hidden></span>
-                            <div class="space-avatar-upload__actions">
-                                <button type="button" class="btn btn-secondary" data-workplace-avatar-upload>Wybierz obraz</button>
+                            <div class="image-picker-upload__actions">
+                                <button type="button" class="btn btn-secondary" data-workplace-avatar-upload><i data-icon="upload" aria-hidden="true"></i>Wybierz obraz</button>
                                 {{ photo_field }}
                                 {{ photo_crop_field }}
                                 {{ photo_remove_field }}
                                 <small>lub przeciągnij i upuść tutaj · PNG, JPG, WebP · do 5 MB</small>
                             </div>
                         </div>
-                        <div class="tasks-modal__errors" role="alert" data-workplace-avatar-error hidden></div>
+                        <div class="tasks-modal__errors" role="alert" tabindex="-1" data-workplace-avatar-error hidden></div>
                         {% for error in photo_field.errors %}<div class="tasks-modal__errors" role="alert">{{ error }}</div>{% endfor %}
                         {% for error in photo_crop_field.errors %}<div class="tasks-modal__errors" role="alert">{{ error }}</div>{% endfor %}
                     </div>
+                    {% include 'core/includes/avatar_presets.html' with form=form only %}
                 </div>
             </div>
             <footer class="tasks-modal__footer">

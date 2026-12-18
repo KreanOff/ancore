@@ -1,11 +1,10 @@
 <div class="space-avatar-picker resources-form-wide" data-space-avatar-picker>
-    {% include 'core/includes/avatar_presets.html' with form=modal.form only %}
-    <div class="space-avatar-upload" data-space-avatar-drop>
+    <div class="space-avatar-upload image-picker-upload" data-space-avatar-drop>
         <label class="space-avatar-auto"><input type="radio" name="avatar" value="upload"{% if modal.form.avatar.value == 'upload' %} checked{% endif %}> Własny obraz</label>
-        <div class="space-avatar-upload__content">
+        <div class="image-picker-upload__content">
             <span class="profile-avatar space-avatar space-avatar--picker has-photo" data-space-avatar-preview{% if not modal.form.current_avatar.photo_url %} hidden{% endif %}>{% if modal.form.current_avatar.photo_url %}<img src="{{ modal.form.current_avatar.photo_url }}" alt="Podgląd własnego awatara">{% endif %}</span>
-            <div class="space-avatar-upload__actions">
-                <label class="btn btn-secondary" for="{{ modal.form.avatar_photo.id_for_label }}" data-space-avatar-file-label>Wybierz obraz</label>
+            <div class="image-picker-upload__actions">
+                <label class="btn btn-secondary" for="{{ modal.form.avatar_photo.id_for_label }}" data-space-avatar-file-label><i data-icon="upload" aria-hidden="true"></i>Wybierz obraz</label>
                 {{ modal.form.avatar_photo }}
                 <small id="space-avatar-upload-help">lub przeciągnij i upuść tutaj · PNG, JPG, WebP · do 5 MB</small>
                 <span class="work-caption" data-space-avatar-filename aria-live="polite"></span>
@@ -14,4 +13,5 @@
         <div class="tasks-modal__errors" role="alert" data-space-avatar-upload-error hidden></div>
         {% if modal.form.avatar_photo.errors %}<div class="tasks-modal__errors" role="alert">{{ modal.form.avatar_photo.errors }}</div>{% endif %}
     </div>
+    {% include 'core/includes/avatar_presets.html' with form=modal.form only %}
 </div>

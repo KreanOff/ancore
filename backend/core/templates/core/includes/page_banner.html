@@ -1,1 +1,2 @@
-<div class="app-page-banner" aria-hidden="true"{% if preset %} data-banner="{{ preset }}"{% endif %}>{% if url %}<img src="{{ url }}" alt="" draggable="false">{% endif %}</div>
+<div class="app-page-banner" aria-hidden="true"{% if preset %} data-banner="{{ preset }}"{% endif %}>{% if url %}<img class="profile-banner-image" src="{{ url }}" alt="" draggable="false"
+    {% if crop %}{% include 'core/includes/banner_crop_style.html' with crop=crop only %}{% endif %}>{% endif %}</div>

@@ -561,6 +561,18 @@ przeglądarka może pobrać tę samą ikonę przez [przekierowanie z `/favicon.i
 
 ### Awatary Marathon V1
 
+Awatary użytkowników, Workspace i Przestrzeni mają proporcje 1:1 i promień
+narożników `var(--avatar-radius)` (6 px). [Wspólna klasa `.profile-avatar`](../static/css/components/profile.css)
+przycina zdjęcia i gotowe grafiki. Ten sam kształt obowiązuje w podglądzie
+i podczas kadrowania zdjęcia.
+
+Okna wyboru awatara i banera zaczynają się od sekcji „Własny obraz”.
+[Pole przesyłania](../static/css/components/profile.css) (`.image-picker-upload`)
+obsługuje przycisk „Wybierz obraz” i upuszczenie pliku. Przy każdym otwarciu
+fokus trafia na przycisk na górze okna. Poniżej znajduje się galeria z liczbą
+wariantów, a pod siatką awatarów także opcja „Automatyczny awatar”.
+„Anuluj” zamyka okno bez zmiany wyboru.
+
 [AvatarControl](../frontend/app/src/shared/AvatarControl.tsx) i
 [szablon Django](../backend/core/templates/core/includes/avatar_presets.html)
 pokazują po 50 motywów. Przestrzenie i Workspace współdzielą zestaw
@@ -582,25 +594,44 @@ i [profili](../static/img/user-avatars/PROMPT.txt).
 
 ### Banery Marathon V1
 
-[Panoramy](../static/img/banners/README.md) mają osobne kadry dla nagłówków
-Przestrzeni i profili. W [nagłówku](../static/css/theme/marathon-spaces.css)
-przyciemnij obszar za tekstem i przyciskami. Przy nazwach dłuższych niż 22 znaki
-stosuj mniejszy krój i pozwól tytułowi zawinąć się na kolejne wiersze.
+[Nagłówki Workspace, Przestrzeni i Pulpitu](../static/img/banners/README.md)
+używają kadru o proporcjach 80:11 (zalecany rozmiar 1600 × 220 px).
+Profil zachowuje kadr 4:1 (1600 × 400 px). Podgląd, formularz ustawień i zapisany
+baner pokazują ten sam fragment obrazu z tym samym powiększeniem. Dotyczy to
+też kadru domyślnego. Nagłówki zachowują kolory obrazu, a cień tekstu
+i tło przycisków zapewniają kontrast. Przy nazwach Przestrzeni dłuższych
+niż 22 znaki stosuj mniejszy krój i pozwól tytułowi zawinąć się na kolejne wiersze.
+Baner zajmuje całą szerokość [nagłówka](../static/css/components/page-header.css).
+Wysokość wynika z szerokości banera i proporcji kadru, także na niskich ekranach.
 
-W ustawieniach Przestrzeni i Pulpitu przycisk „Zmień baner” otwiera
-[wspólną galerię](../frontend/app/src/forms/SettingsBanner.tsx) 50 panoram
-w `shared/Modal`. Miniatury mają proporcje 3:1 i korzystają z `loading="lazy"`.
-Po otwarciu okna fokus trafia na wybraną miniaturę, którą wyróżniają ramka
-i znacznik wyboru. W siatce klawisze Home i End przechodzą do pierwszego
-i ostatniego banera. Wybór miniatury, wgranie pliku lub użycie przycisku
-„Przywróć domyślny” w stopce aktualizuje podgląd w formularzu.
-„Zapisz” zatwierdza zmianę razem z pozostałymi ustawieniami.
+Profil, Workspace, Przestrzeń i Pulpit otwierają [BannerPicker](../frontend/app/src/shared/BannerPicker.tsx)
+w `shared/Modal`. U góry znajduje się pole przesyłania pliku i podgląd banera.
+Wgranie pliku lub kliknięcie „Kadruj” na podglądzie otwiera osobne
+[okno kadrowania](../frontend/app/src/shared/BannerCropDialog.tsx) w stylu edytora awatara.
+Na tle szachownicy widać ramkę o proporcjach docelowego banera, a pod nią suwak powiększenia 100–400%
+i przyciski −/+. Kółko myszy zmienia skalę wokół kursora. Obraz można przesuwać
+myszą, dotykiem lub strzałkami. „Zmień” wybiera inny plik, „Usuń” przywraca
+domyślny obraz, a „Zapisz” przenosi kadr do podglądu. Escape i × zamykają
+edytor bez zmiany poprzedniego wyboru. W Workspace, Przestrzeni i Pulpicie można też
+wykadrować grafikę domyślną.
 
-W [edytorze profilu](../frontend/app/src/accounts/BannerEditor.tsx) podgląd
-zachowuje proporcje 4:1. Pod suwakiem powiększenia znajduje się przewijana
-siatka 50 gotowych banerów. Miniatury mają zarezerwowane miejsce i korzystają
-z natywnego `loading="lazy"`. Wybór zmienia podgląd, a „Zapisz” zatwierdza
-obraz i kadr. Stopka pozostaje wspólna z edytorem zdjęć.
+Pod podglądem w oknie „Wybierz baner” widać 50 podpisanych
+miniatur w 2–4 kolumnach zależnie od szerokości okna. Miniatury mają
+proporcje 3:1 i korzystają z `loading="lazy"`. Ramka i znacznik wyróżniają
+wybraną miniaturę. Klawisze Home i End przechodzą do pierwszego i ostatniego banera.
+
+Wybór miniatury, zatwierdzenie kadru lub „Przywróć domyślny” zmienia podgląd
+w otwartym oknie. „Zapisz” w profilu zapisuje obraz i kadr. W ustawieniach
+Workspace, Przestrzeni i Pulpitu przekazuje wybór do [formularza](../frontend/app/src/forms/SettingsBanner.tsx),
+który zapisuje baner i kadr razem z pozostałymi ustawieniami.
+„Przywróć domyślny” przywraca również początkowe położenie i skalę obrazu.
+
+W [ustawieniach Workspace](../frontend/app/src/workspaces/SettingsPage.tsx)
+sekcja „Baner” poprzedza „Dane podstawowe”. Osoby bez uprawnień do edycji
+widzą sam podgląd. Nagłówek [„Dla ciebie”](../frontend/app/src/dashboard/ForYouPage.tsx)
+pokazuje baner aktywnego Workspace i jego nazwę nad tytułem. Korzysta z
+[układu Pulpitu](../static/css/theme/marathon-pulpits.css), który na niskich ekranach
+zmniejsza odstępy i ukrywa podpis.
 
 ## Przestrzenie
 

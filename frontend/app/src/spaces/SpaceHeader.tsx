@@ -12,6 +12,7 @@ type ActionSpace = Pick<
   | 'template'
   | 'banner_url'
   | 'banner_preset'
+  | 'banner_crop'
   | 'favorite'
   | 'favorite_url'
   | 'settings_url'
@@ -101,7 +102,11 @@ export function SpaceHeader({
               data-space-banner={space.template}
               data-long-title={space.name.length > 22 || undefined}
             >
-              <PageHeaderBanner url={space.banner_url} preset={space.banner_preset} />
+              <PageHeaderBanner
+                url={space.banner_url}
+                preset={space.banner_preset}
+                crop={space.banner_crop}
+              />
               Przestrzenie
               {space.key && <span>{space.key}</span>}
             </div>

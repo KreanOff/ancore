@@ -6,6 +6,7 @@ from django.db.models.functions import Lower
 from django.contrib.auth.models import AbstractUser
 from django.utils.text import slugify
 
+from core.banners import MAX_BANNER_ZOOM
 from .avatar_presets import AVATARS
 
 
@@ -61,7 +62,7 @@ class User(AbstractUser):
     )
     profile_banner_x = models.FloatField(default=50, validators=[MinValueValidator(0), MaxValueValidator(100)])
     profile_banner_y = models.FloatField(default=50, validators=[MinValueValidator(0), MaxValueValidator(100)])
-    profile_banner_zoom = models.FloatField(default=1, validators=[MinValueValidator(1), MaxValueValidator(3)])
+    profile_banner_zoom = models.FloatField(default=1, validators=[MinValueValidator(1), MaxValueValidator(MAX_BANNER_ZOOM)])
     phone_number = models.CharField(max_length=32, blank=True)
     job_title = models.CharField(max_length=120, blank=True)
     bio = models.TextField(blank=True)

@@ -625,7 +625,6 @@ body.global-search-open .app-topbar__search label {
     width: 30px;
     height: 30px;
     flex: 0 0 30px;
-    border-radius: var(--dropdown-control-radius);
 }
 
 .global-search-panel--quick .global-search-result__icon.tasks-issue-type {

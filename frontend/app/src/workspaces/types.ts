@@ -1,4 +1,5 @@
 import type { AvatarData } from '../shared/Avatar';
+import type { BannerCrop } from '../shared/banner-crop';
 import type { FormSchema } from '../forms/FormDialog';
 export interface WorkspaceForm extends FormSchema {
   automatic_avatar: AvatarData;
@@ -61,6 +62,8 @@ export interface Team extends SharingTeam {
   description: string;
   is_owner: boolean;
   avatar: AvatarData;
+  banner_url: string;
+  banner_crop: BannerCrop;
   form: WorkspaceForm | null;
   update_url: string;
 }

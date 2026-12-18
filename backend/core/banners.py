@@ -1,4 +1,4 @@
-"""Header artwork shared by spaces and dashboards."""
+"""Banner zoom limit and shared artwork for spaces, dashboards and workspaces."""
 import mimetypes
 from contextlib import contextmanager
 from pathlib import Path
@@ -13,6 +13,8 @@ from django.templatetags.static import static
 
 from .upload_validation import DEFAULT_IMAGE_MAX_SIZE, validate_image_upload
 
+
+MAX_BANNER_ZOOM = 4
 
 PRESETS = {
     'kanban': ('Terminal transportowy', 'img/banners/kanban.webp'),
@@ -68,6 +70,23 @@ PRESETS = {
 }
 
 
+CROP_FIELDS = {
+    'banner_x': ('Pozycja pozioma (%)', 0, 100),
+    'banner_y': ('Pozycja pionowa (%)', 0, 100),
+    'banner_zoom': ('Powiększenie', 1, MAX_BANNER_ZOOM),
+}
+
+
+class BannerPresentation:
+    @property
+    def banner_choice(self):
+        return 'custom' if self.banner_image else self.banner_preset
+
+    @property
+    def banner_crop(self):
+        return {'x': self.banner_x, 'y': self.banner_y, 'zoom': self.banner_zoom}
+
+
 def banner_upload_path(instance, filename):
     return f'banners/{instance._meta.model_name}/{uuid4().hex}{Path(filename).suffix.lower()}'
 
@@ -97,9 +116,14 @@ def add_banner_fields(form, instance, default):
         label='Własny obraz', required=False, validators=[validate_image_upload],
         widget=forms.FileInput(attrs={'accept': 'image/png,image/jpeg,image/webp'}),
     )
+    for name, (label, minimum, maximum) in CROP_FIELDS.items():
+        form.fields[name] = forms.FloatField(
+            label=label, required=False, initial=getattr(instance, name), min_value=minimum, max_value=maximum,
+            widget=forms.NumberInput(attrs={'class': 'form-input', 'step': 'any'}),
+        )
     form.banner = {
         'url': instance.banner_url, 'selected': selected, 'default': default,
-        'max_size': DEFAULT_IMAGE_MAX_SIZE,
+        'crop': instance.banner_crop, 'max_size': DEFAULT_IMAGE_MAX_SIZE,
         'presets': [{'key': key, 'label': label, 'url': static(path)}
                     for key, (label, path) in PRESETS.items()],
     }
@@ -116,6 +140,7 @@ def _delete_after_commit(model, storage, name, using):
 
 @receiver(post_delete, sender='spaces.Space')
 @receiver(post_delete, sender='dashboard.Dashboard')
+@receiver(post_delete, sender='workplaces.Workplace')
 def deleted_banner(sender, instance, using, **kwargs):
     if instance.banner_image:
         _delete_after_commit(sender, instance.banner_image.storage, instance.banner_image.name, using)
@@ -128,9 +153,24 @@ def banner_transaction():
 
     def apply_banner(instance, form):
         nonlocal new_file
-        upload = form.cleaned_data.get('banner_file')
-        choice = form.cleaned_data.get('banner_choice')
-        if not upload and (choice in (None, 'custom') or 'banner_choice' not in form.data):
+        if 'banner_choice' not in form.fields:
+            return
+        upload = form.cleaned_data['banner_file']
+        choice = form.cleaned_data['banner_choice'] if 'banner_choice' in form.data else None
+        crop = {name: form.cleaned_data[name] for name in CROP_FIELDS if form.cleaned_data[name] is not None}
+        if not upload and choice is None and not crop:
+            return
+        # A space may have changed between building the form and locking the row.
+        if not upload and choice in (None, form.banner['selected']) and instance.banner_url != form.banner['url']:
+            raise forms.ValidationError({'banner_choice': 'Baner został zmieniony. Odśwież ustawienia i ponownie ustaw kadr.'})
+        replace = bool(upload) or (choice not in (None, 'custom') and choice != instance.banner_choice)
+        # A crop-only edit keeps the file, URL and any omitted coordinates on the locked row.
+        for name in CROP_FIELDS:
+            if name in crop:
+                setattr(instance, name, crop[name])
+            elif replace:
+                setattr(instance, name, instance._meta.get_field(name).get_default())
+        if not replace:
             return
         old = instance.banner_image.name
         storage = instance.banner_image.storage

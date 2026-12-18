@@ -9,6 +9,7 @@ from django.contrib.auth.forms import UserCreationForm
 from django.contrib.staticfiles import finders
 from django.core.files.base import ContentFile
 from django.db import IntegrityError, transaction
+from core.banners import MAX_BANNER_ZOOM
 from core.upload_validation import validate_image_bytes, validate_image_upload
 from .avatar import avatar_color_seed
 from .avatar_presets import AVATARS, AVATAR_CHOICES, preset_avatar
@@ -172,7 +173,7 @@ class UserBannerForm(forms.ModelForm):
         widget=forms.NumberInput(attrs={'class': 'form-input', 'step': 'any'}),
     )
     profile_banner_zoom = forms.FloatField(
-        label='Powiększenie', required=False, min_value=1, max_value=3,
+        label='Powiększenie', required=False, min_value=1, max_value=MAX_BANNER_ZOOM,
         widget=forms.NumberInput(attrs={'class': 'form-input', 'step': 'any'}),
     )
 

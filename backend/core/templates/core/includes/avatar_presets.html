@@ -1,5 +1,5 @@
 <fieldset class="space-avatar-presets">
-    <legend>Wybierz gotowy awatar</legend>
+    <legend>Gotowe awatary ({{ form.avatar_options|length }})</legend>
     <div class="space-avatar-grid">
         {% for option in form.avatar_options %}
         <label class="space-avatar-option" title="{{ option.label }}">

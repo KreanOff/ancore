@@ -11,15 +11,13 @@
     appearance: none;
     padding: 0;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--avatar-radius);
     background: transparent;
     color: inherit;
     cursor: pointer;
 }
 .space-avatar-trigger:is(:hover, :focus-visible) { opacity: .8; }
-.space-avatar-picker { display: grid; gap: 24px; min-width: 0; }
-.space-avatar-presets { min-width: 0; border: 0; margin: 0; padding: 0; }
-.space-avatar-presets legend { padding: 0; margin-bottom: 16px; font-size: var(--font-size-sm); }
+.space-avatar-picker { display: grid; gap: var(--section-gap); min-width: 0; }
 .space-avatar-grid { display: grid; grid-template-columns: repeat(auto-fill, 64px); justify-content: space-between; gap: 12px 6px; }
 .space-avatar-option { display: inline-flex; padding: 4px; border-radius: var(--radius); cursor: pointer; position: relative; }
 .space-avatar-option:hover { background: var(--system-interaction-soft); }
@@ -28,19 +26,13 @@
 .space-avatar-auto { display: flex; align-items: center; gap: 8px; font-size: var(--font-size-sm); cursor: pointer; }
 .space-avatar-presets > .space-avatar-auto { margin-top: 20px; }
 .space-avatar-auto input { accent-color: var(--system-accent); }
-.space-avatar-upload { border-top: 1px solid var(--border-color); padding-top: 20px; display: grid; gap: 16px; }
-.space-avatar-upload__content { display: flex; align-items: center; gap: 16px; padding: 20px; border: 1px dashed var(--system-interaction); border-radius: var(--radius); }
-.space-avatar-upload.is-drag-over .space-avatar-upload__content { background: var(--system-interaction-soft); border-color: var(--system-accent); }
-.space-avatar-upload__actions { min-width: 0; display: grid; gap: 8px; justify-items: start; position: relative; }
-.space-avatar-upload__actions small { line-height: 1.6; }
-.space-avatar-upload__actions [data-space-avatar-file] { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
-.space-avatar-upload__actions:has(input:focus-visible) [data-space-avatar-file-label] { outline: 2px solid var(--system-interaction); outline-offset: 2px; }
+.image-picker-upload__actions [data-space-avatar-file] { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.image-picker-upload__actions:has(input:focus-visible) [data-space-avatar-file-label] { outline: 2px solid var(--system-interaction); outline-offset: 2px; }
 .space-avatar-upload [data-space-avatar-filename] { max-width: 100%; overflow-wrap: anywhere; }
 .space-avatar-picker [hidden] { display: none; }
 @media (max-width: 600px) {
     .space-avatar-grid { grid-template-columns: repeat(auto-fill, 48px); gap: 8px; }
     .space-avatar-option .space-avatar { width: 40px; height: 40px; flex-basis: 40px; }
-    .space-avatar-upload__content { padding: 12px; }
 }
 
 /* All sheets use 192px cells with a 180px visible square to prevent edge bleed. */
@@ -135,9 +127,6 @@
 .space-avatar-art--gift { --space-avatar-x: 74.615385%; --space-avatar-y: 98.979592%; }
 .space-avatar-art--ufo { --space-avatar-x: 99.230769%; --space-avatar-y: 98.979592%; }
 
-/* Workspace keeps its existing row/header sizes and photo cropper. */
-.profile-avatar.profile-avatar--workplace.space-avatar-art,
-.profile-avatar.sidebar-workspace-avatar.space-avatar-art { border-radius: var(--radius); }
 .workplace-avatar-modal .tasks-modal__body { display: block; }
 .workplace-avatar-modal .profile-photo-input[hidden] { display: none; }
 

@@ -3,6 +3,8 @@ import { flushSync } from 'react-dom';
 import { PageHeader } from '../shared/PageHeader';
 import { useDirtyGuard } from '../shared/useDirtyGuard';
 import { SettingsActions, SettingsBody, SettingsTitle } from '../shared/SettingsForm';
+import { SettingsBanner, SettingsBannerPreview, writeBannerDraft } from '../forms/SettingsBanner';
+import { type BannerDraft, useBannerPreview } from '../shared/banner-upload';
 import { pageRequest, PageError, type Page } from '../shared/page';
 import { errorMessage } from '../shared/api';
 import { SettingsFields, ErrorList, fieldValue } from './WorkspaceForm';
@@ -68,6 +70,9 @@ function WorkspacePreferences({
     [dirty, setDirty] = useState(!!team.form?.bound),
     [pending, setPending] = useState(false),
     [error, setError] = useState('');
+  const [bannerDraft, setBannerDraft] = useState<BannerDraft>();
+  useBannerPreview(bannerDraft);
+  const bannerFields = schema?.fields.filter((field) => field.name.startsWith('banner_')) ?? [];
   const life = useRef(new AbortController()),
     sending = useRef(false),
     mainForm = useRef<HTMLFormElement>(null),
@@ -75,12 +80,12 @@ function WorkspacePreferences({
   useEffect(() => () => life.current.abort(), []);
   useEffect(() => {
     const form = mainForm.current!;
-    // The shared avatar picker commits its selection with a native form change event.
-    const changed = (event: Event) => {
-      if (event.target === form) setDirty(true);
-    };
+    // Native events include avatar commits but exclude drafts in the banner dialog portal.
+    const changed = () => setDirty(true);
+    form.addEventListener('input', changed);
     form.addEventListener('change', changed);
     return () => {
+      form.removeEventListener('input', changed);
       form.removeEventListener('change', changed);
     };
   }, []);
@@ -108,12 +113,11 @@ function WorkspacePreferences({
           id="workspace-edit-form"
           className="tasks-modal__form"
           ref={mainForm}
-          onInput={() => setDirty(true)}
-          onChange={() => setDirty(true)}
           onSubmit={async (e) => {
             e.preventDefault();
             if (sending.current || !team.can_manage) return;
             const body = new FormData(e.currentTarget);
+            writeBannerDraft(body, bannerDraft);
             body.set('view', 'workspaces');
             body.set('tab', 'main');
             sending.current = true;
@@ -156,6 +160,31 @@ function WorkspacePreferences({
               </div>
             ) : null}
             <fieldset className="resources-react-fieldset" disabled={pending}>
+              {team.can_manage && schema?.banner ? (
+                <SettingsBanner
+                  banner={schema.banner}
+                  editorTitle="Edytuj baner Workspace"
+                  draft={bannerDraft}
+                  errors={bannerFields.flatMap((field) => field.errors)}
+                  onChange={(draft) => {
+                    setBannerDraft(draft);
+                    setDirty(true);
+                    if (bannerFields.some((field) => field.errors.length))
+                      setSchema({
+                        ...schema,
+                        fields: schema.fields.map((field) =>
+                          bannerFields.includes(field) ? { ...field, errors: [] } : field,
+                        ),
+                      });
+                  }}
+                />
+              ) : (
+                <SettingsBannerPreview
+                  url={team.banner_url}
+                  crop={team.banner_crop}
+                  label="Baner Workspace"
+                />
+              )}
               <SettingsFields
                 schema={schema}
                 id="workspace-edit-form"

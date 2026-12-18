@@ -15,7 +15,8 @@ import { IconColorField } from '../documents/IconColorField';
 import { Avatar, type AvatarData } from '../shared/Avatar';
 import { Icon } from '../shared/Icon';
 import { SettingsActions, SettingsBody } from '../shared/SettingsForm';
-import { SettingsBanner, type BannerDraft, type BannerSettings } from './SettingsBanner';
+import { SettingsBanner, type BannerSettings, writeBannerDraft } from './SettingsBanner';
+import { type BannerDraft, useBannerPreview } from '../shared/banner-upload';
 import { SettingsLayout } from './SettingsLayout';
 import { FieldLabel } from '../shared/FieldLabel';
 import EmojiPicker, { type EmojiPickerConfig } from '../shared/EmojiPicker';
@@ -560,12 +561,7 @@ export function EmbeddedForm({
     [dirty, setDirty] = useState(data.form.bound),
     [error, setError] = useState('');
   const [bannerDraft, setBannerDraft] = useState<BannerDraft>();
-  useEffect(
-    () => () => {
-      if (bannerDraft?.file) URL.revokeObjectURL(bannerDraft.url);
-    },
-    [bannerDraft],
-  );
+  useBannerPreview(bannerDraft);
   const form = useRef<HTMLFormElement>(null),
     errorTarget = useRef<HTMLDivElement>(null),
     controller = useRef(new AbortController()),
@@ -633,10 +629,12 @@ export function EmbeddedForm({
     event.preventDefault();
     if (sending.current || (schema.templates && choosingTemplate)) return;
     const values = new FormData(form.current!);
-    if (bannerDraft) {
-      values.set('banner_choice', bannerDraft.choice);
-      if (bannerDraft.file) values.set('banner_file', bannerDraft.file);
+    // Keep an uploaded draft available in the picker without overriding a later preset.
+    if (schema.avatars && values.get('avatar') !== 'upload') {
+      values.delete('avatar_photo');
+      values.delete('avatar_photo_crop');
     }
+    writeBannerDraft(values, bannerDraft);
     if (prepareSubmit?.(values, schema) === false) return;
     sending.current = true;
     setPending(true);
@@ -778,7 +776,7 @@ export function EmbeddedForm({
     ) : null;
   if (variant === 'settings' || schema.banner) {
     const bannerFields = schema.banner
-      ? schema.fields.filter((field) => ['banner_choice', 'banner_file'].includes(field.name))
+      ? schema.fields.filter((field) => field.name.startsWith('banner_'))
       : [];
 
     const avatarFields = schema.inline_avatar
@@ -825,6 +823,11 @@ export function EmbeddedForm({
                 schema.banner && (
                   <SettingsBanner
                     banner={schema.banner}
+                    editorTitle={
+                      schema.layout === 'pulpit'
+                        ? 'Edytuj baner pulpitu'
+                        : 'Edytuj baner przestrzeni'
+                    }
                     draft={bannerDraft}
                     errors={bannerFields.flatMap((field) => field.errors)}
                     onChange={(draft) => {
@@ -1065,8 +1068,77 @@ export function EmbeddedForm({
           </>
         ) : schema.avatars ? (
           <div className="space-avatar-picker resources-form-wide">
+            <div
+              className="space-avatar-upload image-picker-upload"
+              onDragOver={(event) => {
+                event.preventDefault();
+              }}
+              onDrop={(event) => {
+                event.preventDefault();
+                if (pending) return;
+                const file = event.dataTransfer.files[0];
+                const input = form.current?.querySelector<HTMLInputElement>(
+                  'input[name="avatar_photo"]',
+                );
+                if (!file || !input) return;
+                const transfer = new DataTransfer();
+                transfer.items.add(file);
+                input.files = transfer.files;
+                setAvatar('upload');
+                setPreview(URL.createObjectURL(file));
+                setDirty(true);
+              }}
+            >
+              <label className="space-avatar-auto">
+                <input
+                  type="radio"
+                  name="avatar"
+                  value="upload"
+                  checked={avatar === 'upload'}
+                  onChange={() => {
+                    setAvatar('upload');
+                    setDirty(true);
+                  }}
+                />
+                Własny obraz
+              </label>
+              <div className="image-picker-upload__content">
+                {preview ? (
+                  <Avatar space data={{ photo_url: preview }} className="space-avatar--picker" />
+                ) : null}
+                <div className="image-picker-upload__actions">
+                  <label className="btn btn-secondary">
+                    <Icon name="upload" />
+                    Wybierz obraz
+                    <input
+                      type="file"
+                      className="u-sr-only"
+                      name="avatar_photo"
+                      accept="image/png,image/jpeg,image/webp"
+                      disabled={pending}
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (file) {
+                          setAvatar('upload');
+                          setPreview(URL.createObjectURL(file));
+                          setDirty(true);
+                        }
+                      }}
+                    />
+                  </label>
+                  <small>lub przeciągnij i upuść tutaj · PNG, JPG, WebP · do 5 MB</small>
+                </div>
+              </div>
+              {schema.fields
+                .flatMap((field) => field.errors)
+                .map((message, index) => (
+                  <p className="tasks-modal__errors" role="alert" key={index}>
+                    {message}
+                  </p>
+                ))}
+            </div>
             <fieldset className="space-avatar-presets" disabled={pending}>
-              <legend>Wybierz gotowy awatar</legend>
+              <legend>Gotowe awatary ({schema.avatars.length})</legend>
               <div className="space-avatar-grid">
                 {schema.avatars.map((option) => (
                   <label key={option.key} className="space-avatar-option" title={option.label}>
@@ -1103,72 +1175,6 @@ export function EmbeddedForm({
                 Automatyczny awatar
               </label>
             </fieldset>
-            <div
-              className="space-avatar-upload"
-              onDragOver={(event) => {
-                event.preventDefault();
-              }}
-              onDrop={(event) => {
-                event.preventDefault();
-                if (pending) return;
-                const file = event.dataTransfer.files[0];
-                const input = form.current?.querySelector<HTMLInputElement>(
-                  'input[name="avatar_photo"]',
-                );
-                if (!file || !input) return;
-                const transfer = new DataTransfer();
-                transfer.items.add(file);
-                input.files = transfer.files;
-                setAvatar('upload');
-                setPreview(URL.createObjectURL(file));
-                setDirty(true);
-              }}
-            >
-              <label className="space-avatar-auto">
-                <input
-                  type="radio"
-                  name="avatar"
-                  value="upload"
-                  checked={avatar === 'upload'}
-                  onChange={() => {
-                    setAvatar('upload');
-                    setDirty(true);
-                  }}
-                />
-                Własny obraz
-              </label>
-              <div className="space-avatar-upload__content">
-                {preview ? (
-                  <Avatar space data={{ photo_url: preview }} className="space-avatar--picker" />
-                ) : null}
-                <label className="btn btn-secondary">
-                  Wybierz obraz
-                  <input
-                    type="file"
-                    className="u-sr-only"
-                    name="avatar_photo"
-                    accept="image/png,image/jpeg,image/webp"
-                    disabled={pending}
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      if (file) {
-                        setAvatar('upload');
-                        setPreview(URL.createObjectURL(file));
-                        setDirty(true);
-                      }
-                    }}
-                  />
-                </label>
-                <small>PNG, JPG, WebP · do 5 MB</small>
-              </div>
-              {schema.fields
-                .flatMap((field) => field.errors)
-                .map((message, index) => (
-                  <p className="tasks-modal__errors" role="alert" key={index}>
-                    {message}
-                  </p>
-                ))}
-            </div>
           </div>
         ) : (
           <fieldset className="resources-react-fieldset" disabled={pending}>

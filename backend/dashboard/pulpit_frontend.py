@@ -74,6 +74,7 @@ def detail_page(request, context):
     return {'type': 'pulpit-detail', 'title': dashboard.name, 'data': {
         'dashboard': dashboard_payload(dashboard) | {
             'banner_url': dashboard.banner_url, 'banner_preset': dashboard.banner_choice,
+            'banner_crop': dashboard.banner_crop,
         },
         'editing': editing,
         'columns': [[gadget_payload(data, editable=dashboard.can_edit) for data in column] for column in context['columns']],

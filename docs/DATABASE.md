@@ -29,6 +29,27 @@ wymaga kopii bazy sprzed migracji.
 
 ## Pozostałe migracje przyrostowe
 
+[workplaces.0008_workplace_banner](../backend/workplaces/migrations/0008_workplace_banner.py)
+dodaje do `Workplace` pola `banner_image`, `banner_preset`, `banner_x`, `banner_y`
+i `banner_zoom`. Istniejące Workspace otrzymują puste pola obrazu i motywu
+oraz centralny kadr (50, 50, 1). Aplikacja wyświetla wówczas domyślną
+„Stację kosmiczną”. Cofnięcie migracji usuwa wybór, odwołanie do pliku i kadr
+z bazy, pozostawiając sam plik w prywatnym magazynie.
+
+Migracje [accounts.0008_banner_zoom_limit](../backend/accounts/migrations/0008_banner_zoom_limit.py),
+[spaces.0016_banner_zoom_limit](../backend/spaces/migrations/0016_banner_zoom_limit.py)
+i [dashboard.0016_banner_zoom_limit](../backend/dashboard/migrations/0016_banner_zoom_limit.py)
+podnoszą górną granicę powiększenia banerów z 3 do 4 w walidatorach Django.
+Nie przeliczają kadrów i nie zmieniają plików. Przy powrocie do poprzedniego
+kodu wartości powyżej 3 pozostaną w bazie, ale zostaną odrzucone przy walidacji.
+
+Migracje [spaces.0015_banner_crop](../backend/spaces/migrations/0015_banner_crop.py)
+i [dashboard.0015_banner_crop](../backend/dashboard/migrations/0015_banner_crop.py)
+dodają do `Space` i `Dashboard` pozycję banera (`banner_x`, `banner_y`, 0–100%)
+i powiększenie (`banner_zoom`, początkowo 1–3). Dotychczasowe rekordy zaczynają z wartościami
+50, 50 i 1. Migracje zachowują wybór grafiki i ścieżkę pliku. Cofnięcie usuwa
+wyłącznie ustawienia kadru.
+
 `spaces.0012_space_report` dodaje tabelę definicji [raportów](SPACES.md#raporty-przestrzeni)
 z powiązaniem do przestrzeni i autora, nazwą, listami miar i własnych
 statystyk w JSON oraz czasem zmiany. Indeks wspiera odczyt od najnowszej
@@ -103,7 +124,7 @@ rejestrację. Cofnięcie migracji usuwa tabelę wraz z ustawieniem.
 `accounts.0004_user_profile_banner_crop` (04.11.2026) dodaje do `User` pola
 `profile_banner_x`, `profile_banner_y` i `profile_banner_zoom`. Istniejące konta
 otrzymują wartości 50, 50 i 1, zachowujące dotychczasowy centralny kadr.
-Pozycje są walidowane w zakresie 0–100, a powiększenie w zakresie 1–3.
+Pozycje mają zakres 0–100. Od migracji `accounts.0008_banner_zoom_limit` powiększenie ma zakres 1–4.
 Pliki i ich ścieżki nie zmieniają się: kadrowanie zapisuje tylko metadane.
 Zastosuj `manage.py migrate` po sprawdzeniu planu i wykonaniu backupu.
 Cofnięcie usuwa ustawienia kadru, zachowując obrazy i wcześniejsze pole

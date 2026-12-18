@@ -11,6 +11,8 @@ class WorkplaceMembershipInline(admin.TabularInline):
 @admin.register(Workplace)
 class WorkplaceAdmin(admin.ModelAdmin):
     readonly_fields = ('code', 'slug', 'legacy_slug')
+    # Private banner uploads go through the validated Workspace settings form.
+    exclude = ('banner_image', 'banner_preset', 'banner_x', 'banner_y', 'banner_zoom')
     list_display = ('name', 'code', 'owner', 'created_at')
     search_fields = ('name', 'code', 'description', 'owner__email', 'owner__username')
     inlines = [WorkplaceMembershipInline]

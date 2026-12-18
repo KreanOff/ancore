@@ -97,6 +97,7 @@ def directory_page(request, context):
         team = {
             'id': str(selected.pk), 'name': selected.name, 'code': selected.code, 'description': selected.description,
             'can_manage': manager, 'is_owner': owner, 'avatar': workplace_avatar(selected),
+            'banner_url': selected.banner_url, 'banner_crop': selected.banner_crop,
             'form': schema(context['avatar_edit_form']) if manager else None,
             'update_url': path('update', selected.pk) if manager else '',
             'add_url': path('team', selected.pk) if manager else '',

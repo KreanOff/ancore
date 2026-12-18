@@ -9,8 +9,12 @@
 
 {% block content %}
 <div class="dashboard-page dashboard-overview for-you-page{% if not for_you_projects and not for_you_groups %} for-you-page--empty{% endif %}">
-    <header class="tasks-topbar tasks-topbar--directory tasks-topbar--project-directory app-page-header">
-        <div class="tasks-titlebar-left"><h1 class="tasks-topbar-title">Dla ciebie</h1></div>
+    <header class="tasks-topbar tasks-topbar--directory tasks-topbar--project-directory app-page-header pulpit-topbar workspace-topbar">
+        <div class="tasks-titlebar-left">
+            {% include 'core/includes/page_banner.html' with url=request.workplace.banner_url preset=request.workplace.banner_choice|default:request.workplace.DEFAULT_BANNER crop=request.workplace.banner_crop only %}
+            <span class="pulpit-kicker" title="{{ request.workplace.name }}"><span>{{ request.workplace.name }}</span></span>
+            <h1 class="tasks-topbar-title">Dla ciebie</h1>
+        </div>
     </header>
     <div class="dashboard-main">
         <section aria-labelledby="for-you-projects-title">

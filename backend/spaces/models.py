@@ -1,6 +1,7 @@
 from datetime import UTC
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, router, transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -24,7 +25,7 @@ class SpaceConfiguration(models.Model):
         return self.name
 
 
-class Space(models.Model):
+class Space(banners.BannerPresentation, models.Model):
     """Independent workspace space."""
     name = models.CharField(max_length=120)
     description = models.TextField(blank=True)
@@ -45,6 +46,9 @@ class Space(models.Model):
     avatar_photo = models.FileField(upload_to=avatar_upload_path, storage=comment_image_storage, blank=True)
     banner_preset = models.CharField(max_length=32, blank=True, default='')
     banner_image = models.FileField(upload_to=banners.banner_upload_path, storage=comment_image_storage, blank=True)
+    banner_x = models.FloatField(default=50, validators=[MinValueValidator(0), MaxValueValidator(100)])
+    banner_y = models.FloatField(default=50, validators=[MinValueValidator(0), MaxValueValidator(100)])
+    banner_zoom = models.FloatField(default=1, validators=[MinValueValidator(1), MaxValueValidator(banners.MAX_BANNER_ZOOM)])
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -52,10 +56,6 @@ class Space(models.Model):
             models.UniqueConstraint(fields=['workplace', 'key'], name='space_key_unique'),
             models.UniqueConstraint(fields=['workplace', 'slug'], name='space_workspace_slug'),
         ]
-
-    @property
-    def banner_choice(self):
-        return 'custom' if self.banner_image else self.banner_preset
 
     @property
     def banner_url(self):

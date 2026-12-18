@@ -225,6 +225,7 @@ export function DashboardView(props: PageProps) {
               <>
                 <PageHeaderBanner
                   url={dashboard.banner_url}
+                  crop={dashboard.banner_crop}
                   preset={dashboard.banner_preset || 'station'}
                 />
                 <span className="pulpit-kicker">Pulpity</span>

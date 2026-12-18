@@ -1,15 +1,20 @@
 {% if form.banner %}
     <section class="app-settings-section">
         <h2 class="app-settings-heading">Baner</h2>
-        <details{% if form.banner_choice.errors or form.banner_file.errors %} open{% endif %}>
+        <details{% if form.banner_choice.errors or form.banner_file.errors or form.banner_x.errors or form.banner_y.errors or form.banner_zoom.errors %} open{% endif %}>
             <summary class="profile-banner settings-banner">
-                <img class="profile-banner-image" src="{{ form.banner.url }}" alt="">
+                <img class="profile-banner-image" src="{{ form.banner.url }}" alt="" {% include 'core/includes/banner_crop_style.html' with crop=form.banner.crop only %}>
                 <span class="btn btn-secondary profile-banner-action">Zmień baner</span>
             </summary>
             <div class="app-form-layout">
-                {% include 'core/includes/modal_form_field.html' with field=form.banner_choice only %}
                 {% include 'core/includes/modal_form_field.html' with field=form.banner_file only %}
-                <p class="app-form-wide profile-banner-help">Własny obraz w formacie PNG, JPG lub WebP do {{ form.banner.max_size|filesizeformat }} zastąpi wybrany baner.</p>
+                <p class="app-form-wide profile-banner-help">Własny obraz w formacie PNG, JPG lub WebP do {{ form.banner.max_size|filesizeformat }} zastąpi wybrany baner. Zalecany rozmiar 1600 × 220 px.</p>
+                {% include 'core/includes/modal_form_field.html' with field=form.banner_choice only %}
+                <div class="app-form-wide profile-banner-crop-fields">
+                    {% include 'core/includes/modal_form_field.html' with field=form.banner_x only %}
+                    {% include 'core/includes/modal_form_field.html' with field=form.banner_y only %}
+                    {% include 'core/includes/modal_form_field.html' with field=form.banner_zoom only %}
+                </div>
             </div>
         </details>
     </section>

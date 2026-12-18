@@ -1489,10 +1489,10 @@
     }
 }
 
-/* React image editors retain their width within the shared floating shell. */
+/* Use the same layer as the picker so the nested editor follows it in portal order. */
 .tasks-modal.app-modal-panel.contacts-photo-editor-overlay,
 .page-container.full-width .tasks-modal.app-modal-panel.contacts-photo-editor-overlay {
-    z-index: 2100;
+    z-index: 2200;
 }
 
 .tasks-modal.app-modal-panel.contacts-photo-editor-overlay > .contacts-photo-editor-dialog,

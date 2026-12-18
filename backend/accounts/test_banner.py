@@ -401,7 +401,7 @@ class UserBannerTests(TestCase):
             ('profile_banner_x', 'nan'), ('profile_banner_y', 'inf'),
             ('profile_banner_zoom', '-inf'), ('profile_banner_zoom', '1e309'),
             ('profile_banner_x', '-0.1'), ('profile_banner_y', '100.01'),
-            ('profile_banner_zoom', '0.99'), ('profile_banner_zoom', '3.01'),
+            ('profile_banner_zoom', '0.99'), ('profile_banner_zoom', '4.01'),
         ]
         for api in (False, True):
             for name, value in invalid:
@@ -421,7 +421,7 @@ class UserBannerTests(TestCase):
 
     def test_crop_boundaries_are_allowed(self):
         self.save_banner()
-        for x, y, zoom in ((0, 100, 1), (100, 0, 3)):
+        for x, y, zoom in ((0, 100, 1), (100, 0, 4)):
             with self.subTest(x=x, y=y, zoom=zoom):
                 self.assert_saved(self.client.post(self.url, {
                     'profile_banner_x': x, 'profile_banner_y': y, 'profile_banner_zoom': zoom,
@@ -446,7 +446,7 @@ class UserBannerTests(TestCase):
         saved = self.save_banner(profile_banner_x=12.5, profile_banner_y=81.25, profile_banner_zoom=1.75)
         response = self.client.post(self.url, {
             'profile_banner': self.upload('unsaved.png'), 'profile_banner_x': 75,
-            'profile_banner_y': 25, 'profile_banner_zoom': 4,
+            'profile_banner_y': 25, 'profile_banner_zoom': 5,
         })
         self.assertEqual(response.status_code, 400)
         self.assertContains(response, f'src="{saved.url}"', status_code=400)

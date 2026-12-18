@@ -5,10 +5,10 @@
 }
 .work-space-header .tasks-topbar.app-page-header:has(.work-context) {
     height: auto;
-    min-height: 0;
     padding-block: clamp(12px, 2cqi, 25px);
     background-color: var(--bg-main);
 }
+.work-space-header .tasks-topbar.app-page-header:has(.work-task-context) { min-height: 0; }
 .work-space-header .app-page-header .tasks-titlebar-left:has(.work-context) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -96,7 +96,6 @@
 .work-space-header .work-space-context ~ .work-space-title {
     font-size: clamp(28px, 4.8cqi, 62px);
     text-transform: uppercase;
-    text-shadow: 0 2px 8px var(--bg-main);
 }
 .work-space-header .work-space-context[data-long-title] ~ .work-space-title {
     font-size: clamp(18px, 2.5cqi, 36px);
@@ -109,12 +108,12 @@
     flex-basis: var(--heading-avatar-size);
     width: var(--heading-avatar-size);
     height: var(--heading-avatar-size);
-    border-radius: var(--radius);
 }
 .work-space-header .tasks-topbar.app-page-header:has(.work-space-context) {
-    position: relative;
-    isolation: isolate;
     background-color: var(--card-bg);
+}
+.work-space-header .app-page-header:has(.work-space-context) .documents-item-actions > .documents-icon-button {
+    background: var(--card-bg);
 }
 .work-space-context { --space-banner: url("../../img/banners/tasks.webp"); }
 .work-space-context[data-space-banner="kanban"] { --space-banner: url("../../img/banners/kanban.webp"); }
@@ -123,21 +122,9 @@
 .work-space-context[data-space-banner="recruitment"] { --space-banner: url("../../img/banners/recruitment.webp"); }
 .work-space-context[data-space-banner="service"] { --space-banner: url("../../img/banners/service.webp"); }
 .work-space-context .app-page-banner:is(:empty, :has(> img[hidden])) {
-    background: var(--space-banner) 38% center / cover no-repeat;
+    background: var(--space-banner) center / cover no-repeat;
 }
-.work-space-context .app-page-banner > img { object-position: 38% center; }
-.work-space-context .app-page-banner::after {
-    background: linear-gradient(90deg, var(--card-bg), rgb(10 11 12 / 68%) 52%, rgb(10 11 12 / 23%) 78%, rgb(10 11 12 / 80%));
-}
-.work-space-context[data-long-title] .app-page-banner { opacity: .58; }
 @container work-header (min-width: 670px) {
-    .work-space-header .tasks-topbar.app-page-header:has(.work-space-context) {
-        min-height: clamp(100px, 13cqi, 125px);
-    }
-    .work-space-context .app-page-banner { inset-inline: 20% 12%; }
-    .work-space-context .app-page-banner::after {
-        background: linear-gradient(90deg, var(--card-bg), rgb(16 17 18 / 80%) 32%, transparent 60% 73%, var(--card-bg));
-    }
     .work-space-header .app-page-header .tasks-titlebar-left:has(.work-space-context) {
         max-width: 58%;
     }
@@ -159,14 +146,23 @@
         padding-inline-end: var(--app-page-padding-x);
     }
     .work-task-context { padding-inline-end: 8px; }
+    .work-space-header .tasks-topbar.app-page-header:has(.work-space-context) {
+        padding-block: clamp(0px, 5cqi - 18px, 12px);
+    }
     .work-space-header .app-page-header .tasks-titlebar-left:has(.work-space-context) {
         flex: 1 1 0;
+        row-gap: .75cqi;
     }
     .work-space-header .app-page-header:has(.work-space-context) .tasks-titlebar-actions {
         align-self: flex-end;
     }
     .work-context { font-size: 10px; gap: 6px; }
     .work-context > span::before { margin-inline-end: 6px; }
+}
+@media (max-height: 540px) and (min-width: 420px) {
+    .work-space-header .tasks-topbar.app-page-header:has(.work-space-context) {
+        padding-block: 4px;
+    }
 }
 
 /* Kolor etapu pochodzi z ustawień przestrzeni. Rozjaśniamy go tylko na ciemnym tle. */

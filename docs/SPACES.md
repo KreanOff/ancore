@@ -551,12 +551,15 @@ awatarów, nie pobiera plików poza kontrolowanym endpointem.
 Szablon określa domyślną [panoramę nagłówka](../static/img/banners/README.md).
 Osoba z prawem do zmiany ustawień Przestrzeni może w sekcji „Baner” wybrać
 jedną z 50 grafik ze wspólnej galerii Przestrzeni i Pulpitów, wgrać własną
-lub przywrócić domyślną. Zmiana dotyczy jednej Przestrzeni i zachowuje
-szablon, wspólną konfigurację oraz awatar.
+lub przywrócić domyślną. Wgranie pliku otwiera edytor kadru. Przycisk „Kadruj”
+na podglądzie pozwala przesuwać i powiększać każdy z tych obrazów w zakresie
+100–400% bez ponownego wgrywania pliku.
+„Przywróć domyślny” przywraca grafikę szablonu i zeruje powiększenie.
+Zmiana dotyczy jednej Przestrzeni i zachowuje szablon, wspólną konfigurację oraz awatar.
 
 [SpaceHeader](../frontend/app/src/spaces/SpaceHeader.tsx)
 i [pierwszy render Django](../backend/spaces/templates/spaces/header_heading.html)
-korzystają z `banner_url` na wszystkich zakładkach, również w Tagach i Dokumentach.
+korzystają z `banner_url` i `banner_crop` na wszystkich zakładkach, również w Tagach i Dokumentach.
 Adres własnego obrazu `space/<slug>/banner/` wymaga dostępu do Przestrzeni.
 Szczegóły zapisu opisuje [formularz ustawień](FRONTEND.md#formularze-na-stronach-ustawień).
 

@@ -26,26 +26,40 @@
     border-bottom: 0;
 }
 
-/* Isolate the artwork and its contrast gradient from the header actions. */
+/* Reserve the full-width crop, even when the viewport is short. */
+.tasks-topbar.app-page-header:has(.app-page-banner) {
+    --banner-ratio: var(--page-banner-ratio);
+    position: relative;
+    isolation: isolate;
+    min-height: calc(100cqi / var(--banner-ratio));
+}
+
+.app-page-header > .tasks-titlebar-left:has(.app-page-banner) {
+    text-shadow: 0 1px 3px var(--bg-main), 0 2px 8px var(--bg-main);
+}
+
 .app-page-banner {
     position: absolute;
-    inset: 0;
+    top: 50%;
+    left: 0;
+    transform: translateY(-50%);
+    width: 100%;
+    aspect-ratio: var(--banner-ratio);
     z-index: -1;
     overflow: hidden;
     pointer-events: none;
+    background: var(--panel-bg);
 }
 
-.app-page-banner > img:not([hidden]) {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
+/* Very short windows need to scroll past the full-width banner to reach the content. */
+@media (min-aspect-ratio: 5/2), (max-height: 480px) {
+    :is(.tasks-workspace, .dashboard-overview, .documents-page):has(.app-page-banner) {
+        overflow-y: auto;
+    }
 
-.app-page-banner::after {
-    content: "";
-    position: absolute;
-    inset: 0;
+    :is(.app-page-header-group, .app-page-header):has(.app-page-banner) ~ :is(.work-content, .dashboard-main, .documents-main) {
+        min-height: min(100%, 240px);
+    }
 }
 
 .tasks-topbar.app-page-header > .tasks-titlebar-left {

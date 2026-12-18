@@ -308,7 +308,6 @@ select.form-select {
     width: 24px;
     height: 24px;
     flex: 0 0 24px;
-    border-radius: var(--dropdown-control-radius);
 }
 
 .ancore-custom-select__preview.profile-avatar img {

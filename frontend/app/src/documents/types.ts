@@ -103,6 +103,7 @@ export interface DirectoryData {
     | 'template'
     | 'banner_url'
     | 'banner_preset'
+    | 'banner_crop'
     | 'avatar'
     | 'favorite'
     | 'favorite_url'

@@ -9,7 +9,8 @@ import {
 import { useLoadMorePage } from '../shared/useLoadMorePage';
 import type { PaginationData } from '../shared/Pagination';
 import { PageTabs } from '../shared/PageTabs';
-import { PageHeader } from '../shared/PageHeader';
+import { PageHeader, PageHeaderBanner } from '../shared/PageHeader';
+import type { BannerCrop } from '../shared/banner-crop';
 import { issueTypeBadgeStyle } from '../shared/issue-type-color';
 import { EmptyState } from '../shared/EmptyState';
 import { useState } from 'react';
@@ -53,6 +54,10 @@ interface Row {
   };
 }
 interface Data {
+  workspace_name: string;
+  banner_url: string;
+  banner_preset: string;
+  banner_crop: BannerCrop;
   projects: Row[];
   projects_url: string;
   tab: string;
@@ -216,7 +221,22 @@ export default function ForYouPage(props: PageProps) {
       className={`dashboard-page dashboard-overview for-you-page ${!data.projects.length && !data.groups.length ? 'for-you-page--empty' : ''}`}
       data-react-screen="for-you"
     >
-      <PageHeader heading={<h1 className="tasks-topbar-title">Dla ciebie</h1>} />
+      <PageHeader
+        className="pulpit-topbar workspace-topbar"
+        heading={
+          <>
+            <PageHeaderBanner
+              url={data.banner_url}
+              preset={data.banner_preset}
+              crop={data.banner_crop}
+            />
+            <span className="pulpit-kicker" title={data.workspace_name}>
+              <span>{data.workspace_name}</span>
+            </span>
+            <h1 className="tasks-topbar-title">Dla ciebie</h1>
+          </>
+        }
+      />
       <div className="dashboard-main">
         <section aria-labelledby="for-you-projects-title">
           <div className="for-you-section-heading">

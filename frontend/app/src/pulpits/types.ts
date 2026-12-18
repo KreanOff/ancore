@@ -1,4 +1,5 @@
 import type { ToolbarQueryOptionsData } from '../shared/DirectoryToolbar';
+import type { BannerCrop } from '../shared/banner-crop';
 import type { SummaryWidget } from '../spaces/summaryLayout';
 import type { FormDialogData, FormSchema } from '../forms/FormDialog';
 import type { PaginationData } from '../shared/Pagination';
@@ -22,6 +23,7 @@ export interface Dashboard {
   color: string;
   banner_url?: string;
   banner_preset?: string;
+  banner_crop?: BannerCrop;
   refresh_interval: number;
   author: string;
   visibility: string;

@@ -3,17 +3,23 @@ import string
 import uuid
 
 from django.conf import settings
-from django.core.validators import FileExtensionValidator
+from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
 from django.db import IntegrityError, models, router, transaction
+from django.urls import reverse
 from django.utils import timezone
 from datetime import timedelta
+
+from core import banners
+from core.comment_images import comment_image_storage
 
 
 def generate_workplace_code():
     return 'w_' + ''.join(secrets.choice(string.ascii_lowercase + string.digits) for _ in range(26))
 
 
-class Workplace(models.Model):
+class Workplace(banners.BannerPresentation, models.Model):
+    DEFAULT_BANNER = 'station'
+
     name = models.CharField(max_length=140)
     description = models.TextField(blank=True)
     code = models.CharField(max_length=28, default=generate_workplace_code, editable=False)
@@ -26,6 +32,11 @@ class Workplace(models.Model):
         upload_to='workplace_photos/',
         validators=[FileExtensionValidator(['jpg', 'jpeg', 'png', 'webp'])],
     )
+    banner_preset = models.CharField(max_length=32, blank=True, default='')
+    banner_image = models.FileField(upload_to=banners.banner_upload_path, storage=comment_image_storage, blank=True)
+    banner_x = models.FloatField(default=50, validators=[MinValueValidator(0), MaxValueValidator(100)])
+    banner_y = models.FloatField(default=50, validators=[MinValueValidator(0), MaxValueValidator(100)])
+    banner_zoom = models.FloatField(default=1, validators=[MinValueValidator(1), MaxValueValidator(banners.MAX_BANNER_ZOOM)])
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -75,6 +86,11 @@ class Workplace(models.Model):
                     raise
                 self.code = self.slug = generate_workplace_code()
         raise IntegrityError('Nie udało się wygenerować unikatowego kodu Workspace.')
+
+    @property
+    def banner_url(self):
+        image_url = reverse('workplaces:banner', args=[self.pk]) if self.banner_image else ''
+        return banners.banner_url(self, self.DEFAULT_BANNER, image_url)
 
     @property
     def initials(self):

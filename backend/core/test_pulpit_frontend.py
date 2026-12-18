@@ -193,7 +193,8 @@ class ReactPulpitTests(TestCase):
         settings = self.get(prefix + 'edit/?q=Plan&page=2').json()['data']
         self.assertEqual([row['name'] for row in settings['form']['fields']],
                          ['name', 'key', 'color', 'description', 'data_scope', 'scope_spaces', 'scope_filter',
-                          'refresh_interval', 'visibility', 'banner_choice', 'banner_file'])
+                          'refresh_interval', 'visibility', 'banner_choice', 'banner_file',
+                          'banner_x', 'banner_y', 'banner_zoom'])
         self.assertIn('page=2', settings['return_url'])
         access = self.get(prefix + 'access/').json()['data']
         self.assertEqual([row['name'] for row in access['form']['fields']], ['visibility', 'shared_with'])

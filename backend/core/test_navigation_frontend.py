@@ -347,14 +347,14 @@ class ReactNavigationTests(TestCase):
         drive = DocumentLibrary.objects.create(owner=self.owner, workplace=self.workspace, name='Dysk zespołu')
         for target, fields in [
             (reverse('workplaces:workplaces') + f'?workspace={self.workspace.pk}&tab=main',
-             ('modules_submitted', 'workplace_photo')),
+             ('modules_submitted', 'workplace_photo', 'banner_choice', 'banner_file', 'banner_x', 'banner_y', 'banner_zoom')),
             (self.settings_url + f'?section=spaces&space={self.space.slug}',
              ('key', 'drive_key', 'avatar_photo', 'kind', 'template', 'management', 'configuration',
-              'banner_choice', 'banner_file')),
+              'banner_choice', 'banner_file', 'banner_x', 'banner_y', 'banner_zoom')),
             (self.settings_url + f'?section=drives&drive={drive.pk}', ('key', 'visibility', 'color')),
             (self.settings_url + f'?section=pulpits&pulpit={self.dashboard.slug}',
              ('key', 'color', 'data_scope', 'refresh_interval', 'scope_spaces', 'scope_filter',
-              'banner_choice', 'banner_file')),
+              'banner_choice', 'banner_file', 'banner_x', 'banner_y', 'banner_zoom')),
             (self.settings_url + f'?section=filters&filter={self.filter.pk}',
              ('key', 'color', 'query', 'revision', 'settings_form')),
         ]:
@@ -380,11 +380,13 @@ class ReactNavigationTests(TestCase):
                 if 'banner_file' in fields:
                     self.assertEqual(dict(form.attributes)['enctype'], 'multipart/form-data')
                     self.assertIn('Zmień baner', body)
+                    self.assertContains(response, '1600 × 220 px')
+                    self.assertLess(controls.index('banner_file'), controls.index('banner_choice'))
                     headings = [el.children[0] for el in elements(body) if el.name == 'h2']
                     self.assertEqual(headings[:2], ['Baner', 'Dane podstawowe'])
                 else:
-                    self.assertNotIn('banner_file', controls)
-                    self.assertNotIn('banner_choice', controls)
+                    for field in ('banner_choice', 'banner_file', 'banner_x', 'banner_y', 'banner_zoom'):
+                        self.assertNotIn(field, controls)
                 for field in ('csrfmiddlewaretoken', 'name', 'description', *fields):
                     self.assertEqual(controls.count(field), 1, field)
 
@@ -402,6 +404,36 @@ class ReactNavigationTests(TestCase):
                 self.assertIn('Wróć', actions)
                 self.assertNotIn('Zapisz', actions)
                 self.assertFalse(any(el.name == 'button' for el in elements(actions)))
+
+    def test_workspace_banner_follows_home_scope_and_read_only_settings(self):
+        self.workspace.banner_preset = 'summit'
+        self.workspace.banner_x, self.workspace.banner_y, self.workspace.banner_zoom = 12, 86, 2.25
+        self.workspace.save()
+        for target in (reverse('for_you'), scoped_workplace_app_path(self.workspace, 'for-you')):
+            with self.subTest(target=target):
+                data = self.nav(target).json()['page']['data']
+                self.assertEqual(data['workspace_name'], self.workspace.name)
+                self.assertEqual(data['banner_preset'], 'summit')
+                self.assertEqual(data['banner_url'], self.workspace.banner_url)
+                self.assertEqual(data['banner_crop'], self.workspace.banner_crop)
+                response = self.client.get(target, follow=True)
+                self.assertContains(response, 'data-banner="summit"')
+                self.assertContains(response, 'object-position: 12.0% 86.0%; transform: scale(2.25)')
+
+        self.activate(self.personal)
+        settings = reverse('workplaces:workplaces') + f'?workspace={self.workspace.pk}&tab=main'
+        response = self.client.get(settings)
+        self.assertContains(response, 'alt="Baner Workspace"')
+        self.assertNotContains(response, 'Zmień baner')
+        self.assertNotContains(response, 'name="banner_file"')
+        team = response.context['frontend_bootstrap']['data']['team']
+        self.assertIsNone(team['form'])
+        self.assertEqual(team['banner_url'], self.workspace.banner_url)
+        self.assertEqual(team['banner_crop'], self.workspace.banner_crop)
+        home = self.client.get(scoped_workplace_app_path(self.personal, 'for-you'))
+        self.assertContains(home, 'data-banner="station"')
+        self.assertContains(home, 'object-position: 50.0% 50.0%; transform: scale(1.0); transform-origin: 50.0% 50.0%')
+        self.assertEqual(home.context['frontend_bootstrap']['data']['banner_crop'], self.personal.banner_crop)
 
     def test_workspace_settings_navigation_preserves_context_and_filters_links_by_role(self):
         self.client.force_login(self.owner)

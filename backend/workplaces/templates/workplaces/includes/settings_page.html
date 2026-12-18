@@ -14,6 +14,16 @@
             <div class="tasks-modal__body app-settings-body">
                 <div class="app-settings-content">
                     {% if edit_form.non_field_errors %}<div class="tasks-modal__errors" role="alert">{{ edit_form.non_field_errors }}</div>{% endif %}
+                    {% if can_manage_team %}
+                        {% include 'core/includes/settings_banner.html' with form=avatar_edit_form only %}
+                    {% else %}
+                        <section class="app-settings-section">
+                            <h2 class="app-settings-heading">Baner</h2>
+                            <div class="profile-banner settings-banner">
+                                <img class="profile-banner-image" src="{{ workplace.banner_url }}" alt="Baner Workspace" {% include 'core/includes/banner_crop_style.html' with crop=workplace.banner_crop only %}>
+                            </div>
+                        </section>
+                    {% endif %}
                     <section class="app-settings-section">
                         <h2 class="app-settings-heading">Dane podstawowe</h2>
                         <div class="app-settings-identity" data-profile-photo-layout>

@@ -6,6 +6,7 @@ from django.core.files.base import ContentFile
 from django.db import transaction
 
 from core.avatars import AVATARS, AVATAR_CHOICES, preset_avatar
+from core.banners import add_banner_fields
 from core.upload_validation import validate_image_crop, validate_image_upload
 from .models import Workplace
 from .policy import MODULES
@@ -143,6 +144,8 @@ class WorkplaceForm(forms.ModelForm):
         self.current_avatar = workplace_avatar(self.instance)
         self.original_photo = self.instance.workplace_photo.name
         self.initial['enabled_modules'] = [key for key, _ in MODULES if key not in self.instance.disabled_modules]
+        if self.instance.pk:
+            add_banner_fields(self, self.instance, Workplace.DEFAULT_BANNER)
 
     def clean_avatar(self):
         # Older clients can still submit only the existing photo/settings fields.

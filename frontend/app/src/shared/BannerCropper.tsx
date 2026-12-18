@@ -1,19 +1,11 @@
-import {
-  type KeyboardEvent,
-  type PointerEvent,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
-import { Icon } from '../shared/Icon';
+import { type KeyboardEvent, type PointerEvent, useEffect, useId, useRef, useState } from 'react';
+import { Icon } from './Icon';
 import {
   bannerCropStyle,
   MAX_BANNER_ZOOM,
   MIN_BANNER_ZOOM,
   moveBannerCrop,
-  normalizeBannerCrop,
+  zoomBannerCrop,
   sameBannerCrop,
   type BannerCrop,
   type BannerSize,
@@ -40,7 +32,6 @@ function stageSize(element: HTMLElement): BannerSize {
 export default function BannerCropper({
   src,
   crop,
-  editable,
   disabled,
   onChange,
   onImageError,
@@ -48,7 +39,6 @@ export default function BannerCropper({
 }: {
   src: string;
   crop: BannerCrop;
-  editable: boolean;
   disabled: boolean;
   onChange: (crop: BannerCrop) => void;
   onImageError: () => void;
@@ -61,7 +51,7 @@ export default function BannerCropper({
   const [loaded, setLoaded] = useState<(BannerSize & { src: string }) | null>(null);
   const natural = loaded?.src === src ? loaded : null;
   const ready = Boolean(natural);
-  const active = editable && !disabled && ready;
+  const active = !disabled && ready;
   const id = useId();
 
   function readImage(element: HTMLImageElement) {
@@ -69,7 +59,7 @@ export default function BannerCropper({
     setLoaded({ src, width: element.naturalWidth, height: element.naturalHeight });
   }
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     const element = image.current;
     if (element?.complete && element.naturalWidth) readImage(element);
   }, [src]);
@@ -94,18 +84,18 @@ export default function BannerCropper({
   }
 
   function startDrag(event: PointerEvent<HTMLDivElement>) {
-    if (!active || !natural || event.button !== 0 || drag.current) return;
+    if (!active || !natural || !stage.current || event.button !== 0 || drag.current) return;
     event.preventDefault();
-    event.currentTarget.focus({ preventScroll: true });
+    stage.current.focus({ preventScroll: true });
     drag.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
       crop,
       image: natural,
-      stage: stageSize(event.currentTarget),
+      stage: stageSize(stage.current),
     };
-    event.currentTarget.setPointerCapture(event.pointerId);
+    stage.current.setPointerCapture(event.pointerId);
     setDragging(true);
   }
 
@@ -142,29 +132,49 @@ export default function BannerCropper({
     if (!sameBannerCrop(next, crop)) onChange(next);
   }
 
-  function zoom(value: number) {
-    if (!active) return;
+  function zoom(value: number, anchor?: { x: number; y: number }) {
+    if (!active || !natural || !stage.current) return;
     endDrag();
-    const next = normalizeBannerCrop({ ...crop, zoom: Number(value.toFixed(2)) });
+    const next = zoomBannerCrop(crop, natural, stageSize(stage.current), value, anchor);
     if (!sameBannerCrop(next, crop)) onChange(next);
   }
 
+  useEffect(() => {
+    const frame = stage.current;
+    const surface = frame?.parentElement;
+    if (!frame || !surface || !active) return;
+    function wheel(event: WheelEvent) {
+      if (!event.deltaY || !frame) return;
+      event.preventDefault();
+      const rect = frame.getBoundingClientRect();
+      const size = stageSize(frame);
+      zoom(crop.zoom - Math.sign(event.deltaY) * 0.08, {
+        x: event.clientX - rect.left - (rect.width - size.width) / 2,
+        y: event.clientY - rect.top - (rect.height - size.height) / 2,
+      });
+    }
+    // React's wheel listeners are passive, so use a local listener to keep the dialog still.
+    surface.addEventListener('wheel', wheel, { passive: false });
+    return () => surface.removeEventListener('wheel', wheel);
+  }, [active, crop, natural, onChange]);
+
   return (
-    <div className="profile-banner-cropper">
-      <div className="profile-photo-crop-stage contacts-photo-editor-stage profile-banner-crop-surface">
+    <div className="profile-photo-cropper contacts-photo-editor-cropper profile-banner-cropper">
+      <div
+        className={
+          'profile-photo-crop-stage contacts-photo-editor-stage profile-banner-crop-surface' +
+          (dragging ? ' is-dragging' : '')
+        }
+        onPointerDown={startDrag}
+      >
         <div
           ref={stage}
-          className={
-            'profile-banner-preview profile-banner-crop-stage' +
-            (editable ? ' is-editable' : '') +
-            (dragging ? ' is-dragging' : '')
-          }
-          role={editable ? 'group' : undefined}
-          aria-label={editable ? 'Kadr banera' : undefined}
-          aria-describedby={editable ? id + '-instructions' : undefined}
-          aria-disabled={editable ? !active : undefined}
-          tabIndex={editable && !disabled ? 0 : undefined}
-          onPointerDown={startDrag}
+          className="profile-photo-crop-canvas profile-banner-preview profile-banner-crop-stage"
+          role="group"
+          aria-label="Kadr banera"
+          aria-describedby={id + '-instructions'}
+          aria-disabled={!active}
+          tabIndex={active ? 0 : -1}
           onPointerMove={moveDrag}
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
@@ -176,7 +186,7 @@ export default function BannerCropper({
             ref={image}
             className="profile-banner-image"
             src={src}
-            alt="Podgląd banera użytkownika"
+            alt="Podgląd banera"
             draggable={false}
             style={bannerCropStyle(crop)}
             onLoad={(event) => readImage(event.currentTarget)}
@@ -189,8 +199,8 @@ export default function BannerCropper({
         </div>
       </div>
       <p className="u-sr-only" id={id + '-instructions'}>
-        Przeciągnij obraz, aby wybrać fragment. Użyj suwaka, aby przybliżyć. Obraz możesz też
-        przesuwać strzałkami. Przytrzymaj Shift, aby przesuwać szybciej.
+        Przeciągnij obraz, aby wybrać fragment. Użyj suwaka lub kółka myszy, aby przybliżyć. Obraz
+        możesz też przesuwać strzałkami. Przytrzymaj Shift, aby przesuwać szybciej.
       </p>
       <div className="profile-photo-zoom-controls contacts-photo-editor-zoom">
         <button
@@ -198,7 +208,7 @@ export default function BannerCropper({
           className="profile-photo-zoom-button"
           aria-label="Pomniejsz obraz"
           disabled={!active || crop.zoom <= MIN_BANNER_ZOOM}
-          onClick={() => zoom(crop.zoom - 0.1)}
+          onClick={() => zoom(crop.zoom - 0.15)}
         >
           <Icon name="minus" />
         </button>
@@ -220,7 +230,7 @@ export default function BannerCropper({
           className="profile-photo-zoom-button"
           aria-label="Powiększ obraz"
           disabled={!active || crop.zoom >= MAX_BANNER_ZOOM}
-          onClick={() => zoom(crop.zoom + 0.1)}
+          onClick={() => zoom(crop.zoom + 0.15)}
         >
           <Icon name="plus" />
         </button>

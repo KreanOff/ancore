@@ -3610,7 +3610,6 @@ body.modal-open::before {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 50%;
     background: var(--surface-selected);
     color: #4d50b7;
     font-size: 0.72rem;
@@ -4550,7 +4549,6 @@ body.modal-open::before {
     width: 28px;
     height: 28px;
     flex: 0 0 28px;
-    border-radius: 6px;
     border: 1px solid var(--border-color);
     box-shadow: none;
     font-size: var(--font-size-sm);
@@ -4560,7 +4558,6 @@ body.modal-open::before {
     width: 32px;
     height: 32px;
     flex-basis: 32px;
-    border-radius: 7px;
 }
 
 .tasks-directory-share-username,
@@ -9508,7 +9505,6 @@ body.modal-open::before {
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
-    border-radius: 6px;
     background: var(--accent-peach);
     color: var(--accent-on-peach);
     font-weight: 700;
@@ -12553,7 +12549,6 @@ body.is-resizing-directory-columns {
 .tasks-directory-avatar.profile-avatar {
     width: 22px;
     height: 22px;
-    border-radius: 4px;
     font-size: var(--font-size-sm);
     box-shadow: none;
     border: 1px solid var(--border-color);
@@ -12668,7 +12663,6 @@ body.is-resizing-directory-columns {
     width: 32px;
     height: 32px;
     flex: 0 0 32px;
-    border-radius: 7px;
     font-size: var(--font-size-sm);
 }
 
@@ -13181,7 +13175,6 @@ body.is-resizing-directory-columns {
     .tasks-directory-avatar.profile-avatar {
         width: 24px;
         height: 24px;
-        border-radius: 5px;
     }
 
     .tasks-directory-list .tasks-row-date {

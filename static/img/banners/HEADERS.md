@@ -1,16 +1,16 @@
-# Przestrzenie i Pulpity · dodatkowe panoramy
+# Workspace, Przestrzenie i Pulpity · dodatkowe panoramy
 
 Te 38 grafik uzupełnia [pierwsze 12 banerów](README.md) w ustawieniach
-Przestrzeni i Pulpitów. [Katalog Django](../../../backend/core/banners.py)
-określa kolejność, etykiety i ścieżki w obu modułach.
+Workspace, Przestrzeni i Pulpitów. [Katalog Django](../../../backend/core/banners.py)
+określa wspólną kolejność, etykiety i ścieżki.
 
 ## Generowanie i eksport
 
 Dla każdej grafiki wbudowany ImageGen otrzymał wspólny prompt, znak nowego
 wiersza i opis jednej sceny z tabeli. Zapisz pełny kadr PNG 2172 × 724 px
 jako WebP 1536 × 512 px z jakością 89. Przy sprawdzaniu panoramy zwróć uwagę
-na jej środkowy pas. Nagłówek Przestrzeni pokazuje węższy wycinek w pionie
-niż nagłówek Pulpitu. Oba nakładają gradient po stronie tytułu.
+na jej środkowy pas. Nagłówki Workspace, Przestrzeni i Pulpitu pokazują
+kadr 80:11 z edytora, domyślnie wyśrodkowany.
 
 ```text
 Use case: stylized-concept. A single professional FULL BLEED widescreen header artwork for Ancore. Original graphic industrial science fiction in the bold retrofuturist spirit of Marathon. A real cinematic film still with a designer's eye: Swiss poster color blocking, tactile weathered industrial materials, crisp mechanical silhouettes, finely detailed, dramatic side light, strong atmospheric depth and subtle analog grain. Monumental and legible, never cluttered. WIDEST panoramic landscape canvas, 3:1 aspect or wider, no black bars. The same artwork must look excellent as an extremely shallow horizontal 8:1 strip cut from the middle. Place the main detail exactly at 64 percent from left, exactly at half-height. Keep the whole story inside the CENTRAL HORIZONTAL THIRD. Make the left third quieter, in deep shadow for the title overlay, but continue the landscape naturally right across the frame. Let details trail off to the right edge. Rich luminous color on the subject. Original imagery only. No UI, no lettering or numerals even on equipment, no logos, no watermark, no frame or collage, no existing characters or recognizable people, no weapons.

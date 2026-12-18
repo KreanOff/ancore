@@ -4,6 +4,7 @@ import { EmptyState } from '../shared/EmptyState';
 import { useLoadMorePage } from '../shared/useLoadMorePage';
 import { useDirectorySelection } from '../shared/useDirectorySelection';
 import { PageHeader } from '../shared/PageHeader';
+import type { BannerCrop } from '../shared/banner-crop';
 import {
   ToolbarSelectionActions,
   DirectoryToolbar,
@@ -30,6 +31,7 @@ export interface Space {
   template_label: string;
   banner_url?: string;
   banner_preset?: string;
+  banner_crop?: BannerCrop;
   management: string;
   management_label: string;
   visibility: string;

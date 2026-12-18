@@ -13,8 +13,9 @@ from django.template.loader import render_to_string
 from django.templatetags.static import static
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.views.decorators.http import require_POST, require_http_methods
+from django.views.decorators.http import require_GET, require_POST, require_http_methods
 from core.api import api_error
+from core.banners import banner_response, banner_transaction
 
 from .forms import WorkplaceDeleteForm, WorkplaceForm
 from .models import SidebarFavorite, Workplace, create_workplace_for_user
@@ -351,17 +352,29 @@ def workplace_home(request, workplace_slug):
 
 
 @login_required
+@require_GET
+def banner(request, workplace_id):
+    # The settings page may show a different Workspace from the active one.
+    workplace = get_object_or_404(workplaces_for_user(request.user), pk=workplace_id)
+    return banner_response(workplace)
+
+
+@login_required
 @require_POST
 def update_workplace(request, workplace_id):
-    workplace = get_object_or_404(workplaces_for_user(request.user), pk=workplace_id)
-    if not can_manage_team(request.user, workplace):
-        raise PermissionDenied
-    form = WorkplaceForm(request.POST, request.FILES, instance=workplace, user=workplace.owner, auto_id='workplace-edit-%s')
-    if form.is_valid():
-        form.save()
-        messages.success(request, 'Ustawienia miejsca pracy zapisane.')
-    else:
+    with banner_transaction() as apply_banner:
+        # Lock only the selected Workspace, before checking its current management role.
+        accessible = workplaces_for_user(request.user).values('pk')
+        workplace = get_object_or_404(Workplace.objects.select_for_update(), pk=workplace_id, pk__in=accessible)
+        if not can_manage_team(request.user, workplace):
+            raise PermissionDenied
+        form = WorkplaceForm(request.POST, request.FILES, instance=workplace, user=workplace.owner, auto_id='workplace-edit-%s')
+        if form.is_valid():
+            apply_banner(workplace, form)
+            form.save()
+    if form.errors:
         return render_workplaces(request, team_workplace=workplace, edit_form=form)
+    messages.success(request, 'Ustawienia miejsca pracy zapisane.')
     if request.POST.get('tab') == 'main':
         return redirect(workplace_management_url(workplace) + '&tab=main')
     return redirect(workplace_management_url(workplace, request.POST.get('view')))

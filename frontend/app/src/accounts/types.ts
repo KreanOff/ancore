@@ -1,7 +1,7 @@
 import type { FormSchema } from '../forms/FormDialog';
 import type { AvatarData } from '../shared/Avatar';
 import type { AvatarForm } from '../shared/AvatarControl';
-import type { BannerCrop } from './banner-crop';
+import type { BannerCrop } from '../shared/banner-crop';
 export interface AuthData {
   mode: 'login' | 'register' | 'workspace';
   form: FormSchema;

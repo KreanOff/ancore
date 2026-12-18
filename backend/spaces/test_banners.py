@@ -46,37 +46,103 @@ class SpaceBannerTests(TestCase):
             query_params={'url': self.base + 'edit/'},
         )
 
-    def upload(self, content=PNG):
-        return self.edit(banner_choice='custom', banner_file=SimpleUploadedFile('cover.png', content, 'image/png'))
+    def upload(self, content=PNG, **crop):
+        return self.edit(banner_choice='custom', banner_file=SimpleUploadedFile('cover.png', content, 'image/png'), **crop)
 
     def test_preset_visible_in_settings_and_all_header_payloads_without_changing_template(self):
         create = scoped_workplace_app_path(self.workspace, 'spaces', 'create/')
         self.assertNotIn('banner', self.client.get(self.api, {'url': create}).json()['data']['form'])
         initial = self.client.get(self.api, {'url': self.base + 'edit/'}).json()['data']['form']['banner']
         self.assertEqual(initial['selected'], '')
+        self.assertEqual(initial['crop'], {'x': 50, 'y': 50, 'zoom': 1})
         self.assertEqual(len({preset['key'] for preset in initial['presets']}), 50)
         self.assertEqual(initial['max_size'], 5 * 1024 * 1024)
         self.assertEqual(initial['url'], static('img/banners/tasks.webp'))
+        crop = {'x': 12.5, 'y': 81.25, 'zoom': 1.75}
         for key in ('scrum', 'solstice'):
             with self.subTest(preset=key):
-                saved = self.edit(banner_choice=key).json()
+                saved = self.edit(banner_choice=key, banner_x=12.5, banner_y=81.25, banner_zoom=1.75).json()
                 self.assertEqual(saved['redirect'], self.base)
                 self.assertEqual(saved['form']['banner']['selected'], key)
-                self.assertEqual(self.edit(description='Nowy opis').json()['form']['banner']['selected'], key)
+                self.assertEqual(saved['form']['banner']['crop'], crop)
+                unchanged = self.edit(description='Nowy opis').json()['form']['banner']
+                self.assertEqual((unchanged['selected'], unchanged['crop']), (key, crop))
                 self.space.refresh_from_db()
                 self.assertEqual(self.space.template, 'tasks')
                 self.assertEqual(self.space.banner_preset, key)
+                self.assertEqual(self.space.banner_crop, crop)
                 for view in ('overview', 'list', 'tags', 'documents'):
                     with self.subTest(view=view):
                         header = self.client.get(self.api, {'url': self.base + '?view=' + view}).json()['data']['space']
                         self.assertEqual(header['banner_preset'], key)
                         self.assertEqual(header['banner_url'], static(f'img/banners/{key}.webp'))
+                        self.assertEqual(header['banner_crop'], crop)
+        for path in (self.base, self.base + 'edit/'):
+            with self.subTest(path=path):
+                html = self.client.get(path)
+                self.assertContains(html, 'object-position: 12.5% 81.25%')
+                self.assertContains(html, 'transform: scale(1.75)')
+                self.assertContains(html, 'transform-origin: 12.5% 81.25%')
         response = self.client.post(f'/spaces/{self.space.pk}/edit/', {
             'name': self.space.name, 'visibility': 'private', 'banner_choice': '',
         }, HTTP_X_WORK_MODAL='true')
         self.assertTrue(response.json()['saved'])
         self.space.refresh_from_db()
         self.assertEqual(self.space.banner_url, initial['url'])
+        self.assertEqual(self.space.banner_crop, initial['crop'])
+
+    def test_default_can_be_cropped_and_legacy_source_change_centers_the_new_banner(self):
+        banner = self.edit(banner_choice='', banner_x=0, banner_y=100, banner_zoom=4).json()['form']['banner']
+        self.assertEqual(banner['selected'], '')
+        self.assertEqual(banner['crop'], {'x': 0, 'y': 100, 'zoom': 4})
+        shifted = self.edit(banner_x=25).json()['form']['banner']
+        self.assertEqual(shifted['crop'], {'x': 25, 'y': 100, 'zoom': 4})
+        self.assertEqual(shifted['url'], banner['url'])
+        centered = self.edit(banner_choice='scrum').json()['form']['banner']
+        self.assertEqual(centered['crop'], {'x': 50, 'y': 50, 'zoom': 1})
+
+    def test_crop_only_edit_keeps_uploaded_bytes_and_url(self):
+        uploaded = self.upload(banner_x=20, banner_y=15, banner_zoom=1.5).json()['form']['banner']
+        self.assertEqual(uploaded['crop'], {'x': 20, 'y': 15, 'zoom': 1.5})
+        with self.captureOnCommitCallbacks(execute=True):
+            updated = self.edit(banner_choice='custom', banner_x=100, banner_y=0, banner_zoom=2.5).json()['form']['banner']
+        self.space.refresh_from_db()
+        self.assertEqual(self.space.banner_crop, {'x': 100, 'y': 0, 'zoom': 2.5})
+        self.assertEqual(updated['crop'], self.space.banner_crop)
+        self.assertEqual(self.space.banner_url, uploaded['url'])
+        self.assertEqual(Path(self.space.banner_image.path).read_bytes(), PNG)
+
+    def test_crop_of_concurrently_replaced_upload_cannot_modify_new_banner(self):
+        self.assertEqual(self.upload().status_code, 200)
+        stale = Space.objects.get(pk=self.space.pk)
+        self.assertEqual(self.edit(banner_choice='scrum', banner_zoom=1.5).status_code, 200)
+        # Only the initial lookup is stale. The locked row holds the new preset.
+        with patch('spaces.views.space_object', return_value=stale):
+            for selection in ({}, {'banner_choice': 'custom'}):
+                with self.subTest(selection=selection):
+                    response = self.edit(banner_zoom=3, **selection)
+                    self.assertEqual(response.status_code, 400)
+                    fields = response.json()['data']['form']['fields']
+                    self.assertTrue(next(field for field in fields if field['name'] == 'banner_choice')['errors'])
+        self.space.refresh_from_db()
+        self.assertEqual((self.space.banner_choice, self.space.banner_zoom), ('scrum', 1.5))
+
+    def test_invalid_crop_rejects_all_settings_before_writing_files(self):
+        self.assertEqual(self.edit(banner_choice='scrum', banner_zoom=2).status_code, 200)
+        for x, y, zoom in (('-0.01', '100.01', '0.99'), ('100.01', '-0.01', '4.01'), ('nan', 'inf', '1e309')):
+            with self.subTest(x=x, y=y, zoom=zoom):
+                response = self.edit(
+                    name='Zmiana', banner_file=SimpleUploadedFile('cover.png', PNG, 'image/png'),
+                    banner_x=x, banner_y=y, banner_zoom=zoom,
+                )
+                self.assertEqual(response.status_code, 400)
+                fields = response.json()['data']['form']['fields']
+                self.assertEqual({field['name'] for field in fields if field['errors']},
+                                 {'banner_x', 'banner_y', 'banner_zoom'})
+        self.space.refresh_from_db()
+        self.assertEqual((self.space.name, self.space.banner_choice), ('Produkt', 'scrum'))
+        self.assertEqual(self.space.banner_crop, {'x': 50, 'y': 50, 'zoom': 2})
+        self.assertFalse(list(self.root.rglob('*.png')))
 
     def test_invalid_choices_and_files_change_neither_banner_nor_other_fields(self):
         self.edit(banner_choice='marketing')
@@ -102,6 +168,7 @@ class SpaceBannerTests(TestCase):
         self.assertEqual(self.client.get(other_url).status_code, 404)
         self.client.force_login(self.observer)
         self.assertEqual(self.edit(banner_choice='scrum').status_code, 403)
+        self.assertEqual(self.edit(banner_zoom=2).status_code, 403)
         for path in (url, f'/spaces/{self.space.pk}/banner/'):
             response = self.client.get(path, follow=True)
             self.assertEqual(response.status_code, 200)

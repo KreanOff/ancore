@@ -98,7 +98,6 @@
     height: var(--settings-visual-size);
     flex-basis: var(--settings-visual-size);
     margin: 0;
-    border-radius: var(--radius);
 }
 
 .app-settings-visual :is(.profile-photo-button, .emoji-picker-control--avatar) {
@@ -174,8 +173,6 @@ body .app-toolbar.app-settings-actions > .app-toolbar__actions {
 .profile-banner.settings-banner {
     display: block;
     margin: 0;
-    height: clamp(104px, 14cqi, 154px);
-    aspect-ratio: auto;
 }
 
 summary.settings-banner { cursor: pointer; }
@@ -184,13 +181,14 @@ summary.settings-banner + .app-form-layout { margin-block-start: var(--app-modal
 
 .settings-banner-picker .tasks-modal__body {
     display: grid;
-    gap: var(--app-modal-field-gap);
+    gap: var(--section-gap);
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
-    justify-items: start;
     container: banner-picker / inline-size;
 }
 
 .settings-banner-picker .profile-banner-grid {
+    display: grid;
     width: 100%;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--action-gap);
@@ -233,4 +231,9 @@ summary.settings-banner + .app-form-layout { margin-block-start: var(--app-modal
     color: var(--system-accent);
     background: var(--card-bg);
     border-radius: 50%;
+}
+
+@media (max-width: 360px) {
+    .settings-banner-picker .banner-picker-reset { width: var(--action-height); padding: 0; }
+    .banner-picker-reset span { display: none; }
 }

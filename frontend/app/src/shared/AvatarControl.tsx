@@ -89,8 +89,25 @@ export default function AvatarControl({
    <div class="tasks-modal app-modal-panel app-modal-panel--compact tasks-form-modal workplace-avatar-modal" role="dialog" aria-modal="true" aria-label="Wybierz awatar" aria-hidden="true" data-workplace-avatar-modal>
     <div class="tasks-modal__dialog"><div class="tasks-modal__form"><header class="tasks-modal__header"><h2>Wybierz awatar</h2><button type="button" class="tasks-modal__close" aria-label="Zamknij" data-close-modal></button></header>
      <div class="tasks-modal__body"><div class="space-avatar-picker" data-workplace-avatar-picker>
-      <fieldset class="space-avatar-presets"><legend>Wybierz gotowy awatar</legend><div class="space-avatar-grid"></div><label class="space-avatar-auto"><input type="radio" name="avatar" value="auto"> Automatyczny awatar</label></fieldset>
-      <div class="space-avatar-upload" data-workplace-avatar-drop><label class="space-avatar-auto"><input type="radio" name="avatar" value="upload"> Własny obraz</label><div class="space-avatar-upload__content"><span class="profile-avatar space-avatar space-avatar--picker has-photo" data-workplace-avatar-upload-preview hidden></span><div class="space-avatar-upload__actions"><button type="button" class="btn btn-secondary" data-workplace-avatar-upload>Wybierz obraz</button><input type="file" name="workplace_photo" class="profile-photo-input" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" hidden><input type="hidden" name="workplace_photo_crop" data-profile-photo-crop-input><input type="hidden" name="workplace_photo_remove" data-profile-photo-remove-input><small>lub przeciągnij i upuść tutaj · PNG, JPG, WebP · do 5 MB</small></div></div><div class="tasks-modal__errors" role="alert" data-workplace-avatar-error hidden></div></div>
+      <div class="space-avatar-upload image-picker-upload" data-workplace-avatar-drop>
+       <label class="space-avatar-auto"><input type="radio" name="avatar" value="upload"> Własny obraz</label>
+       <div class="image-picker-upload__content">
+        <span class="profile-avatar space-avatar space-avatar--picker has-photo" data-workplace-avatar-upload-preview hidden></span>
+        <div class="image-picker-upload__actions">
+         <button type="button" class="btn btn-secondary" data-workplace-avatar-upload><i data-icon="upload" aria-hidden="true"></i>Wybierz obraz</button>
+         <input type="file" name="workplace_photo" class="profile-photo-input" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" hidden>
+         <input type="hidden" name="workplace_photo_crop" data-profile-photo-crop-input>
+         <input type="hidden" name="workplace_photo_remove" data-profile-photo-remove-input>
+         <small>lub przeciągnij i upuść tutaj · PNG, JPG, WebP · do 5 MB</small>
+        </div>
+       </div>
+       <div class="tasks-modal__errors" role="alert" tabindex="-1" data-workplace-avatar-error hidden></div>
+      </div>
+      <fieldset class="space-avatar-presets">
+       <legend>Gotowe awatary (${data.avatars?.length ?? 0})</legend>
+       <div class="space-avatar-grid"></div>
+       <label class="space-avatar-auto"><input type="radio" name="avatar" value="auto"> Automatyczny awatar</label>
+      </fieldset>
      </div></div><footer class="tasks-modal__footer"><button type="button" class="btn btn-secondary app-action-pill" data-close-modal>Anuluj</button><button type="button" class="tasks-modal__submit" data-workplace-avatar-save>Zapisz</button></footer>
     </div></div></div></div>`;
     const editor = root.querySelector<HTMLElement>('[data-profile-photo-editor]')!;

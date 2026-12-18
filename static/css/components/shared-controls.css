@@ -318,7 +318,7 @@
     width: 100%;
     min-height: 0;
     display: grid;
-    grid-template-rows: minmax(360px, 1fr) auto;
+    grid-template-rows: minmax(160px, 1fr) auto;
     gap: 0;
     justify-items: stretch;
 }
@@ -347,11 +347,16 @@
     display: none;
 }
 
+.contacts-photo-editor-cropper .contacts-photo-editor-stage {
+    max-height: 100%;
+}
+
 .contacts-photo-editor-stage .profile-photo-crop-canvas {
-    width: min(640px, calc(var(--app-viewport-width) - 6rem), calc(var(--app-viewport-height) - 230px));
-    height: min(640px, calc(var(--app-viewport-width) - 6rem), calc(var(--app-viewport-height) - 230px));
+    width: auto;
+    height: auto;
+    max-height: calc(100% - 20px);
     border: 2px solid var(--system-accent);
-    border-radius: 50%;
+    border-radius: var(--avatar-radius);
     background: var(--surface-hover);
     box-shadow:
         0 0 0 1px rgba(255, 255, 255, 0.7),
@@ -445,12 +450,6 @@
 
     .profile-photo-crop-stage.contacts-photo-editor-stage {
         height: min(58vh, calc(var(--app-viewport-width) - 1rem));
-        min-height: 300px;
-    }
-
-    .contacts-photo-editor-stage .profile-photo-crop-canvas {
-        width: min(calc(var(--app-viewport-width) - 2rem), calc(var(--app-viewport-height) - 230px));
-        height: min(calc(var(--app-viewport-width) - 2rem), calc(var(--app-viewport-height) - 230px));
     }
 
     .contacts-photo-editor-footer {

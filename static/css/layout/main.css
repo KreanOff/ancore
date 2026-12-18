@@ -156,10 +156,6 @@ body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar)::before {
     flex: 0 0 var(--app-topbar-avatar-size);
 }
 
-.app-topbar .app-topbar__avatar {
-    border-radius: 50%;
-}
-
 .app-topbar__username {
     max-width: 128px;
     overflow: hidden;

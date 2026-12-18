@@ -1,6 +1,15 @@
 import type { ReactNode } from 'react';
+import { type BannerCrop, bannerCropStyle, DEFAULT_BANNER_CROP } from './banner-crop';
 
-export function PageHeaderBanner({ url, preset }: { url?: string; preset?: string }) {
+export function PageHeaderBanner({
+  url,
+  preset,
+  crop = DEFAULT_BANNER_CROP,
+}: {
+  url?: string;
+  preset?: string;
+  crop?: BannerCrop;
+}) {
   return (
     <div className="app-page-banner" aria-hidden="true" data-banner={preset}>
       {url && (
@@ -9,6 +18,8 @@ export function PageHeaderBanner({ url, preset }: { url?: string; preset?: strin
           src={url}
           alt=""
           draggable={false}
+          className="profile-banner-image"
+          style={bannerCropStyle(crop)}
           onError={(event) => {
             event.currentTarget.hidden = true;
           }}

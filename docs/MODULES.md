@@ -76,14 +76,15 @@ nie zastępuje ręcznych statusów.
 
 `User.profile_banner` przechowuje osobisty obraz niezależny od awatara
 i Workspace. Bez własnego pliku profil pokazuje [Zaćmienie](../static/img/banners/profile-eclipse.webp).
-Okno „Zmień baner” oferuje [50 gotowych panoram](../static/img/banners/README.md#profile)
-oraz własny JPG, PNG lub WebP do 5 MB. Po wybraniu panoramy i zatwierdzeniu
-formularza profil otrzymuje własną kopię pliku. „Usuń” i „Zapisz”
+Okno „Wybierz baner” oferuje u góry własny JPG, PNG lub WebP do 5 MB,
+a poniżej [50 gotowych panoram](../static/img/banners/README.md#profile).
+Po wybraniu panoramy i zatwierdzeniu formularza profil otrzymuje własną kopię
+pliku. „Przywróć domyślny” i „Zapisz”
 przywracają domyślne tło. Osobny formularz
-i POST zapisują wyłącznie baner zalogowanej osoby. Podgląd 4:1 pozwala
-przesuwać obraz i zmieniać powiększenie w zakresie 100–300%, również dla
+i POST zapisują wyłącznie baner zalogowanej osoby. Osobne okno z kadrem 4:1 pozwala
+przesuwać obraz i zmieniać powiększenie w zakresie 100–400%, również dla
 wcześniej zapisanego pliku. Kadr przechowują `profile_banner_x`,
-`profile_banner_y` (0–100) i `profile_banner_zoom` (1–3); zmiana samego kadru
+`profile_banner_y` (0–100) i `profile_banner_zoom` (1–4). Zmiana samego kadru
 zachowuje oryginalny plik i jego URL. Domyślna pozycja to 50/50 przy skali 1,
 przywracana także przez reset. Zastąpienie lub reset sprzątają poprzedni plik po zatwierdzeniu
 transakcji. Każdy upload dostaje nazwę z UUID, aby przeglądarka nie odtworzyła
@@ -130,7 +131,7 @@ Te działania nie zmieniają ról Workspace ani Przestrzeni.
 **Funkcje:** katalog Workspace oraz sekcje „Ustawienia”, „Udostępnienia”
 i „Linki do dołączenia” na stronie ustawień Workspace. Członków dodaje się
 ręcznie przez wybór istniejącego konta albo przez potwierdzenie linku. Utworzenie, edycja, usunięcie i przełączenie;
-nazwa, opis, awatar i stały losowy kod.
+nazwa, opis, awatar, baner i stały losowy kod.
 Nazwy mogą się powtarzać. Kod `w_` + 26 małych liter/cyfr jest globalnie unikatowy,
 nadawany automatycznie i tylko do odczytu. Jest także segmentem adresu Workspace;
 zmiana nazwy nie zmienia kodu ani adresu. Dawne adresy pozostają aliasami
@@ -153,6 +154,14 @@ Właściciel i administrator otwierają wybór kliknięciem awatara lub „Dodaj
 w formularzu tworzenia lub edycji. Wybór zatwierdzają w osobnym oknie,
 a następnie zapisują Workspace. Anulowanie okna przywraca poprzedni awatar.
 Zwykły członek ma podgląd. Zapis jest widoczny w katalogu i przełączniku Workspace.
+
+Właściciel i administrator mogą zmienić baner istniejącego Workspace
+w jego głównych ustawieniach. Mogą wybrać jedną z 50 panoram, wgrać JPG, PNG
+lub WebP do 5 MB i [wykadrować obraz](UI.md#banery-marathon-v1) w skali 100–400%.
+„Przywróć domyślny” wybiera „Stację kosmiczną” z centralnym kadrem.
+Po zapisaniu ustawień zespół widzi baner w nagłówku „Dla ciebie”.
+Wybór dotyczy tylko tego Workspace i zachowuje banery Przestrzeni i Pulpitów.
+
 Workspace powstaje po jawnym POST z nazwą i otwiera własne „Dla ciebie”.
 Inicjalizacja transakcyjnie tworzy rolę właściciela oraz pulpit z jednym gadżetem;
 nie kopiuje Przestrzeni, zadań ani członków innego Workspace. Nie ma workera

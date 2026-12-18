@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, router, transaction
 from django.utils import timezone
 from core import banners
@@ -74,7 +75,7 @@ class SavedTaskFilterMembership(models.Model):
                                               name='task_filter_member_role_valid')]
 
 
-class Dashboard(models.Model):
+class Dashboard(banners.BannerPresentation, models.Model):
     ICON = 'layout-dashboard'
 
     class DataScope(models.TextChoices):
@@ -112,6 +113,9 @@ class Dashboard(models.Model):
     icon = models.CharField('Ikona', max_length=32, validators=[validate_emoji], default=ICON, editable=False)
     banner_preset = models.CharField(max_length=32, blank=True, default='')
     banner_image = models.FileField(upload_to=banners.banner_upload_path, storage=comment_image_storage, blank=True)
+    banner_x = models.FloatField(default=50, validators=[MinValueValidator(0), MaxValueValidator(100)])
+    banner_y = models.FloatField(default=50, validators=[MinValueValidator(0), MaxValueValidator(100)])
+    banner_zoom = models.FloatField(default=1, validators=[MinValueValidator(1), MaxValueValidator(banners.MAX_BANNER_ZOOM)])
     data_scope = models.CharField('Zakres danych', max_length=12, choices=DataScope.choices, default=DataScope.WORKSPACE)
     scope_spaces = models.ManyToManyField('spaces.Space', blank=True, related_name='scoped_dashboards', verbose_name='Przestrzenie')
     scope_filter = models.ForeignKey(SavedTaskFilter, on_delete=models.SET_NULL, null=True, blank=True,
@@ -157,10 +161,6 @@ class Dashboard(models.Model):
             if update_fields is not None:
                 kwargs['update_fields'] = set(update_fields) | generated
             return super().save(*args, **kwargs)
-
-    @property
-    def banner_choice(self):
-        return 'custom' if self.banner_image else self.banner_preset
 
     @property
     def banner_url(self):
