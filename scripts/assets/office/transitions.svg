@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="transition-apply-all" viewBox="0 0 24 24">
+    <path d="M7 1h16v13h-3V4H7zM1 7h12v3H4v10h12v3H1z"/>
+    <path d="M7 15l2-2 2 2 5-6 2 2-6 7h-2z"/>
+  </symbol>
+  <symbol id="transition-blinds" viewBox="0 0 24 24">
+    <path d="M1 3h22l-3 5H1zM1 10h22l-3 5H1zM1 17h22l-3 5H1z"/>
+  </symbol>
+  <symbol id="transition-box" viewBox="0 0 24 24">
+    <path fill-rule="evenodd" d="M1 2h22v20h-22zM4 5h16v14h-16z"/>
+    <path d="M7 8h10v8h-10z"/>
+  </symbol>
+  <symbol id="transition-checker" viewBox="0 0 24 24">
+    <path d="M2 2h7v7H2zM15 2h7v7h-7zM9 9h6v6H9zM2 15h7v7H2zM15 15h7v7h-7z"/>
+  </symbol>
+  <symbol id="transition-clock" viewBox="0 0 24 24">
+    <path d="M11 1v12h12l-1 4-5 5-5 1-5-1-5-5-1-5 1-5 5-5zM14 1l4 1 4 4 1 4h-9z"/>
+  </symbol>
+  <symbol id="transition-comb" viewBox="0 0 24 24">
+    <path d="M1 2h14v4h-14zM9 8h14v4h-14zM1 14h14v4h-14zM9 20h14v3h-14z"/>
+  </symbol>
+  <symbol id="transition-cover" viewBox="0 0 24 24">
+    <path d="M1 3h7v3H4v12h4v3H1zM14 2h9v20h-9v-6h-3v2l-5-6 5-6v2h3z"/>
+  </symbol>
+  <symbol id="transition-cube" viewBox="0 0 24 24">
+    <path d="M1 7l11-6 11 6-11 5zM1 9l10 5v9L1 18zM13 14l10-5v9l-10 5z"/>
+  </symbol>
+  <symbol id="transition-cut" viewBox="0 0 24 24">
+    <path d="M1 3h13L6 21H1zM17 3h6v18H9z"/>
+  </symbol>
+  <symbol id="transition-dissolve" viewBox="0 0 24 24">
+    <path d="M1 2h7v20h-7zM8 2h4v4h-4zM8 10h4v4h-4zM8 18h4v4h-4zM12 6h4v4h-4zM12 14h4v4h-4zM17 2h3v3h-3zM19 10h3v3h-3zM18 19h3v3h-3z"/>
+  </symbol>
+  <symbol id="transition-doors" viewBox="0 0 24 24">
+    <path fill-rule="evenodd" d="M1 2l9 3v14l-9 3zM6 10v4h2v-4zM14 5l9-3v20l-9-3zM16 10v4h2v-4z"/>
+  </symbol>
+  <symbol id="transition-fade" viewBox="0 0 24 24">
+    <path d="M1 3h7v18H1zM10 3h5v18h-5zM17 3h3v18h-3zM22 3h1.5v18H22z"/>
+  </symbol>
+  <symbol id="transition-ferris" viewBox="0 0 24 24">
+    <path fill-rule="evenodd" d="M7 2h10l6 6v8l-6 6H7l-6-6V8zM9 5l-5 5v4l5 5h6l5-5v-4l-5-5z"/>
+    <path d="M10 1h4v7h-4zM1 10h7v4H1zM16 10h7v4h-7zM10 16h4v7h-4zM10 10h4v4h-4z"/>
+  </symbol>
+  <symbol id="transition-flip" viewBox="0 0 24 24">
+    <path d="M1 3l9 4v10l-9 4zM13 1h3v22h-3zM18 7l5-3v16l-5-3z"/>
+  </symbol>
+  <symbol id="transition-gallery" viewBox="0 0 24 24">
+    <path d="M1 6l4 2v8l-4 2zM7 4h10v16H7zM19 8l4-2v12l-4-2z"/>
+  </symbol>
+  <symbol id="transition-honeycomb" viewBox="0 0 24 24">
+    <path d="M5 1h4l2 3.5-2 3.5h-4l-2-3.5zM15 1h4l2 3.5-2 3.5h-4l-2-3.5zM10 8.5h4l2 3.5-2 3.5h-4l-2-3.5zM5 16h4l2 3.5-2 3.5h-4l-2-3.5zM15 16h4l2 3.5-2 3.5h-4l-2-3.5z"/>
+  </symbol>
+  <symbol id="transition-morph" viewBox="0 0 24 24">
+    <path d="M1 2h10v10H1zM13 14l3-3h4l3 3v5l-3 3h-4l-3-3zM14 3h4l3 3v2h-4zM2 14h3l6 6H6l-4-4z"/>
+  </symbol>
+  <symbol id="transition-none" viewBox="0 0 24 24"><use href="#app:ban"/></symbol>
+  <symbol id="transition-orbit" viewBox="0 0 24 24">
+    <path d="M1 15 15 1h5l3 3v4l-4 4V8l1-2-2-2h-2L4 16v2l2 2h2l5-5h5l-8 8H5l-4-4zM2 2h5v5H2zm16 16h5v5h-5z"/>
+  </symbol>
+  <symbol id="transition-push" viewBox="0 0 24 24">
+    <path d="M1 3h6v18H1zM9 4l8 8-8 8v-5H5V9h4zM16 3h7v18h-7l5-9z"/>
+  </symbol>
+  <symbol id="transition-random" viewBox="0 0 24 24">
+    <path d="M1 4h5l4 4-2 3-4-4H1zM1 17h4L15 5V2l8 5-8 5V9L6 21H1zM13 13l3 2v-2l7 5-7 5v-3l-5-4z"/>
+  </symbol>
+  <symbol id="transition-randombars" viewBox="0 0 24 24">
+    <path d="M1 3h4v16H1zM7 8h3v14H7zM12 2h5v15h-5zM19 6h4v16h-4z"/>
+  </symbol>
+  <symbol id="transition-ripple" viewBox="0 0 24 24">
+    <path fill-rule="evenodd" d="M1 9l8-8h6l8 8v6l-8 8H9l-8-8zM4 10v4l6 6h4l6-6v-4l-6-6h-4zM7 11l4-4h2l4 4v2l-4 4h-2l-4-4z"/>
+  </symbol>
+  <symbol id="transition-rotate" viewBox="0 0 24 24"><use href="#app:rotate-ccw"/></symbol>
+  <symbol id="transition-shape" viewBox="0 0 24 24"><use href="#app:shapes"/></symbol>
+  <symbol id="transition-split" viewBox="0 0 24 24">
+    <path d="M1 3h10v6H7V6l-6 6 6 6v-3h4v6H1zM13 3h10v18H13v-6h4v3l6-6-6-6v3h-4z"/>
+  </symbol>
+  <symbol id="transition-switch" viewBox="0 0 24 24">
+    <path d="M1 5h14V1l8 6-8 6V9H1zM23 15H9v-4l-8 6 8 6v-4h14z"/>
+  </symbol>
+  <symbol id="transition-uncover" viewBox="0 0 24 24">
+    <path d="M1 2h7v7h4V6l6 6-6 6v-3H8v7H1zM12 2h11v20H12v-2.5h8v-15h-8z"/>
+  </symbol>
+  <symbol id="transition-vortex" viewBox="0 0 24 24">
+    <path d="M1 1h22v22H1v-5h3v2h16V4H4v10h10v-4h-4v2H7V7h10v10H1z"/>
+  </symbol>
+  <symbol id="transition-window" viewBox="0 0 24 24">
+    <path fill-rule="evenodd" d="M1 2h22v20h-22zM4 5h6.5v5.5h-6.5zM13.5 5h6.5v5.5h-6.5zM4 13.5h6.5v5.5h-6.5zM13.5 13.5h6.5v5.5h-6.5z"/>
+  </symbol>
+  <symbol id="transition-wipe" viewBox="0 0 24 24">
+    <path d="M1 3h9v18H1zM12 1h3v22h-3zM17 6l6 6-6 6z"/>
+  </symbol>
+  <symbol id="transition-zoom" viewBox="0 0 24 24">
+    <path d="M13 1h10v10h-3V6l-6 6-2-2 6-6h-5zM1 13h3v5l6-6 2 2-6 6h5v3H1z"/>
+  </symbol>
+</svg>

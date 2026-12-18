@@ -1,0 +1,239 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="3d-rotation" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 7l10-6 10 6-10 5zM2 10l8 4v9l-8-5zM14 14l8-4v8l-8 5z"/></symbol>
+  <symbol id="add-animation" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10 1l3 6 7 1-3 3h-5v4H9v2l-5 3 1-7-5-5 7-1zM15 11h4v4h4v4h-4v4h-4v-4h-4v-4h4z"/></symbol>
+  <symbol id="add-breakpoint" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 7l5-5h10l5 5v10l-5 5H7l-5-5zM10 6h4v4h4v4h-4v4h-4v-4h-4v-4h4z"/></symbol>
+  <symbol id="add-comment" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 2h21v8h-4V6H5v9h5v4H8l-5 4v-4H1zM15 10h4v4h4v4h-4v4h-4v-4h-4v-4h4z"/></symbol>
+  <symbol id="add-layout" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 3h22v8h-4V7H5v10h6v4H1zM7 9h6v3H7zM7 13h4v2H7zM15 11h4v4h4v4h-4v4h-4v-4h-4v-4h4z"/></symbol>
+  <symbol id="add-slide-master" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 6h3v13h9v3H1zM6 2h17v7h-3V5H9v9h3v3H6zM16.5 11h3v3.5h3.5v3h-3.5v3.5h-3v-3.5h-3.5v-3h3.5z"/></symbol>
+  <symbol id="add-text" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 3h16v4h-6v14H7V7H1zM16.5 10h3v3.5h3.5v3h-3.5v3.5h-3v-3.5h-3.5v-3h3.5z"/></symbol>
+  <symbol id="addslide" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 3h22v8h-4V7H5v10h6v4H1zM15 11h4v4h4v4h-4v4h-4v-4h-4v-4h4z"/></symbol>
+  <symbol id="advanced-ratio" viewBox="0 0 24 24"><use href="#scale"/></symbol>
+  <symbol id="animation-delay" viewBox="0 0 24 24"><use href="#app:timer"/></symbol>
+  <symbol id="animation-duration" viewBox="0 0 24 24"><use href="#app:clock"/></symbol>
+  <symbol id="animation-panel" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 2h22v20H1zM4 5h10v14H4zM16 5h4v3h-4zM16 10h4v3h-4zM16 15h4v3h-4zM6 7l7 5-7 5z"/></symbol>
+  <symbol id="animation-parameters" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 1h22v4H1zM1 10h11v4H1zM1 19h11v4H1zM15 8l8 8-8 7z"/></symbol>
+  <symbol id="animation-preview-start" viewBox="0 0 24 24"><use href="#play"/></symbol>
+  <symbol id="animation-preview-stop" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 3h18v18H3z"/></symbol>
+  <symbol id="animation-repeat" viewBox="0 0 24 24"><use href="#app:refresh-cw"/></symbol>
+  <symbol id="annotation-arrow" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 18L14 6H8V2h14v14h-4v-7L5 22z"/></symbol>
+  <symbol id="annotation-circle" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 8l6-6h8l6 6v8l-6 6H8l-6-6zM6 10v4l4 4h4l4-4v-4l-4-4h-4z"/></symbol>
+  <symbol id="annotation-connected-lines" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 16h3L9 6V1h6v5l5 10h3v7h-7v-5l-4-9-4 9v5H1z"/></symbol>
+  <symbol id="annotation-line" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 19L19 1l4 4L5 23z"/></symbol>
+  <symbol id="annotation-rectangle" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 4h22v16H1zM5 8v8h14V8z"/></symbol>
+  <symbol id="arrange-back" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10 10h12v12H10zM2 2h13v6H6v7H2zM6 8h2v7H6z"/></symbol>
+  <symbol id="arrange-backward" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 1h13v9H1zM5 12h4v7H5zM1 16l6 7 6-7zM15 11h8v12h-8z"/></symbol>
+  <symbol id="arrange-forward" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 13h13v10H1zM5 6h4v5H5zM1 8l6-7 6 7zM15 1h8v12h-8z"/></symbol>
+  <symbol id="arrange-front" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 2h12v12H2zM16 8h6v14H8v-6h4v2h6v-6h-2z"/></symbol>
+  <symbol id="arrow-down" viewBox="0 0 24 24"><use href="#app:arrow-down"/></symbol>
+  <symbol id="arrow-up" viewBox="0 0 24 24"><use href="#app:arrow-up"/></symbol>
+  <symbol id="audio" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 8h4l6-6h2v20h-2l-6-6H2zM16 5l3-2 4 6v6l-4 6-3-2 3-5v-4z"/></symbol>
+  <symbol id="background-plugins" viewBox="0 0 24 24"><use href="#app:puzzle"/></symbol>
+  <symbol id="browse" viewBox="0 0 24 24"><use href="#app:folder-open"/></symbol>
+  <symbol id="changeslide" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 3h22v18H1zM4 6h16v3H4zM4 11h6v7H4zM13 11h7v7h-7z"/></symbol>
+  <symbol id="clear-all" viewBox="0 0 24 24"><use href="#app:trash-2"/></symbol>
+  <symbol id="clear-metadata" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 2h11v6h6v3h-8l-5 6 4 5H2zM15 2l5 4h-5zM10 17l4-4h9v9h-9zM15 15l-2 2 2 2 2-2z"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><use href="#app:x"/></symbol>
+  <symbol id="close-tab" viewBox="0 0 24 24"><use href="#app:x"/></symbol>
+  <symbol id="collapse-all" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 5l4-3 7 6 7-6 4 3-11 9zM1 18h22v4H1z"/></symbol>
+  <symbol id="collapse-field" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 2h20v20H2zM5 5h14v14H5zM7 10h10v4H7z"/></symbol>
+  <symbol id="colorschemas" viewBox="0 0 24 24"><use href="#app:palette"/></symbol>
+  <symbol id="combine" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 2h10v20H1zM13 2h10v20H13zM16 5h4v14h-4z"/></symbol>
+  <symbol id="combine-shapes" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 1h14v14H1zM9 9h14v14H9z"/></symbol>
+  <symbol id="compare" viewBox="0 0 24 24"><use href="#combine"/></symbol>
+  <symbol id="context" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 2h20v15H10l-6 5v-5H2zM5 6h14v2H5zM5 11h10v2H5z"/></symbol>
+  <symbol id="controls" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 3h9v9H2zM4 7l2 2 3-3-1-1-2 2-1-1zM13 4h9v4h-9zM2 15h9v6H2zM13 16h9v4h-9z"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><use href="#app:copy"/></symbol>
+  <symbol id="create-new" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 1h11v7h7v3h-7v3h-4v5h4v4H3zM16 1l5 5h-5zM16.5 12h3v3.5h3.5v3h-3.5v3.5h-3v-3.5h-3.5v-3h3.5z"/></symbol>
+  <symbol id="credit-card" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 4h22v16H1zM1 8v3h22V8zM4 14v3h6v-3z"/></symbol>
+  <symbol id="cut" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 4l2-2h5l2 2v4l-1 1 2 2 8-8h3v3l-8 7 8 7v2h-4L12 15l-2 1 1 1v3l-2 2H4l-2-2v-5l2-2h4l1-1-1-1H4L2 9zM5 5v3h3V5zM5 16v3h3v-3z"/></symbol>
+  <symbol id="dark-mode" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 8l7-7h7l-4 6v4l4 4h4l4-2v3l-6 7H8l-7-7z"/></symbol>
+  <symbol id="date" viewBox="0 0 24 24"><use href="#app:calendar-days"/></symbol>
+  <symbol id="datetime" viewBox="0 0 24 24"><use href="#app:calendar-clock"/></symbol>
+  <symbol id="day" viewBox="0 0 24 24"><use href="#app:calendar-day"/></symbol>
+  <symbol id="debug" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 2h10v4H7zM6 8h12l3-3 2 2-3 4h3v3h-3l3 4-2 2-3-3-4 5h-4l-4-5-3 3-2-2 3-4H1v-3h3L1 7l2-2zM11 10h2v7h-2z"/></symbol>
+  <symbol id="delete" viewBox="0 0 24 24"><use href="#app:trash-2"/></symbol>
+  <symbol id="developer" viewBox="0 0 24 24"><use href="#app:file-code"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><use href="#app:download"/></symbol>
+  <symbol id="edit" viewBox="0 0 24 24"><use href="#app:pen-line"/></symbol>
+  <symbol id="edit-links" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 12l9-10h6l3 3-3 3-2-2h-2l-7 7v2l2 2-3 3-3-3zM8 18L19 7l4 4-11 11H8z"/></symbol>
+  <symbol id="edit-points" viewBox="0 0 24 24"><use href="#annotation-connected-lines"/></symbol>
+  <symbol id="email" viewBox="0 0 24 24"><use href="#app:mail"/></symbol>
+  <symbol id="embed" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 11l6-6 2 3-4 4 4 4-2 3-6-6zM23 11l-6-6-2 3 4 4-4 4 2 3 6-6zM13 2h3l-5 20H8z"/></symbol>
+  <symbol id="eraser" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 14L14 1h2l7 7v2L13 20h9v3H8l-7-7zM5 15l5 5 4-4-5-5z"/></symbol>
+  <symbol id="expand-all" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 19l4 3 7-6 7 6 4-3-11-9zM1 2h22v4H1z"/></symbol>
+  <symbol id="expand-field" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 2h20v20H2zM5 5h14v14H5zM10.5 7h3v3.5h3.5v3h-3.5v3.5h-3v-3.5h-3.5v-3h3.5z"/></symbol>
+  <symbol id="eyedropper" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 19l10-10-2-2 3-3 2 2 5-5h2l2 2v2l-5 5 2 2-3 3-2-2L5 23H1zM5 18l8-8 1 1-8 8z"/></symbol>
+  <symbol id="favorite" viewBox="0 0 24 24"><use href="#app:star"/></symbol>
+  <symbol id="fill" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 13l8-8-3-3 3-1 12 12-10 10h-1zM5 13h11l-6-6zM17 20l3-5 3 5-1 2h-4z"/></symbol>
+  <symbol id="firstitem" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 3h4v18H2zM8 11L19 3h2v18h-2L8 13z"/></symbol>
+  <symbol id="flip-hor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 20L8 4v16zM16 4l7 16h-7zM11 1h2v22h-2z"/></symbol>
+  <symbol id="flip-vert" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M4 8h16L4 1zM4 16h16L4 23zM1 11h22v2H1z"/></symbol>
+  <symbol id="formula" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 2h18v5H10l5 5-5 5h11v5H3v-4l7-6-7-6z"/></symbol>
+  <symbol id="fragment-shapes" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 1h14v6H7v8H1zM9 9h6v6H9zM17 9h6v14H9v-6h8z"/></symbol>
+  <symbol id="fullscreen" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 1h9v4H5v5H1zM14 1h9v9h-4V5h-5zM1 14h4v5h5v4H1zM19 14h4v9h-9v-4h5z"/></symbol>
+  <symbol id="general-ai" viewBox="0 0 24 24"><use href="#app:sparkles"/></symbol>
+  <symbol id="goback" viewBox="0 0 24 24"><use href="#app:arrow-left"/></symbol>
+  <symbol id="goto" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 10h12L9 5l3-3 10 10-10 10-3-3 5-5H2z"/></symbol>
+  <symbol id="guides" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5 1h4v4H5zM15 1h4v4h-4zM1 5h22v4H1zM5 9h4v6H5zM15 9h4v6h-4zM1 15h22v4H1zM5 19h4v4H5zM15 19h4v4h-4z"/></symbol>
+  <symbol id="hand-tool" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 11h2l3 3V4h3v6h1V1h3v9h1V3h3v8h1V6h3v12l-4 5H9l-7-9z"/></symbol>
+  <symbol id="handout-master" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 2h10v9H1zM13 2h10v9H13zM1 13h10v9H1zM13 13h10v9H13zM4 5h4v3H4zM16 5h4v3h-4zM4 16h4v3H4zM16 16h4v3h-4z"/></symbol>
+  <symbol id="handout-orient" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 6h22v15H1zM4 9v9h16V9zM3 1h18v3H3z"/></symbol>
+  <symbol id="help" viewBox="0 0 24 24"><use href="#app:circle-help"/></symbol>
+  <symbol id="hide-password" viewBox="0 0 24 24"><use href="#app:eye-off"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><use href="#app:house"/></symbol>
+  <symbol id="horizontal-guide" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 10h22v4H1zM10 1h4v6h-4zM10 17h4v6h-4z"/></symbol>
+  <symbol id="ic-chat" viewBox="0 0 24 24"><use href="#app:messages-square"/></symbol>
+  <symbol id="ic-coedit" viewBox="0 0 24 24"><use href="#app:users"/></symbol>
+  <symbol id="ic-history" viewBox="0 0 24 24"><use href="#app:history"/></symbol>
+  <symbol id="ic-options" viewBox="0 0 24 24"><use href="#app:sliders-horizontal"/></symbol>
+  <symbol id="ic-protect" viewBox="0 0 24 24"><use href="#app:shield-check"/></symbol>
+  <symbol id="ic-sharing" viewBox="0 0 24 24"><use href="#share"/></symbol>
+  <symbol id="ic-zoomtopage" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 3l2-2h8v4H6v14h6v4H2zM13 1h8v22h-8v-4h4V5h-4zM8 10h8v4H8z"/></symbol>
+  <symbol id="ic-zoomtoslide" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 3h22v18H1zM4 6h16v12H4zM6 8h12v8H6z"/></symbol>
+  <symbol id="ic-zoomtowidth" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 3h22v3H1zM1 11l6-4v3h10V7l6 4v2l-6 4v-3H7v3l-6-4zM1 18h22v3H1z"/></symbol>
+  <symbol id="img-align" viewBox="0 0 24 24"><use href="#shape-align-left"/></symbol>
+  <symbol id="img-bkwd" viewBox="0 0 24 24"><use href="#arrange-back"/></symbol>
+  <symbol id="img-frwd" viewBox="0 0 24 24"><use href="#arrange-front"/></symbol>
+  <symbol id="img-group" viewBox="0 0 24 24"><use href="#shape-group"/></symbol>
+  <symbol id="img-wrap" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 2h20v3H2zM2 8h10v8H2zM14 8h8v3h-8zM14 13h8v3h-8zM2 19h20v3H2z"/></symbol>
+  <symbol id="in-favorite" viewBox="0 0 24 24"><use href="#app:star-filled"/></symbol>
+  <symbol id="ins-chart-placeholder" viewBox="0 0 24 24"><use href="#app:chart-column"/></symbol>
+  <symbol id="ins-content-placeholder" viewBox="0 0 24 24"><use href="#app:layout-dashboard"/></symbol>
+  <symbol id="ins-picture-placeholder" viewBox="0 0 24 24"><use href="#app:image"/></symbol>
+  <symbol id="ins-smartart-placeholder" viewBox="0 0 24 24"><use href="#app:waypoints"/></symbol>
+  <symbol id="ins-table-placeholder" viewBox="0 0 24 24"><use href="#menu-table"/></symbol>
+  <symbol id="ins-text-placeholder" viewBox="0 0 24 24"><use href="#app:text-snippet"/></symbol>
+  <symbol id="ins-vertical-content-placeholder" viewBox="0 0 24 24"><use href="#app:panel-right"/></symbol>
+  <symbol id="ins-vertical-text-placeholder" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 3h12v3h-4v15H6V6H2zM17 3h3v12h3l-4.5 6-4.5-6h3z"/></symbol>
+  <symbol id="inserthyperlink" viewBox="0 0 24 24"><use href="#app:link"/></symbol>
+  <symbol id="insertimage" viewBox="0 0 24 24"><use href="#app:image"/></symbol>
+  <symbol id="insertshape" viewBox="0 0 24 24"><use href="#app:shapes"/></symbol>
+  <symbol id="intersect-shapes" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 1h14v7h-3V4H4v8h4v3H1zM9 9h6v6H9zM16 9h7v14H9v-7h3v4h8v-8h-4z"/></symbol>
+  <symbol id="laser-pointer-tool" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 18l10-10 5 5L6 23H1zM12 1h3v5h-3zM18 10h5v3h-5zM16 6l5-5 2 2-5 5z"/></symbol>
+  <symbol id="lastitem" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M18 3h4v18h-4zM16 11L5 3H3v18h2l11-8z"/></symbol>
+  <symbol id="listbox" viewBox="0 0 24 24"><use href="#app:layout-list"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><use href="#app:lock"/></symbol>
+  <symbol id="macros" viewBox="0 0 24 24"><use href="#app:file-code"/></symbol>
+  <symbol id="macros-pause" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M4 2h6v20H4zM14 2h6v20h-6z"/></symbol>
+  <symbol id="macros-record" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 8l6-6h8l6 6v8l-6 6H8l-6-6z"/></symbol>
+  <symbol id="macros-stop" viewBox="0 0 24 24"><use href="#animation-preview-stop"/></symbol>
+  <symbol id="magic-wand" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 19L15 5l4 4L5 23zM12 12l3-3 1 1-3 3zM2 3h3V0h2v3h3v2H7v3H5V5H2zM15 17h3v-3h2v3h3v2h-3v3h-2v-3h-3z"/></symbol>
+  <symbol id="mailmerge" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 4h16v4l-8 5-8-5zM1 11l8 5 4-3v7H1zM15 12h2V9l6 6-6 6v-4h-2z"/></symbol>
+  <symbol id="menu-about" viewBox="0 0 24 24"><use href="#app:info"/></symbol>
+  <symbol id="menu-annotations" viewBox="0 0 24 24"><use href="#app:notebook-pen"/></symbol>
+  <symbol id="menu-cell" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 3h22v18H1zM4 6h16v3H4zM4 12h4v6H4z"/></symbol>
+  <symbol id="menu-chart" viewBox="0 0 24 24"><use href="#app:chart-column"/></symbol>
+  <symbol id="menu-chat" viewBox="0 0 24 24"><use href="#app:messages-square"/></symbol>
+  <symbol id="menu-comments" viewBox="0 0 24 24"><use href="#app:messages-square"/></symbol>
+  <symbol id="menu-image" viewBox="0 0 24 24"><use href="#app:image"/></symbol>
+  <symbol id="menu-navigation" viewBox="0 0 24 24"><use href="#app:align-left"/></symbol>
+  <symbol id="menu-search" viewBox="0 0 24 24"><use href="#app:search"/></symbol>
+  <symbol id="menu-send-to-sign" viewBox="0 0 24 24"><use href="#app:send"/></symbol>
+  <symbol id="menu-shape" viewBox="0 0 24 24"><use href="#app:shapes"/></symbol>
+  <symbol id="menu-slide" viewBox="0 0 24 24"><use href="#app:file-presentation"/></symbol>
+  <symbol id="menu-support" viewBox="0 0 24 24"><use href="#app:circle-help"/></symbol>
+  <symbol id="menu-table" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 3h22v18H1zM4 8h4v4H4zM11 8h9v4h-9zM4 15h4v3H4zM11 15h9v3h-9z"/></symbol>
+  <symbol id="menu-thumbs" viewBox="0 0 24 24"><use href="#app:panel-left"/></symbol>
+  <symbol id="merge-shapes" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 1h14v8h8v14H9v-8H1z"/></symbol>
+  <symbol id="more" viewBox="0 0 24 24"><use href="#app:ellipsis"/></symbol>
+  <symbol id="more-vertical" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10 1h4v5h-4zM10 10h4v4h-4zM10 18h4v5h-4z"/></symbol>
+  <symbol id="nextitem" viewBox="0 0 24 24"><use href="#app:chevron-right"/></symbol>
+  <symbol id="night" viewBox="0 0 24 24"><use href="#dark-mode"/></symbol>
+  <symbol id="normal" viewBox="0 0 24 24"><use href="#app:panel-left"/></symbol>
+  <symbol id="normal-view" viewBox="0 0 24 24"><use href="#app:panel-left"/></symbol>
+  <symbol id="notes" viewBox="0 0 24 24"><use href="#app:sticky-note"/></symbol>
+  <symbol id="notes-master" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5 1h16v18H5zM8 4h10v5H8zM8 11h10v2H8zM8 15h8v2H8zM1 6h2v15h13v2H1z"/></symbol>
+  <symbol id="notes-orient" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M4 1h16v22H4zM7 4h10v8H7zM7 15h10v2H7z"/></symbol>
+  <symbol id="notes-page" viewBox="0 0 24 24"><use href="#app:notepad-text"/></symbol>
+  <symbol id="open" viewBox="0 0 24 24"><use href="#app:folder-open"/></symbol>
+  <symbol id="outline-view" viewBox="0 0 24 24"><use href="#app:list"/></symbol>
+  <symbol id="panel-left-collapse" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 2h22v20H1zM9 5v14h11V5zM10 12l7-5v10z"/></symbol>
+  <symbol id="paste" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 4h4v4h10V4h4v16l-3 3H3zM6 11h12v3H6zM6 16h8v3H6zM9 1h6v5H9z"/></symbol>
+  <symbol id="pen-tool" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 17L15 4l5 5L7 22H2zM17 2l2-2 5 5-2 2zM11 22l4-4h7v4z"/></symbol>
+  <symbol id="phone" viewBox="0 0 24 24"><use href="#app:phone"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><use href="#app:pin"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5 2h2l15 9v2L7 22H5z"/></symbol>
+  <symbol id="plugin-default" viewBox="0 0 24 24"><use href="#app:puzzle"/></symbol>
+  <symbol id="plugin-panel-default" viewBox="0 0 24 24"><use href="#app:puzzle"/></symbol>
+  <symbol id="presenter-view" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 2h22v16h-9v2h5v3H5v-3h5v-2H1zM4 5v10h10V5zM16 5v4h4V5zM16 11v4h4v-4zM6 6l6 4-6 4z"/></symbol>
+  <symbol id="preview" viewBox="0 0 24 24"><use href="#app:laptop"/></symbol>
+  <symbol id="preview-exit-fullscreen" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 6h5V1h4v9H1zM14 1h4v5h5v4h-9zM1 14h9v9H6v-5H1zM14 14h9v4h-5v5h-4z"/></symbol>
+  <symbol id="preview-pause" viewBox="0 0 24 24"><use href="#macros-pause"/></symbol>
+  <symbol id="preview-transitions" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 3h22v17H1zM4 6h16v11H4zM9 7l8 5-8 4z"/></symbol>
+  <symbol id="previtem" viewBox="0 0 24 24"><use href="#app:chevron-left"/></symbol>
+  <symbol id="print" viewBox="0 0 24 24"><use href="#app:printer"/></symbol>
+  <symbol id="print-preview" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M6 1h12v5H6zM1 7h22v8h-4l-4-4H8l-3 4v2H1zM7 16l3-3h4l3 3v2l5 4h-6l-2-2h-4l-3-2zM10 16v2h4v-2z"/></symbol>
+  <symbol id="properties" viewBox="0 0 24 24"><use href="#app:sliders-horizontal"/></symbol>
+  <symbol id="quick-print" viewBox="0 0 24 24"><use href="#app:printer"/></symbol>
+  <symbol id="recent" viewBox="0 0 24 24"><use href="#app:clock"/></symbol>
+  <symbol id="redo" viewBox="0 0 24 24"><use href="#app:redo"/></symbol>
+  <symbol id="rem-comment" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 2h21v8h-4V6H5v9h5v4H8l-5 4v-4H1zM11 14h12v4H11z"/></symbol>
+  <symbol id="remove-breakpoint" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 7l5-5h10l5 5v10l-5 5H7l-5-5zM6 10h12v4H6z"/></symbol>
+  <symbol id="rename" viewBox="0 0 24 24"><use href="#app:pen-line"/></symbol>
+  <symbol id="replace" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 5l3-3h5l3 3v5l-3 3H5l-3-3zM5 6v3l1 1h3l1-1V6L9 5H6zM15 3h7v8l-3 3v-8h-4zM2 15h4v3h4v4H2zM13 16l3-3h6v9h-9z"/></symbol>
+  <symbol id="reset" viewBox="0 0 24 24"><use href="#app:rotate-ccw"/></symbol>
+  <symbol id="resolve-all" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 12l3-3 5 5L19 4l3 3L9 20zM12 19l9-9 2 3-9 9z"/></symbol>
+  <symbol id="resolve-check" viewBox="0 0 24 24"><use href="#app:check"/></symbol>
+  <symbol id="rotate-270" viewBox="0 0 24 24"><use href="#app:rotate-ccw"/></symbol>
+  <symbol id="rotate-90" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 9l7-7h6l4 4 3-3v10H12l4-4-3-3h-3l-5 5zM2 14l3-2 5 6h4l3-3h5l-6 7H8z"/></symbol>
+  <symbol id="rotate-down" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 3h3v16H1zM6 12l9 10 8-10h-6V2h-5v10z"/></symbol>
+  <symbol id="rotate-up" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 5h3v16H1zM6 12L15 2l8 10h-6v10h-5V12z"/></symbol>
+  <symbol id="rotate-y-clockwise" viewBox="0 0 24 24"><use href="#rotate-90"/></symbol>
+  <symbol id="rotate-y-counterclockwise" viewBox="0 0 24 24"><use href="#app:rotate-ccw"/></symbol>
+  <symbol id="run" viewBox="0 0 24 24"><use href="#animation-preview-start"/></symbol>
+  <symbol id="save" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 2h16l4 4v16H2zM6 2v7h11V4l-2-2zM7 13h10v9H7zM12 4h3v3h-3z"/></symbol>
+  <symbol id="save-coauth" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 2h15l4 4v2h-4V2H5v7h8v3H6v10H1zM15 12l2-2h2l2 2v3l-2 2h-2l-2-2zM12 22v-2l3-2h6l2 2v2z"/></symbol>
+  <symbol id="save-copy" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 6h3v14h14v3H1zM6 1h13l4 4v13H6zM9 1v6h9V1zM10 12h9v6h-9z"/></symbol>
+  <symbol id="scale" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 1h22v22H1zM4 4v8h8v8h8V4zM10 6h8v8l-3-3-2 2-2-2 2-2z"/></symbol>
+  <symbol id="select" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 1l19 11v2l-8 1 5 6-4 2-4-7-6 6H3z"/></symbol>
+  <symbol id="select-all" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 1h8v3H4v5H1zM13 1h9v8h-3V4h-6zM1 13h3v5h5v3H1zM8 7l15 8-6 2 4 5h-5l-2-4-5 4z"/></symbol>
+  <symbol id="select-tool" viewBox="0 0 24 24"><use href="#select"/></symbol>
+  <symbol id="settings" viewBox="0 0 24 24"><use href="#app:settings"/></symbol>
+  <symbol id="shadow" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 1h17v17H1zM4 4h11v11H4zM20 6h3v17H6v-3h14z"/></symbol>
+  <symbol id="shape-align-bottom" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 20h22v3h-22zM4 2h6v16h-6zM14 9h6v9h-6z"/></symbol>
+  <symbol id="shape-align-center" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M11 1h2v3h-2zM4 4h16v6h-16zM11 10h2v4h-2zM8 14h8v6h-8zM11 20h2v3h-2z"/></symbol>
+  <symbol id="shape-align-left" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 1h3v22h-3zM6 4h16v6h-16zM6 14h9v6h-9z"/></symbol>
+  <symbol id="shape-align-middle" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 11h3v2h-3zM4 4h6v16h-6zM10 11h4v2h-4zM14 8h6v8h-6zM20 11h3v2h-3z"/></symbol>
+  <symbol id="shape-align-right" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M20 1h3v22h-3zM2 4h16v6h-16zM9 14h9v6h-9z"/></symbol>
+  <symbol id="shape-align-top" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 1h22v3h-22zM4 6h6v16h-6zM14 6h6v9h-6z"/></symbol>
+  <symbol id="shape-distribute-hor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 2h3v20H1zM7 5h4v14H7zM13 8h4v8h-4zM20 2h3v20h-3z"/></symbol>
+  <symbol id="shape-distribute-vert" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 1h20v3H2zM5 7h14v4H5zM8 13h8v4H8zM2 20h20v3H2z"/></symbol>
+  <symbol id="shape-group" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 1h6v2h10V1h6v6h-2v10h2v6h-6v-2H7v2H1v-6h2V7H1zM7 5v2H5v10h2v2h10v-2h2V7h-2V5zM7 7h6v4h4v6h-6v-4H7z"/></symbol>
+  <symbol id="shape-ungroup" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 1h12v6h-3V4H4v6h3v3H1zM11 17h3v3h6v-6h-3v-3h6v12H11zM8 8h8v8H8z"/></symbol>
+  <symbol id="share" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M14 1h8v8h-8V7l-6 4v2l6 4v-2h8v8h-8v-2l-7-5H1V8h6l7-5z"/></symbol>
+  <symbol id="slide-master" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 6h3v13h13v3H1zM6 2h17v15H6zM9 5h11v3H9zM9 10h4v4H9zM16 10h4v4h-4z"/></symbol>
+  <symbol id="slides-per-page" viewBox="0 0 24 24"><use href="#handout-master"/></symbol>
+  <symbol id="slidesize" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 3h22v18H1zM4 6h16v12H4zM5 10l4-3v3h6V7l4 4v2l-4 4v-3H9v3l-4-4z"/></symbol>
+  <symbol id="smart-art" viewBox="0 0 24 24"><use href="#app:waypoints"/></symbol>
+  <symbol id="smart-cycle" viewBox="0 0 24 24"><use href="#app:refresh-cw"/></symbol>
+  <symbol id="smart-hierarchy" viewBox="0 0 24 24"><use href="#app:network"/></symbol>
+  <symbol id="smart-list" viewBox="0 0 24 24"><use href="#app:kanban"/></symbol>
+  <symbol id="smart-matrix" viewBox="0 0 24 24"><use href="#app:layout-grid"/></symbol>
+  <symbol id="smart-process" viewBox="0 0 24 24"><use href="#app:workflow"/></symbol>
+  <symbol id="smart-pyramid" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 1l4 7H8zM7 10h10l2 5H5zM4 17h16l3 5H1z"/></symbol>
+  <symbol id="smart-relationship" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 9l4-5h5l2 2-3 3-1-1H7l-2 3v3l2 2h2l5-7 3 2-6 9H5l-4-4zM12 18l3-3 1 1h1l2-3v-3l-2-2h-2l-5 7-3-2 6-9h6l4 4v7l-4 5h-5z"/></symbol>
+  <symbol id="stamp" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 2h10v6l-2 3v2h5l2 2v3H2v-3l2-2h5v-2L7 8zM2 20h20v3H2z"/></symbol>
+  <symbol id="substract-shapes" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 1h14v6H7v8H1zM10 10h13v13H10zM13 13h7v7h-7z"/></symbol>
+  <symbol id="suggest-feature" viewBox="0 0 24 24"><use href="#app:lightbulb"/></symbol>
+  <symbol id="switch-mobile" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 1h11v20l-2 2H5V3zM8 4v13h7V4zM10 19v2h3v-2z"/></symbol>
+  <symbol id="text-callout" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 2h21v13H11l-4 5H1v-3h4l4-5h10V5H4v7H1zM6 7h11v3H6z"/></symbol>
+  <symbol id="text-comment" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 2h20v14l-3 3H9l-5 4v-4H2zM6 6h12v3h-4.5v7h-3V9H6z"/></symbol>
+  <symbol id="theme" viewBox="0 0 24 24"><use href="#app:palette"/></symbol>
+  <symbol id="thumbnail-big" viewBox="0 0 24 24"><use href="#app:layout-grid"/></symbol>
+  <symbol id="thumbnail-small" viewBox="0 0 24 24"><use href="#app:list"/></symbol>
+  <symbol id="tree-caret" viewBox="0 0 24 24"><use href="#app:chevron-down"/></symbol>
+  <symbol id="trigger" viewBox="0 0 24 24"><use href="#app:zap"/></symbol>
+  <symbol id="undo" viewBox="0 0 24 24"><use href="#app:undo"/></symbol>
+  <symbol id="union-shapes" viewBox="0 0 24 24"><use href="#merge-shapes"/></symbol>
+  <symbol id="unpin" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 1l21 21-4 1-5-6-1 1-8-8 1-1-5-5zM9 4l4-3 10 10-4 3zM7 13l4 4-9 6H1z"/></symbol>
+  <symbol id="update" viewBox="0 0 24 24"><use href="#app:refresh-cw"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><use href="#app:user"/></symbol>
+  <symbol id="users-share" viewBox="0 0 24 24"><use href="#app:user-round-plus"/></symbol>
+  <symbol id="version-history" viewBox="0 0 24 24"><use href="#app:history"/></symbol>
+  <symbol id="vertical-guide" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10 1h4v22h-4zM1 10h6v4H1zM17 10h6v4h-6z"/></symbol>
+  <symbol id="video" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 5h14v14H1zM17 9l6-4v14l-6-4z"/></symbol>
+  <symbol id="zip-code" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 4h22v16H1zM4 7v10h16V7zM6 10h3v4H6zM11 10h3v4h-3zM16 10h2v4h-2z"/></symbol>
+  <symbol id="zoom-100" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 7l3-2h2v14H3V9H1zM8 5h7v14H8zM11 8v8h1V8zM16 5h7v14h-7zM19 8v8h1V8z"/></symbol>
+  <symbol id="zoomdown" viewBox="0 0 24 24"><use href="#app:minus"/></symbol>
+  <symbol id="zoomup" viewBox="0 0 24 24"><use href="#app:plus"/></symbol>
+</svg>
