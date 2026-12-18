@@ -2,6 +2,6 @@
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tablica | Ancore</title>
 <link rel="stylesheet" href="{% versioned_css 'base/variables.css' %}">
 <link rel="stylesheet" href="{% versioned_css 'base/fonts.css' %}">
-<link rel="stylesheet" href="{% static 'vendor/board/board.css' %}?v=20261130-refract-type">
-<script type="module" src="{% static 'vendor/board/board.js' %}?v=20261105-no-hamburger"></script>
-</head><body><div id="board-root" data-assets="{% static 'vendor/board/' %}"><p>Ładowanie tablicy…</p></div>{% csrf_token %}{{ board_config|json_script:'board-config' }}</body></html>
+<link rel="stylesheet" href="{% static 'vendor/board/board.css' %}?v=20261217-marathon-icons">
+<script type="module" src="{% static 'vendor/board/board.js' %}?v=20261217-marathon-icons"></script>
+</head><body><div id="board-root" data-assets="{% static 'vendor/board/' %}" data-icon-sprite="{% static 'img/marathon/icons.svg' %}"><p>Ładowanie tablicy…</p></div>{% csrf_token %}{{ board_config|json_script:'board-config' }}</body></html>

@@ -28,3 +28,28 @@ body { font-family: var(--font-family-ui); }
 
 /* Excalidraw 0.18 always renders a trigger, even for an empty MainMenu. */
 #board-root .excalidraw .main-menu-trigger { display: none; }
+
+/* The canvas toolbar sits on white. The other button groups use Ancore's
+   dark surfaces, so scope their foreground and hover tokens to those groups. */
+#board-root .excalidraw :is(
+    :is(.App-menu__left, .App-mobile-menu) :is(.buttonList, button.standalone),
+    .zoom-button,
+    .undo-redo-buttons,
+    .sidebar-trigger,
+    .dropdown-menu-button:not(.App-toolbar__extra-tools-trigger),
+    .help-icon
+) {
+    --icon-fill-color: var(--text-primary);
+    --button-color: var(--text-primary);
+    --button-hover-color: var(--system-accent);
+    --button-hover-bg: var(--surface-hover);
+    --button-active-bg: var(--primary-button-bg);
+}
+#board-root .excalidraw .reset-zoom-button { color: var(--text-primary); }
+#board-root .excalidraw .sidebar-tab-trigger[data-state="active"] {
+    --color-icon-white: var(--text-inverse);
+}
+#board-root .excalidraw .buttonList .active [data-marathon],
+#board-root .excalidraw .App-toolbar :checked + .ToolIcon__icon [data-marathon] {
+    color: var(--system-accent);
+}
