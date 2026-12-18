@@ -43,7 +43,9 @@ from .services import app_url, can_manage_spaces, decorate_directory_spaces, man
 from .summary import SUMMARY_SCOPES, materialized_summary_items, space_summary, summary_scope
 from .item_query import filter_item_values, item_filter_values, item_sort, order_items
 from .list_window import group_limit, list_url, list_window, more_url, timeline_more_url
-from .reports import report_csv, space_reports
+from .report_catalog import report_catalog, report_output
+from .report_history import report_history
+from .reports import space_reports
 
 
 def space_object(request, pk):
@@ -341,12 +343,15 @@ def detail_context(request, space, view):
         },
         'item_filter_count': sum(bool(values) for values in selected.values()) + bool(summary_filters['summary_filter']),
     }
+    if view == 'reports':
+        reports = space_reports(request, space, items, now)
+        reports['catalog'] = report_catalog(request, space, reports['period']['days'], assignee_options)
     if view in {'overview', 'tags', 'reports'}:
         return {
             **base_context(request), **header,
             'can_edit': editable_to(Space.objects.filter(pk=space.pk), request.user).exists(),
             'create_item_url': base + 'items/create/',
-            **({**filter_context, 'reports': space_reports(request, space, items, now)} if view == 'reports' else {}),
+            **({**filter_context, 'reports': reports} if view == 'reports' else {}),
             **({**filter_context, 'summary': {**space_summary(request, space, items, now), 'dashboard': dashboard_payload(request, space)}} if view == 'overview' else {}),
         }
     active_sprint = space.sprints.filter(state='active').first()
@@ -498,9 +503,12 @@ def detail(request, pk):
         return render(request, 'spaces/tags.html', context, status=status)
     if request.method == 'POST':
         raise Http404
-    if request.GET.get('view') == 'reports' and request.GET.get('report_export') == 'csv':
-        items, _ = filtered_space_items(request, space, visible_items(request).filter(space=space), timezone.now())
-        return report_csv(request, space, items)
+    if view == 'reports' and request.GET.get('report_export') in {'history', 'history_csv', 'history_xlsx'}:
+        return report_history(request, space)
+    if view == 'reports' and request.GET.get('report_export') in {'csv', 'xlsx', 'preview'}:
+        now = timezone.now()
+        items, _ = filtered_space_items(request, space, visible_items(request).filter(space=space), now)
+        return report_output(request, space, items, now)
     return render(request, 'spaces/detail.html', detail_context(request, space, view))
 
 

@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
 from workplaces.services import scoped_workplace_app_path
-from .models import SpaceMembership, SpaceTask, SpaceTaskMembership, SpaceTaskWorkLog, Sprint, WorkItem
+from .models import SpaceMembership, SpaceReport, SpaceTask, SpaceTaskMembership, SpaceTaskWorkLog, Sprint, WorkItem
 from .reports import safe_csv_cell
 from .testing import make_space
 
@@ -65,11 +65,177 @@ class SpaceReportsTests(TestCase):
         return task
 
     def export(self, **query):
-        response = self.client.get(self.url(**query, report_export='csv'))
+        return self.download(self.url(**query, report_export='csv'))
+
+    def download(self, url):
+        response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response['Content-Type'], 'text/csv; charset=utf-8')
+        self.assertEqual(response['Cache-Control'], 'private, no-store')
         body = b''.join(response.streaming_content).decode('utf-8-sig')
         return response, list(csv.reader(io.StringIO(body), delimiter=';'))
+
+    def preview(self, url):
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Cache-Control'], 'private, no-store')
+        return response.json()
+
+    def matching_rows(self, entry):
+        preview = self.preview(entry['preview_url'])
+        self.assertEqual(preview['name'], entry['name'])
+        self.assertFalse(preview['window']['has_next'])
+        _, csv_rows = self.download(entry['export_url'])
+        self.assertEqual(csv_rows[0], preview['columns'])
+        self.assertEqual(csv_rows[1:], [[safe_csv_cell(cell) for cell in row] for row in preview['rows']])
+        return preview['rows']
+
+    def test_catalog_links_match_all_builtin_previews_and_downloads(self):
+        open_task = self.task('Otwarte', priority='urgent', due_at=self.now - timedelta(days=1),
+                              assignee=self.member, sprint=self.sprint, points=3)
+        self.task('Gotowe', status='closed', due_at=self.now - timedelta(days=3),
+                  assignee=self.member, sprint=self.sprint, points=5)
+        self.task('Ukryte', visibility='private', private_owner=self.owner, sprint=self.sprint)
+        self.task('Poza sprintem')
+        SpaceTaskWorkLog.objects.create(task=open_task, author=self.owner, started_at=self.now - timedelta(hours=1),
+                                        ended_at=self.now, description='Praca')
+        catalog = self.report(report_sprint=self.sprint.pk, report_period=7)['catalog']
+        expected = {'tasks', 'progress', 'activity', 'workload', 'overdue', 'statuses', 'priorities', 'sprints'}
+        self.assertEqual({row['id'] for row in catalog['rows']}, expected)
+        tables = {}
+        for entry in catalog['rows']:
+            with self.subTest(report=entry['id']):
+                self.assertFalse(entry['edit_url'] or entry['delete_url'])
+                tables[entry['id']] = self.matching_rows(entry)
+        self.assertEqual([row[1] for row in tables['tasks']], ['Otwarte', 'Gotowe'])
+        self.assertEqual(tables['overdue'], tables['tasks'][:1])
+        progress = {label: value for label, value, _scope in tables['progress']}
+        self.assertEqual(progress['Wszystkie zadania'], 2)
+        self.assertEqual(progress['Ukończenie (%)'], 50)
+        self.assertEqual(progress['Otwarte po terminie'], 1)
+        self.assertEqual(progress['Wszystkie punkty'], 8)
+        self.assertEqual(len(tables['activity']), 7)
+        self.assertEqual(tables['activity'][-1], ['2026-10-30', 2, 1, 60])
+        self.assertEqual(tables['workload'], [[self.member.email, 2, 1, 1, 1, 3, 60]])
+        self.assertEqual([row for row in tables['statuses'] if row[1]], [['Do zrobienia', 1, 50], ['Gotowe', 1, 50]])
+        self.assertEqual([row for row in tables['priorities'] if row[1]], [['Pilny', 1, 100]])
+        self.assertEqual(tables['sprints'], [[self.sprint.name, self.sprint.get_state_display(),
+                                            '2026-10-20', '2026-11-03', 2, 1, 1, 8, 5, 50]])
+
+    def test_personal_statistics_keep_metric_order_filters_and_formula_safety(self):
+        saved = SpaceReport.objects.create(
+            space=self.space, created_by=self.member, name='Własny raport',
+            metrics=['created', 'total', 'recently_completed', 'points', 'logged_minutes'],
+            statistics=[{'label': '=SUM(A1)', 'field': 'priority', 'value': 'high'},
+                        {'label': 'Moje sprawy', 'field': 'assignee', 'value': str(self.member.pk)}],
+        )
+        self.task('Oferta A', priority='high', assignee=self.member, sprint=self.sprint, status='closed', points=3)
+        self.task('Oferta B', priority='low', sprint=self.sprint, created=self.now - timedelta(days=8), points=5)
+        self.task('Oferta C', priority='high', assignee=self.owner, sprint=self.sprint)
+        self.task('Oferta D', priority='high')
+        self.task('Oferta E', priority='urgent', sprint=self.sprint)
+        self.task('Pozostałe', priority='high', sprint=self.sprint)
+        filters = {'report_sprint': self.sprint.pk, 'report_period': 7, 'priority': ['high', 'low'],
+                   'assignee': ['me', 'unassigned'], 'q': 'Oferta'}
+        catalog = self.report(scoped=False, **filters)['catalog']
+        entry = catalog['rows'][0]
+        self.assertEqual(entry['id'], str(saved.pk))
+        self.assertEqual(entry['statistics'], saved.statistics)
+        self.assertEqual(entry['metrics'], saved.metrics)
+        self.assertTrue(catalog['create_url'] and entry['edit_url'] and entry['delete_url'])
+        period = '24.10.2026 – 30.10.2026'
+        self.assertEqual(self.matching_rows(entry), [
+            ['Utworzone w okresie', 1, period], ['Wszystkie zadania', 2, 'Stan bieżący'],
+            ['Zakończone w okresie', 1, period], ['Wszystkie punkty', 8, 'Stan bieżący'],
+            ['Czas pracy (min)', 0, period], ['=SUM(A1)', 1, 'Stan bieżący'], ['Moje sprawy', 1, 'Stan bieżący'],
+        ])
+        plain = self.client.get(self.url(scoped=False, report=saved.pk, report_export='csv', **filters))
+        self.assertRedirects(plain, entry['export_url'], fetch_redirect_response=False)
+        _, csv_rows = self.download(plain['Location'])
+        self.assertEqual(csv_rows[-2], ["'=SUM(A1)", '1', 'Stan bieżący'])
+
+    def test_empty_space_still_offers_catalog_and_named_counts(self):
+        self.space.template = 'tasks'
+        self.space.save(update_fields=['template'])
+        saved = SpaceReport.objects.create(
+            space=self.space, created_by=self.member, name='Własny',
+            statistics=[{'label': 'Pilne', 'field': 'priority', 'value': 'urgent'}],
+        )
+        catalog = self.report()['catalog']
+        entries = {row['id']: row for row in catalog['rows']}
+        self.assertNotIn('sprints', entries)
+        self.assertTrue(catalog['create_url'] and catalog['metric_choices'] and catalog['statistic_choices'])
+        self.assertEqual(self.matching_rows(entries['tasks']), [])
+        self.assertEqual(self.matching_rows(entries[str(saved.pk)]), [['Pilne', 0, 'Stan bieżący']])
+        for kind in ('preview', 'csv'):
+            self.assertEqual(self.client.get(self.url(report='sprints', report_export=kind)).status_code, 404)
+
+    def test_personal_outputs_require_author_and_exact_space(self):
+        another = make_space(user=self.owner, workplace=self.workspace, name='Druga')
+        for space, author in ((self.space, self.owner), (another, self.member), (self.other_space, self.member)):
+            report = SpaceReport.objects.create(space=space, created_by=author, name='Cudzy raport', metrics=['total'])
+            for kind in ('preview', 'csv'):
+                self.assertEqual(self.client.get(self.url(report=report.pk, report_export=kind)).status_code, 404)
+        self.assertNotIn('Cudzy raport', str(self.report()['catalog']))
+
+    def test_saved_urls_recheck_task_and_space_access(self):
+        parent = self.task(visibility='private', private_owner=self.owner)
+        self.task(parent=parent, assignee=self.member, priority='high')
+        grant = SpaceTaskMembership.objects.create(task=parent, user=self.member)
+        SpaceReport.objects.create(space=self.space, created_by=self.member, name='Test', metrics=['total'],
+                                   statistics=[{'label': 'Ważne', 'field': 'priority', 'value': 'high'}])
+        entry = self.report()['catalog']['rows'][0]
+        self.assertEqual([row[1] for row in self.matching_rows(entry)], [2, 1])
+        grant.delete()
+        self.assertEqual([row[1] for row in self.matching_rows(entry)], [0, 0])
+        WorkplaceMembership.objects.filter(workplace=self.workspace, user=self.member).update(role='guest')
+        catalog = self.report()['catalog']
+        self.assertFalse(catalog['create_url'] or catalog['rows'][0]['edit_url'] or catalog['rows'][0]['delete_url'])
+        self.assertEqual([row[1] for row in self.matching_rows(entry)], [0, 0])
+        SpaceMembership.objects.filter(space=self.space, user=self.member).delete()
+        for url in (entry['preview_url'], entry['export_url']):
+            self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_shared_catalog_window_preserves_filters_and_includes_all_builtin_rows(self):
+        SpaceReport.objects.bulk_create([
+            SpaceReport(space=self.space, created_by=self.member, name=f'Raport {i}', metrics=['total'])
+            for i in range(21)
+        ])
+        first = self.report(priority=['high', 'low'])['catalog']
+        self.assertEqual((len(first['rows']), first['window']['count']), (20, 29))
+        next_url = first['window']['next_url']
+        self.assertTrue(next_url.startswith(scoped_workplace_app_path(self.workspace, 'space')))
+        api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/')
+        expanded = self.client.get(api, {'url': next_url}).json()['data']['reports']['catalog']
+        self.assertEqual(expanded['rows'][:20], first['rows'])
+        self.assertEqual(len({entry['id'] for entry in expanded['rows']}), 29)
+        self.assertFalse(expanded['window']['next_url'])
+        for row in expanded['rows']:
+            query = parse_qs(urlsplit(row['preview_url']).query)
+            self.assertEqual(query['priority'], ['high', 'low'])
+            self.assertNotIn('list_limit_reports', query)
+
+    def test_preview_windows_are_cumulative_and_csv_ignores_limits(self):
+        for index in range(21):
+            self.task(f'Zaległe {index}', priority='low' if index % 2 else 'high',
+                      due_at=self.now - timedelta(days=index + 1))
+        self.task('Inny priorytet', priority='urgent', due_at=self.now - timedelta(days=50))
+        entries = self.report(priority=['high', 'low'])['catalog']['rows']
+        for row in entries:
+            if row['id'] not in {'tasks', 'overdue', 'activity'}:
+                continue
+            with self.subTest(report=row['id']):
+                total = 30 if row['id'] == 'activity' else 21
+                first = self.preview(row['preview_url'])
+                self.assertEqual((len(first['rows']), first['window']['count']), (20, total))
+                expanded = self.preview(first['window']['next_url'])
+                self.assertEqual(expanded['rows'][:20], first['rows'])
+                self.assertEqual(len(expanded['rows']), total)
+                self.assertFalse(expanded['window']['next_url'])
+                _, csv_rows = self.download(row['export_url'] + '&limit=20')
+                self.assertEqual(csv_rows[1:], [[safe_csv_cell(cell) for cell in cells] for cells in expanded['rows']])
+                if row['id'] == 'overdue':
+                    self.assertEqual(csv_rows[1][1], 'Zaległe 20')
 
     def test_snapshot_and_activity_are_separate_and_uncapped(self):
         tasks = SpaceTask.objects.bulk_create([SpaceTask(space=self.space, created_by=self.owner, title=f'Wiersz {i}') for i in range(123)])

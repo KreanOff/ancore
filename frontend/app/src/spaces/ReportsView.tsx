@@ -1,16 +1,18 @@
 import { statusColorStyle } from '../shared/status-color';
 import { ViewToolbar } from './ViewToolbar';
-import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { type CSSProperties, type MouseEvent, useEffect, useId, useRef, useState } from 'react';
 import { Avatar, type AvatarData } from '../shared/Avatar';
-import { EmptyState } from '../shared/EmptyState';
+import { ReportCatalog, type ReportCatalogData, type ReportRow } from './ReportCatalog';
+import ReportDialog from './ReportDialog';
 import { Icon } from '../shared/Icon';
 import { Select } from '../shared/Select';
 import { errorMessage } from '../shared/api';
-import { navigate } from '../shared/page';
+import { navigate, pageRequest } from '../shared/page';
 import { ItemFiltering, itemFilterValues } from './ItemToolbar';
 import { dateLabel, type DetailData } from './types';
 
 export interface ReportsData {
+  catalog: ReportCatalogData;
   period: { days: number; start_on: string; end_on: string; label: string };
   filters: { report_period: string; report_sprint: string };
   filter_error: string;
@@ -94,7 +96,9 @@ export interface ReportsData {
 }
 
 const PERIODS: [string, string][] = [
+  ['2', 'Ostatnie 2 dni'],
   ['7', 'Ostatnie 7 dni'],
+  ['14', 'Ostatnie 14 dni'],
   ['30', 'Ostatnie 30 dni'],
   ['90', 'Ostatnie 90 dni'],
 ];
@@ -347,29 +351,77 @@ export default function ReportsView({
   data,
   url,
   filterLoading,
-  createAction,
+  api,
+  csrfToken,
   onFilterUrlChange,
   refresh,
 }: {
   data: DetailData;
   url: string;
   filterLoading: boolean;
-  createAction: ReactNode;
+  api: string;
+  csrfToken: string;
   onFilterUrlChange: (target: string) => Promise<void>;
   refresh: () => Promise<boolean | void>;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [dialog, setDialog] = useState<{ report: ReportRow | null; trigger: HTMLElement } | null>(
+    null,
+  );
+  const [removing, setRemoving] = useState(false);
+  const removal = useRef<AbortController | null>(null);
   const mounted = useRef(true);
   const pending = useRef(false);
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
+      removal.current?.abort();
     };
   }, []);
   const report = data.reports;
+  const catalog = report?.catalog;
+  function confirmRemoval(row: ReportRow) {
+    window.showConfirmModal({
+      title: 'Usuń raport',
+      messageText: `Usunąć raport „${row.name}” wraz z historią pomiarów? Zadania pozostaną bez zmian.`,
+      confirmText: 'Usuń raport',
+      cancelText: 'Anuluj',
+      onConfirm: () => void remove(row),
+    });
+  }
+  async function remove(row: ReportRow) {
+    if (!mounted.current || removal.current || !row.delete_url) return;
+    const controller = new AbortController();
+    removal.current = controller;
+    setRemoving(true);
+    try {
+      const result = await pageRequest<{ deleted: boolean }>(
+        api,
+        row.delete_url,
+        csrfToken,
+        controller.signal,
+        new FormData(),
+      );
+      if (!result.deleted) throw new Error('Nie udało się usunąć raportu.');
+      if (mounted.current) {
+        window.showNotification?.('Raport został usunięty.', 'success');
+        await reload();
+      }
+    } catch (exception) {
+      if (mounted.current) window.showNotification?.(errorMessage(exception), 'error');
+    } finally {
+      removal.current = null;
+      if (mounted.current) setRemoving(false);
+    }
+  }
+  function followFilter(event: MouseEvent<HTMLAnchorElement>, target: string) {
+    if (event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    void onFilterUrlChange(target);
+  }
   async function reload() {
     if (pending.current || filterLoading) return;
     pending.current = true;
@@ -393,35 +445,36 @@ export default function ReportsView({
     activeFilters.length > 0 ||
     (!!report?.filters.report_sprint && report.filters.report_sprint !== 'all');
   const snapshot = report?.snapshot;
+  const locked = busy || filterLoading || removing;
   return (
-    <div className="work-reports" aria-busy={busy || filterLoading}>
+    <div className="work-reports" aria-busy={locked}>
       <ViewToolbar
         className="app-toolbar--embedded"
-        listType="Zadania"
-        listCount={snapshot?.total}
+        listType="Raporty"
+        listCount={catalog?.window.count}
         actions={
           <>
             <button
               type="button"
               className="tasks-filter-button"
-              disabled={busy || filterLoading}
+              disabled={locked}
               onClick={() => void reload()}
             >
               <Icon name="refresh-cw" />
               {busy ? 'Odświeżanie…' : 'Odśwież'}
             </button>
-            {report ? (
-              <a
-                className="tasks-filter-button"
-                href={report.export_url}
-                title="Eksportuj bieżące zadania po filtrach, niezależnie od okresu aktywności"
-                download
+            {catalog?.create_url ? (
+              <button
+                type="button"
+                className="tasks-filter-button app-action-pill app-action-primary"
+                aria-haspopup="dialog"
+                disabled={locked}
+                onClick={(event) => setDialog({ report: null, trigger: event.currentTarget })}
               >
-                <Icon name="download" />
-                Eksport CSV
-              </a>
+                <Icon name="plus" />
+                Utwórz raport
+              </button>
             ) : null}
-            {createAction}
           </>
         }
       >
@@ -472,18 +525,7 @@ export default function ReportsView({
               <a
                 className="tasks-filter-button"
                 href={report.reset_url}
-                onClick={(event) => {
-                  if (
-                    event.button ||
-                    event.metaKey ||
-                    event.ctrlKey ||
-                    event.altKey ||
-                    event.shiftKey
-                  )
-                    return;
-                  event.preventDefault();
-                  void onFilterUrlChange(report.reset_url);
-                }}
+                onClick={(event) => followFilter(event, report.reset_url)}
               >
                 <Icon name="x" />
                 Wyczyść filtry
@@ -492,14 +534,6 @@ export default function ReportsView({
           </>
         ) : null}
       </ViewToolbar>
-      <header className="work-reports-header">
-        <div>
-          <h2>Raporty przestrzeni</h2>
-          <p className="work-caption">
-            Postęp, obciążenie i terminowość dostępnych dla Ciebie zadań.
-          </p>
-        </div>
-      </header>
       {error || report?.filter_error ? (
         <div className="tasks-modal__errors work-reports-error" role="alert">
           <span>{error || report?.filter_error}</span>
@@ -518,38 +552,49 @@ export default function ReportsView({
       <span className="u-sr-only" role="status">
         {notice}
       </span>
-      {!report ? (
-        <div className="work-panel">
-          <p>Nie udało się wczytać raportu. Odśwież dane, aby spróbować ponownie.</p>
-        </div>
-      ) : !snapshot?.total ? (
-        <div className="work-panel work-reports-empty">
-          <EmptyState
-            showIllustration={!hasFilters && !report.filter_error}
-            illustration="tasks"
-            title={
-              hasFilters || report.filter_error
-                ? 'Brak zadań dla wybranych filtrów'
-                : 'Raporty zaczynają się od zadań'
-            }
-            description={
-              hasFilters || report.filter_error
-                ? 'Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.'
-                : 'Po utworzeniu zadań zobaczysz tutaj ich postęp, terminy i obciążenie zespołu.'
-            }
-          />
-          {hasFilters || report.filter_error ? (
-            <a href={report.reset_url} className="tasks-filter-button">
-              Wyczyść filtry
-            </a>
-          ) : (
-            <a href={data.space.url + '?view=list'} className="tasks-filter-button">
-              Przejdź do zadań
-            </a>
-          )}
-        </div>
+      {catalog ? (
+        <ReportCatalog
+          api={api}
+          csrfToken={csrfToken}
+          catalog={catalog}
+          busy={locked}
+          onLoad={onFilterUrlChange}
+          onRemove={confirmRemoval}
+          onEdit={(row, trigger) => setDialog({ report: row, trigger })}
+        />
       ) : (
-        <>
+        <p role="alert">Nie udało się wczytać raportów. Odśwież dane, aby spróbować ponownie.</p>
+      )}
+      {dialog && catalog ? (
+        <ReportDialog
+          catalog={catalog}
+          report={dialog.report}
+          returnFocus={dialog.trigger}
+          api={api}
+          csrfToken={csrfToken}
+          onClose={() => setDialog(null)}
+          onSaved={() => {
+            setDialog(null);
+            window.showNotification?.('Raport został zapisany.', 'success');
+            void reload();
+          }}
+        />
+      ) : null}
+      {report && !snapshot?.total ? (
+        <p className="work-caption work-report-info">
+          {hasFilters || report.filter_error
+            ? 'Brak zadań dla wybranych filtrów. Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.'
+            : catalog?.create_url
+              ? 'W tej przestrzeni nie ma jeszcze zadań. Możesz już przygotować własny raport.'
+              : 'W tej przestrzeni nie ma jeszcze zadań.'}
+        </p>
+      ) : null}
+      {report && snapshot?.total ? (
+        <details className="work-report-details">
+          <summary>
+            <Icon name="chart-no-axes-combined" />
+            Wykresy i szczegóły · Zadania ({format(snapshot.total)})
+          </summary>
           <div className="work-reports-section-heading">
             <h3>Stan bieżący</h3>
             <span className="work-caption">Niezależnie od okresu aktywności</span>
@@ -620,6 +665,7 @@ export default function ReportsView({
                     style={statusColorStyle(status.color)}
                     key={status.key}
                     href={status.url}
+                    onClick={(event) => followFilter(event, status.url)}
                     aria-label={`Filtruj raport: ${status.label}, ${status.count} zadań`}
                   >
                     <span className="work-reports-bar-label">
@@ -703,6 +749,7 @@ export default function ReportsView({
                       <th scope="row">
                         <a
                           href={person.url}
+                          onClick={(event) => followFilter(event, person.url)}
                           className="work-reports-person"
                           aria-label={`Filtruj raport: ${person.label}`}
                         >
@@ -781,8 +828,8 @@ export default function ReportsView({
               )}
               {report.overdue.total > report.overdue.items.length ? (
                 <p className="work-caption">
-                  Pokazano {report.overdue.items.length} z {report.overdue.total} zadań. Pełna lista
-                  jest w eksporcie CSV.
+                  Pokazano {report.overdue.items.length} z {report.overdue.total} zadań. Pełną listę
+                  pobierzesz w formacie Excel lub CSV.
                 </p>
               ) : null}
             </section>
@@ -801,6 +848,7 @@ export default function ReportsView({
                       className="work-reports-bar-row"
                       key={priority.key}
                       href={priority.url}
+                      onClick={(event) => followFilter(event, priority.url)}
                       aria-label={`Filtruj raport: priorytet ${priority.label}, ${priority.count} otwartych zadań`}
                     >
                       <span className="work-reports-bar-label">{priority.label}</span>
@@ -840,6 +888,7 @@ export default function ReportsView({
                       className="work-reports-sprint"
                       key={sprint.id}
                       href={sprint.url}
+                      onClick={(event) => followFilter(event, sprint.url)}
                       aria-label={`Filtruj raport: ${sprint.name}`}
                     >
                       <div className="work-reports-sprint-heading">
@@ -908,8 +957,8 @@ export default function ReportsView({
               </p>
             </details>
           </footer>
-        </>
-      )}
+        </details>
+      ) : null}
     </div>
   );
 }

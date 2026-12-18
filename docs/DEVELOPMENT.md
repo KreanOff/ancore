@@ -4899,6 +4899,19 @@ frontendu. Otwarta karta wymaga odświeżenia, aby pobrać nowy bundle.
 Osobne `pnpm dev` łącz z `runserver --no-frontend-build`, aby nie uruchamiać
 dwóch kompilatorów. [Szczegóły działania i granice](FRONTEND.md#budowanie-i-uruchamianie).
 
+Po uruchomieniu serwera `runserver` włącza [pomiary raportów](SPACES.md#historia-własnych-raportów)
+także z flagami `--noreload` i `--no-frontend-build`. Po migracji `spaces.0014`
+można jednorazowo uruchomić `.venv/bin/python manage.py collect_report_snapshots`.
+Polecenie pomija aktualne pomiary. Testy obejmują `spaces.test_report_snapshots`,
+`spaces.test_report_scheduler`, `spaces.test_report_history`,
+`spaces.test_report_periods` i `spaces.test_report_retention`.
+
+Eksport Excel wymaga biblioteki XlsxWriter z [requirements.txt](../requirements.txt).
+Po aktualizacji istniejącego środowiska uruchom `.venv/bin/python -m pip install -r requirements.txt`.
+[Testy XLSX](../backend/spaces/test_report_xlsx.py) sprawdzają pliki zwracane
+przez Django, łącznie z typami komórek, wykresami, zakresami, filtrami i dostępem.
+Duże listy zadań są zapisywane wierszami. Django zamyka plik tymczasowy po wysłaniu.
+
 Jeśli `.venv` już istnieje, sprawdź `.venv/bin/python --version`.
 Po zmianie interpretera odtwórz `.venv` i zainstaluj zależności ponownie;
 wcześniej zachowaj kopię środowiska i listę lokalnych pakietów z

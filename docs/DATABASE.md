@@ -29,6 +29,25 @@ wymaga kopii bazy sprzed migracji.
 
 ## Pozostałe migracje przyrostowe
 
+`spaces.0012_space_report` dodaje tabelę definicji [raportów](SPACES.md#raporty-przestrzeni)
+z powiązaniem do przestrzeni i autora, nazwą, listami miar i własnych
+statystyk w JSON oraz czasem zmiany. Indeks wspiera odczyt od najnowszej
+zmiany dla pary przestrzeń–autor. Cofnięcie migracji usuwa zapisane definicje.
+
+`spaces.0013_report_snapshot` dodaje `SpaceReportSnapshot` z unikalną parą
+`(report, day)`, czasem ostatniego pomiaru i listą kluczy, etykiet oraz
+liczbowych wyników w JSON. Raport ma wiele pomiarów przez `snapshots`.
+Usunięcie raportu usuwa je kaskadowo. Cofnięcie migracji usuwa historię,
+pozostawiając definicje raportów. Migracja nie uzupełnia poprzednich dni.
+
+`spaces.0014_report_periods` dodaje do definicji `collection_period`,
+`period_anchor` i `retention_count` (0 oznacza brak limitu, maksymalnie 1000).
+Do wyników dodaje `collection_period` oraz `period_start`. Pole `day` wskazuje
+dzień ostatniego odczytu. W istniejących wpisach pusty początek oznacza
+ten sam dzień. Migracja zachowuje raportowanie dzienne i wszystkie wyniki.
+Cofnięcie usuwa ustawienia i datę rozpoczęcia okresu. Usunięcie pomiarów
+przez limit jest trwałe.
+
 `spaces.0011_subtask_keys` rozszerza `WorkItem.key` do 34 znaków i dodaje
 `legacy_key`. Podzadanie `KK-16` z rodzicem o numerze 10 otrzymuje klucz
 `KK-10-16`. Migracja zachowuje pierwotny prefiks, poprzedni klucz jako alias

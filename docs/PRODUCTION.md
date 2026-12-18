@@ -17,6 +17,14 @@ aplikację i uruchamia pięć kontenerów.
 Instalacja nie zawiera backupu, harmonogramu kopii, odtwarzania ani konfiguracji
 HTTPS. Baza i pliki pozostają w trwałych wolumenach Docker.
 
+Po migracji `spaces.0014` procesy Gunicorna usługi `backend` uruchamiają
+[harmonogram raportów](../backend/spaces/report_scheduler.py) przez
+[konfigurację Gunicorna](../deploy/backend/gunicorn.conf.py). Przy starcie
+i co minutę sprawdza on, które raporty wymagają odświeżenia. Blokada wiersza
+raportu i unikalność pomiaru w danym dniu chronią przed podwójnym zapisem.
+Nie potrzeba dodatkowej usługi ani crona. W przypadku przerwy w działaniu
+serwera obowiązują zasady [historii raportów](SPACES.md#historia-własnych-raportów).
+
 ## Wymagania
 
 - Serwer Linux z lokalnym Docker Engine i Docker Compose obsługującym

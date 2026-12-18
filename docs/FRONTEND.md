@@ -215,9 +215,36 @@ pozostają w Django. Widok raportów ma osobną ścieżkę odczytu w `detail_con
 bez dekorowania i limitowania zwykłej listy zadań. Pierwszy render zachowuje
 szablon `spaces/reports.html`.
 
+[ReportCatalog](../frontend/app/src/spaces/ReportCatalog.tsx) wyświetla
+`data.reports.catalog`. `list_limit_reports` kontroluje okno tabeli,
+a `limit` okno podglądu `report_export=preview`. Oba korzystają z `core.list_window`.
+[ReportDialog](../frontend/app/src/spaces/ReportDialog.tsx) wysyła przez
+`pageRequest` pola `name`, `collection_period`, `retention_count`, powtarzane
+`metrics` i `statistics` jako tekst JSON z listą obiektów `{label, field, value}`.
+Katalog dostarcza `period_choices` i liczbę zapisanych wyników `snapshot_count`
+do potwierdzenia skrócenia historii. [Widoki zapisu](../backend/spaces/report_views.py)
+przyjmują POST pod `reports/create/`, `reports/<id>/edit/` i `reports/<id>/delete/`
+w obrębie adresu Przestrzeni. Adresy pochodzą z serwera.
+Po zmianie React ponownie pobiera dane bieżącej zakładki.
+
+[ReportHistory](../frontend/app/src/spaces/ReportHistory.tsx) korzysta z `history_url`
+własnego raportu i tego samego mechanizmu żądań co podgląd. Parametr
+`report_export=history` zwraca serie, wybraną statystykę, punkty kalendarzowe
+oraz okno tabeli. Adresy `report_export=history_xlsx` i `report_export=history_csv`
+pobierają tę samą serię.
+[API historii](../backend/spaces/report_history.py) przyjmuje `statistic` oraz
+`report_period` lub parę `date_from`, `date_to`. Tryb `report_period=recent`
+pokazuje wyniki do ustawionego limitu albo ostatnie 20 przy braku limitu.
+Punkty przekazują `period_start`, `date` i `collection_period`. Wykres obejmuje cały okres,
+a `limit` zwiększa liczbę widocznych wierszy z pomiarami po 20. Wartość
+`null` oznacza brak pomiaru. Luka między okresami lub zmiana harmonogramu
+przerywa linię i obliczanie różnicy.
+
 Wykres SVG ma równoważną tabelę danych i opis serii. Filtry korzystają
 ze wspólnego selektora, a przejścia i odświeżanie z istniejącego API stron.
-Eksport CSV to bezpośrednie pobranie z adresu przestrzeni, z ponowną kontrolą
+[ReportDownloads](../frontend/app/src/spaces/ReportDownloads.tsx) korzysta z pól
+`xlsx_url` i `export_url` w wierszach katalogu, podglądzie i odpowiedzi historii.
+Oba formaty są pobierane bezpośrednio z adresu przestrzeni, z ponowną kontrolą
 ACL, bez przechwytywania pobrania przez nawigację Reacta. Znaczenie okresów,
 przypisań i ograniczenia historii opisują [Raporty przestrzeni](SPACES.md#raporty-przestrzeni).
 
@@ -909,7 +936,7 @@ do 767 px wynosi 38 px. Minimalna wysokość paska obejmuje jeden wiersz
 i dwa odstępy `--app-toolbar-padding-y`. Poniżej 768 px szerokości paska
 rozwinięta wyszukiwarka zajmuje pełny wiersz. Działania pozostają po prawej.
 W Raportach pola okresu i sprintu zwężają się razem z paskiem, żeby zostawić
-miejsce na odświeżanie, eksport i tworzenie zadania.
+miejsce na odświeżanie i „Utwórz raport”. Każdy wiersz ma własne pobieranie XLSX i CSV.
 `app-toolbar--embedded` zeruje wyłącznie padding poziomy, gdy zapewnia go
 rodzic. Kontenery treści nie dokładają górnego paddingu ani odstępu `gap`
 na granicy z paskiem; odstępy między dalszymi panelami pozostają domenowe.

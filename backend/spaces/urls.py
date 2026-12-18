@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views, task_views, task_team, space_team, dashboard, timeline
+from . import views, task_views, task_team, space_team, dashboard, report_views, timeline
 
 app_name = 'spaces'
 urlpatterns = [
@@ -15,6 +15,9 @@ urlpatterns = [
     path('spaces/manage/<slug:pk>/edit/', views.edit, {'management': True}, name='manage_edit'),
     path('space/<slug:pk>/', views.detail, name='detail'),
     path('space/<slug:pk>/dashboard/layout/', dashboard.save_layout, name='dashboard_layout'),
+    path('space/<slug:pk>/reports/create/', report_views.save_report, name='report_create'),
+    path('space/<slug:pk>/reports/<int:report_pk>/edit/', report_views.save_report, name='report_edit'),
+    path('space/<slug:pk>/reports/<int:report_pk>/delete/', report_views.delete_report, name='report_delete'),
     path('space/<slug:space_pk>/tasks/<slug:key>/', task_views.detail, name='task_detail'),
     path('space/<slug:space_pk>/tasks/<slug:key>/edit/page/', task_views.edit_page, name='task_edit_page'),
     path('space/<slug:space_pk>/tasks/<slug:key>/edit/', views.item_edit, name='task_edit'),

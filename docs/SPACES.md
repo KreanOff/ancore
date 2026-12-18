@@ -149,8 +149,31 @@ nie są jeszcze częścią interfejsu.
 
 ## Raporty przestrzeni
 
-Zakładka `?view=reports` (również scoped) pokazuje bieżący stan wszystkich
-dostępnych zadań oraz aktywność z ostatnich 7, 30 lub 90 dni. Agregaty
+Zakładka `?view=reports` (również scoped) pokazuje tabelę raportów także
+w przestrzeni bez zadań. Najpierw widać własne raporty od ostatnio zmienionego,
+potem gotowe zestawienia. Są to lista zadań, postęp prac, dzienna aktywność,
+obciążenie zespołu, zadania po terminie, rozkład statusów i priorytety.
+Scrum dodaje realizację sprintów. Nazwa otwiera podgląd. Przyciski „Excel”
+i „CSV” pobierają wszystkie wiersze danego zestawienia. Tabela i podgląd korzystają
+z „Pokaż więcej” po 20 wierszy. „Wykresy i szczegóły” pod tabelą rozwijają
+dotychczasowe analizy, gdy są dostępne zadania.
+
+„Utwórz raport” zapisuje prywatną definicję `SpaceReport` dla autora w tej
+przestrzeni. Można ją edytować i usuwać. Do wyboru jest 13 miar postępu,
+terminów, planowania i aktywności. Można też dodać do 20 własnych liczników.
+Każdy zlicza zadania spełniające jeden warunek. Przykładowo licznik „Pilne
+zgłoszenia” używa pola „Priorytet” i wartości „Pilny”. Dostępne są również
+status, typ zgłoszenia, wykonawca, tag, kategoria, grupa oraz warunki
+dotyczące blokady, terminu i podzadań. Wystarczy jedna miara lub licznik.
+Nazwy statystyk w raporcie muszą być różne. Własny raport zawiera kolumny
+„Statystyka”, „Wartość” i „Zakres”.
+
+Zapis obejmuje nazwę, miary, warunki liczników, okres raportu i limit historii.
+Bieżący podgląd i pobieranie uwzględniają filtry zakładki i uprawnienia.
+Własne liczniki opisują stan bieżący. Aktywność obejmuje czas od początku
+bieżącego okresu raportu. Przy raporcie dziennym można wyraźnie zmienić
+zakres aktywności w podglądzie i eksporcie przez filtr paska, bez zmiany
+zapisanych pomiarów. Pasek udostępnia 2, 7, 14, 30 lub 90 dni. Agregaty
 `backend/spaces/reports.py` korzystają z pełnego zakresu `visible_items`,
 ograniczonego właścicielem danych Workspace, aktywnym Workspace i dostępem
 do zadania oraz wszystkich jego rodziców. Liczniki nie zależą od limitu
@@ -177,11 +200,78 @@ Filtry `report_period` i `report_sprint` (wszystkie, bez sprintu, konkretny
 sprint) współpracują ze wspólnymi filtrami zadań. Wykonawców wybiera się
 w panelu „Filtruj”. Niewłaściwy lub obcy sprint
 daje pusty wynik z komunikatem, bez rozszerzenia zakresu. Adresy filtrów
-zachowują kontekst Workspace. Eksport `report_export=csv` pobiera pełny
-bieżący przefiltrowany zakres, również powyżej 100 zadań; ponownie sprawdza
-dostęp. Plik CSV używa UTF-8 z BOM, separatora średnika i zabezpiecza tekst
-mogący zostać zinterpretowany przez arkusz jako formuła. Eksport jest odczytem,
-nie zapisuje konfiguracji raportu ani kopii danych na serwerze.
+zachowują kontekst Workspace. `report_export=preview`, `report_export=xlsx` i `report_export=csv`
+korzystają z tej samej definicji tabeli w [report_catalog.py](../backend/spaces/report_catalog.py).
+Parametr `report` oznacza klucz gotowego raportu lub identyfikator własnej
+definicji. Pominięcie parametru nadal pobiera listę zadań. Eksport obejmuje
+cały przefiltrowany zakres, również powyżej 100 zadań. Plik CSV używa UTF-8
+z BOM, separatora średnika i zabezpiecza tekst mogący zostać zinterpretowany
+przez arkusz jako formuła.
+
+[Arkusz Excel](../backend/spaces/report_xlsx.py) zawiera nazwę raportu
+i przestrzeni, datę pobrania, zakres danych oraz tabelę z wyróżnionym nagłówkiem.
+Daty i godziny są zapisane w czasie lokalnym, a liczby i procenty można wykorzystać
+w obliczeniach. Tekst użytkownika pozostaje tekstem, również gdy zaczyna się
+od znaku równości lub zawiera adres URL. Gdy raport obejmuje liczbę otwartych
+i zakończonych zadań, wykres pierścieniowy pokazuje ich udział w całości.
+Arkusz dziennej aktywności porównuje utworzenia i zakończenia na wykresie
+liniowym. Puste zestawienia zachowują nagłówki. Wydruk mieści się na szerokość
+jednej strony A4, a długie tabele powtarzają nagłówki na kolejnych stronach.
+
+### Historia własnych raportów
+
+W formularzu tworzenia i edycji „Okres raportu” określa, jak często zaczyna
+się kolejny wynik. W strefie `Europe/Warsaw` dostępne są następujące okresy.
+
+| Ustawienie | Początek kolejnego wyniku |
+| --- | --- |
+| Dzień (domyślnie) | Codziennie o północy |
+| 2, 3, 7, 14 lub 30 dni | Po upływie wybranej liczby dni od zapisu tego ustawienia, cyklicznie |
+| Tydzień kalendarzowy | W poniedziałek |
+| Miesiąc kalendarzowy | Pierwszego dnia miesiąca |
+| Kwartał | 1 stycznia, kwietnia, lipca i października |
+
+„Zachowaj” pozwala pozostawić wszystkie raporty (domyślnie), ostatnie 5,
+10, 20, 50 lub 100 albo podać własny limit od 1 do 1000. Limit dotyczy
+zapisanych wyników tego raportu, włącznie z bieżącym. Przy limicie 5 tygodni
+w pierwszym pomiarze szóstego tygodnia znika najstarszy wynik. Zmniejszenie
+limitu usuwa nadmiarowe wyniki przy zapisie. Formularz prosi o potwierdzenie,
+jeśli zapis spowoduje utratę istniejących pomiarów. Zwiększenie limitu
+nie odtwarza usuniętej historii.
+
+„Historia” przy nazwie raportu pokazuje zachowane wyniki. Dla okresów
+wielodniowych bez limitu domyślnie widać ostatnie 20 raportów. Dla dziennych
+bez limitu początkowy zakres pochodzi z paska. Można wybrać statystykę
+i ostatnie 2, 7, 14, 30 lub 90 dni albo „Własny zakres” do 366 dni włącznie.
+Zakres dat filtruje według dnia ostatniego pomiaru w okresie. Wynik obejmuje
+cały zarejestrowany okres. Pierwszy i ostatni pomiar wyznaczają zmianę,
+a tabela pokazuje różnicę względem poprzedniego okresu. Wykres przerywa linię
+przy luce lub zmianie długości okresu. Dla procentu ukończenia różnice podajemy
+w punktach procentowych. „Excel” i „CSV” pobierają wybraną serię za cały
+wskazany okres. Przy co najmniej dwóch pomiarach XLSX zawiera wykres
+liniowy powiązany z wartościami w tabeli. Dla wyników
+wielodniowych kolumny „Od” i „Do” wskazują początek okresu i dzień odczytu.
+Brak odczytu daje puste pole, a zmierzone zero pozostaje zerem.
+
+Pierwszy pomiar powstaje przy utworzeniu raportu. Dla istniejących raportów
+zbieranie zaczyna się przy pierwszym uruchomieniu harmonogramu po migracji.
+[Kolektor](../backend/spaces/report_snapshots.py) przelicza wszystkie zadania
+widoczne dla autora w danej przestrzeni, niezależnie od filtrów ekranu.
+Utworzenia, zakończenia i czas pracy obejmują czas od początku okresu.
+Pozostałe miary i własne liczniki opisują stan w chwili pomiaru.
+
+Dla każdego okresu istnieje jeden wynik aktualizowany co godzinę i o 23:59.
+Wcześniejsze okresy pozostają bez zmian w granicach limitu. Zmiana miar,
+liczników lub okresu odświeża bieżący wynik od razu. Zmiana harmonogramu
+w dniu ostatniego pomiaru zastępuje ten wynik. Wcześniejsze zachowują
+oryginalne zakresy. Zmiana nazwy lub warunku licznika rozpoczyna
+osobną serię, a wcześniejszą można wybrać jako archiwalną. Zmiana samej
+nazwy raportu zachowuje ciągłość. Usunięcie raportu usuwa jego pomiary.
+
+[Harmonogram](../backend/spaces/report_scheduler.py) działa, gdy pracuje
+serwer Ancore, również przy zamkniętej przeglądarce. Jeśli przez cały okres
+serwer był wyłączony lub autor utracił dostęp, w historii zostaje luka.
+Aplikacja nie odtwarza brakujących pomiarów z obecnego stanu zadań.
 
 ## Strona ustawień przestrzeni
 
@@ -716,8 +806,8 @@ numeryczne warianty adresów. Nie wymagają nowych modeli ani migracji.
   grup w URL, zaznaczenia i zwinięcia sekcji; ignoruje stary `page`.
   Oś czasu wczytuje początkowo 20 zadań i rozszerza zakres o kolejne 20 przez
   ten sam pasek „Pokaż więcej”, bez dolnego paska numerów stron.
-  Katalogi Przestrzeni i Filtrów korzystają z tego samego komponentu;
-  podsumowanie, raporty i ustawienia nie pokazują stron wyników.
+  Katalogi Przestrzeni i Filtrów oraz tabela i podgląd Raportów korzystają
+  z tego samego komponentu. Podsumowanie i ustawienia nie pokazują stron wyników.
 - Podsumowanie jest konfigurowalnym, osobistym pulpitem Przestrzeni.
   Można dodawać gadżety, przeciągać je na siatce 12 kolumn oraz zmieniać
   szerokość i wysokość za pomocą istniejących uchwytów. Uchwyty zachowują
@@ -819,7 +909,7 @@ numeryczne warianty adresów. Nie wymagają nowych modeli ani migracji.
   przy zmianie czasu są odrzucane. Operacja zapisuje historię z faktycznym
   autorem; nie zmienia statusu ani dat zakończenia. Brak zmian nie tworzy historii.
   Pierwszy render bez Reacta zachowuje tabelę dat i link do istniejącej edycji.
-- Raporty: aktualne liczby statusów, zakończone i zaległe zadania oraz sprinty.
+- [Raporty](#raporty-przestrzeni) obejmują gotowe i własne zestawienia z podglądem i pobieraniem XLSX oraz CSV.
 - Konfiguracja: typy, pola tekst/liczba/data, wymagane pola, statusy i dozwolone
   przejścia. Każdy status ma jeden z pięciu stanów `SpaceTask`.
   Stan `closed` nadal odpowiada za zakończenie i datę wykonania.

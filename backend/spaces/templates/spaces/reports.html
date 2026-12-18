@@ -1,37 +1,78 @@
 <div class="work-overview work-reports">
-    <form method="get" class="tasks-filterbar tasks-filterbar--directory app-toolbar work-view-toolbar">
+    <form method="get" class="tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--embedded work-view-toolbar">
         <input type="hidden" name="view" value="reports">
         {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
         {% if summary_filter %}<input type="hidden" name="summary" value="{{ summary_filter }}">{% endif %}
-        {% include 'core/includes/toolbar_list_count.html' with list_type='Zadania' list_count=reports.snapshot.total only %}
+        {% include 'core/includes/toolbar_list_count.html' with list_type='Raporty' list_count=reports.catalog.window.count only %}
         <div class="app-toolbar__controls tasks-filterbar-left work-view-toolbar-controls">
             {% include 'spaces/item_toolbar.html' with filters_only=True toolbar_controls_only=True %}
-            <label class="documents-field work-view-toolbar-field"><span class="u-sr-only">Okres aktywności</span><select name="report_period" class="tasks-inline-select" aria-label="Okres aktywności"><option value="7"{% if reports.period.days == 7 %} selected{% endif %}>Ostatnie 7 dni</option><option value="30"{% if reports.period.days == 30 %} selected{% endif %}>Ostatnie 30 dni</option><option value="90"{% if reports.period.days == 90 %} selected{% endif %}>Ostatnie 90 dni</option></select></label>
+            <label class="documents-field work-view-toolbar-field">
+                <span class="u-sr-only">Okres aktywności</span>
+                <select name="report_period" class="tasks-inline-select" aria-label="Okres aktywności">
+                    {% for days in reports.period_options %}<option value="{{ days }}"{% if reports.period.days == days %} selected{% endif %}>Ostatnie {{ days }} dni</option>{% endfor %}
+                </select>
+            </label>
             {% if space.template == 'scrum' %}<label class="documents-field work-view-toolbar-field"><span class="u-sr-only">Sprint</span><select name="report_sprint" class="tasks-inline-select" aria-label="Sprint">{% for option in reports.sprint_options %}<option value="{{ option.value }}"{% if reports.filters.report_sprint == option.value %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select></label>{% endif %}
-            <button class="tasks-filter-button" type="submit">Zastosuj</button>
             {% if item_filter_count or query or reports.filters.report_sprint != 'all' %}<a class="tasks-filter-button" href="{{ reports.reset_url }}"><i data-icon="x" aria-hidden="true"></i>Wyczyść filtry</a>{% endif %}
         </div>
         <div class="app-toolbar__actions work-view-toolbar-actions">
-            <a class="tasks-filter-button" href="{{ reports.export_url }}" title="Eksportuj bieżące zadania po filtrach, niezależnie od okresu aktywności" download><i data-icon="download" aria-hidden="true"></i>Eksport CSV</a>
-            {% if can_edit %}{% include 'spaces/create_task_action.html' %}{% endif %}
+            <button class="tasks-filter-button" type="submit"><i data-icon="refresh-cw" aria-hidden="true"></i>Odśwież</button>
+            {% if reports.catalog.create_url %}<button type="button" class="tasks-filter-button app-action-pill app-action-primary" aria-haspopup="dialog" disabled><i data-icon="plus" aria-hidden="true"></i>Utwórz raport</button>{% endif %}
         </div>
     </form>
-    <header class="work-reports-header">
-        <div><h2>Raporty przestrzeni</h2><p class="work-caption">Stan bieżący obejmuje wszystkie dostępne zadania po filtrach, w tym podzadania. Okres dotyczy wyłącznie aktywności i czasu pracy.</p></div>
-    </header>
     {% if reports.filter_error %}<p role="alert">{{ reports.filter_error }}</p>{% endif %}
-    <section class="work-panel"><h2>Stan bieżący</h2><p>{{ reports.snapshot.total }} zadań · {{ reports.snapshot.open }} otwartych · {{ reports.snapshot.completed }} zakończonych ({{ reports.snapshot.completion_percent }}%)</p><p>{{ reports.snapshot.overdue }} po terminie · {{ reports.snapshot.due_soon }} z terminem w ciągu 7 dni · {{ reports.snapshot.unassigned }} otwartych bez wykonawcy</p><p>{{ reports.snapshot.completed_points }} / {{ reports.snapshot.points }} punktów zakończonych · {{ reports.snapshot.unestimated }} otwartych bez estymacji</p></section>
+    <div class="work-report-catalog">
+        <div class="work-report-scroll" role="region" aria-label="Raporty przestrzeni" tabindex="0">
+            <table class="app-data-table app-data-table--native" aria-label="Raporty przestrzeni">
+                <thead>
+                    <tr>
+                        <th scope="col"><span class="app-table-heading"><i data-icon="file-text" aria-hidden="true"></i>Raport</span></th>
+                        <th scope="col"><span class="app-table-heading"><i data-icon="list-checks" aria-hidden="true"></i>Zawartość</span></th>
+                        <th scope="col"><span class="app-table-heading"><i data-icon="calendar-days" aria-hidden="true"></i>Zakres</span></th>
+                        <th scope="col"><span class="app-table-heading"><i data-icon="download" aria-hidden="true"></i>Pobieranie</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in reports.catalog.rows %}
+                        <tr>
+                            <th scope="row">
+                                <div class="work-report-title">
+                                    <span class="work-report-open" title="{{ row.name }}"><i data-icon="{{ row.icon }}" aria-hidden="true"></i><span>{{ row.name }}<small class="work-report-mobile-scope" aria-hidden="true">{{ row.scope }}</small></span></span>
+                                    {% if row.history_url %}<button type="button" class="tasks-filter-button" aria-label="Historia raportu „{{ row.name }}”" aria-haspopup="dialog" disabled><i data-icon="history" aria-hidden="true"></i>Historia</button>{% endif %}
+                                </div>
+                            </th>
+                            <td><span class="work-report-description" title="{{ row.description }}">{{ row.description }}</span></td>
+                            <td>{{ row.scope }}</td>
+                            <td>
+                                <div class="work-report-downloads">
+                                    <a class="tasks-filter-button" href="{{ row.xlsx_url }}" aria-label="Pobierz Excel – {{ row.name }}" title="Pobierz arkusz Excel (.xlsx)" download><i data-icon="download" aria-hidden="true"></i>Excel</a>
+                                    <a class="tasks-filter-button" href="{{ row.export_url }}" aria-label="Pobierz CSV – {{ row.name }}" title="Pobierz plik CSV" download>CSV</a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include 'core/includes/load_more.html' with next_url=reports.catalog.window.next_url loaded=reports.catalog.window.end total=reports.catalog.window.count label='Raporty' complete_label='Wszystkie raporty' only %}
+    </div>
     {% if not reports.snapshot.total %}
-        {% if query or item_filter_count or reports.filters.report_sprint != 'all' or reports.filter_error %}
-            {% include 'tasks/includes/detail_empty_state.html' with text_only=True title='Brak zadań dla wybranych filtrów' description='Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.' only %}
-        {% else %}
-            {% include 'tasks/includes/detail_empty_state.html' with illustration='tasks' title='Raporty zaczynają się od zadań' description='Po utworzeniu zadań zobaczysz tutaj ich postęp, terminy i obciążenie zespołu.' only %}
-        {% endif %}
+        <p class="work-caption work-report-info">
+            {% if query or item_filter_count or reports.filters.report_sprint != 'all' or reports.filter_error %}
+                Brak zadań dla wybranych filtrów. Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.
+            {% else %}
+                W tej przestrzeni nie ma jeszcze zadań.{% if reports.catalog.create_url %} Możesz już przygotować własny raport.{% endif %}
+            {% endif %}
+        </p>
     {% endif %}
+    <details class="work-report-details"{% if not reports.snapshot.total %} hidden{% endif %}>
+    <summary><i data-icon="chart-no-axes-combined" aria-hidden="true"></i>Wykresy i szczegóły · Zadania ({{ reports.snapshot.total }})</summary>
+    <section class="work-panel"><h2>Stan bieżący</h2><p>{{ reports.snapshot.total }} zadań · {{ reports.snapshot.open }} otwartych · {{ reports.snapshot.completed }} zakończonych ({{ reports.snapshot.completion_percent }}%)</p><p>{{ reports.snapshot.overdue }} po terminie · {{ reports.snapshot.due_soon }} z terminem w ciągu 7 dni · {{ reports.snapshot.unassigned }} otwartych bez wykonawcy</p><p>{{ reports.snapshot.completed_points }} / {{ reports.snapshot.points }} punktów zakończonych · {{ reports.snapshot.unestimated }} otwartych bez estymacji</p></section>
     <section class="work-panel"><h2>Aktywność · {{ reports.period.label }}</h2><p>{{ reports.activity.created }} utworzonych · {{ reports.activity.completed }} ostatnich zakończeń · {{ reports.activity.logged_label }} zapisanej pracy</p><p>Zakończenia dotyczą zadań nadal zakończonych; ponowne otwarcie usuwa je z tej serii. Czas pracy obejmuje wybrany okres; wpisy przecinające jego granice są przycięte.</p><details><summary>Dane dzienne</summary><div class="work-reports-table-wrap work-reports-trend-table"><table class="work-reports-table app-data-table app-data-table--native"><thead><tr><th scope="col"><span class="app-table-heading"><i data-icon="calendar-days" aria-hidden="true"></i>Dzień</span></th><th scope="col"><span class="app-table-heading"><i data-icon="plus" aria-hidden="true"></i>Utworzone</span></th><th scope="col"><span class="app-table-heading"><i data-icon="check" aria-hidden="true"></i>Ostatnie zakończenia</span></th><th scope="col"><span class="app-table-heading"><i data-icon="clock" aria-hidden="true"></i>Czas pracy (min)</span></th></tr></thead><tbody>{% for row in reports.trend %}<tr><td>{{ row.date }}</td><td>{{ row.created }}</td><td>{{ row.completed }}</td><td>{{ row.logged_minutes }}</td></tr>{% endfor %}</tbody></table></div></details></section>
     <section class="work-panel"><h2>Statusy</h2>{% for status in reports.statuses %}<div class="work-report-row"><a href="{{ status.url }}" aria-label="Filtruj raport: {{ status.label }}">{{ status.label }}</a><progress max="{{ reports.snapshot.total|default:1 }}" value="{{ status.count }}" aria-label="{{ status.label }}">{{ status.count }}</progress><span>{{ status.count }}</span></div>{% endfor %}</section>
     <section class="work-panel"><h2>Priorytety otwartych zadań</h2>{% for priority in reports.priorities %}<div class="work-report-row"><a href="{{ priority.url }}" aria-label="Filtruj raport: {{ priority.label }}">{{ priority.label }}</a><progress max="{{ reports.snapshot.open|default:1 }}" value="{{ priority.count }}" aria-label="{{ priority.label }}">{{ priority.count }}</progress><span>{{ priority.count }}</span></div>{% endfor %}</section>
     <section class="work-panel work-reports-workload"><h2>Obciążenie wykonawców</h2><p>Punkty dotyczą otwartych zadań; czas obejmuje wpisy w okresie, według bieżącego wykonawcy zadania.</p><div class="work-reports-table-wrap"><table class="work-reports-table app-data-table app-data-table--native"><thead><tr><th scope="col"><span class="app-table-heading"><i data-icon="user-round" aria-hidden="true"></i>Wykonawca</span></th><th scope="col"><span class="app-table-heading"><i data-icon="circle-dot" aria-hidden="true"></i>Otwarte</span></th><th scope="col"><span class="app-table-heading"><i data-icon="check" aria-hidden="true"></i>Zakończone</span></th><th scope="col"><span class="app-table-heading"><i data-icon="triangle-alert" aria-hidden="true"></i>Po terminie</span></th><th scope="col"><span class="app-table-heading"><i data-icon="hash" aria-hidden="true"></i>Punkty otwarte</span></th><th scope="col"><span class="app-table-heading"><i data-icon="clock" aria-hidden="true"></i>Czas w zadaniach</span></th></tr></thead><tbody>{% for row in reports.workload %}<tr><td><a href="{{ row.url }}">{{ row.label }}</a></td><td>{{ row.open }}</td><td>{{ row.completed }}</td><td>{{ row.overdue }}</td><td>{{ row.points }}</td><td>{{ row.logged_label }}</td></tr>{% empty %}<tr><td colspan="6">Brak danych w tym zakresie.</td></tr>{% endfor %}</tbody></table></div></section>
     <section class="work-panel"><h2>Zadania po terminie · {{ reports.overdue.total }}</h2><p>Do 10 najwcześniejszych terminów z pełnego zakresu raportu.</p>{% for task in reports.overdue.items %}<div class="work-member"><a href="{{ task.url }}">{{ task.key }} · {{ task.title }}</a><span>{{ task.assignee }}</span><span>{{ task.days_overdue }} dni po terminie</span></div>{% empty %}<p>Brak otwartych zadań po terminie.</p>{% endfor %}</section>
     {% if space.template == 'scrum' %}<section class="work-panel"><h2>Sprinty · stan bieżący</h2><p>Aktualne przypisanie dostępnych zadań i punktów, bez historycznego zakresu sprintu.</p>{% for sprint in reports.sprints %}<div class="work-member"><a href="{{ sprint.url }}">{{ sprint.name }}</a><span>{{ sprint.state_label }} · {{ sprint.start_on }} – {{ sprint.end_on }}</span><span>{{ sprint.completed }} / {{ sprint.total }} zakończonych · {{ sprint.completed_points }} / {{ sprint.points }} pkt</span></div>{% empty %}<p>Brak sprintów w tym zakresie.</p>{% endfor %}</section>{% endif %}
+    </details>
 </div>

@@ -70,6 +70,7 @@ VIEWS = {
     'spaces.task_team': {'team', 'candidates'},
     'spaces.space_team': {'team', 'candidates'},
     'spaces.dashboard': {'save_layout'},
+    'spaces.report_views': {'save_report', 'delete_report'},
     'spaces.timeline': {'update_dates'},
     'documents.views': {'library', 'library_create', 'library_edit', 'library_delete', 'upload', 'folder_create', 'folder_edit', 'folder_delete', 'folder_star', 'detail', 'preview', 'star', 'trash', 'restore'},
     'documents.editor_views': {'index', 'recent', 'upload', 'edit', 'preview', 'import_text', 'action'},

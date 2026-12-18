@@ -17,25 +17,26 @@ const bundle = await build({
   platform: 'node',
   format: 'cjs',
   jsx: 'automatic',
-  external: ['react', 'react/jsx-runtime', '../shared/page'],
+  external: ['react', 'react/jsx-runtime', 'react-dom', '../shared/page'],
   write: false,
 });
 const require = createRequire(import.meta.url);
-function harness(name, initialProps) {
+function harness(name, initialProps, pageRequest) {
   const states = [],
     refs = [],
     effects = [],
     navigations = [];
   let cursor = 0,
     refCursor = 0,
-    mounted = false,
+    effectCursor = 0,
     props = initialProps;
   const react = {
     ...require('react'),
     useId: () => 'report-test',
+    useMemo: (compute) => compute(),
     useState(initial) {
       const index = cursor++;
-      if (!(index in states)) states[index] = initial;
+      if (!(index in states)) states[index] = typeof initial === 'function' ? initial() : initial;
       return [
         states[index],
         (value) => {
@@ -48,7 +49,8 @@ function harness(name, initialProps) {
       return (refs[index] ||= { current: value });
     },
     useEffect(effect) {
-      if (!mounted) effects.push(effect());
+      const index = effectCursor++;
+      if (!(index in effects)) effects[index] = effect();
     },
   };
   const module = { exports: {} };
@@ -56,6 +58,7 @@ function harness(name, initialProps) {
     module,
     exports: module.exports,
     URL,
+    AbortController,
     Error,
     TypeError,
     location: { origin: 'http://localhost' },
@@ -63,16 +66,19 @@ function harness(name, initialProps) {
       name === 'react'
         ? react
         : name === '../shared/page'
-          ? { navigate: (url) => navigations.push(url) }
+          ? { navigate: (url) => navigations.push(url), pageRequest }
           : require(name),
   });
-  // Render the stateless toolbar shell so its action slot matches the visible React tree.
+  // Only expand the preview and history when the test supplies a server response.
   function renderToolbar(element) {
     if (!element || typeof element !== 'object') return element;
     if (Array.isArray(element)) return element.map(renderToolbar);
     if (
       element.type === module.exports.ViewToolbar ||
-      ['Toolbar', 'ToolbarContents'].includes(element.type?.name)
+      ['Toolbar', 'ToolbarContents', 'ReportCatalog', 'ReportDownloads'].includes(
+        element.type?.name,
+      ) ||
+      (pageRequest && ['ReportPreview', 'ReportHistory'].includes(element.type?.name))
     )
       return renderToolbar(element.type(element.props));
     return {
@@ -85,10 +91,9 @@ function harness(name, initialProps) {
     render(next = {}) {
       cursor = 0;
       refCursor = 0;
+      effectCursor = 0;
       props = { ...props, ...next };
-      const tree = renderToolbar(module.exports[name](props));
-      mounted = true;
-      return tree;
+      return renderToolbar(module.exports[name](props));
     },
     unmount() {
       effects.forEach((cleanup) => cleanup?.());
@@ -123,6 +128,28 @@ function data(total = 8, sprint = 'all') {
       ],
     },
     reports: {
+      catalog: {
+        create_url: '/workplaces/example/space/product/reports/create/',
+        rows: [
+          {
+            id: 'tasks',
+            name: 'Lista zadań',
+            icon: 'list-checks',
+            xlsx_url: '/workplaces/example/space/product/?view=reports&report_export=xlsx',
+            export_url: '/workplaces/example/space/product/?view=reports&report_export=csv',
+          },
+          {
+            id: 'activity',
+            name: 'Dzienna aktywność',
+            icon: 'calendar-days',
+            xlsx_url:
+              '/workplaces/example/space/product/?view=reports&report_export=xlsx&report=activity',
+            export_url:
+              '/workplaces/example/space/product/?view=reports&report_export=csv&report=activity',
+          },
+        ],
+        window: { count: 2, end: 2, next_url: '' },
+      },
       period: {
         days: 7,
         start_on: '2026-10-24',
@@ -175,23 +202,30 @@ function reportApp(value = data(), refresh = async () => {}, assignees = '') {
     refresh,
   });
 }
-function emptyState(tree) {
-  return nodes(tree).find((node) => node.props?.illustration === 'tasks')?.props;
-}
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
 test('empty report distinguishes a new space from an actively filtered result', () => {
   const app = reportApp(data(0));
   let tree = app.render();
-  assert.equal(emptyState(tree).title, 'Raporty zaczynają się od zadań');
-  assert.equal(emptyState(tree).showIllustration, true);
+  assert.match(text(tree), /W tej przestrzeni nie ma jeszcze zadań/);
+  assert.ok(button(tree, 'Utwórz raport'));
+  assert.ok(button(tree, 'Lista zadań'));
+  assert.ok(button(tree, 'Dzienna aktywność'));
+  const downloads = nodes(tree).filter((node) => node.type === 'a' && node.props.download);
+  assert.deepEqual(
+    downloads.map((node) => [text(node), node.props.href, node.props['aria-label']]),
+    data().reports.catalog.rows.flatMap((row) => [
+      ['Excel', row.xlsx_url, `Pobierz Excel – ${row.name}`],
+      ['CSV', row.export_url, `Pobierz CSV – ${row.name}`],
+    ]),
+  );
   assert.equal(
     nodes(tree).some((node) => node.type === 'a' && text(node) === 'Wyczyść filtry'),
     false,
   );
   tree = app.render({ data: data(0, 'none') });
-  assert.equal(emptyState(tree).title, 'Brak zadań dla wybranych filtrów');
-  assert.equal(emptyState(tree).showIllustration, false);
+  assert.match(text(tree), /Brak zadań dla wybranych filtrów/);
+  assert.ok(button(tree, 'Utwórz raport'));
   assert.ok(nodes(tree).some((node) => node.type === 'a' && text(node) === 'Wyczyść filtry'));
   const invalid = data(0, '999');
   invalid.reports.filter_error = 'Wybrany sprint jest niedostępny.';
@@ -200,6 +234,93 @@ test('empty report distinguishes a new space from an actively filtered result', 
     text(nodes(tree).find((node) => node.props?.role === 'alert')),
     /sprint jest niedostępny/,
   );
+});
+
+test('personal report controls respect capabilities and return focus to the originating button', () => {
+  const value = data();
+  const catalog = value.reports.catalog;
+  const personal = {
+    id: '21',
+    name: 'Moje statystyki',
+    edit_url: 'edit/',
+    delete_url: 'delete/',
+    history_url: '?report=21&report_export=history',
+    xlsx_url: 'personal.xlsx',
+    export_url: 'personal.csv',
+  };
+  catalog.rows.unshift(personal);
+  const app = reportApp(value);
+  let tree = app.render();
+  const edit = nodes(tree).find(
+    (node) => node.props?.['aria-label'] === 'Edytuj raport „Moje statystyki”',
+  );
+  assert.ok(edit);
+  edit.props.onClick({ currentTarget: edit });
+  const editor = nodes(app.render()).find((node) => node.type?.name === 'ReportDialog');
+  assert.equal(editor.props.report, personal);
+  assert.equal(editor.props.returnFocus, edit);
+  editor.props.onClose();
+  catalog.create_url = personal.edit_url = personal.delete_url = '';
+  tree = app.render();
+  assert.ok(button(tree, 'Moje statystyki'));
+  assert.doesNotMatch(text(tree), /Utwórz raport/);
+  assert.equal(
+    nodes(tree).some((node) => /^(Edytuj|Usuń) raport/.test(node.props?.['aria-label'])),
+    false,
+  );
+  const history = button(tree, 'Historia');
+  history.props.onClick({ currentTarget: history });
+  const viewer = nodes(app.render()).find((node) => node.type?.name === 'ReportHistory');
+  assert.equal(viewer.props.row.history_url, personal.history_url);
+  assert.equal(viewer.props.returnFocus, history);
+  viewer.props.onClose();
+  assert.equal(
+    nodes(app.render()).some((node) => node.type?.name === 'ReportHistory'),
+    false,
+  );
+});
+
+test('preview downloads the filtered report and history downloads the selected statistic', async () => {
+  const value = data();
+  const row = {
+    id: '21',
+    name: 'Moje statystyki',
+    history_url: '?report=21&report_export=history',
+    preview_url: '?report=21&report_export=preview&status=new',
+    xlsx_url: '?report=21&report_export=xlsx&status=new',
+    export_url: '?report=21&report_export=csv&status=new',
+  };
+  value.reports.catalog.rows.unshift(row);
+  const history = {
+    points: [],
+    statistic: 'total',
+    series: [['total', 'Wszystkie zadania']],
+    xlsx_url: '?report=21&report_export=history_xlsx&statistic=total&report_period=recent',
+    export_url: '?report=21&report_export=history_csv&statistic=total&report_period=recent',
+  };
+  for (const [label, expected] of [
+    [row.name, row],
+    ['Historia', history],
+  ]) {
+    const app = harness('default', { data: value, url: value.space.url }, async (_, url) => ({
+      window: { count: 1, end: 1, next_url: '' },
+      ...(url === row.history_url
+        ? history
+        : { name: row.name, rows: [[12]], columns: ['Liczba'] }),
+    }));
+    const trigger = button(app.render(), label);
+    trigger.props.onClick({ currentTarget: trigger });
+    const footer = () => nodes(app.render()).find((node) => node.type === 'footer');
+    const downloads = () => nodes(footer()).filter((node) => node.props?.download);
+    assert.equal(downloads().length, 0);
+    await settle();
+    const [csv, excel] = downloads();
+    assert.equal(excel.props.href, expected.xlsx_url);
+    assert.equal(csv.props.href, expected.export_url);
+    assert.match(excel.props.className, /app-action-primary/);
+    assert.doesNotMatch(csv.props.className, /app-action-primary/);
+    app.unmount();
+  }
 });
 
 test('period changes preserve multiple report assignees and remove stale paging', () => {
@@ -221,8 +342,9 @@ test('period changes preserve multiple report assignees and remove stale paging'
     assert.equal(target.searchParams.has(key), false);
   assert.deepEqual(target.searchParams.getAll('assignee'), ['unassigned', '8']);
   assert.match(text(tree), /Nieprzypisane, Jan Kowalski/);
-  const exported = nodes(tree).find((node) => node.type === 'a' && node.props.download);
-  assert.equal(exported.props.href, data().reports.export_url);
+  const exported = nodes(tree).filter((node) => node.type === 'a' && node.props.download);
+  assert.equal(exported[0].props.href, value.reports.catalog.rows[0].xlsx_url);
+  assert.equal(exported[1].props.href, value.reports.export_url);
 });
 
 test('report filters remain usable during live refresh and clear the report in place', () => {
@@ -240,6 +362,9 @@ test('report filters remain usable during live refresh and clear the report in p
     false,
   );
   assert.equal(button(tree, 'Odśwież').props.disabled, true);
+  const downloads = nodes(tree).filter((node) => node.type === 'a' && node.props.download);
+  assert.equal(downloads.length, 4);
+  assert.ok(downloads.every((node) => node.props['aria-disabled'] && !node.props.href));
   let intercepted = false;
   clear.props.onClick({ button: 0, preventDefault: () => (intercepted = true) });
   assert.equal(intercepted, true);

@@ -24,6 +24,12 @@ oraz załączniki wysyła się ze szczegółów jako osobne operacje.
 Główne menu używa Przestrzeni i Wszystkich zadań. Starsze systemy
 projektów, grup, zadań, ulubionych projektów i szablonów są wycofane.
 Katalog, kreator i sprinty opisuje [SPACES.md](SPACES.md).
+W [Raportach](SPACES.md#raporty-przestrzeni) można przeglądać i pobierać
+gotowe zestawienia w formacie Excel lub CSV oraz tworzyć osobiste raporty z wybranymi miarami
+i nazwanymi licznikami zadań. [Historia własnego raportu](SPACES.md#historia-własnych-raportów)
+przechowuje po jednym wyniku za wybrany okres z opcjonalnym limitem liczby
+raportów, pokazuje zmiany wybranej statystyki na wykresie
+i w tabeli oraz pozwala pobrać serię z wybranego okresu.
 
 Dawne moduły Zasoby i Zespoły zostały wycofane. Role Workspace, dostęp do
 Przestrzeni i zadań oraz przypisanie zadań do osób nadal działają.

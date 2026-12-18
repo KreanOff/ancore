@@ -369,18 +369,14 @@
 .work-page .work-content--directory:has(.tasks-empty-state--illustrated) { overflow: auto; }
 .work-content:has(> .work-timeline > .tasks-empty-state--illustrated),
 .work-content:has(> .work-summary > .work-summary-dashboard > .tasks-empty-state--illustrated),
-.work-content:has(> .work-reports > .work-reports-empty),
 .work-summary:has(> .work-summary-dashboard > .tasks-empty-state--illustrated),
-.work-summary-dashboard:has(> .tasks-empty-state--illustrated),
-.work-reports:has(> .work-reports-empty) {
+.work-summary-dashboard:has(> .tasks-empty-state--illustrated) {
     display: flex;
     flex-direction: column;
 }
 .work-summary:has(> .work-summary-dashboard > .tasks-empty-state--illustrated),
 .work-summary > .work-summary-dashboard:has(> .tasks-empty-state--illustrated),
-.dashboard-main > .work-summary-dashboard:has(> .tasks-empty-state--illustrated),
-.work-reports:has(> .work-reports-empty),
-.work-reports-empty { flex: 1 0 auto; }
+.dashboard-main > .work-summary-dashboard:has(> .tasks-empty-state--illustrated) { flex: 1 0 auto; }
 .tasks-directory-board.work-space-sheet {
     --tasks-directory-grid: 150px 320px 190px 220px minmax(320px, 1fr) 130px;
     flex: 1;
@@ -1036,8 +1032,7 @@
 
 /* Timeline uses the shared controls, status colors and modal shell. */
 .work-page .work-content.work-content--timeline { overflow: hidden; }
-.work-timeline-results.work-panel,
-.work-panel.work-reports-empty {
+.work-timeline-results.work-panel {
     background: transparent;
     border: 0;
 }
@@ -1159,12 +1154,115 @@
 .work-timeline-table tr.is-saving .work-timeline-bar { opacity: .65; }
 .work-timeline-bar-body[aria-disabled=true] { cursor: progress; }
 
-/* Reports extend the existing panels, controls and compact space typography. */
+/* Report catalog uses the native Tags table. Keep downloads beside the report on narrow screens. */
+@container app-toolbar (max-width: 620px) {
+    body .work-reports > .app-toolbar > .app-toolbar__controls { display: contents; }
+    .work-reports .work-view-toolbar-fields { flex: 1 1 160px; }
+    .work-reports .work-view-toolbar-fields:has(> .documents-field + .documents-field) { flex-basis: 100%; }
+}
+.work-report-catalog {
+    min-width: 0;
+    margin-inline: calc(-1 * var(--work-space-inline-padding, var(--app-page-padding-x)));
+    container: report-catalog / inline-size;
+}
+.work-report-scroll, .work-report-preview-scroll { min-width: 0; overflow: auto; }
+.work-report-scroll { max-height: 60dvh; }
+.work-report-scroll span.work-report-open { cursor: auto; }
+.work-report-scroll :is(th, td):last-child { width: 1%; }
+.work-report-title, .work-report-open, .work-report-downloads, .work-report-details > summary {
+    display: flex;
+    align-items: center;
+    gap: var(--app-toolbar-gap);
+}
+.work-report-title { max-width: 340px; }
+.work-report-downloads { width: max-content; }
+.work-report-open {
+    min-width: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    color: var(--text-primary);
+    text-align: left;
+    cursor: pointer;
+}
+button.work-report-open:is(:hover, :focus-visible) span { text-decoration: underline; }
+.work-report-open > .ancore-icon, .work-report-details > summary > .ancore-icon {
+    width: var(--control-icon-size);
+    height: var(--control-icon-size);
+    flex-shrink: 0;
+    color: var(--text-secondary);
+}
+.work-report-title:has(button + button) .work-report-open > .ancore-icon { color: var(--system-accent); }
+.work-report-title :is(.tasks-icon-button, .tasks-filter-button) { flex-shrink: 0; }
+.work-report-open span, .work-report-description {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.work-report-scroll tbody td:nth-child(2) { width: 100%; max-width: 0; }
+.work-report-description { color: var(--text-secondary); }
+.work-report-info { margin-block: 0; }
+.work-report-dialog .resources-react-filter { min-width: 0; margin: 0; }
+.work-report-details > summary {
+    width: fit-content;
+    cursor: pointer;
+    font-size: var(--font-size-base);
+    padding-block: var(--app-toolbar-padding-y);
+}
+.work-report-details > summary::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    margin-inline-start: 4px;
+    border: solid var(--text-secondary);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+.work-report-details[open] > summary::after { transform: rotate(225deg); }
+.work-report-details > :not(summary) { margin-top: var(--work-content-gap); }
+.work-report-mobile-scope { display: none; }
+.work-report-preview .tasks-modal__header h2 { overflow-wrap: anywhere; }
+.work-report-preview-scroll { margin-inline: calc(-1 * var(--app-panel-gutter)); max-height: 56dvh; }
+.work-report-history { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); gap: var(--app-modal-field-gap); container: report-history / inline-size; }
+.work-report-history p, .work-report-history .work-report-history-summary { margin: 0; }
+.work-report-history-summary time::before { content: " · "; }
+.work-report-history-range { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--app-toolbar-gap); }
+.work-report-history-range > label { flex: 1 1 144px; min-width: 0; margin: 0; }
+.work-report-history-range > button { margin-left: auto; }
+.work-report-history .work-report-preview-scroll { max-height: 32dvh; }
+.work-report-history .work-report-preview-scroll :is(td, th):not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+@container report-history (max-width: 480px) {
+    .work-report-history .work-report-history-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--app-toolbar-gap); }
+    .work-report-history-summary time { display: block; }
+    .work-report-history-summary time::before { content: none; }
+    .work-report-history-summary strong { margin-top: auto; overflow-wrap: anywhere; }
+    .work-report-history .app-data-table thead th:last-child, .work-report-history tbody time { white-space: normal; }
+}
+@container report-catalog (max-width: 1050px) {
+    .work-report-title { max-width: 280px; }
+}
+@container report-catalog (max-width: 820px) {
+    .work-report-scroll tr > :nth-child(2) { display: none; }
+}
+@container report-catalog (max-width: 700px) {
+    .work-report-scroll tr > :nth-child(3) { display: none; }
+    .work-report-title { max-width: calc(100cqi - 196px); }
+    .work-report-mobile-scope { display: block; color: var(--text-secondary); font-size: 11px; font-weight: 400; white-space: normal; }
+    .work-report-title:has(button + button) { flex-wrap: wrap; gap: var(--app-toolbar-gap); padding-block-end: var(--app-toolbar-padding-y); }
+    .work-report-title:has(button + button) > .work-report-open { width: 100%; padding-top: var(--app-toolbar-padding-y); }
+}
+@container report-catalog (max-width: 420px) {
+    .work-report-title { max-width: calc(100cqi - 162px); }
+    .work-report-downloads .tasks-filter-button { padding-inline: var(--app-toolbar-gap); }
+}
+@container report-catalog (max-width: 360px) {
+    .work-report-title .tasks-filter-button .ancore-icon { display: none; }
+}
+
 .work-reports { --work-content-gap: 16px; display: grid; gap: var(--work-content-gap); min-width: 0; }
-.work-reports-header, .work-reports-panel-heading, .work-reports-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
-.work-reports-header { flex-wrap: wrap; }
-.work-reports-header h2 { font-size: 17px; margin: 0 0 4px; }
-.work-reports-header p, .work-reports-panel-heading p { margin: 0; }
+.work-reports-panel-heading, .work-reports-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.work-reports-panel-heading p { margin: 0; }
 .work-reports .tasks-filter-button { text-decoration: none; }
 .work-reports :is(a, button, summary, [tabindex="0"]):focus-visible { outline: 2px solid var(--system-accent) !important; outline-offset: 2px; }
 .work-reports-section-heading { flex-wrap: wrap; margin-bottom: -6px; }
@@ -1197,6 +1295,9 @@
 .work-reports-chart { position: relative; margin-block: auto; }
 .work-reports-chart svg { display: block; width: 100%; height: auto; min-height: 180px; overflow: visible; }
 .work-reports-chart svg text { font-size: 11px; font-family: var(--font-family-ui); fill: var(--text-primary); opacity: .72; }
+.work-reports-chart.work-report-history-chart { min-width: 0; width: 100%; margin-block: 0; }
+.work-report-history-chart svg { cursor: crosshair; touch-action: pan-y pinch-zoom; user-select: none; }
+.work-report-history-chart svg .work-report-history-value { font-size: 12px; font-variant-numeric: tabular-nums; opacity: 1; }
 .work-reports-gridline { stroke: var(--border-color); stroke-dasharray: 3 4; stroke-width: 1; }
 .work-reports-line { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .work-reports-line--created { stroke: var(--system-interaction); stroke-dasharray: 5 4; }
@@ -1254,7 +1355,6 @@
 .work-reports-inline-empty { min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px; }
 .work-reports-inline-empty > .ancore-icon { width: 24px; height: 24px; opacity: .7; }
 .work-reports-inline-empty p { margin: 12px 0 4px; }
-.work-reports-empty { display: flex; flex-direction: column; align-items: center; }
 .work-reports-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0; }
 .work-reports-sprints { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
 .work-reports-sprint { display: block; padding: 14px; text-decoration: none; border: 1px solid var(--border-color); border-radius: var(--radius); }
@@ -1276,7 +1376,6 @@
 }
 @media (max-width: 650px) {
     .work-reports { --work-content-gap: 12px; }
-    .work-reports-header { align-items: flex-start; }
     .work-reports .work-panel { --work-reports-panel-padding: 12px; }
     .work-reports-kpis { gap: 8px; }
     .work-reports-kpi { gap: 10px; }

@@ -288,6 +288,7 @@ obsługuje własne 502, 503 i 504, również gdy backend jest niedostępny.
 
 ```text
 Użytkownik → Workspace
+  ├─ Space → SpaceReport (definicja autora) → SpaceReportSnapshot (wynik okresu)
   ├─ Space → SpaceTask → podzadanie
   │           ├─ WorkItem → planowanie, sprint i trwały klucz
   │           ├─ SpaceTaskActivity → SpaceTaskFile
@@ -447,7 +448,8 @@ Obecność `ASGI_APPLICATION`/pliku ASGI nie oznacza działającej komunikacji
 WebSocket. W sprawdzonych źródłach nie ma workera do automatyzacji tagów,
 wysyłania push/e-mail ani synchronizacji kalendarza z zewnętrznym serwisem.
 Przypomnienia Przestrzeni materializuje `backend/dashboard/reminders.py` podczas
-odpytywania centrum powiadomień; nie wymagają workera. Aktualne ograniczenia i pozostałości historyczne są zebrane w
+odpytywania centrum powiadomień. [Okresowe pomiary raportów](SPACES.md#historia-własnych-raportów)
+uruchamia w tle działający serwer Django lub Gunicorn. Aktualne ograniczenia i pozostałości historyczne są zebrane w
 [MODULES.md](MODULES.md) i [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## Przestrzenie i ich zadania

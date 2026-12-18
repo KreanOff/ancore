@@ -152,6 +152,48 @@ class SpaceDashboardLayout(models.Model):
         constraints = [models.UniqueConstraint(fields=['space', 'user'], name='space_dashboard_layout_user')]
 
 
+class SpaceReport(models.Model):
+    """Personal report definition. Results are recomputed from visible tasks."""
+
+    class Period(models.TextChoices):
+        DAY = 'day', 'Dzień'
+        TWO_DAYS = '2d', '2 dni'
+        THREE_DAYS = '3d', '3 dni'
+        SEVEN_DAYS = '7d', '7 dni'
+        FOURTEEN_DAYS = '14d', '14 dni'
+        THIRTY_DAYS = '30d', '30 dni'
+        WEEK = 'week', 'Tydzień kalendarzowy'
+        MONTH = 'month', 'Miesiąc kalendarzowy'
+        QUARTER = 'quarter', 'Kwartał'
+
+    space = models.ForeignKey(Space, on_delete=models.CASCADE, related_name='saved_reports')
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='space_reports')
+    name = models.CharField(max_length=120)
+    metrics = models.JSONField(default=list, blank=True)
+    statistics = models.JSONField(default=list, blank=True)
+    collection_period = models.CharField(max_length=7, choices=Period.choices, default=Period.DAY)
+    period_anchor = models.DateField(default=timezone.localdate)
+    retention_count = models.PositiveSmallIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['space', 'created_by', '-updated_at', '-id'], name='space_report_by_author')]
+        constraints = [models.CheckConstraint(condition=Q(retention_count__lte=1000), name='space_report_retention_limit')]
+
+
+class SpaceReportSnapshot(models.Model):
+    """Period aggregates and labels as measured on the last recorded day."""
+    report = models.ForeignKey(SpaceReport, on_delete=models.CASCADE, related_name='snapshots')
+    day = models.DateField(db_index=True)
+    period_start = models.DateField(null=True)
+    collection_period = models.CharField(max_length=7, choices=SpaceReport.Period.choices, default=SpaceReport.Period.DAY)
+    captured_at = models.DateTimeField()
+    values = models.JSONField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['report', 'day'], name='space_report_snapshot_day')]
+
+
 class SpaceTask(models.Model):
     """Task content owned by a space, without a legacy project or group."""
     PRIORITY_CHOICES = [('none', 'Brak priorytetu'), ('low', 'Niski'), ('medium', 'Średni'), ('high', 'Wysoki'), ('urgent', 'Pilny')]

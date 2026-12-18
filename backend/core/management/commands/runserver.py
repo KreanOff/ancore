@@ -7,6 +7,7 @@ from core.dev_frontend import FrontendBuilder, FrontendBuildError, FrontendBuild
 
 class Command(StaticRunserver):
     frontend_builder = None
+    stop_report_scheduler = None
 
     def add_arguments(self, parser):
         super().add_arguments(parser)
@@ -25,6 +26,20 @@ class Command(StaticRunserver):
                 # Keep the server available to retry after the source is fixed.
                 self.stderr.write(str(error))
         return super().inner_run(*args, **options)
+
+    def on_bind(self, server_port):
+        super().on_bind(server_port)
+        from spaces.report_scheduler import start_report_scheduler
+        self.stop_report_scheduler = start_report_scheduler()
+
+    def run(self, **options):
+        # The reloader exits on the main thread while inner_run serves in a daemon.
+        try:
+            return super().run(**options)
+        finally:
+            if self.stop_report_scheduler is not None:
+                self.stop_report_scheduler()
+                self.stop_report_scheduler = None
 
     def get_handler(self, *args, **options):
         handler = super().get_handler(*args, **options)

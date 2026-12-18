@@ -1128,7 +1128,8 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
           {data.view === 'reports' ? (
             <ReportsView
               data={data}
-              createAction={createAction}
+              api={initial.api_url}
+              csrfToken={csrfToken}
               url={currentUrl.current}
               filterLoading={queryLoading}
               onFilterUrlChange={updateItemQuery}

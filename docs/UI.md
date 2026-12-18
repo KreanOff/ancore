@@ -657,7 +657,20 @@ W wysłanym komentarzu zdjęcie ma pod miniaturą podpis z nazwą i rozszerzenie
 `ViewToolbar` przekazuje kontrolki widoku do wspólnego `Toolbar`. Dotyczy
 to Podsumowania, Listy zadań, Tablicy, Backlogu, Osi czasu, Raportów i Tagów
 stosownie do funkcji widoku. Raporty umieszczają filtrowanie po lewej,
-odświeżanie i eksport po prawej. Oś czasu używa wspólnego wariantu
+odświeżanie i „Utwórz raport” po prawej. [Tabela raportów](../frontend/app/src/spaces/ReportCatalog.tsx)
+korzysta z natywnego wariantu tabeli Tagów. Nazwa otwiera podgląd, obok
+własnych nazw są „Historia”, edycja i usuwanie. Ostatnia kolumna „Pobieranie”
+zawiera przyciski „Excel” i „CSV”. W podglądzie oraz historii
+[ReportDownloads](../frontend/app/src/spaces/ReportDownloads.tsx)
+wyróżnia przycisk „Excel” po prawej stronie stopki.
+Na wąskiej tabeli znika opis zawartości, a na telefonie zakres przechodzi
+pod nazwę. Podgląd, historia i formularz raportu używają wspólnego modalu.
+W formularzu „Okres raportu” określa częstotliwość, a „Zachowaj” limit
+wyników. Obniżenie limitu poniżej liczby pomiarów wymaga potwierdzenia.
+Historia zawiera wybór statystyki i zakresu, pola dat dla zakresu własnego,
+podsumowanie zmiany, [wykres wyników](../frontend/app/src/spaces/ReportHistoryChart.tsx)
+obsługiwany także dotykiem i klawiaturą oraz natywną tabelę pomiarów.
+Oś czasu używa wspólnego wariantu
 przełącznika segmentowego dla skali. Zakładka „Dokumenty” zachowuje
 nagłówek Przestrzeni i wspólny pasek Dysku.
 [ViewToolbar](../frontend/app/src/spaces/ViewToolbar.tsx),

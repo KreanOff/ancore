@@ -236,6 +236,21 @@ Formularze relacji stosują ten sam zakres. Usunięcie lub dezaktywacja członka
 Workspace czyści powiązane członkostwa Przestrzeni i zadań.
 Dawne modele udostępniania i ich sygnały usunięto. [Role](TEAMWORK.md).
 
+[Raporty Przestrzeni](SPACES.md#raporty-przestrzeni) ograniczają definicje
+do widocznej Przestrzeni i `created_by=request.user`. Obserwator Przestrzeni
+może zapisywać własne raporty. Gość Workspace ma jedynie podgląd i pobieranie.
+Każdy podgląd bieżący, eksport bieżący i pomiar okresowy wyznacza zakres
+zadań przez `visible_items`. Przy automatycznym pomiarze kontekst tworzą
+autor i Workspace przestrzeni. Kolektor ponownie sprawdza aktywność konta,
+członkostwo, rolę, włączenie modułu i dostęp do przestrzeni. Zawiesza
+pomiary dla gościa oraz po utracie dostępu. Pomiary nie zawierają listy
+zadań ani ich treści. [Historia](SPACES.md#historia-własnych-raportów) udostępnia
+wyłącznie autorowi z aktualnym dostępem do przestrzeni zagregowane wartości
+z czasu pomiaru. Zmiany uprawnień nie przeliczają wcześniejszych okresów.
+Kolektor i edycja blokują definicję raportu na czas transakcji.
+[Granice okresu i limit](../backend/spaces/report_periods.py) dotyczą wyłącznie
+tej definicji. Aktualizacja wyniku w okresie nie zajmuje kolejnego miejsca.
+
 ## 5. Identyfikatory i numeracja
 
 Dla Przestrzeni, Dysków, Pulpitów, zapisanych Filtrów i Tagów oraz dla typów
