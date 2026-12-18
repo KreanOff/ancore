@@ -11,18 +11,23 @@ interface Note {
 }
 const clamp = (n: number, min: number, max: number) =>
   Math.min(Math.max(n, min), Math.max(min, max));
-function geometry(note: Partial<Note>): Note {
-  const left = note.left ?? Math.min(innerWidth - 288, 24);
+function noteViewport() {
+  // Pointer coordinates and window dimensions are measured before CSS zoom.
+  const scale = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+  return { scale, width: innerWidth / scale, height: innerHeight / scale };
+}
+function geometry(note: Partial<Note>, view = noteViewport()): Note {
+  const left = note.left ?? Math.min(view.width - 288, 24);
   const top = note.top ?? 92;
-  const width = clamp(note.width ?? Math.min(280, innerWidth - 16), 180, innerWidth - left - 8);
-  const height = clamp(note.height ?? Math.min(220, innerHeight - 16), 140, innerHeight - top - 8);
+  const width = clamp(note.width ?? Math.min(280, view.width - 16), 180, view.width - left - 8);
+  const height = clamp(note.height ?? Math.min(220, view.height - 16), 140, view.height - top - 8);
   return {
     text: note.text || '',
     open: !!note.open,
     width,
     height,
-    left: clamp(left, 8, innerWidth - width - 8),
-    top: clamp(top, 8, innerHeight - height - 8),
+    left: clamp(left, 8, view.width - width - 8),
+    top: clamp(top, 8, view.height - height - 8),
   };
 }
 function read(key: string) {
@@ -45,7 +50,14 @@ export default function Sticker({ user }: { user: string }) {
   latest.current = note;
   const text = useRef<HTMLTextAreaElement>(null),
     button = useRef<HTMLButtonElement>(null);
-  const gesture = useRef<{ id: number; x: number; y: number; note: Note; resize: boolean }>();
+  const gesture = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    note: Note;
+    resize: boolean;
+    view: ReturnType<typeof noteViewport>;
+  }>();
   function update(next: Note, save = true) {
     latest.current = next;
     setNote(next);
@@ -81,6 +93,7 @@ export default function Sticker({ user }: { user: string }) {
       y: event.clientY,
       note: latest.current,
       resize,
+      view: noteViewport(),
     };
     event.currentTarget.setPointerCapture(event.pointerId);
     document.body.classList.add(resize ? 'app-sticky-note-resizing' : 'app-sticky-note-dragging');
@@ -88,18 +101,17 @@ export default function Sticker({ user }: { user: string }) {
   function move(event: PointerEvent<HTMLElement>) {
     const active = gesture.current;
     if (!active || active.id !== event.pointerId) return;
-    const dx = event.clientX - active.x,
-      dy = event.clientY - active.y;
+    const { note, view } = active;
+    const dx = (event.clientX - active.x) / view.scale,
+      dy = (event.clientY - active.y) / view.scale;
     update(
-      geometry({
-        ...active.note,
-        ...(active.resize
-          ? { width: active.note.width + dx, height: active.note.height + dy }
-          : {
-              left: clamp(active.note.left + dx, 8, innerWidth - active.note.width - 8),
-              top: clamp(active.note.top + dy, 8, innerHeight - active.note.height - 8),
-            }),
-      }),
+      active.resize
+        ? geometry({ ...note, width: note.width + dx, height: note.height + dy }, view)
+        : {
+            ...note,
+            left: clamp(note.left + dx, 8, view.width - note.width - 8),
+            top: clamp(note.top + dy, 8, view.height - note.height - 8),
+          },
       false,
     );
   }

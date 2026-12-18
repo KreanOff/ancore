@@ -21,7 +21,7 @@
 @import 'components/auth.css?v=20261217-page-spacing';
 @import 'components/workplaces.css?v=20261217-list-background';
 @import 'calendar.css?v=20261217-list-background';
-@import 'components/sticky-note.css?v=20261216-topnav';
+@import 'components/sticky-note.css?v=20261218-ui-scale';
 @import 'components/checkboxes.css?v=20261216-marathon-controls';
 @import 'theme/elestio.css?v=20261216-marathon-controls';
 @import 'components/profile.css?v=20261217-list-background';
@@ -98,7 +98,7 @@ body :focus:not(:focus-visible) {
 
 body :focus-visible {
     outline: 2px solid var(--system-accent) !important;
-    /* Keep two rendered pixels even with the shared 98% UI scale. */
+    /* Keep two rendered pixels at any UI scale. */
     outline-width: calc(2px / var(--app-ui-scale, 1)) !important;
     outline-offset: calc(-2px / var(--app-ui-scale, 1)) !important;
 }

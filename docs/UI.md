@@ -410,6 +410,13 @@ powiadomień użytkownika.
 
 ## Wspólna powłoka React
 
+Domyślna skala interfejsu wynosi 90% na komputerze i telefonie, również na
+ekranach logowania. [Zmienna `--app-ui-scale`](../static/css/base/variables.css)
+steruje [skalą całej strony](../static/css/base/reset.css) i przelicza dostępną
+szerokość oraz wysokość okna. Wymiary komponentów w tym dokumencie podano
+przed skalowaniem. [Pełne edytory dokumentów](../static/css/components/office.css)
+zachowują skalę 100%.
+
 Górny pasek łączy logo ANCORE, przełącznik Workspace, główną nawigację,
 wyszukiwarkę, Sticker, powiadomienia, Ustawienia i profil. Logo prowadzi
 do domyślnego Pulpitu lub „Dla ciebie”. Treść strony zaczyna się przy lewej

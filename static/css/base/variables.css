@@ -22,7 +22,7 @@
     --action-padding: 15px;
     --action-gap: 9px;
     --section-gap: 20px;
-    --app-ui-scale: 0.98;
+    --app-ui-scale: 0.9;
     --app-viewport-width: calc(100vw / var(--app-ui-scale));
     --app-viewport-height: calc(100vh / var(--app-ui-scale));
     --app-dynamic-viewport-height: var(--app-viewport-height);

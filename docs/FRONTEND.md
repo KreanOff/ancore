@@ -1768,7 +1768,9 @@ pozostają wybrane po zamknięciu i ponownym otwarciu. Modal ma osobny host
 Przejście po odczycie zamyka modal przed uruchomieniem częściowej nawigacji.
 
 Sticker zachowuje klucz `ancore:sticky-note:v2:user:<id>`, treść, geometrię,
-przeciąganie i zmianę rozmiaru (także klawiaturą). Brak localStorage nie blokuje
+przeciąganie i zmianę rozmiaru (także klawiaturą). [Sticker](../frontend/app/src/shell/Sticker.tsx)
+przelicza ruch wskaźnika i granice okna według skali interfejsu.
+Brak localStorage nie blokuje
 notatki; dane starej notatki bez właściciela nie są przypisywane kontu.
 Podmiana treści nie usuwa szkicu. Wyniki wyszukiwania i powiadomienia nie są
 zapisywane w localStorage. `global-search.js`, `notifications-panel.js`
