@@ -13,9 +13,6 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
   const [name, setName] = useState(() =>
     String(data.form.fields.find((field) => field.name === 'name')?.value || ''),
   );
-  const [color, setColor] = useState(() =>
-    String(data.form.fields.find((field) => field.name === 'color')?.value || data.default_color),
-  );
   const [status, setStatus] = useState({ dirty: data.form.bound, pending: false });
   const [saved, setSaved] = useState(false);
 
@@ -60,18 +57,12 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
             setSaved(true);
           }}
           renderColorField={(field, markDirty) => (
-            <div className="drive-settings-icon">
-              <IconColorField
-                field={field}
-                color={color}
-                defaultColor={data.default_color}
-                kind="library"
-                onChange={(value) => {
-                  setColor(value);
-                  markDirty();
-                }}
-              />
-            </div>
+            <IconColorField
+              field={field}
+              defaultColor={data.default_color}
+              kind="library"
+              onChange={markDirty}
+            />
           )}
         />
       </section>

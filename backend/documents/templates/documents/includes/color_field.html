@@ -4,9 +4,9 @@
         {% include 'core/includes/field_help.html' with text='Kliknij próbkę, aby wybrać kolor.' label=field.label id=field.auto_id|add:'_helptext' only %}
     </div>
     <div class="documents-color-control">
-        <span class="documents-color-preview" data-document-color-preview aria-hidden="true">{% include form.color_icon_template with color=form.preview_color only %}</span>
+        <span class="documents-color-preview" data-document-color-preview aria-hidden="true">{% include form.color_icon_template with color=form.preview_color icon=form.color_icon only %}</span>
         {{ field }}
         <button type="button" class="btn btn-secondary btn-sm" data-document-color-reset>Domyślny</button>
     </div>
-    {% if field.errors %}<div class="tasks-modal__errors" role="alert">{{ field.errors }}</div>{% endif %}
+    {% if field.errors %}<div class="tasks-modal__errors" role="alert" id="{{ field.auto_id }}_error">{{ field.errors }}</div>{% endif %}
 </div>

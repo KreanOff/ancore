@@ -11,6 +11,7 @@ from .filter_search import RULE_OPERATORS, QueryError, expression_query, parse_q
 def filter_payload(item):
     return {
         'id': item.pk, 'name': item.name, 'key': item.key, 'description': item.description, 'query': item.query,
+        'icon': item.ICON, 'color': item.color,
         'visibility': item.visibility, 'visibility_label': item.get_visibility_display(),
         'author': item.created_by.get_full_name() or item.created_by.email,
         'revision': item.revision, 'favorite': item.favorite, 'editable': item.editable,
@@ -21,7 +22,7 @@ def filter_payload(item):
 
 def filter_form_payload(form, search_schema=None):
     schema = form_payload(form)
-    schema.update(compact=False, layout='filter')
+    schema.update(compact=False, layout='filter', default_color=form.default_color)
     try:
         query = parse_query(form['query'].value() or '')
     except QueryError:

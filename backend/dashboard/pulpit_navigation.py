@@ -1,7 +1,7 @@
 """Personal dashboard navigation, rebuilt against current access on every page."""
 from django.db.models import Case, Exists, OuterRef, When
-from core.emoji import emoji_payload
 
+from core.icon_colors import DEFAULT_ICON_COLOR
 from workplaces.services import workspace_owner
 
 from .models import Dashboard, DefaultDashboardDismissal
@@ -27,7 +27,7 @@ def sidebar_dashboards(request, limit=6):
         dashboard.is_current = (dashboard.pk if isinstance(current_identifier, int) else dashboard.slug) == current_identifier
     default_dashboard = Dashboard.objects.filter(
         owner=workspace_owner(request), workplace=request.workplace, created_by=request.user, is_default=True,
-    ).values('pk', 'slug', 'icon').first()
+    ).values('pk', 'slug', 'color').first()
     default_is_available = bool(default_dashboard) or not DefaultDashboardDismissal.objects.filter(
         user=request.user, workplace=request.workplace,
     ).exists()
@@ -38,10 +38,8 @@ def sidebar_dashboards(request, limit=6):
             or default_dashboard['pk' if isinstance(current_identifier, int) else 'slug'] == current_identifier
         ))
     ))
-    default_icon = (default_dashboard and default_dashboard['icon']) or Dashboard.Icon.DASHBOARD
-    default_emoji = emoji_payload(default_icon)
     return {'navigation_starred_dashboards': starred, 'navigation_recent_dashboards': recent,
-            'default_dashboard_icon': default_icon, 'default_dashboard_emoji': default_emoji['value'],
-            'default_dashboard_emoji_art': default_emoji['art'],
+            'default_dashboard_icon': Dashboard.ICON,
+            'default_dashboard_color': default_dashboard['color'] if default_dashboard else DEFAULT_ICON_COLOR,
             'default_dashboard_url': app_url(request, 'default/') if default_is_available else '',
             'default_dashboard_is_current': default_is_current}

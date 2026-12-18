@@ -1,0 +1,4 @@
+{% load static %}
+<svg class="ancore-icon catalog-icon{% if icon_class %} {{ icon_class }}{% endif %}" style="--documents-icon-color: {{ color }};" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+    <use href="{% static 'img/marathon/icons.svg' %}#{{ icon }}" fill="currentColor" stroke="none"></use>
+</svg>

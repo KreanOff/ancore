@@ -121,13 +121,13 @@
 .documents-type-icon--video { --documents-icon-color: #7e8ee0; }
 .documents-type-icon--code { --documents-icon-color: var(--system-accent); }
 .documents-type-icon--text { --documents-icon-color: var(--text-primary); }
-.documents-type-icon, .documents-folder-icon, .documents-drive-icon {
+.documents-type-icon, .documents-folder-icon, .documents-drive-icon, .catalog-icon {
     fill: var(--text-inverse);
     stroke: none;
     color: color-mix(in srgb, var(--documents-icon-color) 56%, var(--text-primary));
 }
 @supports (color: oklch(from white l c h)) {
-    .documents-type-icon, .documents-folder-icon, .documents-drive-icon {
+    .documents-type-icon, .documents-folder-icon, .documents-drive-icon, .catalog-icon {
         color: oklch(from var(--documents-icon-color) max(l, .56 + .27 * l) c h);
     }
 }
@@ -183,11 +183,11 @@
 .documents-field input[type=file]:focus { border-color: var(--system-accent); }
 .documents-field input[type=file][aria-invalid="true"] { border-color: var(--error-color); }
 .documents-color-preview { display: inline-flex; flex: 0 0 64px; }
-.documents-color-preview > :is(.documents-drive-icon, .documents-folder-icon) { width: 64px; height: 64px; }
+.documents-color-preview > :is(.documents-drive-icon, .documents-folder-icon, .catalog-icon) { width: 64px; height: 64px; }
 .drive-settings-icon { justify-self: center; align-self: start; width: 100px; }
 .drive-settings-icon :is(.app-field-label, .documents-color-control) { justify-content: center; }
 .drive-settings-icon .documents-color-preview { flex-basis: 100%; justify-content: center; }
-.drive-settings-icon .documents-color-preview > .documents-drive-icon { width: 100%; height: auto; aspect-ratio: 1; }
+.drive-settings-icon .documents-color-preview > :is(.documents-drive-icon, .catalog-icon) { width: 100%; height: auto; aspect-ratio: 1; }
 .documents-upload-hint { display: flex; align-items: center; gap: 12px; margin: 0; padding: 16px; background: var(--secondary-menu-bg); border-radius: var(--radius); font-size: var(--font-size-sm); }
 .documents-upload-hint > svg { width: 24px; height: 24px; flex: 0 0 auto; color: var(--system-accent); }
 .documents-upload-hint small { --app-text-color: var(--text-secondary); display: block; margin-top: 4px; font-size: var(--font-size-sm); line-height: 1.5; }

@@ -8,7 +8,6 @@
         const reactPage = document.querySelector('[data-react-root="page"]');
         initDocumentSelection(document.querySelector('[data-document-selection]'), options);
         const settingsForm = document.querySelector('[data-drive-settings-form]');
-        if (!reactPage || settingsForm) initDocumentColors(options);
         if (settingsForm) {
             updateDriveSharing(settingsForm);
             settingsForm.addEventListener('change', event => {
@@ -158,26 +157,6 @@
             input.click();
         }, options);
         syncSelection();
-    }
-
-    function initDocumentColors(options) {
-        function update(input) {
-            const picker = input.closest('[data-document-color-picker]');
-            const icon = picker?.querySelector('[data-document-color-preview] > :is(.documents-drive-icon, .documents-folder-icon)');
-            if (!icon || !/^#[0-9a-f]{6}$/i.test(input.value)) return;
-            icon.style.setProperty('--documents-icon-color', input.value);
-        }
-        document.addEventListener('input', event => {
-            if (event.target.matches('[data-document-color-input]')) update(event.target);
-        }, options);
-        document.addEventListener('click', event => {
-            const reset = event.target.closest('[data-document-color-reset]');
-            if (!reset) return;
-            const picker = reset.closest('[data-document-color-picker]');
-            const input = picker.querySelector('[data-document-color-input]');
-            input.value = picker.dataset.defaultColor;
-            update(input);
-        }, options);
     }
 
     function updateDriveSharing(root) {

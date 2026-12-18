@@ -14,7 +14,7 @@
             {% for item in filters %}
             <article class="tasks-issue-row app-table-row tasks-directory-row" role="row" data-filter-directory-row="{{ item.pk }}" data-settings-directory-name="{{ item.name }}"{% if item.editable and not directory_read_only %} data-settings-directory-edit-url="{{ item.edit_url }}"{% endif %}{% if item.deletable and not directory_read_only %} data-settings-directory-delete-url="{{ item.delete_url }}"{% endif %}>
                 <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" role="cell" data-column="select"><input type="checkbox" class="tasks-row-checkbox" aria-label="Zaznacz filtr {{ item.name }}"></span>
-                <span class="tasks-directory-sheet__cell tasks-directory-name" role="cell" data-column="name"><a href="{% if settings_directory %}{{ item.edit_url }}{% else %}{{ item.url }}{% endif %}" title="{{ item.name }}">{{ item.name }}</a></span>
+                <span class="tasks-directory-sheet__cell tasks-directory-name" role="cell" data-column="name">{% include 'core/includes/catalog_icon.html' with icon=item.ICON color=item.color only %}<a href="{% if settings_directory %}{{ item.edit_url }}{% else %}{{ item.url }}{% endif %}" title="{{ item.name }}">{{ item.name }}</a></span>
                 {% if settings_directory %}<span class="tasks-directory-sheet__cell" role="cell" data-column="key" title="{{ item.key }}">{{ item.key }}</span>{% endif %}
                 <span class="tasks-directory-sheet__cell" role="cell" data-column="leader">{{ item.created_by.get_full_name|default:item.created_by.email }}</span>
                 <span class="tasks-directory-sheet__cell" role="cell" data-column="visibility">{{ item.get_visibility_display }}</span>

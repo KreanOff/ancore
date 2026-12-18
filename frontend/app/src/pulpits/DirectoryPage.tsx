@@ -7,8 +7,8 @@ import { useLoadMorePage } from '../shared/useLoadMorePage';
 import { PageHeader } from '../shared/PageHeader';
 import { SettingsDirectoryActions } from '../dashboard/SettingsDirectoryActions';
 import { FormDialog } from '../forms/FormDialog';
+import { CatalogIcon } from '../shared/CatalogIcon';
 import { Icon } from '../shared/Icon';
-import { Emoji } from '../shared/Emoji';
 import { Resize, useTableWidths } from '../shared/table';
 import { type PageProps, navigate } from '../shared/page';
 import { usePageActions } from '../shared/usePageActions';
@@ -198,11 +198,7 @@ export default function DirectoryPage(props: PageProps) {
                         data-column="name"
                         role="cell"
                       >
-                        <Emoji
-                          value={item.emoji}
-                          art={item.emoji_art}
-                          className="pulpit-directory-icon"
-                        />
+                        <CatalogIcon name={item.icon} color={item.color} />
                         <a href={item.url} title={item.name}>
                           {item.name}
                         </a>

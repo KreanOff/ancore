@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Avatar, type AvatarData } from '../shared/Avatar';
 import { Icon } from '../shared/Icon';
-import { Emoji, type EmojiArt } from '../shared/Emoji';
+import { CatalogIcon, type CatalogIconName } from '../shared/CatalogIcon';
 import { pageRequest } from '../shared/page';
 import type { Collection } from './navigation-types';
 interface Results {
@@ -11,9 +11,8 @@ interface Results {
     name: string;
     url: string;
     avatar?: AvatarData;
-    icon?: string;
-    emoji?: string;
-    emoji_art?: EmojiArt;
+    icon?: CatalogIconName;
+    color?: string;
     detail?: string;
   }[];
   has_more: boolean;
@@ -196,8 +195,8 @@ export default function CollectionPicker({
           >
             {row.avatar ? (
               <Avatar data={row.avatar} space />
-            ) : row.emoji ? (
-              <Emoji value={row.emoji} art={row.emoji_art} />
+            ) : row.icon && row.color ? (
+              <CatalogIcon name={row.icon} color={row.color} />
             ) : (
               <Icon name={row.icon || collection.icon} />
             )}

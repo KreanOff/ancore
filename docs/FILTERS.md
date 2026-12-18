@@ -123,12 +123,15 @@ następnie według daty utworzenia. Wiersze pozwalają zmienić gwiazdkę
 oraz otworzyć ustawienia filtra zgodnie z rolą. Operacja gwiazdki zachowuje
 bieżący ekran, także poza modułem Filtry. „Więcej filtrów” korzysta ze wspólnego panelu
 wyszukiwania Przestrzeni i prowadzi do wszystkich dostępnych definicji.
+W katalogu, menu i wynikach wyszukiwania każdemu zapisanemu filtrowi
+towarzyszy ikona lejka. Jej kolor można wybrać przy tworzeniu filtra
+i w jego ustawieniach.
 Usunięcie filtra usuwa jego definicję i ulubione, zachowując zadania.
 
 ## Dostęp i dane
 
 [SavedTaskFilter](../backend/dashboard/models.py) zapisuje właściciela Workspace,
-aktywny Workspace, faktycznego twórcę, nazwę, opis, zapytanie, widoczność,
+aktywny Workspace, faktycznego twórcę, nazwę, klucz, kolor ikony, opis, zapytanie, widoczność,
 odbiorców, ulubione, rewizję i daty. Widoczność może być prywatna,
 dla wybranych aktywnych osób Workspace albo dla całego Workspace.
 Role `SavedTaskFilterMembership` są niezależne od roli Workspace.

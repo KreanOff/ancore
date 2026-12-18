@@ -52,11 +52,12 @@ def shell_payload(request, context=None):
         if item.can_manage:
             actions += [('Ustawienia', 'settings', 'edit_url')]
         return {'id': str(item.pk), 'name': item.name, 'url': item.url, 'active': bool(item.is_current),
-                'icon': item.icon, 'emoji': item.icon_emoji, 'emoji_art': item.icon_emoji_art,
+                'icon': item.ICON, 'color': item.color,
                 'favorite': bool(item.is_favorite), 'favorite_url': item.favorite_url,
                 'actions': [{'label': label, 'icon': icon, 'url': getattr(item, field)} for label, icon, field in actions]}
     def filter_row(item):
         return {'id': str(item.pk), 'name': item.name, 'url': item.url, 'active': bool(item.current),
+                'icon': item.ICON, 'color': item.color,
                 'favorite': bool(item.favorite), 'favorite_url': item.favorite_url,
                 'actions': [{'label': 'Ustawienia filtra', 'icon': 'settings', 'url': item.edit_url}] if item.editable else []}
     collections = []
@@ -120,8 +121,7 @@ def shell_payload(request, context=None):
         'favorite_reorder_url': reverse('workplaces:reorder-sidebar-favorites', args=[workplace.pk]) if workplace else '',
         'collections': collections, 'default_pulpit_url': data.get('default_dashboard_url', ''),
         'default_pulpit_icon': data.get('default_dashboard_icon', 'layout-dashboard'),
-        'default_pulpit_emoji': data.get('default_dashboard_emoji', 'layout-dashboard'),
-        'default_pulpit_emoji_art': data.get('default_dashboard_emoji_art'),
+        'default_pulpit_color': data.get('default_dashboard_color'),
         'default_pulpit_active': bool(data.get('default_dashboard_is_current')),
         'filter_search_active': app in {'filters', 'workplace_filters'} and view == 'search',
         'editor': {'title': getattr(data.get('dashboard'), 'name', 'Edycja pulpitu'),

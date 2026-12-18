@@ -1126,22 +1126,14 @@ i nie zmienia jego szkicu. Escape zamyka dymek przed oknem formularza.
   na `body`. [Adapter](../static/js/ancore-icons.js) zamienia znaczniki `data-icon`
   na SVG i pomija gotowe ikony z pasującym `data-icon-source` przy kolejnych
   zdarzeniach `ancore:content-loaded`.
-  `shared/Emoji` i include `core/emoji.html` wyświetlają dekoracyjne emoji
-  Pulpitów wspólną klasą `ancore-emoji` i lokalnymi atlasami Fluent Emoji 3D.
-  Dane Pulpitu, menu i wyszukiwarki zachowują `icon` oraz przekazują `emoji`
-  i `emoji_art` (adres arkusza i pozycja albo `icon` wspólnego renderera).
-  `layout-dashboard` jest domyślną ikoną czterech kafelków, a wybrany Unicode
-  korzysta z grafiki Fluent. Formularz typu `emoji` przekazuje
-  `emoji_picker`: wybrany symbol, wybór domyślny, adres katalogu oraz bazowy adres arkuszy.
-  `shared/EmojiPicker` używa wspólnego `Dropdown`, pobiera katalog dopiero
-  po otwarciu, buforuje udany odczyt i pozwala ponowić błąd. Kategorie,
-  polska/angielska wyszukiwarka i lokalne ostatnie wybory nie dodają żądań API.
-  Wariant `avatar` pokazuje duży podgląd i „Zmień”; `PulpitFields` umieszcza
-  go w bocznej kolumnie istniejącego układu profilu/Przestrzeni. Pozostałe pola
-  zachowują wspólne wiersze i responsywne kolumny. Zwykły wariant pola pozostaje dostępny.
-  `core.emoji` jest wspólną listą dozwolonych wartości i buduje te same dane
-  dla Reacta i pierwszego renderu Django. Osiem wcześniejszych identyfikatorów
-  jest zgodnych, a nowe wybory zapisują Unicode w istniejącym polu.
+  [CatalogIcon](../frontend/app/src/shared/CatalogIcon.tsx) i
+  [szablon Django](../backend/core/templates/core/includes/catalog_icon.html)
+  pokazują stały symbol `layout-dashboard` lub `filter` oraz zapisany `color`.
+  Katalog, menu i wyniki wyszukiwania korzystają z tych samych pól `icon` i `color`.
+  [IconColorField](../frontend/app/src/documents/IconColorField.tsx) obsługuje
+  Dyski, foldery, Pulpity i Filtry. Wartość domyślną przekazuje `default_color`.
+  [IconColorForm](../backend/core/icon_colors.py) sprawdza format i zachowuje
+  zapisany kolor przy braku pola w starszym formularzu.
   Selecty z ukrytą etykietą zachowują geometrię `tasks-inline-select` przez
   `react-select-inline`; adapter formularzy uwzględnia techniczne fieldsety
   oraz kontenery kontrolek. [Szczegóły układu](UI.md#ekrany-react-podczas-migracji).
@@ -1424,7 +1416,7 @@ i `X-Pulpit-Navigation`. Usunięcie przekazuje `invalidated_return_paths`
 do istniejącej powłoki przed nawigacją. Tabele zachowują dotychczasowe klucze
 szerokości. Menu „Pulpity” w nagłówku, picker i wyszukiwanie pozostają częścią powłoki.
 
-Ustawienia pulpitu obejmują ikonę z istniejącej biblioteki, domyślny zakres
+Ustawienia pulpitu obejmują kolor ikony, domyślny zakres
 danych (Workspace, wybrane Przestrzenie albo zapisany filtr) i odświeżanie
 wyłączone lub co 60/300/900 sekund. Ikona jest używana w katalogu,
 skrótach menu i wynikach pickera; tytuł strony pozostaje bez ikony. `PulpitFields` zachowuje szkice

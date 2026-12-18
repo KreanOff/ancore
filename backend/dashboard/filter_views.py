@@ -222,6 +222,7 @@ def lookup(request):
     if getattr(request, '_react_api', False):
         rows = [decorate_filter(request, item, set()) for item in results[:20]]
         return JsonResponse({'results': [{'id': str(item.pk), 'name': item.name, 'url': item.url,
+                                         'icon': item.ICON, 'color': item.color,
                                          'detail': item.get_visibility_display()} for item in rows],
                              'count': len(rows), 'has_more': len(results) > 20})
     response = JsonResponse({

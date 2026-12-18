@@ -7,6 +7,8 @@ export interface SavedFilter {
   id: number;
   name: string;
   key: string;
+  icon: 'filter';
+  color: string;
   description: string;
   query: string;
   author: string;

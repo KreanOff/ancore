@@ -767,6 +767,12 @@ powłok.
 
 ## Pulpity
 
+Wiersze Pulpitów i zapisanych Filtrów mają przy nazwie ikonę 24 px,
+tak jak Dyski. Pulpit ma zawsze cztery kafelki, a Filtr ma lejek.
+Podczas tworzenia i w sekcji „Dane podstawowe” pole „Kolor ikony”
+pokazuje podgląd, próbkę koloru i przycisk „Domyślny”. Wybrany kolor
+obowiązuje również w menu i wynikach wyszukiwania kolekcji.
+
 Katalog Pulpitów korzysta ze wspólnego nagłówka, paska i tabeli. Przegląd
 pokazuje nazwę i baner wybranego Pulpitu. Domyślna ilustracja przedstawia stację.
 Gadżet postępu z wynikiem ma limonkowe tło i segmentowany pasek.

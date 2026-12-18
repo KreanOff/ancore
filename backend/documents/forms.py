@@ -4,12 +4,13 @@ from django import forms
 
 from accounts.widgets import UserSelectMultiple
 from core.catalog_keys import CatalogKeyField, clean_catalog_key
+from core.icon_colors import IconColorForm
 from core.upload_validation import (
     ATTACHMENT_ALLOWED_EXTENSIONS, validate_attachment_upload,
 )
 from core.widgets import VisualSelect
 from workplaces.services import workplace_people
-from .models import Document, DocumentLibrary, Folder, icon_color_validator
+from .models import Document, DocumentLibrary, Folder
 
 
 class MultipleFileInput(forms.ClearableFileInput):
@@ -39,31 +40,6 @@ class UploadForm(forms.Form):
         for file in files:
             validate_ooxml(file, Path(file.name).suffix.lstrip('.'))
         return files
-
-
-class IconColorForm(forms.ModelForm):
-    color = forms.CharField(label='Kolor ikony', max_length=7, required=False,
-        validators=[icon_color_validator], widget=forms.TextInput(attrs={
-            'type': 'color', 'class': 'documents-color-input', 'data-document-color-input': '',
-        }))
-    color_icon_template = 'documents/includes/folder_icon.html'
-
-    @property
-    def default_color(self):
-        return self.instance._meta.get_field('color').get_default()
-
-    @property
-    def preview_color(self):
-        value = self['color'].value() or self.default_color
-        try:
-            icon_color_validator(value)
-        except forms.ValidationError:
-            return self.default_color
-        return value.lower()
-
-    def clean_color(self):
-        # Older forms may omit this field; keep the saved color on a name-only edit.
-        return (self.cleaned_data.get('color') or self.instance.color or self.default_color).lower()
 
 
 class LibraryForm(IconColorForm):
@@ -144,6 +120,8 @@ class LibraryForm(IconColorForm):
 
 
 class FolderForm(IconColorForm):
+    color_icon_template = 'documents/includes/folder_icon.html'
+
     class Meta:
         model = Folder
         fields = ['name', 'color']

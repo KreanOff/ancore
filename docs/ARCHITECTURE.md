@@ -334,8 +334,8 @@ oraz `DocumentVersion`. Ich ekrany pozostają wyłączone; [opis modułu](MODULE
   `dashboard.0001_initial` i `dashboard.0002_initial`.
   Duplikaty dostają końcówkę `-2`, `-3`; późniejsza zmiana nazwy nie zmienia adresu.
   `/<slug>/access/` zmienia widoczność/osoby, `/<slug>/edit/` nazwę, opis,
-  ikonę, zakres danych i interwał odświeżania;
-  oba mają warianty `/manage/<slug>/` i scoped. Zapis i anulowanie zachowują
+  kolor ikony, zakres danych i interwał odświeżania.
+  Oba mają warianty `/manage/<slug>/` i scoped. Zapis i anulowanie zachowują
   kontekst wejścia oraz filtry katalogu. Tworzenie pozostaje modalem.
   Mechanizm grup pulpitów jest usunięty; dawne adresy `groups/` i przypisania
   `<pk>/groups/` zwracają 404 w zwykłym i scoped routingu.

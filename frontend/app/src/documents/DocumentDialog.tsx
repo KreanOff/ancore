@@ -39,7 +39,6 @@ export default function DocumentDialog({
     [dirty, setDirty] = useState(false),
     [showSharing, setShowSharing] = useState(() => showDriveSharing(data.form)),
     [error, setError] = useState(''),
-    [color, setColor] = useState(data.preview_color),
     [selected, setSelected] = useState<File[]>(files),
     [created, setCreated] = useState<{ editor_url: string; redirect: string } | null>(null),
     [imageState, setImageState] = useState('loading');
@@ -538,13 +537,10 @@ export default function DocumentDialog({
                       <IconColorField
                         key={field.name}
                         field={field}
-                        color={color}
+                        initialColor={data.preview_color}
                         defaultColor={data.default_color}
                         kind={data.color_kind === 'library' ? 'library' : 'folder'}
-                        onChange={(value) => {
-                          setColor(value);
-                          setDirty(true);
-                        }}
+                        onChange={() => setDirty(true)}
                       />
                     ) : field.name === 'shared_with' ? (
                       <div

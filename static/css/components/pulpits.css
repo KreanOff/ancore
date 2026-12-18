@@ -13,7 +13,7 @@
 .tasks-directory-board.work-space-sheet.pulpit-directory-sheet[data-pulpit-settings-directory] {
     --tasks-directory-grid: var(--tasks-directory-select-width) 230px 110px 220px 190px 130px minmax(320px, 1fr);
 }
-.pulpit-directory-sheet .pulpit-directory-icon { width: 24px; height: 24px; flex-shrink: 0; }
+.tasks-directory-name > .catalog-icon { width: 24px; height: 24px; flex-shrink: 0; }
 .pulpit-directory-empty-state .tasks-filter-button { text-decoration: none; }
 .pulpit-topbar .tasks-titlebar-left { min-width: 0; gap: 8px; }
 .pulpit-topbar .tasks-topbar-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

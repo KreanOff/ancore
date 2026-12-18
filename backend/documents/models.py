@@ -3,7 +3,7 @@ import uuid
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import FileExtensionValidator, RegexValidator
+from django.core.validators import FileExtensionValidator
 from django.db import models, router, transaction
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
@@ -12,10 +12,8 @@ from django.utils import timezone
 from core.catalog_keys import MAX_KEY_LENGTH, available_catalog_key, catalog_name_length
 from core.file_icons import file_icon_variant
 from core.file_storage import private_storage
+from core.icon_colors import DEFAULT_ICON_COLOR, icon_color_validator
 from workplaces.models import Workplace
-
-
-icon_color_validator = RegexValidator(r'^#[0-9a-fA-F]{6}\Z', 'Podaj kolor w formacie #RRGGBB.')
 
 
 def document_storage():
@@ -45,7 +43,7 @@ class DocumentLibrary(models.Model):
 
     name = models.CharField('Nazwa biblioteki', max_length=120)
     key = models.CharField('Klucz', max_length=MAX_KEY_LENGTH)
-    color = models.CharField('Kolor ikony', max_length=7, default='#4285d4', validators=[icon_color_validator])
+    color = models.CharField('Kolor ikony', max_length=7, default=DEFAULT_ICON_COLOR, validators=[icon_color_validator])
     description = models.TextField('Opis', blank=True, max_length=2000)
     photo = models.FileField(
         'Zdjęcie biblioteki', blank=True, storage=document_storage,

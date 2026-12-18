@@ -24,6 +24,7 @@
                 <section class="app-settings-section">
                     <h2 class="app-settings-heading">Dane podstawowe</h2>
                     <div class="app-settings-identity">
+                        {% include 'core/includes/settings_icon_color.html' with form=modal.form only %}
                         <div class="app-form-layout">
                             {% include 'core/includes/settings_fields.html' with form=modal.form field_scope='filter' only %}
                         </div>

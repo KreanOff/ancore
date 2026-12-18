@@ -303,4 +303,5 @@ def shell_api(request):
         return api_error(str(error), 400)
     data = shell_payload(delegated)
     # Refreshing stars/Favorites must not replace an editor's context or a page draft.
-    return JsonResponse({key: data[key] for key in ('account_id', 'workplace_id', 'collections', 'favorites')})
+    keys = ('account_id', 'workplace_id', 'collections', 'favorites', 'default_pulpit_color')
+    return JsonResponse({key: data[key] for key in keys})

@@ -55,50 +55,45 @@ class DashboardPreferencesTests(TestCase):
         return self.client.get(self.endpoint(self.path(suffix))).json()['data']
 
     def save(self, **changes):
-        data = {'name': 'Plan', 'description': '', 'icon': 'users', 'data_scope': 'workspace', 'refresh_interval': 60}
+        data = {'name': 'Plan', 'description': '', 'data_scope': 'workspace', 'refresh_interval': 60}
         return self.client.post(self.endpoint(self.path('edit/')), {**data, **changes})
 
     def card(self):
         return self.get()['columns'][0][0]
 
     def test_settings_save_and_serialization_preserve_layout_and_access(self):
-        response = self.save(data_scope='spaces', scope_spaces=[self.first.pk], refresh_interval=300)
+        response = self.save(color='#77AAFF', data_scope='spaces', scope_spaces=[self.first.pk], refresh_interval=300)
         self.assertEqual(response.status_code, 200)
         self.assertFalse(response.json()['form']['bound'])
         self.assertFalse(any(field['errors'] for field in response.json()['form']['fields']))
         self.assertEqual(next(field['value'] for field in response.json()['form']['fields'] if field['name'] == 'scope_spaces'), [str(self.first.pk)])
         item = Dashboard.objects.get(pk=self.dashboard.pk)
-        self.assertEqual((item.icon, item.data_scope, item.refresh_interval, item.revision), ('users', 'spaces', 300, 1))
+        self.assertEqual((item.color, item.data_scope, item.refresh_interval, item.revision), ('#77aaff', 'spaces', 300, 1))
         self.assertEqual((item.layout, item.visibility, item.created_by_id), ('equal', 'workspace', self.owner.pk))
         self.assertEqual(list(item.scope_spaces.all()), [self.first])
-        self.assertEqual(self.get()['dashboard']['refresh_interval'], 300)
-        self.assertEqual(self.get()['dashboard']['icon'], 'users')
-        self.assertEqual(self.get()['dashboard']['emoji'], '👥')
-        fields = {field['name']: field for field in self.get('edit/')['form']['fields']}
-        self.assertEqual(fields['icon']['type'], 'emoji')
-        self.assertNotIn('choices', fields['icon'])
-        self.assertEqual(fields['icon']['emoji_picker']['selected']['value'], '👥')
-        self.assertIn('/static/vendor/fluent-emoji/', fields['icon']['emoji_picker']['catalog_url'])
-        self.assertEqual(fields['icon']['emoji_picker']['selected']['art'], self.get()['dashboard']['emoji_art'])
+        dashboard = self.get()['dashboard']
+        self.assertEqual(dashboard['refresh_interval'], 300)
+        self.assertEqual((dashboard['icon'], dashboard['color']), ('layout-dashboard', '#77aaff'))
+        form = self.get('edit/')['form']
+        self.assertEqual(form['default_color'], '#4285d4')
+        fields = {field['name']: field for field in form['fields']}
+        self.assertNotIn('icon', fields)
+        self.assertEqual((fields['color']['type'], fields['color']['value']), ('color', '#77aaff'))
 
-    def test_new_emoji_variants_save_in_existing_field_and_keep_legacy_choices(self):
-        for value in ('🚀', '👩🏽\u200d💻', 'star', 'layout-dashboard'):
-            with self.subTest(value=value):
-                self.assertEqual(self.save(icon=value).status_code, 200)
-                self.dashboard.refresh_from_db()
-                self.assertEqual(self.dashboard.icon, value)
-                field = next(field for field in self.get('edit/')['form']['fields'] if field['name'] == 'icon')
-                self.assertEqual(field['value'], value)
-                art = self.get()['dashboard']['emoji_art']
-                if value == 'layout-dashboard':
-                    self.assertEqual(art, {'icon': 'layout-dashboard'})
-                    self.assertEqual(field['emoji_picker']['selected'], field['emoji_picker']['default'])
-                else:
-                    self.assertIn('/static/vendor/fluent-emoji/sheet-', art['url'])
+    def test_legacy_emoji_is_preserved_in_storage_but_cannot_replace_dashboard_icon(self):
+        self.dashboard.icon = '👽'
+        self.dashboard.save(update_fields=['icon'])
+        self.assertEqual(self.save(icon='star', color='#ff6347').status_code, 200)
+        self.dashboard.refresh_from_db()
+        self.assertEqual(self.dashboard.icon, '👽')
+        dashboard = self.get()['dashboard']
+        self.assertEqual((dashboard['icon'], dashboard['color']), ('layout-dashboard', '#ff6347'))
+        self.assertNotIn('emoji', dashboard)
+        self.assertNotIn('emoji_art', dashboard)
 
     def test_sources_and_choices_are_validated_in_plain_and_scoped_routes(self):
         for path in (self.path('edit/'), f'/dashboards/{self.dashboard.slug}/edit/'):
-            for values in ({'icon': 'nonexistent'}, {'icon': 'https://example.test/a.svg'}, {'icon': '<script>x</script>'},
+            for values in ({'color': '#abc'}, {'color': '#01234g'}, {'color': 'red;display:none'},
                            {'refresh_interval': 1}, {'data_scope': 'invalid'},
                            {'data_scope': 'spaces'}, {'data_scope': 'filter'},
                            {'data_scope': 'spaces', 'scope_spaces': [self.foreign.pk]},
@@ -169,11 +164,11 @@ class DashboardPreferencesTests(TestCase):
         self.assertTrue(self.card()['unavailable'])
 
     def test_switching_modes_clears_unused_relations_and_legacy_post_preserves_preferences(self):
-        self.save(data_scope='spaces', scope_spaces=[self.first.pk])
+        self.save(color='#0066cc', data_scope='spaces', scope_spaces=[self.first.pk])
         result = self.client.post(self.endpoint(self.path('edit/')), {'name': 'Nowa nazwa', 'description': 'Opis'})
         self.assertEqual(result.status_code, 200)
         self.dashboard.refresh_from_db()
-        self.assertEqual((self.dashboard.icon, self.dashboard.refresh_interval, self.dashboard.data_scope), ('users', 60, 'spaces'))
+        self.assertEqual((self.dashboard.color, self.dashboard.refresh_interval, self.dashboard.data_scope), ('#0066cc', 60, 'spaces'))
         self.assertEqual(list(self.dashboard.scope_spaces.all()), [self.first])
         self.save(data_scope='filter', scope_filter=self.source.pk)
         self.assertFalse(self.dashboard.scope_spaces.exists())

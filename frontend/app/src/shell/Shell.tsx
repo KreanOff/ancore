@@ -68,7 +68,9 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
           ? 'space_settings'
           : event.type === 'ancore:drive-settings-saved'
             ? 'drive_settings'
-            : 'pulpit_settings';
+            : event.type === 'ancore:filter-settings-saved'
+              ? 'filter_settings'
+              : 'pulpit_settings';
       setData((previous) =>
         previous[key]
           ? {
@@ -85,7 +87,7 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
             }
           : previous,
       );
-      if (key === 'pulpit_settings')
+      if (key === 'pulpit_settings' || key === 'filter_settings')
         void refresh().catch(() => {
           // A fresh navigation still reloads the collection when this background read fails.
         });
@@ -93,6 +95,7 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
     window.addEventListener('ancore:space-settings-saved', settingsSaved);
     window.addEventListener('ancore:drive-settings-saved', settingsSaved);
     window.addEventListener('ancore:pulpit-settings-saved', settingsSaved);
+    window.addEventListener('ancore:filter-settings-saved', settingsSaved);
     window.addEventListener('ancore:space-favorite-toggle', toggleSpaceFavorite);
     document.addEventListener('ancore:before-navigate', wait);
     document.addEventListener('ancore:content-unloading', close);
@@ -105,6 +108,7 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
       window.removeEventListener('ancore:space-settings-saved', settingsSaved);
       window.removeEventListener('ancore:drive-settings-saved', settingsSaved);
       window.removeEventListener('ancore:pulpit-settings-saved', settingsSaved);
+      window.removeEventListener('ancore:filter-settings-saved', settingsSaved);
       window.removeEventListener('ancore:space-favorite-toggle', toggleSpaceFavorite);
     };
   }, []);
@@ -133,7 +137,9 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
     refreshRequest.current?.abort();
     const controller = new AbortController();
     refreshRequest.current = controller;
-    const result = await request<Pick<ShellData, 'account_id' | 'workplace_id' | 'collections'>>(
+    const result = await request<
+      Pick<ShellData, 'account_id' | 'workplace_id' | 'collections' | 'default_pulpit_color'>
+    >(
       `${dataRef.current.refresh_url}?url=${encodeURIComponent(location.pathname + location.search)}`,
       token,
       controller.signal,
@@ -148,6 +154,7 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
     }
     setData((previous) => ({
       ...previous,
+      default_pulpit_color: result.default_pulpit_color,
       collections: result.collections.map((group) => ({
         ...group,
         starred: group.starred.map((row) => ({

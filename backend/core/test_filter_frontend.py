@@ -245,6 +245,37 @@ class ReactFilterAndTagTests(TestCase):
         self.assertEqual(self.post(self.path('filters', f'{item.pk}/delete/'), {'return_to': self.path('filters', 'manage/')}).status_code, 200)
         self.assertFalse(SavedTaskFilter.objects.filter(pk=item.pk).exists())
 
+    def test_filter_icon_color_create_edit_validation_and_legacy_post(self):
+        create = self.path('filters', 'new/')
+        form = self.get(create).json()['data']['modal']['form']
+        fields = {field['name']: field for field in form['fields']}
+        self.assertNotIn('icon', fields)
+        self.assertEqual(form['default_color'], '#4285d4')
+        self.assertEqual((fields['color']['type'], fields['color']['value']), ('color', '#4285d4'))
+
+        values = {'name': 'Filtr zespołu', 'visibility': 'private', 'query': 'priority = high'}
+        saved = self.post(create, {**values, 'color': '#DD3344', 'icon': 'star'})
+        self.assertEqual(saved.status_code, 200)
+        item = SavedTaskFilter.objects.get(name=values['name'])
+        self.assertEqual(item.color, '#dd3344')
+        edit = saved.json()['filter_modal']['action']
+        values['revision'] = item.revision
+        invalid = self.post(edit, {**values, 'color': '#abc'})
+        self.assertEqual(invalid.status_code, 400)
+        self.assertTrue(next(field['errors'] for field in invalid.json()['data']['form']['fields']
+                             if field['name'] == 'color'))
+        item.refresh_from_db()
+        self.assertEqual(item.color, '#dd3344')
+
+        updated = self.post(edit, {**values, 'color': '#33BB77'})
+        self.assertEqual(updated.status_code, 200)
+        fields = {field['name']: field for field in updated.json()['form']['fields']}
+        self.assertEqual(fields['color']['value'], '#33bb77')
+        legacy = self.client.post(edit, {**values, 'revision': fields['revision']['value']})
+        self.assertEqual(legacy.status_code, 302)
+        item.refresh_from_db()
+        self.assertEqual((item.color, item.query), ('#33bb77', values['query']))
+
     def test_shared_filter_can_run_and_favorite_but_cannot_be_edited(self):
         target = self.path('filters', f'{self.saved.pk}/')
         data = self.get(target).json()['data']

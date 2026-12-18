@@ -13,7 +13,9 @@
 {% empty %}
 {% for field in form %}{% if not field.is_hidden and field.name != 'name' and field.name != 'title' and field.name != 'description' and field.name != 'goal' and field.name != 'notes' %}
     {% if field.name != 'visibility' or not form.name and not form.title %}
-        {% if not form.inline_avatar or field.name not in 'avatar avatar_photo avatar_photo_crop avatar_photo_remove' %}{% include 'core/includes/modal_form_field.html' %}{% endif %}
+        {% if field.name == 'color' and form.color_icon_template %}
+            {% include 'documents/includes/color_field.html' with form=form field=field only %}
+        {% elif not form.inline_avatar or field.name not in 'avatar avatar_photo avatar_photo_crop avatar_photo_remove' %}{% include 'core/includes/modal_form_field.html' %}{% endif %}
     {% endif %}
 {% endif %}{% endfor %}
 {% endfor %}

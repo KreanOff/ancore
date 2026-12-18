@@ -637,7 +637,7 @@ Szczegółowe możliwości, zasady zapisu i uruchomienie opisuje
   Role to Administrator, Członek i Obserwator. Administrator zarządza ustawieniami
   oraz niższymi rolami; członek edytuje gadżety i układ, a obserwator tylko ogląda.
   Twórca pozostaje chronionym właścicielem; tylko on zmienia widoczność i usuwa Pulpit.
-  „Ustawienia” zmienia nazwę, klucz, opis, ikonę, domyślny zakres danych, automatyczne
+  „Ustawienia” zmienia nazwę, klucz, opis, kolor ikony, domyślny zakres danych, automatyczne
   odświeżanie i widoczność. Przy wyborze całego Workspace tabela pokazuje
   dostęp odziedziczony, a indywidualne udostępnienia i linki są unieważniane.
   Przy prywatnej widoczności właściciel i administrator mogą tworzyć linki
@@ -707,9 +707,9 @@ Szczegółowe możliwości, zasady zapisu i uruchomienie opisuje
   Własne źródło gadżetu zastępuje zakres, zachowując filtr przypisania.
   Odbiorca widzi wyłącznie dane dostępne dla niego. Cofnięty dostęp,
   usunięty filtr lub pusta po usunięciach lista Przestrzeni nie rozszerza
-  zakresu; gadżet pokazuje niedostępne źródło. Ikona z biblioteki 3145 emoji
-  Fluent Emoji 3D rozpoznaje pulpit w katalogu i menu; nagłówek strony ma sam tytuł.
-  Picker ma kategorie, polskie/angielskie wyszukiwanie i ostatnie wybory.
+  zakresu. Gadżet pokazuje wtedy niedostępne źródło. Każdy pulpit, również
+  domyślny, ma stałą ikonę czterech kafelków w katalogu i menu. Kolor można
+  ustawić przy tworzeniu i edycji. Nagłówek strony ma sam tytuł.
 - **Ustawienia:** profil, Workspace, przestrzenie, pulpity i wylogowanie.
   Wybór przestrzeni lub pulpitu otwiera jego ustawienia z menu dostępnych sekcji.
   Sekcja Preferencje jest usunięta. Dostęp do powiadomień zapewnia dzwonek

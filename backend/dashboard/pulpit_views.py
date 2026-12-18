@@ -121,7 +121,8 @@ def search(request):
     for dashboard in results:
         dashboard.url = dashboard_url(request, dashboard)
     if getattr(request, '_react_api', False):
-        return JsonResponse({'results': [{'id': str(item.pk), 'name': item.name, 'url': item.url, 'icon': item.icon, 'emoji': item.icon_emoji, 'emoji_art': item.icon_emoji_art,
+        return JsonResponse({'results': [{'id': str(item.pk), 'name': item.name, 'url': item.url,
+                                         'icon': item.ICON, 'color': item.color,
                                          'detail': item.get_visibility_display()} for item in results],
                              'count': len(results), 'has_more': has_more})
     response = JsonResponse({

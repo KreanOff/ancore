@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { Avatar } from '../shared/Avatar';
 import { Dropdown } from '../shared/Dropdown';
 import { Icon } from '../shared/Icon';
-import { Emoji } from '../shared/Emoji';
+import { CatalogIcon } from '../shared/CatalogIcon';
 import type { Collection, CollectionRow, ShellData } from './navigation-types';
 interface Actions {
   openForm: (url: string, anchor: HTMLElement) => void;
@@ -56,9 +56,9 @@ export function CollectionContents({
                 title="Pulpit domyślny"
                 data-sidebar-source-item="dashboard"
               >
-                <Emoji
-                  value={data.default_pulpit_emoji || 'layout-dashboard'}
-                  art={data.default_pulpit_emoji_art}
+                <CatalogIcon
+                  name={data.default_pulpit_icon}
+                  color={data.default_pulpit_color}
                   className="sidebar-subnav-icon"
                 />
                 <span>Pulpit domyślny</span>
@@ -120,8 +120,8 @@ function Row({ row, group, actions }: { row: CollectionRow; group: Collection; a
       >
         {row.avatar ? (
           <Avatar data={row.avatar} space className="sidebar-subnav-icon" />
-        ) : row.emoji ? (
-          <Emoji value={row.emoji} art={row.emoji_art} className="sidebar-subnav-icon" />
+        ) : row.icon && row.color ? (
+          <CatalogIcon name={row.icon} color={row.color} className="sidebar-subnav-icon" />
         ) : (
           <Icon name={row.icon || group.icon} className="sidebar-subnav-icon" />
         )}

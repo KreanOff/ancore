@@ -90,6 +90,26 @@ class ReactPulpitTests(TestCase):
         self.assertEqual(self.post(self.path(f'{item.slug}/gadgets/{gadget.pk}/delete/'), {}).status_code, 200)
         self.assertFalse(any(self.get(self.path('default/')).json()['data']['columns']))
 
+    def test_default_dashboard_uses_saved_color_in_navigation_and_settings(self):
+        self.login(self.owner)
+        item = self.default_dashboard
+        item.icon = '👽'
+        item.save(update_fields=['icon'])
+        self.assertEqual(self.post(self.path(f'{item.slug}/edit/'), {
+            'name': item.name, 'color': '#cc5566',
+        }).status_code, 200)
+        settings = workplace_settings_url(self.workspace, 'section=pulpits')
+        navigation = scoped_workplace_app_path(self.workspace, 'api', 'v1/navigation/')
+        payload = self.client.get(navigation, {'url': settings}).json()
+        shell = payload['shell']
+        row, = payload['page']['data']['results']
+        self.assertEqual((row['icon'], row['color']), ('layout-dashboard', '#cc5566'))
+        self.assertEqual((shell['default_pulpit_icon'], shell['default_pulpit_color']), ('layout-dashboard', '#cc5566'))
+        refreshed = self.client.get(shell['refresh_url'], {'url': settings}).json()
+        self.assertEqual(refreshed['default_pulpit_color'], '#cc5566')
+        self.assertNotIn('default_pulpit_emoji', shell)
+        self.assertNotIn('default_pulpit_emoji_art', shell)
+
     def test_settings_can_delete_default_and_navigation_updates(self):
         self.login(self.owner)
         settings = workplace_settings_url(self.workspace, 'section=pulpits')
@@ -147,16 +167,22 @@ class ReactPulpitTests(TestCase):
         fields = {row['name']: row for row in modal['form']['fields']}
         self.assertEqual(modal['form']['layout'], 'pulpit')
         self.assertNotIn('layout', fields)
+        self.assertNotIn('icon', fields)
+        self.assertEqual((fields['color']['type'], fields['color']['value']), ('color', '#4285d4'))
         self.assertEqual([row['value'] for row in fields['shared_with']['choices']], [str(self.owner.pk)])
         self.assertIn('q=React', modal['return_url'])
         invalid = self.post(target, {'name': 'Nowy pulpit React', 'visibility': 'selected'})
         self.assertEqual(invalid.status_code, 400)
         self.assertTrue(next(row for row in invalid.json()['data']['modal']['form']['fields'] if row['name'] == 'shared_with')['errors'])
         self.assertEqual(self.post(target, {'name': 'Niedozwolony', 'visibility': 'selected', 'shared_with': [self.foreign.pk]}).status_code, 400)
-        saved = self.post(target, {'name': 'Nowy pulpit React', 'description': '<b>Opis</b>', 'visibility': 'selected', 'shared_with': [self.owner.pk]}, HTTP_X_PULPIT_MODAL='true')
+        saved = self.post(target, {
+            'name': 'Nowy pulpit React', 'description': '<b>Opis</b>', 'visibility': 'selected',
+            'shared_with': [self.owner.pk], 'color': '#FF6347', 'icon': '🚀',
+        }, HTTP_X_PULPIT_MODAL='true')
         self.assertEqual(saved.status_code, 200)
         self.assertIn('q=React', saved.json()['redirect'])
         item = Dashboard.objects.get(name='Nowy pulpit React')
+        self.assertEqual((item.color, item.icon), ('#ff6347', 'layout-dashboard'))
         self.assertEqual((item.owner_id, item.created_by_id, item.workplace_id), (self.owner.pk, self.member.pk, self.workspace.pk))
         self.assertEqual(item.layout, 'equal')
         self.assertEqual(list(item.shared_with.all()), [self.owner])
@@ -166,7 +192,7 @@ class ReactPulpitTests(TestCase):
         prefix = self.path(f'manage/{self.dashboard.slug}/')
         settings = self.get(prefix + 'edit/?q=Plan&page=2').json()['data']
         self.assertEqual([row['name'] for row in settings['form']['fields']],
-                         ['name', 'key', 'description', 'icon', 'data_scope', 'scope_spaces', 'scope_filter',
+                         ['name', 'key', 'color', 'description', 'data_scope', 'scope_spaces', 'scope_filter',
                           'refresh_interval', 'visibility', 'banner_choice', 'banner_file'])
         self.assertIn('page=2', settings['return_url'])
         access = self.get(prefix + 'access/').json()['data']

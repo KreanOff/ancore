@@ -245,6 +245,27 @@ class ReactNavigationTests(TestCase):
                 self.assertFalse(create['form']['compact'])
                 self.assertIsNone(self.api(collection['task_search_url']).json()['data']['modal'])
 
+    def test_saved_catalogs_favorites_and_pickers_use_the_same_fixed_icons_and_colors(self):
+        self.dashboard.icon = '👽'
+        self.dashboard.color = '#ff6347'
+        self.dashboard.save(update_fields=['icon', 'color'])
+        self.filter.color = '#7799ff'
+        self.filter.save(update_fields=['color'])
+        for key, item, icon in (('pulpits', self.dashboard, 'layout-dashboard'), ('filters', self.filter, 'filter')):
+            with self.subTest(key=key):
+                item.favorited_by.add(self.member)
+                payload = self.nav(reverse(f'{key}:index')).json()
+                collection = next(group for group in payload['shell']['collections'] if group['key'] == key)
+                picker = self.api(collection['search_url'] + '?q=Widocz').json()
+                native = self.client.get(collection['directory_url'])
+                self.assertContains(native, f'class="ancore-icon catalog-icon" style="--documents-icon-color: {item.color};"')
+                self.assertNotContains(native, '👽')
+                for rows in (payload['page']['data']['results'], collection['starred'], picker['results']):
+                    row = next(row for row in rows if row['name'] == item.name)
+                    self.assertEqual((row['icon'], row['color']), (icon, item.color))
+                    self.assertNotIn('emoji', row)
+                    self.assertNotIn('emoji_art', row)
+
     def test_pickers_use_typed_results_and_same_visibility_as_original_views(self):
         for name, wanted, secret in [('spaces:search', self.space.name, self.private.name), ('pulpits:search', self.dashboard.name, self.secret_dashboard.name), ('filters:lookup', self.filter.name, self.secret_filter.name)]:
             with self.subTest(name=name):
@@ -332,10 +353,10 @@ class ReactNavigationTests(TestCase):
               'banner_choice', 'banner_file')),
             (self.settings_url + f'?section=drives&drive={drive.pk}', ('key', 'visibility', 'color')),
             (self.settings_url + f'?section=pulpits&pulpit={self.dashboard.slug}',
-             ('key', 'icon', 'data_scope', 'refresh_interval', 'scope_spaces', 'scope_filter',
+             ('key', 'color', 'data_scope', 'refresh_interval', 'scope_spaces', 'scope_filter',
               'banner_choice', 'banner_file')),
             (self.settings_url + f'?section=filters&filter={self.filter.pk}',
-             ('key', 'query', 'revision', 'settings_form')),
+             ('key', 'color', 'query', 'revision', 'settings_form')),
         ]:
             with self.subTest(target=target):
                 response = self.client.get(target)
@@ -351,6 +372,11 @@ class ReactNavigationTests(TestCase):
                 self.assertIn('Zapisz', actions)
                 controls = [dict(el.attributes).get('name') for el in elements(form)
                             if el.name in ('input', 'textarea', 'select')]
+                if 'color' in fields:
+                    self.assertNotIn('icon', controls)
+                    color, = (dict(el.attributes) for el in elements(form)
+                              if el.name == 'input' and dict(el.attributes).get('name') == 'color')
+                    self.assertEqual(color['type'], 'color')
                 if 'banner_file' in fields:
                     self.assertEqual(dict(form.attributes)['enctype'], 'multipart/form-data')
                     self.assertIn('Zmień baner', body)

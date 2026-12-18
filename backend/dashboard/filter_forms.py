@@ -3,6 +3,7 @@ from django import forms
 from accounts.avatar import account_avatar
 from accounts.widgets import UserSelectMultiple
 from core.catalog_keys import CatalogKeyField, clean_catalog_key
+from core.icon_colors import IconColorForm
 from core.widgets import VisualSelectMultiple
 from spaces.defaults import configuration_name_color, issue_type_icon
 from spaces.models import SpaceTask
@@ -71,13 +72,14 @@ class BasicTaskSearchForm(forms.Form):
                 field.widget.attrs['data-ancore-custom-select-empty-label'] = field.label
 
 
-class SavedTaskFilterForm(forms.ModelForm):
+class SavedTaskFilterForm(IconColorForm):
+    color_icon = SavedTaskFilter.ICON
     key = CatalogKeyField(label='Klucz', fallback='F')
     revision = forms.IntegerField(required=False, min_value=0, widget=forms.HiddenInput)
 
     class Meta:
         model = SavedTaskFilter
-        fields = ['name', 'key', 'description', 'visibility', 'shared_with', 'query']
+        fields = ['name', 'key', 'color', 'description', 'visibility', 'shared_with', 'query']
         labels = {'shared_with': 'Osoby z dostępem'}
         widgets = {'description': forms.Textarea(attrs={'rows': 2}),
                    'query': forms.HiddenInput, 'visibility': DashboardVisibilitySelect,
@@ -127,7 +129,7 @@ class SavedTaskFilterForm(forms.ModelForm):
 
 class FilterSettingsForm(SavedTaskFilterForm):
     class Meta(SavedTaskFilterForm.Meta):
-        fields = ['name', 'key', 'description', 'query', 'visibility']
+        fields = ['name', 'key', 'color', 'description', 'query', 'visibility']
 
     def __init__(self, *args, request, **kwargs):
         super().__init__(*args, request=request, **kwargs)

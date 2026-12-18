@@ -103,7 +103,14 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
           onCancel={() => navigate(data.return_url)}
           onStateChange={report}
           onSaved={(_url, result) => {
-            if (result.filter_team) setTeam(result.filter_team.data);
+            if (result.filter_team) {
+              setTeam(result.filter_team.data);
+              window.dispatchEvent(
+                new CustomEvent('ancore:filter-settings-saved', {
+                  detail: { name: result.filter_team.data.name },
+                }),
+              );
+            }
             setNotice('Zmiany zostały zapisane.');
           }}
           revisionChange={revisionChange}

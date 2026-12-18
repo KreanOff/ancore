@@ -11,6 +11,7 @@ import {
   useState,
 } from 'react';
 import { flushSync } from 'react-dom';
+import { IconColorField } from '../documents/IconColorField';
 import { Avatar, type AvatarData } from '../shared/Avatar';
 import { Icon } from '../shared/Icon';
 import { SettingsActions, SettingsBody } from '../shared/SettingsForm';
@@ -69,6 +70,7 @@ interface Template {
 }
 export interface FormSchema {
   layout?: 'filter' | 'tag' | 'pulpit';
+  default_color?: string;
   filter_rule_editor?: FilterRuleEditor;
   inline_avatar?: boolean;
   banner?: BannerSettings;
@@ -152,12 +154,10 @@ export function FieldControl({
   field,
   bare = false,
   inline = false,
-  emojiVariant = 'field',
 }: {
   field: Field;
   bare?: boolean;
   inline?: boolean;
-  emojiVariant?: 'field' | 'avatar';
 }) {
   const host = useRef<HTMLDivElement>(null);
   const describedBy = [
@@ -371,7 +371,6 @@ export function FieldControl({
             label={field.label}
             value={String(field.value || '')}
             config={field.emoji_picker}
-            variant={emojiVariant}
             disabled={field.disabled}
             invalid={!!field.errors.length}
             describedBy={describedBy}
@@ -465,19 +464,20 @@ export function FormFields({
 
 export function PulpitFields({
   schema,
+  colorControl,
   visibility,
   kind,
   dataScope,
 }: {
   schema: FormSchema;
+  colorControl?: ReactNode;
   visibility: string;
   kind?: string;
   dataScope?: string;
 }) {
-  const icon = schema.fields.find((field) => field.name === 'icon' && field.type === 'emoji');
-  const fields = (
+  return (
     <FormLayout
-      fields={schema.fields.filter((field) => field !== icon)}
+      fields={schema.fields}
       renderField={(field) => (
         <div
           key={field.name}
@@ -489,7 +489,7 @@ export function PulpitFields({
             (field.name === 'scope_filter' && dataScope !== 'filter')
           }
         >
-          <FieldControl field={field} />
+          {field.name === 'color' ? colorControl : <FieldControl field={field} />}
           {field.name === 'kind' && schema.gadget_catalog ? (
             <div className="pulpit-gadget-preview">
               {kind ? (
@@ -525,16 +525,6 @@ export function PulpitFields({
         </div>
       )}
     />
-  );
-  return icon ? (
-    <>
-      <div className="profile-photo-control" data-pulpit-field="icon">
-        <FieldControl field={icon} bare emojiVariant="avatar" />
-      </div>
-      <div className="space-settings-fields">{fields}</div>
-    </>
-  ) : (
-    fields
   );
 }
 
@@ -576,9 +566,6 @@ export function EmbeddedForm({
     },
     [bannerDraft],
   );
-  const pulpitAvatar =
-    schema.layout === 'pulpit' &&
-    schema.fields.some((field) => field.name === 'icon' && field.type === 'emoji');
   const form = useRef<HTMLFormElement>(null),
     errorTarget = useRef<HTMLDivElement>(null),
     controller = useRef(new AbortController()),
@@ -772,14 +759,28 @@ export function EmbeddedForm({
         ) : null}
       </footer>
     ) : null;
+  const markDirty = () => setDirty(true);
+  const colorIcon =
+    schema.layout === 'pulpit' ? 'layout-dashboard' : schema.layout === 'filter' ? 'filter' : null;
+  const color =
+    (colorIcon || renderColorField) && schema.fields.find((field) => field.name === 'color');
+  const colorControl =
+    color && colorIcon ? (
+      <IconColorField
+        key={String(color.value)}
+        field={color}
+        kind={colorIcon}
+        defaultColor={schema.default_color || '#4285d4'}
+        onChange={markDirty}
+      />
+    ) : color && renderColorField ? (
+      renderColorField(color, markDirty)
+    ) : null;
   if (variant === 'settings' || schema.banner) {
     const bannerFields = schema.banner
       ? schema.fields.filter((field) => ['banner_choice', 'banner_file'].includes(field.name))
       : [];
 
-    const markDirty = () => setDirty(true);
-    const icon = schema.fields.find((field) => field.name === 'icon' && field.type === 'emoji');
-    const color = renderColorField && schema.fields.find((field) => field.name === 'color');
     const avatarFields = schema.inline_avatar
       ? schema.fields.filter((field) =>
           ['avatar', 'avatar_photo', 'avatar_photo_crop', 'avatar_photo_remove'].includes(
@@ -798,12 +799,8 @@ export function EmbeddedForm({
             </p>
           ))}
       </>
-    ) : icon ? (
-      <div data-pulpit-field="icon">
-        <FieldControl field={icon} bare emojiVariant="avatar" />
-      </div>
-    ) : color ? (
-      renderColorField(color, markDirty)
+    ) : colorControl ? (
+      <div className="drive-settings-icon">{colorControl}</div>
     ) : null;
     const privateVisibility =
       schema.layout === 'filter' || schema.layout === 'pulpit' ? 'selected' : 'private';
@@ -821,10 +818,7 @@ export function EmbeddedForm({
             <SettingsLayout
               fields={schema.fields.filter(
                 (field) =>
-                  field !== icon &&
-                  field !== color &&
-                  !avatarFields.includes(field) &&
-                  !bannerFields.includes(field),
+                  field !== color && !avatarFields.includes(field) && !bannerFields.includes(field),
               )}
               visual={visual}
               banner={
@@ -905,7 +899,7 @@ export function EmbeddedForm({
         </div>
       ) : null}
       <div
-        className={`tasks-modal__body ${pulpitAvatar ? 'profile-edit-body space-settings-main app-form-avatar-layout' : schema.layout === 'tag' ? 'tasks-project-modal__body tasks-project-edit-modal__body tasks-issue-modal__body' : schema.layout === 'filter' ? 'documents-form task-filter-form' : schema.layout === 'pulpit' ? 'documents-form pulpit-form' : 'documents-form resources-form'}${pulpitAvatar ? ' pulpit-profile-form' : ''}`}
+        className={`tasks-modal__body ${schema.layout === 'tag' ? 'tasks-project-modal__body tasks-project-edit-modal__body tasks-issue-modal__body' : schema.layout === 'filter' ? 'documents-form task-filter-form' : schema.layout === 'pulpit' ? 'documents-form pulpit-form' : 'documents-form resources-form'}`}
       >
         {errors}
         {schema.confirmation_message ? (
@@ -938,6 +932,7 @@ export function EmbeddedForm({
           <fieldset className="resources-react-fieldset" disabled={pending}>
             <PulpitFields
               schema={schema}
+              colorControl={colorControl}
               visibility={visibility}
               kind={kind}
               dataScope={dataScope}
@@ -954,7 +949,9 @@ export function EmbeddedForm({
                   data-filter-field={field.name}
                   hidden={field.name === 'shared_with' && visibility !== 'selected'}
                 >
-                  {renderFilterField(field, schema, () => setDirty(true))}
+                  {field.name === 'color'
+                    ? colorControl
+                    : renderFilterField(field, schema, markDirty)}
                 </div>
               )}
             />

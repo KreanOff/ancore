@@ -23,9 +23,7 @@
                         <section class="app-settings-section">
                             <h2 class="app-settings-heading">Dane podstawowe</h2>
                             <div class="app-settings-identity">
-                                <div class="app-settings-visual">
-                                    {% include 'core/includes/modal_form_field.html' with field=form.icon field_scope='pulpit' only %}
-                                </div>
+                                {% include 'core/includes/settings_icon_color.html' with form=form only %}
                                 <div class="app-form-layout">
                                     {% include 'core/includes/settings_fields.html' with form=form field_scope='pulpit' only %}
                                 </div>

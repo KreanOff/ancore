@@ -48,6 +48,12 @@ ten sam dzień. Migracja zachowuje raportowanie dzienne i wszystkie wyniki.
 Cofnięcie usuwa ustawienia i datę rozpoczęcia okresu. Usunięcie pomiarów
 przez limit jest trwałe.
 
+`dashboard.0014_catalog_icon_colors` dodaje do `Dashboard` i `SavedTaskFilter`
+pole `color` w formacie `#RRGGBB`. Istniejące i nowe wpisy mają domyślnie
+kolor Dysku `#4285d4`. Pole `Dashboard.icon` zachowuje historyczne wartości.
+Formularze i widoki korzystają ze stałych symboli modeli. Cofnięcie migracji
+usuwa obie kolumny kolorów.
+
 `spaces.0011_subtask_keys` rozszerza `WorkItem.key` do 34 znaków i dodaje
 `legacy_key`. Podzadanie `KK-16` z rodzicem o numerze 10 otrzymuje klucz
 `KK-10-16`. Migracja zachowuje pierwotny prefiks, poprzedni klucz jako alias

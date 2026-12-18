@@ -4,13 +4,16 @@ from django.utils import timezone
 from core import banners
 from core.catalog_keys import MAX_KEY_LENGTH
 from core.comment_images import comment_image_storage
-from core.emoji import emoji_payload, validate_emoji
+from core.emoji import validate_emoji
+from core.icon_colors import DEFAULT_ICON_COLOR, icon_color_validator
 from workplaces.services import scoped_workplace_app_path
 
 from .identifiers import SLUG_MAX_LENGTH, assign_catalog_key, lock_catalog_workspace, unique_dashboard_slug
 
 
 class SavedTaskFilter(models.Model):
+    ICON = 'filter'
+
     class Visibility(models.TextChoices):
         PRIVATE = 'private', 'Prywatny'
         SELECTED = 'selected', 'Wybrane osoby'
@@ -21,6 +24,7 @@ class SavedTaskFilter(models.Model):
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='created_task_filters')
     name = models.CharField('Nazwa', max_length=150)
     key = models.CharField('Klucz', max_length=MAX_KEY_LENGTH, blank=True)
+    color = models.CharField('Kolor ikony', max_length=7, default=DEFAULT_ICON_COLOR, validators=[icon_color_validator])
     description = models.TextField('Opis', blank=True, max_length=2000)
     query = models.TextField('Warunki wyszukiwania', blank=True, max_length=4000)
     visibility = models.CharField('Widoczność', max_length=10, choices=Visibility.choices, default=Visibility.PRIVATE)
@@ -71,19 +75,7 @@ class SavedTaskFilterMembership(models.Model):
 
 
 class Dashboard(models.Model):
-    class Icon(models.TextChoices):
-        DASHBOARD = 'layout-dashboard', 'Pulpit'
-        CHART = 'chart-no-axes-combined', 'Wykres'
-        PEOPLE = 'users', 'Zespół'
-        SPACES = 'layers', 'Przestrzenie'
-        CALENDAR = 'calendar-days', 'Kalendarz'
-        FOLDER = 'folder', 'Folder'
-        STAR = 'star', 'Gwiazdka'
-        DOCUMENT = 'file-text', 'Dokument'
-
-        @property
-        def emoji(self):
-            return emoji_payload(self.value)['value']
+    ICON = 'layout-dashboard'
 
     class DataScope(models.TextChoices):
         WORKSPACE = 'workspace', 'Cały Workspace'
@@ -113,9 +105,11 @@ class Dashboard(models.Model):
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='created_dashboards')
     name = models.CharField('Nazwa', max_length=150)
     key = models.CharField('Klucz', max_length=MAX_KEY_LENGTH, blank=True)
+    color = models.CharField('Kolor ikony', max_length=7, default=DEFAULT_ICON_COLOR, validators=[icon_color_validator])
     slug = models.SlugField(max_length=SLUG_MAX_LENGTH, editable=False)
     description = models.TextField('Opis', blank=True, max_length=2000)
-    icon = models.CharField('Ikona', max_length=32, validators=[validate_emoji], default=Icon.DASHBOARD)
+    # Retain previously selected emoji for compatibility. The UI always uses ICON.
+    icon = models.CharField('Ikona', max_length=32, validators=[validate_emoji], default=ICON, editable=False)
     banner_preset = models.CharField(max_length=32, blank=True, default='')
     banner_image = models.FileField(upload_to=banners.banner_upload_path, storage=comment_image_storage, blank=True)
     data_scope = models.CharField('Zakres danych', max_length=12, choices=DataScope.choices, default=DataScope.WORKSPACE)
@@ -163,14 +157,6 @@ class Dashboard(models.Model):
             if update_fields is not None:
                 kwargs['update_fields'] = set(update_fields) | generated
             return super().save(*args, **kwargs)
-
-    @property
-    def icon_emoji(self):
-        return emoji_payload(self.icon)['value']
-
-    @property
-    def icon_emoji_art(self):
-        return emoji_payload(self.icon)['art']
 
     @property
     def banner_choice(self):

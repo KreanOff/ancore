@@ -6,6 +6,7 @@ import { PageHeader } from '../shared/PageHeader';
 import { DirectoryToolbar, ToolbarQueryOptions } from '../shared/DirectoryToolbar';
 import { SettingsDirectoryActions } from '../dashboard/SettingsDirectoryActions';
 import { FormDialog } from '../forms/FormDialog';
+import { CatalogIcon } from '../shared/CatalogIcon';
 import { Icon } from '../shared/Icon';
 import { type PageProps, navigate } from '../shared/page';
 import { Resize, useTableWidths } from '../shared/table';
@@ -200,6 +201,7 @@ export default function DirectoryPage(props: PageProps) {
                         role="cell"
                         data-column="name"
                       >
+                        <CatalogIcon name={item.icon} color={item.color} />
                         <a href={settings ? item.edit_url : item.url} title={item.name}>
                           {item.name}
                         </a>

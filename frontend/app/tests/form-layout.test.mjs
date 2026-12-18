@@ -15,13 +15,18 @@ const bundle = await build({
   external: ['react', 'react/jsx-runtime', 'react-dom'],
   write: false,
 });
+const require = createRequire(import.meta.url);
+const react = require('react');
 const module = { exports: {} };
 vm.runInNewContext(bundle.outputFiles[0].text, {
   module,
   exports: module.exports,
-  require: createRequire(import.meta.url),
+  require: (name) =>
+    name === 'react' ? { ...react, useLayoutEffect: react.useEffect } : require(name),
+  AbortController,
+  window: { AncoreIcons: { safeName: (name) => name, sprite: '/icons.svg' } },
 });
-const { FormLayout } = module.exports;
+const { FormLayout, EmbeddedForm } = module.exports;
 
 function render(fields, sections) {
   return renderToStaticMarkup(
@@ -110,3 +115,32 @@ test('worklog and nested form prefixes use explicit field metadata for the full 
     assert.ok(html.endsWith(`<input name="${prefix}-custom-description"/></div>`));
   }
 });
+
+for (const [layout, icon] of [
+  ['pulpit', 'layout-dashboard'],
+  ['filter', 'filter'],
+]) {
+  for (const variant of ['dialog', 'settings']) {
+    test(`${layout} ${variant} shows its fixed icon and one matching color control`, () => {
+      const field = {
+        name: 'color',
+        id: 'id_color',
+        type: 'color',
+        label: 'Kolor ikony',
+        value: variant === 'dialog' ? '' : '#dd2266',
+        errors: [],
+      };
+      const form = { layout, default_color: '#4285d4', fields: [field], errors: [] };
+      const html = renderToStaticMarkup(createElement(EmbeddedForm, { variant, data: { form } }));
+      const color = field.value || form.default_color;
+      assert.equal(html.match(/name="color"/g)?.length, 1);
+      assert.match(html, /<input[^>]*type="color"/);
+      assert.ok(html.includes(`value="${color}"`));
+      assert.ok(html.includes(`--documents-icon-color:${color}`));
+      assert.ok(html.includes(`href="/icons.svg#${icon}"`));
+      assert.match(html, /Domyślny/);
+      assert.doesNotMatch(html, /emoji-picker|name="icon"/);
+      assert.equal(html.includes('app-settings-visual'), variant === 'settings');
+    });
+  }
+}
