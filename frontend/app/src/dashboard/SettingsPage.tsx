@@ -155,12 +155,7 @@ function GeneralSettingsPage({ initial, csrfToken }: PageProps) {
             </span>
           </div>
         </div>
-        <p className="icon-credit">
-          Ikony:{' '}
-          <a href="https://lucide.dev/icons/" target="_blank" rel="noopener noreferrer">
-            Lucide
-          </a>
-        </p>
+        <p className="icon-credit">Ikony Ancore Marathon</p>
       </div>
     </div>
   );

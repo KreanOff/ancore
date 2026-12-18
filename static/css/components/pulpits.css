@@ -20,8 +20,12 @@
 .pulpit-topbar .tasks-titlebar-actions { flex-shrink: 0; }
 @media (scripting: none) {
     [popovertarget^="pulpit-actions-"] [data-icon="ellipsis"]::before {
-        content: "⋯";
-        font-style: normal;
+        content: "";
+        display: block;
+        width: var(--control-icon-size);
+        height: var(--control-icon-size);
+        background: currentColor;
+        mask: var(--icon-ellipsis-mask) center / contain no-repeat;
     }
 
     .pulpit-actions-menu:popover-open {

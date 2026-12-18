@@ -20,7 +20,7 @@
                 <input type="hidden" name="item_key" value="{{ item.key }}">
                 <input type="hidden" name="favorite_action" value="remove" data-sidebar-favorite-action>
                 <input type="hidden" name="next" value="{% firstof sidebar_next_url request.get_full_path %}">
-                <button type="submit" class="sidebar-header-action" data-sidebar-favorite-accessible-action aria-label="Usuń {{ item.label }} z ulubionych" title="Usuń z ulubionych"><span aria-hidden="true">×</span></button>
+                <button type="submit" class="sidebar-header-action" data-sidebar-favorite-accessible-action aria-label="Usuń {{ item.label }} z ulubionych" title="Usuń z ulubionych"><i data-icon="x" aria-hidden="true"></i></button>
             </form>
         </div>
         {% endfor %}

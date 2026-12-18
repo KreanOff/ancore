@@ -52,6 +52,7 @@ COPY --chmod=0644 deploy/web/errors/* /usr/share/nginx/html/ancore-errors/
 COPY --chmod=0644 static/css/base/variables.css static/css/base/fonts.css /usr/share/nginx/html/ancore-error-assets/css/base/
 COPY --chmod=0644 static/css/components/http-error.css static/css/components/buttons.css /usr/share/nginx/html/ancore-error-assets/css/components/
 COPY --chmod=0644 static/img/logo.png /usr/share/nginx/html/ancore-error-assets/img/
+COPY --chmod=0644 static/img/marathon/controls/arrow-left.svg /usr/share/nginx/html/ancore-error-assets/img/marathon/controls/
 COPY --chmod=0644 static/vendor/funnel/*.woff2 static/vendor/funnel/OFL.txt /usr/share/nginx/html/ancore-error-assets/vendor/funnel/
 
 FROM postgres:17-alpine AS database

@@ -24,18 +24,16 @@ body:has([data-app-topbar]) .app-topbar {
 }
 .app-topbar .sidebar-workspace-toggle::after {
     content: "";
-    width: 6px;
-    height: 6px;
-    margin: -4px 6px 0 auto;
-    border: solid var(--text-secondary);
-    border-width: 0 1px 1px 0;
-    transform: rotate(45deg);
+    width: 12px;
+    height: 12px;
+    margin-left: auto;
+    background: var(--text-secondary);
+    mask: var(--icon-chevron-down-gray) center / contain no-repeat;
     flex: none;
 }
 .app-topbar .sidebar-workspace-toggle[aria-expanded="true"]::after,
 .app-topbar details[open] > .sidebar-workspace-toggle::after {
-    transform: rotate(225deg);
-    margin-top: 3px;
+    transform: rotate(180deg);
 }
 
 body:has([data-app-topbar]) .app-right-sidebar {

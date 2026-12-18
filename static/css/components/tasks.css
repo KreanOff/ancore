@@ -4053,13 +4053,11 @@ body.modal-open::before {
 }
 
 .tasks-company-select__menu button.is-active .tasks-company-select__check::after {
-    width: 8px;
-    height: 4px;
-    margin-top: -1px;
-    border-bottom: 2px solid var(--border-color);
-    border-left: 2px solid var(--border-color);
     content: '';
-    transform: rotate(-45deg);
+    width: 100%;
+    height: 100%;
+    background: var(--border-color);
+    mask: var(--checkbox-check-icon) center / contain no-repeat;
 }
 
 .tasks-company-select__table button.is-active .tasks-company-select__check::after {

@@ -221,11 +221,10 @@
 
 .contacts-custom-select__option.is-selected .contacts-custom-select__check::before {
     content: "";
-    width: 8px;
-    height: 4px;
-    border-left: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
-    transform: rotate(-45deg) translateY(-1px);
+    width: 100%;
+    height: 100%;
+    background: currentColor;
+    mask: var(--checkbox-check-icon) center / contain no-repeat;
 }
 
 .contacts-custom-select__option-label {

@@ -1,17 +1,32 @@
 import json
 from datetime import timedelta
+from xml.etree import ElementTree
 
 from django.contrib.auth import get_user_model
-from django.test import Client, TestCase
+from django.contrib.staticfiles import finders
+from django.templatetags.static import static
+from django.test import Client, SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from dashboard.gadget_catalog import GADGET_ICONS
 from dashboard.models import NotificationState
 from dashboard.notification_service import DASHBOARD_NOTIFICATION_LIMIT
+from spaces.defaults import ISSUE_TYPE_ICON_VALUES, STATUS_ICON_VALUES
 from spaces.models import SpaceTask, SpaceTaskActivity
 from spaces.testing import make_space
+from tasks.models import TaskTag
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
 from workplaces.services import scoped_workplace_app_path
+
+
+class MarathonIconTests(SimpleTestCase):
+    def test_selectable_icons_and_dashboard_gadgets_have_symbols(self):
+        sprite = ElementTree.parse(finders.find('img/marathon/icons.svg'))
+        symbols = {node.get('id') for node in sprite.findall('{*}symbol')}
+        required = ISSUE_TYPE_ICON_VALUES | STATUS_ICON_VALUES | set(GADGET_ICONS.values())
+        required |= {name for name, _ in TaskTag.ICON_CHOICES}
+        self.assertEqual(required - symbols, set())
 
 
 class GlobalPanelsApiTests(TestCase):
@@ -70,12 +85,42 @@ class GlobalPanelsApiTests(TestCase):
         for name in ('login', 'register'):
             self.assertNotContains(self.client.get(reverse(name)), 'data-react-global-panels')
 
+    def test_auth_and_workspace_use_the_same_local_icon_catalog(self):
+        responses = [self.client.get(reverse('profile')), Client().get(reverse('login'))]
+        for response in responses:
+            with self.subTest(path=response.request['PATH_INFO']):
+                self.assertContains(response, f'data-icon-sprite="{static("img/marathon/icons.svg")}"')
+                html = response.content.decode()
+                self.assertLess(html.index('js/marathon-icons.js'), html.index('js/ancore-icons.js'))
+                self.assertNotIn('vendor/lucide/', html)
+
+    def test_topbar_icons_match_the_react_shell_and_marathon_sprite(self):
+        response = self.client.get(reverse('spaces:index'))
+        sprite = 'img/marathon/icons.svg'
+        symbols = {node.get('id') for node in ElementTree.parse(finders.find(sprite)).findall('{*}symbol')}
+        self.assertContains(response, f'data-icon-sprite="{static(sprite)}"')
+        shell = response.context['global_panels']['shell']
+        links = [shell['links'][key] for key in ('for-you', 'calendar', 'documents', 'office')]
+        for item in [*links, *shell['collections']]:
+            with self.subTest(key=item['key']):
+                self.assertIn(item['icon'], symbols)
+                # Submenu rows can reuse the module symbol with a saved color.
+                self.assertContains(response, f'''
+                    <svg class="ancore-icon nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <use href="{static(sprite)}#{item['icon']}" fill="currentColor" stroke="none"></use>
+                    </svg>
+                ''', count=1, html=True)
+        self.assertIn('chevron-down', symbols)
+        self.assertContains(response, f'href="{static(sprite)}#chevron-down"', count=4)
+
     def test_compact_topbar_without_javascript_controls_existing_navigation(self):
         calendar_url = scoped_workplace_app_path(self.workspace, 'calendar')
-        fallback = '''
+        fallback = f'''
             <details class="app-topnav__compact">
                 <summary class="app-topnav__link" aria-controls="app-topnav-links">
-                    Menu <i class="app-topnav__chevron" data-icon="chevron-down" aria-hidden="true"></i>
+                    Menu <svg class="ancore-icon app-topnav__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <use href="{static('img/marathon/icons.svg')}#chevron-down" fill="currentColor" stroke="none"></use>
+                    </svg>
                 </summary>
             </details>
         '''

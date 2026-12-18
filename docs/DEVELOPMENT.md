@@ -4815,11 +4815,22 @@ Escape, powrót po częściowej nawigacji oraz desktop i 390px.
 Brak aktywnego fallbacku SQLite: blok SQLite w settings jest komentarzem.
 Nie zastępuj PostgreSQL przy testowaniu funkcji zależnych od jego indeksów/migracji.
 
-Ikony Lucide są wersjonowane lokalnie w `static/vendor/lucide`.
-Aplikacja nie wymaga połączenia z CDN ani instalowania npm do ich wyświetlania.
-Regenerowanie podzbioru używa standardowej biblioteki Pythona i przypiętego
-archiwum `lucide-static`. Wersję, sumę kontrolną i polecenia opisuje
-[instrukcja zestawu](../static/vendor/lucide/README.md).
+Ikony interfejsu Ancore Marathon edytuj w [arkuszu SVG](../static/img/marathon/icons.svg).
+Każdy `symbol` ma unikalne `id`, `viewBox="0 0 24 24"` i ścieżki `path`.
+Nazwy wykorzystywane także w CSS wpisuj w `CSS_ICONS` w
+[generatorze](../scripts/assets/build_marathon_icons.py). Po zmianie arkusza
+odśwież i sprawdź zasoby lokalnie za pomocą standardowej biblioteki Pythona.
+
+```sh
+python scripts/assets/build_marathon_icons.py
+python scripts/assets/build_marathon_icons.py --check
+```
+
+Wersjonuj razem arkusz, [indeks nazw](../static/js/marathon-icons.js) i
+[obrazy kontrolek](../static/img/marathon/controls/). Przy zmianie indeksu
+odśwież wersję importu w `core/base.html` i `accounts/auth_base.html`.
+Kolorowe [ikony formatów plików](../static/img/documents/marathon.svg)
+mają własny arkusz.
 
 ## 2. Konfiguracja środowiska
 

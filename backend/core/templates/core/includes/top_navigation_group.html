@@ -1,8 +1,8 @@
 <details class="app-topnav__group" name="topnav" data-sidebar-group="{{ key }}">
     <summary class="app-topnav__link{% if active or key == 'pulpits' and default_dashboard_is_current %} active{% endif %}" data-sidebar-group-toggle data-sidebar-source-item="{{ key }}" title="{{ label }}"{% if active or key == 'pulpits' and default_dashboard_is_current %} aria-current="true"{% endif %}>
-        <i class="nav-icon" data-icon="{{ icon }}" aria-hidden="true"></i>
+        {% include 'core/includes/top_navigation_icon.html' %}
         <span class="nav-label">{{ label }}</span>
-        <i class="app-topnav__chevron" data-icon="chevron-down" aria-hidden="true"></i>
+        {% include 'core/includes/top_navigation_icon.html' with icon='chevron-down' icon_class='app-topnav__chevron' %}
     </summary>
     <div class="app-topnav__panel" id="sidebar-{{ key }}-subnav" data-sidebar-group-label="{{ label }}">
         {% include content %}

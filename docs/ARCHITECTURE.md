@@ -62,7 +62,7 @@ media/                  pliki obsługiwane przez standardowy MEDIA_ROOT
 private_documents/      prywatne pliki Dysku, Dokumentów i komentarzy
 docs/                   opisy projektu i generowany indeks kodu
 scripts/                narzędzia dokumentacji, utrzymania i lokalnego ONLYOFFICE
-  assets/               generator ikon i jego mapowanie
+  assets/               generatory indeksu ikon i obrazów kontrolek CSS
   office/               konfiguracja i start lokalnego ONLYOFFICE
 .local/                 opcjonalne pliki lokalne, poza Git i buildem
 .cache/                 odtwarzalny cache narzędzi, poza Git i buildem

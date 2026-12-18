@@ -253,6 +253,7 @@ class WorkplaceSelectionTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json()['is_favorite'])
         self.assertIn('data-sidebar-favorite-item="spaces"', response.json()['html'])
+        self.assertIn('data-icon="x"', response.json()['html'])
         self.assertTrue(SidebarFavorite.objects.filter(
             user=self.user,
             workplace=self.first_workplace,

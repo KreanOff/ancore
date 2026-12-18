@@ -138,6 +138,7 @@
     };
 
     const catalog = global.AncoreIconCatalog;
+    const sprite = document.body.dataset.iconSprite;
     const svgNamespace = 'http://www.w3.org/2000/svg';
     const owns = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 
@@ -157,15 +158,11 @@
         return (owns(ICON_ALIASES, alias) ? ICON_ALIASES[alias] : kebab) || fallback || 'circle';
     }
 
-    function sourceName(name) {
-        return owns(catalog.aliases, name) ? catalog.aliases[name] : name;
-    }
-
     function safeIconName(name, fallback) {
         const normalized = normalizeIconName(name, fallback);
-        if (owns(catalog.icons, sourceName(normalized))) return normalized;
+        if (catalog.has(normalized)) return normalized;
         const defaultName = normalizeIconName(fallback, 'circle');
-        return owns(catalog.icons, sourceName(defaultName)) ? defaultName : 'circle';
+        return catalog.has(defaultName) ? defaultName : 'circle';
     }
 
     function createIcon(name, options) {
@@ -192,9 +189,10 @@
         const placeholders = Array.from(scope.querySelectorAll('[data-icon]'));
         if (scope.matches?.('[data-icon]')) placeholders.unshift(scope);
         placeholders.forEach(icon => {
-            const name = safeIconName(icon.getAttribute('data-icon'), icon.getAttribute('data-icon-fallback'));
-            const source = sourceName(name);
-            if (icon.localName === 'svg' && icon.getAttribute('data-icon-source') === source) return;
+            const raw = icon.getAttribute('data-icon');
+            // React supplies an already resolved symbol. A legacy alias can itself be an icon name.
+            if (icon.localName === 'svg' && icon.getAttribute('data-icon-source') === raw) return;
+            const name = safeIconName(raw, icon.getAttribute('data-icon-fallback'));
             const svg = document.createElementNS(svgNamespace, 'svg');
             Array.from(icon.attributes).forEach(attribute => {
                 if (!['stroke', 'stroke-width', 'fill', 'viewBox', 'data-icon-fallback'].includes(attribute.name)) {
@@ -203,7 +201,7 @@
             });
             svg.classList.add('ancore-icon');
             svg.setAttribute('data-icon', name);
-            svg.setAttribute('data-icon-source', source);
+            svg.setAttribute('data-icon-source', name);
             svg.setAttribute('viewBox', '0 0 24 24');
             svg.setAttribute('width', icon.getAttribute('width') || '24');
             svg.setAttribute('height', icon.getAttribute('height') || '24');
@@ -218,23 +216,17 @@
                 title.textContent = icon.getAttribute('title');
                 svg.appendChild(title);
             }
-            const group = document.createElementNS(svgNamespace, 'g');
-            group.setAttribute('fill', source.startsWith('filled:') ? 'currentColor' : 'none');
-            group.setAttribute('stroke', 'currentColor');
-            group.setAttribute('stroke-linecap', 'round');
-            group.setAttribute('stroke-linejoin', 'round');
-            group.style.strokeWidth = `var(--ancore-icon-stroke-width, ${catalog.strokeWidth})`;
-            for (const [tag, attributes] of catalog.icons[source]) {
-                const node = document.createElementNS(svgNamespace, tag);
-                for (const [attribute, value] of Object.entries(attributes)) node.setAttribute(attribute, value);
-                group.appendChild(node);
-            }
-            svg.appendChild(group);
+            const use = document.createElementNS(svgNamespace, 'use');
+            use.setAttribute('href', `${sprite}#${name}`);
+            use.setAttribute('fill', 'currentColor');
+            use.setAttribute('stroke', 'none');
+            svg.appendChild(use);
             icon.replaceWith(svg);
         });
     }
 
     global.AncoreIcons = {
+        sprite,
         legacyMap: LEGACY_ICON_MAP,
         normalize: normalizeIconName,
         safeName: safeIconName,

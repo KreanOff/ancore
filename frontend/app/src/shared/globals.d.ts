@@ -23,6 +23,8 @@ declare global {
       ): Promise<boolean>;
     };
     AncoreIcons?: {
+      sprite: string;
+      safeName(name: string, fallback?: string): string;
       create(name: string, options?: { className?: string }): HTMLElement;
       render(scope: Element): void;
     };

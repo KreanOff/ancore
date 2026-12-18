@@ -455,6 +455,14 @@ Przejście na inny ekran zamyka menu. Pierwszy render Django używa natywnych el
 [odnośnik „Wróć”](../backend/core/templates/core/includes/settings_back.html),
 [style nawigacji](../static/css/layout/top-navigation.css)
 
+Siedem pozycji głównego menu Workspace i strzałki rozwijania korzystają
+z [ikon Marathon](../static/img/marathon/icons.svg). Identyfikatory symboli
+odpowiadają nazwom ikon w danych powłoki. [Szablon Django](../backend/core/templates/core/includes/top_navigation_icon.html)
+i `Icon` w React używają tego samego pliku i koloru tekstu (`currentColor`).
+Wycięcia w symbolach pokazują tło, także na limonkowym wyróżnieniu aktywnej pozycji.
+Ikony modułów mają 18 px na szerokim pasku i w rozwiniętym „Menu”.
+Przy szerokości 1200–1599 px pasek pokazuje etykiety i strzałki bez ikon modułów.
+
 Na pasku widać tylko przycisk „Szukaj” z ikoną lupy. Kliknięcie lupy,
 ⌘K, Ctrl+K lub `/` rozwija pole nad nawigacją i ustawia w nim kursor.
 Wyniki zajmują tę samą szerokość co pole. Nagłówek zachowuje jeden wiersz
@@ -466,7 +474,7 @@ Animacja uwzględnia `prefers-reduced-motion`.
 Wyniki z Dokumentów i Dysku pokazują [ikony Marathon z katalogu](#katalog-i-edytor-dokumentów)
 w rozmiarze 24 px. Pliki zachowują symbol i kolor formatu, dyski i foldery
 swój kolor, a foldery z plikami także kartkę w środku. Nagłówki grup i skróty
-nawigacji zachowują ikony Lucide.
+nawigacji korzystają z jednobarwnych ikon Marathon.
 [Search](../frontend/app/src/shell/Search.tsx),
 [style wyszukiwarki](../static/css/components/global-search.css)
 
@@ -528,13 +536,21 @@ wygrywa.
 [variables.css](../static/css/base/variables.css),
 [fonts.css](../static/css/base/fonts.css)
 
-Stosuj lokalne ikony Lucide przez `Icon` w React i `data-icon` w Django.
+Stosuj [ikony Ancore Marathon](../static/img/marathon/icons.svg) przez `Icon`
+w React i `data-icon` w Django. Każdy symbol ma pole 24 × 24, jednobarwne
+wypełnienie i przezroczyste wycięcia. Ścięte narożniki i szerokie kreski
+pozostają czytelne w rozmiarze 16–18 px. Kolor pochodzi z `currentColor`,
+również dla priorytetów i statusów. Kontrolki CSS używają masek i obrazów
+wygenerowanych z tych samych symboli. [Ikony katalogu](#katalog-i-edytor-dokumentów)
+mają osobny arkusz z kolorami i oznaczeniami formatów.
+
 Nazwę działania przypisuj przyciskowi lub odnośnikowi, a dekoracyjną ikonę
 pomijaj w nazwie dostępności. Awatary, wybór koloru i emoji mają wspólne
 komponenty z odpowiadającymi im wariantami Django. Wybieraj wariant
 najbliższy istniejącemu zastosowaniu.
 [Icon](../frontend/app/src/shared/Icon.tsx),
-[mapa ikon](../scripts/assets/lucide-icon-map.json),
+[adapter ikon](../static/js/ancore-icons.js),
+[generator zasobów CSS i indeksu nazw](../scripts/assets/build_marathon_icons.py),
 [Avatar](../frontend/app/src/shared/Avatar.tsx),
 [ColorControl](../frontend/app/src/shared/ColorControl.tsx),
 [EmojiPicker](../frontend/app/src/shared/EmojiPicker.tsx)
@@ -693,7 +709,7 @@ znak zaznaczenia. Otwarty folder z kartką oznacza obecność plików.
 [Style katalogu](../static/css/components/documents.css) rozjaśniają ciemne
 kolory na ekranie, zachowując zapisaną wartość. W prawym panelu ikona
 aktywnego dysku przejmuje limonkowy kolor nazwy. Przyciski działań i nagłówki
-kolumn zachowują ikony Lucide.
+kolumn korzystają z jednobarwnych ikon Marathon.
 
 Okno „Dane dokumentu” ma do 640 px szerokości. Nad nazwą dokumentu pokazuje
 informacje o pliku i przycisk pobierania. Opcja „Używaj jako szablonu” ma

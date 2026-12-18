@@ -675,8 +675,14 @@
     font-size: 14px;
 }
 .work-task-sidebar .task-workflow-actions button.task-workflow__transition::after {
-    content: "→";
+    content: "";
+    flex: none;
+    width: var(--control-icon-small);
+    height: var(--control-icon-small);
     margin-left: auto;
+    background: currentColor;
+    mask: var(--icon-arrow-left) center / contain no-repeat;
+    transform: rotate(180deg);
 }
 .work-task-sidebar .task-workflow-actions button.task-workflow__transition:hover { border-color: var(--system-accent); }
 :is(.work-task-sidebar, .work-task-page) .tasks-issue-field .tasks-issue-value > svg { width: 16px; height: 16px; flex: none; }
@@ -726,6 +732,16 @@
 }
 
 @media (scripting: none) {
-    .work-task-context .tasks-issue-close::before { content: "←"; }
-    .work-task-page .tasks-issue-attachments .tasks-delete-attach-btn::before { content: "×"; font-size: 20px; }
+    .work-task-context .tasks-issue-close::before,
+    .work-task-page .tasks-issue-attachments .tasks-delete-attach-btn::before {
+        content: "";
+        display: block;
+        width: var(--control-icon-size);
+        height: var(--control-icon-size);
+        background: currentColor;
+        mask: var(--icon-arrow-left) center / contain no-repeat;
+    }
+    .work-task-page .tasks-issue-attachments .tasks-delete-attach-btn::before {
+        mask-image: var(--icon-x-mask);
+    }
 }

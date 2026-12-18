@@ -33,6 +33,27 @@
     color: var(--text-secondary);
 }
 
+@media (forced-colors: none) {
+    input:is([type="date"], [type="datetime-local"], [type="month"], [type="week"], [type="time"])::-webkit-calendar-picker-indicator {
+        width: var(--control-icon-small);
+        height: var(--control-icon-small);
+        background: currentColor;
+        mask: var(--icon-calendar-mask) center / contain no-repeat;
+    }
+
+    input[type="time"]::-webkit-calendar-picker-indicator {
+        mask-image: var(--icon-clock-mask);
+    }
+
+    input[type="search"]::-webkit-search-cancel-button {
+        appearance: none;
+        width: var(--control-icon-small);
+        height: var(--control-icon-small);
+        background: currentColor;
+        mask: var(--icon-x-mask) center / contain no-repeat;
+    }
+}
+
 input[type="file"]::file-selector-button {
     margin-right: 10px;
     padding: 9px 12px;

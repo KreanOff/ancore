@@ -1,4 +1,5 @@
 {% load static workplace_avatar frontend %}
+{% static 'img/marathon/icons.svg' as icon_sprite %}
 {% url 'spaces:index' as sidebar_spaces_fallback_url %}
 {% firstof workplace_app_urls.spaces sidebar_spaces_fallback_url as sidebar_spaces_url %}
 {% url 'filters:index' as sidebar_filters_fallback_url %}
@@ -84,7 +85,7 @@
     <link rel="stylesheet" href="{% versioned_css 'theme/marathon-pulpits.css' %}">
     <link rel="stylesheet" href="{% versioned_css 'theme/marathon-spaces.css' %}">
 </head>
-<body data-account-id="{{ request.user.pk|default:'' }}" data-workplace-id="{{ current_workplace.pk|default:'' }}" data-document-icons="{% static 'img/documents/marathon.svg' %}">
+<body data-account-id="{{ request.user.pk|default:'' }}" data-workplace-id="{{ current_workplace.pk|default:'' }}" data-document-icons="{% static 'img/documents/marathon.svg' %}" data-icon-sprite="{{ icon_sprite }}">
     <script>
         (function () {
             if (document.documentElement.classList.contains('right-sidebar-collapsed')) {
@@ -290,9 +291,9 @@
         };
     </script>
     {% endif %}
-    <script src="{% static 'vendor/lucide/icons.js' %}?v=20261202-lucide"></script>
-    <script src="{% static 'js/ancore-icons.js' %}?v=20261202-lucide"></script>
-    {% if not global_panels %}<script src="{% static 'js/layout.js' %}?v=20261216-marathon"></script>
+    <script src="{% static 'js/marathon-icons.js' %}?v=20261217-marathon"></script>
+    <script src="{% static 'js/ancore-icons.js' %}?v=20261217-marathon"></script>
+    {% if not global_panels %}<script src="{% static 'js/layout.js' %}?v=20261217-marathon-icons"></script>
     <script src="{% static 'js/space-navigation.js' %}?v=20261007-directory-controls"></script>
     <script src="{% static 'js/filter-navigation.js' %}?v=20261013-filter-management"></script>
     <script src="{% static 'js/pulpit-navigation.js' %}?v=20261007-pulpit-navigation"></script>

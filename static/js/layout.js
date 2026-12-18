@@ -1662,9 +1662,10 @@
         }
         if (button) {
             const accessibleLabel = pinned
-                ? `Usuń ${label} z Favorites`
-                : `Dodaj ${label} do Favorites`;
-            button.textContent = accessibleLabel;
+                ? `Usuń ${label} z ulubionych`
+                : `Dodaj ${label} do ulubionych`;
+            button.setAttribute('aria-label', accessibleLabel);
+            if (!button.querySelector('[data-icon]')) button.textContent = accessibleLabel;
         }
     }
 

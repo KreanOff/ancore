@@ -2,7 +2,7 @@
 <div class="app-topnav" data-sidebar-mode="{{ mode }}">
     <details class="app-topnav__compact">
         <summary class="app-topnav__link" aria-controls="app-topnav-links">
-            Menu <i class="app-topnav__chevron" data-icon="chevron-down" aria-hidden="true"></i>
+            Menu {% include 'core/includes/top_navigation_icon.html' with icon='chevron-down' icon_class='app-topnav__chevron' %}
         </summary>
     </details>
     <div class="app-topnav__links" id="app-topnav-links">

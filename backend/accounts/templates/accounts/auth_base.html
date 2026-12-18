@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="{% versioned_css 'components/space-avatars.css' %}">
     {% if frontend_bootstrap %}<link rel="stylesheet" href="{% versioned_css 'components/react.css' %}">{% react_bundle %}{% endif %}
 </head>
-<body class="auth-page {% block auth_page_class %}auth-page--login{% endblock %}">
+<body data-icon-sprite="{% static 'img/marathon/icons.svg' %}" class="auth-page {% block auth_page_class %}auth-page--login{% endblock %}">
     <a class="auth-skip-link" href="#auth-form-title">Przejdź do formularza</a>
 
     {% if frontend_bootstrap %}
@@ -67,8 +67,8 @@
         {% endif %}
     </div>
 
-    <script src="{% static 'vendor/lucide/icons.js' %}?v=20261202-lucide"></script>
-    <script src="{% static 'js/ancore-icons.js' %}?v=20261202-lucide"></script>
+    <script src="{% static 'js/marathon-icons.js' %}?v=20261217-marathon"></script>
+    <script src="{% static 'js/ancore-icons.js' %}?v=20261217-marathon"></script>
     <script src="{% static 'js/notifications.js' %}?v=20261130-interactive-toasts"></script>
     <script src="{% static 'js/workspace-name-generator.js' %}?v=20261123-name-pool-100"></script>
     <script src="{% static 'js/auth.js' %}?v=20261123-workspace-name-validation"></script>
