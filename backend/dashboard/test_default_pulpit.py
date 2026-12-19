@@ -39,6 +39,20 @@ class DefaultPulpitTests(TestCase):
     def default(self):
         return self.client.get('/').context['dashboard']
 
+    def assert_default_navigation(self, response, available):
+        # The Workspace name in the For you banner can match the dashboard title.
+        default_url = self.url('default/')
+        brand_url = default_url if available else scoped_workplace_app_path(self.workspace, 'for-you')
+        self.assertContains(response, f'<a class="app-topbar__brand" href="{brand_url}" '
+                            'aria-label="Ancore"></a>', count=1, html=True)
+        self.assertEqual(response.context['global_panels']['shell']['default_pulpit_url'],
+                         default_url if available else '')
+        if available:
+            self.assertContains(response, 'data-sidebar-source-item="dashboard"', count=1)
+        else:
+            self.assertNotContains(response, 'data-sidebar-source-item="dashboard"')
+            self.assertNotContains(response, f'href="{default_url}"')
+
     def test_home_and_plain_scoped_default_reuse_saved_dashboard(self):
         ordinary = Dashboard.objects.create(owner=self.owner, created_by=self.owner, workplace=self.workspace,
                                             name='Pulpit domyślny')
@@ -79,7 +93,7 @@ class DefaultPulpitTests(TestCase):
         owner_dashboard = self.default()
         self.login(self.member)
         for_you = scoped_workplace_app_path(self.workspace, 'for-you')
-        self.assertContains(self.client.get(for_you), 'title="Pulpit domyślny"')
+        self.assert_default_navigation(self.client.get(for_you), available=True)
         self.assertFalse(Dashboard.objects.filter(created_by=self.member, is_default=True).exists())
         member_dashboard = self.default()
         self.assertEqual(member_dashboard.owner, self.owner)
@@ -93,6 +107,23 @@ class DefaultPulpitTests(TestCase):
         self.assertEqual(self.client.post(self.url(f'{owner_dashboard.pk}/arrange/', self.other),
                                          '{}', content_type='application/json').status_code, 404)
         self.assertEqual(self.client.get(self.url('default/')).context['dashboard'].pk, owner_dashboard.pk)
+
+    def test_brand_uses_for_you_when_dashboards_are_disabled(self):
+        self.workspace.disabled_modules = ['dashboards']
+        self.workspace.save(update_fields=['disabled_modules'])
+        for_you = scoped_workplace_app_path(self.workspace, 'for-you')
+        api = scoped_workplace_app_path(self.workspace, 'api', 'v1/navigation/')
+        # The owner already has a default dashboard. The member has yet to open one.
+        for user in (self.owner, self.member):
+            self.login(user)
+            for path in ('/for-you/', for_you):
+                with self.subTest(user=user, path=path):
+                    response = self.client.get(path, follow=True)
+                    self.assert_default_navigation(response, available=False)
+                    shell = self.client.get(api, {'url': path}).json()['shell']
+                    self.assertEqual(shell['default_pulpit_url'], '')
+                    self.assertEqual(shell['links']['for-you']['url'], for_you)
+                    self.assertNotIn('pulpits', shell['links'])
 
     def test_common_editor_saves_layout_gadgets_filters_and_empty_state(self):
         dashboard = self.default()
@@ -254,7 +285,7 @@ class DefaultPulpitTests(TestCase):
             with self.subTest(path=path):
                 response = fresh_client.get(path, follow=True)
                 self.assertRedirects(response, for_you)
-                self.assertNotContains(response, 'title="Pulpit domyślny"')
+                self.assert_default_navigation(response, available=False)
         settings = fresh_client.get(workplace_settings_url(self.workspace, 'section=pulpits'))
         self.assertContains(settings, 'Brak pulpitów, którymi możesz zarządzać.')
         self.assertFalse(Dashboard.objects.filter(workplace=self.workspace, created_by=self.owner, is_default=True).exists())

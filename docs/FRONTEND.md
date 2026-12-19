@@ -1875,7 +1875,9 @@ bezpieczny `json_script`. Nie serializuje modeli ani fragmentów HTML.
 `csrf_token` oraz komunikaty Django. Korzystają z tego samego zamkniętego
 rejestru widoków i serializerów co API ekranów. Żądanie ponawia autoryzację
 Workspace i domenową kontrolę dostępu. `GET /api/v1/shell/?url=...` odświeża
-kolekcje bez resetowania szkicu strony. Oba endpointy wymagają
+kolekcje bez resetowania szkicu strony. Przy odświeżaniu gwiazdek powłoka
+zachowuje aktywną pozycję w znanych kolekcjach, a dla nowo włączonych
+modułów przyjmuje stan z odpowiedzi. Oba endpointy wymagają
 sesji, obsługują tylko GET i zwracają `Cache-Control: no-store`.
 
 `src/shell/navigation.ts` udostępnia zgodne `AncoreApp.navigate`,

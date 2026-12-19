@@ -148,3 +148,37 @@ test('Sticker is editable in memory when the browser blocks storage', () => {
   app.window.dispatchEvent(new Event('resize'));
   assert.equal(app.find('textarea').value, 'Draft');
 });
+
+test('a favorite refresh accepts a newly enabled collection and keeps the current item active', async () => {
+  const filter = { id: '1', favorite_url: '/filters/1/favorite/', active: true };
+  const shell = {
+    account_id: '1',
+    workplace_id: '1',
+    refresh_url: '/api/v1/shell/',
+    profile: {},
+    links: {},
+    collections: [{ key: 'filters', starred: [], recent: [filter] }],
+  };
+  const nextShell = {
+    ...shell,
+    collections: [
+      { key: 'filters', starred: [{ ...filter, active: false }], recent: [] },
+      { key: 'spaces', starred: [], recent: [{ id: '1', active: false }] },
+    ],
+  };
+  const app = mount('Shell', { config: { shell, api_url: '/api/v1/page/' } }, { nextShell });
+  app.find('./TopNavigation').star(filter);
+  await new Promise(setImmediate);
+  assert.deepEqual(app.notifications, []);
+  const [filters, spaces] = app.find('./TopNavigation').data.collections;
+  assert.equal(filters.starred[0].active, true);
+  assert.equal(spaces.key, 'spaces');
+  assert.equal(spaces.recent[0].active, false);
+});
+
+test('the shell brand opens For you in the same Workspace when no default dashboard is available', () => {
+  const url = '/workplaces/w_test/for-you/';
+  const shell = { profile: {}, default_pulpit_url: '', links: { 'for-you': { url } } };
+  const app = mount('Shell', { config: { shell } });
+  assert.equal(app.find('a').href, url);
+});

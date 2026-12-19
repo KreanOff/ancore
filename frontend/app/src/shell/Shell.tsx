@@ -155,23 +155,20 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
     setData((previous) => ({
       ...previous,
       default_pulpit_color: result.default_pulpit_color,
-      collections: result.collections.map((group) => ({
-        ...group,
-        starred: group.starred.map((row) => ({
+      collections: result.collections.map((group) => {
+        const old = previous.collections.find((item) => item.key === group.key);
+        if (!old) return group;
+        const rows = [...old.starred, ...old.recent];
+        const keepActive = (row: CollectionRow) => ({
           ...row,
-          active: [
-            ...previous.collections.find((item) => item.key === group.key)!.starred,
-            ...previous.collections.find((item) => item.key === group.key)!.recent,
-          ].some((old) => old.id === row.id && old.active),
-        })),
-        recent: group.recent.map((row) => ({
-          ...row,
-          active: [
-            ...previous.collections.find((item) => item.key === group.key)!.starred,
-            ...previous.collections.find((item) => item.key === group.key)!.recent,
-          ].some((old) => old.id === row.id && old.active),
-        })),
-      })),
+          active: rows.find((item) => item.id === row.id)?.active ?? row.active,
+        });
+        return {
+          ...group,
+          starred: group.starred.map(keepActive),
+          recent: group.recent.map(keepActive),
+        };
+      }),
     }));
   }
   async function star(row: Pick<CollectionRow, 'id' | 'favorite_url'>, fromHeader = false) {

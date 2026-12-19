@@ -2,6 +2,7 @@
 from django.db.models import Case, Exists, OuterRef, When
 
 from core.icon_colors import DEFAULT_ICON_COLOR
+from workplaces.policy import module_enabled
 from workplaces.services import workspace_owner
 
 from .models import Dashboard, DefaultDashboardDismissal
@@ -10,6 +11,10 @@ from .recent import recent_views
 
 
 def sidebar_dashboards(request, limit=6):
+    if not module_enabled(request.workplace, 'dashboards'):
+        return {'navigation_starred_dashboards': [], 'navigation_recent_dashboards': [],
+                'default_dashboard_icon': Dashboard.ICON, 'default_dashboard_color': DEFAULT_ICON_COLOR,
+                'default_dashboard_url': '', 'default_dashboard_is_current': False}
     favorites = Dashboard.favorited_by.through.objects.filter(dashboard_id=OuterRef('pk'), user_id=request.user.pk)
     dashboards = visible_dashboards(request).exclude(
         is_default=True, created_by=request.user,

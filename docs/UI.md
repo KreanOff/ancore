@@ -419,7 +419,8 @@ zachowują skalę 100%.
 
 Górny pasek łączy logo ANCORE, przełącznik Workspace, główną nawigację,
 wyszukiwarkę, Sticker, powiadomienia, Ustawienia i profil. Logo prowadzi
-do domyślnego Pulpitu lub „Dla ciebie”. Treść strony zaczyna się przy lewej
+do domyślnego Pulpitu. Po jego usunięciu lub wyłączeniu modułu Pulpitów
+prowadzi do „Dla ciebie”. Treść strony zaczyna się przy lewej
 krawędzi z odstępem `--app-shell-gap`. Nie ma tam panelu ani uchwytów.
 
 Domyślnie `--app-page-padding-x` wyznacza boczne odstępy po 12 px,
