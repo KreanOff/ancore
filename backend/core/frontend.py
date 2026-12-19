@@ -67,7 +67,7 @@ VIEWS = {
     'dashboard.pulpit_views': {'index', 'search', 'manage', 'detail', 'default', 'gadgets', 'edit', 'access', 'delete', 'favorite', 'gadget_edit', 'gadget_delete', 'gadget_quick_add', 'arrange'},
     'dashboard.pulpit_sharing': {'team', 'candidates'},
     'spaces.views': {'index', 'search', 'manage', 'detail', 'configuration', 'edit', 'delete', 'avatar_edit', 'favorite', 'members', 'remove_member', 'item_edit', 'item_action', 'backlog_plan', 'sprint_create', 'sprint_plan', 'sprint_action'},
-    'spaces.task_views': {'detail', 'edit_page', 'members'},
+    'spaces.task_views': {'detail', 'edit_page', 'members', 'file_preview'},
     'spaces.task_team': {'team', 'candidates'},
     'spaces.space_team': {'team', 'candidates'},
     'spaces.dashboard': {'save_layout'},

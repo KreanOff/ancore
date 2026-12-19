@@ -9,6 +9,7 @@ const bundle = await build({
     contents: `export { default as CalendarPage } from './src/calendar/CalendarPage';
       export { EventEditor } from './src/calendar/EventEditor';
       export { default as DocumentDialog } from './src/documents/DocumentDialog';
+      export { AttachmentPreview } from './src/tasks/AttachmentPreview';
       export { SettingsFields } from './src/workspaces/WorkspaceForm';`,
     resolveDir: new URL('..', import.meta.url).pathname,
   },
@@ -67,6 +68,7 @@ function harness() {
   }
   const module = { exports: {} };
   let response = { error: 'Sprawdź formularz.', errors: {} };
+  let ok = false;
   vm.runInNewContext(bundle.outputFiles[0].text, {
     module,
     exports: module.exports,
@@ -87,8 +89,8 @@ function harness() {
     location: { origin: 'https://ancore.test' },
     window: {},
     fetch: async () => ({
-      ok: false,
-      status: 400,
+      ok,
+      status: ok ? 200 : 400,
       headers: { get: () => 'application/json' },
       json: async () => response,
     }),
@@ -102,8 +104,47 @@ function harness() {
     },
     effects: () => effects.forEach((effect) => effect()),
     failWith: (next) => (response = next),
+    succeedWith(next) {
+      ok = true;
+      response = next;
+    },
   };
 }
+
+test('attachment preview keeps focus target and download through a failed read and retry', async () => {
+  const app = harness();
+  const url = '/workplaces/demo/space/product/tasks/P-1/files/5/';
+  const trigger = {};
+  const render = () => {
+    const viewer = app.render('AttachmentPreview', {
+      api: '/workplaces/demo/api/v1/page/',
+      csrfToken: 'token',
+      file: { name: 'Plan.pdf', url, preview_url: url + 'preview/' },
+      trigger,
+    });
+    const dialog = viewer.type(viewer.props);
+    assert.equal(dialog.props.returnFocus, trigger);
+    assert.equal(dialog.props.title, 'Plan.pdf');
+    const controls = nodes(dialog);
+    assert.equal(controls.find((node) => node.props.download)?.props.href, url);
+    assert.doesNotMatch(text(dialog), /Edytuj dane/);
+    return controls;
+  };
+  app.failWith({ message: 'Błąd odczytu.' });
+  assert.ok(render().some((node) => node.props.role === 'status'));
+  app.effects();
+  await new Promise((resolve) => setImmediate(resolve));
+  const failed = render();
+  assert.equal(text(failed.find((node) => node.props.role === 'alert')), 'Błąd odczytu.');
+  app.succeedWith({ preview: { kind: 'pdf' }, content_url: url + 'content/' });
+  failed
+    .find((node) => node.type === 'button' && text(node) === 'Spróbuj ponownie')
+    .props.onClick();
+  await new Promise((resolve) => setImmediate(resolve));
+  const loaded = render();
+  assert.equal(loaded.find((node) => node.type === 'iframe').props.src, url + 'content/');
+  assert.ok(!loaded.some((node) => node.props.role === 'alert'));
+});
 
 for (const readOnly of [true, false]) {
   test(`calendar creation affordances respect read_only=${readOnly} in month, week and day`, () => {

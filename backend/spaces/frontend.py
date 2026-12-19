@@ -184,9 +184,10 @@ def task_members_payload(context):
 
 
 def file_payload(file):
+    url = file.get_url()
     return {'id': file.pk, 'name': file.filename, 'size': file.get_formatted_size(),
             'type_class': file.get_type_class(), 'variant': file.icon_variant,
-            'image': file.is_image(), 'url': file.get_url()}
+            'image': file.is_image(), 'url': url, 'preview_url': url + 'preview/'}
 
 
 def activity_payload(activity):

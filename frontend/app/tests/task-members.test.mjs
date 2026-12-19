@@ -170,7 +170,7 @@ test('task chat highlights selected names and leaves other text and plain commen
   assert.ok(html.includes('@Żaneta Nowak i anna@example.test'));
 });
 
-test('a read-only task previews images through file links and keeps other attachments downloadable', () => {
+test('a read-only task and its chat use the same cards for images and documents', () => {
   const props = page('observer');
   const data = props.initial.data;
   data.tab = 'main';
@@ -180,7 +180,9 @@ test('a read-only task previews images through file links and keeps other attach
       id: 1,
       image: true,
       name: 'photo.png',
+      size: '275.6 KB',
       url: files + '1/',
+      preview_url: files + '1/preview/',
       type_class: 'image',
       variant: 'image',
     },
@@ -188,7 +190,9 @@ test('a read-only task previews images through file links and keeps other attach
       id: 2,
       image: false,
       name: 'brief.pdf',
+      size: '5.5 MB',
       url: files + '2/',
+      preview_url: files + '2/preview/',
       type_class: 'pdf',
       variant: 'pdf',
     },
@@ -205,6 +209,9 @@ test('a read-only task previews images through file links and keeps other attach
     },
   ];
   const html = module.exports.render(props);
+  const grids = html.match(/<div class="tasks-attachments-grid">.*?(?=<\/section>)/g);
+  assert.equal(grids?.length, 2);
+  assert.equal(grids[1], grids[0]);
   assert.equal(html.split(`<img src="${files}1/" alt="" loading="lazy"`).length - 1, 2);
   for (const [stem, extension] of [
     ['photo', '.png'],
@@ -213,24 +220,31 @@ test('a read-only task previews images through file links and keeps other attach
     const caption = `<span class="app-file-name__stem">${stem}</span><span class="app-file-name__extension">${extension}</span>`;
     assert.equal(html.split(caption).length - 1, 2);
   }
-  assert.equal(html.match(/marathon\.svg#image"/g)?.length, 1);
+  assert.equal(html.match(/marathon\.svg#image"/g)?.length, 2);
   assert.equal(html.match(/marathon\.svg#pdf"/g)?.length, 2);
-  assert.ok(html.includes('download="brief.pdf"'));
   assert.ok(!html.includes(`<img src="${files}2/"`));
-  for (const file of data.files) assert.ok(html.includes(`href="${file.url}"`));
+  for (const file of data.files) {
+    assert.ok(grids[1].includes(`class="tasks-attachment-size">${file.size}</span>`));
+    assert.ok(grids[1].includes(`href="${file.preview_url}"`));
+    assert.ok(grids[1].includes(`href="${file.url}" download="${file.name}"`));
+  }
   assert.doesNotMatch(html, /Dodaj załącznik|Usuń załącznik/);
 });
 
 test('pending task and comment files use the final extension and a generic fallback', () => {
-  const variants = { '.xlsx': 'excel', '.pptx': 'powerpoint', '.csv': 'excel' };
+  const variants = { '.xlsx': 'excel', '.pptx': 'powerpoint', '.csv': 'excel', '.png': 'image' };
   for (const [name, variant] of [
     ['Plan.2.XLSX', 'excel'],
     ['Pokaz.pptx', 'powerpoint'],
     ['Zestawienie.CSV', 'excel'],
+    ['Zdjęcie.PNG', 'image'],
     ['bez rozszerzenia', 'generic'],
     ['nieznany.xyz', 'generic'],
   ]) {
-    const html = module.exports.renderPending({ name, variants });
+    const html = module.exports.renderPending({ file: { name, size: 1024 }, variants });
+    assert.ok(html.includes('class="tasks-attachment-card tasks-attachment-card--pending"'));
+    assert.ok(html.includes('class="tasks-attachment-size">1.0 KB</span>'));
+    assert.equal(html.includes('<img '), variant === 'image');
     assert.ok(html.includes(`/static/img/documents/marathon.svg#${variant}"`));
     assert.ok(html.includes('aria-hidden="true"'));
     assert.ok(html.includes(name));
@@ -246,13 +260,16 @@ test('attachment labels preserve the original name while keeping the final exten
     ['ostatnia kropka.', ''],
   ]) {
     const name = stem + extension;
-    const html = module.exports.renderPending({ name, variants: {} });
+    const html = module.exports.renderPending({ file: { name, size: 1024 }, variants: {} });
     assert.ok(html.includes(`title="${name}"`));
     assert.ok(html.includes(`<span class="app-file-name__stem">${stem}</span>`));
     if (extension)
       assert.ok(html.includes(`<span class="app-file-name__extension">${extension}</span>`));
     else assert.doesNotMatch(html, /app-file-name__extension/);
-    assert.equal(html.replace(/<[^>]+>/g, ''), name);
+    assert.equal(
+      html.split('<span class="tasks-attachment-size">')[0].replace(/<[^>]+>/g, ''),
+      name,
+    );
   }
 });
 

@@ -10,6 +10,7 @@ export interface FileData {
   variant: string;
   image: boolean;
   url: string;
+  preview_url: string;
 }
 export interface Activity {
   id: number;

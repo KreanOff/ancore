@@ -8,7 +8,9 @@
         <div id="mention-suggestions" class="tasks-filter-menu tasks-mention-menu" role="listbox" aria-label="{% t 'Osoby z Workspace' %}" data-mention-menu hidden></div>
         <span class="u-sr-only" data-mention-status role="status"></span>
     </div>
-    <div class="tasks-comment-images tasks-comment-images--pending" data-comment-previews aria-label="{% t 'Pliki do wysłania' %}" hidden></div>
+    <div class="tasks-issue-attachments tasks-comment-images--pending" data-comment-previews aria-label="{% t 'Pliki do wysłania' %}" hidden>
+        <div class="tasks-attachments-grid"></div>
+    </div>
     <p class="tasks-comment-error" data-comment-error role="alert"{% if not comment_errors %} hidden{% endif %}>{{ comment_errors|join:' ' }}</p>
     <div class="tasks-issue-comment-tools">
         <input type="file" name="comment_attachments" data-comment-files accept="{{ comment_attachment_accept }}" multiple hidden form="activity-comment-form">

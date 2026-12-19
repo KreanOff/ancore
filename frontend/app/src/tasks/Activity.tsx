@@ -1,8 +1,10 @@
+import { type ReactNode, useEffect, useRef } from 'react';
 import { locale, t } from '../shared/i18n';
 import { FileIcon } from '../documents/Icons';
 import { Avatar } from '../shared/Avatar';
 import { FileName } from '../shared/FileName';
 import { Icon } from '../shared/Icon';
+import type { PreviewTarget } from './AttachmentPreview';
 import type { Activity, FileData, TaskData } from './types';
 
 function AttachmentDetails({
@@ -14,7 +16,7 @@ function AttachmentDetails({
   name: string;
   variant: string;
   type_class?: string;
-  size?: string;
+  size: string;
 }) {
   return (
     <>
@@ -25,29 +27,135 @@ function AttachmentDetails({
         <span className="tasks-attachment-name">
           <FileName name={name} />
         </span>
-        {size && <span className="tasks-attachment-size">{size}</span>}
+        <span className="tasks-attachment-size">{size}</span>
       </span>
     </>
   );
 }
 
-export function PendingAttachment({
-  name,
-  variants,
-}: {
-  name: string;
-  variants: TaskData['attachment_variants'];
-}) {
-  const dot = name.lastIndexOf('.');
-  const variant = dot > 0 ? variants[name.slice(dot).toLowerCase()] : undefined;
+// Match AttachmentPresentation.get_formatted_size before Django saves the file.
+function attachmentSize(bytes: number) {
+  if (!bytes) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB'];
+  let unit = 0;
+  while (bytes >= 1024 && unit < units.length - 1) {
+    bytes /= 1024;
+    unit++;
+  }
+  return `${bytes.toFixed(1)} ${units[unit]}`;
+}
+
+function PendingImage({ file }: { file: File }) {
+  const thumbnail = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const image = thumbnail.current;
+    if (!image) return;
+    const url = URL.createObjectURL(file);
+    image.hidden = false;
+    image.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
   return (
-    <span className="tasks-attachment-info">
-      <AttachmentDetails name={name} variant={variant ?? 'generic'} />
-    </span>
+    <img
+      ref={thumbnail}
+      alt=""
+      decoding="async"
+      onError={(event) => (event.currentTarget.hidden = true)}
+    />
   );
 }
 
-export function ActivityItem({ item }: { item: Activity }) {
+export function PendingAttachment({
+  file,
+  variants,
+  disabled,
+  removeLabel,
+  onRemove,
+}: {
+  file: File;
+  variants: TaskData['attachment_variants'];
+  disabled: boolean;
+  removeLabel: string;
+  onRemove: () => void;
+}) {
+  const { name } = file;
+  const dot = name.lastIndexOf('.');
+  const variant = dot > 0 ? variants[name.slice(dot).toLowerCase()] : undefined;
+  return (
+    <div className="tasks-attachment-card tasks-attachment-card--pending">
+      <span className="tasks-attachment-info">
+        {variant === 'image' && <PendingImage file={file} />}
+        <AttachmentDetails
+          name={name}
+          variant={variant ?? 'generic'}
+          size={attachmentSize(file.size)}
+        />
+      </span>
+      <button
+        type="button"
+        className="tasks-delete-attach-btn"
+        aria-label={removeLabel}
+        disabled={disabled}
+        onClick={onRemove}
+      >
+        <Icon name="x" />
+      </button>
+    </div>
+  );
+}
+
+type OpenPreview = (target: PreviewTarget) => void;
+
+function AttachmentCard({
+  file,
+  onPreview,
+  children,
+}: {
+  file: FileData;
+  onPreview: OpenPreview;
+  children?: ReactNode;
+}) {
+  const label = t('Podgląd: {label}', { label: file.name });
+  return (
+    <div className="tasks-attachment-card">
+      <a
+        className="tasks-attachment-info"
+        href={file.preview_url}
+        aria-haspopup="dialog"
+        aria-label={label}
+        title={label}
+        onClick={(event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          onPreview({ file, trigger: event.currentTarget });
+        }}
+      >
+        {file.image && (
+          <img
+            src={file.url}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onError={(event) => (event.currentTarget.hidden = true)}
+          />
+        )}
+        <AttachmentDetails {...file} />
+      </a>
+      <a
+        className="tasks-icon-button documents-icon-button"
+        href={file.url}
+        download={file.name}
+        title={t('Pobierz plik')}
+        aria-label={t('Pobierz plik „{name}”', { name: file.name })}
+      >
+        <Icon name="download" />
+      </a>
+      {children}
+    </div>
+  );
+}
+
+export function ActivityItem({ item, onPreview }: { item: Activity; onPreview: OpenPreview }) {
   const m = item.metadata;
   return (
     <article
@@ -75,39 +183,11 @@ export function ActivityItem({ item }: { item: Activity }) {
                 part.mention ? <mark key={index}>{part.text}</mark> : part.text,
               ) ?? item.message}
             </div>
-            {item.files.length ? (
-              <div className="tasks-comment-images" aria-label={t('Załączniki w wiadomości')}>
-                {item.files.map((file) =>
-                  file.image ? (
-                    <a
-                      className="tasks-comment-image"
-                      key={file.id}
-                      href={file.url}
-                      target="_blank"
-                      rel="noopener"
-                      title={t('Otwórz zdjęcie: {name}', { name: file.name })}
-                    >
-                      <img src={file.url} alt="" loading="lazy" />
-                      <span className="tasks-attachment-name">
-                        <FileName name={file.name} />
-                      </span>
-                    </a>
-                  ) : (
-                    <a
-                      key={file.id}
-                      className="tasks-attachment-card tasks-comment-file is-link"
-                      href={file.url}
-                      download={file.name}
-                    >
-                      <span className="tasks-attachment-info">
-                        <AttachmentDetails {...file} />
-                      </span>
-                      <Icon name="download" />
-                    </a>
-                  ),
-                )}
-              </div>
-            ) : null}
+            <Attachments
+              files={item.files}
+              label={t('Załączniki w wiadomości')}
+              onPreview={onPreview}
+            />
           </>
         ) : m.changes?.length ? (
           m.changes.map((change, index) => (
@@ -155,34 +235,24 @@ export function ActivityItem({ item }: { item: Activity }) {
     </article>
   );
 }
+
 export function Attachments({
   files,
-  editable,
+  onPreview,
+  label = t('Załączniki'),
   remove,
 }: {
   files: FileData[];
-  editable: boolean;
-  remove: (file: FileData) => void;
+  onPreview: OpenPreview;
+  label?: string;
+  remove?: (file: FileData) => void;
 }) {
   return files.length ? (
-    <section className="tasks-issue-attachments" aria-label={t('Załączniki')}>
+    <section className="tasks-issue-attachments" aria-label={label}>
       <div className="tasks-attachments-grid">
         {files.map((file) => (
-          <div className="tasks-attachment-card" key={file.id}>
-            <a className="tasks-attachment-info" href={file.url}>
-              {file.image && (
-                <img
-                  src={file.url}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  onError={(event) => (event.currentTarget.hidden = true)}
-                />
-              )}
-              <AttachmentDetails {...file} />
-              <Icon name="download" />
-            </a>
-            {editable ? (
+          <AttachmentCard key={file.id} file={file} onPreview={onPreview}>
+            {remove ? (
               <button
                 type="button"
                 className="tasks-delete-attach-btn"
@@ -192,7 +262,7 @@ export function Attachments({
                 <Icon name="trash-2" />
               </button>
             ) : null}
-          </div>
+          </AttachmentCard>
         ))}
       </div>
     </section>

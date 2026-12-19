@@ -79,7 +79,7 @@ class CommentImageTests(TestCase):
                         self.assertEqual(activity.images.count(), 2)
                         self.assertFalse(task.attachments.filter(activity__isnull=True).exists())
                         activity_html = response.json()['activity_html']
-                        self.assertIn('tasks-comment-image', activity_html)
+                        self.assertEqual(activity_html.count('class="tasks-attachment-card"'), 2)
                         image_urls = [image.get_url() for image in activity.images.all()]
                         for url in image_urls:
                             self.assertIn(url, activity_html)
@@ -284,8 +284,10 @@ class CommentImageTests(TestCase):
             self.assertEqual(response.status_code, 200)
             activity = task.activities.filter(kind='comment').latest('pk')
             self.assertEqual(activity.images.count(), 2)
-            self.assertIn('tasks-comment-image', response.json()['activity_html'])
-            self.assertIn('tasks-comment-file', response.json()['activity_html'])
+            html = response.json()['activity_html']
+            self.assertEqual(html.count('class="tasks-attachment-card"'), 2)
+            self.assertIn('target="_blank" rel="noopener"', html)
+            self.assertIn('download="notatka.txt"', html)
             page = self.client.get(self.url(app, task), {'task_pk': task.pk})
             self.assertContains(page, 'notatka.txt')
             self.assertFalse(task.attachments.filter(activity__isnull=True).exists())
@@ -322,14 +324,18 @@ class CommentImageTests(TestCase):
             self.assertEqual(data['attachment_variants'][Path(name).suffix.lower()], variant)
         for files, html in [(data['files'], task_html), (data['comments'][0]['files'], comment_html)]:
             self.assertEqual({file['name']: file['variant'] for file in files}, expected)
+            self.assertIn('class="tasks-attachments-grid"', html)
+            self.assertEqual(html.count('class="tasks-attachment-card"'), len(files))
+            self.assertEqual(html.count('class="tasks-attachment-size"'), len(files))
+            self.assertEqual(html.count('data-icon="download"'), len(files))
             for name in expected:
                 self.assertIn(f'class="app-file-name" title="{name}"', html)
             image = next(file for file in files if file['image'])
             self.assertIn(f'<img src="{image["url"]}"', html)
-            for variant in set(expected.values()) - {'image'}:
+            for variant in set(expected.values()):
                 self.assertIn(f'marathon.svg#{variant}', html)
-        self.assertIn('marathon.svg#image', task_html)
-        self.assertNotIn('marathon.svg#image', comment_html)
+        self.assertIn('tasks-delete-attach-btn', task_html)
+        self.assertNotIn('tasks-delete-attach-btn', comment_html)
 
     def test_file_download_and_upload_keep_workspace_boundaries(self):
         for app, task, model in self.cases:

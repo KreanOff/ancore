@@ -235,28 +235,23 @@ export default function CommentComposer({
       </div>
       {files.length ? (
         <div
-          className="tasks-comment-images tasks-comment-images--pending"
+          className="tasks-issue-attachments tasks-comment-images--pending"
           aria-label={t('Pliki do wysłania')}
         >
-          {files.map((file, index) => (
-            <span
-              className="tasks-attachment-card tasks-attachment-card--pending tasks-comment-file"
-              key={index}
-            >
-              <PendingAttachment name={file.name} variants={data.attachment_variants} />
-              <button
-                type="button"
-                className="tasks-delete-attach-btn"
-                aria-label={t('Usuń plik {name} z komentarza', { name: file.name })}
+          <div className="tasks-attachments-grid">
+            {files.map((file, index) => (
+              <PendingAttachment
+                key={index}
+                file={file}
+                variants={data.attachment_variants}
+                removeLabel={t('Usuń plik {name} z komentarza', { name: file.name })}
                 disabled={pending}
-                onClick={() =>
+                onRemove={() =>
                   setFiles((current) => current.filter((_, position) => position !== index))
                 }
-              >
-                <Icon name="x" />
-              </button>
-            </span>
-          ))}
+              />
+            ))}
+          </div>
         </div>
       ) : null}
       {error ? (

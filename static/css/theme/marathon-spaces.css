@@ -425,9 +425,22 @@
 }
 .work-task-page .tasks-issue-tool-row .tasks-issue-tool--labelled:hover { background: var(--surface-hover); }
 .work-task-page .tasks-issue-attachments .tasks-attachments-grid {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-    gap: 10px;
+    --attachment-min: 300px;
+    --attachment-gap: 10px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--attachment-min)), 1fr));
+    gap: var(--attachment-gap);
     max-width: none;
+}
+.work-task-page .tasks-issue-feed-body .tasks-issue-attachments { margin-top: 0.5rem; }
+.work-task-page .tasks-attachments-grid + .tasks-filter-button { margin-top: 0.5rem; }
+/* Use the task column width before accounting for the avatar and feed scrollbar. */
+@supports (width: calc(1px * round(down, 1px / 1px))) {
+    .work-task-page .tasks-issue-activity .tasks-attachments-grid {
+        --row-width: calc(100cqi + var(--attachment-gap));
+        --columns: max(1, round(down, var(--row-width) / (var(--attachment-min) + var(--attachment-gap))));
+        --card-width: calc(var(--row-width) / var(--columns) - var(--attachment-gap));
+        grid-template-columns: repeat(auto-fill, min(100%, var(--card-width)));
+    }
 }
 .work-task-page .tasks-issue-attachments .tasks-attachment-card {
     min-width: 0;
@@ -453,11 +466,6 @@
 .work-task-page .tasks-issue-attachments .tasks-attachment-details { padding-block: 10px; }
 .work-task-page .tasks-issue-attachments .tasks-attachment-name { font-size: 14px; }
 .work-task-page .tasks-issue-attachments .tasks-attachment-size { --app-text-color: var(--text-secondary); }
-.work-task-page .tasks-issue-attachments .tasks-attachment-info > :is([data-icon], svg):last-child {
-    width: 16px;
-    height: 16px;
-    margin-right: 12px;
-}
 .work-task-page .tasks-issue-attachments .tasks-attachment-card .tasks-delete-attach-btn {
     background: var(--chrome-bg);
     color: var(--text-primary);
@@ -519,7 +527,6 @@
 }
 .work-task-page .tasks-issue-send:hover:not(:disabled) { background: var(--system-accent-hover); }
 .work-task-page .tasks-issue-send:focus-visible { outline-offset: -4px; outline-color: var(--text-inverse); }
-.work-task-page .tasks-comment-images--pending .tasks-comment-file { overflow-wrap: anywhere; }
 .work-task-page .tasks-issue-feed-item--comment .tasks-issue-feed-body > p { font-size: 14px; }
 .work-task-page .tasks-issue-feed-item time {
     --app-text-color: var(--text-secondary);

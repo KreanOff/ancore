@@ -17,6 +17,7 @@
         const input = composer.querySelector('[data-comment-files]');
         const textarea = composer.querySelector('[data-mention-input]');
         const previews = composer.querySelector('[data-comment-previews]');
+        const grid = previews.querySelector('.tasks-attachments-grid');
         const errorBox = composer.querySelector('[data-comment-error]');
         const status = composer.querySelector('[data-comment-status]');
         const add = composer.querySelector('[data-comment-add]');
@@ -45,41 +46,41 @@
         cleanup = () => { controller.abort(); clear(); };
 
         function render() {
-            previews.replaceChildren();
+            grid.replaceChildren();
             previews.hidden = pending.length === 0;
             pending.forEach(entry => {
                 const card = document.createElement('div');
-                card.className = entry.url
-                    ? 'tasks-comment-image tasks-comment-image--pending'
-                    : 'tasks-attachment-card tasks-attachment-card--pending tasks-comment-file';
-                const name = window.AttachmentIcons.createFileName(entry.file.name);
-                name.classList.add('tasks-attachment-name');
+                card.className = 'tasks-attachment-card tasks-attachment-card--pending';
+                const info = document.createElement('div');
+                info.className = 'tasks-attachment-info';
                 if (entry.url) {
                     const img = document.createElement('img');
                     img.src = entry.url;
                     img.alt = '';
-                    card.append(img, name);
-                } else {
-                    const info = document.createElement('span');
-                    info.className = 'tasks-attachment-info';
-                    const ext = extension(entry.file);
-                    const type = window.AttachmentIcons.extensionToTypeClass(ext);
-                    info.append(window.AttachmentIcons.createIconElement(type, 'lg', variants[ext]));
-                    const details = document.createElement('span');
-                    details.className = 'tasks-attachment-details';
-                    const size = document.createElement('span');
-                    size.className = 'tasks-attachment-size';
-                    let bytes = entry.file.size;
-                    let unit = 0;
-                    while (bytes >= 1024 && unit < 3) { bytes /= 1024; unit += 1; }
-                    size.textContent = `${bytes.toFixed(1)} ${['B', 'KB', 'MB', 'GB'][unit]}`;
-                    details.append(name, size);
-                    info.append(details);
-                    card.append(info);
+                    img.decoding = 'async';
+                    img.addEventListener('error', () => { img.hidden = true; }, { once: true });
+                    info.append(img);
                 }
+                const ext = extension(entry.file);
+                const type = window.AttachmentIcons.extensionToTypeClass(ext);
+                info.append(window.AttachmentIcons.createIconElement(type, 'lg', variants[ext]));
+                const details = document.createElement('span');
+                details.className = 'tasks-attachment-details';
+                const name = document.createElement('span');
+                name.className = 'tasks-attachment-name';
+                name.append(window.AttachmentIcons.createFileName(entry.file.name));
+                const size = document.createElement('span');
+                size.className = 'tasks-attachment-size';
+                let bytes = entry.file.size;
+                let unit = 0;
+                while (bytes >= 1024 && unit < 3) { bytes /= 1024; unit += 1; }
+                size.textContent = `${bytes.toFixed(1)} ${['B', 'KB', 'MB', 'GB'][unit]}`;
+                details.append(name, size);
+                info.append(details);
+                card.append(info);
                 const remove = document.createElement('button');
                 remove.type = 'button';
-                remove.className = entry.url ? 'tasks-issue-tool tasks-comment-image-remove' : 'tasks-delete-attach-btn';
+                remove.className = 'tasks-delete-attach-btn';
                 remove.setAttribute('aria-label', t('Usuń plik: {name}').replace('{name}', () => entry.file.name));
                 remove.title = t('Usuń plik');
                 remove.innerHTML = '<i data-icon="x" aria-hidden="true"></i>';
@@ -92,7 +93,7 @@
                     add.focus();
                 });
                 card.append(remove);
-                previews.append(card);
+                grid.append(card);
             });
             status.textContent = pending.length ? t('Pliki do wysłania: {count}.').replace('{count}', pending.length) : '';
             window.AncoreIcons?.render(previews);

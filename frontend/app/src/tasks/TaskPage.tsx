@@ -36,6 +36,7 @@ import { copyText } from '../shared/clipboard';
 import { Priority, ItemType } from '../spaces/Item';
 import { dateLabel, type Item } from '../spaces/types';
 import { ActivityItem, Attachments, PendingAttachment } from './Activity';
+import { AttachmentPreview, type PreviewTarget } from './AttachmentPreview';
 import CommentComposer from './CommentComposer';
 import SchemaDialog, { type DialogData } from './SchemaDialog';
 import { TaskWorkflowActions, TaskWorkflowStatus } from './TaskWorkflow';
@@ -89,7 +90,8 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
     [memberQuery, setMemberQuery] = useState(''),
     [memberSort, setMemberSort] = useState('default'),
     [roleMember, setRoleMember] = useState<Member | null>(null),
-    [uploads, setUploads] = useState<File[]>([]);
+    [uploads, setUploads] = useState<File[]>([]),
+    [preview, setPreview] = useState<PreviewTarget | null>(null);
   const dialogReturnFocus = useRef<HTMLElement | null>(null),
     shareButton = useRef<HTMLButtonElement>(null),
     files = useRef<HTMLInputElement>(null),
@@ -609,28 +611,23 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                     </>
                   ) : null}
                   {uploads.length ? (
-                    <div className="tasks-file-list" aria-live="polite">
-                      {uploads.map((file, index) => (
-                        <span
-                          className="tasks-attachment-card tasks-attachment-card--pending"
-                          key={index}
-                        >
-                          <PendingAttachment name={file.name} variants={data.attachment_variants} />
-                          <button
-                            type="button"
-                            className="tasks-delete-attach-btn"
+                    <div className="tasks-issue-attachments" aria-live="polite">
+                      <div className="tasks-attachments-grid">
+                        {uploads.map((file, index) => (
+                          <PendingAttachment
+                            key={index}
+                            file={file}
+                            variants={data.attachment_variants}
                             disabled={busy}
-                            aria-label={t('Usuń oczekujący plik {name}', { name: file.name })}
-                            onClick={() => {
+                            removeLabel={t('Usuń oczekujący plik {name}', { name: file.name })}
+                            onRemove={() => {
                               setUploads((current) =>
                                 current.filter((_, position) => position !== index),
                               );
                             }}
-                          >
-                            <Icon name="x" />
-                          </button>
-                        </span>
-                      ))}
+                          />
+                        ))}
+                      </div>
                       {!busy ? (
                         <button
                           type="button"
@@ -644,13 +641,16 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                   ) : null}
                   <Attachments
                     files={data.files}
-                    editable={data.can_edit && !busy}
-                    remove={(file) =>
-                      confirm(
-                        t('Usuń załącznik'),
-                        t('Usunąć załącznik „{name}”?', { name: file.name }),
-                        () => void act({ action: 'delete_file', file_id: String(file.id) }),
-                      )
+                    onPreview={setPreview}
+                    remove={
+                      data.can_edit && !busy
+                        ? (file) =>
+                            confirm(
+                              t('Usuń załącznik'),
+                              t('Usunąć załącznik „{name}”?', { name: file.name }),
+                              () => void act({ action: 'delete_file', file_id: String(file.id) }),
+                            )
+                        : undefined
                     }
                   />
                   <section className="tasks-issue-activity" aria-label={t('Czat zadania')}>
@@ -666,7 +666,9 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                     ) : null}
                     <div className="tasks-issue-feed" tabIndex={0} aria-label={t('Czat zadania')}>
                       {data.comments.length ? (
-                        data.comments.map((item) => <ActivityItem key={item.id} item={item} />)
+                        data.comments.map((item) => (
+                          <ActivityItem key={item.id} item={item} onPreview={setPreview} />
+                        ))
                       ) : (
                         <EmptyState
                           illustration="comments"
@@ -1288,7 +1290,9 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                 >
                   <div className="tasks-issue-feed" tabIndex={0} aria-label={t('Historia zadania')}>
                     {data.history.length ? (
-                      data.history.map((item) => <ActivityItem key={item.id} item={item} />)
+                      data.history.map((item) => (
+                        <ActivityItem key={item.id} item={item} onPreview={setPreview} />
+                      ))
                     ) : (
                       <p className="tasks-issue-empty-feed">
                         {t('Brak historii zmian w zadaniu.')}
@@ -1443,6 +1447,15 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
           </div>
         </div>
       </div>
+      {preview ? (
+        <AttachmentPreview
+          key={preview.file.id}
+          {...preview}
+          api={initial.api_url}
+          csrfToken={csrfToken}
+          onClose={() => setPreview(null)}
+        />
+      ) : null}
       {dialog ? (
         <SchemaDialog
           key={dialog.kind + String(dialog.values?.id || '')}

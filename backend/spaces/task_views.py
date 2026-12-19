@@ -14,6 +14,7 @@ from core.frontend import render
 from django.template.loader import render_to_string
 from django.utils import timezone, translation
 from django.utils.formats import date_format
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_GET, require_http_methods
 
 from core.file_icons import file_icon_variant
@@ -23,6 +24,7 @@ from core.upload_validation import (
 )
 from dashboard.recent import remember_view
 from dashboard.collaboration import comment_mention_metadata, mention_choices
+from documents.previews import build_preview, inline_preview_response
 from workplaces.models import Workplace
 from workplaces.services import workplace_people
 from .access import editable_to, require_editable, visible_to, tree_ids, task_people
@@ -577,11 +579,44 @@ def members(request, space_pk, key):
     return dialog_response(request, form, t('Dostęp do zadania'), url)
 
 
+def _task_file(request, space_pk, key, file_pk):
+    item = task_item(request, space_pk, key)
+    return get_object_or_404(item.task.attachments, pk=file_pk)
+
+
+@login_required
+@require_GET
+def file_preview(request, space_pk, key, file_pk):
+    file = _task_file(request, space_pk, key, file_pk)
+    preview = build_preview(file)
+    url = file.get_url()
+    content_url = url + 'content/' if preview['kind'] in {'image', 'pdf'} else ''
+    if getattr(request, '_react_api', False) or request.get_preferred_type(['application/json', 'text/html']) == 'application/json':
+        response = JsonResponse({'preview': preview, 'content_url': content_url})
+    else:
+        response = render(request, 'spaces/task_file_preview.html', {
+            'screen_style_kind': 'space-task',
+            'document_form': {
+                'document': {'display_name': file.filename, 'icon_variant': file.icon_variant},
+                'preview': preview, 'content_url': content_url, 'download_url': url,
+                'folder_url': task_url(request, file.task), 'drive_can_write': False,
+            },
+        })
+    response['Cache-Control'] = 'private, no-store'
+    return response
+
+
+@login_required
+@require_GET
+@xframe_options_sameorigin
+def file_content(request, space_pk, key, file_pk):
+    return inline_preview_response(_task_file(request, space_pk, key, file_pk))
+
+
 @login_required
 @require_GET
 def download(request, space_pk, key, file_pk):
-    item = task_item(request, space_pk, key)
-    file = get_object_or_404(SpaceTaskFile, task=item.task, pk=file_pk)
+    file = _task_file(request, space_pk, key, file_pk)
     try:
         response = attachment_download_response(file, inline=bool(file.activity_id and file.is_image()))
     except FileNotFoundError:
