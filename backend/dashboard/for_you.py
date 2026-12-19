@@ -43,12 +43,12 @@ EMPTY_ILLUSTRATIONS = {
 
 def _row(obj, workplace, now):
     is_task = isinstance(obj, SpaceTask)
-    space = obj.space if is_task else obj if isinstance(obj, Space) else None
+    item = obj.work_item if is_task else None
+    space = item.space if is_task else obj if isinstance(obj, Space) else None
     task_row = None
     key = space.key if space else ''
     status_label = ''
     if is_task:
-        item = obj.work_item
         key = item.key
         url = scoped_workplace_app_path(workplace, 'space', f'{space.slug}/tasks/{key}/?view=list')
         status_order, status_label = next(((n, s['label']) for n, s in enumerate(space.statuses) if s['key'] == item.status), (0, obj.get_status_display()))
@@ -164,9 +164,7 @@ def for_you_context(request):
         query = visible_to(model.objects.all(), viewer)
         query = query.filter(space__user=owner, space__workplace=workplace) if model is SpaceTask else query.filter(user=owner, workplace=workplace)
         if model is SpaceTask:
-            query = query.select_related('space', 'assignee')
-        if model is SpaceTask:
-            query = query.select_related('work_item__space__configuration', 'work_item__space')
+            query = query.select_related('assignee', 'work_item__space__configuration')
         scopes[model] = query
     from workplaces.policy import module_enabled
     if not module_enabled(workplace, 'spaces'):

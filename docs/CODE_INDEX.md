@@ -22,7 +22,7 @@ oraz [Mechanizmy](MECHANISMS.md).
 | [backend/accounts](../backend/accounts) | 34 | 8 | 11 | 130 |
 | [backend/workplaces](../backend/workplaces) | 35 | 8 | 19 | 199 |
 | [backend/tasks](../backend/tasks) | 8 | 2 | 24 | 11 |
-| [backend/dashboard](../backend/dashboard) | 62 | 16 | 48 | 365 |
+| [backend/dashboard](../backend/dashboard) | 62 | 16 | 48 | 366 |
 | [backend/planner](../backend/planner) | 12 | 2 | 1 | 45 |
 | [backend/documents](../backend/documents) | 47 | 8 | 35 | 256 |
 | [backend/resources](../backend/resources) | 3 | 9 | 0 | 0 |
@@ -2353,7 +2353,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/dashboard/test_for_you.py](../backend/dashboard/test_for_you.py).
 
-- `ForYouTests`: 28 metod testowych.
+- `ForYouTests`: 29 metod testowych.
 
 ### backend/dashboard/test_home.py
 

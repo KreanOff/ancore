@@ -325,6 +325,10 @@ okien wyników usunięto. Bieżące listy Przestrzeni, Filtry i Dashboard
 korzystają z `SpaceTask`; zakres ACL i Workspace jest nakładany przed
 licznikami, filtrowaniem, sortowaniem i paginacją.
 
+Wiersze zadań w „Dla ciebie” pobierają statusy i typy z konfiguracji
+załadowanej przez `work_item__space__configuration`. Dzięki temu „Przypisane
+do mnie” nie odczytuje konfiguracji osobnym zapytaniem dla każdego zadania.
+
 `tasks.tag_directory.tag_window_for_request()` obsługuje zakładkę tagów
 Przestrzeni: wyszukiwanie etykiet, filtry, sortowanie i paginację serwerową.
 Licznik użycia uwzględnia tylko widoczne zadania główne. Tagi bez Przestrzeni

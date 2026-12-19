@@ -2,12 +2,14 @@ from datetime import timedelta
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 from django.contrib.auth import get_user_model
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
 from tasks.models import TaskTag
-from spaces.models import SpaceTask, SpaceTaskActivity, SpaceTaskFile, Space, WorkItem
+from spaces.models import SpaceConfiguration, SpaceTask, SpaceTaskActivity, SpaceTaskFile, Space, WorkItem
 from spaces.testing import make_space
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
 from workplaces.services import ACTIVE_WORKPLACE_SESSION_KEY, scoped_workplace_app_path
@@ -87,6 +89,20 @@ class ForYouTests(TestCase):
             filtered = self.page(q=query.lower())
             self.assertEqual(self.objects(filtered), [child])
             self.assertIn(f'/tasks/{key}/', filtered.context['for_you_rows'][0]['url'])
+
+    def test_assigned_task_rows_do_not_fetch_configuration_individually(self):
+        api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/')
+        table = connection.ops.quote_name(SpaceConfiguration._meta.db_table)
+        for count in (1, 20):
+            with self.subTest(count=count):
+                for _ in range(count - self.project.tasks.count()):
+                    self.task()
+                with CaptureQueriesContext(connection) as queries:
+                    response = self.client.get(api, {'url': self.url + '?tab=assigned'})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json()['data']['list_count'], count)
+                separate_reads = [q['sql'] for q in queries if f'FROM {table} ' in q['sql']]
+                self.assertEqual(len(separate_reads), 0)
 
     def test_assignment_favorites_and_activity_never_grant_access(self):
         visible = self.task()
