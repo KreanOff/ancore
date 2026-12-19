@@ -96,9 +96,9 @@ body.auth-page {
     content: '';
     display: block;
     width: min(100%, 415px);
-    aspect-ratio: 734 / 200;
+    aspect-ratio: 734 / 150;
     margin-bottom: 16px;
-    background: url('../../img/marathon/napis-bialy.svg') left bottom / contain no-repeat;
+    background: url('../../img/marathon/napis-bialy.svg?v=20261219') left bottom / contain no-repeat;
 }
 
 .auth-serial {

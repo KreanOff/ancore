@@ -18,7 +18,7 @@
 @import 'components/notifications.css?v=20261216-marathon-controls';
 @import 'components/attachments.css?v=20261216-marathon-controls';
 @import 'components/file-upload.css?v=20261217-file-names';
-@import 'components/auth.css?v=20261219-language';
+@import 'components/auth.css?v=20261219-logo';
 @import 'components/workplaces.css?v=20261217-list-background';
 @import 'calendar.css?v=20261217-list-background';
 @import 'components/sticky-note.css?v=20261218-ui-scale';
@@ -36,7 +36,7 @@
 @import 'components/app-toolbar.css?v=20261217-search';
 @import 'components/settings-form.css?v=20261218-banner-frame';
 @import 'layout/panels.css?v=20261219-panel-toggle';
-@import 'layout/top-navigation.css?v=20261216-search-icon';
+@import 'layout/top-navigation.css?v=20261219-logo-full';
 
 /* Shared ink can be overridden on tinted surfaces via --app-text-color. */
 body :where(

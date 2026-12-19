@@ -5,9 +5,9 @@ body:has([data-app-topbar]) .app-topbar {
 }
 .app-topbar__brand {
     flex: none;
-    width: 146px;
+    width: 179px;
     height: 36px;
-    background: url("../../img/marathon/ancore-na-ciemnym.svg") left center / contain no-repeat;
+    background: url("../../img/marathon/ancore-na-ciemnym.svg?v=20261219-logo-full") left center / contain no-repeat;
 }
 .app-topbar .app-topbar__search label,
 .sidebar-workspace-search label {
