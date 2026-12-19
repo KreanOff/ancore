@@ -1,325 +1,304 @@
-# Pełne edytory Dokumentów
+# Dysk, Dokumenty i edytory
 
-Dokumenty pozostają osobnym modułem obok Dysku. Katalog, formularze, podglądy,
-edytor tekstowy Ancore i powłokę pełnych edytorów renderuje React/TypeScript
-(`frontend/app/src/documents/`). Django udostępnia JSON, walidację i prywatne
-pliki; interfejs zachowuje istniejący CSS. [Kontrakt migracji](FRONTEND.md).
-DOCX, XLSX, PPTX i PDF
-edytuje lokalny ONLYOFFICE Docs; tablice — lokalnie zbudowany Excalidraw.
-To edytory zgodne z formatami Microsoft Office, a nie oryginalne aplikacje
-Microsoft 365. Zgodność wszystkich funkcji desktopowego Office nie jest gwarantowana.
+[Dokumentacja](README.md) · [Dostęp zespołu](TEAMWORK.md) · [Instalacja na serwerze](PRODUCTION.md)
 
-Dysk korzysta z tych samych edytorów dla DOCX/XLSX/PPTX/PDF. Lista, kafelki i globalna
-wyszukiwarka otwierają osobną kartę; zapis aktualizuje istniejący `Document`
-w jego prywatnym storage, z zachowaniem dysku i folderu. Starszy adres
-podglądu przekierowuje do edytora. DOC/XLS/PPT/RTF/TXT/CSV można otworzyć jako
-kopię OOXML w tym samym dysku i folderze. Nie powstaje rekord w katalogu Dokumentów.
-Powłoka i JavaScript są wspólne, a przycisk powrotu prowadzi do folderu Dysku.
+Wybierz miejsce zapisu według tego, kto ma otwierać i zmieniać pliki.
+Dysk i Dokumenty korzystają z tych samych edytorów biurowych, ale mają
+osobne katalogi, kosze i zasady dostępu.
 
-Katalogi Dysków i Dokumentów wczytują pierwsze 20 pozycji. Wspólny przycisk
-„Pokaż więcej” pod listą lub kafelkami rozszerza widoczny zakres o kolejne 20,
-zachowując zaznaczenie. Zmiana filtrów albo sortowania zaczyna listę od początku.
-Limit jest zapisany w URL; błąd odczytu zachowuje wyniki i pozwala ponowić próbę.
-Ta kontrolka dotyczy katalogów aplikacji, nie nawigacji stron dokumentu
-wewnątrz ONLYOFFICE, PDF ani sceny tablicy.
+[Praca z plikami](#praca-z-plikami) · [Uruchomienie lokalne](#uruchomienie-lokalne) ·
+[ONLYOFFICE](#połączenia-z-onlyoffice) · [Zapis](#zapis-i-granice-dostępu) ·
+[Diagnostyka](#diagnostyka)
 
-Katalog Dokumentów bez wyników pokazuje ilustrację teczki, wspólną
-z pustą listą plików Dysku. Pusta lista samych Dysków ma osobną ilustrację
-nośników. Zobacz [wzorzec pustej strony](UI.md#wspólny-wzorzec-pustej-strony).
+## Gdzie zapisać plik
 
-Podgląd pliku używa ciemnej powłoki okien Marathon V1. Obraz, tekst i tabele
-przewijają się między nagłówkiem a stopką, a czytnik PDF wypełnia obszar treści.
+| Potrzeba | Gdzie pracować | Kto uzyska dostęp |
+| --- | --- | --- |
+| Wspólny arkusz, prezentacja lub tablica dla całego Workspace | **Dokumenty** pod `/office/` | Osoby z dostępem do Workspace i włączonego modułu. Gość ma odczyt |
+| Foldery, archiwa, zdjęcia lub materiały dla wybranych osób | **Dysk** pod `/documents/` | Zależnie od ustawienia dysku. Nowy niezależny dysk jest domyślnie prywatny. Można go udostępnić wybranym osobom lub całemu Workspace |
+| Pliki powiązane z konkretną Przestrzenią | Zakładka **Dokumenty** w otwartej Przestrzeni, `/space/<slug>/?view=documents` | Dysk Przestrzeni dziedziczy jej widoczność i prawa edycji. Obserwator i gość mają odczyt |
 
-## Funkcje
+**Przykład.** Jeśli specyfikację może czytać tylko zespół prywatnej
+Przestrzeni, prześlij ją w zakładce **Dokumenty** tej Przestrzeni.
+W module **Dysk** otworzysz ten sam plik w powiązanym dysku.
+Osobny katalog **Dokumenty** w menu Workspace ma szerszy zakres dostępu.
 
-Kafelek tworzenia w katalogu wybiera format pliku. Skróty „Tworzenie
-dokumentów”, katalog i panel ostatnich plików korzystają z lokalnych
-ilustracji formatów inspirowanych Eksploratorem Windows.
-W kompaktowym oknie
-„Nowy dokument” o szerokości do 560 px wymagane jest tylko pole „Nazwa pliku”.
-Adres formularza zachowuje wybrany format również po błędzie walidacji nazwy.
+Właściciel Workspace nie uzyskuje automatycznie dostępu do prywatnego
+dysku utworzonego przez inną osobę. W prywatnym dysku uprawnienia wynikają
+z autorstwa i udostępnień. Obserwator ma odczyt, a rola gościa Workspace
+wyklucza edycję wspólnych danych niezależnie od praw w dysku.
+Dysk Przestrzeni wymaga włączonych modułów Dysk i Przestrzenie.
+[Reguły dostępu](../backend/documents/access.py) dotyczą również wyszukiwania,
+pobierania, podglądu i sesji edytora.
 
-- **Dokument:** plik DOCX, formatowanie, tabele, obrazy, układ stron, komentarze
-  i pozostałe narzędzia dostępne w ONLYOFFICE Document Editor.
-- **Arkusz:** XLSX, komórki, formuły, arkusze, formatowanie i wykresy.
-- **Prezentacja:** PPTX, slajdy, tekst, kształty, obrazy i pokaz slajdów.
-- **PDF:** tworzenie pustego pliku i edycja przesłanych PDF w ONLYOFFICE.
-- **Formularz PDF:** tworzenie na bazie pustego wzorca ONLYOFFICE; `isForm`
-  otwiera projektowanie pól. Zapis zachowuje PDF i dane formularza.
-- **Tablica:** tekst, kształty, strzałki, rysowanie, obrazy PNG/JPG/WebP,
-  cofanie, powiększenie oraz zapis automatyczny i Ctrl/⌘+S. Przycisk hamburgera
-  Excalidraw i całe jego menu są usunięte, wraz z wejściami do importu/eksportu,
-  pobrania kopii i „Zapisz w Ancore”. Nie dodano zastępczych przycisków.
-- Wysłane DOCX/XLSX/PPTX/PDF otwierają się bezpośrednio w odpowiednim edytorze.
-  Upload TXT i CSV w Dysku oraz Dokumentach przyjmuje UTF-8 i UTF-16 z BOM
-  (little-endian lub big-endian); zapisuje oryginalne bajty pliku.
-  ONLYOFFICE i tablica BOARD otwierają się w osobnej karcie przeglądarki,
-  na pełną szerokość bez nawigacji bocznej. Dotyczy to listy, kafelków,
-  wyszukiwarki, tworzenia pliku, odnośnika w metadanych oraz konwersji.
-  Pierwotna karta zachowuje katalog; nowa ma jednowierszowy pasek zawierający
-  wyłącznie strzałkę powrotu, ikonę oraz nazwę pliku, również na telefonie.
-  Kliknięcie nazwy pozwala ją zmienić bez przeładowania edytora. Enter lub
-  opuszczenie pola zapisuje nazwę; Escape anuluje edycję i przywraca fokus.
-  Nie ma osobnego ołówka ani potwierdzenia. Aktywne pole ma cienkie podkreślenie.
-  Statusy pozostają dostępne dla czytników ekranu, a błędy pojawiają się pod
-  paskiem. Zapis automatyczny jest niezależny od powłoki. ONLYOFFICE zachowuje
-  własne funkcje pobierania i ręcznego zapisu; tablica zachowuje Ctrl/⌘+S.
-  Dane dokumentu są dostępne w katalogu.
-  Osobny POST `/<uuid>/rename/` w Dokumentach i Dysku, także pod adresem
-  Workspace, wymaga właściciela, aktywnego Workspace, pliku poza koszem
-  i CSRF. Zmienia tylko `title` oraz `updated_at`; zachowuje oryginalne
-  `filename`, treść, rewizję i klucz sesji. Nie tworzy wersji pliku.
-  Jeżeli przeglądarka blokuje nową kartę podczas tworzenia, modal pokazuje
-  odnośnik do już zapisanego dokumentu, bez ponownego tworzenia pliku.
-  DOC/XLS/PPT/RTF/TXT/CSV można przekonwertować do osobnej kopii OOXML;
-  oryginał pozostaje w katalogu. PDF otwiera pełny edytor, zachowując kontrolowane pobieranie.
-- Starsze dokumenty Ancore nadal używają prostego edytora. Przycisk nad treścią
-  tworzy kopię DOCX z obsługiwanym formatowaniem i otwiera pełny edytor.
-- Pliki są ograniczone do właściciela danych wyznaczonego przez
-  `workspace_owner(request)` i aktywnego Workspace. Aktywni członkowie Workspace
-  mają dostęp do wspólnych danych według [TEAMWORK.md](TEAMWORK.md). Integracja
-  nie dodaje publicznych linków ani osobnych zaproszeń do plików.
+## Praca z plikami
 
-## Szablony i wycofana historia wersji
+### Utworzenie i otwarcie
 
-Widok „Szablony” zachowuje zapisane oznaczenia aktywnych plików właściciela
-w bieżącym Workspace. Menu oznaczania dokumentu jako szablonu i tworzenia
-jego kopii zostało usunięte bez zastępczych wejść; nie ma też kafelka
-„Z szablonu”. Endpointy `/<uuid>/template/` i `templates/create/` nadal
-działają z dotychczasową kontrolą dostępu. Kopia utworzona przez istniejący
-formularz ma ostatnio zapisaną treść, nowy UUID i klucz edytora; niezapisane
-zmiany nie trafiają do kopii. Odznaczenie szablonu zachowuje dokument.
-Szablony dotyczą katalogu Dokumentów.
+1. Wejdź do **Dokumentów**. W panelu **Tworzenie dokumentów** wybierz format
+   lub **Prześlij dokumenty**.
+2. Przy tworzeniu uzupełnij **Nazwę pliku** i wybierz **Utwórz i otwórz**.
+   Pełny edytor otwiera się w nowej karcie. Gdy przeglądarka ją zablokuje,
+   wybierz **Otwórz edytor** w oknie potwierdzenia. Plik już istnieje.
+3. Aby zmienić nazwę, kliknij tytuł u góry edytora. **Enter** lub kliknięcie
+   poza polem zapisuje nazwę, **Esc** anuluje. Strzałka powrotu prowadzi
+   do katalogu źródłowego.
 
-Historia wersji została wycofana z Dysku i Dokumentów. Zwykłe i scoped
-adresy `history/` oraz `versions/.../download/`
-i `versions/.../restore/` nie mają aktywnego routingu (404, po ewentualnym
-przekierowaniu do Workspace). Zapis ONLYOFFICE i podmiana pliku nie tworzą
-nowych rekordów `DocumentVersion`.
+| Wybór | Format | Edytor |
+| --- | --- | --- |
+| Dokument | DOCX | ONLYOFFICE |
+| Arkusz kalkulacyjny | XLSX | ONLYOFFICE |
+| Prezentacja | PPTX | ONLYOFFICE |
+| PDF lub Formularz PDF | PDF | ONLYOFFICE. Wariant formularza włącza projektowanie pól |
+| Tablica | Scena Excalidraw | Wbudowany edytor tablicy, niezależny od ONLYOFFICE |
 
-Dotychczasowe rekordy historii i ich prywatne pliki pozostają w bazie/storage,
-bez migracji ani masowego usuwania danych. Po poprawnym zapisie nowego pliku
-`file_cleanup.delete_replaced_file` usuwa poprzedni plik dopiero po commit,
-o ile nie jest nadal przypisany do historycznej wersji. Rollback pozostawia
-bieżący plik bez zmian. Rewizje, wykrywanie konfliktów, deduplikacja callbacków
-i unieważnianie sesji edytora działają nadal. Trwałe usunięcie dokumentu
-zachowuje istniejący cleanup bieżącego pliku i dawnych archiwów po commit.
+Z **Dysku** otwórz istniejący DOCX, XLSX, PPTX lub PDF. Zapis zmieni plik
+w tym samym dysku i folderze. Pełne edytory korzystają z języka interfejsu
+Ancore. Zmiana języka pozostawia nazwy i treść plików bez zmian.
 
-## Starszy wariant developerski na Macu
+Katalogi mają widok listy i kafelków. **Pokaż więcej** dołącza po 20 pozycji
+z zachowaniem zaznaczenia. Zmiana wyszukiwania, filtrów lub sortowania
+zaczyna listę od początku. Gwiazdki są osobiste. Pliki z kosza można przywrócić.
 
-Kod lokalnych narzędzi znajduje się w `scripts/office/`: `start.sh` uruchamia
-usługę, a `configure.py` tworzy `.env.office`. `scripts/start_office.sh`
-pozostaje skrótem zgodności do `scripts/office/start.sh`.
+### Starsze formaty i kopie
 
-Kompletną wersjonowaną instalację z ONLYOFFICE uruchamia `sh ancore-install.sh install`,
-według [instrukcji produkcji](PRODUCTION.md). Poniższy starszy wariant wymaga
-własnego `deploy/office.compose.yml`, którego nie ma w bieżącym repozytorium.
-Przy jego braku skrypt kończy pracę przed tworzeniem konfiguracji i startem Colimy.
+Przy skonfigurowanym ONLYOFFICE otwórz podgląd pliku i wybierz
+**Otwórz kopię w pełnym edytorze**. Oryginał pozostanie na miejscu.
+W przypadku Dysku kopia trafi do tego samego folderu.
 
-Zależności starszego wariantu: Homebrew, Colima, Docker CLI i Compose, Python z `requirements.txt`.
-Serwer dokumentów używa osobnej maszyny `ancore` (2 CPU, 4 GiB RAM, dysk 40 GiB).
-Start/stop nie zmienia domyślnego kontekstu Docker użytkownika. Przy pierwszym
-uruchomieniu potrzebne jest połączenie z Internetem do pobrania obrazu.
+| Oryginał | Kopia do edycji |
+| --- | --- |
+| DOC, RTF, TXT | DOCX |
+| XLS, CSV | XLSX |
+| PPT | PPTX |
 
-```sh
-brew install colima docker docker-compose
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python manage.py migrate
-./scripts/start_office.sh
-```
+Po konwersji porównaj układ i zawartość obu plików. Dla TXT z pełnym
+podglądem tekstowym w Dokumentach można też wybrać **Utwórz edytowalną kopię**.
+Taka kopia zawiera sam tekst. W starszym [edytorze tekstu Ancore](../frontend/app/src/documents/TextPage.tsx)
+zapisz zmiany przed wyborem **Utwórz kopię w pełnym edytorze DOCX**.
 
-Skrypt tworzy `.env.office` z losowym kluczem i prawami 0600 tylko, jeśli pliku
-jeszcze nie ma. Nie zmienia głównego `.env` ani istniejących sekretów.
-`settings.py` ładuje dodatkowy plik bez nadpisywania istniejących zmiennych.
-Ten starszy skrypt oczekuje lokalnego `deploy/office.compose.yml`, którego
-nie ma w bieżącym drzewie repozytorium. Poniższe polecenia wymagają tego
-pliku. Kompletny wersjonowany zestaw z ONLYOFFICE znajduje się w
-[produkcyjnym Compose](../deploy/compose.yaml); jego uruchomienie opisuje
-[instrukcja instalacji](PRODUCTION.md).
+W formularzu danych pliku DOCX, XLSX, PPTX lub PDF w Dokumentach dostępne
+jest pole **Używaj jako szablonu**. Widok `?view=templates` pokazuje oznaczone
+pliki. [Formularz tworzenia z szablonu](../backend/documents/office_extras.py)
+pod `/office/templates/create/` korzysta z ostatniej zapisanej treści.
+Kopia ma własny identyfikator i sesję edytora, a oznaczenie szablonu
+pozostaje przy oryginale. Panel tworzenia nie zawiera osobnego kafelka
+„Z szablonu”.
 
-Ancore musi być dostępne z VM pod `host.lima.internal:8000`, np. przez
-`manage.py runserver 0.0.0.0:8000`. Host `host.lima.internal` musi być dozwolony
-w `ALLOWED_HOSTS`. Lokalny proces uruchomiony tylko na 127.0.0.1 może wymagać
-zmiany bindowania. Serwer Ancore uruchamia się niezależnie od serwera dokumentów.
-Po utworzeniu konfiguracji zrestartuj proces Django, jeśli nie używa autoreload.
+### Tablica
 
-Port w `ONLYOFFICE_ANCORE_URL` musi odpowiadać portowi uruchomionego Django.
-Przy `manage.py runserver 0.0.0.0:9000` ustaw w lokalnym `.env.office`
-`ONLYOFFICE_ANCORE_URL=http://host.lima.internal:9000`. Pozostawienie portu 8000
-powoduje „Pobieranie nieudane” oraz błąd zapisu, mimo zdrowego kontenera
-ONLYOFFICE. W logu `documentserver/docservice/out.log` pojawia się wtedy
-`ECONNREFUSED` przy pobieraniu `source/` i wysyłaniu `callback/`.
-Z kontenera sprawdź `/health/ready/` Ancore pod skonfigurowanym adresem;
-sam `/healthcheck` ONLYOFFICE nie sprawdza tego połączenia.
-Po zmianie `.env.office` zatrzymaj i uruchom ponownie całe polecenie
-`runserver`, ponieważ autoreloader może dziedziczyć stare zmienne środowiska.
-Następnie otwórz ponownie edytor, aby otrzymał aktualne adresy źródła i zapisu.
+Wstawiaj tekst, kształty, strzałki i obrazy PNG, JPEG lub WebP.
+[Edytor](../frontend/board/board.jsx) zapisuje scenę po około 1,2 s przerwy
+w edycji. Możesz też użyć **Ctrl+S** lub **⌘S**. Pobranie dokumentu z katalogu
+zwraca ostatnią zapisaną scenę jako plik `.excalidraw`. Menu główne
+Excalidraw jest ukryte.
 
-```sh
-curl -fsS http://127.0.0.1:8088/healthcheck
-DOCKER_CONTEXT=colima-ancore docker-compose --env-file .env.office -f deploy/office.compose.yml ps
-colima stop --profile ancore
-```
+> [!IMPORTANT]
+> Tablica nie obsługuje współedycji na żywo. Jeśli ktoś zapisał nowszą
+> wersję, starsza karta wstrzyma zapis. Zostaw ją otwartą i porównaj sceny
+> w dwóch kartach. Zamknięcie lub odświeżenie może usunąć niezapisane zmiany.
 
-Aby wznowić po restarcie Maca, uruchom `./scripts/start_office.sh`.
-Nie skonfigurowano autostartu przy logowaniu. Wolumeny `docs-data`, `docs-lib`
-i `docs-logs` zachowują dane serwera przy restarcie. Dokumenty Ancore znajdują
-się nadal w `private_documents/`, tablice w bazie PostgreSQL.
+## Uruchomienie lokalne
 
-## Zasoby tablicy
+[Instalacja serwerowa](PRODUCTION.md#instalacja) przez
+`sh ancore-install.sh install` buduje oba frontendy i uruchamia ONLYOFFICE.
+Poniższe kroki dotyczą [lokalnego Django](DEVELOPMENT.md).
+Możesz korzystać z tablicy bez serwera dokumentów. Do edycji formatów
+biurowych i konwersji potrzebujesz dostępnej instancji ONLYOFFICE Docs.
 
-Node i pnpm są potrzebne wyłącznie przy budowaniu lokalnych zasobów. React
-tego pakietu działa w odizolowanym iframe edytora. Frontend aplikacji
-buduje się niezależnie w `frontend/app` według [FRONTEND.md](FRONTEND.md).
-Źródła i lockfile znajdują się w [frontend/board](../frontend/board/package.json).
+### Zasoby tablicy
+
+W katalogu głównym repozytorium wykonaj poniższe polecenia.
 
 ```sh
 pnpm --dir frontend/board install --frozen-lockfile
 pnpm --dir frontend/board build
 ```
 
-Wynik `static/vendor/board/` jest ignorowany w Git. Zbuduj go przed `collectstatic`
-i przy wdrożeniu na nowym środowisku. Pakiety są przypięte: Excalidraw 0.18.1,
-React 18.3.1 i esbuild 0.25.12. Fonty są kopiowane lokalnie. Kontrolowana poprawka w `build.mjs` zastępuje
-zapasowy adres fontów CDN adresem lokalnym (sprawdza oczekiwany fragment
-przypiętej wersji); aktualizacja Excalidraw wymaga ponownej weryfikacji tej poprawki. Licencje zależności
-są dołączane do wygenerowanego `THIRD_PARTY_LICENSES.txt`. Wtyczki zewnętrzne,
-zewnętrzne osadzane strony i zewnętrzne fonty nie są wymagane do edycji tablicy.
-Prywatna scena nie jest wysyłana do excalidraw.com i nie jest utrwalana w
-localStorage przeglądarki. Biblioteka kształtów w panelu Excalidraw nie jest
-osobnym trwałym katalogiem Ancore — elementy dodane do sceny są zapisywane.
+Powstanie `static/vendor/board/`. Git pomija ten katalog. Zbuduj go przed
+`collectstatic` i po zmianach w `frontend/board/`. Automatyczne budowanie
+[frontendu aplikacji](FRONTEND.md) dotyczy osobnego pakietu `frontend/app/`.
 
-`board.jsx` przekazuje pusty `MainMenu`, a lokalny `board.css` ukrywa
-`.main-menu-trigger` wyłącznie wewnątrz `#board-root .excalidraw`.
-Przypięta wersja Excalidraw renderuje przycisk także dla pustego menu;
-przy aktualizacji zależności sprawdź ten adapter. Zmiana nie modyfikuje
-kodu vendora ani mechanizmu zapisu sceny.
+[Pakiet tablicy](../frontend/board/package.json) przypina Excalidraw 0.18.1,
+React 18.3.1 i esbuild 0.25.12. [Skrypt budowania](../frontend/board/build.mjs)
+kopiuje fonty lokalnie, zastępuje zapasowy adres CDN, dopasowuje ikony
+i zbiera informacje licencyjne w `THIRD_PARTY_LICENSES.txt`. Po zmianie
+wersji sprawdź reguły podmiany ikon i fontów oraz ukrycie menu
+w [stylach tablicy](../frontend/board/board.css).
 
-## Konfiguracja na innym serwerze
+### Osobny serwer dokumentów
 
-Gotowy wariant produkcyjny z osobnym kontenerem ONLYOFFICE, proxy pod
-`/onlyoffice/`, prywatnymi callbackami i trwałymi wolumenami opisuje
-[Produkcja Docker Compose](PRODUCTION.md). Poniższe uwagi o pojedynczym Macu
-dotyczą starszego skryptu `scripts/start_office.sh`.
+Jeśli masz działający serwer dokumentów, ustaw cztery wartości opisane
+[poniżej](#połączenia-z-onlyoffice). [Ustawienia Django](../backend/ancore/settings.py)
+wczytują `.env.office` z katalogu głównego po `.env`. Wartości już obecne
+w środowisku mają pierwszeństwo. Zachowaj sekrety poza Git.
 
-| Zmienna | Znaczenie |
-| --- | --- |
-| `ONLYOFFICE_URL` | Adres ONLYOFFICE dostępny w przeglądarce; produkcyjny Compose używa względnego `/onlyoffice` |
-| `ONLYOFFICE_INTERNAL_URL` | Adres tego samego ONLYOFFICE osiągalny z Django; domyślnie powyższy |
-| `ONLYOFFICE_ANCORE_URL` | Bazowy adres Ancore osiągalny z serwera dokumentów |
-| `ONLYOFFICE_JWT_SECRET` | Wspólny sekret, minimum 32 znaki, taki sam jak `JWT_SECRET` serwera |
+Sprawdź, czy serwer dokumentów może dotrzeć do Django, a host użyty
+w `ONLYOFFICE_ANCORE_URL` jest dozwolony w `ALLOWED_HOSTS`.
+Z perspektywy osobnego kontenera `127.0.0.1` odnosi się do tego kontenera.
+Po zmianie konfiguracji uruchom ponownie całe polecenie `runserver`
+i otwórz edytor w nowej karcie.
 
-Produkcyjny instalator `sh ancore-install.sh install` pokazuje osobny
-[formularz ONLYOFFICE](PRODUCTION.md#ustawienia-usług) po ustawieniach
-Django i PostgreSQL. Przy pierwszej instalacji wpisz klucz JWT lub pozostaw
-pole puste, aby go wygenerować. Domyślne ustawienia to port zwrotny `8081`,
-256 MB pamięci współdzielonej i tag `10.0` obrazu `onlyoffice/documentserver`.
-F2 zatwierdza cały formularz. Aby zmienić port, pamięć lub wersję, uruchom
-`sh ancore-install.sh admin` i wybierz **Ustawienia → Konfiguracja serwera**.
-W podsumowaniu wybierz „Edytuj ONLYOFFICE”. Klucz JWT pozostaje zachowany.
+> [!NOTE]
+> Starszy [skrypt lokalny](../scripts/office/start.sh), wywoływany też przez
+> [scripts/start_office.sh](../scripts/start_office.sh), wymaga własnego
+> `deploy/office.compose.yml`. Repozytorium nie zawiera tego pliku. W świeżym
+> klonie skrypt zakończy pracę przed utworzeniem konfiguracji i startem Colimy.
 
-Publiczny prefiks `/onlyoffice` działa pod tym samym adresem HTTP i portem
-co Ancore. Django używa `ONLYOFFICE_INTERNAL_URL=http://onlyoffice` na porcie 80.
-Na podstawie `ONLYOFFICE_CALLBACK_PORT` Compose ustawia wewnętrzny port
-Nginx i `ONLYOFFICE_ANCORE_URL` (domyślnie `http://web:8081`). Ten port
-pozostaje dostępny tylko w sieci Docker. Django obsługuje podpisane pobrania
-i wywołania zwrotne edytora oraz przekazuje dane plików do kontenera `storage`.
-Nie używaj `127.0.0.1` jako adresu edytora dla klientów na innych komputerach.
-Nie publikuj prywatnego storage przez serwer WWW. Nie włączaj publicznego
-serwera demonstracyjnego ONLYOFFICE ani wyłączania JWT.
+Jeśli utrzymujesz starszą konfigurację na macOS, skrypt używa profilu
+Colimy `ancore`. [Konfigurator](../scripts/office/configure.py) tworzy
+`.env.office` tylko przy braku pliku, z prawami `0600` i losowym sekretem.
+Domyślnie edytor nasłuchuje według tej konfiguracji na `127.0.0.1:8088`,
+a Django jest osiągalne z maszyny wirtualnej pod
+`http://host.lima.internal:8000`. Przy innym porcie Django zmień również
+`ONLYOFFICE_ANCORE_URL`. Skrypt wymaga osobnego uruchomienia Django.
 
-Integracja korzysta z ONLYOFFICE Community; przed publiczną dystrybucją lub
-wdrożeniem komercyjnym sprawdź warunki licencji wybranej edycji i jej limity
-połączeń/urządzeń. Mobilny interfejs desktopowy może wymagać większego ekranu;
-nie wdrażano płatnych funkcji mobilnych ani integracji Microsoft 365.
+## Połączenia z ONLYOFFICE
+
+Poniższa tabela pokazuje wartości z [serwerowego Compose](../deploy/compose.yaml).
+Przy lokalnym uruchomieniu dobierz adresy osiągalne z miejsca, z którego
+wychodzi dane żądanie.
+
+| Zmienna Django | Domyślnie w Compose | Kierunek i przeznaczenie |
+| --- | --- | --- |
+| `ONLYOFFICE_URL` | `/onlyoffice` | Przeglądarka → Nginx → ONLYOFFICE. Skrypty i interfejs edytora |
+| `ONLYOFFICE_INTERNAL_URL` | `http://onlyoffice` | Django → ONLYOFFICE. Wymuszenie zapisu, konwersja i pobranie wyniku |
+| `ONLYOFFICE_ANCORE_URL` | `http://web:8081` | ONLYOFFICE → Nginx → Django. Pobranie źródła i zgłoszenie wyniku |
+| `ONLYOFFICE_JWT_SECRET` | Generowany podczas instalacji | Ten sam sekret co `JWT_SECRET` serwera dokumentów, minimum 32 znaki |
+
+Na serwerze otwórz `sh ancore-install.sh control` i wybierz
+**Ustawienia → Konfiguracja serwera → Edytuj ONLYOFFICE** w podsumowaniu.
+[Ustawienia usług](PRODUCTION.md#ustawienia-usług) pozwalają zmienić
+tag obrazu, pamięć współdzieloną i port zwrotny. Klucz JWT zostaje zachowany.
+[Nginx](../deploy/web/nginx.conf) udostępnia edytor przez ten sam port HTTP
+co Ancore. Port zwrotny pozostaje wewnątrz sieci Docker.
 
 ## Zapis i granice dostępu
 
-- Ekrany użytkownika i zapis tablicy wymagają sesji, właściciela oraz aktywnego
-  Workspace; operacje POST wymagają CSRF. Przechowywanie plików używa istniejącego
-  prywatnego storage, wspólnej walidacji sygnatur i limitu 10 MiB.
-- Pliki OOXML są dodatkowo sprawdzane pod kątem głównej części pakietu,
-  liczby wpisów i łącznego rozmiaru po rozpakowaniu; archiwa nie są wypakowywane
-  na dysk. Domyślne puste pliki w `backend/documents/blank/` powstały lokalnie i nie
-  zawierają danych użytkowników ani makr.
-- Dwa serwisowe endpointy `/office-service/<uuid>/source/` i `callback/` nie
-  używają sesji ani aktywnego Workspace z ciasteczka. Wymagają podpisanej
-  zdolności dostępu do konkretnego pliku/właściciela/Workspace/sesji edytora
-  (ważność 7 dni). Po tym czasie należy ponownie otworzyć edytor.
-  Dysk używa analogicznych `/drive-office-service/<uuid>/source/` i `callback/`.
-  Podpisy i klucze edytora rozróżniają oba modele, także przy identycznym UUID.
-  `DriveOfficeSaveReceipt` deduplikuje zapis plików Dysku, a `OfficeSaveReceipt`
-  dokumentów. Rewizja, błędy zapisu oraz unieważnianie sesji po koszu/przywróceniu
-  działają w obu modułach. Zapis metadanych Dysku nie nadpisuje treści z edytora.
-- Callback dodatkowo wymaga poprawnego HS256 JWT z serwera; podpisane dane
-  `payload` są jedynym źródłem statusu, klucza i URL wyniku. Token konfiguracji
-  przeglądarki nie uprawnia do zapisu. Własne tokeny JWT wygasają po 5 minutach.
-- Wynik jest pobierany wyłącznie z `/cache/files/` skonfigurowanego ONLYOFFICE,
-  bez przekierowań, z limitem rozmiaru i czasem oczekiwania. Dla względnego
-  publicznego prefiksu `/onlyoffice` dopuszczony wynik musi zawierać ścieżkę
-  `/onlyoffice/cache/files/`; host wyniku nie jest używany do połączenia.
-  Pobranie zawsze trafia do skonfigurowanego wewnętrznego ONLYOFFICE.
-  Niedozwolone ścieżki, schematy i traversal są odrzucane. Błąd nie podmienia
-  oryginału. Nowy plik trafia do storage, rekord jest aktualizowany transakcyjnie,
-  a poprzedni plik usuwany po commit, chyba że należy do istniejącego archiwum.
-- Status 6 zapisuje plik podczas pracy; status 2 kończy sesję i zmienia jej
-  klucz. Ponowione callbacki są rozpoznawane przez `OfficeSaveReceipt`.
-  Podmiana pliku oraz przeniesienie do/z kosza unieważniają stare sesje.
-  Klucz zawiera pośrednio UUID dokumentu i sekret instalacji, więc nie zależy
-  wyłącznie od numeru rewizji. Nie zmieniaj pliku w katalogu storage poza Ancore.
-- Zapis w edytorze oraz zapis po ustaniu zmian wyzwalają force save.
-  Usunięcie przycisku z paska Ancore nie zmienia tego mechanizmu.
-  Status dla czytników ekranu potwierdza zapis po nowym potwierdzeniu callbacku
-  (`save_receipt` z `OfficeSaveReceipt` albo `DriveOfficeSaveReceipt`), zapisanym
-  w tej samej transakcji co plik. Bootstrap i `/state/` udostępniają ostatni
-  identyfikator oraz czas tego zapisu. Rewizja metadanych pozostaje osobna:
-  przeniesienie pliku/folderu lub edycja metadanych nie potwierdza zapisu treści
-  ani nie wyłącza limitu oczekiwania i przycisku ponowienia;
-  sam komunikat edytora o synchronizacji nie potwierdza zapisu w prywatnym
-  storage. Widoczne błędy pod paskiem udostępniają „Ponów zapis”. Zamknięcie edytora może zapisać wynik po kilku
-  sekundach, zgodnie z protokołem ONLYOFFICE.
-  Zmiany powstałe podczas oczekiwania na poprzedni force save pozostają
-  w kolejce. Nowe potwierdzenie wcześniejszego zapisu uruchamia ich zapis;
-  odpowiedź o braku zmian także zwalnia kolejkę. Jednocześnie działa najwyżej
-  jedno żądanie zapisu. Błąd zapisu lub unieważnienie sesji zatrzymuje automatyczne
-  ponowienia, a odmontowanie usuwa timery. Reguła obejmuje React i adapter
-  `office-suite.js`.
-- Tablica zapisuje scenę po krótkiej przerwie w edycji oraz na żądanie,
-  także skrótem Ctrl+S / ⌘S.
-  Rewizja zapobiega nadpisaniu przez starsze okno (409). Przy błędzie scena
-  pozostaje w przeglądarce. Akcje menu „Pobierz kopię tablicy” i „Zapisz w Ancore”
-  nie są dostępne; istniejący adapter komunikatów rodzica zachowuje obsługę
-  `save` i `download`, a endpoint zapisu i jego walidacja pozostają bez zmian.
-  Ochrona przed wyjściem działa, gdy istnieją niezapisane zmiany.
-  Podgląd gościa także potwierdza załadowanie tablicy komunikatem
-  „Tablica otwarta”, bez oznaczania sceny jako zmienionej ani wywoływania
-  zapisu. Dzięki temu powłoka nie zgłasza błędu po upływie limitu ładowania.
-- Scena tablicy ma limit 10 MiB i 10 000 elementów. Obrazy są walidowanymi
-  danymi PNG/JPEG/WebP (do 200 obrazów, po 5 MiB każdy, w ramach limitu sceny).
-  Aktywne osadzenia i niebezpieczne schematy odnośników są odrzucane. Iframe ma
-  CSP ograniczające połączenia, skrypty i fonty do lokalnej aplikacji.
+[Widoki Dysku](../backend/documents/urls.py) i [widoki Dokumentów](../backend/documents/workspace_urls.py)
+działają też z prefiksem `/workplaces/<slug>/`. Operacje w przeglądarce
+wymagają sesji, odpowiedniego dostępu w aktywnym Workspace i ochrony CSRF
+przy zapisie. Właścicielem danych pozostaje właściciel Workspace.
+Edytor identyfikuje osobę zalogowaną do Ancore.
 
-`DocumentVersion` zachowuje wyłącznie archiwa sprzed wycofania historii; potwierdzenia callbacków
-i `revision` nadal nie zawierają treści. ONLYOFFICE współdzieli sesję dokumentu
-między uprawnionymi użytkownikami Workspace. Odebranie członkostwa albo zmiana
-aktywnego administratora/członka na gościa unieważnia sesje obu katalogów,
-także callbacki współautorów. Pozostałe zmiany ról zachowują sesję.
-Tablica nie ma współedycji na żywo; nie ma OCR ani VBA.
-Kopia przekonwertowana ze starego formatu może różnić się wizualnie; oryginał
-pozostaje dostępny. Utworzenie pliku nie wymaga działającego serwera, ale jego
-pełna edycja wymaga uruchomionego ONLYOFFICE. Tablica działa niezależnie.
+### Pliki i limity
 
-## Źródła integracji
+- Oba [formularze wysyłania](../backend/documents/forms.py) przyjmują
+  maksymalnie **20 plików naraz**. Domyślny limit pojedynczego pliku
+  i wyniku zapisu to **10 MiB** (`MAX_ATTACHMENT_SIZE`).
+- [Dokumenty](../backend/documents/editor_forms.py) przyjmują PDF, DOC,
+  DOCX, RTF, TXT, XLS, XLSX, CSV, PPT i PPTX. Dysk przyjmuje dodatkowo
+  wybrane obrazy i archiwa. [Walidator](../backend/core/upload_validation.py)
+  sprawdza rozszerzenie i zawartość. Dla TXT i CSV obsługuje UTF-8 oraz
+  UTF-16 z BOM, zachowując przesłane bajty.
+- Dla DOCX, XLSX i PPTX Ancore sprawdza główną część pakietu,
+  `[Content_Types].xml`, brak zaszyfrowanych wpisów oraz limity
+  10 000 wpisów i 100 MiB po rozpakowaniu.
+- [Scena tablicy](../backend/documents/board.py) ma limit 10 MiB, 10 000
+  elementów i 200 obrazów do 5 MiB każdy w ramach limitu sceny. Dane
+  tablicy i teksty Ancore trafiają do PostgreSQL. Pliki biurowe pozostają
+  w [prywatnym magazynie](PRODUCTION.md#magazyn-plików).
 
-- [ONLYOFFICE — konfiguracja i architektura](https://api.onlyoffice.com/docs/docs-api/get-started/basic-concepts/)
-- [ONLYOFFICE — podpisy żądań](https://api.onlyoffice.com/docs/docs-api/additional-api/signature/request/token-in-header/)
-- [ONLYOFFICE — callback zapisu](https://api.onlyoffice.com/docs/docs-api/usage-api/callback-handler/)
-- [Excalidraw — instalacja i lokalne fonty](https://docs.excalidraw.com/docs/@excalidraw/excalidraw/installation)
+### Jak Ancore potwierdza zapis
 
-## Dostęp zespołu
+1. [Widok edytora](../backend/documents/suite_views.py) dobiera model
+   `Document` dla Dysku lub `WorkspaceDocument` dla Dokumentów. Przekazuje
+   ONLYOFFICE tryb odczytu albo edycji, klucz sesji i podpisane adresy.
+2. Serwer dokumentów pobiera źródło. Przy zapisie użytkownika lub po
+   ustaniu zmian edytor może zapisać wynik w trakcie sesji. W aplikacji
+   [useOffice](../frontend/app/src/documents/useOffice.ts) wysyła żądanie
+   zapisu do `<uuid>/save/` z nagłówkiem `X-Office-Key`. Nowsze zmiany
+   oczekują w kolejce podczas trwającego zapisu.
+3. ONLYOFFICE zgłasza wynik do Django. Status `6` oznacza zapis podczas
+   pracy, a `2` końcowy zapis ze zmianą klucza sesji. Statusy `3` i `7`
+   sygnalizują błąd. Django pobiera plik z serwera dokumentów, waliduje
+   go i zapisuje w prywatnym magazynie.
+4. W jednej transakcji Django aktualizuje rekord pliku i tworzy
+   `OfficeSaveReceipt` albo `DriveOfficeSaveReceipt`. Powtórzenie tego samego
+   zgłoszenia nie tworzy drugiego zapisu. [Po zatwierdzeniu transakcji](../backend/documents/file_cleanup.py)
+   poprzedni plik jest usuwany, chyba że nadal należy do dawnego archiwum.
+5. Przeglądarka sprawdza `<uuid>/state/` co 4 sekundy. Wzrost `save_receipt`
+   potwierdza zapis treści. Po 30 sekundach bez potwierdzenia oczekującego
+   zapisu interfejs proponuje ponowienie.
 
-Członkowie Workspace korzystają z tych samych prywatnych katalogów co właściciel.
-Zapisy zachowują właściciela Workspace; tożsamość w edytorze odpowiada zalogowanej
-osobie. Podpisy źródła i callbacku ponownie sprawdzają jej członkostwo.
-Odebranie dostępu unieważnia klucze otwartych sesji Office w całym Workspace,
-więc pozostali członkowie ponownie otwierają pliki. Szczegóły: [TEAMWORK.md](TEAMWORK.md).
+Zmiana tytułu przez `<uuid>/rename/` aktualizuje `title` i `updated_at`.
+Zachowuje oryginalną nazwę pliku, treść, rewizję i klucz sesji.
+Przeniesienie pliku lub edycja metadanych może zwiększyć rewizję bez
+potwierdzenia zapisu treści. Ancore nie tworzy historii wersji przy zapisie.
+Istniejące rekordy `DocumentVersion` zachowują dawne pliki, ale aplikacja
+nie udostępnia ekranu przywracania wersji.
+
+Tablica zapisuje scenę osobnym żądaniem POST do `<uuid>/board/save/`.
+Django porównuje rewizję przesłaną z przeglądarki z aktualną w bazie.
+Przy różnicy zwraca HTTP 409, chroniąc nowszą scenę. W trybie odczytu
+tablica zgłasza gotowość do okna nadrzędnego bez zapisu.
+
+### Adresy serwisowe i sesje
+
+[Główny routing](../backend/ancore/urls.py) udostępnia osobne ścieżki
+serwera dokumentów, bez prefiksu Workspace. Pod każdym z poniższych adresów
+`source/` służy do pobrania pliku przez GET, a `callback/` do zgłoszenia
+wyniku przez POST.
+
+- `/office-service/<uuid>/` dla Dokumentów
+- `/drive-office-service/<uuid>/` dla Dysku
+
+[Integracja](../backend/documents/office_service.py) sprawdza podpis URL
+związany z operacją, modułem, plikiem, właścicielem, Workspace, sesją edytora
+i użytkownikiem. Podpis jest ważny do 7 dni. Kontrola uwzględnia aktualny
+dostęp i włączone moduły. Callback dodatkowo wymaga serwerowego JWT HS256.
+Ancore pobiera status, klucz i adres wyłącznie z podpisanego `payload`.
+Tokeny tworzone przez Ancore mają ważność 5 minut.
+
+Pobieranie wyniku używa wyłącznie skonfigurowanego serwera wewnętrznego,
+sprawdzonej ścieżki pamięci podręcznej `/cache/files/` oraz limitu czasu
+20 sekund, bez podążania za przekierowaniami. Dla publicznego prefiksu
+`/onlyoffice` ścieżka wyniku ma postać `/onlyoffice/cache/files/…`.
+
+Podmiana pliku, przeniesienie do kosza i przywrócenie zmieniają klucz sesji.
+[Przeniesienie między dyskami](../backend/documents/move_views.py) zmienia
+go również wtedy, gdy dotyczy dysku prywatnego lub powiązanego z Przestrzenią.
+[Odebranie członkostwa w Workspace](../backend/workplaces/team_views.py)
+lub zmiana aktywnego administratora albo członka na gościa unieważnia
+sesje obu katalogów w całym Workspace. Współautorzy muszą wtedy ponownie
+otworzyć dokumenty. Odebranie prawa zapisu w [udostępnieniach dysku](../backend/documents/sharing.py)
+może zakończyć wspólną sesję plików tego dysku.
+
+## Diagnostyka
+
+> [!TIP]
+> Przy błędzie zapisu zostaw kartę edytora otwartą. Jeśli sesja ONLYOFFICE
+> się zmieniła, spróbuj zachować własne zmiany przez menu **Plik** w edytorze
+> przed otwarciem bieżącej wersji. Nie publikuj podpisanych adresów, tokenów
+> ani zawartości prywatnych plików w zgłoszeniach błędów.
+
+| Objaw | Co sprawdzić |
+| --- | --- |
+| „Edytor biurowy jest niedostępny” | Sprawdź adresy i sekret w Django. Utworzony plik można pobrać z katalogu |
+| Edytor nie startuje w przeglądarce | Sprawdź, czy przeglądarka może pobrać `web-apps/apps/api/documents/api.js` spod `ONLYOFFICE_URL` |
+| ONLYOFFICE działa, ale zgłasza „Pobieranie nieudane” | Z sieci serwera dokumentów sprawdź `/health/ready/` pod `ONLYOFFICE_ANCORE_URL`, port Django lub port zwrotny Nginx i dozwolony host. Samo `/healthcheck` edytora sprawdza tylko ONLYOFFICE |
+| Brak potwierdzenia zapisu | Sprawdź łączność w obu kierunkach, limit pliku i logi `backend`, `onlyoffice` oraz `storage`. Po usunięciu przyczyny wybierz **Ponów zapis** |
+| HTTP 409 przy zapisie tablicy | Otwórz aktualną scenę w drugiej karcie. Porównaj zmiany i przenieś je do aktualnej sceny przed zamknięciem starszej |
+| Nie ładuje się tylko tablica | Sprawdź dostępność `static/vendor/board/`, ponów [budowanie](#zasoby-tablicy) i odśwież zasoby środowiska |
+
+Na serwerze uruchom `sh ancore-install.sh control status`. Aby śledzić
+logi jednej usługi, użyj np. `sh ancore-install.sh control logs onlyoffice`.
+**Ctrl+C** kończy śledzenie. [Diagnostyka serwera](PRODUCTION.md#diagnostyka).
+
+## Weryfikacja zmian
+
+W [środowisku programistycznym](DEVELOPMENT.md) sprawdź zapis, role,
+dostęp do dysków i obsługę błędów.
+
+```sh
+.venv/bin/python scripts/run_tests.py documents.test_suite documents.test_drive_office \
+  documents.test_drive_visibility documents.test_space_drives documents.test_rename \
+  documents.test_office_extras documents.test_text_uploads
+pnpm --dir frontend/board test
+pnpm --dir frontend/app test
+```
+
+Dodatkowo sprawdź zapis na działającym serwerze. Otwórz próbny plik z każdego
+katalogu, zmień treść, odczekaj na zapis, otwórz plik ponownie i sprawdź
+pobraną kopię. Powtórz odczyt z konta gościa i sprawdź brak możliwości zapisu.
+Otwórz tablicę w dwóch kartach, żeby sprawdzić obsługę konfliktu.

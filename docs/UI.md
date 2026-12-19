@@ -5,7 +5,9 @@
 Nowy ekran składaj z komponentów Ancore i porównuj z najbliższym działającym
 ekranem. Otwarta Przestrzeń jest wzorcem nagłówka i zakładek, ustawienia
 Przestrzeni wzorcem paska nad tabelą, a Tagi wzorcem tabeli danych. Teksty
-interfejsu pisz po polsku, używając nazw i etykiet danego modułu.
+interfejsu pisz po polsku, używając nazw i etykiet danego modułu. Dodawaj
+angielską wersję w [katalogu tłumaczeń](FRONTEND.md#język-interfejsu).
+Sprawdź oba języki także w komunikatach błędów i etykietach dostępności.
 
 ```text
 ┌─────────────────────────────────────────────────────────┐
@@ -418,15 +420,14 @@ przed skalowaniem. [Pełne edytory dokumentów](../static/css/components/office.
 zachowują skalę 100%.
 
 Górny pasek łączy logo ANCORE, przełącznik Workspace, główną nawigację,
-wyszukiwarkę, Sticker, powiadomienia, Ustawienia i profil. Logo prowadzi
-do domyślnego Pulpitu. Po jego usunięciu lub wyłączeniu modułu Pulpitów
-prowadzi do „Dla ciebie”. Treść strony zaczyna się przy lewej
+wyszukiwarkę, Sticker, powiadomienia, Ustawienia i profil. Logo zawsze
+prowadzi do „Dla ciebie” w aktywnym Workspace. Treść strony zaczyna się przy lewej
 krawędzi z odstępem `--app-shell-gap`. Nie ma tam panelu ani uchwytów.
 
 Domyślnie `--app-page-padding-x` wyznacza boczne odstępy po 12 px,
-a na ekranach do 767 px szerokości 8 px. Nagłówek, zakładki, pasek narzędzi
-i treść korzystają z tego samego odstępu. Dotyczy to też zewnętrznych
-krawędzi banera i siatki gadżetów Pulpitu. Gdy prawy panel jest zwinięty
+a na ekranach do 767 px szerokości 8 px. Tytuł, zakładki, pasek narzędzi
+i treść, w tym siatka gadżetów Pulpitu, korzystają z tego samego odstępu.
+Obraz banera sięga do obu krawędzi nagłówka. Gdy prawy panel jest zwinięty
 lub działa jako szuflada, standardowy wiersz tytułu rezerwuje po prawej
 co najmniej 24 px na uchwyt panelu.
 
@@ -484,6 +485,8 @@ Domyślny prawy panel zawiera mini kalendarz i „Plan na dziś”. Szczegóły 
 wybrane ustawienia i edytor Pulpitu mogą go wykorzystać na potrzeby swojego
 widoku. Domyślna szerokość wynosi 296 px lub 342 px dla właściwości zadania.
 `useShellLayout` zarządza szerokością, zwijaniem i fokusem prawego panelu.
+Widoczny uchwyt ze strzałką ma wysokość `--action-height` (40 px, a na ekranach
+do 767 px szerokości 38 px). Obszar kliknięcia ma 44 px wysokości.
 Na wąskim ekranie panel działa jako szuflada. Przeglądarka zachowuje lokalnie
 ustawienia szerokości i zwinięcia prawego panelu na komputerze.
 [TodaySidebar](../frontend/app/src/shell/TodaySidebar.tsx),
@@ -600,10 +603,15 @@ używają kadru o proporcjach 80:11 (zalecany rozmiar 1600 × 220 px).
 Profil zachowuje kadr 4:1 (1600 × 400 px). Podgląd, formularz ustawień i zapisany
 baner pokazują ten sam fragment obrazu z tym samym powiększeniem. Dotyczy to
 też kadru domyślnego. Nagłówki zachowują kolory obrazu, a cień tekstu
-i tło przycisków zapewniają kontrast. Przy nazwach Przestrzeni dłuższych
-niż 22 znaki stosuj mniejszy krój i pozwól tytułowi zawinąć się na kolejne wiersze.
-Baner zajmuje całą szerokość [nagłówka](../static/css/components/page-header.css).
-Wysokość wynika z szerokości banera i proporcji kadru, także na niskich ekranach.
+i tło przycisków zapewniają kontrast.
+
+Na ekranie „Dla ciebie”, na otwartym Pulpicie i w Przestrzeni baner zaczyna się
+przy górnej krawędzi [nagłówka](../static/css/components/page-header.css), bez
+dodatkowego odstępu pod nawigacją. Wysokość obrazu wynika z pełnej szerokości
+nagłówka i proporcji kadru, także na niskich ekranach. [Wspólny styl Marathon](../static/css/theme/marathon.css)
+ustala położenie podpisu, tytułu i menu działań. Przestrzeń zachowuje awatar i klucz.
+Nazwy Pulpitów i Przestrzeni dłuższe niż 22 znaki korzystają z mniejszego kroju.
+Zawinięcie tytułu może wydłużyć nagłówek w dół bez przesuwania obrazu.
 
 Profil, Workspace, Przestrzeń i Pulpit otwierają [BannerPicker](../frontend/app/src/shared/BannerPicker.tsx)
 w `shared/Modal`. U góry znajduje się pole przesyłania pliku i podgląd banera.
@@ -630,9 +638,15 @@ który zapisuje baner i kadr razem z pozostałymi ustawieniami.
 W [ustawieniach Workspace](../frontend/app/src/workspaces/SettingsPage.tsx)
 sekcja „Baner” poprzedza „Dane podstawowe”. Osoby bez uprawnień do edycji
 widzą sam podgląd. Nagłówek [„Dla ciebie”](../frontend/app/src/dashboard/ForYouPage.tsx)
-pokazuje baner aktywnego Workspace i jego nazwę nad tytułem. Korzysta z
-[układu Pulpitu](../static/css/theme/marathon-pulpits.css), który na niskich ekranach
-zmniejsza odstępy i ukrywa podpis.
+pokazuje baner aktywnego Workspace i jego nazwę nad tytułem.
+Właściciel i administrator mają po prawej przycisk z trzema kropkami,
+jak na otwartym Pulpicie. Pozycja „Zmień baner” w menu „Działania” otwiera
+`BannerPicker` z informacją, że obraz zobaczą wszyscy w tym Workspace.
+Po zamknięciu okna fokus wraca do przycisku z trzema kropkami.
+„Zapisz” w oknie wyboru od razu aktualizuje nagłówek. Bez JavaScriptu
+odnośnik prowadzi do sekcji z banerem w ustawieniach Workspace. Na niskich ekranach
+[„Dla ciebie” i Pulpit](../static/css/theme/marathon-pulpits.css) zmniejszają
+odstęp pod banerem.
 
 ## Przestrzenie
 
@@ -827,6 +841,14 @@ popoverem bez pozycjonowania względem kotwicy menu otwiera się na środku ekra
 
 ## Konta w React
 
+[LanguageSwitch](../frontend/app/src/accounts/LanguageSwitch.tsx) i
+[odpowiednik Django](../backend/accounts/templates/accounts/includes/language_switch.html)
+pokazują bieżący język i strzałkę na pasku ekranów uwierzytelniania, przy
+działaniach profilu oraz w wierszu „Język aplikacji” w ustawieniach konta.
+Wspólny `Dropdown` bez wyszukiwarki wyświetla „Polski” i „English” ze znacznikiem
+przy aktywnej opcji. Ponowny wybór bieżącego języka zamyka menu. Tylko zmiana
+języka wysyła formularz. Pierwszy render Django korzysta z `details` i `summary`.
+
 Logowanie, rejestracja, wybór i tworzenie Workspace oraz zaproszenie
 korzystają ze wspólnej powłoki Marathon V1 w `AuthLayout` i `accounts/auth_base.html`.
 Na komputerze obok formularza znajduje się portret, a na telefonie grafika
@@ -940,7 +962,7 @@ szerokości pierwszeństwo ma skrót rewizji. Tryb lokalny pomija etapy Git
 i w najwęższym nagłówku pokazuje „Lokalnie”.
 Po zastosowaniu rewizji „Weryfikacja ustawień” oznacza sprawdzanie konfiguracji
 przez nowy instalator. W wąskim oknie wskazówka po błędzie budowania
-zachowuje polecenie `admin update --local` w formie gotowej do skopiowania.
+zachowuje polecenie `control update --local` w formie gotowej do skopiowania.
 
 [Panel administracyjny](PRODUCTION.md#panel-administracyjny) wykorzystuje
 ten sam baner, formularze i przyciski. [Zakładki i listy](../deploy/cli/tui/admin_view.go)
@@ -961,7 +983,7 @@ zamyka panel i pokazuje pełną listę z Compose. „Logi usług” otwierają w
 między wszystkimi usługami a pojedynczą usługą. Esc wraca do listy, a wybór
 otwiera logi w terminalu po zamknięciu panelu. „Przebuduj lokalnie” wymaga
 potwierdzenia przed rozpoczęciem budowania. Bez interaktywnego panelu
-`admin` wyświetla [menu tekstowe](PRODUCTION.md#menu-tekstowe).
+`control` wyświetla [menu tekstowe](PRODUCTION.md#menu-tekstowe).
 
 Formularze kont mają przycisk F2 i maskują oba pola hasła.
 Błąd zapisu usuwa hasła i zachowuje wprowadzone dane osobowe do poprawienia.

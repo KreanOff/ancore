@@ -1,510 +1,387 @@
 # Instalacja na serwerze
 
-Ancore działa przez HTTP na jednym serwerze Linux. Interaktywny kreator
-**Bubble Tea** zbiera adres IPv4 serwera, port HTTP i dane administratora
-Ancore. Pozwala też skonfigurować Django, PostgreSQL i ONLYOFFICE.
-Po potwierdzeniu podsumowania instalator zapisuje konfigurację, buduje
-aplikację i uruchamia pięć kontenerów.
+[Dokumentacja](README.md) · [Praca lokalna](DEVELOPMENT.md) · [Dysk i Dokumenty](OFFICE.md)
 
-| Kontener | Rola |
-| --- | --- |
-| `web` | Nginx: HTTP, zasoby aplikacji i proxy ONLYOFFICE |
-| `backend` | Django/Gunicorn: aplikacja, API i kontrolowane pobieranie plików |
-| `storage` | Odczyt, zapis i usuwanie plików w trwałych wolumenach |
-| `postgres` | PostgreSQL 17: baza danych |
-| `onlyoffice` | Edytor dokumentów |
+Ten przewodnik zakłada jeden serwer z Linuksem. [Instalator](../ancore-install.sh)
+buduje aplikację na serwerze, uruchamia pięć usług Docker Compose i tworzy
+pierwsze konto administratora Ancore. Do późniejszej obsługi wystarczy ten sam
+katalog z kodem oraz dostęp do Dockera i zapisanej konfiguracji.
 
-Instalacja nie zawiera backupu, harmonogramu kopii, odtwarzania ani konfiguracji
-HTTPS. Baza i pliki pozostają w trwałych wolumenach Docker.
+[Instalacja](#instalacja) · [Polecenia](#obsługa) · [Aktualizacja](#aktualizacja-z-github) ·
+[Konfiguracja](#ustawienia-usług) · [Dane](#konfiguracja-i-dane) · [Diagnostyka](#diagnostyka)
 
-Po migracji `spaces.0014` procesy Gunicorna usługi `backend` uruchamiają
-[harmonogram raportów](../backend/spaces/report_scheduler.py) przez
-[konfigurację Gunicorna](../deploy/backend/gunicorn.conf.py). Przy starcie
-i co minutę sprawdza on, które raporty wymagają odświeżenia. Blokada wiersza
-raportu i unikalność pomiaru w danym dniu chronią przed podwójnym zapisem.
-Nie potrzeba dodatkowej usługi ani crona. W przypadku przerwy w działaniu
-serwera obowiązują zasady [historii raportów](SPACES.md#historia-własnych-raportów).
-
-## Wymagania
-
-- Serwer Linux z lokalnym Docker Engine i Docker Compose obsługującym
-  `up --wait --wait-timeout` (polecenie `docker compose` lub `docker-compose`).
-- Dostęp użytkownika do Dockera i zapisu w katalogu projektu.
-- Źródła projektu na serwerze i internet do pobrania obrazów oraz zależności.
-- Do aktualizacji z GitHub: Git na hoście oraz projekt pobrany przez `git clone`.
-- Dostęp do wybranego portu HTTP z urządzeń użytkowników.
-
-Python, Node, Nginx i PostgreSQL działają w kontenerach. Nie trzeba instalować
-ich osobno na hoście. Instalator nie instaluje Dockera i nie zmienia zapory.
-Wersje obrazów i zależności wskazują [Dockerfile](../deploy/Dockerfile),
-[Compose](../deploy/compose.yaml) oraz lockfile frontendów.
-
-Go na serwerze Linux jest opcjonalne. Instalator kompiluje kreator przed
-pierwszym pytaniem. Używa dostępnego polecenia `go`, a jeśli go brakuje lub
-kompilacja się nie powiedzie, korzysta z kontenera `golang:1.26.12-bookworm`.
-Pierwsze uruchomienie może wymagać pobrania obrazu Go i zależności wskazanych
-w [go.mod](../deploy/cli/tui/go.mod) i [go.sum](../deploy/cli/tui/go.sum).
-Kontener kompilatora dostaje tylko źródła kreatora do odczytu i katalog
-`.cache/installer/` do zapisu. Program działa w terminalu na hoście.
+> [!IMPORTANT]
+> Instalator publikuje **HTTP na wszystkich interfejsach IPv4**. Adres wpisany
+> w kreatorze służy do otwierania aplikacji. Nie ogranicza nasłuchu do tego IP.
+> Przed udostępnieniem aplikacji przygotuj reguły zapory i ochronę ruchu.
+> Instalator nie konfiguruje HTTPS, automatycznych kopii ani odtwarzania danych.
 
 ## Instalacja
 
-Po pobraniu lub skopiowaniu projektu na serwer uruchom kreator instalacji.
+### Wymagania
+
+- Przygotuj Git, lokalny Docker Engine obsługujący kontenery Linux przez
+  gniazdo `unix://` oraz Docker Compose z opcjami `up --wait --wait-timeout`.
+  [Skrypt](../deploy/cli/runtime.sh) rozpoznaje `docker compose` i `docker-compose`.
+- Użyj konta z dostępem do Dockera i prawem zapisu w katalogu projektu.
+  Serwer musi mieć połączenie z internetem do pobrania obrazów i zależności.
+- Wybierz dostępny z sieci zespołu adres IPv4 serwera i wolny port TCP.
+  Domyślny port to `8080`. Instalator nie zmienia zapory.
+
+Python, Node.js, PostgreSQL i Nginx działają w kontenerach. Na Linuksie
+[skrypt startowy](../deploy/cli/bootstrap.sh) kompiluje kreator lokalnym Go,
+a w razie potrzeby używa obrazu `golang:1.26.12-bookworm`. Pierwszy start
+może potrwać dłużej. [Tryb tekstowy](#tryb-tekstowy) pomija kompilację kreatora.
+
+### Pierwszy start
+
+Na serwerze wykonaj poniższe polecenia. Jeśli masz już klon repozytorium,
+uruchom tylko ostatnie polecenie z jego katalogu głównego.
 
 ```sh
+git clone https://github.com/the-krian/ancore.git
 cd ancore
 sh ancore-install.sh install
 ```
 
-Ekran „Przygotowanie kreatora” pojawia się przed sprawdzeniem Dockera.
-Pokazuje też pobieranie obrazu Go, jeśli jest potrzebny, kompilację kreatora
-i sprawdzanie konta administratora. Pełne segmenty paska oznaczają ukończone
-etapy. Ruchomy znacznik wskazuje trwającą pracę, także gdy Docker nie podaje
-rozmiaru pobieranych danych. Następnie otwiera się formularz Bubble Tea.
+1. **Serwer** — sprawdź proponowany adres. Wpisz sam IPv4, np. `192.168.1.20`,
+   a port HTTP podaj osobno. Przy połączeniu przez SSH upewnij się, że
+   [wykryty adres](../deploy/cli/tui/network.go) jest osiągalny także dla zespołu.
+2. **Administrator** — podaj e-mail do logowania, nazwę użytkownika, imię,
+   nazwisko i dwukrotnie hasło. Użyj co najmniej ośmiu znaków. Django
+   sprawdza też m.in. popularność hasła i podobieństwo do danych konta.
+3. **Django → PostgreSQL → ONLYOFFICE** — wybierz **Dalej** na każdym
+   ekranie, jeśli odpowiadają Ci [domyślne wartości](#ustawienia-usług).
+   Pozostaw puste pola sekretów usług, aby wygenerować je automatycznie.
+4. **Podsumowanie** — sprawdź adres, konto i parametry. Dopiero wybór
+   **Rozpocznij instalację** zapisuje konfigurację i rozpoczyna budowanie.
+5. Otwórz adres wyświetlony po zakończeniu, np. `http://192.168.1.20:8080`.
+   Zaloguj się e-mailem i hasłem. Utwórz pierwszy [Workspace](TEAMWORK.md)
+   lub dołącz do istniejącego.
 
-**Aby przyjąć domyślne ustawienia usług, wybierz „Dalej” na każdym z ekranów
-Django, PostgreSQL i ONLYOFFICE.** W terminalu z obsługą myszy możesz
-klikać pola, przyciski, kroki w nagłówku i działania w podsumowaniu.
-
-| Klawisz | Działanie |
-| --- | --- |
-| Tab lub ↓, Shift+Tab lub ↑ | Przejdź do następnego lub poprzedniego pola albo przycisku na tej samej stronie. |
-| Enter | Zatwierdź pole lub wykonaj wybrane działanie. Na ostatnim polu Enter sprawdza całą stronę. |
-| F2 lub Page Down | Sprawdź formularz i przejdź dalej. Podczas edycji z podsumowania zapisz poprawki w kreatorze. |
-| Esc lub Page Up | Wróć do poprzedniego kroku bez utraty szkicu. W trybie edycji z podsumowania odrzuć poprawki. Na pierwszej stronie Esc anuluje instalację. |
-| ← i → | Przesuń kursor w polu lub wybierz przycisk, gdy fokus jest na dole formularza. |
-
-1. W formularzu „Serwer” zatwierdź wykryty IPv4 klawiszem Enter lub wpisz
-   własny adres. W drugim polu wybierz port HTTP (domyślnie `8080`).
-2. W formularzu „Administrator” wypełnij na jednym ekranie e-mail do logowania,
-   nazwę użytkownika (domyślnie `admin`), imię, nazwisko, hasło i jego potwierdzenie.
-3. Na ekranie „Django” ustaw klucz aplikacji, wewnętrzny port oraz liczbę
-   procesów i wątków Gunicorna.
-4. W formularzu „PostgreSQL” sprawdź nazwę bazy, port i dwa konta bazy
-   danych. Aplikacja korzysta z osobnej roli o ograniczonych uprawnieniach.
-5. Na ekranie „ONLYOFFICE” ustaw klucz JWT, port zwrotny, pamięć współdzieloną
-   i wersję edytora. Puste pola kluczy i haseł usług oznaczają
-   [generowanie automatyczne](#klucze-i-hasła).
-6. W podsumowaniu sprawdź dane. Strzałkami ↑ i ↓ wybierz działanie i zatwierdź
-   je klawiszem Enter. Możesz poprawić adres, dane konta, hasło lub
-   [ustawienia każdej usługi](#ustawienia-usług). Esc w trakcie edycji odrzuca poprawki.
-7. Kliknij „Rozpocznij instalację” lub zaznacz tę opcję i naciśnij Enter.
-   Samo przejście do podsumowania nie uruchamia instalacji. Kiedy usługi
-   i konto będą gotowe, zobaczysz adres aplikacji.
-
-Przy ponownej instalacji kreator przechodzi z ekranu serwera do podsumowania,
-pytając po drodze o konto, jeśli nie udało się potwierdzić administratora.
-Formularze usług można wtedy otworzyć z podsumowania.
-
-Kreator odczytuje IPv4 z aktywnych interfejsów serwera, pomijając pętlę
-zwrotną, adresy link-local i typowe interfejsy Dockera. Jeśli sesja SSH
-udostępnia adres serwera i ten adres jest lokalny, ma on pierwszeństwo.
-Przy kilku adresach kreator sprawdza, który adres źródłowy wybrałby system
-do komunikacji poza siecią lokalną. Jeśli nie może ustalić trasy, proponuje
-pierwszy dostępny adres. Gdy nie wykryje IPv4, trzeba go wpisać ręcznie.
-Przy ponownej instalacji domyślny jest adres zapisany w konfiguracji.
-Jeśli różni się od wykrytego, kreator pokazuje aktualny IPv4 w podpowiedzi.
-
-Kliknięcie późniejszego kroku sprawdza kolejno formularze po drodze.
-Kreator zatrzymuje się na pierwszym polu wymagającym poprawy.
-Z podsumowania możesz wrócić do wcześniejszych kroków przez „Wstecz”.
-W podsumowaniu Q anuluje instalację bez zapisu `deploy/.env` i budowania
-obrazów aplikacji. Po zatwierdzeniu ekran pokazuje postęp konfiguracji,
-budowania obrazów, startu usług i przygotowania administratora. Logi Dockera
-pozostają ukryte. Po zakończeniu w terminalu zostaje panel z adresem Ancore
-lub nazwą etapu i wskazówką dotyczącą błędu.
-Ctrl+C przerywa pracę. Jeśli instalacja już się
-rozpoczęła, przerwanie nie cofa wykonanych operacji.
-
-Ekran przygotowania i kreator korzystają z [motywu Marathon V1](UI.md#kreator-w-terminalu).
-Minimalny rozmiar okna to 32 × 14 znaków. Od 78 kolumn pojawia się logo
-Ancore, a od 106 jego większy wariant, jeśli pozwala na to wysokość okna.
-Gdy brakuje miejsca na logo, kreator pokazuje sam tytuł.
-`NO_COLOR=1` wyłącza kolory. Znak `›` nadal wskazuje aktywne pole lub
-wybraną opcję, a `!` oznacza błąd formularza.
-
-### Ustawienia usług
-
-Jedyny port publikowany na hoście to port HTTP z formularza „Serwer”
-(`ANCORE_HTTP_PORT`, domyślnie `8080`). Porty poniżej służą do komunikacji
-między kontenerami. Możesz pozostawić te wartości bez zmian, nawet gdy host
-używa takich samych numerów portów do innych celów.
-
-| Ekran | Pole w kreatorze | Zmienna w `deploy/.env` | Domyślnie | Dopuszczalna wartość |
-| --- | --- | --- | --- | --- |
-| Django | SECRET_KEY | `SECRET_KEY` | losowy klucz | 50–256 znaków |
-| Django | Port Django | `DJANGO_PORT` | `8000` | 1024–65535 |
-| Django | Procesy | `WEB_WORKERS` | `2` | 1–32 |
-| Django | Wątki | `WEB_THREADS` | `4` | 1–64 na proces |
-| PostgreSQL | Nazwa bazy | `POSTGRES_DB` | `ancore` | 1–63 znaki |
-| PostgreSQL | Port PostgreSQL | `POSTGRES_PORT` | `5432` | 1024–65535 |
-| PostgreSQL | Użytkownik aplikacji | `POSTGRES_USER` | `ancore` | 1–63 znaki |
-| PostgreSQL | Hasło aplikacji | `POSTGRES_PASSWORD` | losowe hasło | 16–256 znaków |
-| PostgreSQL | Administrator bazy | `POSTGRES_ADMIN_USER` | `postgres` | 1–63 znaki |
-| PostgreSQL | Hasło administratora | `POSTGRES_ADMIN_PASSWORD` | losowe hasło | 16–256 znaków |
-| ONLYOFFICE | ONLYOFFICE_JWT_SECRET | `ONLYOFFICE_JWT_SECRET` | losowy klucz | 32–256 znaków |
-| ONLYOFFICE | Port zwrotny | `ONLYOFFICE_CALLBACK_PORT` | `8081` | 1024–65535 |
-| ONLYOFFICE | Pamięć współdz. (MB) | `ONLYOFFICE_SHM_MB` | `256` | 128–4096 MB |
-| ONLYOFFICE | Wersja ONLYOFFICE | `ONLYOFFICE_IMAGE` | tag `10.0` | tag obrazu, do 128 znaków |
-
-Nazwy bazy i ról PostgreSQL mogą zawierać małe litery od `a` do `z`, cyfry
-i znak `_`. Pierwszy znak to litera lub `_`. Pomiń prefiks `pg_`. Dla bazy
-zastrzeżone są nazwy `postgres`, `template0` i `template1`. Nazwy ról muszą
-się różnić. Nie można użyć `public`, `none`, `current_role`, `current_user`
-ani `session_user`.
-
-W polu wersji ONLYOFFICE wpisz sam tag, np. `10.0`. Instalator zapisze
-`ONLYOFFICE_IMAGE=onlyoffice/documentserver:10.0`. Tag może zawierać litery
-angielskiego alfabetu, cyfry, `_`, `.` i `-`. Kropka i łącznik są dozwolone
-od drugiego znaku. [Ruch między aplikacją a edytorem](#onlyoffice).
-
-Przy istniejącej konfiguracji w podsumowaniu wybierz „Edytuj Django”,
-„Edytuj PostgreSQL” lub „Edytuj ONLYOFFICE”. Zmienisz trzy porty wewnętrzne,
-liczbę procesów i wątków, pamięć współdzieloną oraz wersję edytora.
-Zapisane klucze i hasła, nazwa bazy i nazwy obu ról są zablokowane.
-
-### Klucze i hasła
-
-Przy pierwszej instalacji na każdym ekranie usługi możesz wpisać własny
-klucz lub hasło. Po zatwierdzeniu instalacji konfigurator wygeneruje dla
-każdego pustego pola sekretu osobną losową wartość o długości 96 znaków.
-Kreator maskuje wpisywane znaki i pomija wartości sekretów w podsumowaniu.
-
-Każda ręcznie podana wartość musi być inna i może mieć do 256 drukowalnych
-znaków ASCII. Pomiń spacje, apostrofy i ukośniki odwrotne. Klucz Django
-nie może zaczynać się od `django-insecure-`. Hasło do logowania administratora
-Ancore ustawiasz osobno na ekranie „Administrator”.
-
-Jeśli istnieje `deploy/.env` lub `deploy/.env.production`, instalator zachowuje
-zapisane sekrety. Nazwy i hasła ról PostgreSQL są ustawiane podczas inicjalizacji
-nowego wolumenu. Sama edycja pliku nie zmieni kont w działającej bazie.
+W kreatorze **Tab** i **Shift+Tab** zmieniają pole, **Enter** zatwierdza
+wybór, **F2** lub **Page Down** przechodzi dalej, a **Esc** wraca.
+Na pierwszym ekranie **Esc** anuluje instalację. W podsumowaniu możesz
+poprawić dane lub wyjść klawiszem **Q**. Przerwanie przez **Ctrl+C** po
+rozpoczęciu instalacji pozostawia wykonane operacje w mocy.
 
 ### Tryb tekstowy
 
-`sh ancore-install.sh install --plain` pomija kompilację, uruchamia pytania w `sh`
-i wyświetla komunikaty Dockera podczas instalacji. Przy pierwszej instalacji
-w terminalu po pytaniach o administratora zobaczysz „Dostosować ustawienia usług?”.
-Naciśnij Enter, aby użyć wartości domyślnych i wygenerować sekrety. Wpisz `t`,
-aby przejść po kolei przez pola Django, PostgreSQL i ONLYOFFICE.
-Przy ponownej instalacji tryb tekstowy zachowuje ustawienia usług.
-Ten sam tryb działa automatycznie przy przekierowanym wejściu lub wyjściu,
-braku `TERM` oraz `TERM=dumb`. Przy przekierowaniu instalator zachowuje kolejność
-odpowiedzi dla skryptów i pomija pytania o usługi. Przy pierwszej instalacji
-używa wtedy wartości domyślnych i generuje sekrety.
-Po ostatniej odpowiedzi od razu rozpoczyna instalację bez podsumowania.
+```sh
+sh ancore-install.sh install --plain
+```
 
-### Zapis i uruchomienie
+Wpisz IPv4, port i dane konta. Przy pierwszej instalacji w terminalu
+naciśnij **Enter** przy pytaniu o dostosowanie usług, aby zachować ustawienia
+domyślne, lub wpisz `t`, aby je zmienić. **Po ostatniej odpowiedzi instalacja
+rusza od razu**, bez ekranu podsumowania. Terminal pokazuje logi Dockera.
 
-W obu trybach instalator zapisuje `deploy/.env`, buduje obrazy i oba frontendy,
-uruchamia usługi i czeka na ich gotowość. Backend startuje po sprawdzeniu
-gotowości bazy oraz magazynu plików, wykonuje migracje i `collectstatic`.
-Gdy wszystkie usługi są gotowe, instalator tworzy konto z wcześniej podanych
-danych, stosując walidację pól i hasła Django. Kreator maskuje hasło i pomija
-je w podsumowaniu. Przekazuje dane w pamięci przez standardowe wejście
-instalatora, a następnie polecenia `ensure_admin --from-stdin`.
-Hasło nie jest zapisywane w `deploy/.env`
-ani przekazywane w argumentach polecenia lub zmiennych środowiska.
-Dopiero gotowe usługi i konto administratora dają komunikat o zakończeniu
-oraz adres, np. `http://192.168.1.20:8080`. Błąd dowolnego etapu kończy
-polecenie kodem błędu. Jeśli usługi już działają, a utworzenie konta się nie
-powiodło, uruchom `sh ancore-install.sh admin` w terminalu i wybierz
-**Administratorzy → Dodaj administratora**. Przerwanie odpowiedzi na początku wymaga ponownego uruchomienia
-instalatora.
+Przy przekierowanym wejściu lub wyjściu, pustym `TERM` albo `TERM=dumb`
+skrypt sam wybiera tryb tekstowy. Przy przekierowaniu pomija pytania
+o parametry usług i używa domyślnych wartości nowej instalacji.
+Przy ponownej instalacji tekstowej zachowuje ustawienia usług.
 
-Nginx publikuje wybrany port na `0.0.0.0`. Na innym komputerze użyj podanego
-IP serwera; sieć i zapora muszą dopuszczać połączenia na wybrany port.
-Tylko kontener `web` publikuje port aplikacji w sieci.
+### Jak sprawdzić wynik
 
-Ponowne uruchomienie instalatora podpowiada zapisany IPv4 i port. Zachowuje
-sekrety, nazwę projektu oraz wolumeny, więc służy także do zmiany adresu
-lub portu. Jeśli zapisano konfigurację i backend działa, instalator sprawdza
-istnienie aktywnego administratora z hasłem przez `ensure_admin --check-only`.
-Po udanym sprawdzeniu pomija pytania o konto. Zatrzymany, niedostępny lub
-starszy backend, który nie obsługuje tego sprawdzenia, powoduje zebranie danych
-administratora przed instalacją. Po uruchomieniu usług ponownie sprawdzane
-jest istnienie administratora: jego konto i hasło zawsze pozostają zachowane,
-niezależnie od podanych odpowiedzi.
-Nie importuje lokalnej bazy developerskiej ani uploadów z repozytorium.
+```sh
+sh ancore-install.sh control status
+```
+
+Sprawdź, czy wszystkie usługi mają stan `healthy`. Instalator czeka na gotowość
+zestawu do 600 sekund po uruchomieniu przez Compose.
+
+| Usługa | Co robi | Co sprawdza kontrola gotowości |
+| --- | --- | --- |
+| `postgres` | PostgreSQL 17 przechowuje dane aplikacji | Czy serwer przyjmuje połączenia |
+| `storage` | Zapisuje i odczytuje pliki | Dostępność magazynu pod `/health/ready/` |
+| `backend` | Django i Gunicorn obsługują aplikację i API | Czy Django wykonuje zapytanie do bazy |
+| `onlyoffice` | Otwiera i zapisuje dokumenty biurowe | Czy `/healthcheck` zwraca `true` |
+| `web` | Nginx udostępnia aplikację, statyczne zasoby i edytor | Czy wewnętrzny port Nginx przekazuje `/health/ready/` do Django |
+
+Dla przykładowego adresu z kreatora poniższe żądanie powinno zwrócić HTTP 200
+i `{"status": "ok"}`. Podstaw własny adres i port.
+
+```sh
+curl -fsS http://192.168.1.20:8080/health/ready/
+```
+
+[Kontrola Django](../backend/core/health.py) wykonuje `SELECT 1`.
+Sprawdź też pełną drogę zapisu. Prześlij próbny plik na Dysk, pobierz go,
+zmień treść dokumentu w ONLYOFFICE i otwórz go ponownie z katalogu.
+Po aktualizacji sprawdź dodatkowo plik zapisany przed zmianą.
 
 ## Obsługa
 
-| Polecenie | Działanie |
+Uruchamiaj polecenia z katalogu projektu. Pomoc wyświetlisz przez
+`sh ancore-install.sh --help`. Polecenie `install` służy do instalacji
+i ponownej konfiguracji. Polecenie `control` otwiera panel lub wykonuje
+wskazaną operację. W starszych skryptach zastąp nazwę polecenia panelu przez
+`control`, zachowując działanie i argumenty.
+
+### Panel administracyjny
+
+```sh
+sh ancore-install.sh control
+```
+
+Panel działa w terminalu serwera. Korzysta z uprawnień użytkownika systemowego
+do Dockera i `deploy/.env`. Nie wymaga otwartej sesji Django.
+**Tab** lub **← →** zmienia zakładkę, **↑ ↓** wybiera pozycję,
+**Enter** otwiera działanie, **Esc** wraca, **F5** odświeża stan.
+W oknie potwierdzenia domyślna opcja to **Anuluj**.
+
+| Chcę… | Gdzie to zrobić |
 | --- | --- |
-| `sh ancore-install.sh install` | [Instalacja Ancore](#instalacja) i utworzenie pierwszego administratora |
-| `sh ancore-install.sh admin` | [Panel administracyjny](#panel-administracyjny) z konfiguracją serwera, kontami, usługami i aktualizacjami |
+| Zmienić IP, port lub parametry usług | **Ustawienia → Konfiguracja serwera**. W podsumowaniu wybierz usługę i zatwierdź ponowną instalację |
+| Zamknąć rejestrację nowych kont | **Ustawienia → Rejestracja kont**. Obejmuje również zakładanie kont z zaproszeń |
+| Wyłączyć panel Django w przeglądarce | **Ustawienia**. Wyłączenie `/admin/` powoduje odpowiedź 404 również przy logowaniu. Przywrócisz dostęp w terminalu |
+| Utworzyć administratora lub zmienić jego hasło | **Administratorzy**. Zapisz formularz przez **F2**. Tu również zmienisz aktywność konta |
+| Zatrzymać, uruchomić lub zrestartować aplikację | **Usługi**. Start korzysta z istniejących obrazów |
+| Obejrzeć stan lub logi w terminalu | **Usługi → Stan kontenerów** albo **Logi usług**. Wybór zamyka panel |
+| Wdrożyć kod | **Usługi → Aktualizacja z GitHub** albo **Przebuduj lokalnie**. [Różnice i warunki](#aktualizacja-z-github) |
+| Uruchomić dodatkową instancję diagnostyczną | **Ustawienia → Tryb DEBUG**. [Zasady dostępu](#tryb-debug) |
 
-Bez argumentów oraz z opcją `-h` lub `--help` skrypt wyświetla krótką pomoc.
-Do obu poleceń możesz dopisać `--plain`, aby pracować bez kompilowania kreatora.
-
-## Panel administracyjny
-
-W katalogu wdrożonej aplikacji na serwerze uruchom `sh ancore-install.sh admin`.
-Panel korzysta z uprawnień operatora do lokalnego Dockera i pliku `deploy/.env`.
-Nie wymaga sesji w przeglądarce ani logowania do Django. Dostęp do serwera
-i Dockera powierz wyłącznie zaufanym administratorom.
-
-Zakładki zmieniasz klawiszem Tab lub strzałkami ← →. Klawisze ↑ ↓ wybierają
-pozycję, Enter otwiera działanie, a Esc wraca. Zmiany przełączników, start,
-restart, zatrzymanie usług i lokalna przebudowa wymagają wyboru **Potwierdź**.
-Domyślnie zaznaczone jest **Anuluj**. F5 odczytuje bieżący stan.
-W niskim oknie ukryte wiersze listy możesz odsłonić kółkiem myszy.
-Panel potwierdza start lub restart po wykryciu wszystkich pięciu działających
-usług, a zatrzymanie po zniknięciu ich z listy uruchomionych usług.
-Ctrl+C w trakcie operacji przerywa pracę panelu z kodem 130.
-Wykonane zmiany mogą pozostać na serwerze. Otwórz panel ponownie, żeby sprawdzić stan.
-
-| Zakładka | Dostępne działania |
-| --- | --- |
-| Ustawienia | Przełączaj [rejestrację kont](MODULES.md#1-konta-i-profil--accounts), stronę Django `/admin/` i lokalny DEBUG. Obie strony są domyślnie włączone. Wyłączenie `/admin/` zwraca HTTP 404 także przy logowaniu. Możesz ją przywrócić w terminalu. |
-| Ustawienia → Konfiguracja serwera | Otwórz kreator dla zapisanej konfiguracji. Zmień IP i port HTTP, a w podsumowaniu edytuj [ustawienia usług](#ustawienia-usług) Django, PostgreSQL i ONLYOFFICE. Dopiero zatwierdzenie instalacji zapisuje konfigurację i przebudowuje usługi. Istniejące sekrety, nazwa bazy i role PostgreSQL pozostają zablokowane. |
-| Administratorzy | Utwórz pełne konto administratora Django albo wybierz istniejące, by zmienić hasło lub przełączyć aktywność. F2 zapisuje formularz. Panel chroni ostatniego aktywnego administratora z hasłem przed wyłączeniem. |
-| Usługi | Sprawdź, które usługi działają. Uruchom, zrestartuj lub zatrzymaj cały zestaw. Start wymaga wcześniej zbudowanych obrazów. |
-| Usługi → Stan kontenerów | Opuść panel i wyświetl pełny wynik `docker compose ps -a`, również dla zatrzymanych kontenerów. |
-| Usługi → Logi usług | Wybierz „Wszystkie usługi” lub jedną usługę. Panel zamknie się, a terminal pokaże ostatnie 100 wierszy logów każdego wybranego kontenera i kolejne wpisy. Ctrl+C kończy śledzenie. |
-| Usługi → Przebuduj lokalnie | Przebuduj i uruchom aplikację z plików na serwerze bez pobierania kodu. |
-| Usługi → Aktualizacja z GitHub | Wybierz repozytorium i [zaktualizuj aplikację](#aktualizacja-z-github). |
-
-Przy zatrzymanym backendzie dostępne są operacje na usługach. Zarządzanie
-kontami i stronami wymaga działającego Django oraz bazy. Przy starszym
-backendzie najpierw zaktualizuj aplikację, aby Django zastosowało migrację
-`accounts.0006`. Start, restart i aktualizacja nie pytają o konto administratora.
+Rejestracja i strona `/admin/` są domyślnie włączone. Zmiany kont i ustawień
+stron wymagają działającej bazy i Django. [Obsługa kont](../backend/accounts/management/commands/server_admin.py)
+chroni ostatniego aktywnego administratora z hasłem przed dezaktywacją.
+Przy niedostępnym backendzie nadal możesz uruchomić usługi.
 
 ### Menu tekstowe
 
-`sh ancore-install.sh admin --plain` wyświetla ponumerowane menu. Ten sam
-tryb działa przy przekierowanym wejściu lub wyjściu, braku `TERM` oraz
-`TERM=dumb`. Wybierz numer i naciśnij Enter. Skrypt kończy pracę po jednej
-operacji. Sam Enter lub `0` zamyka menu bez zmian.
-
-- **1–2** pokazują stan kontenerów lub logi. Przy wyborze usługi pozostaw
-  puste pole, aby śledzić wszystkie logi.
-- **3–5** uruchamiają, restartują lub zatrzymują usługi. Potwierdź przez `t`.
-- **6** rozpoczyna aktualizację z GitHuba od pytania o repozytorium.
-  **7** przebudowuje lokalne źródła po potwierdzeniu przez `t`.
-- **8** otwiera [tekstowy instalator](#tryb-tekstowy) z zapisanymi ustawieniami.
-  **9** uruchamia `createsuperuser` w terminalu, aby dodać administratora.
-
-Pełna edycja usług, zarządzanie istniejącymi kontami i przełączniki ustawień
-są dostępne w panelu interaktywnym.
+`sh ancore-install.sh control --plain` wykonuje jedną operację z listy.
+Wybierz **1–2** dla stanu lub logów, **3–5** dla uruchomienia, restartu
+lub zatrzymania, **6–7** dla aktualizacji lub lokalnej przebudowy, **8** dla
+ponownej konfiguracji i **9** dla `createsuperuser`. **0** lub **Enter**
+zamyka menu. Zmianę stanu usług lub przebudowę potwierdź przez `t`.
+Pełna edycja usług, istniejących kont i przełączników wymaga panelu interaktywnego.
 
 ### Wywołania w skryptach
 
-Aby pominąć menu i jego potwierdzenia, podaj działanie po `admin`.
-W dotychczasowych skryptach dodaj `admin` przed `start`, `stop`, `restart`,
-`status`, `logs` lub `update`. Instalację uruchamiaj przez `install`.
-Przykładowo `sh ancore-install.sh admin logs storage` śledzi logi magazynu
-plików. Po `logs` możesz podać nazwę dowolnej usługi z [tabeli kontenerów](#instalacja-na-serwerze)
-lub pominąć nazwę, aby śledzić wszystkie usługi. [Opcje aktualizacji](#aktualizacja-z-github)
-pozwalają wskazać repozytorium i gałąź albo przebudować lokalne pliki.
+Poniższe polecenia pomijają menu oraz jego potwierdzenia.
 
-Jeżeli starszy skrypt bez terminala pobrał już nowy kod i zatrzymał się
-przy przebudowie, wybierz **Usługi → Przebuduj lokalnie**. Aktualizacje
-rozpoczęte w kreatorze lub z jawną opcją `--plain` wznawiają się automatycznie.
+| Polecenie | Wynik |
+| --- | --- |
+| `sh ancore-install.sh control status` | Stan wszystkich kontenerów projektu, również zatrzymanych |
+| `sh ancore-install.sh control logs` | Ostatnie 100 wierszy z każdego kontenera i kolejne wpisy. **Ctrl+C** kończy śledzenie |
+| `sh ancore-install.sh control logs backend` | Logi jednej usługi. Możesz też podać `web`, `storage`, `postgres` lub `onlyoffice` |
+| `sh ancore-install.sh control start` | Start z gotowych obrazów i oczekiwanie na gotowość |
+| `sh ancore-install.sh control restart` | Zatrzymanie i ponowny start bez budowania |
+| `sh ancore-install.sh control stop` | Zatrzymanie usług z zachowaniem wolumenów |
+| `sh ancore-install.sh control update --local` | Budowanie i start z plików serwera bez pobierania kodu z Git |
+| `sh ancore-install.sh control update` | Wybór repozytorium i aktualizacja |
+
+## Aktualizacja z GitHub
+
+> [!WARNING]
+> [Skrypt aktualizacji](../deploy/cli/update.sh) proponuje
+> `https://github.com/KreanOff/ancore.git` niezależnie od `origin`.
+> Jeśli klon pochodzi z pierwszego kroku tej instrukcji, wpisz jawnie
+> `https://github.com/the-krian/ancore.git`, aby pobrać kod z tego samego źródła.
+> Sprawdź adres przed zatwierdzeniem. Po scaleniu uruchomi się kod instalatora
+> z pobranej wersji.
+
+1. Przygotuj kopię [danych i konfiguracji](#konfiguracja-i-dane).
+   Sprawdź nazwę gałęzi, repozytorium i lokalne zmiany.
+
+   ```sh
+   git branch --show-current
+   git remote get-url origin
+   git status --short
+   ```
+
+   Wymagany jest klon z aktywną gałęzią, zapisanym `deploy/.env` i pustym
+   wynikiem `git status --short`. Pliki nieśledzone poza `.gitignore` też
+   zatrzymają aktualizację. Katalog z instalatorem musi być głównym katalogiem
+   repozytorium.
+2. Otwórz **Usługi → Aktualizacja z GitHub** lub podaj adres i gałąź bezpośrednio.
+   Ten przykład pobiera gałąź `main`.
+
+   ```sh
+   sh ancore-install.sh control update https://github.com/the-krian/ancore.git main
+   ```
+
+   W formularzu **Enter** lub **F2** rozpoczyna pobieranie, a **Esc** anuluje
+   przed pobraniem. Bez argumentu gałęzi skrypt wybiera nazwę bieżącej gałęzi
+   lokalnej. Jawna gałąź określa źródło zmian. Lokalna nazwa gałęzi i `origin`
+   pozostają takie same.
+3. Po zakończeniu [sprawdź gotowość i dane](#jak-sprawdzić-wynik).
+
+Skrypt przyjmuje adres repozytorium GitHub przez HTTPS lub SSH, np.
+`git@github.com:the-krian/ancore.git`. Pomiń ścieżki `/tree/` i `/blob/`,
+hasła i tokeny. Przy prywatnym repozytorium użyj klucza SSH lub menedżera
+poświadczeń Git. Jeśli logowanie wymaga terminala albo potrzebujesz pełnych
+logów, dodaj `--plain` bezpośrednio po `update`, przed adresem lub `--local`.
+
+Aktualizacja dopuszcza wyłącznie **fast-forward**. Pobrana rewizja musi
+zawierać bieżącą historię. Skrypt sprawdza wymagane pliki Ancore, chronione
+ścieżki konfiguracji i danych oraz kolizje z plikami ignorowanymi przez Git.
+Błąd pobierania lub scalania zatrzymuje proces przed budowaniem i zmianą usług.
+
+### Gdy kod pobrano, ale wdrożenie się nie powiodło
+
+Instalator nie cofa pobranej rewizji. Po usunięciu przyczyny błędu wybierz
+**Usługi → Przebuduj lokalnie** albo uruchom poniższe polecenie.
+Budowanie nadal może wymagać internetu do pobrania obrazów i zależności.
+
+```sh
+sh ancore-install.sh control update --plain --local
+```
+
+To polecenie dokończy też aktualizację rozpoczętą starszym skryptem, jeśli
+po scaleniu zatrzymał się na poprzedniej nazwie polecenia panelu.
+Aktualizacje rozpoczęte w kreatorze lub z jawnym `--plain` wznawiają się
+automatycznie po zmianie nazwy.
+
+### Uprawnienia źródeł po aktualizacji
+
+Git stosuje `umask 022` podczas scalania. Pozostałe kroki instalatora działają
+z `umask 077`. [Dockerfile](../deploy/Dockerfile) ustawia prawa odczytu źródeł
+w obrazie dla użytkownika aplikacji. Jeśli starszy obraz zgłasza
+`PermissionError` przy odczycie `/app/backend/ancore/settings.py`, przebuduj
+go z bieżących źródeł. Sam restart zachowuje stary obraz. Nie rozszerzaj
+uprawnień do konfiguracji ani wolumenów danych.
+
+## Ustawienia usług
+
+Publiczny adres `ANCORE_PUBLIC_URL` powstaje z `ANCORE_HOST` i `ANCORE_HTTP_PORT`
+(1–65535, domyślnie `8080`). Pozostałe porty w tabeli dotyczą połączeń
+wewnątrz sieci Docker. Ich numery mogą być już używane przez inne usługi hosta.
+
+| Parametr w `deploy/.env` | Domyślnie | Znaczenie i zakres |
+| --- | --- | --- |
+| `DJANGO_PORT` | `8000` | Port Gunicorna, 1024–65535 |
+| `WEB_WORKERS` | `2` | 1–32 procesy Gunicorna |
+| `WEB_THREADS` | `4` | 1–64 wątki na proces |
+| `POSTGRES_DB` | `ancore` | Nazwa bazy, do 63 znaków |
+| `POSTGRES_USER` | `ancore` | Rola aplikacji, do 63 znaków |
+| `POSTGRES_ADMIN_USER` | `postgres` | Administrator bazy, do 63 znaków |
+| `POSTGRES_PORT` | `5432` | Port PostgreSQL, 1024–65535 |
+| `ONLYOFFICE_CALLBACK_PORT` | `8081` | Port Nginx dla serwera dokumentów, 1024–65535 |
+| `ONLYOFFICE_SHM_MB` | `256` | 128–4096 MB pamięci współdzielonej |
+| `ONLYOFFICE_IMAGE` | `onlyoffice/documentserver:10.0` | W kreatorze podaj sam tag, do 128 znaków |
+
+Nazwy bazy i ról zaczynaj od małej litery ASCII lub `_`. Dalej dopuszczalne
+są też cyfry. Pomiń prefiks `pg_` i nazwy zastrzeżone przez
+[konfigurator](../deploy/cli/configure.py). Role muszą się różnić.
+W kontenerze bazy Compose przekazuje rolę aplikacji jako `ANCORE_DB_USER`,
+a administratora jako `POSTGRES_USER`. [Inicjalizacja PostgreSQL](../deploy/postgres/init.sh)
+ustawia konta przy pierwszym uruchomieniu pustego wolumenu.
+
+### Klucze i hasła
+
+Puste pola sekretów przy pierwszej instalacji dają osobne losowe wartości
+po 96 znaków. Własne wartości muszą się różnić. Używaj drukowalnych znaków
+ASCII bez spacji, apostrofu i ukośnika odwrotnego. Limit to 256 znaków.
+
+| Sekret | Minimalna długość |
+| --- | --- |
+| `SECRET_KEY` | 50 znaków, bez prefiksu `django-insecure-` |
+| `POSTGRES_PASSWORD` i `POSTGRES_ADMIN_PASSWORD` | Po 16 znaków |
+| `ONLYOFFICE_JWT_SECRET` | 32 znaki |
+
+Hasło administratora Ancore podajesz osobno. Instalator przekazuje je przez
+standardowe wejście do [polecenia Django](../backend/accounts/management/commands/ensure_admin.py).
+Nie zapisuje go w `deploy/.env` ani w argumentach polecenia.
+
+### Ponowna konfiguracja
+
+W panelu `control` wybierz **Ustawienia → Konfiguracja serwera**.
+W podsumowaniu możesz zmienić porty wewnętrzne, liczbę procesów i wątków,
+pamięć współdzieloną i tag obrazu. Aby zachować własny obraz ONLYOFFICE,
+pozostaw jego pole bez zmian. Przy budowaniu skrypt pobiera obraz ONLYOFFICE
+tylko wtedy, gdy brakuje go lokalnie. [Połączenia z edytorem](OFFICE.md#połączenia-z-onlyoffice).
+
+Ponowna instalacja zachowuje sekrety, nazwę bazy, role PostgreSQL, nazwę
+projektu i wolumeny. Zmiana samego pliku konfiguracji nie zmieni kont
+istniejącej bazy. Jeżeli backend potwierdzi aktywnego administratora z hasłem,
+kreator pominie pytania o konto. Gdy sprawdzenie jest niedostępne, zbierze
+dane ponownie. Po starcie usług zachowa istniejące konto i hasło.
+
+## Konfiguracja i dane
+
+[Przykład konfiguracji](../deploy/production.env.example) opisuje format
+`deploy/.env`. Instalator zapisuje ten plik z prawami `0600`. Trzymaj jego
+kopię poza repozytorium razem z zabezpieczoną kopią danych. Zatrzymanie usług
+zachowuje wolumeny, ale usunięcie wolumenów usuwa dane. Nie używaj
+`docker compose down --volumes` podczas zwykłej obsługi.
+
+| Wolumen w [Compose](../deploy/compose.yaml) | Zawartość |
+| --- | --- |
+| `postgres` | Baza Ancore, w tym metadane plików, dokumenty tekstowe i sceny tablic |
+| `private` | Pliki Dysku i Dokumentów, załączniki oraz prywatne obrazy |
+| `media` | Zdjęcia i banery profili oraz zdjęcia Workspace |
+| `temporary`, `static` | Pliki tymczasowe oraz zasoby zebrane przez Django |
+| `office_data`, `office_cache`, `office_database`, `office_rabbitmq`, `office_redis`, `office_logs` | Dane robocze i logi ONLYOFFICE |
+
+Domyślny projekt to `ancore-prod`, więc np. pliki prywatne znajdują się
+w `ancore-prod_private`. Uwzględnij spójny stan bazy i plików przy planowaniu
+kopii. Przed przerwą poproś zespół o dokończenie zapisu otwartych dokumentów.
+Sprawdź odtwarzanie w oddzielnym środowisku.
+
+Jeżeli brakuje `deploy/.env`, ponowna instalacja może odczytać starszy
+`deploy/.env.production`. Zachowaj też istniejący `deploy/compose.recovery.yaml`,
+który wskazuje wolumeny odzyskanej instalacji. Wcześniejsze instalacje bez
+osobnego magazynu nadal używają tych samych wolumenów `private` i `media`.
+Instalator nie importuje lokalnej bazy ani plików ze środowiska programisty.
+
+### Magazyn plików
+
+Django sprawdza uprawnienia i waliduje przesyłane pliki. Łączy się
+z [magazynem](../deploy/storage/file_service.py) pod `storage:8000` przez
+sieć `files`. Backend i magazyn działają jako UID/GID 10001.
+Magazyn montuje `/data/private` i `/data/media`. [Nginx](../deploy/web/nginx.conf)
+czyta `media` w trybie tylko do odczytu i udostępnia wybrane ścieżki obrazów.
+Prywatne pliki pobiera się przez aplikację. Limit całego żądania w publicznym
+proxy wynosi 225 MiB. [Limity pojedynczych plików](OFFICE.md#zapis-i-granice-dostępu)
+obowiązują osobno.
+
+[Start backendu](../deploy/backend/entrypoint.sh) po sprawdzeniu bazy i magazynu
+obejmuje `check`, `migrate` i `collectstatic`. [Gunicorn](../deploy/backend/gunicorn.conf.py)
+uruchamia [zbieranie pomiarów raportów](../backend/spaces/report_scheduler.py)
+przy starcie i co minutę. Nie wymaga to dodatkowej usługi.
+
+## Diagnostyka
+
+| Objaw | Co sprawdzić |
+| --- | --- |
+| Kreator się nie otwiera | Sprawdź uprawnienia do lokalnego Dockera i `.cache/installer/`. Uruchom odpowiednie polecenie z `--plain`, aby ominąć kompilację |
+| Port HTTP jest zajęty | Wybierz wolny port przez **Ustawienia → Konfiguracja serwera**. Sprawdź nasłuch innych usług i reguły zapory |
+| Aplikacja nie odpowiada lub Nginx pokazuje 502, 503 albo 504 | Wykonaj `control status` i sprawdź `control logs backend`. Przy problemie ze startem przejdź do logów `postgres` i `storage`. Start `web` wymaga również gotowości `onlyoffice` |
+| Usługi działają, lecz brakuje pierwszego konta | Otwórz **Administratorzy → Dodaj administratora** i uzupełnij dane. Sprawdź, czy e-mail i nazwa są wolne |
+| Edytor nie pobiera pliku lub nie potwierdza zapisu | Otwórz [diagnostykę edytorów](OFFICE.md#diagnostyka) i sprawdź oba kierunki połączeń |
+| Kod jest nowy, ale nadal działa poprzednia wersja | Sprawdź log budowania i [ponów przebudowę](#gdy-kod-pobrano-ale-wdrożenie-się-nie-powiodło) |
 
 ### Tryb DEBUG
 
-Przełącznik uruchamia osobny kontener Django z `DEBUG=True`, dostępem do
-tej samej bazy i magazynu plików. Zmiany danych są rzeczywiste. Publiczny
-backend zachowuje `DEBUG=False` zgodnie z [zaleceniami Django](https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/#debug).
-Wymagany jest Docker Engine 28 lub nowszy ze względu na
-[izolację portów lokalnych](https://docs.docker.com/engine/network/port-publishing/#publishing-ports).
+[Tryb DEBUG](../deploy/cli/debug.sh) wymaga Docker Engine 28 lub nowszego.
+Panel uruchamia dodatkowy kontener Django na losowym porcie `127.0.0.1`
+serwera. Publiczny backend zachowuje `DEBUG=False`.
 
-Panel pokazuje port przyznany przez Docker na `127.0.0.1` serwera. Aby połączyć
-się z własnego komputera, zastąp `PORT` wyświetloną liczbą, podaj użytkownika
-i host SSH, a następnie otwórz `http://127.0.0.1:8800/`.
+> [!CAUTION]
+> Instancja diagnostyczna korzysta z **tej samej bazy i tych samych plików**.
+> Zmiany danych są rzeczywiste. Strony błędów mogą zawierać dane aplikacji.
+
+Aby uzyskać dostęp z własnego komputera, zastąp `PORT` liczbą z panelu
+i wstaw swoje dane SSH. Otwórz `http://127.0.0.1:8800/`.
 
 ```sh
 ssh -N -L 127.0.0.1:8800:127.0.0.1:PORT użytkownik@serwer
 ```
 
-Serwer diagnostyczny omija Nginx, więc proxy ONLYOFFICE i publiczne
-zdjęcia mogą być niedostępne. Strony błędów mogą ujawnić dane aplikacji.
-Do kontenera mogą też dotrzeć inne kontenery w jego sieciach. Po diagnostyce
-wyłącz DEBUG w panelu. Samo zamknięcie panelu lub tunelu pozostawia proces
-uruchomiony. Instalacja, przebudowa przy aktualizacji, restart i zatrzymanie
-usług automatycznie kończą ten proces.
+Ten serwer omija Nginx, więc proxy edytora i publiczne zdjęcia mogą być
+niedostępne. Po diagnostyce **wyłącz DEBUG w panelu**. Zamknięcie terminala
+lub tunelu pozostawia kontener uruchomiony. Instalacja, przebudowa,
+restart i zatrzymanie usług wyłączają go automatycznie.
 
-## Aktualizacja z GitHub
+## Testy instalatora
 
-W katalogu istniejącej instalacji pobranej przez `git clone` uruchom
-`sh ancore-install.sh admin`. Wybierz **Usługi → Aktualizacja z GitHub**.
-Po zamknięciu panelu pojawi się [ekran aktualizacji](UI.md#kreator-w-terminalu).
-Kompilacja kreatora przebiega jak przy instalacji. Jeśli lokalne Go jest niedostępne
-lub kompilacja się nie powiedzie, na Linuksie skrypt może pobrać i uruchomić
-kontener Go przed wyświetleniem formularza.
-
-W polu „Repozytorium GitHub” sprawdź adres i w razie potrzeby wpisz własny.
-Domyślna propozycja to `https://github.com/KreanOff/ancore.git` niezależnie
-od adresu `origin` w lokalnym klonie. Enter w polu,
-F2 lub kliknięcie „Aktualizuj” od razu rozpoczyna pracę. Tab i strzałki
-przenoszą fokus między polem i przyciskami. Esc anuluje przed pobraniem.
-Spacje wokół odpowiedzi są pomijane. Po błędnym adresie możesz poprawić wpis.
-
-Kreator pokazuje sprawdzanie ustawień, pobieranie kodu, weryfikację zmian,
-budowanie obrazów i uruchamianie usług. Po zastosowaniu zmian w Git trzeci
-etap pokazuje „Weryfikacja ustawień”, gdy nowa wersja instalatora sprawdza
-konfigurację przed budowaniem. W nagłówku widać repozytorium,
-gałąź oraz skrót zastosowanej rewizji. Po zakończeniu w terminalu zostaje
-adres aplikacji lub opis błędu i etap, na którym przerwano pracę.
-Ctrl+C przerywa trwającą aktualizację. Otwórz wtedy panel ponownie i sprawdź
-zakładkę **Usługi**.
-
-Przy przekierowaniu wejścia lub wyjścia, braku `TERM`, `TERM=dumb` lub opcji
-`admin update --plain` skrypt pomija kompilację kreatora i pokazuje komunikaty
-Git oraz Dockera. W tym trybie pytanie o adres poprzedza wywołanie Dockera.
-Koniec wejścia (EOF) podczas pytania kończy polecenie bez zmiany kodu,
-konfiguracji i usług. Tryb tekstowy umożliwia też obsługę pytań Git lub SSH
-w terminalu. W kreatorze dostęp do repozytorium powinien już być skonfigurowany.
-
-Skrypt pobiera z wybranego repozytorium gałąź o tej samej nazwie co bieżąca
-lokalna gałąź. Aby pominąć pytanie o link, podaj adres jako argument
-`admin update`. Po adresie możesz wskazać gałąź.
-
-```sh
-sh ancore-install.sh admin update https://github.com/WLASCICIEL/ancore main
-```
-
-Link może mieć końcówkę `.git` lub `/`. Obsługiwany jest także adres SSH,
-np. `git@github.com:WLASCICIEL/ancore.git`. Podaj adres repozytorium,
-bez `/tree/` ani `/blob/`; nazwę gałęzi wpisz jako osobny argument.
-Dostęp do prywatnego repozytorium skonfiguruj w Git przez menedżer poświadczeń
-lub klucz SSH. Link nie może zawierać tokenu ani hasła.
-
-Aktualizacja wymaga Git na hoście, zapisanej konfiguracji `deploy/.env`
-i czystego repozytorium: bez lokalnych zmian oraz nieśledzonych plików,
-których nie obejmuje `.gitignore`. Katalog projektu musi być katalogiem
-głównym repozytorium z aktywną gałęzią; kopia ZIP i odłączony HEAD nie są
-obsługiwane w tym wariancie. Aktualizacja dopuszcza wyłącznie fast-forward:
-pobrana rewizja musi być kontynuacją lokalnej historii. Lokalne commity,
-których nie ma w pobranej gałęzi, zatrzymują proces. Wybrana zdalna gałąź
-aktualizuje obecną lokalną gałąź, zachowując jej nazwę i ustawienie `origin`.
-
-Po pobraniu skrypt sprawdza podstawowe pliki Ancore oraz brak konfiguracji
-i danych lokalnych w chronionych ścieżkach pobranej wersji. Zachowuje
-`deploy/.env`, mapowanie `deploy/compose.recovery.yaml` i wolumeny danych;
-kolizja z lokalnym ignorowanym plikiem również zatrzymuje aktualizację.
-Błąd pobrania lub zastosowania zmian nie uruchamia budowania ani zatrzymania
-usług. Po aktualizacji kodu skrypt uruchamia nową wersję instalatora
-z `admin update --local`, bez ponownego pytania o link, przebudowuje obrazy
-i uruchamia usługi ze sprawdzeniem gotowości.
-
-Instalator nie cofa automatycznie pobranego kodu. Aby ponowić budowanie
-po błędzie, wybierz **Usługi → Przebuduj lokalnie** i potwierdź.
-Kreator pominie pobieranie kodu. Pokaże tylko sprawdzanie ustawień,
-budowanie i start. W skryptach użyj `sh ancore-install.sh admin update --local`.
-Dla pełnych logów Git i Dockera dodaj `--plain` po `update`, przed `--local`
-lub przed adresem repozytorium.
-
-Po aktualizacji instalacji bez osobnego magazynu kontener `storage` przejmuje
-zapis w dotychczasowych wolumenach `private` i `media`. Zachowuje ich zawartość
-i ścieżki plików zapisane w bazie, także przy użyciu `compose.recovery.yaml`.
-Aktualizacja uruchamia usługę automatycznie.
-
-### Uprawnienia źródeł po aktualizacji
-
-Zastosowanie zmian Git używa lokalnie `umask 022`: nowe i zastępowane pliki
-źródeł mają uprawnienia `0644`, a katalogi i wykonywalne skrypty `0755`.
-Pozostałe kroki instalatora zachowują `umask 077`; konfiguracja i istniejące
-prywatne pliki nie zmieniają uprawnień.
-
-Podczas budowania Docker normalizuje prawa odczytu źródeł w obrazie backendu,
-także dla checkoutu utworzonego starszym instalatorem. Kod pozostaje własnością
-roota, bez prawa zapisu dla UID 10001. Konfiguracja Nginx i skrypt inicjalizacji
-PostgreSQL również otrzymują jawne uprawnienia w swoich obrazach.
-
-Jeżeli backend po aktualizacji zgłasza `PermissionError: [Errno 13]` przy
-odczycie `/app/backend/ancore/settings.py`, pobierz wersję zawierającą tę
-poprawkę przez **Usługi → Aktualizacja z GitHub**. Jeśli poprawiony kod
-jest już na serwerze, wystarczy **Usługi → Przebuduj lokalnie**.
-Sam restart nie zmienia uprawnień zapisanych w obrazie. Naprawa odbywa się
-w nowym obrazie i nie wymaga zmiany praw konfiguracji ani wolumenów danych.
-
-## Konfiguracja i dane
-
-Plik `deploy/.env` ma uprawnienia `0600` i zawiera klucz Django,
-osobne hasła ról PostgreSQL oraz sekret JWT ONLYOFFICE. Pola opisuje
-[production.env.example](../deploy/production.env.example).
-Sekrety, pliki lokalne i dane nie trafiają do Git ani kontekstu budowania.
-Starszy plik `deploy/.env.production` jest odczytywany, jeśli nie ma `deploy/.env`.
-Instalator zachowuje jego sekrety. Istniejący `deploy/compose.recovery.yaml`
-z dawnej odzyskanej instalacji nadal wskazuje jej wolumeny; skrypt zachowuje
-to mapowanie. Nie tworzy nowych pakietów odzyskiwania.
-Przy uruchomieniu nowego zestawu Compose usuwa stary kontener backupu
-tego projektu. Nie usuwa jego archiwów ani wolumenów danych.
-
-Wolumeny przechowują bazę, media, prywatne dokumenty, zasoby statyczne,
-pliki tymczasowe oraz dane robocze ONLYOFFICE. Nazwa projektu domyślnie wynosi
-`ancore-prod` i pozostaje bez zmian przy istniejącej konfiguracji. Zatrzymanie
-usług nie usuwa danych. Nie używaj `docker compose down --volumes`, jeśli mają pozostać.
-
-Backend i magazyn plików działają jako UID/GID 10001. W `deploy/.env`
-`POSTGRES_USER` oznacza ograniczoną rolę aplikacji (domyślnie `ancore`).
-Compose przekazuje ją do kontenera bazy jako `ANCORE_DB_USER`. W tym kontenerze
-`POSTGRES_USER` przyjmuje nazwę administratora z `POSTGRES_ADMIN_USER`.
-[Skrypt inicjalizacji](../deploy/postgres/init.sh) odczytuje hasło aplikacji
-z `ANCORE_DB_PASSWORD` wewnątrz klienta
-[`psql` przez `\getenv`](https://www.postgresql.org/docs/17/app-psql.html).
-
-Publiczne proxy aplikacji pokazuje strony błędów 502, 503 i 504, gdy samo
-zwraca któryś z tych kodów. Strony i ich zasoby są częścią obrazu `web`,
-dzięki czemu działają także podczas awarii Django. Dla API i żądań z nagłówkiem
-`Accept: application/json` proxy zwraca błąd w JSON. Odpowiedzi otrzymane
-od Django przechodzą przez proxy bez zastępowania treści.
-
-### Magazyn plików
-
-| Wolumen | Montowanie w `storage` | Zawartość |
-| --- | --- | --- |
-| `private` | `/data/private` | Załączniki zadań i komentarzy, pliki Dysku i Dokumentów, prywatne obrazy |
-| `media` | `/data/media` | Zdjęcia i banery profili oraz zdjęcia Workspace |
-
-Dla domyślnego projektu Docker nazywa te wolumeny `ancore-prod_private`
-i `ancore-prod_media`. Django łączy się z `storage:8000` przez sieć Docker
-wspólną tylko dla `backend` i `storage`. Sprawdza dostęp i waliduje każdy
-upload. Prywatne pliki pobiera się przez dotychczasowe adresy Ancore.
-Nginx czyta z wolumenu `media` zamontowanego tylko do odczytu i udostępnia
-obrazy przez istniejące dozwolone ścieżki. Publiczny limit żądania wynosi
-225 MiB.
-
-Metadane plików, treść dokumentów tekstowych Ancore i tablic pozostają
-w PostgreSQL. Backend korzysta z własnego wolumenu `temporary` na pliki
-tymczasowe. Dane robocze ONLYOFFICE mają własne wolumeny, a po zapisie
-edytowanego pliku Django przekazuje jego zawartość do magazynu.
-
-## ONLYOFFICE
-
-Domyślnie nowa instalacja używa obrazu ONLYOFFICE Docs Community
-`onlyoffice/documentserver:10.0`. Tag `10.0` wskazuje serię wydań 10.0.
-Na działającym serwerze aktualizacja zachowuje wartość `ONLYOFFICE_IMAGE`
-z `deploy/.env`. Aby zmienić wersję, w panelu **admin** wybierz
-**Ustawienia → Konfiguracja serwera**. W podsumowaniu wybierz „Edytuj
-ONLYOFFICE”, podaj tag i zatwierdź instalację.
-Jeśli masz niestandardowy obraz, pozostaw pole wersji bez zmian, aby go zachować.
-
-Przeglądarka używa `/onlyoffice/` pod tym samym adresem HTTP i portem co Ancore.
-Django łączy się z `http://onlyoffice` na porcie 80. Podpisane pobrania
-i wywołania zwrotne edytora trafiają do Nginx w kontenerze `web`
-(domyślnie `http://web:8081`). Port `ONLYOFFICE_CALLBACK_PORT` obsługuje
-również kontrolę gotowości. Jest dostępny tylko wewnątrz sieci Docker.
-JWT pozostaje włączony. Wyniki callbacków są pobierane ze stałego wewnętrznego
-cache po walidacji ścieżki. Szczegóły opisuje [integracja edytora](OFFICE.md).
-
-## Weryfikacja
-
-Testy instalatora, konfiguracji i magazynu plików.
+Po zmianach w skryptach użyj [środowiska programistycznego](DEVELOPMENT.md).
+Testy skryptów korzystają z zastępczego klienta Docker. Sprawdzenie usług
+na właściwym serwerze opisuje [kontrola po instalacji](#jak-sprawdzić-wynik).
 
 ```sh
 (cd deploy/cli/tui && go test ./... && go vet ./...)
-.venv/bin/python manage.py test core.test_production_installer core.test_admin_debug core.test_installer_secrets core.test_production core.test_project_layout core.test_file_storage
+.venv/bin/python manage.py test core.test_production_installer core.test_admin_debug \
+  core.test_installer_secrets core.test_production core.test_project_layout core.test_file_storage
 .venv/bin/python scripts/run_tests.py accounts.test_ensure_admin accounts.test_server_admin
-.venv/bin/python scripts/update_code_index.py --check
 ```
-
-Po instalacji wybierz **Usługi → Stan kontenerów** w panelu **admin** i sprawdź
-gotowość usług, w tym `storage`. Sprawdź też logowanie, upload, pobranie i zapis
-dokumentu w ONLYOFFICE. Przy aktualizacji
-sprawdź także pobranie pliku zapisanego przed zmianą. Ponowna instalacja powinna
-zachować konto i hasło administratora, a przy działającym backendzie pominąć
-pytania o jego dane. Ponowny start powinien zachować dane.
-Testy skryptów z zastępczym Docker CLI nie zastępują
-uruchomienia pełnego zestawu na docelowym serwerze.

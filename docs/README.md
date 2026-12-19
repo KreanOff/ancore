@@ -1,89 +1,63 @@
-# Mapa dokumentacji Ancore
+# Dokumentacja Ancore
 
-Aktualny schemat po usunięciu starych systemów: [Baza danych](DATABASE.md).
+[Ancore na GitHubie](../README.md) · [Pierwsze kroki](MODULES.md) · [Instalacja](PRODUCTION.md) · [Rozwój lokalny](DEVELOPMENT.md)
 
-Pierwszy przegląd źródeł: **15 września 2026**. Opis obejmuje lokalne drzewo
-robocze, w tym moduł Dysku i jego integracje. Stan wdrożenia na serwerze
-nie był ustalany. Przy zmianie zachowania aktualizuj odpowiedni rozdział.
+Ancore łączy zadania zespołu, planowanie, kalendarz i dokumenty. **Workspace**
+wyznacza wspólny obszar danych i listę osób. **Przestrzeń** organizuje pracę
+nad konkretnym tematem w tym Workspace. Jedno zadanie możesz otworzyć z listy,
+tablicy, filtra lub kalendarza.
 
-## Szybkie wejście w projekt
+## Pracuję w Ancore
 
-Kod Django znajduje się w `backend/`, frontend w `frontend/`, a wspólne zasoby
-w `static/`. Główne instrukcje startu i mapa repozytorium są w
-[README projektu](../README.md). Polecenia Django nadal uruchamiaj przez
-`manage.py` w katalogu głównym. Importy Pythona zachowują dotychczasowe nazwy.
+Jeśli masz już konto, przejdź do [pierwszego zadania](MODULES.md#pierwsze-zadanie).
+Jeśli dołączasz do zespołu, zacznij od linku otrzymanego od osoby zarządzającej Workspace.
 
-1. [Architektura](ARCHITECTURE.md) — czym jest aplikacja, drzewo katalogów,
-   granice modułów, przepływ żądania i najważniejsze zależności.
-2. [Moduły](MODULES.md) — dostępne funkcje, ekrany, dane i scenariusze użytkownika.
-3. [Mechanizmy](MECHANISMS.md) — sposób działania sesji, Workspace, uprawnień,
-   numeracji, historii, wyszukiwania, uploadu i nawigacji.
-4. [UI](UI.md) — istniejący język wizualny, źródła stylów, referencje komponentów
-   i sposób zachowania spójności.
-5. [Praca developerska](DEVELOPMENT.md) — konfiguracja, testy, ograniczenia
-   lokalnego repozytorium i utrzymanie dokumentacji.
-6. [Pełne edytory Dokumentów](OFFICE.md) — ONLYOFFICE, tablica, zapis i uruchomienie.
-7. [Indeks kodu](CODE_INDEX.md) — generowany katalog modeli, relacji,
-   formularzy, tras URL, szablonów, zasobów i testów.
-8. [Instalacja na serwerze](PRODUCTION.md) — konfiguracja IP i portu HTTP,
-   uruchomienie usług `web`, `backend`, `storage`, `postgres` i `onlyoffice`
-   oraz utworzenie administratora. Obrazy są budowane na serwerze, a dane
-   trafiają do trwałych wolumenów.
-
-Lokalny plik `AGENTS.md` może zawierać instrukcje pracy agenta i odsyłać
-do szczegółowych opisów projektu.
-
-Przestrzenie, niezależne zadania `SpaceTask` i sprinty: [Przestrzenie](SPACES.md).
-
-Praca zespołowa i role: [Workspace zespołu](TEAMWORK.md).
-
-Frontend React, budowanie i API Django: [Frontend React](FRONTEND.md).
-
-Wyszukiwanie zadań, zapisane filtry i udostępnianie: [Filtry](FILTERS.md).
-
-## Co czytać przed konkretnym zadaniem
-
-Podział plików, zasady dodawania źródeł i rozróżnienie danych lokalnych:
-[Organizacja repozytorium](REPOSITORY.md).
-
-| Zadanie | Opis i punkty wejścia |
+| Chcę | Otwórz |
 | --- | --- |
-| Nowe pole zadania | [Przestrzenie](SPACES.md); `backend/spaces/models.py`, `backend/spaces/forms.py`, `backend/spaces/task_views.py` |
-| Wycofane Projekty, Grupy, Zadania, Ulubione projekty i Szablony | Moduły: historyczne Tasks; `backend/tasks/models.py`, `backend/core/test_schema_baseline.py` |
-| Przestrzenie, własne zadania i sprinty | [Przestrzenie](SPACES.md); `backend/spaces/`, `static/js/spaces.js` |
-| Wycofany Kanban i stare linki | Moduły: wycofany Kanban; Przestrzenie: migracja; `backend/core/test_schema_baseline.py`, [Baza danych](DATABASE.md) |
-| Toolbar, tabela, modal, kolory | Cały standard UI; szablon referencyjny, wspólny CSS i odbiorcy wspólnego JS |
-| Logowanie i profil | Moduły: Accounts; Mechanizmy: tożsamość, dostęp, obrazy; [API kont React](FRONTEND.md#api-i-interfejs-kont) |
-| Nawigacja lub nowy moduł | Architektura; Mechanizmy: Workspace, URL i podmiana treści |
-| React, JSON API i migracja frontendu | [Frontend React](FRONTEND.md); `frontend/app/`, `backend/core/frontend.py`, `backend/core/api.py`, domenowe `frontend.py` |
-| Dysk i upload | Moduły: Dysk; Mechanizmy: pliki; `backend/documents/`, `backend/core/upload_validation.py` |
-| Dokumenty i edycja treści | [Pełne edytory](OFFICE.md); `backend/documents/editor_views.py`, `suite_views.py`, `office_service.py`, `frontend/board/` |
-| Wyszukiwanie lub powiadomienia | Mechanizmy: wyszukiwanie i historia; `backend/dashboard/views.py` oraz odpowiedni panel JS |
-| Baza, migracje, środowisko | Praca developerska; modele i odpowiednie testy migracyjne |
+| Założyć konto, zmienić język albo znaleźć przydzielone zadania | [Przewodnik po aplikacji](MODULES.md) |
+| Zaprosić osoby i ustalić, kto może edytować zadania | [Workspace i uprawnienia](TEAMWORK.md) |
+| Wybrać szablon, skonfigurować tablicę lub zaplanować sprint | [Przestrzenie i zadania](SPACES.md) |
+| Wyszukać zadania w kilku Przestrzeniach i udostępnić zapytanie | [Filtry i przykłady zapytań](FILTERS.md) |
+| Porównać wyniki zespołu w kolejnych okresach | [Raporty Przestrzeni](SPACES.md#raporty-przestrzeni) i [Pulpity](MODULES.md#pulpity) |
+| Wybrać miejsce na pliki i rozpocząć edycję | [Dysk i Dokumenty](MODULES.md#dysk-i-dokumenty) |
 
-## Jak interpretować opis
+## Administruję serwerem
 
-- **Dostępne:** istnieje aktywna ścieżka URL/akcja i implementacja.
-- **Przechowywane dane:** pole można zapisać, ale nie oznacza to automatycznego
-  działania w tle, dostępu dla innego konta ani dodatkowej integracji.
-- **Pozostałość/wyłączone:** symbol jest w kodzie, ale aktywna aplikacja z niego
-  nie korzysta lub zwraca pusty wynik. Przykłady są w Modułach i Mechanizmach.
-- **Zasada dalszej pracy:** zalecenie utrzymania spójności, a nie twierdzenie,
-  że cały historyczny kod już je spełnia.
+1. [Zainstaluj Ancore](PRODUCTION.md#instalacja) i zaloguj się na pierwsze konto.
+2. [Sprawdź usługi i ustawienia](PRODUCTION.md#panel-administracyjny), w tym dostęp do rejestracji.
+3. [Sprawdź odczyt i zapis dokumentu](OFFICE.md) oraz [lokalizację plików](PRODUCTION.md#magazyn-plików).
+4. Przed aktualizacją przeczytaj [uwagi o migracjach](DATABASE.md) i sprawdź
+   [repozytorium oraz gałąź](PRODUCTION.md#aktualizacja-z-github).
 
-Opisy działania wynikają z przeglądu kodu i istniejących testów. Przegląd pliku
-testowego nie oznacza wykonania testu. UI opisano na podstawie szablonów, CSS
-i JS; pierwszy przegląd nie obejmował audytu wszystkich ekranów w przeglądarce.
+Jeśli aplikacja nie odpowiada, zacznij od [diagnostyki usług](PRODUCTION.md#diagnostyka).
+Gdy działa aplikacja, ale nie otwiera się edytor, sprawdź
+[połączenia z ONLYOFFICE](OFFICE.md#diagnostyka).
 
-## Utrzymywanie aktualności
+## Rozwijam aplikację
 
-Aktualizuj opisy w tym samym zadaniu co kod. Schemat aktualizacji i macierz
-wpływu są w [DEVELOPMENT.md](DEVELOPMENT.md). Indeks odświeża polecenie:
+| Pytanie | Przewodnik |
+| --- | --- |
+| Jak przygotować bazę, uruchomić projekt i dobrać testy? | [Środowisko programistyczne](DEVELOPMENT.md) |
+| Jak żądanie z Reacta trafia do Django? | [Architektura](ARCHITECTURE.md) |
+| Gdzie umieścić kod i które pliki wersjonować? | [Organizacja repozytorium](REPOSITORY.md) |
+| Jak sprawdzać dostęp, zapisywać zmiany i obsługiwać pliki? | [Mechanizmy aplikacji](MECHANISMS.md) |
+| Które modele odpowiadają za dane i jak zmienić schemat? | [PostgreSQL i migracje](DATABASE.md) |
+| Jak dodać ekran, zmienić JSON API lub tłumaczenia? | [Frontend React](FRONTEND.md) |
+| Jak złożyć nagłówek, pasek narzędzi, tabelę lub okno? | [Standard interfejsu](UI.md) |
+| Gdzie są definicje modeli, widoków, szablonów i testów? | [Generowany indeks kodu](CODE_INDEX.md) |
 
-```sh
-python scripts/update_code_index.py
-python scripts/update_code_index.py --check
-```
+## Od ekranu do kodu
 
-Generator czyta wyłącznie źródła, nie uruchamia Django i nie łączy się z bazą.
-Indeks pomaga znaleźć implementację; nie rozstrzyga, czy funkcja jest aktywna.
+| Obszar | Django | React |
+| --- | --- | --- |
+| Konto i profil | [accounts](../backend/accounts/) | [accounts](../frontend/app/src/accounts/) |
+| Workspace i udostępnianie | [workplaces](../backend/workplaces/) | [workspaces](../frontend/app/src/workspaces/) |
+| Przestrzenie i zadania | [spaces](../backend/spaces/) | [spaces](../frontend/app/src/spaces/) i [tasks](../frontend/app/src/tasks/) |
+| Tagi | [tasks](../backend/tasks/) | [tags](../frontend/app/src/tags/) |
+| Dla ciebie, Pulpity i Filtry | [dashboard](../backend/dashboard/) | [dashboard](../frontend/app/src/dashboard/), [pulpits](../frontend/app/src/pulpits/) i [filters](../frontend/app/src/filters/) |
+| Kalendarz | [planner](../backend/planner/) | [calendar](../frontend/app/src/calendar/) |
+| Dysk i Dokumenty | [documents](../backend/documents/) | [documents](../frontend/app/src/documents/) i [board](../frontend/board/) |
+| Nawigacja i wspólne komponenty | [core](../backend/core/) | [shell](../frontend/app/src/shell/) i [shared](../frontend/app/src/shared/) |
+
+Przy zmianie zachowania zaktualizuj właściwy przewodnik.
+[Kontrola dokumentacji](DEVELOPMENT.md#dokumentacja) obejmuje też odsyłacze i indeks kodu.

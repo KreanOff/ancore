@@ -29,6 +29,13 @@ wymaga kopii bazy sprzed migracji.
 
 ## Pozostałe migracje przyrostowe
 
+[accounts.0009_user_preferred_language](../backend/accounts/migrations/0009_user_preferred_language.py)
+dodaje do `accounts_user` pole `preferred_language` na kod `pl` lub `en`.
+Istniejące konta zaczynają z pustym polem. Pierwsze poprawne logowanie
+z wybranym językiem przeglądarki może uzupełnić ten wybór. Zmiana języka
+po zalogowaniu zapisuje go bezpośrednio na koncie. Cofnięcie migracji
+usuwa zapisane preferencje językowe.
+
 [workplaces.0008_workplace_banner](../backend/workplaces/migrations/0008_workplace_banner.py)
 dodaje do `Workplace` pola `banner_image`, `banner_preset`, `banner_x`, `banner_y`
 i `banner_zoom`. Istniejące Workspace otrzymują puste pola obrazu i motywu

@@ -66,7 +66,7 @@ scripts/                narzędzia dokumentacji, utrzymania i lokalnego ONLYOFFI
   office/               konfiguracja i start lokalnego ONLYOFFICE
 .local/                 opcjonalne pliki lokalne, poza Git i buildem
 .cache/                 odtwarzalny cache narzędzi, poza Git i buildem
-ancore-install.sh       instalacja (install) i administracja serwerem (admin)
+ancore-install.sh       instalacja (install) i administracja serwerem (control)
 manage.py               wejście do poleceń Django
 requirements.txt        zależności Pythona
 AGENTS.md               instrukcje pracy agenta
@@ -107,7 +107,7 @@ w Django. Osobny endpoint `/health/ready/` backendu sprawdza gotowość bazy.
 Instalacja nie uruchamia backupu ani mechanizmu blokowania żądań na czas kopii.
 
 `ancore-install.sh` udostępnia dwa polecenia. `install` uruchamia instalację,
-a `admin` zbiera konfigurację serwera, konta, usługi i aktualizacje w jednym
+a `control` zbiera konfigurację serwera, konta, usługi i aktualizacje w jednym
 [panelu](PRODUCTION.md#panel-administracyjny). Bez argumentów skrypt wyświetla
 pomoc. [Menu tekstowe](../deploy/cli/runtime.sh) i [panel Go](../deploy/cli/tui/admin.go)
 korzystają z tych samych operacji powłoki co [wywołania w skryptach](PRODUCTION.md#wywołania-w-skryptach).
@@ -159,31 +159,31 @@ frontendów odbywa się na tym samym serwerze; obrazy bazowe i zależności są
 pobierane z internetu przy instalacji.
 
 Wybór „Aktualizacja z GitHub” w zakładce „Usługi” przekazuje terminal do
-`admin update`. [Ekran aktualizacji](../deploy/cli/tui/update.go) korzysta
+`control update`. [Ekran aktualizacji](../deploy/cli/tui/update.go) korzysta
 z tego samego mechanizmu kompilacji co instalacja. Kreator przekazuje wpisany
-link przez standardowe wejście do `admin update --from-ui`. Powłoka sprawdza adres
+link przez standardowe wejście do `control update --from-ui`. Powłoka sprawdza adres
 przed pobraniem kodu. W trybie tekstowym pytanie poprzedza wywołanie Dockera.
 Enter wybiera oficjalne repozytorium Ancore (`https://github.com/KreanOff/ancore.git`).
-Wariant `admin update URL [GAŁĄŹ]` przyjmuje adres bez pytania. Skrypt korzysta
+Wariant `control update URL [GAŁĄŹ]` przyjmuje adres bez pytania. Skrypt korzysta
 z `deploy/cli/update.sh` i Git na hoście, aby pobrać kod do istniejącego klonu.
 Bez jawnej gałęzi wybiera nazwę bieżącej lokalnej gałęzi.
 Wymaga czystego repozytorium i aktualizacji
 fast-forward; chroni konfigurację, dane oraz ignorowane pliki przed
 nadpisaniem. Następnie uruchamia nową wersję instalatora, która buduje
-i uruchamia usługi z zapisanej konfiguracji przez `admin update --local`, bez kolejnego
+i uruchamia usługi z zapisanej konfiguracji przez `control update --local`, bez kolejnego
 pytania. Ta sama operacja obsługuje „Przebuduj lokalnie” bez pobierania kodu.
 [Kontrakt aktualizacji](PRODUCTION.md#aktualizacja-z-github).
 
 Podczas aktualizacji kreator pozostaje uruchomiony. Powłoka zachowuje tryb
 pracy i deskryptor 3 przy zmianie wersji skryptu przez `exec`. Przesyła nim
 etap, nazwę repozytorium, gałąź, rewizję, adres aplikacji i komunikaty błędów.
-Kreator nie wyświetla strumieni Git i Dockera. Opcja `admin update --plain` pomija
+Kreator nie wyświetla strumieni Git i Dockera. Opcja `control update --plain` pomija
 kompilację i zachowuje tekstowy przebieg również po zmianie wersji skryptu.
 
 [Klient panelu](../deploy/cli/tui/admin_client.go) pobiera wybrane
-jawne parametry i stan usług przez `admin --from-ui info`. Podczas awarii
+jawne parametry i stan usług przez `control --from-ui info`. Podczas awarii
 backendu nadal można uruchomić usługi. Pełny stan kontenerów i logi trafiają
-do terminala po zamknięciu panelu przez `admin status` lub `admin logs [USŁUGA]`.
+do terminala po zamknięciu panelu przez `control status` lub `control logs [USŁUGA]`.
 Polecenia dotyczące kont i dostępności
 stron trafiają przez standardowe wejście do `docker compose exec -T backend
 python manage.py server_admin`. [Polecenie Django](../backend/accounts/management/commands/server_admin.py)
@@ -235,7 +235,8 @@ operacji. Moduł `workplaces.services` jest rzeczywistą wspólną warstwą kont
 ```mermaid
 flowchart TD
     B[Przeglądarka] --> M[Middleware Django: sesja i użytkownik]
-    M --> P[UserPresenceMiddleware]
+    M --> L[Wybór języka konta lub przeglądarki]
+    L --> P[UserPresenceMiddleware]
     P --> W[ActiveWorkplaceMiddleware]
     W --> V[Widok wybrany przez routing]
     V --> F[Formularz i kontrola zakresu danych]
@@ -244,6 +245,12 @@ flowchart TD
     V --> T[Szablon lub JSON]
     T --> B
 ```
+
+[Middleware języka](../backend/core/i18n.py) działa po `AuthenticationMiddleware`
+i korzysta z `request.user.preferred_language`. Ustawia `request.LANGUAGE_CODE`
+i aktywny język Django na czas obsługi żądania, w tym dla walidacji formularzy,
+szablonów i API. Odpowiedź zawiera `Content-Language` i `Vary: Cookie`.
+[Wybór języka](MECHANISMS.md#1-tożsamość-sesja-i-obecność) jest wspólny dla sesji tego samego konta.
 
 `AuthenticationMiddleware` działa przed middleware obecności i Workspace.
 Widok otrzymuje `request.user` oraz `request.workplace`. Context processory
@@ -361,6 +368,9 @@ oraz `DocumentVersion`. Ich ekrany pozostają wyłączone; [opis modułu](MODULE
   warianty zarządzania zachowują filtry, wszystkie adresy mają scoped odpowiedniki.
 - `/for-you/` oraz `/workplaces/<slug>/for-you/` pokazują osobisty widok
   „Dla ciebie”, składany przez `backend/dashboard/for_you.py` z dostępnych danych.
+  Właściciel i administrator edytują wspólny baner nagłówka przez
+  `/workplaces/<id>/banner/edit/` w aktywnym Workspace. GET zwraca dane
+  edytora, a POST zapisuje wyłącznie baner i kadr.
   `backend/dashboard/recent.py` zapisuje identyfikatory oglądanych elementów w sesji;
   nie tworzy dodatkowych modeli ani kopii danych biznesowych.
 - `/accounts/...` obsługuje konto, w tym `/accounts/register/workspace/` jako

@@ -40,7 +40,7 @@ ancore/
 ├── .dockerignore            wykluczenia z kontekstu budowania
 ├── AGENTS.md                lokalne instrukcje pracy agenta
 ├── README.md                start i mapa dokumentacji
-├── ancore-install.sh        instalacja (install) i administracja serwerem (admin)
+├── ancore-install.sh        instalacja (install) i administracja serwerem (control)
 ├── manage.py                publiczne polecenia Django
 └── requirements.txt         wspólne zależności Pythona
 ```
@@ -95,7 +95,7 @@ Pliki funkcji powstają w `specs/`.
    `frontend/app/src/`, a wspólne zasoby do `static/`.
 2. Pliki kontenera umieszczaj w odpowiednim podkatalogu `deploy/`.
    Instalacja i administracja korzystają ze wspólnej implementacji w `deploy/cli/`.
-   Skrypt `ancore-install.sh` udostępnia [polecenia `install` i `admin`](PRODUCTION.md#obsługa).
+   Skrypt `ancore-install.sh` udostępnia [polecenia `install` i `control`](PRODUCTION.md#obsługa).
 3. Narzędzia integracji i zasobów umieszczaj w podkatalogach `scripts/`.
    Rozwiązuj ścieżki względem pliku skryptu, aby działał również spoza repozytorium.
 4. Nie twórz katalogów `old/`, `misc/`, `temp/` ani kopii `plik_final_2`.

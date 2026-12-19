@@ -47,6 +47,23 @@ Pełne liczniki punktów i postępu są ograniczone aktualnymi ACL i filtrami.
 
 ## 1. Tożsamość, sesja i obecność
 
+[Widok zmiany języka](../backend/accounts/views.py) obsługuje POST
+`/accounts/language/` z CSRF i przyjmuje tylko `pl` lub `en`.
+Po zalogowaniu zapisuje wyłącznie `request.user.preferred_language`.
+Preferencja obowiązuje we wszystkich Workspace. Przed zalogowaniem widok
+ustawia na rok ciasteczko `django_language` z HttpOnly i SameSite=Lax.
+Flaga Secure zależy od konfiguracji sesji. Parametr `next` przyjmuje lokalną
+ścieżkę i zachowuje segment Workspace oraz zakładkę ustawień. Dla adresu
+zewnętrznego widok wraca do `/`.
+
+Przy każdym żądaniu [middleware](../backend/core/i18n.py) sprawdza kolejno
+język konta, poprawne ciasteczko przeglądarki i domyślny polski. Nagłówek
+`Accept-Language` nie wpływa na wybór. Rejestracja zapisuje język formularza.
+Po poprawnym logowaniu konto bez zapisanej preferencji przejmuje język
+z poprawnego ciasteczka. Warunek aktualizacji pustego pola chroni wybór
+dokonany równocześnie na innym urządzeniu. Po wylogowaniu znów obowiązuje
+lokalny język ekranu logowania.
+
 Logowanie korzysta z Django Auth oraz `accounts.User`, gdzie `USERNAME_FIELD`
 to `email`. Profil i publiczny identyfikator są oddzielone od danych wpisu
 `Contact`. Aktualne konto jest w `request.user`.
@@ -550,6 +567,10 @@ członkostwo przy każdym pobraniu. Pobranie obrazu podczas edycji innego
 Workspace zachowuje bieżący kontekst sesji. Zapis blokuje wiersz wybranego
 Workspace i sprawdza rolę zarządzającego. Poprzedni plik jest usuwany po
 zatwierdzeniu transakcji, jeśli żaden rekord go już nie używa.
+[Edycja banera z „Dla ciebie”](../backend/workplaces/views.py) wymaga
+zgodności identyfikatora z aktywnym Workspace przy otwarciu i zapisie.
+Formularz sprawdza `banner_version` pod blokadą. Jeśli ktoś zmienił w tym
+czasie obraz lub kadr, serwer odrzuca zapis i zwraca HTTP 400.
 Pliki zadań Przestrzeni i Dokumentów również korzystają z kontrolowanego pobierania.
 Serwer produkcyjny musi stosować tę samą listę publicznych katalogów;
 nie wolno publicznie mapować całego `MEDIA_ROOT`. Szczegóły wdrożenia:

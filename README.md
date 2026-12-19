@@ -1,52 +1,48 @@
 <h1 align="center">
-  <img src="static/img/marathon/favicon.svg" width="38" height="38" alt="">
+  <img src="static/img/marathon/favicon.svg" alt="" width="36" height="36">
   Ancore
 </h1>
 
 <p align="center">
-  <strong>Zadania, kalendarz i dokumenty zespołu na własnym serwerze.</strong><br>
-  Polski interfejs · Django · React · PostgreSQL
+  <strong>Planowanie pracy zespołu na własnym serwerze</strong><br>
+  Zadania, kalendarz, raporty i wspólne pliki · Interfejs po polsku i angielsku
 </p>
 
 <p align="center">
   <a href="#instalacja-na-serwerze">Instalacja</a> ·
-  <a href="#codzienna-obsługa">Obsługa</a> ·
-  <a href="#rozwój-lokalny">Lokalnie</a> ·
+  <a href="docs/MODULES.md">Pierwsze kroki</a> ·
+  <a href="docs/PRODUCTION.md#panel-administracyjny">Panel serwera</a> ·
+  <a href="#rozwój-lokalny">Rozwój lokalny</a> ·
   <a href="docs/README.md">Dokumentacja</a>
 </p>
 
-![Tablica przykładowej Przestrzeni „Premiera aplikacji” z zadaniami w czterech kolumnach od „Do zrobienia” do „Gotowe”](docs/images/tablica-zadan.png)
+![Tablica „Premiera aplikacji”. Dziewięć zadań w kolumnach Do zrobienia, W toku, Do sprawdzenia i Gotowe.](docs/images/tablica-zadan.png)
 
-Na przykładowej tablicy zespół przygotowuje premierę aplikacji. Gdy przeniesiesz
-kartę **APP-7** do kolumny „Do sprawdzenia”, status zmieni się też na liście
-zadań. Jeśli ustawisz termin, zobaczysz go w kalendarzu obok spotkań zespołu.
+Na tej tablicy zespół przygotowuje premierę aplikacji. Projekt ekranu powitalnego
+ma klucz **APP-7**. Gdy przeniesiesz kartę do „Do sprawdzenia”, tę samą zmianę
+zobaczysz na liście zadań. Ustaw termin, a otwarte zadanie pojawi się też
+w kalendarzu obok spotkań.
 
-## Jak pracuje się w Ancore
+## Co możesz zrobić w Ancore
 
-- **[Workspace](docs/TEAMWORK.md)** to wspólne miejsce pracy zespołu. Zaproś
-  osoby linkiem i określ, kto ma dostęp do prywatnych Przestrzeni i zadań.
-- **[Przestrzenie](docs/SPACES.md)** mają sześć szablonów. W szablonie Scrum
-  wybierzesz zadania z backlogu do sprintu, a w szablonie Marketing zaplanujesz
-  kampanię od pomysłu do publikacji. W każdym zadaniu możesz tworzyć podzadania,
-  komentować, dodawać załączniki i rejestrować czas pracy.
-- **[Filtry](docs/FILTERS.md) i [Pulpity](docs/MODULES.md)** pomagają śledzić postępy
-  w kilku Przestrzeniach. Udostępnij zespołowi filtr pilnych zadań bez wykonawcy
-  lub ułóż własny pulpit z wykresami. Każdy zobaczy tylko dostępne dla niego zadania.
-- **[Dysk i Dokumenty](docs/OFFICE.md)** pozwalają pracować z plikami w przeglądarce.
-  Na Dysku uporządkujesz je w folderach. W ONLYOFFICE edytujesz dokumenty, arkusze,
-  prezentacje i pliki PDF, a na tablicy Excalidraw narysujesz schemat.
+| Cel | Jak zacząć |
+| --- | --- |
+| Zaprosić zespół | Utwórz [Workspace](docs/TEAMWORK.md), dodaj osoby lub przygotuj link do dołączenia. Dostęp do prywatnych Przestrzeni i zadań ustawisz osobno. |
+| Zaplanować pracę | Wybierz [szablon Przestrzeni](docs/SPACES.md#tworzenie-przestrzeni-i-wybór-szablonu). Pracuj na tablicy Kanban, zaplanuj sprint w Scrumie albo zacznij od listy zadań. |
+| Ustalić priorytety | Otwórz [Dla ciebie](docs/MODULES.md#dla-ciebie) lub zapisz [filtr](docs/FILTERS.md) pilnych zadań bez wykonawcy. Udostępnij go osobom z zespołu. |
+| Sprawdzić postęp | Ułóż [pulpit](docs/MODULES.md#pulpity) z gadżetów albo porównaj kolejne pomiary i pobierz [raport Przestrzeni](docs/SPACES.md#raporty-przestrzeni) w formacie XLSX. |
+| Przygotować materiały | Uporządkuj pliki na [Dysku](docs/OFFICE.md), edytuj dokumenty w ONLYOFFICE i rysuj schematy w Excalidraw. |
 
 ## Instalacja na serwerze
 
-Na serwerze z **Linuksem** przygotuj **Git**, lokalny **Docker Engine**
-i **Docker Compose** z obsługą `up --wait --wait-timeout`. Potrzebujesz dostępu
-do Dockera, prawa zapisu w katalogu projektu i połączenia z internetem.
-Instalator zbuduje aplikację i uruchomi PostgreSQL oraz ONLYOFFICE w kontenerach.
+Na serwerze z **Linuksem** przygotuj Git, lokalny Docker Engine i Docker Compose
+z obsługą `up --wait --wait-timeout`. Potrzebujesz dostępu do Dockera, prawa
+zapisu w katalogu projektu i połączenia z internetem.
 
 > [!IMPORTANT]
-> Instalator udostępnia aplikację przez **HTTP** na wszystkich interfejsach serwera.
-> Domyślny port to `8080`. Zadbaj osobno o HTTPS, reguły zapory i kopie zapasowe
-> bazy oraz plików.
+> Instalator udostępnia Ancore przez **HTTP** na wszystkich interfejsach
+> serwera, domyślnie na porcie `8080`. Przed udostępnieniem aplikacji
+> w internecie skonfiguruj HTTPS i zaporę. Zaplanuj też kopie bazy i plików.
 
 ```sh
 git clone https://github.com/the-krian/ancore.git
@@ -54,83 +50,40 @@ cd ancore
 sh ancore-install.sh install
 ```
 
-1. Potwierdź adres IPv4 serwera i port HTTP. Podaj e-mail, nazwę użytkownika,
-   imię, nazwisko i hasło pierwszego administratora.
-2. Zatwierdź ustawienia Django, PostgreSQL i ONLYOFFICE. Puste pola kluczy
-   i haseł usług instalator uzupełni automatycznie.
-3. W podsumowaniu wybierz **Rozpocznij instalację**. Po uruchomieniu usług
-   otwórz adres wyświetlony w terminalu i zaloguj się e-mailem oraz hasłem.
-4. Na ekranie **Wybierz Workspace** kliknij **Utwórz Workspace**. Nadaj mu nazwę,
-   a następnie wybierz **Przestrzenie → Utwórz przestrzeń** i wskaż szablon.
+1. Potwierdź adres IPv4 i port HTTP. Podaj dane pierwszego administratora.
+2. Sprawdź ustawienia usług. Instalator wygeneruje brakujące klucze i hasła
+   usług. Wybierz **Rozpocznij instalację**.
+3. Otwórz adres podany w terminalu i zaloguj się e-mailem administratora.
+   Na ekranie **Wybierz Workspace** kliknij **Utwórz Workspace**.
+4. Wybierz **Przestrzenie → Utwórz przestrzeń** i dodaj
+   [pierwsze zadanie](docs/MODULES.md#pierwsze-zadanie).
 
-[Pełna instrukcja instalacji](docs/PRODUCTION.md) opisuje konfigurację usług,
-tryb tekstowy i ponowną instalację.
+Instalator buduje oba pakiety frontendu i uruchamia pięć usług w Dockerze.
+Konfigurację zapisuje w `deploy/.env`, a bazę i pliki w trwałych wolumenach.
+[Instrukcja instalacji](docs/PRODUCTION.md) opisuje również tryb tekstowy i ponowne uruchomienie kreatora.
 
-## Codzienna obsługa
+### Obsługa serwera
 
-Polecenia uruchamiaj w katalogu `ancore`. Konfiguracja serwera i sekrety usług
-znajdują się w `deploy/.env`. Baza danych i pliki pozostają w wolumenach Dockera
-także po zatrzymaniu usług.
+Polecenia wykonuj w katalogu repozytorium.
 
-| Polecenie | Działanie |
+| Polecenie | Zastosowanie |
 | --- | --- |
-| `sh ancore-install.sh install` | Zainstaluj Ancore i utwórz pierwsze konto administratora |
-| `sh ancore-install.sh admin` | Otwórz panel z aktualizacjami, ustawieniami serwera, usługami i kontami administratorów |
+| `sh ancore-install.sh control` | Panel ustawień, kont administratorów, usług i aktualizacji |
+| `sh ancore-install.sh control status` | Stan kontenerów |
+| `sh ancore-install.sh control logs backend` | Logi Django i Gunicorna |
 
-<details>
-<summary><strong>Panel administracyjny</strong></summary>
-
-W panelu **admin** klawisz Tab przełącza zakładki, strzałki wybierają pozycję,
-Enter zatwierdza, a Esc wraca. F5 odświeża stan.
-
-- **Ustawienia → Konfiguracja serwera** otwiera kreator zmiany adresu, portów
-  i parametrów usług. W tej zakładce możesz też włączyć lub wyłączyć rejestrację,
-  stronę `/admin/` i lokalny serwer DEBUG.
-- **Administratorzy** pozwalają tworzyć konta, zmieniać hasła i blokować
-  lub odblokowywać logowanie.
-- **Usługi** pokazują stan kontenerów. Tutaj uruchomisz, zatrzymasz lub
-  zrestartujesz aplikację, sprawdzisz **Logi usług** i przejdziesz do
-  aktualizacji. **Przebuduj lokalnie** używa plików z serwera.
-
-Wyłączenie `/admin/` pozostawia dostęp do panelu w terminalu. DEBUG używa
-tej samej bazy i osobnego portu na `127.0.0.1` serwera. Po diagnostyce wyłącz
-go w panelu. [Wymagania, dostęp przez SSH i zakres ustawień](docs/PRODUCTION.md#panel-administracyjny).
-
-</details>
-
-<details>
-<summary><strong>Aktualizacja z GitHuba</strong></summary>
-
-W panelu **admin** wybierz **Usługi → Aktualizacja z GitHub**. Sprawdź adres
-repozytorium przed zatwierdzeniem. Kreator proponuje `KreanOff/ancore` niezależnie
-od `origin`. Jeśli aktualizujesz z repozytorium użytego przy instalacji, wklej
-jego adres bez hasła ani tokenu.
-
-Enter lub F2 rozpoczyna aktualizację, a Esc anuluje ją przed pobraniem kodu.
-Aktualizacja wymaga czystego katalogu roboczego i historii pozwalającej na
-fast-forward. Skrypt pobierze bieżącą gałąź, przebuduje obrazy i uruchomi
-usługi z zapisaną konfiguracją.
-[Wybór innej gałęzi i dostęp do prywatnego repozytorium](docs/PRODUCTION.md#aktualizacja-z-github).
-
-</details>
+> [!NOTE]
+> [Aktualizator](docs/PRODUCTION.md#aktualizacja-z-github) proponuje
+> `KreanOff/ancore` niezależnie od ustawienia `origin`. Aby pobrać kod
+> z repozytorium użytego powyżej, podaj w panelu
+> `https://github.com/the-krian/ancore.git`.
 
 ## Rozwój lokalny
 
-Projekt korzysta lokalnie z **Pythona 3.15**, **PostgreSQL 15+**, **Node.js 22+**
-i **pnpm 11**. Sprawdź [uwagi o zgodności Django z Pythonem 3.15](docs/DEVELOPMENT.md#aktualizacja-do-pythona-315-17102026).
-
-Przygotuj [pustą bazę PostgreSQL](docs/DATABASE.md) i użytkownika z prawem
-tworzenia tabel. W katalogu głównym repozytorium utwórz plik [`.env`](docs/DEVELOPMENT.md#2-konfiguracja-środowiska)
-i wpisz własne dane połączenia.
-
-```dotenv
-DEBUG=true
-DB_NAME=ancore
-DB_USER=ancore
-DB_PASSWORD=<hasło_użytkownika_bazy>
-DB_HOST=127.0.0.1
-DB_PORT=5432
-```
+Backend korzysta z Django i PostgreSQL, a interfejs z Reacta i TypeScriptu.
+Do pracy lokalnej przygotuj **Python 3.15**, **PostgreSQL 15+**, **Node.js 22+**
+i **pnpm 11**. Zacznij od [utworzenia bazy i pliku `.env`](docs/DEVELOPMENT.md#baza-i-plik-env).
+W katalogu głównym projektu uruchom kolejno
 
 ```sh
 python3.15 -m venv .venv
@@ -141,48 +94,10 @@ pnpm --dir frontend/app install --frozen-lockfile
 .venv/bin/python manage.py runserver 127.0.0.1:8000
 ```
 
-Otwórz [rejestrację](http://127.0.0.1:8000/accounts/register/), załóż konto
-i nazwij swój Workspace. Przy `DEBUG=true` polecenie `runserver` buduje
-[frontend](docs/FRONTEND.md#budowanie-i-uruchamianie) przy starcie i przed
-pierwszym żądaniem po zmianie źródeł. Pełne edytory wymagają dodatkowo
-[serwera ONLYOFFICE i zbudowania tablicy Excalidraw](docs/OFFICE.md).
-
-<details>
-<summary><strong>Testy i sprawdzanie zmian</strong></summary>
-
-Testy Django uruchamiane przez `scripts/run_tests.py` korzystają z osobnej
-bazy testowej i tymczasowego magazynu plików. Rola PostgreSQL musi mieć
-uprawnienia do tworzenia baz.
-
-```sh
-.venv/bin/python scripts/run_tests.py spaces.test_navigation
-pnpm --dir frontend/app test
-pnpm --dir frontend/app build
-.venv/bin/python scripts/update_code_index.py --check
-```
-
-Po zmianach w instalatorze lub panelu administracyjnym sprawdź też obsługę kont i usług.
-
-```sh
-.venv/bin/python manage.py test core.test_production_installer core.test_admin_debug \
-  core.test_installer_secrets core.test_production core.test_project_layout
-.venv/bin/python scripts/run_tests.py accounts.test_ensure_admin accounts.test_server_admin
-```
-
-[Jak dobrać testy do zakresu zmian](docs/DEVELOPMENT.md#5-dobór-zakresu-sprawdzenia)
-
-</details>
-
-## Mapa projektu
-
-| Katalog | Zawartość |
-| --- | --- |
-| [`backend/`](backend/) | Aplikacje Django, JSON API, modele, migracje i testy |
-| [`frontend/app/`](frontend/app/) | Interfejs w React i TypeScript |
-| [`frontend/board/`](frontend/board/) | Edytor tablic Excalidraw |
-| [`static/`](static/) | Wspólne style, skrypty, ikony i ilustracje |
-| [`deploy/`](deploy/) | Docker Compose, obrazy usług i kreator instalacji |
-| [`scripts/`](scripts/) | Narzędzia do testów i utrzymania dokumentacji |
+Otwórz [rejestrację lokalną](http://127.0.0.1:8000/accounts/register/).
+Przy `DEBUG=true` Django buduje interfejs przy starcie i po zmianach źródeł.
+[Edytory biurowe i tablica](docs/OFFICE.md#uruchomienie-lokalne) wymagają osobnej konfiguracji.
 
 [Mapa dokumentacji](docs/README.md) · [Architektura](docs/ARCHITECTURE.md) ·
-[Standard UI](docs/UI.md) · [Indeks kodu](docs/CODE_INDEX.md)
+[Struktura repozytorium](docs/REPOSITORY.md) · [Testy](docs/DEVELOPMENT.md#testy) ·
+[Indeks kodu](docs/CODE_INDEX.md)
