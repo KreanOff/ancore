@@ -131,6 +131,85 @@ body:where(.right-sidebar-collapsed):has(.right-sidebar-edge-toggle) .tasks-topb
     }
 }
 
+/* Dla ciebie, Pulpit i otwarta Przestrzeń mają ten sam układ na tle banera. */
+.tasks-topbar.app-page-header:has(.app-page-banner) {
+    flex-wrap: nowrap;
+    padding-block: clamp(12px, 2cqi, 25px);
+    border-bottom: 0;
+    background: var(--card-bg);
+}
+.app-page-header .tasks-titlebar-left:has(.app-page-banner) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px 16px;
+}
+.work-context,
+.pulpit-kicker {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    font: 11px/1.3 var(--marathon-mono);
+    --app-text-color: var(--text-secondary);
+    letter-spacing: .08em;
+    white-space: nowrap;
+    text-transform: uppercase;
+}
+.work-space-context::before,
+.pulpit-kicker::before {
+    content: "";
+    width: 24px;
+    height: 10px;
+    flex-shrink: 0;
+    background: repeating-linear-gradient(-55deg, currentColor 0 2px, transparent 2px 6px);
+    color: var(--marathon-accent);
+}
+.app-page-header :is(.work-space-context, .pulpit-kicker) ~ .tasks-topbar-title {
+    display: block;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: clamp(28px, 4.8cqi, 62px);
+    font-weight: 850 !important;
+    letter-spacing: -.045em;
+    line-height: 1.07;
+}
+.app-page-header :is(.work-space-context, .pulpit-kicker)[data-long-title] ~ .tasks-topbar-title {
+    font-size: clamp(18px, 2.5cqi, 36px);
+    text-wrap: balance;
+}
+.app-page-header:has(.app-page-banner) .tasks-titlebar-actions {
+    width: auto;
+}
+.app-page-header:has(.app-page-banner) .documents-item-actions > .documents-icon-button {
+    background: var(--card-bg);
+}
+@container (min-width: 670px) {
+    .app-page-header .tasks-titlebar-left:has(.app-page-banner) {
+        max-width: 58%;
+    }
+}
+@container (max-width: 550px) {
+    .tasks-topbar.app-page-header:has(.app-page-banner) {
+        padding-block: clamp(0px, 5cqi - 20px, 12px);
+        gap: 10px;
+    }
+    .app-page-header .tasks-titlebar-left:has(.app-page-banner) {
+        flex: 1 1 0;
+        gap: .75cqi 10px;
+    }
+    .app-page-header:has(.app-page-banner) .tasks-titlebar-actions {
+        align-self: flex-end;
+    }
+    .app-page-header :is(.work-space-context, .pulpit-kicker)[data-long-title] ~ .tasks-topbar-title {
+        font-size: clamp(15px, 4.2cqi, 18px);
+    }
+    .work-context, .pulpit-kicker { font-size: 10px; gap: 6px; }
+}
+@media (max-height: 540px) and (min-width: 420px) {
+    .tasks-topbar.app-page-header:has(.app-page-banner) { padding-block: 4px; }
+}
+
 /* The working area keeps its own geometry. Only actions in the header, footer
    and toolbars take the full button height. In-row tools remain compact. */
 body :is(:where(.app-page-header) .tasks-titlebar-actions, .app-toolbar__actions,

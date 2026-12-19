@@ -40,9 +40,8 @@
 
 .app-page-banner {
     position: absolute;
-    top: 50%;
+    top: 0;
     left: 0;
-    transform: translateY(-50%);
     width: 100%;
     aspect-ratio: var(--banner-ratio);
     z-index: -1;

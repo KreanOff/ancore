@@ -151,7 +151,7 @@ body.right-sidebar-resizing .right-sidebar-resizer::after {
     top: 50%;
     left: calc(var(--edge-center) - 9px);
     width: 18px;
-    height: 28px;
+    height: var(--action-height);
     border: 1px solid color-mix(in srgb, var(--system-interaction) 65%, var(--card-bg));
     border-radius: var(--radius);
     background: color-mix(in srgb, var(--system-interaction) 5%, var(--card-bg));

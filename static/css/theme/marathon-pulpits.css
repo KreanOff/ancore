@@ -19,7 +19,6 @@
 
 .for-you-page > .dashboard-main { padding-top: 0; }
 .workspace-topbar .pulpit-kicker { max-width: 100%; }
-.workspace-topbar .pulpit-kicker::before { flex-shrink: 0; }
 .workspace-topbar .pulpit-kicker > span {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -27,37 +26,12 @@
     font: inherit;
 }
 
-:is(.pulpits-page, .for-you-page) > .app-page-header.pulpit-topbar:has(.pulpit-kicker) {
-    flex-wrap: nowrap;
-    margin: clamp(12px, 2.25cqi, 26px) 0 clamp(12px, 1.7cqi, 20px);
-    padding: clamp(10px, 1.7cqi, 28px) clamp(17px, 2.8cqi, 32px);
-    border: 0;
-    background: var(--card-bg);
+.pulpit-topbar.app-page-header:has(.app-page-banner) {
+    margin-block-end: clamp(12px, 1.7cqi, 20px);
 }
-
 .pulpit-topbar .app-page-banner:is(:empty, :has(> img[hidden])) {
     background: var(--panel-bg) url("../../img/marathon/stacja.webp") center / cover no-repeat;
 }
-
-.pulpit-topbar.app-page-header > .tasks-titlebar-left:has(.pulpit-kicker) {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: clamp(12px, 1.8cqi, 20px);
-    max-width: min(45%, 550px);
-}
-
-.pulpit-topbar .pulpit-kicker {
-    --app-text-color: var(--marathon-accent);
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    color: var(--marathon-accent);
-    font: 12px/1.2 var(--marathon-mono);
-    letter-spacing: .06em;
-    text-transform: uppercase;
-}
-
-.pulpit-kicker::before,
 .pulpits-page .pulpit-gadget-header::after {
     content: "";
     width: 34px;
@@ -65,57 +39,8 @@
     background: repeating-linear-gradient(-55deg, transparent 0 4px, currentColor 4px 6px);
 }
 
-.pulpit-topbar.app-page-header .pulpit-kicker + .tasks-topbar-title {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    max-width: 100%;
-    padding-block-start: .1em;
-    margin-block-start: -.1em;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    text-wrap: balance;
-    font: clamp(24px, 6.45cqi, 76px)/.95 var(--marathon-display);
-    font-weight: 800 !important;
-    letter-spacing: -.05em;
-    text-transform: uppercase;
-}
-
-.pulpit-topbar.app-page-header:has(.pulpit-kicker) .tasks-titlebar-actions {
-    align-self: flex-end;
-    width: auto;
-}
-
-.pulpit-topbar:has(.pulpit-kicker) .documents-item-actions > .documents-icon-button {
-    width: 36px;
-    height: 36px;
-    background: #131416e8;
-    border: 1px solid #ffffff72;
-    color: var(--text-primary);
-}
-
-.pulpit-topbar:has(.pulpit-kicker) .documents-icon-button:is(:hover, :focus-visible) {
-    border-color: var(--marathon-accent);
-    color: var(--marathon-accent);
-}
-
-@container pulpit (max-width: 680px) {
-    :is(.pulpits-page, .for-you-page) > .app-page-header.pulpit-topbar:has(.pulpit-kicker) {
-        padding-block: clamp(3px, 3cqi - 8px, 12px);
-    }
-    .pulpit-topbar.app-page-header > .tasks-titlebar-left:has(.pulpit-kicker) {
-        max-width: 70%;
-        gap: 1cqi;
-    }
-}
-
 @media (max-height: 540px) {
-    :is(.pulpits-page, .for-you-page) > .app-page-header.pulpit-topbar:has(.pulpit-kicker) {
-        margin-block: 8px;
-        padding-block: min(10px, 1cqi);
-    }
-    .pulpit-topbar .pulpit-kicker { display: none; }
-    .pulpit-topbar.app-page-header .pulpit-kicker + .tasks-topbar-title { font-size: 24px; }
+    .pulpit-topbar.app-page-header:has(.app-page-banner) { margin-block-end: 8px; }
 }
 
 /* Size typography and data displays by widget width, including in the editor. */

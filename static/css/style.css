@@ -30,12 +30,12 @@
 @import 'components/emoji-picker.css?v=20261216-marathon-controls';
 @import 'components/global-search.css?v=20261218-avatar-radius';
 @import 'components/notifications-panel.css?v=20261216-marathon-controls';
-@import 'components/page-header.css?v=20261218-full-banner';
+@import 'components/page-header.css?v=20261219-banner';
 @import 'components/data-table.css?v=20261217-list-background';
 @import 'components/load-more.css?v=20261216-marathon-controls';
 @import 'components/app-toolbar.css?v=20261217-search';
 @import 'components/settings-form.css?v=20261218-banner-frame';
-@import 'layout/panels.css?v=20261217-ui2';
+@import 'layout/panels.css?v=20261219-panel-toggle';
 @import 'layout/top-navigation.css?v=20261216-search-icon';
 
 /* Shared ink can be overridden on tinted surfaces via --app-text-color. */
