@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	rebuildCommand = "sh ancore-install.sh admin update --local"
+	rebuildCommand = controlCommand + " update --local"
 	localSource    = "Pliki lokalne"
 )
 

@@ -45,14 +45,18 @@ type stage struct {
 	key, title, hint string
 }
 
+const (
+	controlAction  = "control"
+	controlCommand = "sh ancore-install.sh " + controlAction
+	serviceHint    = "Sprawdź stan i logi w zakładce Usługi.\n" + controlCommand
+)
+
 var installStages = []stage{
 	{"1", "Konfiguracja", "Sprawdź ustawienia i uprawnienia do zapisu w katalogu deploy."},
 	{"2", "Budowanie obrazów", "Sprawdź połączenie z internetem i dostępne miejsce na dysku."},
 	{"3", "Uruchamianie usług", serviceHint},
-	{"4", "Konto administratora", "Sprawdź dane konta i ponów tworzenie administratora.\nsh ancore-install.sh admin"},
+	{"4", "Konto administratora", "Sprawdź dane konta i ponów tworzenie administratora.\n" + controlCommand},
 }
-
-const serviceHint = "Sprawdź stan i logi w zakładce Usługi.\nsh ancore-install.sh admin"
 
 // Drain both streams without relaying Docker output or untrusted text to the
 // terminal. Only the next expected installer marker should trigger a redraw.
@@ -105,7 +109,7 @@ func runScript(ctx context.Context, args []string, answers string, send func(tea
 		return installResult{err: err}
 	}
 	progress := readProgress
-	if args[0] == "admin" && args[1] == "update" {
+	if args[0] == controlAction && args[1] == "update" {
 		// Isolate Git and SSH from the wizard's controlling terminal.
 		cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 		cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
@@ -124,10 +128,10 @@ func runScript(ctx context.Context, args []string, answers string, send func(tea
 func run() int {
 	var m *model
 	args := []string{"install", "--from-ui"}
-	if len(os.Args) == 2 && os.Args[1] == "admin" {
+	if len(os.Args) == 2 && os.Args[1] == controlAction {
 		m = newAdminModel()
 	} else if len(os.Args) >= 3 && len(os.Args) <= 5 && os.Args[1] == "update" {
-		args = append([]string{"admin", "update", "--from-ui"}, os.Args[3:]...)
+		args = append([]string{controlAction, "update", "--from-ui"}, os.Args[3:]...)
 		m = newUpdateModel(os.Args[2], os.Args[3:])
 	} else if (len(os.Args) == 5 && os.Args[4] == "1") || (len(os.Args) == 15 && os.Args[4] == "0") {
 		// Existing installations supply only non-secret defaults.

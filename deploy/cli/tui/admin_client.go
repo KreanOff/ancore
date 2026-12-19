@@ -89,7 +89,7 @@ func parseServerInfo(output []byte) *serverInfo {
 }
 
 func adminCommand(ctx context.Context, payload []byte, args ...string) ([]byte, error) {
-	cmd := exec.CommandContext(ctx, "sh", append([]string{"ancore-install.sh", "admin"}, args...)...)
+	cmd := exec.CommandContext(ctx, "sh", append([]string{"ancore-install.sh", controlAction}, args...)...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM) }
 	cmd.Stdin = bytes.NewReader(payload)

@@ -25,7 +25,7 @@ ancore_help() {
 Ancore · zarządzanie serwerem
 
   sh ancore-install.sh install   Instalacja i pierwsze konto administratora
-  sh ancore-install.sh admin     Aktualizacje, usługi, logi, konta i ustawienia
+  sh ancore-install.sh control   Aktualizacje, usługi, logi, konta i ustawienia
 
 Dodaj --plain po wybranym poleceniu, aby użyć trybu tekstowego.
 HELP
@@ -149,7 +149,7 @@ ancore_check_port() {
     ANCORE_WEB_ID=$(ancore_compose ps --status running --quiet web)
     # Reinstalling may reuse the port of this project's current web container.
     if [ -n "$ANCORE_WEB_ID" ] && docker port "$ANCORE_WEB_ID" | grep -Eq ":${ANCORE_PORT}$"; then return; fi
-    ANCORE_PORT_HINT='Uruchom sh ancore-install.sh admin i zmień port w sekcji Ustawienia → Konfiguracja serwera.'
+    ANCORE_PORT_HINT='Uruchom sh ancore-install.sh control i zmień port w sekcji Ustawienia → Konfiguracja serwera.'
     if docker ps --format '{{.Ports}}' | grep -Eq ":${ANCORE_PORT}->"; then
         ancore_fail "Port $ANCORE_PORT jest używany przez inny kontener. $ANCORE_PORT_HINT"
     fi
@@ -175,7 +175,7 @@ ancore_build() {
 ancore_start() {
     ancore_check_port
     if ! ancore_compose up -d --no-build --pull never --remove-orphans --wait --wait-timeout 600; then
-        echo 'Uruchomienie nie powiodło się. Uruchom sh ancore-install.sh admin i sprawdź stan oraz logi w zakładce Usługi.' >&2
+        echo 'Uruchomienie nie powiodło się. Uruchom sh ancore-install.sh control i sprawdź stan oraz logi w zakładce Usługi.' >&2
         return 1
     fi
 }

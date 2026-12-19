@@ -10,37 +10,39 @@ cd "$ANCORE_ROOT"
 
 # Keep the public commands separate from the operations selected in the panel.
 ancore_main() {
+    # Route both legacy rebuild requests through the same update-mode check.
+    if [ "$#" -eq 3 ] && [ "$1" = admin ] && [ "$2" = update ] && [ "$3" = --local ]; then
+        shift
+    fi
     case "${1:-}" in
         ''|--help|-h) ancore_help ;;
         install) ancore_run "$@" ;;
-        admin)
+        control)
             shift
             case "${1:-}" in
                 --help|-h) ancore_help ;;
                 update|start|stop|restart|status|logs) ancore_run "$@" ;;
-                --from-ui) ancore_run admin "$@" ;;
+                --from-ui) ancore_run control "$@" ;;
                 ''|--plain)
-                    [ "$#" -le 1 ] || ancore_fail 'Użyj: sh ancore-install.sh admin [--plain].'
+                    [ "$#" -le 1 ] || ancore_fail 'Użyj: sh ancore-install.sh control [--plain].'
                     if [ "$#" -eq 0 ] && ancore_interactive; then
-                        ANCORE_ACTION=admin
+                        ANCORE_ACTION=control
                         . "$ANCORE_ROOT/deploy/cli/setup.sh"
                         . "$ANCORE_ROOT/deploy/cli/bootstrap.sh"
                         ancore_launch_wizard
                     fi
                     ancore_admin_menu ;;
-                *) ancore_fail 'Nieznana operacja. Otwórz panel przez sh ancore-install.sh admin.' ;;
+                *) ancore_fail 'Nieznana operacja. Otwórz panel przez sh ancore-install.sh control.' ;;
             esac ;;
         update)
-            # An older installer may have just merged this version and exec'd
-            # its local rebuild. Preserve its progress pipe or plain mode.
             if [ "$#" -eq 2 ] && [ "$2" = --local ]; then
                 case "${ANCORE_UPDATE_MODE:-}" in
                     ui|plain) ancore_run update --local; return ;;
                 esac
-                ancore_fail 'Uruchom sh ancore-install.sh admin i wybierz Usługi → Przebuduj lokalnie.'
+                ancore_fail 'Aby przebudować usługi lokalnie, uruchom sh ancore-install.sh control update --local'
             fi
-            ancore_fail 'Uruchom sh ancore-install.sh admin i wybierz Usługi → Aktualizacja z GitHub.' ;;
-        *) ancore_fail 'Nieznane polecenie. Użyj sh ancore-install.sh install lub sh ancore-install.sh admin.' ;;
+            ancore_fail 'Uruchom sh ancore-install.sh control i wybierz Usługi → Aktualizacja z GitHub.' ;;
+        *) ancore_fail 'Nieznane polecenie. Użyj sh ancore-install.sh install lub sh ancore-install.sh control.' ;;
     esac
 }
 
@@ -54,7 +56,7 @@ ancore_run() {
             --help|-h) ancore_help; return ;;
             --plain) export ANCORE_UPDATE_MODE=plain; shift ;;
             --from-ui)
-                [ ! -t 0 ] || ancore_fail 'Uruchom aktualizację w panelu sh ancore-install.sh admin.'
+                [ ! -t 0 ] || ancore_fail 'Uruchom aktualizację w panelu sh ancore-install.sh control.'
                 # Only the updater writes events on fd 3. Git and Docker logs
                 # stay off the terminal, also after exec into the new checkout.
                 exec 3>&1 >/dev/null
@@ -63,10 +65,10 @@ ancore_run() {
         esac
         ANCORE_UPDATE_LOCAL=0
         if [ "${1:-}" = --local ]; then
-            [ "$#" -eq 1 ] || ancore_fail 'Użyj: sh ancore-install.sh admin update --local.'
+            [ "$#" -eq 1 ] || ancore_fail 'Użyj: sh ancore-install.sh control update --local.'
             ANCORE_UPDATE_LOCAL=1
         else
-            [ "$#" -le 2 ] || ancore_fail 'Użyj: sh ancore-install.sh admin update [URL [GAŁĄŹ]].'
+            [ "$#" -le 2 ] || ancore_fail 'Użyj: sh ancore-install.sh control update [URL [GAŁĄŹ]].'
             if [ "$#" -gt 0 ]; then ancore_update_url "$1"; fi
             if [ "$#" -eq 2 ]; then
                 [ -n "$2" ] || ancore_fail 'Nazwa gałęzi nie może być pusta.'
@@ -100,8 +102,8 @@ ancore_run() {
                 ancore_banner ;;
             *) ancore_fail 'Użyj: sh ancore-install.sh install [--plain].' ;;
         esac
-    elif [ "$ANCORE_ACTION" = admin ]; then
-        [ ! -t 0 ] && [ "$#" -le 2 ] || ancore_fail 'Uruchom panel przez sh ancore-install.sh admin.'
+    elif [ "$ANCORE_ACTION" = control ]; then
+        [ ! -t 0 ] && [ "$#" -le 2 ] || ancore_fail 'Uruchom panel przez sh ancore-install.sh control.'
         if [ "$#" -eq 2 ]; then
             case "$2" in
                 info|debug-on|debug-off) ;;
@@ -109,7 +111,7 @@ ancore_run() {
             esac
         fi
     elif [ "$ANCORE_ACTION" = logs ]; then
-        [ "$#" -le 1 ] || ancore_fail 'Użyj: sh ancore-install.sh admin logs [web|backend|storage|postgres|onlyoffice].'
+        [ "$#" -le 1 ] || ancore_fail 'Użyj: sh ancore-install.sh control logs [web|backend|storage|postgres|onlyoffice].'
         case "${1:-}" in
             '') set -- ;;
             web|backend|storage|postgres|onlyoffice) ;;
@@ -128,7 +130,7 @@ ancore_run() {
     ancore_load_config
     # Stopping our own diagnostics only needs the project name and Docker.
     # It must still work when the Compose file no longer validates.
-    if [ "$ANCORE_ACTION" = admin ] && [ "${2:-}" = debug-off ]; then
+    if [ "$ANCORE_ACTION" = control ] && [ "${2:-}" = debug-off ]; then
         . "$ANCORE_ROOT/deploy/cli/debug.sh"
         ancore_debug off
         return
@@ -150,7 +152,7 @@ ancore_run() {
             ancore_start
             ancore_install_step 4 '[3/3] Przygotowanie administratora...'
             if ! ancore_finish_admin; then
-                ancore_fail 'Tworzenie administratora Django nie powiodło się. Ponów: sh ancore-install.sh admin'
+                ancore_fail 'Tworzenie administratora Django nie powiodło się. Ponów: sh ancore-install.sh control'
             fi
             ancore_show_ready ;;
         update)
@@ -165,7 +167,7 @@ ancore_run() {
         status) ancore_compose ps -a ;;
         logs) ancore_compose logs --tail=100 --follow "$@" ;;
         createsuperuser) ancore_compose exec backend python manage.py createsuperuser ;;
-        admin)
+        control)
             . "$ANCORE_ROOT/deploy/cli/debug.sh"
             case "${2:-}" in
                 info) ancore_admin_info ;;

@@ -329,7 +329,7 @@ func (m *model) adminChoose(index int) tea.Cmd {
 			return m.adminBack()
 		}
 		if a.pending.request.Action == "rebuild" {
-			return a.open("admin", "update", "--local")
+			return a.open(controlAction, "update", "--local")
 		}
 		return m.adminRun(a.pending.request)
 	}
@@ -354,16 +354,16 @@ func (m *model) adminChoose(index int) tea.Cmd {
 	case "install":
 		return a.open("install")
 	case "update":
-		return a.open("admin", "update")
+		return a.open(controlAction, "update")
 	case "containers":
-		return a.open("admin", "status")
+		return a.open(controlAction, "status")
 	case "logs":
 		a.choosingLogs, a.index = true, 0
 	case "follow":
 		if r.Service != "" {
-			return a.open("admin", "logs", r.Service)
+			return a.open(controlAction, "logs", r.Service)
 		}
-		return a.open("admin", "logs")
+		return a.open(controlAction, "logs")
 	default:
 		a.pending = &row
 		a.approve = false

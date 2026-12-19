@@ -324,7 +324,7 @@ func TestAdminServicesDebugAndHandoff(t *testing.T) {
 	}
 	m.Update(adminResponse{action: "start", problem: "Nie można uruchomić usług."})
 	clickText(t, m, "Aktualizacja")
-	if !slices.Equal(m.admin.handoff, []string{"admin", "update"}) {
+	if !slices.Equal(m.admin.handoff, []string{"control", "update"}) {
 		t.Fatal("missing update handoff")
 	}
 	m, _ = testPanel(t)
@@ -347,7 +347,7 @@ func TestAdminLogSelectionAndBack(t *testing.T) {
 		if !m.admin.choosingLogs || m.admin.index != 0 || len(m.admin.handoff) != 0 {
 			t.Fatal("reopening the selection should default to all services")
 		}
-		want := []string{"admin", "logs"}
+		want := []string{"control", "logs"}
 		title := "Wszystkie usługi"
 		if i > 0 {
 			service := adminServices[i-1]
@@ -371,7 +371,7 @@ func TestAdminMaintenanceWithoutBackend(t *testing.T) {
 		t.Fatal("rebuild should default to cancel")
 	}
 	adminKeys(m, tea.KeyEnter, tea.KeyDown, tea.KeyEnter)
-	if !slices.Equal(m.admin.handoff, []string{"admin", "update", "--local"}) || len(*sent) != 0 {
+	if !slices.Equal(m.admin.handoff, []string{"control", "update", "--local"}) || len(*sent) != 0 {
 		t.Fatal("local rebuild should bypass the backend and Git")
 	}
 }

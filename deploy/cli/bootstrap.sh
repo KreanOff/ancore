@@ -48,7 +48,7 @@ ancore_bootstrap_screen() {
             for (i=-3; i<=1; i++) printf "\033[%d;%dH%*s", y+i, x, w, ""
         }'
     ANCORE_PREPARING='Przygotowanie kreatora'
-    if [ "$ANCORE_ACTION" = admin ]; then ANCORE_PREPARING='Przygotowanie panelu'; fi
+    if [ "$ANCORE_ACTION" = control ]; then ANCORE_PREPARING='Przygotowanie panelu'; fi
     printf '\033[%d;%dH%b %s %b' "$((ANCORE_BAR_Y - 3))" \
         "$((ANCORE_LEFT + 1))" "$ANCORE_TAB" "$ANCORE_PREPARING" "$ANCORE_RESET"
     printf '\033[%d;%dH%b%bCtrl+C%b anuluj' "$((ANCORE_BAR_Y + 3))" "$((ANCORE_LEFT + 1))" \
@@ -117,7 +117,7 @@ ancore_bootstrap_close() {
             129|130|143)
                 if [ "$ANCORE_ACTION" = update ]; then
                     printf '\n  Anulowano aktualizację.\n'
-                elif [ "$ANCORE_ACTION" = admin ]; then
+                elif [ "$ANCORE_ACTION" = control ]; then
                     printf '\n  Anulowano otwieranie panelu.\n'
                 else
                     printf '\n  Anulowano przygotowanie instalatora.\n'
@@ -171,15 +171,15 @@ ancore_launch_wizard() {
     if [ "$ANCORE_ACTION" = update ]; then
         ANCORE_CAPTION='AKTUALIZACJA SERWERA'
         ANCORE_SHORT_CAPTION='Aktualizacja'
-        ANCORE_PLAIN_COMMAND='sh ancore-install.sh admin update --plain'
+        ANCORE_PLAIN_COMMAND='sh ancore-install.sh control update --plain'
         case "${1:-}" in
             --local) ANCORE_PLAIN_COMMAND="$ANCORE_PLAIN_COMMAND --local" ;;
             ?*) ANCORE_PLAIN_COMMAND="$ANCORE_PLAIN_COMMAND URL [GAŁĄŹ]" ;;
         esac
-    elif [ "$ANCORE_ACTION" = admin ]; then
+    elif [ "$ANCORE_ACTION" = control ]; then
         ANCORE_CAPTION='PANEL ADMINISTRACYJNY'
         ANCORE_SHORT_CAPTION='Administracja'
-        ANCORE_PLAIN_COMMAND='sh ancore-install.sh admin --plain'
+        ANCORE_PLAIN_COMMAND='sh ancore-install.sh control --plain'
     fi
     ANCORE_CHILD=''
     ANCORE_FAILURE=''
@@ -199,9 +199,9 @@ ancore_launch_wizard() {
     if [ "$ANCORE_ACTION" = update ]; then
         ancore_bootstrap_step 4 'Otwieranie kreatora'
         ancore_bootstrap_finish update "$ANCORE_UPDATE_DEFAULT_URL" "$@"
-    elif [ "$ANCORE_ACTION" = admin ]; then
+    elif [ "$ANCORE_ACTION" = control ]; then
         ancore_bootstrap_step 4 'Otwieranie panelu'
-        ancore_bootstrap_finish admin
+        ancore_bootstrap_finish control
     fi
     ancore_bootstrap_step 4 'Sprawdzanie konta'
     ancore_select_env

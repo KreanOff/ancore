@@ -176,7 +176,7 @@ func TestUpdateRetryCommandKeepsOptionIntact(t *testing.T) {
 			lines[i] = strings.TrimLeft(lines[i], " ")
 		}
 		command := strings.ReplaceAll(strings.Join(lines, "\n"), "\\\n", "")
-		if !strings.Contains(command, "sh ancore-install.sh admin update --local") || lipgloss.Width(panel) > width {
+		if !strings.Contains(command, "sh ancore-install.sh control update --local") || lipgloss.Width(panel) > width {
 			t.Fatalf("broken retry command at width %d:\n%s", width, panel)
 		}
 	}
