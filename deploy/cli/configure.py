@@ -10,6 +10,8 @@ import tempfile
 
 
 DEPLOY = Path(__file__).resolve().parents[1]
+RECOVERY = DEPLOY / 'compose.recovery.yaml'
+CONFIG_HEADER = '# Ancore — wdrożenie HTTP. Plik zawiera prywatne sekrety.\n'
 SECRET_MIN_LENGTHS = {
     'SECRET_KEY': 50,
     'POSTGRES_PASSWORD': 16,
@@ -18,6 +20,9 @@ SECRET_MIN_LENGTHS = {
 }
 SECRET_KEYS = tuple(SECRET_MIN_LENGTHS)
 SECRET_MAX_LENGTH = 256
+DOMAIN_LIST_LIMIT = 4096
+DOMAIN_LABEL = re.compile(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?')
+DOMAIN_TLD = re.compile(r'[a-z]{2,63}|xn--[a-z0-9-]+')
 # The order is also the --services-stdin protocol used by the terminal wizard.
 SERVICE_DEFAULTS = {
     'SECRET_KEY': '',
@@ -114,7 +119,8 @@ def validate_postgres(values):
 
 def read_config(path):
     values = {}
-    for line in path.read_text(encoding='utf-8').splitlines():
+    content = path.read_bytes().decode('utf-8')
+    for line in content.splitlines():
         line = line.strip()
         if not line or line.startswith('#'):
             continue
@@ -126,7 +132,13 @@ def read_config(path):
         if any(char in value for char in "\r\n'\x00"):
             raise ValueError('Konfiguracja zawiera niedozwolony znak.')
         values[key] = value
-    return values
+    if any(not values.get(key) for key in (*SECRET_KEYS, 'ANCORE_PROJECT')):
+        raise ValueError(
+            'Istniejąca konfiguracja jest niepełna. Zachowano plik; uzupełnij brakujące sekrety i ANCORE_PROJECT.'
+        )
+    if not re.fullmatch(r'[a-z0-9][a-z0-9_-]*', values['ANCORE_PROJECT']):
+        raise ValueError('Nieprawidłowa nazwa projektu w deploy/.env.')
+    return values, content
 
 
 def server_ip(value):
@@ -145,8 +157,8 @@ def http_port(value):
     return str(int(value))
 
 
-def write_config(path, config, *, create_only=False):
-    content = '# Ancore — wdrożenie HTTP. Plik zawiera prywatne sekrety.\n'
+def write_config(path, config, *, create_only=False, prefix=CONFIG_HEADER):
+    content = prefix if prefix.endswith('\n') else prefix + '\n'
     content += ''.join(f"{key}='{value}'\n" for key, value in config.items())
     descriptor, temporary = tempfile.mkstemp(prefix='.env.', dir=path.parent)
     try:
@@ -166,6 +178,88 @@ def write_config(path, config, *, create_only=False):
         Path(temporary).unlink(missing_ok=True)
 
 
+def domain_settings(value):
+    """Derive the trusted HTTPS origins from the same exact hosts Django accepts."""
+    if len(value) > DOMAIN_LIST_LIMIT or not value.isascii() or not value.isprintable():
+        raise ValueError('Lista domen może zawierać do 4096 drukowalnych znaków ASCII.')
+    if not value.strip():
+        return {}
+    domains = []
+    for item in value.split(','):
+        name = item.strip().lower().removeprefix('https://').removesuffix('/')
+        labels = name.split('.')
+        if (len(name) > 253 or len(labels) < 2 or not DOMAIN_TLD.fullmatch(labels[-1])
+                or not all(DOMAIN_LABEL.fullmatch(label) for label in labels)):
+            raise ValueError('Podaj pełne domeny oddzielone przecinkami, bez portów, ścieżek i symboli wieloznacznych.')
+        if name not in domains:
+            domains.append(name)
+    return {
+        'ANCORE_DOMAINS': ','.join(domains),
+        'ANCORE_DOMAIN_ORIGINS': ','.join(f'https://{name}' for name in domains),
+    }
+
+
+def domain_override():
+    """Recognize only the previous domain-only override. Never rewrite recovery volume mappings."""
+    if not RECOVERY.is_file():
+        return None
+    content = RECOVERY.read_bytes()
+    lines = [line for line in content.decode('utf-8').splitlines()
+             if line.strip() and not line.lstrip().startswith('#')]
+    if not any(re.search(r'\b(ALLOWED_HOSTS|CSRF_TRUSTED_ORIGINS)\b', line) for line in lines):
+        return None
+    error = ValueError('Niestandardowe ustawienia domen w deploy/compose.recovery.yaml. Zachowano pliki.')
+    if RECOVERY.is_symlink() or len(lines) != 5 or lines[:3] != ['services:', '  backend:', '    environment:']:
+        raise error
+    hosts = '      ALLOWED_HOSTS: "${ANCORE_HOST:?},localhost,'
+    origins = '      CSRF_TRUSTED_ORIGINS: "${ANCORE_PUBLIC_URL:?},'
+    settings = domain_settings(lines[3].removeprefix(hosts).removesuffix('"'))
+    if (not settings or lines[3] != hosts + settings['ANCORE_DOMAINS'] + '"'
+            or lines[4] != origins + settings['ANCORE_DOMAIN_ORIGINS'] + '"'):
+        raise error
+    return settings['ANCORE_DOMAINS'], content
+
+
+def read_domains():
+    override = domain_override()
+    if not override:
+        raise ValueError('Brak konfiguracji domen w deploy/compose.recovery.yaml.')
+    print('ANCORE_DOMAINS=' + override[0])
+
+
+def configure_domains(stream):
+    line = stream.readline(DOMAIN_LIST_LIMIT + 2)
+    if not line.endswith(b'\n') or len(line) > DOMAIN_LIST_LIMIT + 1 or stream.read(1):
+        raise ValueError('Podaj jedną linię domen do 4096 znaków zakończoną LF.')
+    domains = domain_settings(line[:-1].decode('ascii', errors='replace'))
+    path = DEPLOY / '.env'
+    if not path.is_file():
+        raise ValueError('Brak konfiguracji. Najpierw zainstaluj Ancore.')
+    existing, content = read_config(path)
+    host = server_ip(existing.get('ANCORE_HOST', ''))
+    port = http_port(existing.get('ANCORE_HTTP_PORT', ''))
+    if existing.get('ANCORE_PUBLIC_URL') != f'http://{host}:{port}':
+        raise ValueError('Adres HTTP w deploy/.env jest niezgodny z adresem IP i portem serwera.')
+    # Keep unrelated settings verbatim, including quoting of custom values.
+    prefix = ''.join(line for line in content.splitlines(keepends=True)
+                     if not line.lstrip().startswith(('ANCORE_DOMAINS=', 'ANCORE_DOMAIN_ORIGINS=')))
+    override = domain_override()
+    if override:
+        backups = DEPLOY / 'backups'
+        if backups.is_symlink():
+            raise ValueError('Nie można zapisać kopii konfiguracji w dowiązaniu deploy/backups.')
+        backups.mkdir(mode=0o700, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=backups, prefix=RECOVERY.name + '.', delete=False) as backup:
+            backup.write(override[1])
+    write_config(path, domains, prefix=prefix)
+    if override:
+        # Until .env is safely replaced the old settings still take precedence.
+        if RECOVERY.is_symlink() or RECOVERY.read_bytes() != override[1]:
+            raise ValueError('Plik deploy/compose.recovery.yaml zmienił się w czasie zapisu. Sprawdź ustawienia domen.')
+        RECOVERY.unlink()
+    print('Zapisano domeny serwera.', flush=True)
+
+
 def configure(host, port, *, stream=None, fields=()):
     host = server_ip(host)
     port = http_port(port)
@@ -176,18 +270,11 @@ def configure(host, port, *, stream=None, fields=()):
     if previous.exists():
         if stream is not None and not runtime:
             raise ValueError(EXISTING_CONFIG)
-        existing = read_config(previous)
-        if any(not existing.get(key) for key in (*SECRET_KEYS, 'ANCORE_PROJECT')):
-            raise ValueError(
-                'Istniejąca konfiguracja jest niepełna. Zachowano plik; uzupełnij brakujące sekrety i ANCORE_PROJECT.'
-            )
+        existing, _ = read_config(previous)
     elif runtime:
         raise ValueError('Brak konfiguracji. Najpierw zainstaluj Ancore.')
-    project = existing.get('ANCORE_PROJECT', 'ancore-prod')
-    if not re.fullmatch(r'[a-z0-9][a-z0-9_-]*', project):
-        raise ValueError('Nieprawidłowa nazwa projektu w deploy/.env.')
     config = {
-        'ANCORE_PROJECT': project,
+        'ANCORE_PROJECT': existing.get('ANCORE_PROJECT', 'ancore-prod'),
         'ANCORE_HOST': host,
         'ANCORE_PUBLIC_URL': f'http://{host}:{port}',
         'ANCORE_HTTP_PORT': port,
@@ -210,17 +297,24 @@ def configure(host, port, *, stream=None, fields=()):
         settings['ONLYOFFICE_IMAGE'] = f'onlyoffice/documentserver:{tag}'
     config.update(settings)
     config['ANCORE_RELEASE'] = existing.get('ANCORE_RELEASE', 'local')
+    config.update(domain_settings(existing.get('ANCORE_DOMAINS', '')))
     write_config(path, config, create_only=stream is not None and not runtime)
     print('Zapisano deploy/.env.', flush=True)
 
 
 if __name__ == '__main__':
     try:
-        if len(sys.argv) == 3:
+        if sys.argv[1:] == ['--read-domains']:
+            read_domains()
+        elif sys.argv[1:] == ['--domains-stdin']:
+            configure_domains(sys.stdin.buffer)
+        elif len(sys.argv) == 3:
             configure(sys.argv[1], sys.argv[2])
         elif len(sys.argv) == 4 and sys.argv[3] in INPUT_FIELDS:
             configure(sys.argv[1], sys.argv[2], stream=sys.stdin.buffer, fields=INPUT_FIELDS[sys.argv[3]])
         else:
             raise ValueError('Uruchom instalację przez sh ancore-install.sh install.')
+    except UnicodeDecodeError:
+        sys.exit('Błąd: Nieprawidłowe kodowanie pliku konfiguracji. Wymagany jest UTF-8.')
     except (OSError, ValueError, KeyboardInterrupt) as error:
         sys.exit(f'Błąd: {error or "Przerwano instalację."}')

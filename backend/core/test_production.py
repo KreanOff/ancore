@@ -43,7 +43,9 @@ class ProductionConfigurationTests(SimpleTestCase):
                         ONLYOFFICE_CALLBACK_PORT='8081', ONLYOFFICE_SHM_MB='256')
         custom = dict(DJANGO_PORT='8678', WEB_WORKERS='3', WEB_THREADS='5', POSTGRES_PORT='6543',
                       POSTGRES_DB='team_db', POSTGRES_USER='team_app', POSTGRES_ADMIN_USER='team_admin',
-                      ONLYOFFICE_CALLBACK_PORT='8888', ONLYOFFICE_SHM_MB='384')
+                      ONLYOFFICE_CALLBACK_PORT='8888', ONLYOFFICE_SHM_MB='384',
+                      ANCORE_DOMAINS='app.example.org,team.example.org',
+                      ANCORE_DOMAIN_ORIGINS='https://app.example.org,https://team.example.org')
         for overrides in ({}, custom):
             with self.subTest(overrides=overrides):
                 expected = defaults | overrides
@@ -54,6 +56,12 @@ class ProductionConfigurationTests(SimpleTestCase):
                 services = json.loads(result.stdout)['services']
                 web = services['web']
                 backend = services['backend']['environment']
+                self.assertEqual(backend['ALLOWED_HOSTS'], '192.0.2.10,localhost' + (
+                    ',app.example.org,team.example.org' if overrides else ''))
+                self.assertEqual(backend['CSRF_TRUSTED_ORIGINS'], 'http://192.0.2.10:8090' + (
+                    ',https://app.example.org,https://team.example.org' if overrides else ''))
+                self.assertEqual(backend['ALLOW_IP_HOSTS'], 'false')
+                self.assertEqual(backend['DEBUG'], 'false')
                 postgres = services['postgres']
                 db = postgres['environment']
                 self.assertEqual([name for name, service in services.items() if service.get('ports')], ['web'])

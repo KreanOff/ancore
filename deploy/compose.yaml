@@ -37,9 +37,9 @@ services:
       DEBUG: 'false'
       DJANGO_PORT: ${DJANGO_PORT:-8000}
       SECRET_KEY: ${SECRET_KEY:?Wygeneruj sekret Django}
-      ALLOWED_HOSTS: ${ANCORE_HOST:?Podaj adres IP serwera},localhost
+      ALLOWED_HOSTS: ${ANCORE_HOST:?Podaj adres IP serwera},localhost${ANCORE_DOMAINS:+,${ANCORE_DOMAINS}}
       ALLOW_IP_HOSTS: 'false'
-      CSRF_TRUSTED_ORIGINS: ${ANCORE_PUBLIC_URL:?Podaj adres HTTP aplikacji}
+      CSRF_TRUSTED_ORIGINS: ${ANCORE_PUBLIC_URL:?Podaj adres HTTP aplikacji}${ANCORE_DOMAIN_ORIGINS:+,${ANCORE_DOMAIN_ORIGINS}}
       TRUST_PROXY_HEADERS: 'true'
       SECURE_SSL_REDIRECT: 'false'
       SESSION_COOKIE_SECURE: 'false'
