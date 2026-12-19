@@ -353,9 +353,8 @@ nie trafiają do katalogu, pickerów ani wyszukiwania zadań.
 Historyczne nazwy `data-project-*` i klasy `tasks-*` pozostają kontraktem
 współdzielonych kontrolek, także w React.
 
-Powiadomienia zachowują puste źródła `tasks` i `kanban`, aby stare tokeny
-nie mogły zmieniać stanu archiwalnych aktywności. Zgodność adresów obsługuje
-bieżący routing Przestrzeni.
+Powiadomienia przyjmują klucze źródeł `spaces` i `space-reminders`.
+Dawne klucze `tasks` i `kanban` są odrzucane.
 
 Dysk używa `Paginator`; na stronie najpierw rozlicza foldery, potem pliki,
 aby nie powielać i nie pomijać pozycji między stronami.
@@ -654,13 +653,22 @@ Zaproszenia e-mail i ich stany zostały usunięte. Link do dołączenia nie jest
 aktualnego filtra.
 Lista ma stronicowanie kursorem i podpisany snapshot; operacje zbiorcze obejmują
 wszystkie strony aktualnego filtra do czasu snapshotu, bez późniejszych wpisów.
-Kursor i snapshot są związane z użytkownikiem, czasem i filtrem Workspace.
+Kursor i snapshot są związane z użytkownikiem, czasem, zakładką i filtrem
+Workspace. Grupowanie wpisów według dnia korzysta z lokalnej daty otwarcia
+listy także wtedy, gdy kolejna porcja trafia do przeglądarki po północy.
+
+W odpowiedzi listy `unread_count` obejmuje wszystkie aktywne nieprzeczytane
+wpisy konta, a `workspace_unread_count` uwzględnia wybrany Workspace.
+`filtered_unread_count` dotyczy bieżącej zakładki w tym zakresie i steruje
+dostępnością zbiorczego odczytu. Filtr `following` pozostaje zgodny ze starymi
+żądaniami i zwraca pustą listę.
 
 
 ### Pliki i zdjęcia w komentarzach
-`SpaceTaskFile` przechowuje załączniki komentarzy i zadania. Mają rozmiar `file_size` i FK do aktywności (`images`),
-nie do ogólnych załączników zadania. Wspólny `backend/core/comment_images.py` waliduje
-całą partię przez `validate_comment_attachments()` w `backend/core/upload_validation.py`
+`SpaceTaskFile` przechowuje załączniki zadania i komentarzy. Pliki komentarza
+mają dodatkowe powiązanie z aktywnością (`activity`, relacja zwrotna `images`).
+[Widok zadania](../backend/spaces/task_views.py) waliduje całą partię
+przez `validate_comment_attachments()` w `backend/core/upload_validation.py`
 (wspólna lista `ATTACHMENT_ALLOWED_EXTENSIONS`, łącznie 10 plików).
 Walidator, komunikat o rozmiarze, HTML i API zadania pobierają limit jednego
 pliku z `MAX_ATTACHMENT_SIZE` przez `attachment_max_size()`. Zapis komentarza,
@@ -669,16 +677,25 @@ nowe pliki. Widok buduje odpowiedź AJAX po zatwierdzeniu zapisu, więc błąd
 renderowania pozostawia pliki komentarza i zadania dostępne. Usunięcie
 aktywności lub zadania usuwa pliki po zatwierdzeniu transakcji.
 
-`/space/<slug>/tasks/<klucz>/files/<pk>/` i scoped odpowiednik wymagają zalogowania,
-właściciela danych oraz aktywnego Workspace. Zdjęcia zwracają inline, a pozostałe
-pliki jako attachment. Wszystkie odpowiedzi mają `nosniff` i `private, no-store`; publiczne `/media/` nie obsługuje tych plików.
-Link załącznika zawiera Workspace, a identyfikatorem jest PK pliku.
-Usunięcie członkostwa odbiera dostęp także do wcześniej zapisanych URL.
+`/space/<slug>/tasks/<klucz>/files/<pk>/` oraz wariant z prefiksem Workspace
+przy każdym odczycie sprawdzają widoczność zadania przez `task_item()`
+i przynależność pliku do zadania. Adres `url` zwraca oryginał jako
+`attachment`, z wyjątkiem obrazów komentarzy zwracanych jako `inline`.
+Pliki pozostają poza publicznym `/media/`.
+
+Pole `preview_url` wskazuje podścieżkę `preview/`. React pobiera podgląd
+przez `/api/v1/page/` dopiero po otwarciu okna. Bezpośrednie wejście
+z przeglądarki zwraca [widok Django](../backend/spaces/templates/spaces/task_file_preview.html).
+Obie wersje korzystają z [parserów i limitów Dysku](../backend/documents/previews.py).
+Tylko dla obrazów i PDF odpowiedź zawiera niepusty `content_url`.
+Podścieżka `content/` ponownie sprawdza dostęp i sygnaturę, ustala typ MIME
+i zwraca plik z `nosniff`, `SAMEORIGIN`, CSP sandbox i `private, no-store`.
+
 Listy aktywności pobierają pliki przez prefetch relacji `images`. POST
-`add_activity_comment` przyjmuje `comment_attachments` oraz starsze `comment_images`
-z tym samym łącznym limitem; AJAX zwraca fragment wiadomości albo błąd 400,
-bez przeładowania niezapisanego formularza zadania. Zwykły POST nadal działa;
-po błędzie zachowuje tekst i wzmianki, a pliki trzeba wybrać ponownie.
+`action=comment` przyjmuje `files` oraz `comment_attachments` ze wspólnym
+limitem. AJAX zwraca fragment wiadomości albo błąd 400 bez przeładowania
+niezapisanego formularza zadania. Po błędzie zwykłego POST formularz
+zachowuje tekst i wzmianki, a pliki trzeba wybrać ponownie.
 
 ### Wzmianki i obserwowanie
 
@@ -687,6 +704,12 @@ Komentarze Przestrzeni wstawiają `@Imię Nazwisko` po wyborze osoby z listy.
 wyłącznie aktywnych osób Workspace z dostępem do zadania i jego rodziców.
 Przy braku imienia i nazwiska etykieta korzysta z loginu z pojedynczym `@`.
 
+Podczas pisania [CommentComposer](../frontend/app/src/tasks/CommentComposer.tsx)
+i pierwszy widok Django przekazują zakresy wybranych nazw do
+[`AncoreCollaboration.highlightMentions`](../static/js/collaboration.js).
+Warstwa podświetlenia przewija się razem z polem i jest ukryta przed czytnikami
+ekranu. Natywne pole tekstowe obsługuje kursor, zaznaczenie i wklejanie.
+
 `activity_mentions` przesyła ID i zakres wybranej wzmianki w punktach
 kodowych Unicode. `comment_mention_metadata()` normalizuje nowe linie,
 białe znaki, zakres, widoczny tekst i aktualny dostęp osoby.
@@ -694,8 +717,16 @@ Zatwierdzone wzmianki są zapisane w `SpaceTaskActivity.metadata.mentions`.
 Zmiana nazwy osoby przed wysłaniem wymaga ponownego wyboru; dwie osoby
 z tą samą nazwą pozostają różnymi odbiorcami. Wzmianka nie nadaje dostępu.
 
+`SpaceTaskActivity.comment_parts` dzieli tekst według zapisanych zakresów
+w kolejności ich występowania w komentarzu. Szablon Django i React korzystają
+z tych samych fragmentów. API zadania zwraca je w `comment_parts` przy
+komentarzach ze wzmiankami, bez identyfikatorów odbiorców. Czat podświetla
+tylko zatwierdzone wzmianki. Ręcznie wpisane nazwy i adresy e-mail zachowują
+zwykły wygląd.
+
 Centrum powiadomień ponownie sprawdza widoczność aktywności. Własne komentarze
-są pomijane. Stan odczytu, archiwum i usunięcia należy do `NotificationState`.
+są domyślnie przeczytane i nie trafiają do wzmianek autora. Stan odczytu,
+archiwum i usunięcia należy do `NotificationState`.
 Dawne modele obserwowania i dostaw usunięto.
 
 ### Przypomnienia zadań

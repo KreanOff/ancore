@@ -169,7 +169,10 @@ Do odczytu i zapisu strony używaj [pageRequest](../frontend/app/src/shared/page
 Przyjmuje adres API, adres docelowy, token CSRF i `AbortSignal`. Bez ciała
 wysyła GET, z ciałem POST. Dodaje `X-CSRFToken`, wymaga odpowiedzi JSON
 i zgłasza `PageError` z `status` oraz `data` po nieudanej odpowiedzi JSON.
-Limit czasu wynosi 20 s. [request](../frontend/app/src/shared/api.ts)
+Domyślny limit czasu wynosi 20 s. Przy wysyłaniu partii plików na Dysk lub do
+Dokumentów [DocumentDialog](../frontend/app/src/documents/DocumentDialog.tsx)
+przekazuje 5 minut przez parametr `timeoutMs`.
+[request](../frontend/app/src/shared/api.ts)
 obsługuje bezpośrednie wywołania JSON, m.in. nawigację i odświeżanie menu.
 Dla niego limit wynosi 15 s, a wyjątkiem jest `ApiError`.
 
@@ -209,7 +212,7 @@ historię widoku. Przy usunięciu celu powrotu przekaż
 | --- | --- |
 | [Wyszukiwarka](../frontend/app/src/shell/Search.tsx) | Puste pole pobiera ostatnie elementy przez `recent=1`. Jeden znak nie wywołuje żądania. Od dwóch znaków wyszukiwanie rusza po 180 ms, zmiana frazy anuluje starszy odczyt. |
 | [Kolekcje](../frontend/app/src/shell/Collections.tsx) | Menu Przestrzeni, Pulpitów i Filtrów korzystają z bieżących uprawnień. Zmiana gwiazdki odświeża menu bez utraty filtrów i szkicu aktualnej strony. |
-| [Powiadomienia](../frontend/app/src/shell/GlobalPanels.tsx) | W widocznej karcie licznik pobiera `summary=1` co 30 s i m.in. po odzyskaniu połączenia. [Panel](../frontend/app/src/shell/NotificationPanel.tsx) zachowuje filtry między otwarciami, pobiera kolejne porcje po kursorze i wysyła identyfikator stanu `snapshot` przy operacjach. |
+| [Powiadomienia](../frontend/app/src/shell/GlobalPanels.tsx) | W widocznej karcie licznik pobiera `summary=1` co 30 s i m.in. po odzyskaniu połączenia. [Panel](../frontend/app/src/shell/NotificationPanel.tsx) zachowuje filtry między otwarciami. Po potwierdzeniu pojedynczej operacji [aktualizuje listę](../frontend/app/src/shell/notificationState.ts) z zachowaniem doładowanych porcji i kursora. Operacje zbiorcze korzystają z [podpisanego stanu listy](MECHANISMS.md#11-historia-a-powiadomienia) i ponownie pobierają wyniki. |
 | [Sticker](../frontend/app/src/shell/Sticker.tsx) | Treść trafia do `localStorage` pod `ancore:sticky-note:v2:user:<id>`, układ pod osobny klucz z końcówką `:layout`. Zdarzenie `storage` synchronizuje tekst między kartami. Bez dostępu do magazynu pozostaje stan w pamięci. |
 
 ## Formularze i zapis

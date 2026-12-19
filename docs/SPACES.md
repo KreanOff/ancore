@@ -1014,6 +1014,16 @@ GET. „Główna”, „Podzadania”, „Dziennik pracy”,
 Pliki są walidowane i pobierane po ponownej kontroli dostępu. Usunięcie
 zadania wymaga prawa edycji wszystkich kaskadowo usuwanych potomków.
 
+W „Załącznikach” i wysłanych wiadomościach czatu kliknij nazwę lub miniaturę
+pliku, aby otworzyć podgląd bez wychodzenia z zadania. Escape i „Zamknij”
+przywracają fokus na karcie pliku. Ikona pobierania na karcie oraz „Pobierz”
+w oknie zapisują oryginał. Podgląd jest dostępny również dla obserwatorów.
+
+Okno wyświetla obrazy JPG, PNG, GIF i WebP, PDF, tekst TXT, tabele CSV
+oraz listy zawartości ZIP i TAR. Dla DOCX pokazuje sam tekst, a dla XLSX
+zapisane wartości komórek. Duże pliki mogą mieć skrócony podgląd.
+Przy nieobsługiwanym formacie, np. PPTX, można pobrać plik.
+
 Ikony załączników zadania i komentarzy określa [wspólna mapa rozszerzeń
 Dokumentów](../backend/core/file_icons.py). Dane zadania zawierają wariant
 ikony każdego zapisanego pliku w polu `variant` oraz mapę `attachment_variants`

@@ -404,10 +404,20 @@ uwzględniają `prefers-reduced-motion`.
 [Toasts](../frontend/app/src/shell/Toasts.tsx),
 [notifications.css](../static/css/components/notifications.css)
 
-Komunikaty o wyniku bieżącej operacji oraz centrum powiadomień mają osobne
-miejsca w powłoce. Centrum powiadomień obsługuje przegląd i filtrowanie
-powiadomień użytkownika.
+### Centrum powiadomień
+
+Dzwonek otwiera wspólny `Modal` ze stałym nagłówkiem i stopką. Nad przewijaną
+listą znajdują się `PageTabs` i `Toolbar` z wyborem Workspace oraz działaniami
+zbiorczymi. Na telefonie zakładki przewijają się poziomo, a przyciski działań
+zachowują ikony i nazwy dostępności.
+
+Wpisy mają wspólny nagłówek dnia. Nieprzeczytane wyróżniają pasek, kropka
+i etykieta dla czytników ekranu. Awatar autora lub ikona przypomnienia,
+tytuł zadania, treść i ścieżka tworzą jeden odnośnik. Obok znajdują się osobne
+przyciski odczytu, archiwizacji lub przywrócenia oraz usuwania.
 [NotificationPanel](../frontend/app/src/shell/NotificationPanel.tsx),
+[wiersz powiadomienia](../frontend/app/src/shell/NotificationRow.tsx),
+[style listy](../static/css/components/notifications-panel.css),
 [globalne panele](FRONTEND.md#globalne-wyszukiwanie-powiadomienia-i-sticker)
 
 ## Wspólna powłoka React
@@ -423,6 +433,12 @@ Górny pasek łączy logo ANCORE, przełącznik Workspace, główną nawigację,
 wyszukiwarkę, Sticker, powiadomienia, Ustawienia i profil. Logo zawsze
 prowadzi do „Dla ciebie” w aktywnym Workspace. Treść strony zaczyna się przy lewej
 krawędzi z odstępem `--app-shell-gap`. Nie ma tam panelu ani uchwytów.
+
+[Logo w pasku i na stronach błędów](../static/img/marathon/ancore-na-ciemnym.svg)
+łączy limonkowy znak z białym napisem ANCORE w stylu NuCaloric. Napis i znak
+mają tę samą wysokość oraz wspólną linię górną i dolną. Te same krzywe SVG tworzą
+[napis na ekranach konta](../static/img/marathon/napis-bialy.svg).
+Do 767 px szerokości w górnym pasku aplikacji pozostaje sam znak.
 
 Domyślnie `--app-page-padding-x` wyznacza boczne odstępy po 12 px,
 a na ekranach do 767 px szerokości 8 px. Tytuł, zakładki, pasek narzędzi
@@ -685,13 +701,32 @@ W szczegółach nazwa zadania jest nagłówkiem strony, a „Opis”,
 „Załączniki” i „Czat” są nagłówkami sekcji. Karty plików w zadaniu i jego
 komentarzach korzystają z tych samych ikon Marathon (24 px) co
 [lista Dokumentów](#katalog-i-edytor-dokumentów), również przed wysłaniem
-i przy ponawianiu próby. Miniatury obrazów ładują się na żądanie z tego
-samego chronionego adresu co plik. W sekcji „Załączniki” zadania
-[siatka kart](../static/css/theme/marathon-spaces.css) układa pliki od lewej
-w równych kolumnach z odstępem 10 px. Na wąskim ekranie pozostaje jedna
-kolumna. Miniatura 36 × 36 px mieści się obok ikony w tym samym wierszu
-co nazwa, rozmiar i działania, więc karta obrazu ma taką samą wysokość jak karta PDF.
-W wysłanym komentarzu zdjęcie ma pod miniaturą podpis z nazwą i rozszerzeniem.
+i przy ponawianiu próby. Sekcje „Załączniki” i „Czat” używają wspólnej
+[siatki kart](../static/css/theme/marathon-spaces.css) w [React](../frontend/app/src/tasks/Activity.tsx)
+i [szablonie Django](../backend/spaces/templates/spaces/task_attachments.html).
+Karty układają się od lewej w równych kolumnach z odstępem 10 px. Na wąskim
+ekranie zajmują dostępną szerokość jednej kolumny. Miniatura 36 × 36 px
+mieści się obok ikony, nazwy, rozmiaru i działań, więc zdjęcia i dokumenty
+mają tę samą wysokość. Przed wysłaniem miniatura pochodzi z lokalnego pliku.
+Po wysłaniu ładuje się na żądanie z chronionego adresu. W czacie można
+usunąć plik ze szkicu. W wysłanej wiadomości pozostają podgląd i pobieranie.
+
+Nazwa, ikona i miniatura zapisanego załącznika otwierają
+[FilePreviewDialog](../frontend/app/src/documents/FilePreviewDialog.tsx)
+współdzielony z Dyskiem i Dokumentami. W React i w szablonie Django
+[okno podglądu](../static/css/components/documents.css) zajmuje cały ekran
+z odstępem `--app-page-padding-x` od każdej krawędzi. Przewija się zawartość
+pliku, a nagłówek i przyciski pozostają widoczne. Pobieranie ma osobny odnośnik.
+[AttachmentPreview](../frontend/app/src/tasks/AttachmentPreview.tsx) pokazuje
+stan ładowania, umożliwia ponowienie błędnego żądania i przekazuje odnośnik
+do `returnFocus`. Zamknięcie okna przerywa trwający odczyt. W zadaniu okno
+nie udostępnia edycji ani konwersji dokumentu.
+
+W czacie zadania [wzmianka](MECHANISMS.md#wzmianki-i-obserwowanie) ma limonkowy
+tekst na delikatnym tle już po wybraniu osoby z listy i zachowuje ten wygląd
+po wysłaniu. Podświetlenie obejmuje `@` i całą nazwę osoby, także gdy nazwa
+zawija się do kolejnego wiersza. Zmiana tekstu wewnątrz wzmianki usuwa
+jej podświetlenie.
 [SpaceHeader](../frontend/app/src/spaces/SpaceHeader.tsx),
 [wiersz i karta](../frontend/app/src/spaces/Item.tsx),
 [szczegóły zadania](../frontend/app/src/tasks/TaskPage.tsx),
@@ -771,6 +806,14 @@ Ten sam układ stosują załączniki zadań i komentarzy, również przed wysła
 Używaj [FileName](../frontend/app/src/shared/FileName.tsx) lub
 [szablonu Django](../backend/core/templates/core/includes/file_name.html)
 z [wspólnymi stylami](../static/css/components/file-upload.css).
+
+W oknach „Prześlij pliki” i „Prześlij dokumenty”
+[DocumentDialog](../frontend/app/src/documents/DocumentDialog.tsx) łączy
+kolejne wybory, upuszczenia i wklejenia plików. Nazwa z rozszerzeniem,
+rozmiar i przycisk usunięcia z wyboru pozostają w jednym wierszu listy
+również na telefonie. Gdy nowa partia przekroczyłaby limit `max_files`
+z formularza Django, okno zachowuje wcześniejszy wybór i pokazuje komunikat.
+Upuszczenie plików bezpośrednio na katalog nadal uruchamia wysyłanie od razu.
 
 Ikony plików, folderów i dysków mają ścięte narożniki i ukośne pasy Marathon.
 [Komponenty React](../frontend/app/src/documents/Icons.tsx) i szablony Django
@@ -885,8 +928,9 @@ Oba widoki korzystają z motywu Marathon V1. Limonkowy znak i jasny napis
 odwzorowują [logo aplikacji](../static/img/marathon/ancore-na-ciemnym.svg)
 za pomocą bloków Unicode. Powłoka czyta te same pliki, które Go osadza
 w programie. [Mniejszy wariant](../deploy/cli/tui/compact.txt) ma 76 × 7 znaków,
-a [większy](../deploy/cli/tui/wide.txt) 104 × 10. W każdym wierszu znak `|`
-oddziela symbol od napisu. Przy wyświetlaniu zastępują go cztery spacje.
+a [większy](../deploy/cli/tui/wide.txt) 104 × 10. W obu wariantach geometryczne
+litery ANCORE mają tę samą wysokość co limonkowy znak. W każdym wierszu
+znak `|` oddziela symbol od napisu. Przy wyświetlaniu zastępują go cztery spacje.
 
 Na ciemnym tle limonka (`#c0fc16`) wyróżnia bieżący krok, aktywne pole,
 wybór w podsumowaniu i skróty klawiaturowe. Kolor błędu (`#ff8468`) wskazuje

@@ -134,6 +134,16 @@ prowadzi do **Dla ciebie**.
 | Dokumenty | Dokumenty robocze, szablony i tablice we wspólnym katalogu Workspace |
 | Załącznik zadania | Zrzut ekranu, do którego odnosi się komentarz lub opis zadania |
 
+Na Dysku, także w zakładce „Dokumenty” Przestrzeni, wybierz „Prześlij pliki”.
+W katalogu Dokumentów ta opcja nazywa się „Prześlij dokumenty”.
+W otwartym oknie możesz zaznaczyć kilka plików jednocześnie, przeciągnąć je
+lub wkleić ze schowka. Kolejne pliki dołączają do listy. Krzyżyk przy nazwie
+usuwa plik z wyboru. Po sprawdzeniu listy wyślij całość jednym przyciskiem.
+Jednorazowo możesz przesłać do 20 plików. Limit rozmiaru dotyczy każdego
+pliku osobno i jest podany w oknie. Jeśli wśród kilku plików któryś jest
+nieprawidłowy, zobaczysz jego nazwę i przyczynę błędu. Usuń go z listy
+lub zastąp poprawionym plikiem i wyślij całość ponownie.
+
 Jeśli plik wymaga ograniczonego dostępu, najpierw sprawdź odbiorców wybranego
 miejsca. Zapis w pełnym edytorze trafia do miejsca, z którego otwarto plik.
 [Przewodnik po edytorach](OFFICE.md) opisuje obsługiwane formaty, ONLYOFFICE
@@ -141,10 +151,20 @@ i tablicę Excalidraw.
 
 ## Powiadomienia i notatki
 
-Dzwonek otwiera osobistą listę komentarzy, wzmianek i przypomnień.
-Możesz zawęzić ją do Workspace, przeczytać wpis lub przenieść go do archiwum.
-Usunięcie powiadomienia z własnej listy zachowuje oryginalny komentarz.
-Przypomnienia pojawiają się w aplikacji podczas odświeżania powiadomień.
+Dzwonek otwiera **Powiadomienia** ze wszystkich dostępnych Workspace.
+Wybierz Workspace lub zakładkę „Nieprzeczytane”, „Przypomnienia”, „Wzmianki”
+albo „Archiwum”. Liczba przy „Nieprzeczytane” dotyczy wybranego Workspace.
+Dzwonek sygnalizuje nieprzeczytane wpisy na całym koncie.
+
+Kliknięcie wpisu otwiera zadanie i oznacza powiadomienie jako przeczytane.
+Przyciski przy wpisie pozwalają zmienić stan odczytu bez otwierania zadania,
+przenieść wpis do archiwum lub go usunąć. W „Archiwum” możesz przywrócić
+wpis. Usunięcia po potwierdzeniu nie można cofnąć. Oryginalny komentarz
+i historia zadania pozostają dostępne.
+
+Działania zbiorcze na pasku obejmują cały wybrany widok, także starsze wpisy
+za przyciskiem „Pokaż więcej”. Przypomnienia pojawiają się podczas odświeżania
+powiadomień.
 
 **Sticker** służy do krótkich notatek. Treść jest zapisana w tej przeglądarce
 dla Twojego konta i synchronizuje się między jej kartami. Przed wyczyszczeniem
