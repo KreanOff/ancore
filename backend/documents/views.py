@@ -33,7 +33,7 @@ from .folder_exports import folder_archive
 from .folder_stats import set_folder_summaries
 from .location_lock import location_write
 from .models import Document, DocumentLibrary, Folder
-from .previews import build_preview, inline_type, validate_inline
+from .previews import build_preview, inline_preview_response
 from .query import (
     DATE_OPTIONS, DOCUMENT_SORT_FIELDS, FILTER_PARAMETERS, LIBRARY_SORT_FIELDS,
     SIZE_OPTIONS, apply_date_filter, apply_text_filters,
@@ -824,23 +824,7 @@ def preview(request, pk):
 @xframe_options_sameorigin
 def preview_content(request, pk):
     document = get_object_or_404(_documents(request), pk=pk, deleted_at__isnull=True)
-    kind = inline_type(document)
-    if not kind or not document.file:
-        raise Http404
-    try:
-        file = document.file.open('rb')
-    except OSError:
-        raise Http404(t('Plik nie jest dostępny.'))
-    try:
-        validate_inline(file, document.filename)
-        response = FileResponse(file, as_attachment=False, filename=document.filename, content_type=kind[1])
-    except (OSError, ValueError):
-        file.close()
-        raise Http404(t('Plik nie jest dostępny.'))
-    response['Cache-Control'] = 'private, no-store'
-    response['X-Content-Type-Options'] = 'nosniff'
-    response['Content-Security-Policy'] = "sandbox; default-src 'none'; frame-ancestors 'self'"
-    return response
+    return inline_preview_response(document)
 
 
 @login_required

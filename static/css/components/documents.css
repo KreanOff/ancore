@@ -408,14 +408,10 @@ table.documents-libraries-table :is(th, td)[data-document-column="description"] 
 /* Read-only viewer fills the viewport while keeping the shared modal shell. */
 .tasks-modal.documents-preview-modal,
 .page-container.full-width .tasks-modal.documents-preview-modal {
-    --tasks-modal-shell-width: calc(var(--app-viewport-width) - 2rem);
-    --tasks-modal-max-height: calc(var(--app-dynamic-viewport-height) - 2rem);
-}
-@media (width > 900px) {
-    .tasks-modal.app-modal-panel.documents-preview-modal,
-    .page-container.full-width .tasks-modal.app-modal-panel.documents-preview-modal {
-        --app-panel-max-width: calc(100vw - clamp(64px, 13.5vw, 280px) - 16px);
-    }
+    --app-panel-max-width: 100%;
+    --tasks-modal-shell-width: 100%;
+    --app-modal-max-height: 100%;
+    padding: var(--app-page-padding-x);
 }
 .tasks-modal.documents-preview-modal .tasks-modal__dialog,
 .page-container.full-width .tasks-modal.documents-preview-modal .tasks-modal__dialog {

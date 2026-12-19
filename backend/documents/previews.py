@@ -11,6 +11,8 @@ import xml.etree.ElementTree as ET
 import zipfile
 import zlib
 
+from django.http import FileResponse, Http404
+
 from core.i18n import lazy_t, t
 from core.upload_validation import _validate_attachment_signature
 
@@ -41,6 +43,27 @@ def validate_inline(file, filename):
     file.seek(0)
     if not valid:
         raise ValueError('Invalid inline file signature')
+
+
+def inline_preview_response(document):
+    """Stream an already authorized file after rechecking its signature."""
+    kind = inline_type(document)
+    if not kind or not document.file:
+        raise Http404
+    try:
+        file = document.file.open('rb')
+    except OSError:
+        raise Http404(t('Plik nie jest dostępny.'))
+    try:
+        validate_inline(file, document.filename)
+        response = FileResponse(file, as_attachment=False, filename=document.filename, content_type=kind[1])
+    except (OSError, ValueError):
+        file.close()
+        raise Http404(t('Plik nie jest dostępny.'))
+    response['Cache-Control'] = 'private, no-store'
+    response['X-Content-Type-Options'] = 'nosniff'
+    response['Content-Security-Policy'] = "sandbox; default-src 'none'; frame-ancestors 'self'"
+    return response
 
 
 def _decode(data, truncated=False):

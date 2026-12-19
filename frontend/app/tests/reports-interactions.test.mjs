@@ -17,7 +17,7 @@ const bundle = await build({
   platform: 'node',
   format: 'cjs',
   jsx: 'automatic',
-  external: ['react', 'react/jsx-runtime', 'react-dom', '../shared/page'],
+  external: ['react', 'react/jsx-runtime', 'react-dom', '../shared/page', './page'],
   write: false,
 });
 const require = createRequire(import.meta.url);
@@ -65,7 +65,7 @@ function harness(name, initialProps, pageRequest) {
     require: (name) =>
       name === 'react'
         ? react
-        : name === '../shared/page'
+        : name === '../shared/page' || name === './page'
           ? { navigate: (url) => navigations.push(url), pageRequest }
           : require(name),
   });

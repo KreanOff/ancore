@@ -42,21 +42,22 @@ export interface Row {
   template_url?: string;
   can_write?: boolean;
 }
+export interface FilePreview {
+  kind: string;
+  note?: string;
+  truncated?: boolean;
+  text?: string;
+  message?: string;
+  sheets?: { name: string; rows: { number: number; cells: string[] }[] }[];
+  entries?: { name: string; size: number; folder: boolean }[];
+}
 export interface DocumentModal {
   title: string;
   action: string;
   return_url: string;
   form: FormSchema | null;
   document: Row | null;
-  preview: {
-    kind: string;
-    note?: string;
-    truncated?: boolean;
-    text?: string;
-    message?: string;
-    sheets?: { name: string; rows: { number: number; cells: string[] }[] }[];
-    entries?: { name: string; size: number; folder: boolean }[];
-  } | null;
+  preview: FilePreview | null;
   content_url: string;
   location: string;
   upload: boolean;

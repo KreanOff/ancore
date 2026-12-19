@@ -7,7 +7,7 @@ import type { ReportRow, ReportWindow } from './ReportCatalog';
 import { ReportDownloads, type ReportFiles } from './ReportDownloads';
 import ReportHistoryChart, { type HistoryPoint } from './ReportHistoryChart';
 import { dateLabel } from './types';
-import { useReportRequest } from './useReportRequest';
+import { useDialogRequest } from '../shared/useDialogRequest';
 
 type HistoryData = ReportFiles & {
   today: string;
@@ -171,7 +171,7 @@ export default function ReportHistory({
     ],
     [row.retention_count],
   );
-  const { data, error, loading, load } = useReportRequest<HistoryData>(
+  const { data, error, loading, load } = useDialogRequest<HistoryData>(
     api,
     csrfToken,
     row.history_url,
@@ -179,6 +179,7 @@ export default function ReportHistory({
       !!result?.window &&
       Array.isArray(result.points) &&
       result.series.some(([key]) => key === result.statistic),
+    t('Nie udało się odczytać danych raportu.'),
   );
   function choose(params: Record<string, string>) {
     const url = new URL(row.history_url, location.origin);

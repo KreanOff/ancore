@@ -5,7 +5,7 @@ import { LoadMore } from '../shared/LoadMore';
 import { Modal } from '../shared/Modal';
 import { ReportDownloads, type ReportFiles } from './ReportDownloads';
 import ReportHistory from './ReportHistory';
-import { useReportRequest } from './useReportRequest';
+import { useDialogRequest } from '../shared/useDialogRequest';
 import { dateLabel } from './types';
 
 export type ReportWindow = { count: number; end: number; next_url: string };
@@ -72,11 +72,12 @@ function ReportPreview({
     loading,
     error,
     load,
-  } = useReportRequest<Preview>(
+  } = useDialogRequest<Preview>(
     api,
     csrfToken,
     row.preview_url,
     (result) => !!result?.window && Array.isArray(result.rows) && Array.isArray(result.columns),
+    t('Nie udało się odczytać danych raportu.'),
   );
 
   return (

@@ -1,13 +1,13 @@
-import { t } from '../shared/i18n';
 import { useEffect, useRef, useState } from 'react';
-import { errorMessage } from '../shared/api';
-import { pageRequest } from '../shared/page';
+import { errorMessage } from './api';
+import { pageRequest } from './page';
 
-export function useReportRequest<T>(
+export function useDialogRequest<T>(
   api: string,
   csrfToken: string,
   initial: string,
   isValid: (result: T) => boolean,
+  invalidMessage: string,
 ) {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
@@ -24,7 +24,7 @@ export function useReportRequest<T>(
     setError('');
     try {
       const result = await pageRequest<T>(api, url, csrfToken, controller.signal);
-      if (!isValid(result)) throw new Error(t('Nie udało się odczytać danych raportu.'));
+      if (!isValid(result)) throw new Error(invalidMessage);
       if (!controller.signal.aborted) setData(result);
     } catch (exception) {
       if (!controller.signal.aborted) setError(errorMessage(exception));
