@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { useRef, type ComponentProps } from 'react';
 import { EmbeddedForm, FieldControl } from '../forms/FormDialog';
 import { RuleBuilder, ruleQuery, type RuleBuilderHandle } from './RuleBuilder';
@@ -41,7 +42,7 @@ export function FilterForm(props: Props) {
             ) : (
               <div>
                 <input type="hidden" name={field.name} value={String(field.value || '')} />
-                <p className="work-caption">Zapisane warunki zostaną zachowane.</p>
+                <p className="work-caption">{t('Zapisane warunki zostaną zachowane.')}</p>
               </div>
             )}
             {field.errors.length ? (

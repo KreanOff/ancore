@@ -1,6 +1,7 @@
 """Grid placement shared by the dashboard API and its first render."""
 import re
 
+from core.i18n import t
 from .models import DashboardGadget
 
 COLUMNS = 12
@@ -25,7 +26,7 @@ def free_position(widgets, width=6, height=DEFAULT_HEIGHT):
             candidate = {'x': x, 'y': y, 'w': width, 'h': height}
             if not any(overlaps(candidate, widget) for widget in widgets):
                 return candidate
-    raise ValueError('Brak miejsca na nowy gadżet. Zmniejsz rozmiar lub usuń inny gadżet.')
+    raise ValueError(t('Brak miejsca na nowy gadżet. Zmniejsz rozmiar lub usuń inny gadżet.'))
 
 
 def legacy_widgets(layout, columns):

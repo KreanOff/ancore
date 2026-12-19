@@ -12,6 +12,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from types import SimpleNamespace
 
 from accounts.avatar import account_avatar
+from core.i18n import lazy_t, t
 from core.frontend import form_payload
 from workplaces.models import Workplace
 from workplaces.services import workplace_people
@@ -26,7 +27,7 @@ from .sharing_target import settings_target
 
 def sharing_target(request, dashboard):
     return settings_target(
-        request, dashboard, role=dashboard_role(request, dashboard), label='Pulpit',
+        request, dashboard, role=dashboard_role(request, dashboard), label=t('Pulpit'),
         settings_url=dashboard_settings_url(request, dashboard), destination_url=dashboard_url(request, dashboard),
         back_url=dashboard_settings_url(request),
         settings_query=encode_sharing_settings_query(dashboard_settings_filters(request)),
@@ -34,26 +35,26 @@ def sharing_target(request, dashboard):
 
 
 class ShareForm(forms.Form):
-    email = forms.EmailField(label='Osoba lub adres e-mail konta Ancore')
-    role = forms.ChoiceField(label='Rola', choices=DashboardMembership.Role.choices, initial='member',
+    email = forms.EmailField(label=lazy_t('Osoba lub adres e-mail konta Ancore'))
+    role = forms.ChoiceField(label=lazy_t('Rola'), choices=DashboardMembership.Role.choices, initial='member',
                              widget=TeamRoleSelect(attrs={'class': 'form-select'}),
-                             help_text='Administrator zarządza ustawieniami i dostępem, członek edytuje gadżety i układ, a obserwator tylko przegląda pulpit.')
+                             help_text=lazy_t('Administrator zarządza ustawieniami i dostępem, członek edytuje gadżety i układ, a obserwator tylko przegląda pulpit.'))
 
     def __init__(self, *args, dashboard, actor, **kwargs):
         super().__init__(*args, **kwargs)
         self.dashboard = dashboard
         if actor.pk != dashboard.created_by_id:
-            self.fields['role'].choices = [('member', 'Członek'), ('observer', 'Obserwator')]
+            self.fields['role'].choices = [('member', t('Członek')), ('observer', t('Obserwator'))]
 
     def clean_email(self):
         if self.dashboard.visibility == Dashboard.Visibility.WORKSPACE:
-            raise forms.ValidationError('Pulpit jest dostępny dla całego Workspace. Najpierw zapisz widoczność „Prywatny — wybrane osoby”.')
+            raise forms.ValidationError(t('Pulpit jest dostępny dla całego Workspace. Najpierw zapisz widoczność „Prywatny — wybrane osoby”.'))
         people = workplace_people(self.dashboard.workplace).filter(email__iexact=self.cleaned_data['email'])
         if people.count() != 1:
-            raise forms.ValidationError('Wybierz aktywnego członka bieżącego Workspace.')
+            raise forms.ValidationError(t('Wybierz aktywnego członka bieżącego Workspace.'))
         self.recipient = people.get()
         if self.recipient.pk == self.dashboard.created_by_id or (self.dashboard.visibility == Dashboard.Visibility.SELECTED and self.dashboard.shared_with.filter(pk=self.recipient.pk).exists()):
-            raise forms.ValidationError('Ta osoba ma już dostęp do pulpitu.')
+            raise forms.ValidationError(t('Ta osoba ma już dostęp do pulpitu.'))
         return self.recipient.email
 
 
@@ -73,17 +74,17 @@ def payload(request, dashboard):
         'id': member.user_id, 'user_id': member.user_id,
         'name': member.user.get_full_name() or member.user.email or member.user.username,
         'email': member.user.email, 'avatar': account_avatar(member.user),
-        'role': member.role, 'role_label': 'Dostęp z Workspace' if inherited else member.get_role_display(),
+        'role': member.role, 'role_label': t('Dostęp z Workspace') if inherited else member.get_role_display(),
         'created_at': member.created_at.isoformat() if member.created_at else None,
         'can_change': manager and not inherited and (creator or member.role != 'admin'),
     } for member in recipients]
     person = dashboard.created_by
     members.insert(0, {
         'id': 'owner', 'user_id': person.pk, 'name': person.get_full_name() or person.email or person.username,
-        'email': person.email, 'avatar': account_avatar(person), 'role': 'owner', 'role_label': 'Właściciel',
+        'email': person.email, 'avatar': account_avatar(person), 'role': 'owner', 'role_label': t('Właściciel'),
         'created_at': dashboard.created_at.isoformat(), 'can_change': False,
     })
-    return {'name': dashboard.name, 'can_manage': manager and not inherited, 'is_owner': creator,
+    return {'name': dashboard.display_name, 'can_manage': manager and not inherited, 'is_owner': creator,
             'can_change_visibility': creator and manager, 'members': members,
             'share_form': form_payload(ShareForm(dashboard=dashboard, actor=request.user)),
             'visibility': dashboard.visibility, 'revision': dashboard.revision}
@@ -100,12 +101,12 @@ def apply_access_draft(request, dashboard):
         if revision < 0:
             raise ValueError
     except (TypeError, ValueError):
-        return JsonResponse({'error': 'Nieprawidłowa wersja ustawień dostępu.'}, status=400)
+        return JsonResponse({'error': t('Nieprawidłowa wersja ustawień dostępu.')}, status=400)
     if revision != dashboard.revision:
-        return JsonResponse({'error': 'Pulpit zmieniono w innym oknie. Odśwież dane przed zapisaniem dostępu.'}, status=409)
+        return JsonResponse({'error': t('Pulpit zmieniono w innym oknie. Odśwież dane przed zapisaniem dostępu.')}, status=409)
     visibility = request.POST.get('visibility')
     if visibility not in {Dashboard.Visibility.PRIVATE, Dashboard.Visibility.WORKSPACE}:
-        return JsonResponse({'error': 'Wybierz prawidłową widoczność pulpitu.'}, status=400)
+        return JsonResponse({'error': t('Wybierz prawidłową widoczność pulpitu.')}, status=400)
     try:
         rows = json.loads(request.POST.get('members', ''))
         if not isinstance(rows, list):
@@ -121,13 +122,13 @@ def apply_access_draft(request, dashboard):
                 raise ValueError
             desired[user_id] = role
     except (TypeError, ValueError):
-        return JsonResponse({'error': 'Nieprawidłowa lista osób lub ról. Właściciel pulpitu pozostaje bez zmian.'}, status=400)
+        return JsonResponse({'error': t('Nieprawidłowa lista osób lub ról. Właściciel pulpitu pozostaje bez zmian.')}, status=400)
 
     current = {member.user_id: member for member in dashboard.memberships.all()}
     admins = {user_id for user_id, member in current.items() if member.role == DashboardMembership.Role.ADMIN}
     active_ids = set(workplace_people(dashboard.workplace).filter(pk__in=set(desired) | admins).values_list('pk', flat=True))
     if not set(desired).issubset(active_ids):
-        return JsonResponse({'error': 'Wybierz wyłącznie aktywnych członków bieżącego Workspace.'}, status=400)
+        return JsonResponse({'error': t('Wybierz wyłącznie aktywnych członków bieżącego Workspace.')}, status=400)
     preserved = set()
     if dashboard.created_by_id != request.user.pk:
         if visibility != Dashboard.Visibility.PRIVATE:
@@ -180,7 +181,7 @@ def team(request, pk):
                 raise PermissionDenied
             visibility = request.POST.get('visibility')
             if visibility not in {Dashboard.Visibility.PRIVATE, Dashboard.Visibility.WORKSPACE}:
-                return JsonResponse({'error': 'Wybierz prawidłową widoczność pulpitu.'}, status=400)
+                return JsonResponse({'error': t('Wybierz prawidłową widoczność pulpitu.')}, status=400)
             if visibility == Dashboard.Visibility.WORKSPACE:
                 dashboard.shared_with.clear()
                 if dashboard.visibility != Dashboard.Visibility.WORKSPACE:
@@ -205,7 +206,7 @@ def team(request, pk):
         elif action in {'remove', 'role'}:
             values = request.POST.getlist('member_ids') if 'member_ids' in request.POST else request.POST.getlist('member_id')
             if not values:
-                return JsonResponse({'error': 'Zaznacz co najmniej jedną osobę.'}, status=400)
+                return JsonResponse({'error': t('Zaznacz co najmniej jedną osobę.')}, status=400)
             try:
                 member_ids = {int(value) for value in values}
                 if any(not 0 < member_id < 2 ** 63 for member_id in member_ids):
@@ -231,7 +232,7 @@ def team(request, pk):
                     member.role = role
                     member.save(update_fields=['role'])
         else:
-            return JsonResponse({'error': 'Nieprawidłowa operacja.'}, status=400)
+            return JsonResponse({'error': t('Nieprawidłowa operacja.')}, status=400)
         dashboard.revision += 1
         dashboard.save(update_fields=['visibility', 'revision', 'updated_at'])
         return JsonResponse({'ok': True, **payload(request, dashboard)})

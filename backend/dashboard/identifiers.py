@@ -3,6 +3,7 @@ from django.core.exceptions import ValidationError
 from django.urls.converters import SlugConverter
 from django.utils.text import slugify
 
+from core.i18n import t
 from core.catalog_keys import available_catalog_key
 
 
@@ -31,7 +32,7 @@ def assign_catalog_key(item, siblings, *, fallback):
         minimum_name_length=False,
     )
     if key is None:
-        raise ValidationError({'key': 'Brak dostępnego klucza. Wpisz dłuższą nazwę.'})
+        raise ValidationError({'key': t('Brak dostępnego klucza. Wpisz dłuższą nazwę.')})
     item.key = key
 
 

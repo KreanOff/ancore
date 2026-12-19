@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { SettingsTitle } from '../shared/SettingsForm';
 import { useCallback, useEffect, useState } from 'react';
 import { Icon } from '../shared/Icon';
@@ -28,7 +29,7 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
   const [notice, setNotice] = useState('');
   const [sharingTrigger, setSharingTrigger] = useState<HTMLButtonElement | null>(null);
   const [revisionChange, setRevisionChange] = useState<{ previous: number; current: number }>();
-  const title = `Ustawienia filtra · ${team.name}`;
+  const title = t('Ustawienia filtra · {name}', { name: team.name });
 
   useDirtyGuard(dirty, pending);
   useEffect(() => {
@@ -81,20 +82,24 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
     if (result.previous_revision !== undefined)
       setRevisionChange({ previous: result.previous_revision, current: result.revision });
     setSharingTrigger(null);
-    setNotice('Dostęp został zapisany.');
+    setNotice(t('Dostęp został zapisany.'));
   }
   return (
     <div
       className="tasks-page work-page space-settings-page filter-settings-page"
       data-react-screen="filter-settings"
     >
-      <PageHeader heading={<SettingsTitle context="Ustawienia filtra" name={team.name} />} />
+      <PageHeader heading={<SettingsTitle context={t('Ustawienia filtra')} name={team.name} />} />
       {notice ? (
         <p className="space-settings-message" role="status">
           {notice}
         </p>
       ) : null}
-      <section className="space-settings-panel" aria-label="Ustawienia" hidden={tab !== 'main'}>
+      <section
+        className="space-settings-panel"
+        aria-label={t('Ustawienia')}
+        hidden={tab !== 'main'}
+      >
         <FilterForm
           data={data}
           api={api}
@@ -111,21 +116,21 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
                 }),
               );
             }
-            setNotice('Zmiany zostały zapisane.');
+            setNotice(t('Zmiany zostały zapisane.'));
           }}
           revisionChange={revisionChange}
         />
       </section>
       <section
         className="space-settings-panel"
-        aria-label="Udostępnienia"
+        aria-label={t('Udostępnienia')}
         hidden={tab !== 'members'}
       >
         <div className="tasks-modal__body space-settings-table-body">
           <MemberDirectory
             members={team.members}
-            label="Osoby z dostępem do filtra"
-            listType="Osoby"
+            label={t('Osoby z dostępem do filtra')}
+            listType={t('Osoby')}
             segment="filter-settings-members"
             selectable={false}
             selected={noSelection}
@@ -141,15 +146,16 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
                   aria-haspopup="dialog"
                 >
                   <Icon name="plus" />
-                  Udostępnij
+                  {t('Udostępnij')}
                 </button>
               ) : null
             }
           />
           {team.visibility === 'workspace' ? (
             <p className="workplace-team__hint">
-              Dostęp mają aktywni członkowie Workspace. Aby udostępniać wybranym osobom, zapisz
-              widoczność „Prywatny — wybrane osoby” w sekcji „Ustawienia”.
+              {t(
+                'Dostęp mają aktywni członkowie Workspace. Aby udostępniać wybranym osobom, zapisz widoczność „Prywatny — wybrane osoby” w sekcji „Ustawienia”.',
+              )}
             </p>
           ) : null}
         </div>

@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { liveSearch } from '../shared/liveSearch';
 import { DriveIcon } from '../documents/Icons';
 import {
@@ -41,12 +42,12 @@ interface Data {
 }
 
 const headings = [
-  ['Dysk', 'hard-drive', undefined],
-  ['Typ', 'shapes', 'type'],
-  ['Klucz', 'hash', 'key'],
-  ['Widoczność', 'lock', 'visibility'],
-  ['Zmodyfikowano', 'calendar-clock', 'date'],
-  ['Opis', 'align-left', 'description'],
+  [t('Dysk'), 'hard-drive', undefined],
+  [t('Typ'), 'shapes', 'type'],
+  [t('Klucz'), 'hash', 'key'],
+  [t('Widoczność'), 'lock', 'visibility'],
+  [t('Zmodyfikowano'), 'calendar-clock', 'date'],
+  [t('Opis'), 'align-left', 'description'],
 ] as const;
 
 export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
@@ -63,10 +64,10 @@ export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
 
   function confirmDelete(name: string, url: string) {
     window.showConfirmModal({
-      title: 'Usuń dysk',
-      messageText: `Usunąć dysk „${name}”? Można usunąć tylko pusty dysk.`,
-      confirmText: 'Usuń dysk',
-      cancelText: 'Anuluj',
+      title: t('Usuń dysk'),
+      messageText: t('Usunąć dysk „{name}”? Można usunąć tylko pusty dysk.', { name }),
+      confirmText: t('Usuń dysk'),
+      cancelText: t('Anuluj'),
       onConfirm: () => void actions.act(url, {}),
     });
   }
@@ -83,7 +84,7 @@ export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
         method="get"
         action={data.settings_url}
         className="tasks-filterbar--project-directory"
-        listType="Dyski"
+        listType={t('Dyski')}
         listCount={pagination.count}
         selectionCount={selection.count}
         onClearSelection={() => selection.toggleAll(false)}
@@ -123,8 +124,8 @@ export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
               type="search"
               name="q"
               defaultValue={query}
-              placeholder="Szukaj dysków"
-              aria-label="Szukaj dysków"
+              placeholder={t('Szukaj dysków')}
+              aria-label={t('Szukaj dysków')}
               maxLength={120}
               autoComplete="off"
             />
@@ -147,7 +148,7 @@ export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
             <>
               <table
                 className="documents-table documents-libraries-table app-data-table app-data-table--native"
-                aria-label="Lista dysków"
+                aria-label={t('Lista dysków')}
               >
                 <thead>
                   <tr>
@@ -156,7 +157,7 @@ export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
                         ref={selection.allRef}
                         type="checkbox"
                         className="tasks-row-checkbox"
-                        aria-label="Zaznacz wszystkie wczytane dyski"
+                        aria-label={t('Zaznacz wszystkie wczytane dyski')}
                         checked={selection.allChecked}
                         onChange={(event) => selection.toggleAll(event.target.checked)}
                       />
@@ -181,7 +182,7 @@ export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
                         <input
                           type="checkbox"
                           className="tasks-row-checkbox"
-                          aria-label={`Zaznacz dysk ${drive.name}`}
+                          aria-label={t('Zaznacz dysk {name}', { name: drive.name })}
                           checked={selection.selected.has(drive.id)}
                           onChange={(event) => selection.toggle(drive.id, event.target.checked)}
                         />
@@ -192,8 +193,8 @@ export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
                           href={drive.url}
                           title={
                             drive.edit_url
-                              ? `${drive.space_linked ? 'Ustawienia przestrzeni' : 'Ustawienia dysku'}: ${drive.name}`
-                              : `Otwórz dysk: ${drive.name}`
+                              ? `${drive.space_linked ? t('Ustawienia przestrzeni') : t('Ustawienia dysku')}: ${drive.name}`
+                              : t('Otwórz dysk: {name}', { name: drive.name })
                           }
                         >
                           <span className="documents-library-icon">
@@ -205,7 +206,7 @@ export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
                         </a>
                       </td>
                       <td data-document-column="type">
-                        {drive.space_linked ? 'Dysk Przestrzeni' : 'Samodzielny'}
+                        {drive.space_linked ? t('Dysk Przestrzeni') : t('Samodzielny')}
                       </td>
                       <td data-document-column="key" title={drive.key}>
                         {drive.key}
@@ -216,12 +217,12 @@ export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
                       <td
                         className="documents-date"
                         data-document-column="date"
-                        title={`Zmodyfikowano: ${drive.datetime}`}
+                        title={t('Zmodyfikowano: {date}', { date: drive.datetime })}
                       >
                         {drive.date}
                       </td>
                       <td data-document-column="description" title={drive.description || undefined}>
-                        {drive.description || 'Brak opisu'}
+                        {drive.description || t('Brak opisu')}
                       </td>
                     </tr>
                   ))}
@@ -235,18 +236,18 @@ export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
                 error={error}
                 disabled={actions.busy}
                 onLoad={() => void loadMore()}
-                label="Dyski"
+                label={t('Dyski')}
               />
             </>
           ) : (
             <EmptyState
               showIllustration={!filtered}
               illustration="drives"
-              title={filtered ? 'Nie znaleziono dysków.' : 'Brak dostępnych dysków.'}
+              title={filtered ? t('Nie znaleziono dysków.') : t('Brak dostępnych dysków.')}
               description={
                 filtered
-                  ? 'Zmień filtry lub wyszukiwanie.'
-                  : 'Tutaj pojawią się dostępne dyski samodzielne i dyski Przestrzeni.'
+                  ? t('Zmień filtry lub wyszukiwanie.')
+                  : t('Tutaj pojawią się dostępne dyski samodzielne i dyski Przestrzeni.')
               }
             />
           )}

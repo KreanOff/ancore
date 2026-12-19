@@ -1,6 +1,7 @@
 {% extends 'spaces/base.html' %}
+{% load ancore_i18n %}
 {% load static %}
-{% block work_title %}Filtry{% endblock %}
+{% block work_title %}{% t 'Filtry' %}{% endblock %}
 {% block extra_head %}
 {{ block.super }}
 <script src="{% static 'js/task-filters.js' %}?v=20261217-toolbar-actions" defer></script>

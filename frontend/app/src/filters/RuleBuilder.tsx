@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { forwardRef, useId, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { FieldControl, type Field } from '../forms/FormDialog';
 import { Icon } from '../shared/Icon';
@@ -5,23 +6,23 @@ import { Select } from '../shared/Select';
 import type { FilterRule, RuleField } from './types';
 
 const joins: [FilterRule['join'], string][] = [
-  ['AND', 'I'],
-  ['OR', 'LUB'],
+  ['AND', t('I')],
+  ['OR', t('LUB')],
 ];
 
 const operatorLabels: Record<string, string> = {
-  '=': 'Jest',
-  '!=': 'Nie jest',
-  '~': 'Zawiera',
-  '!~': 'Nie zawiera',
-  IN: 'Jest jednym z',
-  'NOT IN': 'Nie jest żadnym z',
-  'IS EMPTY': 'Jest puste',
-  'IS NOT EMPTY': 'Nie jest puste',
-  '<': 'Przed',
-  '<=': 'Najpóźniej',
-  '>': 'Po',
-  '>=': 'Najwcześniej',
+  '=': t('Jest'),
+  '!=': t('Nie jest'),
+  '~': t('Zawiera'),
+  '!~': t('Nie zawiera'),
+  IN: t('Jest jednym z'),
+  'NOT IN': t('Nie jest żadnym z'),
+  'IS EMPTY': t('Jest puste'),
+  'IS NOT EMPTY': t('Nie jest puste'),
+  '<': t('Przed'),
+  '<=': t('Najpóźniej'),
+  '>': t('Po'),
+  '>=': t('Najwcześniej'),
 };
 
 const noValue = (operator: string) => operator.startsWith('IS ');
@@ -82,7 +83,7 @@ export const RuleBuilder = forwardRef<
   const nextId = useRef(draft.length);
   const fieldOptions = useMemo<[string, string][]>(
     () => [
-      ['', 'Wybierz pole'],
+      ['', t('Wybierz pole')],
       ...fields.map(({ name, label }): [string, string] => [name, label]),
     ],
     [fields],
@@ -144,14 +145,14 @@ export const RuleBuilder = forwardRef<
     for (const [index, row] of draft.entries()) {
       if (!row.field) {
         if (draft.length === 1) break;
-        setError(`Wybierz pole w warunku ${index + 1}.`);
+        setError(t('Wybierz pole w warunku {index}.', { index: index + 1 }));
         focusRow(row.id, 'field');
         return null;
       }
       const field = fields.find(({ name }) => name === row.field)!;
       const operands = readOperands(values, row, field);
       if (!noValue(row.operator) && !operands.length) {
-        setError(`Podaj wartość w warunku ${index + 1}.`);
+        setError(t('Podaj wartość w warunku {index}.', { index: index + 1 }));
         focusRow(row.id, 'value');
         return null;
       }
@@ -189,13 +190,13 @@ export const RuleBuilder = forwardRef<
               data-rule-id={rule.id}
               className="task-filter-rule"
               role="group"
-              aria-label={`Warunek ${index + 1}`}
+              aria-label={t('Warunek {index}', { index: index + 1 })}
             >
               <div className="task-filter-rule__join">
                 {index > 0 ? (
                   <Select
                     hideLabel
-                    label="Połączenie warunków"
+                    label={t('Połączenie warunków')}
                     value={rule.join}
                     options={joins}
                     onChange={(value) => update(rule, { join: value === 'OR' ? 'OR' : 'AND' })}
@@ -205,7 +206,7 @@ export const RuleBuilder = forwardRef<
               <div className="task-filter-rule__field">
                 <Select
                   hideLabel
-                  label="Pole"
+                  label={t('Pole')}
                   value={rule.field}
                   options={fieldOptions}
                   onChange={(value) =>
@@ -232,8 +233,8 @@ export const RuleBuilder = forwardRef<
                   !field && (
                     <input
                       className="form-input"
-                      placeholder="Wartość"
-                      aria-label="Wartość"
+                      placeholder={t('Wartość')}
+                      aria-label={t('Wartość')}
                       disabled
                     />
                   )
@@ -243,8 +244,8 @@ export const RuleBuilder = forwardRef<
                 type="button"
                 className="task-filter-rule__remove btn btn-ghost app-action-pill"
                 onClick={() => removeRow(index)}
-                aria-label={`Usuń warunek ${index + 1}`}
-                title="Usuń warunek"
+                aria-label={t('Usuń warunek {index}', { index: index + 1 })}
+                title={t('Usuń warunek')}
                 disabled={draft.length === 1 && !rule.field}
               >
                 <Icon name="x" />
@@ -253,7 +254,9 @@ export const RuleBuilder = forwardRef<
           );
         })}
         {connectors.size > 1 ? (
-          <p className="work-caption task-filter-rules__hint">„I” ma pierwszeństwo przed „LUB”.</p>
+          <p className="work-caption task-filter-rules__hint">
+            {t('„I” ma pierwszeństwo przed „LUB”.')}
+          </p>
         ) : null}
         {error ? (
           <div className="tasks-modal__errors" role="alert">
@@ -264,7 +267,7 @@ export const RuleBuilder = forwardRef<
       <footer className="task-filter-rules__footer">
         <button className="btn btn-secondary app-action-pill" type="button" onClick={addRow}>
           <Icon name="plus" />
-          Dodaj warunek
+          {t('Dodaj warunek')}
         </button>
         <button
           className="btn btn-ghost app-action-pill"
@@ -278,7 +281,7 @@ export const RuleBuilder = forwardRef<
             focusRow(id, 'field');
           }}
         >
-          Wyczyść
+          {t('Wyczyść')}
         </button>
       </footer>
     </div>
@@ -298,7 +301,7 @@ function RuleOperator({
     () =>
       field
         ? field.operators.map((operator) => [operator, operatorLabels[operator]])
-        : [['', 'Wybierz operator']],
+        : [['', t('Wybierz operator')]],
     [field],
   );
   return (
@@ -329,9 +332,9 @@ function RuleValue({ rule, field }: { rule: DraftRule; field: RuleField }) {
     <input
       className="form-input"
       name={`rule-value-${rule.id}`}
-      aria-label="Wartość"
+      aria-label={t('Wartość')}
       defaultValue={rule.values[0] || ''}
-      placeholder={field.kind === 'date' ? 'RRRR-MM-DD lub -7d' : 'Wpisz wartość'}
+      placeholder={field.kind === 'date' ? t('RRRR-MM-DD lub -7d') : t('Wpisz wartość')}
     />
   );
 }
@@ -360,11 +363,11 @@ function ChoiceValue({
     selected.forEach((value, index) => {
       if (!known.has(value)) choices.push({ value, label: values[index] });
     });
-    if (!multiple) choices.unshift({ value: '', label: 'Wybierz wartość' });
+    if (!multiple) choices.unshift({ value: '', label: t('Wybierz wartość') });
     return {
       id,
       name,
-      label: 'Wartość',
+      label: t('Wartość'),
       type: 'select',
       multiple,
       value: multiple ? selected : selected[0] || '',
@@ -374,7 +377,7 @@ function ChoiceValue({
       checked: false,
       help_text: '',
       errors: [],
-      attrs: { 'data-ancore-custom-select-empty-label': 'Wybierz wartości' },
+      attrs: { 'data-ancore-custom-select-empty-label': t('Wybierz wartości') },
       choices,
     };
   }, [field, id, name, multiple, values, functions]);

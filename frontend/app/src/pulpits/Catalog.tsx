@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import WidgetCatalog from '../shared/WidgetCatalog';
 import GadgetCard from './Gadget';
 import type { DetailData, GadgetValues } from './types';
@@ -9,26 +10,26 @@ const samples: Partial<Record<string, GadgetValues>> = {
     closed_count: 8,
     percent: 40,
     statuses: [
-      { key: 'new', label: 'Nowe', count: 6 },
-      { key: 'in_progress', label: 'Realizowane', count: 4 },
-      { key: 'resolved', label: 'Rozwiązane', count: 2 },
-      { key: 'closed', label: 'Zamknięte', count: 8 },
-      { key: 'reopened', label: 'Ponownie otwarte', count: 0 },
+      { key: 'new', label: t('Nowe'), count: 6 },
+      { key: 'in_progress', label: t('Realizowane'), count: 4 },
+      { key: 'resolved', label: t('Rozwiązane'), count: 2 },
+      { key: 'closed', label: t('Zamknięte'), count: 8 },
+      { key: 'reopened', label: t('Ponownie otwarte'), count: 0 },
     ],
   },
   upcoming: {
     items: [
       {
         key: '12',
-        title: 'Przejrzeć uwagi do projektu',
-        space: 'Projekt',
+        title: t('Przejrzeć uwagi do projektu'),
+        space: t('Projekt'),
         due: '2026-12-02',
         url: '#12',
       },
       {
         key: '8',
-        title: 'Przygotować plan spotkania',
-        space: 'Zespół',
+        title: t('Przygotować plan spotkania'),
+        space: t('Zespół'),
         due: '2026-12-04',
         url: '#8',
       },
@@ -36,17 +37,29 @@ const samples: Partial<Record<string, GadgetValues>> = {
   },
   overdue: {
     items: [
-      { key: '3', title: 'Uzupełnić dokumentację', space: 'Projekt', due: '2026-11-25', url: '#3' },
-      { key: '7', title: 'Sprawdzić wyniki testów', space: 'Zespół', due: '2026-11-27', url: '#7' },
+      {
+        key: '3',
+        title: t('Uzupełnić dokumentację'),
+        space: t('Projekt'),
+        due: '2026-11-25',
+        url: '#3',
+      },
+      {
+        key: '7',
+        title: t('Sprawdzić wyniki testów'),
+        space: t('Zespół'),
+        due: '2026-11-27',
+        url: '#7',
+      },
     ],
   },
   priorities: {
     priorities: [
-      { key: 'urgent', label: 'Pilny', count: 1 },
-      { key: 'high', label: 'Wysoki', count: 3 },
-      { key: 'medium', label: 'Średni', count: 4 },
-      { key: 'low', label: 'Niski', count: 2 },
-      { key: 'none', label: 'Brak priorytetu', count: 2 },
+      { key: 'urgent', label: t('Pilny'), count: 1 },
+      { key: 'high', label: t('Wysoki'), count: 3 },
+      { key: 'medium', label: t('Średni'), count: 4 },
+      { key: 'low', label: t('Niski'), count: 2 },
+      { key: 'none', label: t('Brak priorytetu'), count: 2 },
     ],
   },
 };
@@ -71,7 +84,7 @@ export default function Catalog({
         description: entry.description,
         previewWidth: 480,
         previewHeight: 420,
-        previewCaption: 'Przykładowe dane',
+        previewCaption: t('Przykładowe dane'),
         preview: (
           <div className="dashboard-overview pulpits-page">
             <GadgetCard
@@ -84,7 +97,7 @@ export default function Catalog({
                 edit_url: '',
                 delete_url: '',
                 unavailable: false,
-                caption: 'Zadania we wszystkich przestrzeniach Workspace',
+                caption: t('Zadania we wszystkich przestrzeniach Workspace'),
                 empty: entry.empty,
                 unit: entry.unit,
               }}
@@ -96,7 +109,9 @@ export default function Catalog({
       disabled={busy}
       limitMessage={
         count >= data.max_gadgets
-          ? `Osiągnięto limit ${data.max_gadgets} gadżetów. Usuń jeden, aby dodać kolejny.`
+          ? t('Osiągnięto limit {max} gadżetów. Usuń jeden, aby dodać kolejny.', {
+              max: data.max_gadgets,
+            })
           : ''
       }
     />

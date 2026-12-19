@@ -1,10 +1,10 @@
-<div class="pulpit-gadget-progress">
+{% load ancore_i18n %}<div class="pulpit-gadget-progress">
     <div class="pulpit-gadget-progress-total">
         <strong>{{ percent }}<span>%</span></strong>
-        <span>Zamknięte: {{ closed }} z {{ total }}</span>
+        <span>{% t 'Zamknięte: {closed} z {total}' closed=closed total=total %}</span>
     </div>
     <div class="pulpit-gadget-progress-track" style="--pulpit-progress: {{ percent }}%">
-        <progress class="u-sr-only" max="100" value="{{ percent }}" aria-label="Odsetek zamkniętych zadań">{{ percent }}%</progress>
+        <progress class="u-sr-only" max="100" value="{{ percent }}" aria-label="{% t 'Odsetek zamkniętych zadań' %}">{{ percent }}%</progress>
         <span aria-hidden="true"></span>
     </div>
 </div>

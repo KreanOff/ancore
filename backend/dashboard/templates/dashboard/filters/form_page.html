@@ -1,11 +1,12 @@
 {% extends 'spaces/base.html' %}
+{% load ancore_i18n %}
 {% load static %}
 {% block extra_head %}{{ block.super }}
 <script src="{% static 'js/workplace-team.js' %}?v=20261206-query-panels" defer></script>
 {% endblock %}
-{% block work_title %}Ustawienia filtra · {{ saved_filter.name }}{% endblock %}
+{% block work_title %}{% t 'Ustawienia filtra ·' %} {{ saved_filter.name }}{% endblock %}
 {% block work_page_class %} space-settings-page filter-settings-page{% endblock %}
-{% block work_heading %}{% include 'core/includes/settings_title.html' with label='Ustawienia filtra' name=saved_filter.name only %}{% endblock %}
+{% block work_heading %}{% include 'core/includes/settings_title.html' with label='Ustawienia filtra'|t name=saved_filter.name only %}{% endblock %}
 {% block work_content_class %} space-settings-panel{% endblock %}
 {% block work_pagination %}{% endblock %}
 {% block page_modals %}{% endblock %}
@@ -22,7 +23,7 @@
             <div class="app-settings-content">
                 {% if modal.form.non_field_errors %}<div class="tasks-modal__errors" role="alert">{{ modal.form.non_field_errors }}</div>{% endif %}
                 <section class="app-settings-section">
-                    <h2 class="app-settings-heading">Dane podstawowe</h2>
+                    <h2 class="app-settings-heading">{% t 'Dane podstawowe' %}</h2>
                     <div class="app-settings-identity">
                         {% include 'core/includes/settings_icon_color.html' with form=modal.form only %}
                         <div class="app-form-layout">
@@ -34,7 +35,7 @@
                     <h2 id="filter-settings-query-label" class="app-settings-heading">{{ modal.form.query.label }}</h2>
                     <div class="app-form-layout">
                         <div class="app-form-field app-form-wide filter-settings-rules" role="group" aria-labelledby="filter-settings-query-label"{% if modal.form.query.errors %} aria-invalid="true" aria-describedby="{{ modal.form.query.auto_id }}_error"{% endif %}>
-                            <p class="work-caption">Zapisane warunki zostaną zachowane.</p>
+                            <p class="work-caption">{% t 'Zapisane warunki zostaną zachowane.' %}</p>
                             {% if modal.form.query.errors %}<div class="tasks-modal__errors" role="alert" id="{{ modal.form.query.auto_id }}_error">{% for error in modal.form.query.errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
                         </div>
                     </div>

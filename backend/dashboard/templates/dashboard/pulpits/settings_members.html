@@ -1,29 +1,29 @@
-<div class="tasks-modal__body space-settings-table-body access-editor" data-settings-member-directory>
+{% load ancore_i18n %}<div class="tasks-modal__body space-settings-table-body access-editor" data-settings-member-directory>
     <div class="workplace-edit-modal__team-toolbar tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--switch-on-selection member-access-toolbar">
-        {% include 'core/includes/toolbar_list_count.html' with list_type='Członkowie' list_count=settings_team.members|length selectable=True only %}
+        {% include 'core/includes/toolbar_list_count.html' with list_type='Członkowie'|t list_count=settings_team.members|length selectable=True only %}
         <div class="app-toolbar__controls tasks-filterbar-left">
-            <button type="button" class="tasks-filter-button" disabled><i data-icon="{% if settings_team.visibility == 'workspace' %}users{% else %}lock{% endif %}" aria-hidden="true"></i>Widoczność: {% if settings_team.visibility == 'workspace' %}Publiczna{% else %}Prywatna{% endif %}<i data-icon="chevron-down" aria-hidden="true"></i></button>
+            <button type="button" class="tasks-filter-button" disabled><i data-icon="{% if settings_team.visibility == 'workspace' %}users{% else %}lock{% endif %}" aria-hidden="true"></i>{% t 'Widoczność:' %} {% if settings_team.visibility == 'workspace' %}{% t 'Publiczna' %}{% else %}{% t 'Prywatna' %}{% endif %}<i data-icon="chevron-down" aria-hidden="true"></i></button>
         </div>
         {% include 'core/includes/settings_member_controls.html' %}
-        {% if settings_team.can_manage or settings_team.is_owner %}<div class="app-toolbar__actions" data-toolbar-normal-actions><button type="button" class="tasks-filter-button app-action-pill app-action-primary" disabled><i data-icon="plus" aria-hidden="true"></i>Udostępnij</button></div>{% endif %}
+        {% if settings_team.can_manage or settings_team.is_owner %}<div class="app-toolbar__actions" data-toolbar-normal-actions><button type="button" class="tasks-filter-button app-action-pill app-action-primary" disabled><i data-icon="plus" aria-hidden="true"></i>{% t 'Udostępnij' %}</button></div>{% endif %}
         {% include 'workplaces/includes/member_selection_actions.html' only %}
     </div>
-    <div class="tasks-table-wrap tasks-board tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable workplace-team-sheet workplace-members-sheet workplace-members-sheet--toolbar app-data-table" role="region" aria-label="Udostępnienia — tabela" tabindex="0" data-settings-member-table>
-        <section class="tasks-directory-group" role="table" aria-label="Osoby z dostępem do pulpitu">
+    <div class="tasks-table-wrap tasks-board tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable workplace-team-sheet workplace-members-sheet workplace-members-sheet--toolbar app-data-table" role="region" aria-label="{% t 'Udostępnienia — tabela' %}" tabindex="0" data-settings-member-table>
+        <section class="tasks-directory-group" role="table" aria-label="{% t 'Osoby z dostępem do pulpitu' %}">
             <div class="tasks-directory-header tasks-directory-sheet__header tasks-project-sheet__header app-table-header" role="row">
-                <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select" role="columnheader"><input type="checkbox" class="tasks-row-checkbox" aria-label="Zaznacz wszystkich członków" data-settings-member-select-all></span>
-                <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="person" role="columnheader"><i data-icon="users" aria-hidden="true"></i>Nazwa</span>
-                <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="email" role="columnheader"><i data-icon="mail" aria-hidden="true"></i>E-mail</span>
-                <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="role" role="columnheader"><i data-icon="user-round" aria-hidden="true"></i>Rola</span>
-                <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="joined" role="columnheader"><i data-icon="calendar-days" aria-hidden="true"></i>Dołączono</span>
+                <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select" role="columnheader"><input type="checkbox" class="tasks-row-checkbox" aria-label="{% t 'Zaznacz wszystkich członków' %}" data-settings-member-select-all></span>
+                <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="person" role="columnheader"><i data-icon="users" aria-hidden="true"></i>{% t 'Nazwa' %}</span>
+                <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="email" role="columnheader"><i data-icon="mail" aria-hidden="true"></i>{% t 'E-mail' %}</span>
+                <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="role" role="columnheader"><i data-icon="user-round" aria-hidden="true"></i>{% t 'Rola' %}</span>
+                <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="joined" role="columnheader"><i data-icon="calendar-days" aria-hidden="true"></i>{% t 'Dołączono' %}</span>
             </div>
             <div class="tasks-issue-list tasks-directory-list" role="rowgroup">
                 {% for member in settings_team.members %}
                 <div class="tasks-issue-row tasks-directory-row tasks-directory-sheet__row tasks-project-sheet__row app-table-row" role="row" data-settings-member-role="{{ member.role_label }}" data-settings-member-name="{{ member.name }}">
-                    <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select" role="cell"><input type="checkbox" class="tasks-row-checkbox" aria-label="Zaznacz członka {{ member.name }}" data-settings-member-select></span>
+                    <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select" role="cell"><input type="checkbox" class="tasks-row-checkbox" aria-label="{% t 'Zaznacz członka' %} {{ member.name }}" data-settings-member-select></span>
                     <div class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="person" role="cell">
                         {% include 'accounts/includes/user_avatar.html' with avatar=member.avatar avatar_class='tasks-directory-avatar' only %}
-                        <span class="workplace-team__name">{{ member.name }}{% if member.user_id == request.user.pk %} (Ty){% endif %}</span>
+                        <span class="workplace-team__name">{{ member.name }}{% if member.user_id == request.user.pk %} {% t '(Ty)' %}{% endif %}</span>
                     </div>
                     <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="email" role="cell">{{ member.email }}</span>
                     <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="role" role="cell">{{ member.role_label }}</span>
@@ -33,14 +33,14 @@
             </div>
         </section>
     </div>
-    {% if settings_team.members %}<div data-settings-member-empty hidden>{% include 'tasks/includes/detail_empty_state.html' with text_only=True title='Brak pasujących członków.' description='Zmień wyszukiwanie lub wyczyść filtr roli.' only %}</div>{% endif %}
+    {% if settings_team.members %}<div data-settings-member-empty hidden>{% include 'tasks/includes/detail_empty_state.html' with text_only=True title='Brak pasujących członków.'|t description='Zmień wyszukiwanie lub wyczyść filtr roli.'|t only %}</div>{% endif %}
     {% if settings_team.is_owner %}
     <details class="space-settings-table-fallback"{% if form.is_bound %} open{% endif %}>
-        <summary class="btn btn-secondary">Zmień osoby z dostępem</summary>
+        <summary class="btn btn-secondary">{% t 'Zmień osoby z dostępem' %}</summary>
         <form method="post" action="{{ action }}" class="documents-form pulpit-form" data-pulpit-edit-form data-pulpit-unsaved="{{ form.is_bound|yesno:'true,false' }}">
             {% csrf_token %}
             {% include 'dashboard/pulpits/fields.html' with form=form only %}
-            <button type="submit" class="btn btn-primary app-action-pill app-action-primary">Zapisz</button>
+            <button type="submit" class="btn btn-primary app-action-pill app-action-primary">{% t 'Zapisz' %}</button>
         </form>
     </details>
     {% endif %}

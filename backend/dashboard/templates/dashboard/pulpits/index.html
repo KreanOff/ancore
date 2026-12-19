@@ -1,15 +1,16 @@
 {% extends 'dashboard/pulpits/base.html' %}
+{% load ancore_i18n %}
 {% block content %}
 <div class="tasks-page tasks-list-page work-page pulpits-directory-page" data-pulpits-page data-pulpit-list-url="{{ return_url|default:dashboards_url }}">
     <section class="tasks-workspace">
         <header class="tasks-topbar app-page-header tasks-topbar--directory tasks-topbar--project-directory">
-            <div class="tasks-titlebar-left"><h1 class="tasks-topbar-title">Pulpity</h1></div>
+            <div class="tasks-titlebar-left"><h1 class="tasks-topbar-title">{% t 'Pulpity' %}</h1></div>
         </header>
         <form class="app-toolbar tasks-filterbar tasks-filterbar--directory work-item-toolbar app-toolbar--switch-on-selection" method="get" action="{{ dashboards_url }}" data-pulpit-search>
             {% if settings_directory %}<input type="hidden" name="section" value="pulpits">{% endif %}
             <input type="hidden" name="visibility" value="{{ visibility_filter }}">
             <input type="hidden" name="sort" value="{{ sort }}">
-            {% include 'core/includes/toolbar_list_count.html' with list_type='Pulpity' list_count=page.paginator.count selectable=True only %}
+            {% include 'core/includes/toolbar_list_count.html' with list_type='Pulpity'|t list_count=page.paginator.count selectable=True only %}
             <div class="tasks-filterbar-left app-toolbar__controls">
                 {% include 'core/includes/toolbar_query_options.html' with filter=directory_toolbar.filter sort=directory_toolbar.sort only %}
             </div>
@@ -17,13 +18,13 @@
                 <details class="app-toolbar__search-disclosure">
                     {% include 'core/includes/toolbar_search_toggle.html' %}
                     <div class="app-toolbar__search-body">
-                        <label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" name="q" value="{{ query }}" placeholder="Szukaj pulpitu" aria-label="Szukaj pulpitu"></label>
+                        <label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" name="q" value="{{ query }}" placeholder="{% t 'Szukaj pulpitu' %}" aria-label="{% t 'Szukaj pulpitu' %}"></label>
                     </div>
                 </details>
             </div>
             {% if create_url %}
             <div class="app-toolbar__actions" data-toolbar-normal-actions>
-                <a href="{{ create_url }}" class="tasks-filter-button app-action-pill app-action-primary" data-pulpit-open aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i><span>Utwórz pulpit</span></a>
+                <a href="{{ create_url }}" class="tasks-filter-button app-action-pill app-action-primary" data-pulpit-open aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i><span>{% t 'Utwórz pulpit' %}</span></a>
             </div>
             {% endif %}
             {% include 'dashboard/includes/settings_directory_actions.html' %}

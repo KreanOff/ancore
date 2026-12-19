@@ -1,4 +1,4 @@
-<article class="work-summary-widget pulpit-summary-widget" data-pulpit-gadget="{{ data.gadget.pk }}" style="grid-column: {{ data.gadget.grid.x|add:1 }} / span {{ data.gadget.grid.w }}; grid-row: {{ data.gadget.grid.y|add:1 }} / span {{ data.gadget.grid.h }}; --summary-widget-rows: {{ data.gadget.grid.h }}">
+{% load ancore_i18n %}<article class="work-summary-widget pulpit-summary-widget" data-pulpit-gadget="{{ data.gadget.pk }}" style="grid-column: {{ data.gadget.grid.x|add:1 }} / span {{ data.gadget.grid.w }}; grid-row: {{ data.gadget.grid.y|add:1 }} / span {{ data.gadget.grid.h }}; --summary-widget-rows: {{ data.gadget.grid.h }}">
     {% if editing_gadgets %}<header class="work-summary-widget-tools">
         <span>{{ data.gadget.label }}</span>
     </header>{% endif %}
@@ -12,7 +12,7 @@
                 {% if data.unavailable %}
                 <div class="pulpit-gadget-empty-state">
                     <i data-icon="lock" class="pulpit-gadget-empty-icon" aria-hidden="true"></i>
-                    <p class="pulpit-gadget-empty">Nie masz dostępu do źródła danych tego gadżetu.</p>
+                    <p class="pulpit-gadget-empty">{% t 'Nie masz dostępu do źródła danych tego gadżetu.' %}</p>
                 </div>
                 {% else %}
                 <p class="pulpit-gadget-caption">{{ data.caption }}</p>
@@ -55,18 +55,18 @@
                 {% elif data.presentation == 'series' %}
                     {% if data.series_max %}
                     <div class="pulpit-gadget-series">
-                        <div class="pulpit-gadget-series-legend" aria-hidden="true"><span>Utworzone</span><span>Zamknięte</span></div>
+                        <div class="pulpit-gadget-series-legend" aria-hidden="true"><span>{% t 'Utworzone' %}</span><span>{% t 'Zamknięte' %}</span></div>
                         <ul class="pulpit-gadget-series-list">
                             {% for row in data.series %}
                             <li>
                                 <time datetime="{{ row.key }}">{{ row.label }}</time>
                                 <span class="pulpit-gadget-series-value">
-                                    <span class="u-sr-only">Utworzone: </span>
+                                    <span class="u-sr-only">{% t 'Utworzone:' %} </span>
                                     <progress class="pulpit-gadget-series-bar" aria-hidden="true" value="{{ row.created }}" max="{{ data.series_max }}"></progress>
                                     {{ row.created }}
                                 </span>
                                 <span class="pulpit-gadget-series-value">
-                                    <span class="u-sr-only">Zamknięte: </span>
+                                    <span class="u-sr-only">{% t 'Zamknięte:' %} </span>
                                     <progress class="pulpit-gadget-series-bar" aria-hidden="true" value="{{ row.closed }}" max="{{ data.series_max }}"></progress>
                                     {{ row.closed }}
                                 </span>

@@ -3,6 +3,7 @@
 from datetime import datetime, timedelta
 from urllib.parse import urlencode
 
+from core.i18n import lazy_t, t
 from core.list_window import directory_query_choices, window_page, window_url
 from django.db.models import Case, Count, DateTimeField, Exists, F, Max, OuterRef, Q, Value, When
 from django.db.models.functions import Greatest, Lower
@@ -18,19 +19,19 @@ from .recent import recent_views
 
 RESULT_LIMIT = 20
 TABS = (
-    ('recommended', 'Polecane', 'sparkles'),
-    ('assigned', 'Przypisane do mnie', 'user-round-check'),
-    ('starred', 'Ulubione', 'star'),
-    ('worked', 'Ostatnia praca', 'clock'),
-    ('viewed', 'Ostatnio oglądane', 'eye'),
+    ('recommended', lazy_t('Polecane'), 'sparkles'),
+    ('assigned', lazy_t('Przypisane do mnie'), 'user-round-check'),
+    ('starred', lazy_t('Ulubione'), 'star'),
+    ('worked', lazy_t('Ostatnia praca'), 'clock'),
+    ('viewed', lazy_t('Ostatnio oglądane'), 'eye'),
 )
-SORTS = {'latest': 'Najnowsze', 'oldest': 'Najstarsze'}
+SORTS = {'latest': lazy_t('Najnowsze'), 'oldest': lazy_t('Najstarsze')}
 EMPTY_STATES = {
-    'recommended': ('Jesteś na bieżąco', 'Nie masz otwartych zadań z terminem na najbliższe 7 dni ani z wysokim lub pilnym priorytetem.'),
-    'assigned': ('Brak przypisanych zadań', 'Tutaj pojawią się otwarte zadania i podzadania, których jesteś wykonawcą.'),
-    'starred': ('Twoje ulubione w jednym miejscu', 'Oznacz gwiazdką przestrzeń lub zadanie, aby łatwo do nich wrócić.'),
-    'worked': ('Brak ostatniej aktywności', 'Tutaj pojawią się zadania z Twoimi komentarzami i zmianami oraz zadania Twojego autorstwa.'),
-    'viewed': ('Wróć do oglądanych elementów', 'Tutaj pojawią się przestrzenie i zadania otwarte przez Ciebie w ostatnich 7 dniach w bieżącej sesji przeglądarki.'),
+    'recommended': (lazy_t('Jesteś na bieżąco'), lazy_t('Nie masz otwartych zadań z terminem na najbliższe 7 dni ani z wysokim lub pilnym priorytetem.')),
+    'assigned': (lazy_t('Brak przypisanych zadań'), lazy_t('Tutaj pojawią się otwarte zadania i podzadania, których jesteś wykonawcą.')),
+    'starred': (lazy_t('Twoje ulubione w jednym miejscu'), lazy_t('Oznacz gwiazdką przestrzeń lub zadanie, aby łatwo do nich wrócić.')),
+    'worked': (lazy_t('Brak ostatniej aktywności'), lazy_t('Tutaj pojawią się zadania z Twoimi komentarzami i zmianami oraz zadania Twojego autorstwa.')),
+    'viewed': (lazy_t('Wróć do oglądanych elementów'), lazy_t('Tutaj pojawią się przestrzenie i zadania otwarte przez Ciebie w ostatnich 7 dniach w bieżącej sesji przeglądarki.')),
 }
 EMPTY_ILLUSTRATIONS = {
     'recommended': 'img/empty-states/for-you-tasks-empty.webp',
@@ -51,14 +52,14 @@ def _row(obj, workplace, now):
     if is_task:
         key = item.key
         url = scoped_workplace_app_path(workplace, 'space', f'{space.slug}/tasks/{key}/?view=list')
-        status_order, status_label = next(((n, s['label']) for n, s in enumerate(space.statuses) if s['key'] == item.status), (0, obj.get_status_display()))
+        status_order, status_label = next(((n, s['label']) for n, s in enumerate(space.display_statuses) if s['key'] == item.status), (0, obj.get_status_display()))
         task_row = {'pk': item.pk, 'task': obj, 'url': url, 'key': key, 'status_label': status_label, 'status_order': status_order,
                     'space': space, 'type_label': item.get_work_type_display(), 'get_work_type_display': item.get_work_type_display(), 'type_icon': item.type_icon, 'type_color': item.type_color}
     else:
         url = scoped_workplace_app_path(workplace, 'space', f'{space.slug}/') if space else scoped_workplace_app_path(workplace, 'tasks', f'groups/{obj.pk}/')
     due = obj.due_at if is_task else None
     return {'object': obj, 'title': obj.title if is_task or not space else obj.name,
-            'url': url, 'location': space.name if space else 'Grupa', 'icon': 'list-checks' if is_task else 'folders',
+            'url': url, 'location': space.name if space else t('Grupa'), 'icon': 'list-checks' if is_task else 'folders',
             'is_task': is_task, 'key': key, 'status_label': status_label, 'space': None if is_task else space,
             'task_row': task_row, 'due_at': due, 'overdue': bool(due and due < now and obj.status != 'closed'),
             'identity': (obj._meta.label_lower, obj.pk)}
@@ -172,7 +173,7 @@ def for_you_context(request):
 
     assigned_count = scopes[SpaceTask].filter(assignee=viewer).exclude(status='closed').count()
     projects = _project_shortcuts(scopes, viewer, workplace, now, recent)
-    space_choices = [('', 'Wszystkie przestrzenie'), *(
+    space_choices = [('', t('Wszystkie przestrzenie')), *(
         (str(pk), name) for pk, name in scopes[Space].order_by(Lower('name'), 'pk').values_list('pk', 'name')
     )]
     scopes = {model: _filter_scope(query, model, search, space_filter, scopes[Space])
@@ -232,12 +233,12 @@ def for_you_context(request):
     for row in rows:
         if row.get('recent_at'):
             age = (timezone.localdate(now) - timezone.localdate(row['recent_at'])).days
-            row['date_group'] = 'Dzisiaj' if age <= 0 else 'Wczoraj' if age == 1 else 'Ostatnie 7 dni' if tab == 'viewed' or age < 7 else 'Wcześniej'
+            row['date_group'] = t('Dzisiaj') if age <= 0 else t('Wczoraj') if age == 1 else t('Ostatnie 7 dni') if tab == 'viewed' or age < 7 else t('Wcześniej')
     return {
         'for_you_tab': tab,
         'for_you_tabs': [{'key': key, 'label': label, 'icon': icon, 'url': page_url(tab=key)} for key, label, icon in TABS],
         'for_you_rows': rows, 'for_you_groups': _group_rows(rows), 'for_you_page': page,
-        'for_you_list_type': 'Pozycje' if tab in {'starred', 'viewed'} else 'Zadania',
+        'for_you_list_type': t('Pozycje') if tab in {'starred', 'viewed'} else t('Zadania'),
         'for_you_list_count': page.paginator.count if page is not None else len(rows),
         'for_you_previous': '',
         'for_you_next': window_url(request, page) if page else '',
@@ -250,11 +251,11 @@ def for_you_context(request):
         'for_you_toolbar_params': {name: value for name, value in toolbar_params.items() if value},
         'for_you_toolbar': {
             'filter': {
-                'label': 'Filtruj według przestrzeni', 'field': 'Przestrzeń', 'active': bool(space_filter),
+                'label': t('Filtruj według przestrzeni'), 'field': t('Przestrzeń'), 'active': bool(space_filter),
                 'choices': directory_query_choices(space_choices, space_filter, lambda value: page_url(space=value)),
             },
             'sort': {
-                'label': f'Sortowanie: {SORTS[sort]}', 'current': SORTS[sort],
+                'label': t('Sortowanie: {label}', label=SORTS[sort]), 'current': SORTS[sort],
                 'choices': directory_query_choices(
                     SORTS.items(), sort, lambda value: page_url(sort='' if value == 'latest' else value),
                 ),

@@ -1,6 +1,7 @@
 {% extends 'core/base.html' %}
+{% load ancore_i18n %}
 {% load static %}
-{% block title %}Pulpity | ancore{% endblock %}
+{% block title %}{% t 'Pulpity | ancore' %}{% endblock %}
 {% block page_container_class %}full-width{% endblock %}
 {% block extra_head %}
 <script src="{% static 'js/pulpits.js' %}?v=20261130-pulpit-menu" defer></script>

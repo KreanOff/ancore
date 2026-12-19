@@ -1,16 +1,16 @@
-{% load static %}
+{% load ancore_i18n %}{% load static %}
 {% with has_gadgets=dashboard.gadgets.exists %}
 <div class="dashboard-main work-summary-dashboard{% if editing_gadgets %} is-editing{% endif %}">
     <div class="tasks-modal__errors" role="alert" data-pulpit-page-error hidden></div>
-    <div class="work-summary-canvas pulpit-summary-canvas" style="--summary-row-height: 48px; --summary-grid-gap: 12px" data-pulpit-grid data-layout="{{ dashboard.layout }}" aria-label="Gadżety pulpitu"{% if editing_gadgets %} data-editable="true"{% endif %}{% if not has_gadgets %} hidden{% endif %}>
+    <div class="work-summary-canvas pulpit-summary-canvas" style="--summary-row-height: 48px; --summary-grid-gap: 12px" data-pulpit-grid data-layout="{{ dashboard.layout }}" aria-label="{% t 'Gadżety pulpitu' %}"{% if editing_gadgets %} data-editable="true"{% endif %}{% if not has_gadgets %} hidden{% endif %}>
         {% for data in grid_gadgets %}{% include 'dashboard/pulpits/gadget.html' %}{% endfor %}
     </div>
     {% if not has_gadgets %}
     <section class="tasks-empty-state tasks-empty-state--centered tasks-empty-state--illustrated pulpit-empty-state" role="status">
         <img class="tasks-empty-state__illustration pulpit-empty-state__illustration" src="{% static 'img/empty-states/dashboard-empty.webp' %}" alt="" width="1448" height="1086" draggable="false">
         <div class="tasks-empty-state__copy">
-            <h2>Ten pulpit jest pusty.</h2>
-            <p>{% if editing_gadgets and not frontend_bootstrap.read_only %}Wybierz gadżet z prawego panelu, aby uzupełnić pulpit.{% elif dashboard.can_edit and not frontend_bootstrap.read_only %}Otwórz edycję pulpitu i wybierz gadżety, które chcesz tutaj wyświetlać.{% else %}Twórca pulpitu nie dodał jeszcze gadżetów.{% endif %}</p>
+            <h2>{% t 'Ten pulpit jest pusty.' %}</h2>
+            <p>{% if editing_gadgets and not frontend_bootstrap.read_only %}{% t 'Wybierz gadżet z prawego panelu, aby uzupełnić pulpit.' %}{% elif dashboard.can_edit and not frontend_bootstrap.read_only %}{% t 'Otwórz edycję pulpitu i wybierz gadżety, które chcesz tutaj wyświetlać.' %}{% else %}{% t 'Twórca pulpitu nie dodał jeszcze gadżetów.' %}{% endif %}</p>
         </div>
     </section>
     {% endif %}

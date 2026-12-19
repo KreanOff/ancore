@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { ToolbarSelectionActions } from '../shared/DirectoryToolbar';
 import { LoadMore } from '../shared/LoadMore';
 import { useLoadMorePage } from '../shared/useLoadMorePage';
@@ -65,7 +66,7 @@ export default function SearchPage(props: PageProps) {
           })
         }
       >
-        Zapisz
+        {t('Zapisz')}
       </button>
     ) : null;
   const selectionActions = (
@@ -81,10 +82,12 @@ export default function SearchPage(props: PageProps) {
         onClick: () => {
           if (!selected) return;
           window.showConfirmModal({
-            title: 'Usuń zadanie',
-            messageText: `Usunąć zadanie „${selected.title}” razem z jego podzadaniami?`,
-            confirmText: 'Usuń zadanie',
-            cancelText: 'Anuluj',
+            title: t('Usuń zadanie'),
+            messageText: t('Usunąć zadanie „{name}” razem z jego podzadaniami?', {
+              name: selected.title,
+            }),
+            confirmText: t('Usuń zadanie'),
+            cancelText: t('Anuluj'),
             confirmClass: 'btn-danger',
             onConfirm: () => void actions.act(selected.url, { action: 'delete' }, data.list_url),
           });
@@ -109,13 +112,13 @@ export default function SearchPage(props: PageProps) {
           heading={
             <>
               <h1 className="tasks-topbar-title work-space-title">{initial.title}</h1>
-              {data.changed ? <span className="work-caption">Zmienione warunki</span> : null}
+              {data.changed ? <span className="work-caption">{t('Zmienione warunki')}</span> : null}
             </>
           }
           actions={
             saved?.editable ? (
               <Dropdown
-                label={`Opcje filtra: ${saved.name}`}
+                label={t('Opcje filtra: {name}', { name: saved.name })}
                 className="documents-item-actions"
                 triggerClassName="tasks-icon-button documents-icon-button"
                 menuClass="tasks-section-menu documents-item-menu"
@@ -127,7 +130,7 @@ export default function SearchPage(props: PageProps) {
                   <div className="documents-menu-actions">
                     <a className="tasks-project-menu-button" href={saved.edit_url} onClick={close}>
                       <Icon name="settings" />
-                      <span>Edytuj filtr</span>
+                      <span>{t('Edytuj filtr')}</span>
                     </a>
                   </div>
                 )}
@@ -221,19 +224,19 @@ export default function SearchPage(props: PageProps) {
                 showIllustration={!filtered}
                 title={
                   data.search_error
-                    ? 'Nie udało się zastosować warunków'
+                    ? t('Nie udało się zastosować warunków')
                     : filtered
-                      ? 'Nie znaleziono zadań'
-                      : 'Nie ma jeszcze zadań.'
+                      ? t('Nie znaleziono zadań')
+                      : t('Nie ma jeszcze zadań.')
                 }
                 description={
                   !filtered
-                    ? 'Nowe zadania pojawią się tutaj po ich utworzeniu.'
+                    ? t('Nowe zadania pojawią się tutaj po ich utworzeniu.')
                     : saved
-                      ? 'Sprawdź warunki filtra i szukaną frazę.'
+                      ? t('Sprawdź warunki filtra i szukaną frazę.')
                       : data.basic_available
-                        ? 'Zmień warunki lub wyczyść filtry, aby zobaczyć inne wyniki.'
-                        : 'Wyczyść filtry, aby zobaczyć dostępne zadania.'
+                        ? t('Zmień warunki lub wyczyść filtry, aby zobaczyć inne wyniki.')
+                        : t('Wyczyść filtry, aby zobaczyć dostępne zadania.')
                 }
               />
             )}

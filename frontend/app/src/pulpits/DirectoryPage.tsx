@@ -1,3 +1,4 @@
+import { t, locale } from '../shared/i18n';
 import { liveSearch } from '../shared/liveSearch';
 import { DirectoryToolbar, ToolbarQueryOptions } from '../shared/DirectoryToolbar';
 import { LoadMore } from '../shared/LoadMore';
@@ -15,17 +16,17 @@ import { usePageActions } from '../shared/usePageActions';
 import { confirmDelete } from './Actions';
 import type { DirectoryData } from './types';
 const columns = [
-  { key: 'select', label: 'Zaznaczenie', width: 40, icon: '' },
-  { key: 'name', label: 'Pulpit', width: 320, icon: 'layout-dashboard' },
-  { key: 'leader', label: 'Twórca', width: 220, icon: 'user-round' },
-  { key: 'visibility', label: 'Widoczność', width: 190, icon: 'lock' },
-  { key: 'gadgets', label: 'Gadżety', width: 130, icon: 'layout-dashboard' },
-  { key: 'description', label: 'Opis', width: 320, icon: 'align-left', grow: true },
+  { key: 'select', label: t('Zaznaczenie'), width: 40, icon: '' },
+  { key: 'name', label: t('Pulpit'), width: 320, icon: 'layout-dashboard' },
+  { key: 'leader', label: t('Twórca'), width: 220, icon: 'user-round' },
+  { key: 'visibility', label: t('Widoczność'), width: 190, icon: 'lock' },
+  { key: 'gadgets', label: t('Gadżety'), width: 130, icon: 'layout-dashboard' },
+  { key: 'description', label: t('Opis'), width: 320, icon: 'align-left', grow: true },
 ];
 const settingsColumns = [
   columns[0],
   { ...columns[1], width: 230 },
-  { key: 'key', label: 'Klucz', width: 110, icon: 'hash' },
+  { key: 'key', label: t('Klucz'), width: 110, icon: 'hash' },
   ...columns.slice(2),
 ];
 const settingsWidthKeys = columns.slice(1).map((column) => column.key);
@@ -58,7 +59,7 @@ export default function DirectoryPage(props: PageProps) {
         <PageHeader heading={<h1 className="tasks-topbar-title">{initial.title}</h1>} />
         <DirectoryToolbar
           action={data.base_url}
-          listType="Pulpity"
+          listType={t('Pulpity')}
           listCount={page.count}
           selectionCount={count}
           onClearSelection={() => toggleAll(false)}
@@ -80,7 +81,7 @@ export default function DirectoryPage(props: PageProps) {
                 onClick={() => void actions.open(data.create_url)}
               >
                 <Icon name="plus" />
-                <span>Utwórz pulpit</span>
+                <span>{t('Utwórz pulpit')}</span>
               </button>
             )
           }
@@ -92,7 +93,7 @@ export default function DirectoryPage(props: PageProps) {
                 selectedDashboard?.deletable
                   ? () =>
                       confirmDelete(
-                        'Usuń pulpit',
+                        t('Usuń pulpit'),
                         selectedDashboard.name,
                         () => void actions.act(selectedDashboard.delete_url, {}),
                       )
@@ -119,8 +120,8 @@ export default function DirectoryPage(props: PageProps) {
                 autoComplete="off"
                 key={initial.url}
                 defaultValue={data.query}
-                placeholder="Szukaj pulpitu"
-                aria-label="Szukaj pulpitu"
+                placeholder={t('Szukaj pulpitu')}
+                aria-label={t('Szukaj pulpitu')}
               />
             </label>
           }
@@ -141,7 +142,11 @@ export default function DirectoryPage(props: PageProps) {
             style={sizing.style}
           >
             {data.results.length ? (
-              <section className="tasks-directory-group" role="table" aria-label="Lista pulpitów">
+              <section
+                className="tasks-directory-group"
+                role="table"
+                aria-label={t('Lista pulpitów')}
+              >
                 <div className="app-table-header tasks-directory-header" role="row">
                   {visibleColumns.map((column) => (
                     <span
@@ -155,13 +160,13 @@ export default function DirectoryPage(props: PageProps) {
                           ref={allRef}
                           className="tasks-row-checkbox"
                           type="checkbox"
-                          aria-label="Zaznacz wszystkie pulpity w widocznej liście"
+                          aria-label={t('Zaznacz wszystkie pulpity w widocznej liście')}
                           checked={allChecked}
                           onChange={(event) => toggleAll(event.currentTarget.checked)}
                         />
                       ) : (
                         <>
-                          {column.label.toLocaleUpperCase('pl')}
+                          {column.label.toLocaleUpperCase(locale)}
                           <Icon name={column.icon} />
                           <Resize
                             column={column}
@@ -188,7 +193,7 @@ export default function DirectoryPage(props: PageProps) {
                         <input
                           className="tasks-row-checkbox"
                           type="checkbox"
-                          aria-label={`Zaznacz pulpit ${item.name}`}
+                          aria-label={t('Zaznacz pulpit {name}', { name: item.name })}
                           checked={selected.has(item.id)}
                           onChange={(event) => toggle(item.id, event.currentTarget.checked)}
                         />
@@ -242,7 +247,7 @@ export default function DirectoryPage(props: PageProps) {
                         role="cell"
                         title={item.description}
                       >
-                        {item.description || 'Brak opisu'}
+                        {item.description || t('Brak opisu')}
                       </span>
                     </article>
                   ))}
@@ -253,15 +258,15 @@ export default function DirectoryPage(props: PageProps) {
                 className="pulpit-directory-empty-state"
                 showIllustration={!filtered}
                 src={data.illustration}
-                title={filtered ? 'Brak pasujących pulpitów' : 'Brak pulpitów'}
+                title={filtered ? t('Brak pasujących pulpitów') : t('Brak pulpitów')}
                 description={
                   filtered
-                    ? 'Zmień wyszukiwanie lub filtry.'
+                    ? t('Zmień wyszukiwanie lub filtry.')
                     : settings
-                      ? 'Brak pulpitów, którymi możesz zarządzać.'
+                      ? t('Brak pulpitów, którymi możesz zarządzać.')
                       : data.create_url
-                        ? 'Utwórz pulpit z własnymi gadżetami.'
-                        : 'Tutaj pojawią się udostępnione Ci pulpity.'
+                        ? t('Utwórz pulpit z własnymi gadżetami.')
+                        : t('Tutaj pojawią się udostępnione Ci pulpity.')
                 }
               />
             )}

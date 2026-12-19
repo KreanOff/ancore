@@ -1,27 +1,27 @@
-{% load static %}
+{% load ancore_i18n %}{% t 'Brak opisu' as no_description %}{% load static %}
 <div class="tasks-table-wrap tasks-board app-data-table tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable tasks-directory-menu-sheet tasks-spreadsheet-sheet work-space-sheet pulpit-directory-sheet"{% if settings_directory %} data-pulpit-settings-directory{% endif %}>
     {% if dashboards %}
-    <section class="tasks-directory-group" role="table" aria-label="Lista pulpitów">
+    <section class="tasks-directory-group" role="table" aria-label="{% t 'Lista pulpitów' %}">
         <div class="app-table-header tasks-directory-header" role="row">
-            <span class="tasks-directory-header-select tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select" role="columnheader"><input type="checkbox" class="tasks-row-checkbox tasks-select-all-checkbox tasks-directory-select-all" aria-label="Zaznacz wszystkie pulpity na tej stronie" title="Zaznacz wszystkie pulpity na tej stronie" data-select-all-checkbox data-select-all-target="pulpits"></span>
-            <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="name" role="columnheader">PULPIT<i data-icon="layout-dashboard" aria-hidden="true"></i></span>
-            {% if settings_directory %}<span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="key" role="columnheader">KLUCZ<i data-icon="hash" aria-hidden="true"></i></span>{% endif %}
-            <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="leader" role="columnheader">TWÓRCA<i data-icon="user-round" aria-hidden="true"></i></span>
-            <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="visibility" role="columnheader">WIDOCZNOŚĆ<i data-icon="lock" aria-hidden="true"></i></span>
-            <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="gadgets" role="columnheader">GADŻETY<i data-icon="layout-dashboard" aria-hidden="true"></i></span>
-            <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="description" role="columnheader">OPIS<i data-icon="align-left" aria-hidden="true"></i></span>
+            <span class="tasks-directory-header-select tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select" role="columnheader"><input type="checkbox" class="tasks-row-checkbox tasks-select-all-checkbox tasks-directory-select-all" aria-label="{% t 'Zaznacz wszystkie pulpity na tej stronie' %}" title="{% t 'Zaznacz wszystkie pulpity na tej stronie' %}" data-select-all-checkbox data-select-all-target="pulpits"></span>
+            <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="name" role="columnheader">{% t 'PULPIT' %}<i data-icon="layout-dashboard" aria-hidden="true"></i></span>
+            {% if settings_directory %}<span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="key" role="columnheader">{% t 'KLUCZ' %}<i data-icon="hash" aria-hidden="true"></i></span>{% endif %}
+            <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="leader" role="columnheader">{% t 'TWÓRCA' %}<i data-icon="user-round" aria-hidden="true"></i></span>
+            <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="visibility" role="columnheader">{% t 'WIDOCZNOŚĆ' %}<i data-icon="lock" aria-hidden="true"></i></span>
+            <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="gadgets" role="columnheader">{% t 'GADŻETY' %}<i data-icon="layout-dashboard" aria-hidden="true"></i></span>
+            <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="description" role="columnheader">{% t 'OPIS' %}<i data-icon="align-left" aria-hidden="true"></i></span>
         </div>
         <div class="tasks-issue-list tasks-directory-list" role="rowgroup">
             {% for item in dashboards %}
-            <article class="tasks-issue-row app-table-row tasks-directory-row pulpit-directory-row" role="row" data-pulpit-directory-row="{{ item.pk }}" data-settings-directory-name="{{ item.name }}"{% if item.can_manage and not directory_read_only %} data-settings-directory-edit-url="{{ item.edit_url }}"{% endif %}{% if item.can_delete and not directory_read_only %} data-settings-directory-delete-url="{{ item.delete_url }}"{% endif %}>
-                <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select" role="cell"><input type="checkbox" class="tasks-row-checkbox" value="{{ item.pk }}" data-pulpit-id="{{ item.pk }}" aria-label="Zaznacz pulpit {{ item.name }}"></span>
+            <article class="tasks-issue-row app-table-row tasks-directory-row pulpit-directory-row" role="row" data-pulpit-directory-row="{{ item.pk }}" data-settings-directory-name="{{ item.display_name }}"{% if item.can_manage and not directory_read_only %} data-settings-directory-edit-url="{{ item.edit_url }}"{% endif %}{% if item.can_delete and not directory_read_only %} data-settings-directory-delete-url="{{ item.delete_url }}"{% endif %}>
+                <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select" role="cell"><input type="checkbox" class="tasks-row-checkbox" value="{{ item.pk }}" data-pulpit-id="{{ item.pk }}" aria-label="{% t 'Zaznacz pulpit' %} {{ item.display_name }}"></span>
 
-                <span class="tasks-directory-sheet__cell tasks-directory-name" data-column="name" role="cell">{% include 'core/includes/catalog_icon.html' with icon=item.ICON color=item.color only %}<a href="{% if settings_directory %}{{ item.edit_url }}{% else %}{{ item.url }}{% endif %}" title="{{ item.name }}">{{ item.name }}</a></span>
+                <span class="tasks-directory-sheet__cell tasks-directory-name" data-column="name" role="cell">{% include 'core/includes/catalog_icon.html' with icon=item.ICON color=item.color only %}<a href="{% if settings_directory %}{{ item.edit_url }}{% else %}{{ item.url }}{% endif %}" title="{{ item.display_name }}">{{ item.display_name }}</a></span>
                 {% if settings_directory %}<span class="tasks-directory-sheet__cell" data-column="key" role="cell" title="{{ item.key }}">{{ item.key }}</span>{% endif %}
                 <span class="tasks-directory-sheet__cell" data-column="leader" role="cell" title="{{ item.created_by.get_full_name|default:item.created_by.email }}">{{ item.created_by.get_full_name|default:item.created_by.email }}</span>
                 <span class="tasks-directory-sheet__cell" data-column="visibility" role="cell" title="{{ item.get_visibility_display }}">{{ item.get_visibility_display }}</span>
                 <span class="tasks-directory-sheet__cell tasks-project-sheet__count" data-column="gadgets" role="cell">{{ item.gadget_count }}</span>
-                <span class="tasks-directory-sheet__cell tasks-project-sheet__description" data-column="description" role="cell" title="{{ item.description|striptags }}">{{ item.description|striptags|default:'Brak opisu' }}</span>
+                <span class="tasks-directory-sheet__cell tasks-project-sheet__description" data-column="description" role="cell" title="{{ item.description|striptags }}">{{ item.description|striptags|default:no_description }}</span>
             </article>
             {% endfor %}
         </div>
@@ -33,8 +33,8 @@
         <img class="tasks-empty-state__illustration pulpit-directory-empty-state__illustration" src="{% static 'img/empty-states/dashboard-empty.webp' %}" alt="" width="1448" height="1086" draggable="false">
         {% endif %}
         <div class="tasks-empty-state__copy">
-            <h2>{% if query or visibility_filter %}Brak pasujących pulpitów{% else %}Brak pulpitów{% endif %}</h2>
-            <p>{% if query or visibility_filter %}Zmień wyszukiwanie lub filtry.{% elif settings_directory %}Brak pulpitów, którymi możesz zarządzać.{% elif create_url and not directory_read_only %}Utwórz pulpit z własnymi gadżetami.{% else %}Tutaj pojawią się udostępnione Ci pulpity.{% endif %}</p>
+            <h2>{% if query or visibility_filter %}{% t 'Brak pasujących pulpitów' %}{% else %}{% t 'Brak pulpitów' %}{% endif %}</h2>
+            <p>{% if query or visibility_filter %}{% t 'Zmień wyszukiwanie lub filtry.' %}{% elif settings_directory %}{% t 'Brak pulpitów, którymi możesz zarządzać.' %}{% elif create_url and not directory_read_only %}{% t 'Utwórz pulpit z własnymi gadżetami.' %}{% else %}{% t 'Tutaj pojawią się udostępnione Ci pulpity.' %}{% endif %}</p>
         </div>
     </div>
     {% endif %}

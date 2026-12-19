@@ -7,6 +7,8 @@ from django.db.models import Count, F, Q, Sum, Value
 from django.db.models.functions import Greatest, Least, TruncDate
 from django.utils import timezone
 
+from core.i18n import t
+from spaces.defaults import display_options
 from spaces.models import SpaceConfiguration, SpaceTaskWorkLog
 from spaces.services import task_url
 from tasks.tagging import visible_tags
@@ -37,7 +39,7 @@ def task_rows(request, kind, tasks):
             rows = opened.filter(assignee__isnull=True).order_by(*due_order)
         case 'blocked':
             rows = opened.filter(blocked_at__isnull=False).order_by('blocked_at', 'pk')
-            detail_prefix, date_field = 'Zablokowano', 'blocked_at'
+            detail_prefix, date_field = t('Zablokowano'), 'blocked_at'
         case 'due_today':
             today = timezone.localdate()
             rows = opened.filter(due_at__gte=midnight(today), due_at__lt=midnight(today + timedelta(days=1))).order_by(*due_order)
@@ -48,12 +50,12 @@ def task_rows(request, kind, tasks):
         case 'recent_added':
             now = timezone.now()
             rows = tasks.filter(created_at__gte=midnight(timezone.localdate(now) - timedelta(days=6)), created_at__lte=now).order_by(*newest)
-            detail_prefix, date_field = 'Utworzono', 'created_at'
+            detail_prefix, date_field = t('Utworzono'), 'created_at'
         case 'recent_closed':
             now = timezone.now()
             rows = tasks.filter(status='closed', completion_date__gte=midnight(timezone.localdate(now) - timedelta(days=6)),
                                 completion_date__lte=now).order_by('-completion_date', '-pk')
-            detail_prefix, date_field = 'Zamknięto', 'completion_date'
+            detail_prefix, date_field = t('Zamknięto'), 'completion_date'
         case 'in_progress' | 'reopened':
             rows = opened.filter(status=kind).order_by(F('work_item__status_entered_at').desc(nulls_last=True), '-pk')
         case 'backlog':
@@ -101,16 +103,32 @@ def assignee_metrics(tasks):
 
 
 def type_metrics(tasks):
-    rows = list(tasks.order_by().values('space__configuration_id', 'work_item__work_type').annotate(count=Count('pk'))
-                .values_list('space__configuration_id', 'work_item__work_type', 'count'))
-    configurations = SpaceConfiguration.objects.in_bulk({pk for pk, _, _ in rows})
-    labels = {pk: {row['key']: row['label'] for row in configuration.settings['types']}
-              for pk, configuration in configurations.items()}
+    fields = ('space__configuration_id', 'space__template', 'work_item__work_type')
+    rows = list(tasks.order_by().values(*fields).annotate(count=Count('pk')).values_list(*fields, 'count'))
+    configurations = SpaceConfiguration.objects.in_bulk({pk for pk, _, _, _ in rows})
+    return _type_metric_rows(rows, configurations)
+
+
+def _type_metric_rows(rows, configurations):
+    # Group and rank by the saved label. A shared configuration can serve several templates.
+    labels = {}
+    display = {}
     counts = Counter()
-    for pk, work_type, count in rows:
-        counts[labels[pk].get(work_type, work_type)] += count
+    for pk, template, work_type, count in rows:
+        if (pk, template) not in labels:
+            settings = configurations[pk].settings
+            options = display_options(settings, 'types', template)
+            labels[pk, template] = {
+                row['key']: (row['label'], option['label'])
+                for row, option in zip(settings['types'], options, strict=True)
+            }
+        label, translated = labels[pk, template].get(work_type, (work_type, work_type))
+        counts[label] += count
+        # A custom label matching a default in another space takes precedence.
+        if label not in display or translated == label:
+            display[label] = translated
     ranked = sorted(counts, key=lambda label: (-counts[label], label.casefold(), label))
-    return [metric_row(label, label, counts[label]) for label in ranked[:METRIC_LIMIT]]
+    return [metric_row(label, display[label], counts[label]) for label in ranked[:METRIC_LIMIT]]
 
 
 def bucket_metrics(tasks, buckets):
@@ -168,15 +186,15 @@ def extra_gadget_data(request, kind, tasks):
             today = timezone.localdate()
             start, end = midnight(today), midnight(today + timedelta(days=1))
             metrics = bucket_metrics(opened, [
-                ('overdue', 'Po terminie', Q(due_at__lt=start)),
-                ('today', 'Na dziś', Q(due_at__gte=start, due_at__lt=end)),
-                ('future', 'Po dzisiaj', Q(due_at__gte=end)),
-                ('missing', 'Bez terminu', Q(due_at__isnull=True)),
+                ('overdue', t('Po terminie'), Q(due_at__lt=start)),
+                ('today', t('Na dziś'), Q(due_at__gte=start, due_at__lt=end)),
+                ('future', t('Po dzisiaj'), Q(due_at__gte=end)),
+                ('missing', t('Bez terminu'), Q(due_at__isnull=True)),
             ])
         case 'assign_mix':
             metrics = bucket_metrics(opened, [
-                ('assigned', 'Przypisane', Q(assignee__isnull=False)),
-                ('unassigned', 'Bez wykonawcy', Q(assignee__isnull=True)),
+                ('assigned', t('Przypisane'), Q(assignee__isnull=False)),
+                ('unassigned', t('Bez wykonawcy'), Q(assignee__isnull=True)),
             ])
         case 'story_points':
             estimated = opened.filter(work_item__points__isnull=False)

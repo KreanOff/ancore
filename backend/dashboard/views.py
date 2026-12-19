@@ -6,6 +6,7 @@ from django.db.models import Case, IntegerField, Q, Value, When
 from django.db.models.functions import Lower
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect
+from core.i18n import lazy_t, t
 from core.frontend import render
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -33,14 +34,14 @@ GLOBAL_SEARCH_GROUP_LIMIT = 20
 GLOBAL_SEARCH_RECENT_LIMIT = 8
 
 SETTINGS_SORTS = {
-    'spaces': {'name_asc': ('Nazwa A–Z', Lower('name').asc()),
-               'name_desc': ('Nazwa Z–A', Lower('name').desc()),
-               'key_asc': ('Klucz A–Z', Lower('key').asc()),
-               'key_desc': ('Klucz Z–A', Lower('key').desc())},
-    'drives': {'name_asc': ('Nazwa A–Z', Lower('name').asc()),
-               'name_desc': ('Nazwa Z–A', Lower('name').desc()),
-               'updated_desc': ('Ostatnio zmodyfikowane', '-updated_at'),
-               'updated_asc': ('Najdawniej zmodyfikowane', 'updated_at')},
+    'spaces': {'name_asc': (lazy_t('Nazwa A–Z'), Lower('name').asc()),
+               'name_desc': (lazy_t('Nazwa Z–A'), Lower('name').desc()),
+               'key_asc': (lazy_t('Klucz A–Z'), Lower('key').asc()),
+               'key_desc': (lazy_t('Klucz Z–A'), Lower('key').desc())},
+    'drives': {'name_asc': (lazy_t('Nazwa A–Z'), Lower('name').asc()),
+               'name_desc': (lazy_t('Nazwa Z–A'), Lower('name').desc()),
+               'updated_desc': (lazy_t('Ostatnio zmodyfikowane'), '-updated_at'),
+               'updated_asc': (lazy_t('Najdawniej zmodyfikowane'), 'updated_at')},
 }
 
 
@@ -64,16 +65,16 @@ def _settings_directory_controls(request, category, query, filter_parameter, fil
     label, order = sorts[sort]
     return active_filter, order, {
         'filter': {
-            'label': 'Filtruj przestrzenie' if category == 'spaces' else 'Filtruj dyski',
-            'field': 'Rodzaj przestrzeni' if category == 'spaces' else 'Widoczność',
+            'label': t('Filtruj przestrzenie') if category == 'spaces' else t('Filtruj dyski'),
+            'field': t('Rodzaj przestrzeni') if category == 'spaces' else t('Widoczność'),
             'active': bool(active_filter),
             'choices': directory_query_choices(
-                [('', 'Wszystkie'), *filter_choices], active_filter,
+                [('', t('Wszystkie')), *filter_choices], active_filter,
                 lambda value: option_url(**{filter_parameter: value}),
             ),
         },
         'sort': {
-            'label': f'Sortowanie: {label}', 'current': label,
+            'label': t('Sortowanie: {label}', label=label), 'current': label,
             'choices': directory_query_choices(
                 [(key, choice[0]) for key, choice in sorts.items()], sort,
                 lambda value: option_url(sort=value if value != 'name_asc' else ''),
@@ -170,25 +171,25 @@ def _navigation_search_results(query, workplace):
     tasks_url = _workspace_app_url(workplace, 'filters', 'search/')
     calendar_url = _workspace_app_url(workplace, 'calendar')
     entries = (
-        ('Dla ciebie', 'Twoje zadania, ulubione i ostatnia praca', scoped_workplace_app_path(workplace, 'for-you') if workplace else reverse('for_you'), 'user-round-check', 'dla ciebie for you przypisane ostatnie'),
-        ('Dashboard', 'Strona główna i podsumowanie', reverse('home'), 'layout-dashboard', 'dashboard start podsumowanie'),
-        ('Pulpity', 'Własne pulpity i gadżety zespołu', _workspace_app_url(workplace, 'dashboards'), 'layout-dashboard', 'pulpity dashboard gadzety'),
-        ('Moje zadania', 'Zadania przypisane do Ciebie', _search_url(tasks_url, basic='1', sort='created_desc', assignee='me'), 'user-round-check', 'tasks moje zadania'),
-        ('Wszystkie zadania', 'Wyszukiwanie zadań w Filtrach', tasks_url, 'search', 'tasks lista wyszukaj zadania'),
-        ('Przestrzenie', 'Przestrzenie w bieżącym Workspace', _workspace_app_url(workplace, 'spaces'), 'folders', 'przestrzenie projekty kanban scrum'),
-        ('Kalendarz', 'Wydarzenia i terminy', calendar_url, 'calendar-days', 'wydarzenia terminy'),
-        ('Dysk', 'Dyski, foldery i pliki', _workspace_app_url(workplace, 'documents'), 'hard-drive', 'dysk dyski pliki foldery dokumenty biblioteka'),
-        ('Dokumenty', 'Tworzenie, edycja i przechowywanie dokumentów', _workspace_app_url(workplace, 'office'), 'file-text', 'dokumenty edytor tekst pisanie'),
-        ('Workspace', 'Miejsca pracy i ich ustawienia', reverse('workplaces:workplaces'), 'briefcase', 'miejsca pracy'),
-        ('Ustawienia Ancore', 'Konfiguracja aplikacji', workplace_settings_url(workplace), 'settings', 'preferencje konfiguracja'),
-        ('Profil użytkownika', 'Dane konta i status', reverse('profile'), 'circle-user-round', 'konto użytkownik'),
+        (t('Dla ciebie'), t('Twoje zadania, ulubione i ostatnia praca'), scoped_workplace_app_path(workplace, 'for-you') if workplace else reverse('for_you'), 'user-round-check', t('dla ciebie for you przypisane ostatnie')),
+        ('Dashboard', t('Strona główna i podsumowanie'), reverse('home'), 'layout-dashboard', t('dashboard start podsumowanie')),
+        (t('Pulpity'), t('Własne pulpity i gadżety zespołu'), _workspace_app_url(workplace, 'dashboards'), 'layout-dashboard', t('pulpity dashboard gadzety')),
+        (t('Moje zadania'), t('Zadania przypisane do Ciebie'), _search_url(tasks_url, basic='1', sort='created_desc', assignee='me'), 'user-round-check', t('tasks moje zadania')),
+        (t('Wszystkie zadania'), t('Wyszukiwanie zadań w Filtrach'), tasks_url, 'search', t('tasks lista wyszukaj zadania')),
+        (t('Przestrzenie'), t('Przestrzenie w bieżącym Workspace'), _workspace_app_url(workplace, 'spaces'), 'folders', t('przestrzenie projekty kanban scrum')),
+        (t('Kalendarz'), t('Wydarzenia i terminy'), calendar_url, 'calendar-days', t('wydarzenia terminy')),
+        (t('Dysk'), t('Dyski, foldery i pliki'), _workspace_app_url(workplace, 'documents'), 'hard-drive', t('dysk dyski pliki foldery dokumenty biblioteka')),
+        (t('Dokumenty'), t('Tworzenie, edycja i przechowywanie dokumentów'), _workspace_app_url(workplace, 'office'), 'file-text', t('dokumenty edytor tekst pisanie')),
+        ('Workspace', t('Miejsca pracy i ich ustawienia'), reverse('workplaces:workplaces'), 'briefcase', t('miejsca pracy')),
+        (t('Ustawienia Ancore'), t('Konfiguracja aplikacji'), workplace_settings_url(workplace), 'settings', t('preferencje konfiguracja')),
+        (t('Profil użytkownika'), t('Dane konta i status'), reverse('profile'), 'circle-user-round', t('konto użytkownik')),
     )
     normalized_query = _normalized_search_text(query)
     results = []
     for title, meta, url, icon, keywords in entries:
         haystack = _normalized_search_text(f'{title} {meta} {keywords}')
         if normalized_query in haystack:
-            results.append(_global_search_result(title, 'Nawigacja', url, icon, meta))
+            results.append(_global_search_result(title, t('Nawigacja'), url, icon, meta))
     return results
 
 
@@ -203,10 +204,10 @@ def _recent_search_results(request):
     from spaces.services import visible_spaces, visible_items, task_url, space_url
     ids = [entry['identity'][3] for entry in entries if entry['identity'][2] == Space._meta.label_lower]
     for obj in visible_spaces(request).filter(pk__in=ids):
-        results[(Space._meta.label_lower, obj.pk)] = _global_search_result(obj.name, 'Przestrzeń', space_url(request, obj), 'layers', obj.key, avatar=space_avatar(obj))
+        results[(Space._meta.label_lower, obj.pk)] = _global_search_result(obj.name, t('Przestrzeń'), space_url(request, obj), 'layers', obj.key, avatar=space_avatar(obj))
     ids = [entry['identity'][3] for entry in entries if entry['identity'][2] == SpaceTask._meta.label_lower]
     for item in visible_items(request).filter(task_id__in=ids):
-        results[(SpaceTask._meta.label_lower, item.task_id)] = _global_search_result(item.task.title, 'Podzadanie' if item.task.parent_id else 'Zadanie', task_url(request, item.task), item.type_icon, f'{item.key} · {item.space.name}')
+        results[(SpaceTask._meta.label_lower, item.task_id)] = _global_search_result(item.task.title, t('Podzadanie') if item.task.parent_id else t('Zadanie'), task_url(request, item.task), item.type_icon, f'{item.key} · {item.space.name}')
     return [results[tuple(entry['identity'][2:])] for entry in entries
             if tuple(entry['identity'][2:]) in results][:GLOBAL_SEARCH_RECENT_LIMIT]
 
@@ -221,7 +222,7 @@ def global_search(request):
         recent = [item for item in recent if module_enabled(request.workplace, module_for_path(item['url']))]
         response = JsonResponse({
             'query': '', 'recent': True, 'total': len(recent), 'truncated': False,
-            'groups': [{'key': 'recent', 'label': 'Ostatnio oglądane', 'icon': 'clock',
+            'groups': [{'key': 'recent', 'label': t('Ostatnio oglądane'), 'icon': 'clock',
                         'results': recent, 'has_more': False}] if recent else [],
         })
         response['Cache-Control'] = 'no-store'
@@ -260,7 +261,7 @@ def global_search(request):
     if navigation_results:
         groups.append({
             'key': 'navigation',
-            'label': 'Nawigacja',
+            'label': t('Nawigacja'),
             'icon': 'compass',
             'results': navigation_results,
             'has_more': False,
@@ -268,7 +269,7 @@ def global_search(request):
 
     from spaces.services import visible_items, visible_spaces, task_url, space_url
     groups.extend([
-        _global_search_group('space_tasks', 'Zadania przestrzeni', 'list-checks',
+        _global_search_group('space_tasks', t('Zadania przestrzeni'), 'list-checks',
             _ranked_search_queryset(
                 visible_items(request).filter(
                     Q(task__title__icontains=query) | Q(key__icontains=query) | Q(legacy_key__icontains=query)
@@ -276,19 +277,19 @@ def global_search(request):
                 ).distinct(),
                 'task__title', query, key_fields=('key', 'legacy_key'),
             ).order_by('_global_search_rank', '-task__created_at', '-pk'),
-            lambda item: _global_search_result(item.task.title, 'Podzadanie' if item.task.parent_id else 'Zadanie', task_url(request, item.task), item.type_icon, f'{item.key} · {item.space.name}')),
-        _global_search_group('spaces', 'Przestrzenie', 'layers',
+            lambda item: _global_search_result(item.task.title, t('Podzadanie') if item.task.parent_id else t('Zadanie'), task_url(request, item.task), item.type_icon, f'{item.key} · {item.space.name}')),
+        _global_search_group('spaces', t('Przestrzenie'), 'layers',
             _ranked_search_queryset(
                 visible_spaces(request).filter(Q(name__icontains=query) | Q(description__icontains=query) | Q(key__icontains=query)),
                 'name', query, key_fields=('key',),
             ).order_by('_global_search_rank', 'name', 'pk'),
-            lambda space: _global_search_result(space.name, 'Przestrzeń', space_url(request, space), 'layers', space.key, avatar=space_avatar(space))),
+            lambda space: _global_search_result(space.name, t('Przestrzeń'), space_url(request, space), 'layers', space.key, avatar=space_avatar(space))),
     ])
 
     groups.extend((
         _global_search_group(
             'tags',
-            'Tagi',
+            t('Tagi'),
             'tag',
             _ranked_search_queryset(tag_queryset.distinct(), 'name', query).order_by('_global_search_rank', 'name', 'id'),
             lambda tag: _global_search_result(
@@ -301,12 +302,12 @@ def global_search(request):
         ),
         _global_search_group(
             'calendar',
-            'Kalendarz',
+            t('Kalendarz'),
             'calendar-days',
             _ranked_search_queryset(event_queryset, 'title', query).order_by('_global_search_rank', 'start', 'id'),
             lambda event: _global_search_result(
                 event.title,
-                'Wydarzenie',
+                t('Wydarzenie'),
                 _search_url(calendar_url, event=event.id, date=timezone.localtime(event.start).date().isoformat()),
                 'calendar-clock',
                 date_format(timezone.localtime(event.start), 'd.m.Y, H:i'),
@@ -327,7 +328,7 @@ def global_search(request):
                 reverse('workplaces:workplace-home', args=[item.slug]),
                 'briefcase-business',
                 ' · '.join(part for part in (item.code, item.description) if part),
-                'Bieżący' if workplace is not None and item.id == workplace.id else '',
+                t('Bieżący') if workplace is not None and item.id == workplace.id else '',
                 avatar=workplace_avatar(item),
             ),
         ),
@@ -346,38 +347,38 @@ def global_search(request):
 
     groups.extend((
         _global_search_group(
-            'office-documents', 'Dokumenty', 'file-text',
+            'office-documents', t('Dokumenty'), 'file-text',
             WorkspaceDocument.objects.filter(owner=user, workplace=workplace, deleted_at__isnull=True).filter(
                 Q(title__icontains=query) | Q(filename__icontains=query)
             ),
-            lambda item: _global_search_result(item.display_name, 'Dokument',
+            lambda item: _global_search_result(item.display_name, t('Dokument'),
                 f'{office_url}{item.pk}/' + ('editor/' if item.has_full_editor else ('preview/' if item.kind == WorkspaceDocument.Kind.FILE else '')),
-                'file-text', 'Dokumenty', new_tab=item.has_full_editor,
+                'file-text', t('Dokumenty'), new_tab=item.has_full_editor,
                 catalog_icon={'row_kind': 'document', 'variant': item.icon_variant}),
         ),
         _global_search_group(
-            'document-libraries', 'Dyski', 'hard-drive',
+            'document-libraries', t('Dyski'), 'hard-drive',
             libraries.filter(
                 Q(name__icontains=query) | Q(description__icontains=query)
             ),
-            lambda item: _global_search_result(item.name, 'Dysk',
+            lambda item: _global_search_result(item.name, t('Dysk'),
                 _search_url(documents_url, library=item.pk), 'hard-drive', item.description,
                 catalog_icon={'row_kind': 'library', 'color': item.color}),
         ),
         _global_search_group(
-            'documents', 'Pliki', 'files',
+            'documents', t('Pliki'), 'files',
             files.filter(
                 Q(title__icontains=query) | Q(filename__icontains=query)
                 | Q(description__icontains=query)
             ).select_related('folder', 'library').distinct(),
-            lambda item: _global_search_result(item.display_name, 'Plik',
+            lambda item: _global_search_result(item.display_name, t('Plik'),
                 f'{documents_url}{item.pk}/' + ('editor/' if item.office_type else 'preview/'), item.icon,
                 ' / '.join(part for part in (item.library.name, item.folder.name if item.folder else '') if part),
                 new_tab=bool(item.office_type),
                 catalog_icon={'row_kind': 'document', 'variant': item.icon_variant}),
         ),
         _global_search_group(
-            'document-folders', 'Foldery', 'folder',
+            'document-folders', t('Foldery'), 'folder',
             folders.filter(name__icontains=query).select_related('library'),
             lambda item: _global_search_result(item.name, 'Folder',
                 _search_url(documents_url, library=item.library_id, folder=item.pk), 'folder', item.library.name,
@@ -423,7 +424,7 @@ def settings(request):
         from .filter_views import catalog_context, settings_page
 
         if not filters_enabled:
-            raise Http404('Ten moduł jest wyłączony w Workspace.')
+            raise Http404(t('Ten moduł jest wyłączony w Workspace.'))
         if 'filter' in request.GET:
             return settings_page(request, request.GET['filter'])
         return render(request, 'dashboard/filters/index.html', catalog_context(request, settings_directory=True))
@@ -431,7 +432,7 @@ def settings(request):
         from .pulpit_views import index_context, settings_page
 
         if not pulpits_enabled:
-            raise Http404('Ten moduł jest wyłączony w Workspace.')
+            raise Http404(t('Ten moduł jest wyłączony w Workspace.'))
         if 'pulpit' in request.GET:
             return settings_page(request, request.GET['pulpit'])
         return render(request, 'dashboard/pulpits/index.html', index_context(request, settings_directory=True))
@@ -441,7 +442,7 @@ def settings(request):
         return settings_page(request, request.GET['space'])
 
     if category == 'drives' and not drives_enabled:
-        raise Http404('Ten moduł jest wyłączony w Workspace.')
+        raise Http404(t('Ten moduł jest wyłączony w Workspace.'))
     if category == 'drives' and 'drive' in request.GET:
         from documents.views import library_settings
 
@@ -543,7 +544,7 @@ def settings(request):
     return render(request, 'dashboard/settings.html', {
         'current_account_avatar': account_avatar(request.user),
         'settings_category': category,
-        'settings_title': {'spaces': 'Przestrzenie', 'drives': 'Dyski'}.get(category, 'Ustawienia'),
+        'settings_title': {'spaces': t('Przestrzenie'), 'drives': t('Dyski')}.get(category, t('Ustawienia')),
         'settings_query': query,
         'settings_toolbar': toolbar_options,
         'settings_toolbar_params': toolbar_params,

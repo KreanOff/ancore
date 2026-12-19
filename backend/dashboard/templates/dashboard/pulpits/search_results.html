@@ -1,6 +1,6 @@
-{% for dashboard in results %}
-<a class="sidebar-workspace-option sidebar-space-picker__result" href="{{ dashboard.url }}" title="{{ dashboard.name }}">
-    {% include 'core/includes/catalog_icon.html' with icon=dashboard.ICON color=dashboard.color only %}<span>{{ dashboard.name }}</span>
+{% load ancore_i18n %}{% for dashboard in results %}
+<a class="sidebar-workspace-option sidebar-space-picker__result" href="{{ dashboard.url }}" title="{{ dashboard.display_name }}">
+    {% include 'core/includes/catalog_icon.html' with icon=dashboard.ICON color=dashboard.color only %}<span>{{ dashboard.display_name }}</span>
 </a>
 {% endfor %}
-{% if has_more %}<p class="sidebar-workspace-search__empty">Więcej wyników znajdziesz w katalogu pulpitów.</p>{% endif %}
+{% if has_more %}<p class="sidebar-workspace-search__empty">{% t 'Więcej wyników znajdziesz w katalogu pulpitów.' %}</p>{% endif %}

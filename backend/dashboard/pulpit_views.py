@@ -3,6 +3,7 @@ from urllib.parse import urlencode
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from core.i18n import t
 from core.banners import banner_response, banner_transaction
 from core.list_window import window_page, window_url
 from django.db import transaction
@@ -46,15 +47,22 @@ def get_dashboard(request, pk, edit=False, lock=False, manage=False, creator=Fal
     if lock and not workplace_role(request.user, request.workplace):
         raise PermissionDenied
     if edit and not can_edit_dashboard(request, dashboard):
-        raise PermissionDenied('Masz dostęp tylko do odczytu tego pulpitu.')
+        raise PermissionDenied(t('Masz dostęp tylko do odczytu tego pulpitu.'))
     if manage and not can_manage_dashboard(request, dashboard):
-        raise PermissionDenied('Ustawieniami i dostępem zarządza właściciel lub administrator pulpitu.')
+        raise PermissionDenied(t('Ustawieniami i dostępem zarządza właściciel lub administrator pulpitu.'))
     if creator:
         if read_only(request):
-            raise PermissionDenied('Gość ma dostęp tylko do odczytu.')
+            raise PermissionDenied(t('Gość ma dostęp tylko do odczytu.'))
         if dashboard.created_by_id != request.user.pk:
-            raise PermissionDenied('Tylko właściciel może usunąć pulpit.')
+            raise PermissionDenied(t('Tylko właściciel może usunąć pulpit.'))
     return dashboard
+
+
+def _dashboard_search(query):
+    match = Q(name__icontains=query) | Q(description__icontains=query)
+    if query.casefold() in t(Dashboard.DEFAULT_NAME).casefold():
+        match |= Q(is_default=True, name=Dashboard.DEFAULT_NAME)
+    return match
 
 
 def index_context(request, *, settings_directory=False):
@@ -71,7 +79,7 @@ def index_context(request, *, settings_directory=False):
             | Q(visibility=Dashboard.Visibility.SELECTED, _viewer_role=DashboardMembership.Role.ADMIN),
         )
     if query:
-        queryset = queryset.filter(Q(name__icontains=query) | Q(description__icontains=query))
+        queryset = queryset.filter(_dashboard_search(query))
     if visibility in Dashboard.Visibility.values:
         queryset = queryset.filter(visibility=visibility)
     else:
@@ -98,7 +106,7 @@ def index_context(request, *, settings_directory=False):
         context.update(settings_directory=True, sidebar_mode='settings', settings_category='pulpits')
     params = {'q': query} | ({'section': 'pulpits'} if settings_directory else {})
     context['directory_toolbar'] = directory_toolbar(
-        base, params, visibility, Dashboard.Visibility.choices, sort, 'Widoczność pulpitów', 'Sortowanie pulpitów',
+        base, params, visibility, Dashboard.Visibility.choices, sort, t('Widoczność pulpitów'), t('Sortowanie pulpitów'),
     )
     return context
 
@@ -114,14 +122,14 @@ def index(request):
 def search(request):
     query = request.GET.get('q', '').strip()[:120]
     results = list(visible_dashboards(request).filter(
-        Q(name__icontains=query) | Q(description__icontains=query),
+        _dashboard_search(query),
     ).order_by('name', 'pk')[:21]) if query else []
     has_more = len(results) > 20
     results = results[:20]
     for dashboard in results:
         dashboard.url = dashboard_url(request, dashboard)
     if getattr(request, '_react_api', False):
-        return JsonResponse({'results': [{'id': str(item.pk), 'name': item.name, 'url': item.url,
+        return JsonResponse({'results': [{'id': str(item.pk), 'name': item.display_name, 'url': item.url,
                                          'icon': item.ICON, 'color': item.color,
                                          'detail': item.get_visibility_display()} for item in results],
                              'count': len(results), 'has_more': has_more})
@@ -183,11 +191,11 @@ def editor_navigation_context(request, dashboard, section, management=False, fro
     keep_filters = management or from_settings
     gadgets_suffix = f'{dashboard.slug}/gadgets/'
     sections = [
-        {'key': 'gadgets', 'label': 'Gadżety i układ', 'icon': 'layout-dashboard',
+        {'key': 'gadgets', 'label': t('Gadżety i układ'), 'icon': 'layout-dashboard',
          'url': management_url(request, gadgets_suffix) if management else app_url(request, gadgets_suffix)},
-        {'key': 'settings', 'label': 'Ustawienia', 'icon': 'settings',
+        {'key': 'settings', 'label': t('Ustawienia'), 'icon': 'settings',
          'url': dashboard_settings_url(request, dashboard, keep_filters=keep_filters)},
-        {'key': 'access', 'label': 'Udostępnienia', 'icon': 'users',
+        {'key': 'access', 'label': t('Udostępnienia'), 'icon': 'users',
          'url': dashboard_settings_url(request, dashboard, 'access', keep_filters=keep_filters)},
     ]
     for entry in sections:
@@ -208,16 +216,16 @@ def editor_navigation_context(request, dashboard, section, management=False, fro
         sharing_query = encode_sharing_settings_query(dashboard_settings_filters(request, keep_filters=keep_filters))
         links = [
             {key: sections[1][key] for key in ('key', 'label', 'icon', 'url')},
-            {'key': 'access', 'label': 'Udostępnienia', 'icon': 'users', 'external': True,
+            {'key': 'access', 'label': t('Udostępnienia'), 'icon': 'users', 'external': True,
              'url': sharing_url(request.workplace, 'dashboards', dashboard.pk, settings_query=sharing_query)},
-            {'key': 'links', 'label': 'Linki do dołączenia', 'icon': 'link', 'external': True,
+            {'key': 'links', 'label': t('Linki do dołączenia'), 'icon': 'link', 'external': True,
              'url': sharing_url(request.workplace, 'dashboards', dashboard.pk, view='links', settings_query=sharing_query)},
         ]
         context.update({
             'sidebar_mode': 'pulpit-settings',
             'settings_category': 'pulpits',
             'settings_parent_url': parent_url,
-            'pulpit_settings_sidebar': {'name': dashboard.name, 'tab': section, 'links': links},
+            'pulpit_settings_sidebar': {'name': dashboard.display_name, 'tab': section, 'links': links},
             'settings_team': payload(request, dashboard),
             'team_url': team_url(request, dashboard),
         })
@@ -282,11 +290,11 @@ def saved_response(request, url, **extra):
 @require_GET
 def settings_page(request, slug):
     if not module_enabled(request.workplace, 'dashboards'):
-        raise Http404('Ten moduł jest wyłączony w Workspace.')
+        raise Http404(t('Ten moduł jest wyłączony w Workspace.'))
     if not slug:
         raise Http404
     if read_only(request):
-        raise PermissionDenied('Gość ma dostęp tylko do odczytu.')
+        raise PermissionDenied(t('Gość ma dostęp tylko do odczytu.'))
     view = access if request.GET.get('tab') == 'access' else edit
     return view(request, slug, from_settings=True)
 
@@ -345,7 +353,7 @@ def edit(request, pk=None, management=False, from_settings=False):
                 **editor_navigation_context(request, source, 'settings', management, from_settings),
                 'form': form, 'action': _settings_form_action(request, source, 'edit/', from_settings),
             }, status=400 if request.method == 'POST' else 200)
-        return form_response(request, form, 'Utwórz pulpit',
+        return form_response(request, form, t('Utwórz pulpit'),
                              management_url(request) if management else app_url(request),
                              status=400 if request.method == 'POST' else 200, management=management)
 
@@ -450,7 +458,7 @@ def gadget_edit(request, pk, gadget_pk=None, management=False):
     form = GadgetForm(request.POST if request.method == 'POST' else None, instance=gadget, request=request)
     if request.method == 'POST' and form.is_valid():
         if not gadget_pk and dashboard.gadgets.count() >= MAX_GADGETS:
-            form.add_error(None, f'Pulpit może zawierać maksymalnie {MAX_GADGETS} gadżety.')
+            form.add_error(None, t('Pulpit może zawierać maksymalnie {max} gadżety.', max=MAX_GADGETS))
         else:
             gadget = form.save(commit=False)
             if not gadget_pk:
@@ -459,14 +467,14 @@ def gadget_edit(request, pk, gadget_pk=None, management=False):
                     place_new_gadget(dashboard, gadget)
                 except ValueError as error:
                     form.add_error(None, str(error))
-                    return form_response(request, form, 'Dodaj gadżet',
+                    return form_response(request, form, t('Dodaj gadżet'),
                         management_url(request, f'{dashboard.slug}/gadgets/') if management else app_url(request, f'{dashboard.slug}/gadgets/'),
                         dashboard, True, status=400, management=management)
             gadget.save()
             dashboard.revision += 1
             dashboard.save(update_fields=['revision', 'updated_at'])
             return saved_response(request, management_url(request, f'{dashboard.slug}/gadgets/') if management else app_url(request, f'{dashboard.slug}/gadgets/'))
-    return form_response(request, form, 'Edytuj gadżet' if gadget_pk else 'Dodaj gadżet',
+    return form_response(request, form, t('Edytuj gadżet') if gadget_pk else t('Dodaj gadżet'),
                          management_url(request, f'{dashboard.slug}/gadgets/') if management else app_url(request, f'{dashboard.slug}/gadgets/'), dashboard, True,
                          status=400 if request.method == 'POST' else 200, management=management)
 
@@ -493,15 +501,15 @@ def gadget_quick_add(request, pk, management=False):
         if not isinstance(payload, dict) or type(payload.get('revision')) is not int:
             raise ValueError
     except (ValueError, TypeError, UnicodeDecodeError):
-        return JsonResponse({'error': 'Nieprawidłowe dane gadżetu.'}, status=400)
+        return JsonResponse({'error': t('Nieprawidłowe dane gadżetu.')}, status=400)
     if payload['revision'] != dashboard.revision:
-        return JsonResponse({'error': 'Pulpit zmieniono w innym oknie. Odśwież stronę przed dodaniem gadżetu.'}, status=409)
+        return JsonResponse({'error': t('Pulpit zmieniono w innym oknie. Odśwież stronę przed dodaniem gadżetu.')}, status=409)
     if dashboard.gadgets.count() >= MAX_GADGETS:
-        return JsonResponse({'error': f'Pulpit może zawierać maksymalnie {MAX_GADGETS} gadżety.'}, status=400)
+        return JsonResponse({'error': t('Pulpit może zawierać maksymalnie {max} gadżety.', max=MAX_GADGETS)}, status=400)
     form = GadgetForm({'kind': payload.get('kind'), 'title': '', 'assignee': 'all'},
                       request=request, instance=DashboardGadget(dashboard=dashboard))
     if not form.is_valid():
-        return JsonResponse({'error': 'Wybierz dostępny rodzaj gadżetu.'}, status=400)
+        return JsonResponse({'error': t('Wybierz dostępny rodzaj gadżetu.')}, status=400)
     # Balance new gadgets across the actual persisted columns.
     counts = [dashboard.gadgets.filter(column=column).count() for column in range(dashboard.column_count)]
     column = min(range(dashboard.column_count), key=counts.__getitem__)
@@ -554,9 +562,9 @@ def arrange(request, pk):
         if any(type(pk) is not int for pk in ids) or len(ids) != len(set(ids)) or set(ids) != set(dashboard.gadgets.values_list('pk', flat=True)):
             raise ValueError
     except (ValueError, KeyError, TypeError, UnicodeDecodeError):
-        return JsonResponse({'error': 'Nieprawidłowy układ pulpitu.'}, status=400)
+        return JsonResponse({'error': t('Nieprawidłowy układ pulpitu.')}, status=400)
     if revision != dashboard.revision:
-        return JsonResponse({'error': 'Pulpit zmieniono w innym oknie. Odśwież stronę przed kolejną zmianą.'}, status=409)
+        return JsonResponse({'error': t('Pulpit zmieniono w innym oknie. Odśwież stronę przed kolejną zmianą.')}, status=409)
     rectangles = {widget['id']: widget for widget in legacy_widgets(layout, columns)}
     for column, gadgets in enumerate(columns):
         for position, gadget_pk in enumerate(gadgets):
@@ -572,7 +580,7 @@ def arrange(request, pk):
 def arrange_grid(request, dashboard, payload):
     """Apply one complete draft while the caller holds the dashboard row lock."""
     if payload['revision'] != dashboard.revision:
-        return JsonResponse({'error': 'Pulpit zmieniono w innym oknie. Odśwież stronę przed kolejną zmianą.'}, status=409)
+        return JsonResponse({'error': t('Pulpit zmieniono w innym oknie. Odśwież stronę przed kolejną zmianą.')}, status=409)
     existing = {str(gadget.pk): gadget for gadget in dashboard.gadgets.all()}
     widgets = validate_widgets(payload['widgets'], existing)
     kept = []

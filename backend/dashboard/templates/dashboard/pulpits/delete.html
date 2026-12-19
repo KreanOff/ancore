@@ -1,20 +1,21 @@
 {% extends 'dashboard/pulpits/base.html' %}
-{% block title %}Usuń pulpit | ancore{% endblock %}
+{% load ancore_i18n %}
+{% block title %}{% t 'Usuń pulpit | ancore' %}{% endblock %}
 {% block content %}
 <div class="tasks-page tasks-list-page work-page space-settings-page pulpit-settings-page" data-app-full-navigation>
     <section class="tasks-workspace">
         <header class="tasks-topbar tasks-topbar--directory app-page-header">
-            <div class="tasks-titlebar-left"><h1 class="tasks-topbar-title">Usuń pulpit</h1></div>
+            <div class="tasks-titlebar-left"><h1 class="tasks-topbar-title">{% t 'Usuń pulpit' %}</h1></div>
         </header>
         <div class="work-content space-settings-panel pulpit-settings-panel">
             <form method="post" action="{{ action }}" class="tasks-modal__form">
                 {% csrf_token %}
                 <div class="tasks-modal__body">
-                    <p>Czy chcesz usunąć pulpit „{{ dashboard.name }}”? Tej operacji nie można cofnąć.</p>
+                    <p>{% t 'Czy chcesz usunąć pulpit „{name}”? Tej operacji nie można cofnąć.' name=dashboard.display_name %}</p>
                 </div>
                 <footer class="tasks-modal__footer">
-                    <a href="{{ return_url }}" class="btn btn-secondary app-action-pill">Anuluj</a>
-                    <button type="submit" class="btn app-action-pill app-action-destructive">Usuń</button>
+                    <a href="{{ return_url }}" class="btn btn-secondary app-action-pill">{% t 'Anuluj' %}</a>
+                    <button type="submit" class="btn app-action-pill app-action-destructive">{% t 'Usuń' %}</button>
                 </footer>
             </form>
         </div>

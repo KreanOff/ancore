@@ -1,6 +1,7 @@
 """Explicit data contracts for the existing saved-filter views and forms."""
 from django.templatetags.static import static
 
+from core.i18n import t
 from core.frontend import form_payload, pagination_payload
 from spaces.frontend import item_payload
 from spaces.models import SpaceTask, Sprint
@@ -56,7 +57,7 @@ def modal_payload(request, context, search_schema=None):
 
 def settings_page(request, context):
     item = context['saved_filter']
-    return {'type': 'filter-settings', 'title': f'Ustawienia filtra · {item.name}', 'data': {
+    return {'type': 'filter-settings', 'title': t('Ustawienia filtra · {name}', name=item.name), 'data': {
         **modal_payload(request, context),
         'tab': context['filter_settings_sidebar']['tab'],
         'settings_url': context['settings_url'],
@@ -64,7 +65,7 @@ def settings_page(request, context):
 
 
 def catalog_page(request, context):
-    return {'type': 'filter-directory', 'title': 'Filtry', 'data': {
+    return {'type': 'filter-directory', 'title': t('Filtry'), 'data': {
         **{key: context[key] for key in ('tab', 'query', 'filters_url', 'search_url', 'list_url')},
         'visibility': context['visibility_filter'], 'sort': context['sort'],
         'toolbar': context['directory_toolbar'],
@@ -80,7 +81,7 @@ def rule_fields_payload(form):
     fields = {field['name']: field for field in form['fields']}
     choices = {name: field['choices'] for name, field in fields.items() if 'choices' in field}
     people = [
-        {**choice, 'value': 'currentUser()', 'label': 'Bieżący użytkownik', 'function': True}
+        {**choice, 'value': 'currentUser()', 'label': t('Bieżący użytkownik'), 'function': True}
         if choice['value'] == 'me' else choice
         for choice in choices['assignee'] if choice['value'] != 'unassigned'
     ]
@@ -95,8 +96,8 @@ def rule_fields_payload(form):
             ).order_by('name', 'pk').values_list('pk', 'name', 'space__key')
         ],
     )
-    labels = {'text': 'Tekst zadania', 'reporter': 'Autor', 'sprint': 'Sprint', 'key': 'Klucz zadania',
-              'due': 'Termin', 'created': 'Data utworzenia', 'category': 'Kategoria statusu',
+    labels = {'text': t('Tekst zadania'), 'reporter': t('Autor'), 'sprint': 'Sprint', 'key': t('Klucz zadania'),
+              'due': t('Termin'), 'created': t('Data utworzenia'), 'category': t('Kategoria statusu'),
               **{name: field['label'] for name, field in fields.items()}}
     kinds = {'text': 'text', 'key': 'text', 'due': 'date', 'created': 'date'}
     return [
@@ -111,7 +112,7 @@ def search_page(request, context):
     form = form_payload(context['search_form'])
     pagination = pagination_payload(request, context['page'], context['search_url'])
     pagination['next'] = context['next_url']
-    return {'type': 'filter-search', 'title': item.name if item else 'Wszystkie zadania', 'data': {
+    return {'type': 'filter-search', 'title': item.name if item else t('Wszystkie zadania'), 'data': {
         **{key: context[key] for key in ('jql', 'search_error', 'basic_available', 'changed',
             'search_url', 'filters_url', 'list_url', 'clear_url', 'save_as_url', 'can_save',
             'result_status', 'result_status_choices')},

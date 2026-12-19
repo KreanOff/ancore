@@ -10,6 +10,7 @@ from django.http import Http404
 from django.utils import timezone
 from django.utils.formats import date_format
 
+from core.i18n import t
 from accounts.avatar import account_avatar
 from workplaces.services import scoped_workplace_app_path, workplaces_for_user
 from .models import NotificationState
@@ -29,9 +30,9 @@ def _actor_label(actor):
     return actor.get_full_name() or actor.get_username()
 
 
-def _display_label(value, fallback='Zmiana'):
+def _display_label(value, fallback=''):
     if not value:
-        return fallback
+        return fallback or t('Zmiana')
     value = str(value)
     return f'{value[:1].upper()}{value[1:]}'
 
@@ -61,22 +62,22 @@ def _activity_detail_lines(activity, subitem_label):
 
     if metadata.get('from_label') or metadata.get('to_label'):
         return [_detail_line(
-            'Zmiana',
+            t('Zmiana'),
             from_label=metadata.get('from_label') or '',
             to_label=metadata.get('to_label') or '',
         )]
 
     if metadata.get('fields'):
-        return [_detail_line('Zmienione pola', value=', '.join(metadata.get('fields') or []))]
+        return [_detail_line(t('Zmienione pola'), value=', '.join(metadata.get('fields') or []))]
 
     if activity.kind == 'comment' and activity.message:
-        return [_detail_line('Komentarz', value=activity.message)]
+        return [_detail_line(t('Komentarz'), value=activity.message)]
 
     if activity.action == 'created' and metadata.get('title'):
-        return [_detail_line('Tytuł', value=metadata.get('title'))]
+        return [_detail_line(t('Tytuł'), value=metadata.get('title'))]
 
     if 'count' in metadata:
-        return [_detail_line('Liczba', value=metadata.get('count'))]
+        return [_detail_line(t('Liczba'), value=metadata.get('count'))]
 
     if metadata.get('subtask_title'):
         return [_detail_line(subitem_label, value=metadata.get('subtask_title'))]
@@ -87,7 +88,7 @@ def _activity_detail_lines(activity, subitem_label):
 def notification_filters(user, params):
     view = params.get('view', 'all')
     if view not in VIEWS:
-        raise ValueError('Nieprawidłowy filtr powiadomień.')
+        raise ValueError(t('Nieprawidłowy filtr powiadomień.'))
     workspace = str(params.get('workspace') or '')
     if workspace:
         if not workspace.isdecimal() or len(workspace) > 18:
@@ -159,7 +160,7 @@ def _token_data(token, user):
         data['filters'] = notification_filters(user, data['filters'])
         return data
     except (signing.BadSignature, KeyError, TypeError, ValueError):
-        raise ValueError('Lista wygasła. Odśwież powiadomienia i spróbuj ponownie.') from None
+        raise ValueError(t('Lista wygasła. Odśwież powiadomienia i spróbuj ponownie.')) from None
 
 
 def _sort_key(source, row):
@@ -173,18 +174,18 @@ def _serialize(source, row):
         workplace = task.space.workplace
         key = task.work_item.key
         reminder = source == 'space-reminders'
-        item = {'source': source, 'source_label': 'Zadania przestrzeni', 'object_label': 'Zadanie', 'object_id': key,
+        item = {'source': source, 'source_label': t('Zadania przestrzeni'), 'object_label': t('Zadanie'), 'object_id': key,
                 'title': task.title, 'actor_label': 'Ancore' if reminder else _actor_label(row.actor),
-                'actor_avatar': account_avatar(None if reminder else row.actor), 'action_message': 'przypomina o zadaniu' if reminder else 'dodał komentarz',
-                'detail_lines': ([_detail_line('Termin', value=date_format(timezone.localtime(task.due_at), 'd.m.Y H:i'))] if task.due_at else []) if reminder else _activity_detail_lines(row, 'Podzadanie'),
+                'actor_avatar': account_avatar(None if reminder else row.actor), 'action_message': t('przypomina o zadaniu') if reminder else t('dodał komentarz'),
+                'detail_lines': ([_detail_line(t('Termin'), value=date_format(timezone.localtime(task.due_at), 'd.m.Y H:i'))] if task.due_at else []) if reminder else _activity_detail_lines(row, t('Podzadanie')),
                 'location_label': f'{task.space.name} · {key} · {task.title}', 'created_at': row.created_at,
                 'url': scoped_workplace_app_path(workplace, 'space', f'{task.space.slug}/tasks/{key}/?view=list'),
-                'group_label': 'Przypomnienia' if reminder else ('Dzisiaj' if timezone.localdate(row.created_at) == timezone.localdate() else date_format(timezone.localdate(row.created_at), 'd E Y')),
-                'event_label': 'Przypomnienie' if reminder else 'Komentarz'}
+                'group_label': t('Przypomnienia') if reminder else (t('Dzisiaj') if timezone.localdate(row.created_at) == timezone.localdate() else date_format(timezone.localdate(row.created_at), 'd E Y')),
+                'event_label': t('Przypomnienie') if reminder else t('Komentarz')}
         if not reminder and row.inbox_mentioned:
-            item['event_label'], item['action_message'] = 'Wzmianka', 'wspomina o Tobie w komentarzu'
+            item['event_label'], item['action_message'] = t('Wzmianka'), t('wspomina o Tobie w komentarzu')
     item.update(key=f'{source}:{row.pk}', is_read=row.inbox_read, is_archived=row.inbox_archived,
-                workplace_label=workplace.name if workplace else 'Osobiste',
+                workplace_label=workplace.name if workplace else t('Osobiste'),
                 full_date=date_format(timezone.localtime(row.created_at), 'd.m.Y, H:i'))
     return item
 
@@ -196,7 +197,7 @@ def notification_page(user, filters, cursor=''):
     if cursor:
         decoded = _token_data(cursor, user)
         if decoded['filters'] != filters:
-            raise ValueError('Filtry zostały zmienione. Odśwież listę.')
+            raise ValueError(t('Filtry zostały zmienione. Odśwież listę.'))
         data['asof'] = decoded['asof'].isoformat()
         anchor = decoded.get('anchor')
     asof = datetime.fromisoformat(data['asof'])
@@ -260,7 +261,7 @@ def change_notification_state(user, params):
                 )
         return
     if action not in {'read', 'unread', 'archive', 'restore', 'delete'}:
-        raise ValueError('Nieprawidłowa akcja powiadomienia.')
+        raise ValueError(t('Nieprawidłowa akcja powiadomienia.'))
     source, _, pk = str(params.get('key', '')).partition(':')
     if source not in SOURCES or not pk.isdecimal() or len(pk) > 18:
         raise Http404

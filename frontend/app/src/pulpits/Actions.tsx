@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { Dropdown } from '../shared/Dropdown';
 import { Icon } from '../shared/Icon';
 import type { Dashboard } from './types';
@@ -18,7 +19,7 @@ export function DashboardActions({
 }) {
   return (
     <Dropdown
-      label={`Działania: ${item.name}`}
+      label={t('Działania: {name}', { name: item.name })}
       className="documents-item-actions"
       triggerClassName="tasks-icon-button documents-icon-button"
       menuClass="tasks-section-menu documents-item-menu"
@@ -38,7 +39,7 @@ export function DashboardActions({
             }}
           >
             <Icon name="refresh-cw" />
-            <span>Odśwież</span>
+            <span>{t('Odśwież')}</span>
           </button>
           {item.editable ? (
             <button
@@ -51,13 +52,13 @@ export function DashboardActions({
               }}
             >
               <Icon name="pencil" />
-              <span>Edytuj pulpit</span>
+              <span>{t('Edytuj pulpit')}</span>
             </button>
           ) : null}
           {item.manageable ? (
             <a className="tasks-project-menu-button" href={item.edit_url}>
               <Icon name="settings" />
-              <span>Ustawienia</span>
+              <span>{t('Ustawienia')}</span>
             </a>
           ) : null}
           {item.deletable ? (
@@ -73,7 +74,7 @@ export function DashboardActions({
                 }}
               >
                 <Icon name="trash-2" />
-                <span>Usuń pulpit</span>
+                <span>{t('Usuń pulpit')}</span>
               </button>
             </>
           ) : null}
@@ -85,9 +86,9 @@ export function DashboardActions({
 export function confirmDelete(title: string, name: string, action: () => void) {
   window.showConfirmModal({
     title,
-    message: window.escapeHtmlForModal(`Usunąć „${name}”?`),
-    confirmText: 'Usuń',
-    cancelText: 'Anuluj',
+    message: window.escapeHtmlForModal(t('Usunąć „{name}”?', { name })),
+    confirmText: t('Usuń'),
+    cancelText: t('Anuluj'),
     confirmClass: 'btn-danger',
     onConfirm: action,
   });

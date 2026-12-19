@@ -2,6 +2,7 @@ from django import forms
 
 from accounts.avatar import account_avatar
 from accounts.widgets import UserSelectMultiple
+from core.i18n import lazy_t, t
 from core.catalog_keys import CatalogKeyField, clean_catalog_key
 from core.icon_colors import IconColorForm
 from core.widgets import VisualSelectMultiple
@@ -16,15 +17,15 @@ from .pulpit_forms import DashboardVisibilitySelect, style_fields
 
 
 class BasicTaskSearchForm(forms.Form):
-    q = forms.CharField(label='Szukaj zadań', required=False, max_length=120,
-                        widget=forms.TextInput(attrs={'placeholder': 'Szukaj zadań'}))
-    space = forms.MultipleChoiceField(label='Przestrzeń', required=False)
-    type = forms.MultipleChoiceField(label='Typ zgłoszenia', required=False)
+    q = forms.CharField(label=lazy_t('Szukaj zadań'), required=False, max_length=120,
+                        widget=forms.TextInput(attrs={'placeholder': lazy_t('Szukaj zadań')}))
+    space = forms.MultipleChoiceField(label=lazy_t('Przestrzeń'), required=False)
+    type = forms.MultipleChoiceField(label=lazy_t('Typ zgłoszenia'), required=False)
     status = forms.MultipleChoiceField(label='Status', required=False)
-    priority = forms.MultipleChoiceField(label='Priorytet', required=False, choices=SpaceTask.PRIORITY_CHOICES)
-    assignee = forms.MultipleChoiceField(label='Wykonawca', required=False)
-    tag = forms.MultipleChoiceField(label='Tagi', required=False)
-    sort = forms.ChoiceField(label='Sortowanie', choices=list(BASIC_SORTS.items()), initial='created_desc')
+    priority = forms.MultipleChoiceField(label=lazy_t('Priorytet'), required=False, choices=SpaceTask.PRIORITY_CHOICES)
+    assignee = forms.MultipleChoiceField(label=lazy_t('Wykonawca'), required=False)
+    tag = forms.MultipleChoiceField(label=lazy_t('Tagi'), required=False)
+    sort = forms.ChoiceField(label=lazy_t('Sortowanie'), choices=list(BASIC_SORTS.items()), initial='created_desc')
 
     def __init__(self, *args, request, **kwargs):
         super().__init__(*args, **kwargs)
@@ -39,7 +40,7 @@ class BasicTaskSearchForm(forms.Form):
         for field, key in [('status', 'statuses'), ('type', 'types')]:
             choices = {}
             for space in spaces:
-                for row in space.configuration.settings.get(key, []):
+                for row in space.display_options(key):
                     choices.setdefault(row['key'], row['label'])
                     visuals[field].setdefault(row['key'],
                         {'icon': issue_type_icon(row['key'], row.get('icon')), 'template': 'spaces/type_option.html',
@@ -47,7 +48,7 @@ class BasicTaskSearchForm(forms.Form):
                         {'template': 'core/includes/select_status.html', 'context': {'category': row['category']}})
             self.fields[field].choices = list(choices.items())
         people = list(workplace_people(request.workplace, request.user))
-        self.fields['assignee'].choices = [('me', 'Przypisane do mnie'), ('unassigned', 'Nieprzypisane'), *[
+        self.fields['assignee'].choices = [('me', t('Przypisane do mnie')), ('unassigned', t('Nieprzypisane')), *[
             (str(person.pk), person.get_full_name() or person.email)
             for person in people
         ]]
@@ -74,13 +75,13 @@ class BasicTaskSearchForm(forms.Form):
 
 class SavedTaskFilterForm(IconColorForm):
     color_icon = SavedTaskFilter.ICON
-    key = CatalogKeyField(label='Klucz', fallback='F')
+    key = CatalogKeyField(label=lazy_t('Klucz'), fallback='F')
     revision = forms.IntegerField(required=False, min_value=0, widget=forms.HiddenInput)
 
     class Meta:
         model = SavedTaskFilter
         fields = ['name', 'key', 'color', 'description', 'visibility', 'shared_with', 'query']
-        labels = {'shared_with': 'Osoby z dostępem'}
+        labels = {'shared_with': lazy_t('Osoby z dostępem')}
         widgets = {'description': forms.Textarea(attrs={'rows': 2}),
                    'query': forms.HiddenInput, 'visibility': DashboardVisibilitySelect,
                    'shared_with': UserSelectMultiple}
@@ -91,15 +92,15 @@ class SavedTaskFilterForm(IconColorForm):
         if 'shared_with' in self.fields:
             self.fields['shared_with'].queryset = workplace_people(request.workplace, request.user).exclude(pk=request.user.pk)
             self.fields['shared_with'].label_from_instance = lambda person: person.get_full_name() or person.email
-        self.fields['visibility'].help_text = 'Udostępnienie filtra zachowuje uprawnienia odbiorców do przestrzeni i zadań.'
-        self.fields['query'].help_text = 'Puste warunki pokazują wszystkie dostępne zadania.'
+        self.fields['visibility'].help_text = t('Udostępnienie filtra zachowuje uprawnienia odbiorców do przestrzeni i zadań.')
+        self.fields['query'].help_text = t('Puste warunki pokazują wszystkie dostępne zadania.')
         self.initial['revision'] = self.instance.revision
         style_fields(self)
 
     def clean_name(self):
         name = self.cleaned_data['name'].strip()
         if not name:
-            raise forms.ValidationError('Podaj nazwę filtra.')
+            raise forms.ValidationError(t('Podaj nazwę filtra.'))
         return name
 
     def clean_query(self):
@@ -121,7 +122,7 @@ class SavedTaskFilterForm(IconColorForm):
         if 'shared_with' not in self.fields:
             return data
         if data.get('visibility') == SavedTaskFilter.Visibility.SELECTED and not data.get('shared_with'):
-            self.add_error('shared_with', 'Wybierz co najmniej jedną osobę.')
+            self.add_error('shared_with', t('Wybierz co najmniej jedną osobę.'))
         elif data.get('visibility') != SavedTaskFilter.Visibility.SELECTED:
             data['shared_with'] = self.fields['shared_with'].queryset.none()
         return data
@@ -134,13 +135,13 @@ class FilterSettingsForm(SavedTaskFilterForm):
     def __init__(self, *args, request, **kwargs):
         super().__init__(*args, request=request, **kwargs)
         self.fields['visibility'].choices = [
-            ('private', 'Prywatny — wybrane osoby'), ('workspace', 'Cały Workspace'),
+            ('private', t('Prywatny — wybrane osoby')), ('workspace', t('Cały Workspace')),
         ]
         self.fields['visibility'].required = False
         self.fields['visibility'].disabled = bool(self.instance.pk and self.instance.created_by_id != request.user.pk)
         self.fields['visibility'].help_text = (
-            'Osobami i rolami zarządzaj w zakładce „Udostępnienia”. Widoczność zmienia właściciel filtra.'
-            if self.instance.pk else 'Dostęp dla wybranych osób ustawisz po zapisaniu filtra.'
+            t('Osobami i rolami zarządzaj w zakładce „Udostępnienia”. Widoczność zmienia właściciel filtra.')
+            if self.instance.pk else t('Dostęp dla wybranych osób ustawisz po zapisaniu filtra.')
         )
         if self.instance.visibility == SavedTaskFilter.Visibility.SELECTED:
             self.initial['visibility'] = 'private'

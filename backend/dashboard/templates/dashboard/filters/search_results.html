@@ -1,4 +1,4 @@
-{% for item in results %}
+{% load ancore_i18n %}{% for item in results %}
 <a class="sidebar-workspace-option sidebar-space-picker__result" href="{{ item.url }}" title="{{ item.name }}">{% include 'core/includes/catalog_icon.html' with icon=item.ICON color=item.color only %}<span>{{ item.name }}</span></a>
 {% endfor %}
-{% if has_more %}<p class="sidebar-workspace-search__empty">Więcej wyników znajdziesz w katalogu filtrów.</p>{% endif %}
+{% if has_more %}<p class="sidebar-workspace-search__empty">{% t 'Więcej wyników znajdziesz w katalogu filtrów.' %}</p>{% endif %}

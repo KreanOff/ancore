@@ -1,3 +1,4 @@
+from core.i18n import t
 from core.frontend import pagination_payload
 from django.templatetags.static import static
 from django.urls import reverse
@@ -22,7 +23,7 @@ def _row(row, request):
         result[field] = value.isoformat() if value else None
     result['space'] = _space(row['space'], request) if row.get('space') else None
     if task:
-        result['task'] = {'status': task.status, 'priority': task.priority, 'type_label': row['task_row']['type_label'],
+        result['task'] = {'status': task.status, 'priority': task.priority, 'priority_label': task.get_priority_display(), 'type_label': row['task_row']['type_label'],
                           'type_icon': row['task_row']['type_icon'], 'type_color': row['task_row']['type_color'], 'tags_count': row['task_row']['tags_count'],
                           'attachments_count': row['task_row']['attachments_count'], 'due_urgency': task.due_urgency}
     return result
@@ -36,7 +37,7 @@ def for_you_page(request, context):
                              'items': [_row(row, request) for row in group['items']]} for group in block['task_groups']],
             'spaces': [_space(space, request) for space in block['spaces']],
             'other_rows': [_row(row, request) for row in block['other_rows']]})
-    return {'type': 'for-you', 'title': 'Dla ciebie', 'data': {
+    return {'type': 'for-you', 'title': t('Dla ciebie'), 'data': {
         'workspace_name': request.workplace.name,
         'banner_url': request.workplace.banner_url, 'banner_crop': request.workplace.banner_crop,
         'banner_preset': request.workplace.banner_choice or request.workplace.DEFAULT_BANNER,
@@ -64,19 +65,19 @@ def settings_page(request, context):
             'drives': context['settings_drives'],
         }}
     rows = [
-        {'category': 'account', 'url': reverse('profile'), 'icon': 'circle-user-round', 'title': 'Profil użytkownika', 'description': 'Dane osobowe, zdjęcie i status dostępności.'},
-        {'category': 'workspace', 'url': reverse('workplaces:workplaces'), 'icon': 'folder', 'title': 'Zarządzaj Workspace', 'description': 'Wszystkie Workspace, ich ustawienia, członkowie i linki do dołączenia.'},
+        {'category': 'account', 'url': reverse('profile'), 'icon': 'circle-user-round', 'title': t('Profil użytkownika'), 'description': t('Dane osobowe, zdjęcie i status dostępności.')},
+        {'category': 'workspace', 'url': reverse('workplaces:workplaces'), 'icon': 'folder', 'title': t('Zarządzaj Workspace'), 'description': t('Wszystkie Workspace, ich ustawienia, członkowie i linki do dołączenia.')},
     ]
     if context['settings_spaces_enabled']:
-        rows.append({'category': 'spaces', 'url': context['settings_spaces_url'], 'icon': 'layers', 'title': 'Ustawienia przestrzeni', 'description': 'Wybierz przestrzeń i otwórz jej ustawienia.'})
+        rows.append({'category': 'spaces', 'url': context['settings_spaces_url'], 'icon': 'layers', 'title': t('Ustawienia przestrzeni'), 'description': t('Wybierz przestrzeń i otwórz jej ustawienia.')})
     if context['settings_drives_enabled']:
-        rows.append({'category': 'drives', 'url': context['settings_drives_url'], 'icon': 'hard-drive', 'title': 'Ustawienia dysków', 'description': 'Zmień nazwę, opis, widoczność lub kolor ikony dysku.'})
+        rows.append({'category': 'drives', 'url': context['settings_drives_url'], 'icon': 'hard-drive', 'title': t('Ustawienia dysków'), 'description': t('Zmień nazwę, opis, widoczność lub kolor ikony dysku.')})
     if context['settings_pulpits_enabled']:
-        rows.append({'category': 'pulpits', 'url': context['settings_pulpits_url'], 'icon': 'layout-dashboard', 'title': 'Ustawienia pulpitów', 'description': 'Wybierz pulpit i otwórz jego ustawienia.'})
+        rows.append({'category': 'pulpits', 'url': context['settings_pulpits_url'], 'icon': 'layout-dashboard', 'title': t('Ustawienia pulpitów'), 'description': t('Wybierz pulpit i otwórz jego ustawienia.')})
     if context['settings_filters_enabled']:
-        rows.append({'category': 'filters', 'url': context['settings_filters_url'], 'icon': 'filter', 'title': 'Ustawienia filtrów', 'description': 'Wybierz filtr i otwórz jego ustawienia.'})
+        rows.append({'category': 'filters', 'url': context['settings_filters_url'], 'icon': 'filter', 'title': t('Ustawienia filtrów'), 'description': t('Wybierz filtr i otwórz jego ustawienia.')})
     if request.user.is_staff:
-        rows.append({'category': 'workspace', 'url': reverse('admin:index'), 'icon': 'shield-check', 'title': 'Panel administracyjny', 'description': 'Zarządzaj systemem i dostępem użytkowników.'})
+        rows.append({'category': 'workspace', 'url': reverse('admin:index'), 'icon': 'shield-check', 'title': t('Panel administracyjny'), 'description': t('Zarządzaj systemem i dostępem użytkowników.')})
     return {'type': 'settings', 'title': context['settings_title'], 'data': {
         'category': context['settings_category'],
         'query': context['settings_query'],

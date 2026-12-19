@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { SettingsTitle } from '../shared/SettingsForm';
 import { PageHeader } from '../shared/PageHeader';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -125,17 +126,19 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
       );
       if (life.signal.aborted) return;
       setTeam(result);
-      document.title = `Ustawienia pulpitu · ${result.name} | ancore`;
+      document.title = t('Ustawienia pulpitu · {name}', { name: result.name }) + ' | ancore';
       window.dispatchEvent(
         new CustomEvent('ancore:pulpit-settings-saved', {
           detail: { name: result.name },
         }),
       );
-      setNotice('Zmiany zostały zapisane.');
+      setNotice(t('Zmiany zostały zapisane.'));
     } catch (exception) {
       if (!life.signal.aborted) {
         setError(
-          `Zmiany zapisano, ale nie udało się odświeżyć ustawień. ${errorMessage(exception)}`,
+          t('Zmiany zapisano, ale nie udało się odświeżyć ustawień. {error}', {
+            error: errorMessage(exception),
+          }),
         );
         retryAction.current = () => void saved();
       }
@@ -162,7 +165,9 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
         className="tasks-page work-page space-settings-page pulpit-settings-page"
         data-react-screen="pulpit-settings"
       >
-        <PageHeader heading={<SettingsTitle context="Ustawienia pulpitu" name={team.name} />} />
+        <PageHeader
+          heading={<SettingsTitle context={t('Ustawienia pulpitu')} name={team.name} />}
+        />
         {error ? (
           <div className="tasks-modal__errors space-settings-message" role="alert">
             {error}
@@ -174,7 +179,7 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
                 retryAction.current ? retryAction.current() : setAttempt((value) => value + 1)
               }
             >
-              Spróbuj ponownie
+              {t('Spróbuj ponownie')}
             </button>
           </div>
         ) : null}
@@ -185,7 +190,7 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
         ) : null}
         {tab !== 'access' && !pages[tab] && !error ? (
           <p className="space-settings-message" role="status">
-            Wczytywanie ustawień…
+            {t('Wczytywanie ustawień…')}
           </p>
         ) : null}
         {tabs.map((item) => {

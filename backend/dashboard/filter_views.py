@@ -4,6 +4,7 @@ from urllib.parse import urlencode, urlsplit
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from core.i18n import t
 from core.list_window import LIST_BATCH_SIZE, window_page, window_url
 from django.db import transaction
 from django.db.models import Q
@@ -92,7 +93,7 @@ def catalog_context(request, default_tab='all', *, settings_directory=False):
                        filters_url=workplace_settings_url(request.workplace), list_url=filter_settings_url(request))
     context['directory_toolbar'] = directory_toolbar(
         context['filters_url'], {'q': query} | ({'section': 'filters'} if settings_directory else {'tab': tab}),
-        visibility, SavedTaskFilter.Visibility.choices, sort, 'Widoczność filtrów', 'Sortowanie filtrów',
+        visibility, SavedTaskFilter.Visibility.choices, sort, t('Widoczność filtrów'), t('Sortowanie filtrów'),
         visibility_param='filter_visibility',
     )
     return context
@@ -115,7 +116,7 @@ def search_context(request, item=None):
         if form.is_valid():
             source = basic_query(form.cleaned_data)
         else:
-            error = 'Popraw wybrane kryteria wyszukiwania.'
+            error = t('Popraw wybrane kryteria wyszukiwania.')
     items = visible_items(request)
     if status:
         items = items.filter(task__status=status)
@@ -123,7 +124,7 @@ def search_context(request, item=None):
     try:
         if quick and (item or refine or 'jql' in request.GET):
             if len(quick) > QUICK_SEARCH_LIMIT:
-                raise QueryError(f'Szukana fraza może mieć maksymalnie {QUICK_SEARCH_LIMIT} znaków.')
+                raise QueryError(t('Szukana fraza może mieć maksymalnie {max} znaków.', max=QUICK_SEARCH_LIMIT))
             if not item and not refine:
                 # Older links to unsaved results supply the text alongside the query.
                 source = compose_quick_search(parse_query(source), quick)
@@ -151,7 +152,7 @@ def search_context(request, item=None):
         if form.is_bound:
             form = BasicTaskSearchForm(request=request)
         default_sort = parsed.basic_sort() if parsed else None
-        form.fields['sort'].choices = [('', BASIC_SORTS.get(default_sort, 'Z filtra')), *(
+        form.fields['sort'].choices = [('', BASIC_SORTS.get(default_sort, t('Z filtra'))), *(
             (value, label) for value, label in BASIC_SORTS.items() if value != default_sort
         )]
         form.fields['sort'].required = False
@@ -285,14 +286,14 @@ def render_settings(request, item, form, action, list_url, *, tab='main', status
     base = filter_settings_url(request, item)
     sharing_query = encode_sharing_settings_query(filter_settings_directory_filters(request))
     links = [
-        {'key': 'main', 'label': 'Ustawienia', 'icon': 'settings', 'url': f'{base}#main'},
-        {'key': 'members', 'label': 'Udostępnienia', 'icon': 'users', 'external': True,
+        {'key': 'main', 'label': t('Ustawienia'), 'icon': 'settings', 'url': f'{base}#main'},
+        {'key': 'members', 'label': t('Udostępnienia'), 'icon': 'users', 'external': True,
          'url': sharing_url(request.workplace, 'filters', item.pk, settings_query=sharing_query)},
-        {'key': 'links', 'label': 'Linki do dołączenia', 'icon': 'link', 'external': True,
+        {'key': 'links', 'label': t('Linki do dołączenia'), 'icon': 'link', 'external': True,
          'url': sharing_url(request.workplace, 'filters', item.pk, view='links', settings_query=sharing_query)},
     ]
     response = render(request, 'dashboard/filters/form_page.html', {
-        'modal': {'form': form, 'title': 'Ustawienia filtra', 'action': action},
+        'modal': {'form': form, 'title': t('Ustawienia filtra'), 'action': action},
         'saved_filter': item, 'list_url': list_url, 'settings_url': base,
         'sidebar_mode': 'filter-settings', 'settings_category': 'filters', 'settings_parent_url': list_url,
         'filter_settings_sidebar': {'name': item.name, 'tab': tab, 'links': links},
@@ -305,7 +306,7 @@ def settings_page(request, pk):
     if not pk.isascii() or not pk.isdecimal() or len(pk) > 19:
         raise Http404
     if read_only(request):
-        raise PermissionDenied('Gość ma dostęp tylko do odczytu.')
+        raise PermissionDenied(t('Gość ma dostęp tylko do odczytu.'))
     item = get_filter(request, int(pk), editable=True)
     tab = 'members' if request.GET.get('tab') == 'members' else 'main'
     form = FilterSettingsForm(request=request, instance=item)
@@ -349,7 +350,7 @@ def edit(request, pk=None, management=False):
                          initial={'query': request.GET.get('jql', item.query if item else '')})
         if request.method == 'POST' and form.is_valid():
             if item and form.cleaned_data.get('revision') != item.revision:
-                form.add_error(None, 'Filtr został zmieniony w innym oknie. Otwórz go ponownie przed zapisem.')
+                form.add_error(None, t('Filtr został zmieniony w innym oknie. Otwórz go ponownie przed zapisem.'))
             else:
                 saved = form.save(commit=False)
                 if not item:
@@ -381,7 +382,7 @@ def edit(request, pk=None, management=False):
                 if react:
                     from .filter_frontend import modal_payload
                     return JsonResponse({'redirect': target, 'filter_modal': modal_payload(request, {
-                        'list_url': target, 'modal': {'title': 'Ustawienia filtra',
+                        'list_url': target, 'modal': {'title': t('Ustawienia filtra'),
                             'action': filter_url(request, f'{saved.pk}/edit/'),
                             'form': FilterSettingsForm(request=request, instance=saved)},
                     })})
@@ -390,7 +391,7 @@ def edit(request, pk=None, management=False):
     if item and not ajax:
         return render_settings(request, item, form, action, list_url, status=status)
     context = {'list_url': list_url} if item else (catalog if management else search_context(request))
-    context['modal'] = {'form': form, 'title': 'Ustawienia filtra' if item else 'Utwórz filtr', 'action': action}
+    context['modal'] = {'form': form, 'title': t('Ustawienia filtra') if item else t('Utwórz filtr'), 'action': action}
     if ajax:
         return JsonResponse({'html': render_to_string('dashboard/filters/form.html', context, request=request)}, status=status)
     return render(request, 'dashboard/filters/index.html' if management else 'dashboard/filters/search.html', context, status=status)
@@ -409,7 +410,7 @@ def save_query(request, pk):
         except QueryError as error:
             return JsonResponse({'error': str(error)}, status=400)
         if request.POST.get('revision') != str(item.revision):
-            return JsonResponse({'error': 'Filtr został zmieniony w innym oknie. Odśwież go przed zapisem.'}, status=409)
+            return JsonResponse({'error': t('Filtr został zmieniony w innym oknie. Odśwież go przed zapisem.')}, status=409)
         item.query = source
         item.revision += 1
         item.save(update_fields=['query', 'revision', 'updated_at'])
@@ -438,5 +439,5 @@ def delete(request, pk):
         if item.created_by_id != request.user.pk:
             raise PermissionDenied
         item.delete()
-    messages.success(request, 'Filtr został usunięty.')
+    messages.success(request, t('Filtr został usunięty.'))
     return mutation_response(request, return_url(request, filter_url(request, '?tab=mine'), allow_settings_list=True))

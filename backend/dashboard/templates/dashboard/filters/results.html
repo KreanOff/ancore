@@ -1,16 +1,16 @@
-{% if items %}
+{% load ancore_i18n %}{% if items %}
     {% include 'spaces/item_list.html' with view='list' %}
 {% else %}
 <div class="tasks-table-wrap tasks-board work-item-list tasks-board--empty">
     {% if saved_filter or search_error or result_status or not basic_available and jql or search_form.q.value or active_search_filters %}
         <div class="tasks-empty-state tasks-empty-state--centered tasks-empty-state--text-only" role="status">
             <div class="tasks-empty-state__copy">
-                <h2>{% if search_error %}Nie udało się zastosować warunków{% else %}Nie znaleziono zadań{% endif %}</h2>
-                <p>{% if saved_filter %}Sprawdź warunki filtra i szukaną frazę.{% elif basic_available %}Zmień warunki lub wyczyść filtry, aby zobaczyć inne wyniki.{% else %}Wyczyść filtry, aby zobaczyć dostępne zadania.{% endif %}</p>
+                <h2>{% if search_error %}{% t 'Nie udało się zastosować warunków' %}{% else %}{% t 'Nie znaleziono zadań' %}{% endif %}</h2>
+                <p>{% if saved_filter %}{% t 'Sprawdź warunki filtra i szukaną frazę.' %}{% elif basic_available %}{% t 'Zmień warunki lub wyczyść filtry, aby zobaczyć inne wyniki.' %}{% else %}{% t 'Wyczyść filtry, aby zobaczyć dostępne zadania.' %}{% endif %}</p>
             </div>
         </div>
     {% else %}
-        {% include 'tasks/includes/detail_empty_state.html' with illustration='tasks' extra_class='tasks-empty-state--centered' title='Nie ma jeszcze zadań.' description='Nowe zadania pojawią się tutaj po ich utworzeniu.' only %}
+        {% include 'tasks/includes/detail_empty_state.html' with illustration='tasks' extra_class='tasks-empty-state--centered' title='Nie ma jeszcze zadań.'|t description='Nowe zadania pojawią się tutaj po ich utworzeniu.'|t only %}
     {% endif %}
 </div>
 {% endif %}

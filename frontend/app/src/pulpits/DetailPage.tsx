@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { PageHeader, PageHeaderBanner } from '../shared/PageHeader';
 import { useEffect, useId, useRef, useState } from 'react';
 import { FormDialog } from '../forms/FormDialog';
@@ -74,7 +75,7 @@ export function DashboardView(props: PageProps) {
     setEditing(true);
     setError('');
     setPageLocation(data.editor_url);
-    setNotice('Włączono edycję pulpitu.');
+    setNotice(t('Włączono edycję pulpitu.'));
     requestAnimationFrame(() => addButton.current?.focus());
   }
   function showCatalog() {
@@ -89,12 +90,12 @@ export function DashboardView(props: PageProps) {
     setDraft(data.grid.widgets);
     setDraftGadgets({});
     setError('');
-    setNotice('Anulowano zmiany układu.');
+    setNotice(t('Anulowano zmiany układu.'));
     finishEditing();
   }
   async function read(target: string) {
     const page = await pageRequest<Page>(initial.api_url, target, csrfToken, life.current.signal);
-    if (page.type !== 'pulpit-detail') throw new Error('Nie udało się odświeżyć pulpitu.');
+    if (page.type !== 'pulpit-detail') throw new Error(t('Nie udało się odświeżyć pulpitu.'));
     return page.data as DetailData;
   }
   async function refresh(automatic = false) {
@@ -106,7 +107,7 @@ export function DashboardView(props: PageProps) {
       const next = await read(editing ? data.editor_url : dashboard.url);
       if (!life.current.signal.aborted) {
         accept(next);
-        if (!automatic) setNotice('Pulpit odświeżony.');
+        if (!automatic) setNotice(t('Pulpit odświeżony.'));
       }
     } catch (exception) {
       if (!life.current.signal.aborted) setError(errorMessage(exception));
@@ -140,7 +141,7 @@ export function DashboardView(props: PageProps) {
       );
       if (!life.current.signal.aborted) {
         accept(result.page.data as DetailData);
-        setNotice('Układ pulpitu zapisany.');
+        setNotice(t('Układ pulpitu zapisany.'));
         finishEditing();
       }
     } catch (exception) {
@@ -156,7 +157,7 @@ export function DashboardView(props: PageProps) {
     if (!entry) return '';
     const id = `new-${++nextDraftId.current}`;
     const next = addWidget(draft, { id, w: 6, h: 8 });
-    if (next === draft) return 'Brak miejsca na kolejny gadżet.';
+    if (next === draft) return t('Brak miejsca na kolejny gadżet.');
     setDraftGadgets((current) => ({
       ...current,
       [id]: {
@@ -170,7 +171,7 @@ export function DashboardView(props: PageProps) {
       },
     }));
     setDraft(next);
-    return `Dodano gadżet: ${entry.name}. Zapisz układ, aby zachować zmiany.`;
+    return t('Dodano gadżet: {name}. Zapisz układ, aby zachować zmiany.', { name: entry.name });
   }
   async function configured() {
     // Configuration is available only with a saved layout. Read its new revision
@@ -179,7 +180,7 @@ export function DashboardView(props: PageProps) {
     if (!life.current.signal.aborted) {
       accept(next);
       actions.close();
-      setNotice('Konfiguracja gadżetu zapisana.');
+      setNotice(t('Konfiguracja gadżetu zapisana.'));
     }
   }
   const gadgets = new Map(data.columns.flat().map((gadget) => [String(gadget.id), gadget]));
@@ -198,16 +199,18 @@ export function DashboardView(props: PageProps) {
       delete next[id];
       return next;
     });
-    setNotice(`Usunięto gadżet: ${item.label}. Zapisz układ, aby zachować zmiany.`);
+    setNotice(
+      t('Usunięto gadżet: {name}. Zapisz układ, aby zachować zmiany.', { name: item.label }),
+    );
     addButton.current?.focus({ preventScroll: true });
   }
   const reload = () => {
     if (dirty)
       window.showConfirmModal({
-        title: 'Odśwież pulpit',
-        message: 'Odrzucić niezapisany układ i wczytać aktualną wersję?',
-        confirmText: 'Odrzuć i odśwież',
-        cancelText: 'Wróć do edycji',
+        title: t('Odśwież pulpit'),
+        message: t('Odrzucić niezapisany układ i wczytać aktualną wersję?'),
+        confirmText: t('Odrzuć i odśwież'),
+        cancelText: t('Wróć do edycji'),
         onConfirm: () => void refresh(),
       });
     else void refresh();
@@ -228,7 +231,12 @@ export function DashboardView(props: PageProps) {
                   crop={dashboard.banner_crop}
                   preset={dashboard.banner_preset || 'station'}
                 />
-                <span className="pulpit-kicker">Pulpity</span>
+                <span
+                  className="pulpit-kicker"
+                  data-long-title={dashboard.name.length > 22 || undefined}
+                >
+                  {t('Pulpity')}
+                </span>
               </>
             )}
             <h1 className="tasks-topbar-title" title={dashboard.name}>
@@ -248,7 +256,7 @@ export function DashboardView(props: PageProps) {
                 onClick={showCatalog}
               >
                 <Icon name="plus" />
-                <span>Dodaj gadżet</span>
+                <span>{t('Dodaj gadżet')}</span>
               </button>
               <button
                 type="button"
@@ -256,7 +264,7 @@ export function DashboardView(props: PageProps) {
                 disabled={locked}
                 onClick={cancel}
               >
-                Anuluj
+                {t('Anuluj')}
               </button>
               <button
                 type="button"
@@ -265,7 +273,7 @@ export function DashboardView(props: PageProps) {
                 onClick={() => void save()}
               >
                 <Icon name="check" />
-                <span>{busy ? 'Zapisywanie…' : 'Zapisz układ'}</span>
+                <span>{busy ? t('Zapisywanie…') : t('Zapisz układ')}</span>
               </button>
             </>
           ) : (
@@ -277,7 +285,7 @@ export function DashboardView(props: PageProps) {
               refresh={() => void refresh()}
               remove={() =>
                 confirmDelete(
-                  'Usuń pulpit',
+                  t('Usuń pulpit'),
                   dashboard.name,
                   () =>
                     void actions.act(dashboard.delete_url, {}, undefined, allowActionNavigation),
@@ -298,7 +306,7 @@ export function DashboardView(props: PageProps) {
                 disabled={locked}
                 onClick={reload}
               >
-                Wczytaj aktualny układ
+                {t('Wczytaj aktualny układ')}
               </button>
             </div>
           ) : null}
@@ -314,7 +322,7 @@ export function DashboardView(props: PageProps) {
               onChange={setDraft}
               onRemove={dashboard.editable ? remove : undefined}
               onNotice={setNotice}
-              ariaLabel="Gadżety pulpitu"
+              ariaLabel={t('Gadżety pulpitu')}
               renderWidget={(id) => {
                 const gadget = gadgets.get(id) ?? draftGadgets[id];
                 return gadget ? <GadgetCard data={gadget} preview={!gadget.id} /> : null;
@@ -322,13 +330,13 @@ export function DashboardView(props: PageProps) {
             />
           ) : (
             <EmptyState
-              title="Ten pulpit jest pusty."
+              title={t('Ten pulpit jest pusty.')}
               description={
                 dashboard.editable
                   ? editing
-                    ? 'Wybierz gadżet z prawego panelu, aby uzupełnić pulpit.'
-                    : 'Otwórz edycję pulpitu i wybierz gadżety, które chcesz tutaj wyświetlać.'
-                  : 'Twórca pulpitu nie dodał jeszcze gadżetów.'
+                    ? t('Wybierz gadżet z prawego panelu, aby uzupełnić pulpit.')
+                    : t('Otwórz edycję pulpitu i wybierz gadżety, które chcesz tutaj wyświetlać.')
+                  : t('Twórca pulpitu nie dodał jeszcze gadżetów.')
               }
               src={data.illustration}
             />

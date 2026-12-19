@@ -6,6 +6,7 @@ from django.db import transaction
 from django.db.models import Count, OuterRef, Q, Subquery
 from django.utils import timezone
 
+from core.i18n import t
 from spaces.services import task_url, visible_items, visible_spaces
 from spaces.access import visible_to
 from spaces.models import SpaceTask
@@ -67,7 +68,7 @@ def default_dashboard(request):
     if dismissed.exists():
         return None
     dashboard, created = Dashboard.objects.get_or_create(
-        **lookup, defaults={'name': 'Pulpit domyślny'},
+        **lookup, defaults={'name': Dashboard.DEFAULT_NAME},
     )
     if created:
         DashboardGadget.objects.create(dashboard=dashboard, kind=DashboardGadget.Kind.PROGRESS)
@@ -125,30 +126,30 @@ def dashboard_data_scope(request, dashboard, tasks, spaces):
     """Resolve defaults against the current viewer; unavailable sources never widen scope."""
     if dashboard.data_scope == Dashboard.DataScope.SPACES:
         selected = set(dashboard.scope_spaces.values_list('pk', flat=True)) & spaces
-        return tasks.filter(space_id__in=selected), 'Zadania w wybranych Przestrzeniach pulpitu', not selected
+        return tasks.filter(space_id__in=selected), t('Zadania w wybranych Przestrzeniach pulpitu'), not selected
     if dashboard.data_scope == Dashboard.DataScope.FILTER:
         source = visible_filters(request).filter(pk=dashboard.scope_filter_id).first()
         if source is not None:
             try:
                 items, _ = apply_query(request, visible_items(request), source.query)
-                return tasks.filter(work_item__in=items.values('pk')), f'Zadania z filtra {source.name}', False
+                return tasks.filter(work_item__in=items.values('pk')), t('Zadania z filtra {name}', name=source.name), False
             except QueryError:
                 pass
         return tasks.none(), '', True
-    return tasks, 'Zadania we wszystkich przestrzeniach Workspace', False
+    return tasks, t('Zadania we wszystkich przestrzeniach Workspace'), False
 
 
 def gadget_data(request, gadget, tasks, spaces, scope=None):
     data = {'gadget': gadget, 'unavailable': False}
     if gadget.kind != DashboardGadget.Kind.PROGRESS and not module_enabled(request.workplace, 'spaces'):
         return data | {'unavailable': True}
-    caption = 'Zadania we wszystkich przestrzeniach Workspace'
+    caption = t('Zadania we wszystkich przestrzeniach Workspace')
     if gadget.space_id:
         if gadget.space_id not in spaces:
             data['unavailable'] = True
             return data
         tasks = tasks.filter(work_item__space_id=gadget.space_id)
-        caption = f'Zadania w przestrzeni {gadget.space.name}'
+        caption = t('Zadania w przestrzeni {name}', name=gadget.space.name)
     else:
         tasks, caption, unavailable = scope or dashboard_data_scope(request, gadget.dashboard, tasks, spaces)
         if unavailable:
@@ -157,10 +158,10 @@ def gadget_data(request, gadget, tasks, spaces, scope=None):
     tasks = tasks.filter(parent__isnull=True)
     if gadget.assignee == 'me':
         tasks = tasks.filter(assignee=request.user)
-        caption += ' · Przypisane do oglądającego'
+        caption += t(' · Przypisane do oglądającego')
     elif gadget.assignee == 'unassigned':
         tasks = tasks.filter(assignee__isnull=True)
-        caption += ' · Bez wykonawcy'
+        caption += t(' · Bez wykonawcy')
     data['caption'] = caption
     if gadget.kind == DashboardGadget.Kind.PRIORITIES:
         counts = dict(tasks.exclude(status='closed').order_by().values('priority').annotate(count=Count('pk'))

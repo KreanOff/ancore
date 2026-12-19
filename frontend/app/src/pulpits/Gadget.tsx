@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import type { CSSProperties } from 'react';
 import { Icon } from '../shared/Icon';
 import { TaskPriority } from '../shared/TaskPriority';
@@ -48,8 +49,8 @@ function TaskList({ data }: { data: GadgetData }) {
       <EmptyContent>
         {data.empty ??
           (data.kind === 'overdue'
-            ? 'Brak zaległych zadań.'
-            : 'Brak zadań z terminem w ciągu najbliższych 7 dni.')}
+            ? t('Brak zaległych zadań.')
+            : t('Brak zadań z terminem w ciągu najbliższych 7 dni.'))}
       </EmptyContent>
     );
   }
@@ -86,14 +87,14 @@ function TaskList({ data }: { data: GadgetData }) {
 }
 
 const activitySeries = [
-  { field: 'created', label: 'Utworzone' },
-  { field: 'closed', label: 'Zamknięte' },
+  { field: 'created', label: t('Utworzone') },
+  { field: 'closed', label: t('Zamknięte') },
 ] as const;
 
 function WeeklyActivity({ data }: { data: GadgetData }) {
   const rows = data.series ?? [];
   const maximum = rows.reduce((largest, row) => Math.max(largest, row.created, row.closed), 0);
-  if (!maximum) return <EmptyContent>{data.empty ?? 'Brak aktywności.'}</EmptyContent>;
+  if (!maximum) return <EmptyContent>{data.empty ?? t('Brak aktywności.')}</EmptyContent>;
 
   return (
     <div className="pulpit-gadget-series">
@@ -143,7 +144,10 @@ function GadgetContent({ data }: { data: GadgetData }) {
                 <span>%</span>
               </strong>
               <span>
-                Zamknięte: {data.closed_count} z {data.count}
+                {t('Zamknięte: {closed} z {total}', {
+                  closed: data.closed_count,
+                  total: data.count,
+                })}
               </span>
             </div>
             <div
@@ -154,7 +158,7 @@ function GadgetContent({ data }: { data: GadgetData }) {
                 className="u-sr-only"
                 max={100}
                 value={percent}
-                aria-label="Odsetek zamkniętych zadań"
+                aria-label={t('Odsetek zamkniętych zadań')}
               >
                 {percent}%
               </progress>
@@ -188,12 +192,14 @@ export default function Gadget({ data, preview = false }: { data: GadgetData; pr
         {preview ? (
           <div className="pulpit-gadget-empty-state">
             <Icon name={data.icon} className="pulpit-gadget-empty-icon" />
-            <p className="pulpit-gadget-empty">Dane pojawią się po zapisaniu układu.</p>
+            <p className="pulpit-gadget-empty">{t('Dane pojawią się po zapisaniu układu.')}</p>
           </div>
         ) : data.unavailable ? (
           <div className="pulpit-gadget-empty-state">
             <Icon name="lock" className="pulpit-gadget-empty-icon" />
-            <p className="pulpit-gadget-empty">Nie masz dostępu do źródła danych tego gadżetu.</p>
+            <p className="pulpit-gadget-empty">
+              {t('Nie masz dostępu do źródła danych tego gadżetu.')}
+            </p>
           </div>
         ) : (
           <>

@@ -2,13 +2,14 @@
 from django.templatetags.static import static
 from django.utils.html import strip_tags
 
+from core.i18n import t
 from core.frontend import form_payload, pagination_payload
 from .pulpit_grid import COLUMNS, MAX_HEIGHT, MAX_ROWS, MIN_HEIGHT, MIN_WIDTH
 
 
 def dashboard_payload(item):
     return {
-        'id': item.pk, 'slug': item.slug, 'name': item.name, 'key': item.key, 'description': item.description,
+        'id': item.pk, 'slug': item.slug, 'name': item.display_name, 'key': item.key, 'description': item.description,
         'author': item.created_by.get_full_name() or item.created_by.email,
         'visibility': item.visibility, 'visibility_label': item.get_visibility_display(),
         'layout': item.layout, 'revision': item.revision, 'is_default': item.is_default,
@@ -53,7 +54,7 @@ def modal_payload(context):
 
 def directory_page(request, context):
     base = context['dashboards_url']
-    return {'type': 'pulpit-directory', 'title': 'Pulpity', 'data': {
+    return {'type': 'pulpit-directory', 'title': t('Pulpity'), 'data': {
         'base_url': base, 'query': context['query'], 'settings_directory': context.get('settings_directory', False),
         'visibility': context['visibility_filter'],
         'visibility_choices': context['visibility_choices'], 'create_url': context['create_url'],
@@ -71,7 +72,7 @@ def directory_page(request, context):
 def detail_page(request, context):
     dashboard = context['dashboard']
     editing = bool(context.get('editing_gadgets'))
-    return {'type': 'pulpit-detail', 'title': dashboard.name, 'data': {
+    return {'type': 'pulpit-detail', 'title': dashboard.display_name, 'data': {
         'dashboard': dashboard_payload(dashboard) | {
             'banner_url': dashboard.banner_url, 'banner_preset': dashboard.banner_choice,
             'banner_crop': dashboard.banner_crop,
@@ -96,7 +97,7 @@ def detail_page(request, context):
 
 def edit_page(request, context):
     dashboard = context['dashboard']
-    return {'type': 'pulpit-edit', 'title': f'Ustawienia pulpitu · {dashboard.name}', 'data': {
+    return {'type': 'pulpit-edit', 'title': t('Ustawienia pulpitu · {name}', name=dashboard.display_name), 'data': {
         'dashboard': dashboard_payload(dashboard), 'section': next(row['key'] for row in context['pulpit_editor_navigation'] if row['active']),
         'form': pulpit_form_payload(context['form']), 'action': context['action'], 'return_url': context['return_url'],
         'settings_tabs': context['pulpit_editor_navigation'],

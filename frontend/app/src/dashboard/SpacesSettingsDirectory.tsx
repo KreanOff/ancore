@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { liveSearch } from '../shared/liveSearch';
 import { useEffect, useRef, useState } from 'react';
 import { Avatar, type AvatarData } from '../shared/Avatar';
@@ -42,13 +43,13 @@ interface Data {
   spaces: Space[];
 }
 const headings = [
-  ['name', 'NAZWA', 'layers'],
-  ['visibility', 'WIDOCZNOŚĆ', 'lock'],
-  ['key', 'KLUCZ', 'hash'],
-  ['description', 'OPIS', 'align-left'],
-  ['kind', 'RODZAJ', 'shapes'],
-  ['template', 'SZABLON', 'layout-dashboard'],
-  ['tasks_count', 'ZADANIA', 'list-checks'],
+  ['name', t('NAZWA'), 'layers'],
+  ['visibility', t('WIDOCZNOŚĆ'), 'lock'],
+  ['key', t('KLUCZ'), 'hash'],
+  ['description', t('OPIS'), 'align-left'],
+  ['kind', t('RODZAJ'), 'shapes'],
+  ['template', t('SZABLON'), 'layout-dashboard'],
+  ['tasks_count', t('ZADANIA'), 'list-checks'],
 ];
 const cellClass = 'tasks-directory-sheet__cell tasks-project-sheet__cell';
 
@@ -69,9 +70,9 @@ export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
   const canManage = !!selectedSpace?.can_manage && !initial.read_only;
   const actionTitle =
     selectedCount !== 1
-      ? 'Zaznacz jedną przestrzeń.'
+      ? t('Zaznacz jedną przestrzeń.')
       : !canManage
-        ? 'Nie masz uprawnień do zarządzania tą przestrzenią.'
+        ? t('Nie masz uprawnień do zarządzania tą przestrzenią.')
         : undefined;
   useEffect(() => {
     setSelected(new Set());
@@ -107,7 +108,7 @@ export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
     try {
       const result = await pageRequest<Page>(initial.api_url, url, csrfToken, controller.signal);
       if (controller.signal.aborted || request.current !== controller) return;
-      if (result.type !== 'form') throw new Error('Nie udało się otworzyć formularza.');
+      if (result.type !== 'form') throw new Error(t('Nie udało się otworzyć formularza.'));
       setModal(result.data as FormDialogData);
     } catch (exception) {
       if (!controller.signal.aborted && request.current === controller)
@@ -138,7 +139,7 @@ export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
         method="get"
         action={data.settings_spaces_url.split('?')[0]}
         className="tasks-filterbar--project-directory settings-spaces-toolbar"
-        listType="Przestrzenie"
+        listType={t('Przestrzenie')}
         listCount={data.pagination.count}
         selectionCount={selectedCount}
         onClearSelection={() => setSelected(new Set())}
@@ -157,7 +158,7 @@ export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
             onClick={(event) => void openForm(data.create_url, event.currentTarget)}
           >
             <Icon name="plus" />
-            Utwórz przestrzeń
+            {t('Utwórz przestrzeń')}
           </button>
         }
         filters={
@@ -197,8 +198,8 @@ export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
               type="search"
               name="q"
               defaultValue={data.query}
-              placeholder="Szukaj przestrzeni"
-              aria-label="Szukaj przestrzeni"
+              placeholder={t('Szukaj przestrzeni')}
+              aria-label={t('Szukaj przestrzeni')}
               maxLength={120}
               autoComplete="off"
               data-settings-spaces-search=""
@@ -222,7 +223,7 @@ export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
             <section
               className="tasks-issue-group tasks-directory-group"
               role="table"
-              aria-label="Lista przestrzeni"
+              aria-label={t('Lista przestrzeni')}
             >
               <div
                 className="tasks-directory-header tasks-directory-sheet__header tasks-project-sheet__header app-table-header"
@@ -239,7 +240,7 @@ export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
                     className="tasks-row-checkbox tasks-select-all-checkbox tasks-directory-select-all"
                     checked={selectedCount === data.spaces.length}
                     disabled={busy}
-                    aria-label="Zaznacz wszystkie przestrzenie"
+                    aria-label={t('Zaznacz wszystkie przestrzenie')}
                     data-settings-spaces-select-all=""
                     onChange={(event) =>
                       setSelected(
@@ -267,7 +268,7 @@ export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
                     className={`tasks-issue-row tasks-project-row tasks-directory-row tasks-directory-sheet__row tasks-project-sheet__row app-table-row settings-spaces-row${selected.has(space.id) ? ' checked' : ''}`}
                     role="row"
                     tabIndex={0}
-                    aria-label={`Ustawienia przestrzeni ${space.name}`}
+                    aria-label={t('Ustawienia przestrzeni {name}', { name: space.name })}
                     data-settings-spaces-row=""
                     data-settings-space-url={space.url}
                     onClick={(event) => {
@@ -315,7 +316,7 @@ export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
                         value={space.id}
                         checked={selected.has(space.id)}
                         disabled={busy}
-                        aria-label={`Zaznacz przestrzeń ${space.name}`}
+                        aria-label={t('Zaznacz przestrzeń {name}', { name: space.name })}
                         data-settings-spaces-select=""
                         onChange={(event) => toggleSelection(space.id, event.target.checked)}
                       />
@@ -362,7 +363,7 @@ export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
               error={more.error}
               disabled={busy}
               onLoad={() => void more.loadMore()}
-              label="Przestrzenie"
+              label={t('Przestrzenie')}
             />
           </div>
         ) : (
@@ -371,13 +372,13 @@ export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
             illustration="spaces"
             title={
               filtered
-                ? 'Nie znaleziono przestrzeni.'
-                : 'Brak dostępnych przestrzeni w tym Workspace.'
+                ? t('Nie znaleziono przestrzeni.')
+                : t('Brak dostępnych przestrzeni w tym Workspace.')
             }
             description={
               filtered
-                ? 'Zmień filtry lub wyszukiwanie.'
-                : 'Tutaj pojawią się przestrzenie dostępne do zarządzania w tym Workspace.'
+                ? t('Zmień filtry lub wyszukiwanie.')
+                : t('Tutaj pojawią się przestrzenie dostępne do zarządzania w tym Workspace.')
             }
           />
         )}

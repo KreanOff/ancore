@@ -1,50 +1,50 @@
-<div class="tasks-page work-page settings-spaces-directory" data-settings-spaces-directory>
+{% load ancore_i18n %}<div class="tasks-page work-page settings-spaces-directory" data-settings-spaces-directory>
     <header class="tasks-topbar tasks-topbar--directory tasks-topbar--project-directory app-page-header">
-        <div class="tasks-titlebar-left"><h1 class="tasks-topbar-title" id="settings-spaces-title">Przestrzenie</h1></div>
+        <div class="tasks-titlebar-left"><h1 class="tasks-topbar-title" id="settings-spaces-title">{% t 'Przestrzenie' %}</h1></div>
     </header>
     <form method="get" action="{{ settings_center_url }}" class="tasks-filterbar tasks-filterbar--directory tasks-filterbar--project-directory app-toolbar app-toolbar--switch-on-selection settings-spaces-toolbar">
         <input type="hidden" name="section" value="spaces">
         {% for name, value in settings_toolbar_params.items %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
-        {% include 'core/includes/toolbar_list_count.html' with list_type='Przestrzenie' list_count=settings_spaces_page.paginator.count selectable=True only %}
+        {% include 'core/includes/toolbar_list_count.html' with list_type='Przestrzenie'|t list_count=settings_spaces_page.paginator.count selectable=True only %}
         <div class="tasks-filterbar-left app-toolbar__controls">{% include 'core/includes/toolbar_query_options.html' with filter=settings_toolbar.filter sort=settings_toolbar.sort only %}</div>
         <div class="tasks-filterbar-right app-toolbar__search">
             <details class="app-toolbar__search-disclosure">
                 {% include 'core/includes/toolbar_search_toggle.html' %}
                 <div class="app-toolbar__search-body">
-                    <label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" name="q" value="{{ settings_query }}" placeholder="Szukaj przestrzeni" aria-label="Szukaj przestrzeni" autocomplete="off" data-settings-spaces-search></label>
+                    <label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" name="q" value="{{ settings_query }}" placeholder="{% t 'Szukaj przestrzeni' %}" aria-label="{% t 'Szukaj przestrzeni' %}" autocomplete="off" data-settings-spaces-search></label>
                 </div>
             </details>
         </div>
         <div class="app-toolbar__actions" data-toolbar-normal-actions>
             {% if settings_create_url %}
-            <a href="{{ settings_create_url }}" class="tasks-filter-button app-action-pill app-action-primary" data-settings-spaces-create aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i><span>Utwórz przestrzeń</span></a>
+            <a href="{{ settings_create_url }}" class="tasks-filter-button app-action-pill app-action-primary" data-settings-spaces-create aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i><span>{% t 'Utwórz przestrzeń' %}</span></a>
             {% else %}
-            <button type="button" class="tasks-filter-button app-action-pill app-action-primary" disabled data-settings-spaces-create><i data-icon="plus" aria-hidden="true"></i><span>Utwórz przestrzeń</span></button>
+            <button type="button" class="tasks-filter-button app-action-pill app-action-primary" disabled data-settings-spaces-create><i data-icon="plus" aria-hidden="true"></i><span>{% t 'Utwórz przestrzeń' %}</span></button>
             {% endif %}
         </div>
         <div class="app-toolbar__actions" data-toolbar-selection-actions>
-            <button type="button" class="tasks-filter-button" disabled data-settings-spaces-edit><i data-icon="pencil" aria-hidden="true"></i><span>Edytuj</span></button>
-            <button type="button" class="tasks-filter-button" disabled data-settings-spaces-delete><i data-icon="trash-2" aria-hidden="true"></i><span>Usuń</span></button>
+            <button type="button" class="tasks-filter-button" disabled data-settings-spaces-edit><i data-icon="pencil" aria-hidden="true"></i><span>{% t 'Edytuj' %}</span></button>
+            <button type="button" class="tasks-filter-button" disabled data-settings-spaces-delete><i data-icon="trash-2" aria-hidden="true"></i><span>{% t 'Usuń' %}</span></button>
         </div>
     </form>
     <div class="settings-spaces-directory__body">
         {% if settings_spaces %}
         <div class="app-data-table tasks-table-wrap tasks-board tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable settings-spaces-sheet">
-            <section class="tasks-issue-group tasks-directory-group" role="table" aria-label="Lista przestrzeni">
+            <section class="tasks-issue-group tasks-directory-group" role="table" aria-label="{% t 'Lista przestrzeni' %}">
                 <div class="tasks-directory-header tasks-directory-sheet__header tasks-project-sheet__header app-table-header" role="row">
-                    <span class="tasks-directory-header-select tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select" role="columnheader"><input type="checkbox" class="tasks-row-checkbox tasks-select-all-checkbox tasks-directory-select-all" aria-label="Zaznacz wszystkie przestrzenie" data-settings-spaces-select-all></span>
-                    <span class="tasks-directory-header-name tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="name" role="columnheader">NAZWA<i data-icon="layers" aria-hidden="true"></i></span>
-                    <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="visibility" role="columnheader">WIDOCZNOŚĆ<i data-icon="lock" aria-hidden="true"></i></span>
-                    <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="key" role="columnheader">KLUCZ<i data-icon="hash" aria-hidden="true"></i></span>
-                    <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="description" role="columnheader">OPIS<i data-icon="align-left" aria-hidden="true"></i></span>
-                    <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="kind" role="columnheader">RODZAJ<i data-icon="shapes" aria-hidden="true"></i></span>
-                    <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="template" role="columnheader">SZABLON<i data-icon="layout-dashboard" aria-hidden="true"></i></span>
-                    <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="tasks_count" role="columnheader">ZADANIA<i data-icon="list-checks" aria-hidden="true"></i></span>
+                    <span class="tasks-directory-header-select tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select" role="columnheader"><input type="checkbox" class="tasks-row-checkbox tasks-select-all-checkbox tasks-directory-select-all" aria-label="{% t 'Zaznacz wszystkie przestrzenie' %}" data-settings-spaces-select-all></span>
+                    <span class="tasks-directory-header-name tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="name" role="columnheader">{% t 'NAZWA' %}<i data-icon="layers" aria-hidden="true"></i></span>
+                    <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="visibility" role="columnheader">{% t 'WIDOCZNOŚĆ' %}<i data-icon="lock" aria-hidden="true"></i></span>
+                    <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="key" role="columnheader">{% t 'KLUCZ' %}<i data-icon="hash" aria-hidden="true"></i></span>
+                    <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="description" role="columnheader">{% t 'OPIS' %}<i data-icon="align-left" aria-hidden="true"></i></span>
+                    <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="kind" role="columnheader">{% t 'RODZAJ' %}<i data-icon="shapes" aria-hidden="true"></i></span>
+                    <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="template" role="columnheader">{% t 'SZABLON' %}<i data-icon="layout-dashboard" aria-hidden="true"></i></span>
+                    <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="tasks_count" role="columnheader">{% t 'ZADANIA' %}<i data-icon="list-checks" aria-hidden="true"></i></span>
                 </div>
                 <div class="tasks-issue-list tasks-project-list tasks-directory-list" role="rowgroup">
                     {% for item in settings_spaces %}
-                    <article class="tasks-issue-row tasks-project-row tasks-directory-row tasks-directory-sheet__row tasks-project-sheet__row app-table-row settings-spaces-row" role="row" tabindex="0" aria-label="Ustawienia przestrzeni {{ item.name }}" data-settings-spaces-row data-settings-space-url="{{ item.url }}" data-settings-space-edit-url="{{ item.edit_url }}" data-settings-space-delete-url="{{ item.delete_url }}">
-                        <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select" role="cell"><input type="checkbox" class="tasks-row-checkbox" value="{{ item.id }}" aria-label="Zaznacz przestrzeń {{ item.name }}" data-settings-spaces-select></span>
+                    <article class="tasks-issue-row tasks-project-row tasks-directory-row tasks-directory-sheet__row tasks-project-sheet__row app-table-row settings-spaces-row" role="row" tabindex="0" aria-label="{% t 'Ustawienia przestrzeni' %} {{ item.name }}" data-settings-spaces-row data-settings-space-url="{{ item.url }}" data-settings-space-edit-url="{{ item.edit_url }}" data-settings-space-delete-url="{{ item.delete_url }}">
+                        <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select" role="cell"><input type="checkbox" class="tasks-row-checkbox" value="{{ item.id }}" aria-label="{% t 'Zaznacz przestrzeń' %} {{ item.name }}" data-settings-spaces-select></span>
                         <span class="tasks-directory-name tasks-row-title tasks-project-row-title tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="name" role="cell">
                             <span class="profile-avatar space-avatar settings-spaces-avatar {{ item.avatar.color_class }}{% if item.avatar.photo_url %} has-photo{% else %} space-avatar-art {{ item.avatar.preset_class }}{% endif %}" aria-hidden="true" data-space-avatar="{{ item.id }}">{% if item.avatar.photo_url %}<img src="{{ item.avatar.photo_url }}" alt="" draggable="false">{% endif %}</span>
                             <span class="tasks-row-title-main"><a class="tasks-row-title-text" href="{{ item.url }}" title="{{ item.name }}">{{ item.name }}</a></span>
@@ -65,8 +65,8 @@
         <div class="tasks-empty-state {% if settings_query or settings_toolbar.filter.active %}tasks-empty-state--text-only{% else %}tasks-empty-state--illustrated{% endif %}" role="status">
             {% if not settings_query and not settings_toolbar.filter.active %}<span class="tasks-empty-state__illustration tasks-empty-state__illustration--spaces" aria-hidden="true"></span>{% endif %}
             <div class="tasks-empty-state__copy">
-                <h2>{% if settings_query or settings_toolbar.filter.active %}Nie znaleziono przestrzeni.{% else %}Brak dostępnych przestrzeni w tym Workspace.{% endif %}</h2>
-                <p>{% if settings_query or settings_toolbar.filter.active %}Zmień filtry lub wyszukiwanie.{% else %}Tutaj pojawią się przestrzenie dostępne do zarządzania w tym Workspace.{% endif %}</p>
+                <h2>{% if settings_query or settings_toolbar.filter.active %}{% t 'Nie znaleziono przestrzeni.' %}{% else %}{% t 'Brak dostępnych przestrzeni w tym Workspace.' %}{% endif %}</h2>
+                <p>{% if settings_query or settings_toolbar.filter.active %}{% t 'Zmień filtry lub wyszukiwanie.' %}{% else %}{% t 'Tutaj pojawią się przestrzenie dostępne do zarządzania w tym Workspace.' %}{% endif %}</p>
             </div>
         </div>
         {% endif %}

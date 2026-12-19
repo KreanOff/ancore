@@ -1,13 +1,14 @@
 """Bounded JQL-like grammar compiled only to allowlisted WorkItem ORM fields."""
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
-from functools import reduce
+from functools import cache, reduce
 import json
 import re
 
 from django.db.models import Case, IntegerField, Q, Value, When, F
-from django.utils import timezone
+from django.utils import timezone, translation
 
+from core.i18n import lazy_t, t
 from spaces.models import SpaceKeyAlias, SpaceTask
 from spaces.services import visible_spaces
 
@@ -136,34 +137,34 @@ class SearchQuery:
         return values
 
 
-BASIC_SORTS = {'created_desc': 'Najnowsze', 'created_asc': 'Najstarsze', 'key_asc': 'Klucz',
-               'due_asc': 'Termin', 'priority_desc': 'Priorytet', 'summary_asc': 'Temat'}
+BASIC_SORTS = {'created_desc': lazy_t('Najnowsze'), 'created_asc': lazy_t('Najstarsze'), 'key_asc': lazy_t('Klucz'),
+               'due_asc': lazy_t('Termin'), 'priority_desc': lazy_t('Priorytet'), 'summary_asc': lazy_t('Temat')}
 
 
 class Parser:
     def __init__(self, source):
         if len(source) > 4000:
-            raise QueryError('Zapytanie może mieć maksymalnie 4000 znaków.')
+            raise QueryError(t('Zapytanie może mieć maksymalnie 4000 znaków.'))
         self.tokens = []
         position = 0
         while position < len(source.rstrip()):
             match = TOKEN.match(source, position)
             if not match:
-                raise QueryError(f'Nieprawidłowy znak na pozycji {position + 1}.')
+                raise QueryError(t('Nieprawidłowy znak na pozycji {position}.', position=position + 1))
             double, single, symbol, word = match.groups()
             if double is not None or single is not None:
                 raw = double if double is not None else single
                 try:
                     value = json.loads('"' + raw + '"') if double is not None else re.sub(r'\\(.)', r'\1', raw)
                 except ValueError:
-                    raise QueryError('Nieprawidłowy tekst w cudzysłowie.') from None
+                    raise QueryError(t('Nieprawidłowy tekst w cudzysłowie.')) from None
                 kind = 'string'
             else:
                 value, kind = (symbol, 'symbol') if symbol else (word, 'word')
             self.tokens.append((kind, value))
             position = match.end()
         if len(self.tokens) > 600:
-            raise QueryError('Zapytanie jest zbyt złożone.')
+            raise QueryError(t('Zapytanie jest zbyt złożone.'))
         self.index = 0
         self.depth = 0
 
@@ -178,19 +179,19 @@ class Parser:
 
     def expect(self, value):
         if not self.take(value):
-            raise QueryError(f'Oczekiwano „{value}” (element {self.index + 1}).')
+            raise QueryError(t('Oczekiwano „{value}” (element {index}).', value=value, index=self.index + 1))
 
     def value(self):
         if self.index >= len(self.tokens) or self.tokens[self.index][0] == 'symbol':
-            raise QueryError('Podaj wartość warunku.')
+            raise QueryError(t('Podaj wartość warunku.'))
         kind, value = self.tokens[self.index]
         if kind == 'word' and value.upper() in {'AND', 'OR', 'NOT', 'IN', 'IS', 'ORDER', 'BY', 'ASC', 'DESC'}:
-            raise QueryError('Wartości zawierające słowa składni otocz cudzysłowem.')
+            raise QueryError(t('Wartości zawierające słowa składni otocz cudzysłowem.'))
         self.index += 1
         if kind == 'word' and self.take('('):
             name = value.lower()
             if name not in {'currentuser', 'startofday'}:
-                raise QueryError('Obsługiwane funkcje: currentUser() i startOfDay().')
+                raise QueryError(t('Obsługiwane funkcje: currentUser() i startOfDay().'))
             self.expect(')')
             return ('function', name)
         return value
@@ -198,7 +199,7 @@ class Parser:
     def atom(self):
         self.depth += 1
         if self.depth > 20:
-            raise QueryError('Zbyt wiele zagnieżdżonych warunków.')
+            raise QueryError(t('Zbyt wiele zagnieżdżonych warunków.'))
         try:
             if self.take('NOT'):
                 return ('not', self.atom())
@@ -208,12 +209,12 @@ class Parser:
                 return node
             field = self.value()
             if not isinstance(field, str):
-                raise QueryError('Podaj nazwę pola.')
+                raise QueryError(t('Podaj nazwę pola.'))
             field = ALIASES.get(field.lower(), field.lower())
             if field == 'team':
-                raise QueryError('Pole „team” zostało wycofane. Usuń warunek dotyczący zespołu i uruchom wyszukiwanie ponownie.')
+                raise QueryError(t('Pole „team” zostało wycofane. Usuń warunek dotyczący zespołu i uruchom wyszukiwanie ponownie.'))
             if field not in FIELDS:
-                raise QueryError(f'Nieobsługiwane pole: {field}.')
+                raise QueryError(t('Nieobsługiwane pole: {field}.', field=field))
             if self.take('IS'):
                 negate = self.take('NOT')
                 self.expect('EMPTY')
@@ -225,15 +226,15 @@ class Parser:
                 while self.take(','):
                     values.append(self.value())
                     if len(values) > 100:
-                        raise QueryError('Lista może zawierać maksymalnie 100 wartości.')
+                        raise QueryError(t('Lista może zawierać maksymalnie 100 wartości.'))
                 self.expect(')')
                 return ('clause', field, 'NOT IN' if negate else 'IN', values)
             if negate:
-                raise QueryError('Po NOT oczekiwano IN.')
+                raise QueryError(t('Po NOT oczekiwano IN.'))
             for operator in ('=', '!=', '~', '!~', '>=', '<=', '>', '<'):
                 if self.take(operator):
                     return ('clause', field, operator, [self.value()])
-            raise QueryError('Podaj operator: =, !=, IN, NOT IN, ~, !~, IS EMPTY lub porównanie dat.')
+            raise QueryError(t('Podaj operator: =, !=, IN, NOT IN, ~, !~, IS EMPTY lub porównanie dat.'))
         finally:
             self.depth -= 1
 
@@ -258,17 +259,17 @@ class Parser:
             while True:
                 field = self.value()
                 if not isinstance(field, str) or field.lower() not in SORT_FIELDS:
-                    raise QueryError('Sortowanie: created, due, key, priority, summary lub status.')
+                    raise QueryError(t('Sortowanie: created, due, key, priority, summary lub status.'))
                 direction = 'DESC' if self.take('DESC') else 'ASC'
                 if direction == 'ASC':
                     self.take('ASC')
                 order.append((field.lower(), direction))
                 if len(order) > 6:
-                    raise QueryError('Można sortować według maksymalnie 6 pól.')
+                    raise QueryError(t('Można sortować według maksymalnie 6 pól.'))
                 if not self.take(','):
                     break
         if self.index != len(self.tokens):
-            raise QueryError(f'Nieoczekiwany element: {self.tokens[self.index][1]}.')
+            raise QueryError(t('Nieoczekiwany element: {token}.', token=self.tokens[self.index][1]))
         return SearchQuery(node, order)
 
 
@@ -310,7 +311,7 @@ def date_value(value, now):
     if value == ('function', 'startofday'):
         return timezone.make_aware(datetime.combine(timezone.localdate(now), time.min)), False
     if not isinstance(value, str):
-        raise QueryError('Dla dat użyj YYYY-MM-DD, względnego czasu (np. -7d) lub startOfDay().')
+        raise QueryError(t('Dla dat użyj YYYY-MM-DD, względnego czasu (np. -7d) lub startOfDay().'))
     relative = re.fullmatch(r'([+-]?\d{1,4})([dhwm])', value.lower())
     if relative:
         amount, unit = relative.groups()
@@ -321,7 +322,20 @@ def date_value(value, now):
             raise ValueError
         return timezone.make_aware(parsed) if timezone.is_naive(parsed) else parsed, len(value) == 10
     except (ValueError, OverflowError):
-        raise QueryError('Nieprawidłowa data. Użyj YYYY-MM-DD lub np. -7d.') from None
+        raise QueryError(t('Nieprawidłowa data. Użyj YYYY-MM-DD lub np. -7d.')) from None
+
+
+@cache
+def _choice_names(field):
+    # Saved queries may use either language, independently of the current viewer.
+    choices = SpaceTask.PRIORITY_CHOICES if field == 'priority' else SpaceTask.STATUS_CHOICES
+    names = {}
+    for language in ('pl', 'en'):
+        with translation.override(language):
+            names.update({str(label).casefold(): key for key, label in choices})
+    if field == 'category':
+        names.update({'done': 'closed', 'to do': 'new', 'in progress': 'in_progress'})
+    return names
 
 
 class Compiler:
@@ -345,7 +359,7 @@ class Compiler:
         if field in {'assignee', 'reporter'} and value == ('function', 'currentuser'):
             return Q(**{'task__assignee_id' if field == 'assignee' else 'task__created_by_id': self.request.user.pk})
         if not isinstance(value, str):
-            raise QueryError('currentUser() jest dostępne dla wykonawcy i autora; startOfDay() dla dat.')
+            raise QueryError(t('currentUser() jest dostępne dla wykonawcy i autora; startOfDay() dla dat.'))
         if field == 'space':
             if value.isdecimal() and len(value) < 19:
                 return Q(space_id=int(value))
@@ -354,10 +368,7 @@ class Compiler:
         if field in {'status', 'type'}:
             return self.configured(field, value)
         if field in {'priority', 'category'}:
-            choices = SpaceTask.PRIORITY_CHOICES if field == 'priority' else SpaceTask.STATUS_CHOICES
-            mapping = {label.casefold(): key for key, label in choices}
-            if field == 'category':
-                mapping.update({'done': 'closed', 'to do': 'new', 'in progress': 'in_progress'})
+            mapping = _choice_names(field)
             return Q(**{'task__priority' if field == 'priority' else 'task__status': mapping.get(value.casefold(), value.lower())})
         if field in {'assignee', 'reporter'}:
             path = 'task__assignee' if field == 'assignee' else 'task__created_by'
@@ -374,18 +385,18 @@ class Compiler:
             return Q(key__iexact=value) | Q(legacy_key__iexact=value)
         if field == 'text':
             return Q(task__title__iexact=value)
-        raise QueryError('Nieobsługiwany warunek.')
+        raise QueryError(t('Nieobsługiwany warunek.'))
 
     def clause(self, field, operator, operands):
         paths = {'assignee': 'task__assignee', 'reporter': 'task__created_by', 'due': 'task__due_at',
                  'created': 'task__created_at', 'sprint': 'sprint', 'tag': 'task__tags'}
         if operator.startswith('IS '):
             if field not in paths:
-                raise QueryError('IS EMPTY jest dostępne dla wykonawcy, autora, dat, sprintu i tagów.')
+                raise QueryError(t('IS EMPTY jest dostępne dla wykonawcy, autora, dat, sprintu i tagów.'))
             return Q(**{paths[field] + '__isnull': operator == 'IS EMPTY'})
         if field in {'due', 'created'}:
             if operator not in DATE_OPERATORS:
-                raise QueryError('Daty obsługują =, !=, >, >=, < i <=.')
+                raise QueryError(t('Daty obsługują =, !=, >, >=, < i <=.'))
             value, whole_day = date_value(operands[0], self.now)
             path = paths[field]
             if whole_day and operator in {'=', '!='}:
@@ -398,14 +409,14 @@ class Compiler:
             return ~condition & Q(**{path + '__isnull': False}) if operator == '!=' else condition
         if operator in {'~', '!~'}:
             if field not in {'text', 'key'} or not isinstance(operands[0], str):
-                raise QueryError('Operator ~ jest dostępny dla text, summary i key.')
+                raise QueryError(t('Operator ~ jest dostępny dla text, summary i key.'))
             value = operands[0]
             condition = Q(key__icontains=value) | Q(legacy_key__icontains=value)
             if field == 'text':
                 condition |= Q(task__title__icontains=value) | Q(task__description__icontains=value)
             return ~condition if operator == '!~' else condition
         if operator not in CHOICE_OPERATORS:
-            raise QueryError('Porównania >, >=, <, <= są dostępne wyłącznie dla dat.')
+            raise QueryError(t('Porównania >, >=, <, <= są dostępne wyłącznie dla dat.'))
         condition = reduce(lambda left, right: left | right, (self.equal(field, value) for value in operands))
         if operator in {'!=', 'NOT IN'}:
             condition = ~condition

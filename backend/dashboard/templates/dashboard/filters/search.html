@@ -1,13 +1,14 @@
 {% extends 'dashboard/filters/base.html' %}
-{% block work_title %}{% if saved_filter %}{{ saved_filter.name }}{% else %}Wszystkie zadania{% endif %}{% endblock %}
-{% block work_heading %}<h1 class="tasks-topbar-title work-space-title">{% if saved_filter %}{{ saved_filter.name }}{% else %}Wszystkie zadania{% endif %}</h1>{% if changed %}<span class="work-caption">Zmienione warunki</span>{% endif %}{% endblock %}
+{% load ancore_i18n %}
+{% block work_title %}{% if saved_filter %}{{ saved_filter.name }}{% else %}{% t 'Wszystkie zadania' %}{% endif %}{% endblock %}
+{% block work_heading %}<h1 class="tasks-topbar-title work-space-title">{% if saved_filter %}{{ saved_filter.name }}{% else %}{% t 'Wszystkie zadania' %}{% endif %}</h1>{% if changed %}<span class="work-caption">{% t 'Zmienione warunki' %}</span>{% endif %}{% endblock %}
 {% block work_actions %}
     {% if saved_filter.editable %}
         <div class="documents-item-actions" data-row-actions>
-            <button type="button" class="tasks-icon-button documents-icon-button" data-row-actions-toggle popovertarget="filter-header-actions-{{ saved_filter.pk }}" aria-controls="filter-header-actions-{{ saved_filter.pk }}" aria-expanded="false" aria-haspopup="menu" aria-label="Opcje filtra: {{ saved_filter.name }}"><i data-icon="ellipsis" aria-hidden="true"></i></button>
-            <div id="filter-header-actions-{{ saved_filter.pk }}" class="tasks-section-menu documents-item-menu" popover="auto" role="group" aria-label="Opcje filtra: {{ saved_filter.name }}" data-row-actions-panel>
+            <button type="button" class="tasks-icon-button documents-icon-button" data-row-actions-toggle popovertarget="filter-header-actions-{{ saved_filter.pk }}" aria-controls="filter-header-actions-{{ saved_filter.pk }}" aria-expanded="false" aria-haspopup="menu" aria-label="{% t 'Opcje filtra:' %} {{ saved_filter.name }}"><i data-icon="ellipsis" aria-hidden="true"></i></button>
+            <div id="filter-header-actions-{{ saved_filter.pk }}" class="tasks-section-menu documents-item-menu" popover="auto" role="group" aria-label="{% t 'Opcje filtra:' %} {{ saved_filter.name }}" data-row-actions-panel>
                 <div class="documents-menu-actions">
-                    <a class="tasks-project-menu-button" href="{{ saved_filter.edit_url }}"><i data-icon="settings" aria-hidden="true"></i><span>Edytuj filtr</span></a>
+                    <a class="tasks-project-menu-button" href="{{ saved_filter.edit_url }}"><i data-icon="settings" aria-hidden="true"></i><span>{% t 'Edytuj filtr' %}</span></a>
                 </div>
             </div>
         </div>

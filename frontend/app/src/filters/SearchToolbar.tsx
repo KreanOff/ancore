@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { liveSearch, cancelSearch } from '../shared/liveSearch';
 import { type FormEvent, type ReactNode, useRef, useState } from 'react';
 import { FieldControl, type Field } from '../forms/FormDialog';
@@ -146,7 +147,7 @@ export function SearchToolbar({
         onClick={(event) => apply({}, event.currentTarget)}
       >
         <Icon name="filter" />
-        Utwórz filtr
+        {t('Utwórz filtr')}
       </button>
     ) : (
       saveAction
@@ -159,7 +160,7 @@ export function SearchToolbar({
       singleSelectionOnly
       ref={form}
       className="task-filter-search app-toolbar--embedded"
-      listType="Zadania"
+      listType={t('Zadania')}
       listCount={data.pagination.count}
       selectionCount={selectionCount}
       selectionActions={selectionActions}
@@ -168,7 +169,7 @@ export function SearchToolbar({
         !saved && !basic ? (
           <>
             <a className="tasks-filter-button" href={data.clear_url}>
-              Wyczyść filtry
+              {t('Wyczyść filtry')}
             </a>
             {action}
           </>
@@ -183,7 +184,7 @@ export function SearchToolbar({
           {saved && <span className="work-caption">{saved.visibility_label}</span>}
           {basic ? (
             <ToolbarFilterPanel
-              label="Filtrowanie zadań"
+              label={t('Filtrowanie zadań')}
               activeCount={active}
               fields={fields.map(({ name, label }) => ({ key: name, label, icon: icons[name] }))}
               field={field?.name || ''}
@@ -193,7 +194,7 @@ export function SearchToolbar({
                   disabled={!active}
                   onClick={() => apply(Object.fromEntries(fields.map(({ name }) => [name, []])))}
                 >
-                  Wyczyść wszystkie filtry
+                  {t('Wyczyść wszystkie filtry')}
                 </ToolbarQueryClear>
               }
             >
@@ -221,24 +222,24 @@ export function SearchToolbar({
                   <label htmlFor={field.id}>{field.label}</label>
                   <FieldControl field={field} bare />
                   <button type="submit" className="btn-primary">
-                    Zastosuj
+                    {t('Zastosuj')}
                   </button>
                 </div>
               ) : null}
             </ToolbarFilterPanel>
           ) : (
             <ToolbarChoiceFilter
-              label="Filtrowanie zadań"
-              field="Status zadania"
+              label={t('Filtrowanie zadań')}
+              field={t('Status zadania')}
               value={status}
-              options={[['', 'Każdy status'], ...data.result_status_choices].map(
+              options={[['', t('Każdy status')], ...data.result_status_choices].map(
                 ([value, label]) => ({ value, label }),
               )}
               onChange={(value) => apply({ result_status: value })}
             />
           )}
           <ToolbarChoiceSort
-            label="Sortowanie zadań"
+            label={t('Sortowanie zadań')}
             value={order}
             options={sort?.choices || []}
             defaultValue={defaultOrder}

@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { TaskMetadata } from '../shared/TaskMetadata';
 import { liveSearch } from '../shared/liveSearch';
 import { LoadMore } from '../shared/LoadMore';
@@ -110,14 +111,14 @@ export function ForYouTaskRow({
         <input
           type="checkbox"
           className="tasks-row-checkbox"
-          aria-label={`Zaznacz ${row.key} · ${row.title}`}
+          aria-label={t('Zaznacz {key} · {name}', { key: row.key, name: row.title })}
           checked={selected}
           onChange={(event) => (selection?.onChange ?? setLocalSelected)(event.target.checked)}
         />
       ) : null}
       <span
         className={`tasks-row-priority priority-${task.priority}`}
-        title={`Priorytet: ${task.priority_label || task.priority}`}
+        title={t('Priorytet: {priority}', { priority: task.priority_label || task.priority })}
       >
         <span className="tasks-priority-icon">
           <Icon name={priority[task.priority] || 'circle'} />
@@ -145,7 +146,7 @@ export function ForYouTaskRow({
       <span
         className="tasks-issue-type"
         style={issueTypeBadgeStyle(task.type_color)}
-        title={`Typ zgłoszenia: ${task.type_label}`}
+        title={t('Typ zgłoszenia: {type}', { type: task.type_label })}
       >
         <Icon name={task.type_icon} />
         <span>{task.type_label}</span>
@@ -160,12 +161,12 @@ function SpaceRows({ spaces }: { spaces: Space[] }) {
       className="tasks-table-wrap tasks-board app-data-table tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable tasks-directory-menu-sheet tasks-spreadsheet-sheet work-space-sheet work-space-sheet--compact work-space-sheet--unselectable work-space-sheet--no-actions for-you-space-sheet"
       data-directory-resize="false"
     >
-      <section className="tasks-directory-group" role="table" aria-label="Lista przestrzeni">
+      <section className="tasks-directory-group" role="table" aria-label={t('Lista przestrzeni')}>
         <div className="app-table-header tasks-directory-header" role="row">
           {[
-            ['name', 'PRZESTRZEŃ', 'layers'],
-            ['key', 'KLUCZ', 'hash'],
-            ['description', 'OPIS', 'align-left'],
+            ['name', t('PRZESTRZEŃ'), 'layers'],
+            ['key', t('KLUCZ'), 'hash'],
+            ['description', t('OPIS'), 'align-left'],
           ].map(([key, label, icon]) => (
             <span
               key={key}
@@ -204,7 +205,7 @@ function SpaceRows({ spaces }: { spaces: Space[] }) {
                 role="cell"
                 title={space.description}
               >
-                {space.description || 'Brak opisu'}
+                {space.description || t('Brak opisu')}
               </span>
             </article>
           ))}
@@ -233,16 +234,19 @@ export default function ForYouPage(props: PageProps) {
             <span className="pulpit-kicker" title={data.workspace_name}>
               <span>{data.workspace_name}</span>
             </span>
-            <h1 className="tasks-topbar-title">Dla ciebie</h1>
+            <h1 className="tasks-topbar-title">{t('Dla ciebie')}</h1>
           </>
         }
       />
       <div className="dashboard-main">
         <section aria-labelledby="for-you-projects-title">
           <div className="for-you-section-heading">
-            <h2 id="for-you-projects-title">Rekomendowane przestrzenie ({data.projects.length})</h2>
+            <h2 id="for-you-projects-title">
+              {t('Rekomendowane przestrzenie (')}
+              {data.projects.length})
+            </h2>
             <a className="dashboard-panel-link" href={data.projects_url}>
-              Wszystkie przestrzenie
+              {t('Wszystkie przestrzenie')}
               <Icon name="arrow-up-right" />
             </a>
           </div>
@@ -268,13 +272,13 @@ export default function ForYouPage(props: PageProps) {
             <EmptyState
               className="for-you-spaces-empty"
               src={data.spaces_illustration}
-              title="Brak rekomendowanych przestrzeni"
-              description="Otwórz przestrzeń lub dodaj ją do ulubionych, aby mieć ją pod ręką."
+              title={t('Brak rekomendowanych przestrzeni')}
+              description={t('Otwórz przestrzeń lub dodaj ją do ulubionych, aby mieć ją pod ręką.')}
             />
           )}
         </section>
-        <section className="dashboard-panel for-you-work-panel" aria-label="Twoja praca">
-          <PageTabs className="for-you-tabs" label="Widok dla ciebie">
+        <section className="dashboard-panel for-you-work-panel" aria-label={t('Twoja praca')}>
+          <PageTabs className="for-you-tabs" label={t('Widok dla ciebie')}>
             {data.tabs.map((tab) => (
               <a
                 key={tab.key}
@@ -307,9 +311,9 @@ export default function ForYouPage(props: PageProps) {
                   <a
                     className="tasks-filter-button"
                     href={data.clear_url}
-                    aria-label="Wyczyść filtry i wyszukiwanie"
+                    aria-label={t('Wyczyść filtry i wyszukiwanie')}
                   >
-                    Wyczyść
+                    {t('Wyczyść')}
                   </a>
                 ) : null}
               </>
@@ -322,8 +326,8 @@ export default function ForYouPage(props: PageProps) {
                   type="search"
                   name="q"
                   defaultValue={data.query}
-                  placeholder="Szukaj w zakładce"
-                  aria-label="Szukaj w zakładce"
+                  placeholder={t('Szukaj w zakładce')}
+                  aria-label={t('Szukaj w zakładce')}
                   maxLength={120}
                   autoComplete="off"
                 />
@@ -365,7 +369,7 @@ export default function ForYouPage(props: PageProps) {
                     <div className="tasks-table-wrap tasks-board for-you-space-groups">
                       <StatusGroup
                         className="for-you-space-group"
-                        label="Przestrzenie"
+                        label={t('Przestrzenie')}
                         count={block.spaces.length}
                       >
                         <div className="tasks-issue-list">
@@ -397,10 +401,10 @@ export default function ForYouPage(props: PageProps) {
               <EmptyState
                 showIllustration={!data.filtered}
                 src={data.illustration}
-                title={data.filtered ? 'Brak pasujących wyników' : data.empty[0]}
+                title={data.filtered ? t('Brak pasujących wyników') : data.empty[0]}
                 description={
                   data.filtered
-                    ? 'Wyczyść filtry, aby wrócić do pełnej listy tej zakładki.'
+                    ? t('Wyczyść filtry, aby wrócić do pełnej listy tej zakładki.')
                     : data.empty[1]
                 }
               />

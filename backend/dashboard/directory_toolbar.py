@@ -1,13 +1,14 @@
 from urllib.parse import urlencode
 
+from core.i18n import lazy_t, t
 from core.list_window import directory_query_choices
 
 
 DIRECTORY_SORTS = {
-    'name': ('Nazwa A-Z', ('name', 'pk')),
-    '-name': ('Nazwa Z-A', ('-name', 'pk')),
-    'newest': ('Najnowsze', ('-created_at', '-pk')),
-    'oldest': ('Najstarsze', ('created_at', 'pk')),
+    'name': (lazy_t('Nazwa A-Z'), ('name', 'pk')),
+    '-name': (lazy_t('Nazwa Z-A'), ('-name', 'pk')),
+    'newest': (lazy_t('Najnowsze'), ('-created_at', '-pk')),
+    'oldest': (lazy_t('Najstarsze'), ('created_at', 'pk')),
 }
 
 
@@ -22,9 +23,9 @@ def directory_toolbar(base, parameters, visibility, visibility_choices, sort, fi
     return {
         'filter': {
             'label': filter_label,
-            'field': 'Widoczność',
+            'field': t('Widoczność'),
             'active': bool(visibility),
-            'choices': choices(visibility_param, visibility, [('', 'Każda widoczność'), *visibility_choices]),
+            'choices': choices(visibility_param, visibility, [('', t('Każda widoczność')), *visibility_choices]),
         },
         'sort': {
             'label': sort_label,

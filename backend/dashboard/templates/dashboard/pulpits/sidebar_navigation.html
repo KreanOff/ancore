@@ -1,16 +1,16 @@
-{% if navigation_starred_dashboards %}
+{% load ancore_i18n %}{% if navigation_starred_dashboards %}
 <section class="sidebar-space-list" aria-labelledby="sidebar-pulpits-starred-title">
-    <h3 id="sidebar-pulpits-starred-title" class="sidebar-space-list-title">Oznaczone gwiazdką</h3>
+    <h3 id="sidebar-pulpits-starred-title" class="sidebar-space-list-title">{% t 'Oznaczone gwiazdką' %}</h3>
     {% for nav_dashboard in navigation_starred_dashboards %}{% include 'dashboard/pulpits/sidebar_row.html' with section_key='starred' %}{% endfor %}
 </section>
 {% endif %}
 {% if navigation_recent_dashboards or default_dashboard_url %}
 <section class="sidebar-space-list" aria-labelledby="sidebar-pulpits-recent-title">
-    <h3 id="sidebar-pulpits-recent-title" class="sidebar-space-list-title">Ostatnie</h3>
+    <h3 id="sidebar-pulpits-recent-title" class="sidebar-space-list-title">{% t 'Ostatnie' %}</h3>
     {% for nav_dashboard in navigation_recent_dashboards %}{% include 'dashboard/pulpits/sidebar_row.html' with section_key='recent' %}{% endfor %}
     {% if default_dashboard_url %}
-    <a href="{{ default_dashboard_url }}" class="nav-link sidebar-subnav-link{% if default_dashboard_is_current %} active{% endif %}"{% if default_dashboard_is_current %} aria-current="page"{% endif %} title="Pulpit domyślny" data-sidebar-pulpit-link data-sidebar-source-item="dashboard">{% include 'core/includes/catalog_icon.html' with icon=default_dashboard_icon color=default_dashboard_color icon_class="sidebar-subnav-icon" only %}<span>Pulpit domyślny</span></a>
+    <a href="{{ default_dashboard_url }}" class="nav-link sidebar-subnav-link{% if default_dashboard_is_current %} active{% endif %}"{% if default_dashboard_is_current %} aria-current="page"{% endif %} title="{% t 'Pulpit domyślny' %}" data-sidebar-pulpit-link data-sidebar-source-item="dashboard">{% include 'core/includes/catalog_icon.html' with icon=default_dashboard_icon color=default_dashboard_color icon_class="sidebar-subnav-icon" only %}<span>{% t 'Pulpit domyślny' %}</span></a>
     {% endif %}
 </section>
 {% endif %}
-<button type="button" class="nav-link sidebar-subnav-link sidebar-spaces-more" popovertarget="sidebar-pulpit-picker" aria-haspopup="dialog" aria-controls="sidebar-pulpit-picker" aria-expanded="false" data-sidebar-picker-toggle="pulpits"><i class="sidebar-subnav-icon" data-icon="align-left" aria-hidden="true"></i><span>Więcej pulpitów</span><i class="sidebar-spaces-more__chevron" data-icon="chevron-right" aria-hidden="true"></i></button>
+<button type="button" class="nav-link sidebar-subnav-link sidebar-spaces-more" popovertarget="sidebar-pulpit-picker" aria-haspopup="dialog" aria-controls="sidebar-pulpit-picker" aria-expanded="false" data-sidebar-picker-toggle="pulpits"><i class="sidebar-subnav-icon" data-icon="align-left" aria-hidden="true"></i><span>{% t 'Więcej pulpitów' %}</span><i class="sidebar-spaces-more__chevron" data-icon="chevron-right" aria-hidden="true"></i></button>
