@@ -183,7 +183,7 @@ type formLayout struct {
 
 func (m *model) layout() formLayout {
 	width := m.panelWidth() - 2*panelInset
-	if m.update != nil {
+	if m.update != nil || m.editingDomains() {
 		return formLayout{columns: 1, cellWidth: width}
 	}
 	first, end := m.fields()
@@ -231,6 +231,8 @@ func (m *model) formField(i int, layout formLayout) string {
 	name := labels[i]
 	if m.update != nil {
 		name = "Repozytorium GitHub"
+	} else if m.editingDomains() {
+		name = "Własne domeny"
 	} else if layout.labelWidth == 10 || lipgloss.Width(name)+2 > layout.cellWidth {
 		name = [...]string{"Adres IP", "Port", "E-mail", "Login", "Imię", "Nazwisko", "Hasło", "Powtórz",
 			"Klucz", "Port", "Procesy", "Wątki",
@@ -304,6 +306,8 @@ func (m *model) form(hits *hitMap, y int) string {
 	hint := muted.Render(hints[m.field])
 	if m.update != nil {
 		hint = muted.Render("Użyj oficjalnego adresu lub wpisz własny. Enter rozpocznie pracę.")
+	} else if m.editingDomains() {
+		hint = muted.Render("Oddziel domeny przecinkami. Puste pole usuwa wszystkie domeny.")
 	} else if m.field == host && m.systemIP != "" {
 		if m.systemIP != m.values[host] || m.inputs[host].Value() != "" {
 			hint = muted.Render("System używa IPv4 " + m.systemIP + ".")
@@ -544,7 +548,7 @@ func (m *model) footer(hits *hitMap, y int) string {
 		}
 	} else if m.admin != nil {
 		back, next = "Wstecz", "Zapisz"
-		if m.admin.accountID == 0 {
+		if m.admin.accountID == 0 && !m.editingDomains() {
 			next = "Utwórz"
 		}
 	}

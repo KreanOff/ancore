@@ -46,7 +46,8 @@ elif args[0] == 'run':
         wizard.write_text('#!/bin/sh\necho "TEST: kreator $2 $3 tag=[${14-missing}]"\nexit 130\n')
         wizard.chmod(0o700)
         sys.exit(0)
-    print('TEST: konfigurator Docker.', flush=True)
+    if '--read-domains' not in args:
+        print('TEST: konfigurator Docker.', flush=True)
     index = next(index for index, argument in enumerate(args) if argument.endswith('deploy/cli/configure.py'))
     # Docker forwards standard input to the container only with -i.
     sys.exit(subprocess.call([sys.executable, 'deploy/cli/configure.py', *args[index + 1:]],
@@ -1120,13 +1121,118 @@ class ProductionInstallerTests(SimpleTestCase):
         lines = result.stdout.splitlines()
         self.assertEqual({line.partition('=')[0] for line in lines if '=' in line}, {
             'ANCORE_PUBLIC_URL', 'DJANGO_PORT', 'WEB_WORKERS', 'WEB_THREADS', 'POSTGRES_PORT',
-            'ONLYOFFICE_CALLBACK_PORT', 'ONLYOFFICE_SHM_MB', 'DEBUG_PORT',
+            'ONLYOFFICE_CALLBACK_PORT', 'ONLYOFFICE_SHM_MB', 'DEBUG_PORT', 'ANCORE_DOMAINS',
         })
+        self.assertIn('ANCORE_DOMAINS=', lines)
         self.assertIn('DEBUG_PORT=0', lines)
         self.assertEqual({line for line in lines if '=' not in line}, {'web', 'backend', 'postgres', 'storage', 'onlyoffice'})
         config = self.config()
         for key in self.service_secrets:
             self.assertNotIn(config[key].strip("'"), result.stdout + result.stderr)
+
+    def test_control_domains_reconfigures_only_running_backend_and_keeps_settings(self):
+        self.prepare()
+        before = self.config()
+        result = self.run_script('control', '--from-ui', 'domains', answers='app.example.org, https://TEAM.example.org/\n',
+                                 ANCORE_DOMAINS='*', ANCORE_DOMAIN_ORIGINS='https://*.example.org',
+                                 INSTALLER_EXPECT_UNSET='ANCORE_DOMAINS ANCORE_DOMAIN_ORIGINS')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.config(), {
+            **before, 'ANCORE_DOMAINS': "'app.example.org,team.example.org'",
+            'ANCORE_DOMAIN_ORIGINS': "'https://app.example.org,https://team.example.org'",
+        })
+        self.assertEqual(result.stdout.strip(), 'ANCORE_DOMAINS_SAVED=1')
+        info = self.run_script('control', '--from-ui', 'info')
+        self.assertIn('ANCORE_DOMAINS=app.example.org,team.example.org', info.stdout.splitlines())
+        up, = self.commands('up')
+        self.assertEqual(up[-1], 'backend')
+        for flag in ('--no-deps', '--no-build', '--wait', 'never'):
+            self.assertIn(flag, up)
+        for action in ('build', 'stop', 'exec', 'volume', 'down'):
+            self.assertFalse(self.commands(action))
+        self.assertNotIn('app.example.org', self.calls.read_text())
+
+    def test_control_domains_rejects_malformed_input_and_reports_partial_failure(self):
+        self.prepare()
+        original = self.config()
+        for value in ('', '*.example.org\n', 'app.example.org\nextra\n'):
+            result = self.run_script('control', '--from-ui', 'domains', answers=value)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn('ANCORE_DOMAINS_SAVED', result.stdout)
+            self.assertEqual(self.config(), original)
+        self.assertFalse(self.commands('up'))
+        result = self.run_script('control', '--from-ui', 'domains', answers='team.example.org\n',
+                                 INSTALLER_START_ERROR='1')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('ANCORE_DOMAINS_SAVED=1', result.stdout)
+        self.assertIn('Zapisano domeny', result.stderr)
+        self.assertEqual(self.config()['ANCORE_DOMAINS'], "'team.example.org'")
+
+    def test_plain_control_domains_does_not_start_stopped_services(self):
+        self.prepare()
+        (self.root / 'offline').touch()
+        volume_mapping = '# ALLOWED_HOSTS stays in Compose\nvolumes:\n  postgres:\n    name: recovered-db\n'
+        recovery = self.root / 'deploy/compose.recovery.yaml'
+        recovery.write_text(volume_mapping)
+        original = self.config()
+        for answer in ('\n', 'team.example.org\nn\n'):
+            result = self.run_script('control', '--plain', answers='10\n' + answer)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(self.config(), original)
+        invalid = self.run_script('control', '--plain', answers='10\n*.example.org\nt\n')
+        self.assertNotEqual(invalid.returncode, 0)
+        self.assertEqual(self.config(), original)
+        saved = self.run_script('control', '--plain', answers='10\nteam.example.org\nt\n')
+        self.assertEqual(saved.returncode, 0, saved.stderr)
+        self.assertIn('po uruchomieniu usług', saved.stdout)
+        self.assertEqual(self.config()['ANCORE_DOMAINS'], "'team.example.org'")
+        cleared = self.run_script('control', '--plain', answers='10\n-\nt\n')
+        self.assertEqual(cleared.returncode, 0, cleared.stderr)
+        self.assertIn('Obecne domeny: team.example.org', cleared.stdout)
+        self.assertEqual(self.config(), original)
+        self.assertEqual(recovery.read_text(), volume_mapping)
+        self.assertFalse(self.commands('up'))
+        self.assertFalse(self.commands('build'))
+
+    def test_control_domains_imports_only_simple_domain_override(self):
+        self.prepare()
+        override = self.root / 'deploy/compose.recovery.yaml'
+        content = ('# Własna domena\nservices:\n  backend:\n    environment:\n'
+                   '      ALLOWED_HOSTS: "${ANCORE_HOST:?},localhost,old.example.org"\n'
+                   '      CSRF_TRUSTED_ORIGINS: "${ANCORE_PUBLIC_URL:?},https://old.example.org"\n')
+        override.write_text(content + 'volumes:\n  postgres:\n    name: recovered-db\n')
+        info = self.run_script('control', '--from-ui', 'info')
+        self.assertIn('ANCORE_DOMAIN_OVERRIDE=1', info.stdout.splitlines())
+        blocked = self.run_script('control', '--from-ui', 'domains', answers='\n')
+        self.assertNotEqual(blocked.returncode, 0)
+        self.assertIn('recovered-db', override.read_text())
+        self.assertFalse(self.commands('up'))
+        override.write_text(content)
+        info = self.run_script('control', '--from-ui', 'info')
+        self.assertIn('ANCORE_DOMAINS=old.example.org', info.stdout.splitlines())
+        saved = self.run_script('control', '--from-ui', 'domains', answers='old.example.org,new.example.org\n')
+        self.assertEqual(saved.returncode, 0, saved.stderr)
+        self.assertEqual(self.config()['ANCORE_DOMAINS'], "'old.example.org,new.example.org'")
+        self.assertFalse(override.exists())
+        self.assertNotIn(str(override.resolve()), self.commands('up')[0])
+
+    def test_terminal_control_edits_domains_and_reads_them_back(self):
+        process, master, slave, original = self.open_admin_panel()
+        os.write(master, b'\x1b[A\x1b[A\r')
+        self.terminal_until(master, 'Własne domeny')
+        os.write(master, b'app.example.org,https://team.example.org/\r')
+        self.terminal_until(master, 'Potwierdź')
+        self.assertFalse(self.commands('up'))
+        os.write(master, b'\x1b[B\r')
+        self.terminal_until(master, 'Zapisano domeny')
+        os.write(master, b'\r')
+        self.terminal_until(master, 'app.example.org,team.example.org')
+        os.write(master, b'\x03')
+        self.assertEqual(self.terminal_exit(process), 0)
+        self.assert_terminal_restored(slave, original)
+        self.assertEqual(len(self.commands('up')), 1)
+        self.assertFalse(self.commands('build'))
+        self.assertEqual(self.config()['ANCORE_DOMAINS'], "'app.example.org,team.example.org'")
 
     def test_terminal_control_hands_off_to_configuration_and_update_without_applying(self):
         self.prepare()

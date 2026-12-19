@@ -106,7 +106,7 @@ ancore_run() {
         [ ! -t 0 ] && [ "$#" -le 2 ] || ancore_fail 'Uruchom panel przez sh ancore-install.sh control.'
         if [ "$#" -eq 2 ]; then
             case "$2" in
-                info|debug-on|debug-off) ;;
+                info|debug-on|debug-off|domains) ;;
                 *) ancore_fail 'Nieznane polecenie panelu.' ;;
             esac
         fi
@@ -167,10 +167,12 @@ ancore_run() {
         status) ancore_compose ps -a ;;
         logs) ancore_compose logs --tail=100 --follow "$@" ;;
         createsuperuser) ancore_compose exec backend python manage.py createsuperuser ;;
+        domains) ancore_plain_domains ;;
         control)
             . "$ANCORE_ROOT/deploy/cli/debug.sh"
             case "${2:-}" in
                 info) ancore_admin_info ;;
+                domains) ancore_save_domains ;;
                 debug-on) ancore_debug on ;;
                 '') ancore_compose exec -T backend python manage.py server_admin ;;
             esac ;;

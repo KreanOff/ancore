@@ -37,6 +37,8 @@ func (m *model) adminHeading(hits *hitMap) string {
 	switch {
 	case a.pending != nil:
 		return active.Render(" › Potwierdzenie ")
+	case m.editingDomains():
+		return active.Render(" › Domeny serwera ")
 	case a.choosingLogs:
 		return active.Render(" › Logi usług ")
 	case m.field == password || m.field == confirmation:

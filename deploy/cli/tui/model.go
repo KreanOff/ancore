@@ -158,7 +158,7 @@ func (m *model) suggestHost(ip string) {
 // The ranges are half-open. Editing a profile keeps the saved password.
 func (m *model) fields() (int, int) {
 	switch {
-	case m.update != nil:
+	case m.update != nil, m.editingDomains():
 		return 0, 1
 	case m.field < email:
 		return host, email
@@ -334,6 +334,9 @@ func (m *model) accept() tea.Cmd { return m.validateThrough(m.nextField()) }
 func (m *model) validateThrough(next int) tea.Cmd {
 	if m.update != nil {
 		return m.beginUpdate()
+	}
+	if m.editingDomains() {
+		return m.confirmDomains()
 	}
 	first, end := m.fields()
 	// Tab can skip incomplete inputs. Commit the whole page only after

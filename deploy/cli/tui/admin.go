@@ -96,7 +96,7 @@ func (a *adminPanel) rows() []adminRow {
 			debug.hint = "Najpierw uruchom Django w zakładce Usługi."
 			debug.request = adminRequest{Action: "status"}
 		}
-		rows = append(rows, debug, adminRow{"Konfiguracja serwera", "›", "Otwiera kreator IP, portów, Django, PostgreSQL i ONLYOFFICE.", adminRequest{Action: "install"}})
+		rows = append(rows, debug, a.info.domainRow(), adminRow{"Konfiguracja serwera", "›", "Otwiera kreator IP, portów, Django, PostgreSQL i ONLYOFFICE.", adminRequest{Action: "install"}})
 		return rows
 	case accountsTab:
 		if a.status == nil {
@@ -244,6 +244,11 @@ func (m *model) adminDone(r adminResponse) tea.Cmd {
 			a.notice = fmt.Sprintf("DEBUG na serwerze · http://127.0.0.1:%d/", a.info.debugPort)
 		case "debug-off":
 			a.notice = "Wyłączono tryb DEBUG."
+		case "domains":
+			a.notice = "Zapisano domeny serwera."
+			if !a.info.running["backend"] {
+				a.notice += " Zmiany zaczną działać po uruchomieniu Django."
+			}
 		case "create":
 			a.notice = "Zapisano nowe konto administratora."
 		case "password":
@@ -292,8 +297,12 @@ func (m *model) adminBack() tea.Cmd {
 	case m.field < review:
 		return m.focus(review)
 	case a.pending != nil:
+		action := a.pending.request.Action
 		a.pending = nil
 		a.approve = false
+		if action == "domains" {
+			return m.focus(host)
+		}
 	case a.accountID != 0 || a.choosingLogs:
 		action, id := "account", a.accountID
 		if a.choosingLogs {
@@ -339,6 +348,16 @@ func (m *model) adminChoose(index int) tea.Cmd {
 	switch r.Action {
 	case "status":
 		return m.adminRun(r)
+	case "domains":
+		names, loaded := a.info.settings["ANCORE_DOMAINS"]
+		if !loaded || a.info.domainOverride {
+			m.problem = row.hint
+			return nil
+		}
+		m.inputs[host].Placeholder = "app.example.com"
+		m.inputs[host].SetValue(names)
+		m.inputs[host].CursorEnd()
+		return m.focus(host)
 	case "account":
 		a.accountID = r.ID
 		a.index = 0

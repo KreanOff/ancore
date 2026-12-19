@@ -383,13 +383,6 @@ ancore_collect_setup() {
     ancore_collect_services
 }
 
-ancore_run_configurator() {
-    docker run --rm -i --user "$(id -u):$(id -g)" -e PYTHONDONTWRITEBYTECODE=1 \
-        --volume "$ANCORE_ROOT:$ANCORE_ROOT" --workdir "$ANCORE_ROOT" \
-        python:3.14.8-slim-bookworm python deploy/cli/configure.py \
-        "$ANCORE_INPUT_HOST" "$ANCORE_INPUT_PORT" "$@"
-}
-
 ancore_configure() {
     if [ -n "$ANCORE_SERVICE_INPUT" ]; then
         if [ "$ANCORE_NEW_CONFIG" = 1 ]; then
@@ -397,12 +390,12 @@ ancore_configure() {
         else
             set -- --runtime-stdin
         fi
-        printf '%s' "$ANCORE_SERVICE_INPUT" | ancore_run_configurator "$@"
+        printf '%s' "$ANCORE_SERVICE_INPUT" | ancore_run_configurator "$ANCORE_INPUT_HOST" "$ANCORE_INPUT_PORT" "$@"
         unset ANCORE_SERVICE_INPUT
     elif [ "$ANCORE_NEW_CONFIG" = 1 ]; then
-        printf '\n\n\n\n' | ancore_run_configurator --secrets-stdin
+        printf '\n\n\n\n' | ancore_run_configurator "$ANCORE_INPUT_HOST" "$ANCORE_INPUT_PORT" --secrets-stdin
     else
-        ancore_run_configurator </dev/null
+        ancore_run_configurator "$ANCORE_INPUT_HOST" "$ANCORE_INPUT_PORT" </dev/null
     fi
 }
 

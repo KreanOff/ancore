@@ -46,6 +46,7 @@ Ancore · Panel administracyjny
   7  Przebuduj lokalnie
   8  Konfiguracja serwera
   9  Dodaj administratora
+ 10  Domeny serwera
   0  Zakończ
 MENU
     printf 'Wybierz działanie [0]: '
@@ -65,7 +66,8 @@ MENU
         7) set -- update --plain --local; ANCORE_QUESTION='Przebudować i uruchomić usługi z lokalnych plików?' ;;
         8) set -- install --plain ;;
         9) set -- createsuperuser ;;
-        *) ancore_fail 'Wybierz numer od 0 do 9.' ;;
+        10) set -- domains ;;
+        *) ancore_fail 'Wybierz numer od 0 do 10.' ;;
     esac
     if [ -n "$ANCORE_QUESTION" ]; then
         printf '%s [t/N] ' "$ANCORE_QUESTION"
@@ -82,6 +84,62 @@ ancore_config_value() {
     sed -n "s/^$1=//p" "$ANCORE_ENV" | sed "s/^'//; s/'$//"
 }
 
+ancore_run_configurator() {
+    docker run --rm -i --user "$(id -u):$(id -g)" -e PYTHONDONTWRITEBYTECODE=1 \
+        --volume "$ANCORE_ROOT:$ANCORE_ROOT" --workdir "$ANCORE_ROOT" \
+        python:3.14.8-slim-bookworm python deploy/cli/configure.py "$@"
+}
+
+# Read the effective list. A recovery override has precedence over compose.yaml.
+ancore_current_domains() {
+    recovery="$ANCORE_ROOT/deploy/compose.recovery.yaml"
+    if [ -f "$recovery" ] && grep -Ev '^[[:space:]]*#' "$recovery" |
+            grep -Eq '(^|[^[:alnum:]_])(ALLOWED_HOSTS|CSRF_TRUSTED_ORIGINS)([^[:alnum:]_]|$)'; then
+        line=$(ancore_run_configurator --read-domains </dev/null) || return 1
+        case "$line" in
+            ANCORE_DOMAINS=*) domains=${line#ANCORE_DOMAINS=} ;;
+            *) return 1 ;;
+        esac
+    else
+        domains=$(ancore_config_value ANCORE_DOMAINS) || return 1
+    fi
+    case "$domains" in *[!a-zA-Z0-9.,-]*) return 1 ;; esac
+    printf '%s\n' "$domains"
+}
+
+ancore_save_domains() {
+    # ps --services excludes one-off containers, including the DEBUG server.
+    services=$(ancore_compose ps --services </dev/null)
+    ancore_run_configurator --domains-stdin >/dev/null
+    if [ "$ANCORE_ACTION" = control ]; then printf 'ANCORE_DOMAINS_SAVED=1\n'; fi
+    if printf '%s\n' "$services" | grep -qx backend; then
+        ancore_compose up -d --no-deps --no-build --pull never --wait --wait-timeout 600 backend </dev/null ||
+            ancore_fail 'Zapisano domeny, ale nie udało się uruchomić Django. Sprawdź logi backendu.'
+        if [ "$ANCORE_ACTION" = domains ]; then printf 'Zapisano domeny serwera.\n'; fi
+    elif [ "$ANCORE_ACTION" = domains ]; then
+        printf 'Zapisano domeny. Zostaną zastosowane po uruchomieniu usług.\n'
+    fi
+}
+
+ancore_plain_domains() {
+    current=$(ancore_current_domains) || ancore_fail 'Sprawdź domeny w deploy/.env i deploy/compose.recovery.yaml.'
+    printf 'Obecne domeny: %s\n' "${current:-brak}"
+    printf 'Wpisz wszystkie domeny po przecinku, np. app.example.org,team.example.org.\n'
+    printf 'Enter zachowuje listę, a znak - usuwa wszystkie dodatkowe domeny.\nDomeny: '
+    IFS= read -r domains || ancore_fail 'Przerwano wpisywanie domen.'
+    case "$domains" in
+        -) domains='' ;;
+        *[!\ ]*) ;;
+        *) return 0 ;;
+    esac
+    printf 'Zapisać listę? Jeśli Django działa, uruchomi się ponownie. (t/N): '
+    IFS= read -r answer || ancore_fail 'Przerwano potwierdzenie.'
+    case "$answer" in
+        t|T|tak|Tak|TAK) printf '%s\n' "$domains" | ancore_save_domains ;;
+        *) echo 'Anulowano.' ;;
+    esac
+}
+
 # The panel remains available when the backend is down. Never stream the
 # Compose config or the environment file to the UI.
 ancore_admin_info() {
@@ -89,6 +147,11 @@ ancore_admin_info() {
             ONLYOFFICE_CALLBACK_PORT ONLYOFFICE_SHM_MB; do
         printf '%s=%s\n' "$key" "$(ancore_config_value "$key")"
     done
+    if domains=$(ancore_current_domains); then
+        printf 'ANCORE_DOMAINS=%s\n' "$domains"
+    else
+        printf 'ANCORE_DOMAIN_OVERRIDE=1\n'
+    fi
     if port=$(ancore_debug status); then printf 'DEBUG_PORT=%s\n' "$port"; fi
     # Default ps excludes one-off containers such as the DEBUG server.
     # Adding --status also enables --all in Compose and includes one-offs.
