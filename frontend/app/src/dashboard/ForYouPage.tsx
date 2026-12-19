@@ -11,7 +11,7 @@ import { useLoadMorePage } from '../shared/useLoadMorePage';
 import type { PaginationData } from '../shared/Pagination';
 import { PageTabs } from '../shared/PageTabs';
 import { PageHeader, PageHeaderBanner } from '../shared/PageHeader';
-import type { BannerCrop } from '../shared/banner-crop';
+import { WorkspaceBannerAction, type WorkspaceBanner } from './WorkspaceBannerAction';
 import { issueTypeBadgeStyle } from '../shared/issue-type-color';
 import { EmptyState } from '../shared/EmptyState';
 import { useState } from 'react';
@@ -54,11 +54,9 @@ interface Row {
     due_urgency: string;
   };
 }
-interface Data {
+interface Data extends WorkspaceBanner {
   workspace_name: string;
-  banner_url: string;
-  banner_preset: string;
-  banner_crop: BannerCrop;
+  banner_edit_url: string;
   projects: Row[];
   projects_url: string;
   tab: string;
@@ -217,6 +215,9 @@ function SpaceRows({ spaces }: { spaces: Space[] }) {
 export default function ForYouPage(props: PageProps) {
   const more = useLoadMorePage<Data>(props, (value) => value.pagination?.next || '');
   const { data } = more;
+  // A task search started before the save can still return the old banner.
+  const [savedBanner, setSavedBanner] = useState<WorkspaceBanner>();
+  const banner = savedBanner ?? data;
   return (
     <div
       className={`dashboard-page dashboard-overview for-you-page ${!data.projects.length && !data.groups.length ? 'for-you-page--empty' : ''}`}
@@ -227,15 +228,25 @@ export default function ForYouPage(props: PageProps) {
         heading={
           <>
             <PageHeaderBanner
-              url={data.banner_url}
-              preset={data.banner_preset}
-              crop={data.banner_crop}
+              url={banner.banner_url}
+              preset={banner.banner_preset}
+              crop={banner.banner_crop}
             />
             <span className="pulpit-kicker" title={data.workspace_name}>
               <span>{data.workspace_name}</span>
             </span>
             <h1 className="tasks-topbar-title">{t('Dla ciebie')}</h1>
           </>
+        }
+        actions={
+          data.banner_edit_url && (
+            <WorkspaceBannerAction
+              api={props.initial.api_url}
+              url={data.banner_edit_url}
+              csrfToken={props.csrfToken}
+              onSaved={setSavedBanner}
+            />
+          )
         }
       />
       <div className="dashboard-main">

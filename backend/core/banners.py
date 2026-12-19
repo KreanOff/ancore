@@ -113,6 +113,8 @@ STALE_BANNER = lazy_t('Baner został zmieniony. Odśwież ustawienia i ponownie 
 
 
 class _BannerChoiceField(forms.ChoiceField):
+    default_error_messages = {'stale': STALE_BANNER}
+
     def __init__(self, *, stale, **kwargs):
         self.stale = stale
         super().__init__(**kwargs)
@@ -120,7 +122,7 @@ class _BannerChoiceField(forms.ChoiceField):
     def validate(self, value):
         # The default illustration is a valid empty choice, including on reset.
         if self.stale:
-            raise forms.ValidationError(STALE_BANNER)
+            raise forms.ValidationError(self.error_messages['stale'], code='stale')
         super().validate(value)
 
 

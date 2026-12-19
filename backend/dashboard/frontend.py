@@ -41,6 +41,7 @@ def for_you_page(request, context):
         'workspace_name': request.workplace.name,
         'banner_url': request.workplace.banner_url, 'banner_crop': request.workplace.banner_crop,
         'banner_preset': request.workplace.banner_choice or request.workplace.DEFAULT_BANNER,
+        'banner_edit_url': reverse('workplaces:edit-banner', args=[request.workplace.pk]) if context['for_you_banner_settings_url'] else '',
         'tab': context['for_you_tab'], 'tabs': context['for_you_tabs'], 'groups': groups,
         'projects': [_row(row, request) for row in context['for_you_projects']],
         'projects_url': context['for_you_projects_url'], 'assigned_count': context['for_you_assigned_count'],

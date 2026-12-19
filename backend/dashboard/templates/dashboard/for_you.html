@@ -16,6 +16,22 @@
             <span class="pulpit-kicker" title="{{ request.workplace.name }}"><span>{{ request.workplace.name }}</span></span>
             <h1 class="tasks-topbar-title">{% t 'Dla ciebie' %}</h1>
         </div>
+        {% if for_you_banner_settings_url %}
+        <div class="tasks-titlebar-actions">
+            <div class="documents-item-actions">
+                <button type="button" class="tasks-icon-button documents-icon-button" popovertarget="pulpit-actions-for-you" aria-controls="pulpit-actions-for-you" aria-label="{% t 'Działania:' %} {% t 'Dla ciebie' %}">
+                    <i data-icon="ellipsis" aria-hidden="true"></i>
+                </button>
+                <div id="pulpit-actions-for-you" class="tasks-section-menu documents-item-menu pulpit-actions-menu" popover="auto" role="group" aria-label="{% t 'Działania:' %} {% t 'Dla ciebie' %}">
+                    <div class="documents-menu-actions">
+                        <a class="tasks-project-menu-button" href="{{ for_you_banner_settings_url }}">
+                            <i data-icon="image" aria-hidden="true"></i><span>{% t 'Zmień baner' %}</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
     </header>
     <div class="dashboard-main">
         <section aria-labelledby="for-you-projects-title">

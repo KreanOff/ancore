@@ -7,6 +7,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.templatetags.static import static
 from django.test import Client, TestCase
 from django.urls import reverse
+from django.utils.html import escape
 
 from core.banners import PRESETS
 from .models import Workplace, WorkplaceMembership, create_workplace_for_user
@@ -57,6 +58,90 @@ class WorkplaceBannerTests(TestCase):
         self.assertEqual(self.selected.banner_choice, 'custom')
         self.assertEqual(urlsplit(self.selected.banner_url).path, self.image_url)
         return self.selected.banner_url
+
+    def test_for_you_banner_editor_requires_management_in_the_active_workspace(self):
+        editor = reverse('workplaces:edit-banner', args=[self.selected.pk])
+        api = scoped_workplace_app_path(self.selected, 'api', 'v1/page/')
+        home = scoped_workplace_app_path(self.selected, 'for-you')
+        version = self.client.get(api, {'url': editor}).json()['version']
+        change = {'banner_version': version, 'banner_choice': 'scrum'}
+        # The owner manages both Workspaces, but the banner must match the current page.
+        self.assertEqual(self.client.get(self.scoped_api, {'url': editor}).status_code, 403)
+        self.assertEqual(self.client.post(self.scoped_api, change, query_params={'url': editor}).status_code, 403)
+        for user in (self.owner, self.admin, self.member, self.guest):
+            with self.subTest(user=user):
+                self.client.force_login(user)
+                response = self.client.get(home)
+                data = self.client.get(api, {'url': home}).json()['data']
+                if user in (self.owner, self.admin):
+                    self.assertContains(response, 'popovertarget="pulpit-actions-for-you"', count=1)
+                    self.assertContains(response, 'id="pulpit-actions-for-you" class="tasks-section-menu documents-item-menu pulpit-actions-menu" popover="auto"')
+                    self.assertContains(response, 'Zmień baner')
+                    self.assertContains(response, f'href="{escape(self.settings_url)}"')
+                    self.assertEqual(data['banner_edit_url'], editor)
+                else:
+                    self.assertNotContains(response, 'pulpit-actions-for-you')
+                    self.assertNotContains(response, 'Zmień baner')
+                    self.assertEqual(data['banner_edit_url'], '')
+                    self.assertEqual(self.client.get(api, {'url': editor}).status_code, 403)
+                    self.assertEqual(self.client.post(api, change, query_params={'url': editor}).status_code, 403)
+
+    def test_for_you_admin_can_upload_crop_and_reset_only_the_banner(self):
+        self.client.force_login(self.admin)
+        api = scoped_workplace_app_path(self.selected, 'api', 'v1/page/')
+        target = {'url': reverse('workplaces:edit-banner', args=[self.selected.pk])}
+        initial = self.client.get(api, target).json()
+        settings = self.client.get(api, {'url': self.settings_url}).json()['data']['team']['form']['banner']
+        self.assertEqual(initial, settings)
+        saved = self.client.post(api, {
+            'banner_version': initial['version'], 'banner_choice': 'custom',
+            'banner_file': SimpleUploadedFile('banner.png', PNG, 'image/png'),
+            'banner_x': 20, 'banner_y': 70, 'banner_zoom': 1.5,
+            'name': 'Inna nazwa', 'avatar': 'leaf', 'description': 'Inny opis', 'modules_submitted': '1',
+        }, query_params=target)
+        self.selected.refresh_from_db()
+        self.assertEqual(saved.json(), {
+            'banner_url': self.selected.banner_url, 'banner_preset': 'custom',
+            'banner_crop': {'x': 20, 'y': 70, 'zoom': 1.5},
+        })
+        self.assertEqual((self.selected.name, self.selected.avatar, self.selected.description,
+                          self.selected.disabled_modules), ('Wybrany', 'rocket', '', []))
+        self.assertEqual(b''.join(self.client.get(self.selected.banner_url).streaming_content), PNG)
+        current = self.client.get(api, target).json()
+        self.assertEqual(current['crop'], saved.json()['banner_crop'])
+        with self.captureOnCommitCallbacks(execute=True):
+            reset = self.client.post(api, {
+                'banner_version': current['version'], 'banner_choice': '',
+            }, query_params=target)
+        self.assertEqual(reset.json(), {
+            'banner_url': initial['url'], 'banner_preset': initial['default'], 'banner_crop': initial['crop'],
+        })
+        self.assertFalse(self.storage.exists(self.selected.banner_image.name))
+
+    def test_for_you_rejects_missing_or_stale_version_and_invalid_upload(self):
+        api = '/api/v1/page/'
+        target = {'url': reverse('workplaces:edit-banner', args=[self.active.pk])}
+        home = self.client.get(reverse('for_you'))
+        self.assertEqual(home.context['frontend_bootstrap']['data']['banner_edit_url'], target['url'])
+        version = self.client.get(api, target).json()['version']
+        saved = self.client.post(api, {'banner_version': version, 'banner_choice': 'scrum'}, query_params=target)
+        self.assertEqual(saved.json()['banner_preset'], 'scrum')
+        current = self.client.get(api, target).json()['version']
+        for values in (
+            {'banner_choice': 'summit'},
+            {'banner_version': version, 'banner_choice': 'summit'},
+            {'banner_version': current, 'banner_choice': 'custom',
+             'banner_file': SimpleUploadedFile('broken.png', b'bad', 'image/png')},
+        ):
+            with self.subTest(values=values):
+                response = self.client.post(api, values, query_params=target)
+                self.assertEqual(response.status_code, 400)
+                self.assertTrue(response.json()['message'])
+                if values.get('banner_version') != current:
+                    self.assertIn('Zamknij okno', response.json()['message'])
+        self.active.refresh_from_db()
+        self.assertEqual(self.active.banner_choice, 'scrum')
+        self.assertEqual(self.storage.listdir(''), ([], []))
 
     def test_settings_offer_shared_presets_and_persist_crop_only_on_selected_workspace(self):
         initial = self.client.get('/api/v1/page/', {'url': self.settings_url}).json()['data']['team']['form']['banner']

@@ -21,6 +21,18 @@ export type BannerSettings = {
   presets: BannerPreset[];
 };
 
+export function bannerDraft(banner: BannerSettings): BannerDraft {
+  return { choice: banner.selected, url: banner.url, crop: normalizeBannerCrop(banner.crop) };
+}
+
+export function sameBannerDraft(a: BannerDraft, b: BannerDraft, defaultChoice: string) {
+  return (
+    a.file === b.file &&
+    (a.choice || defaultChoice) === (b.choice || defaultChoice) &&
+    sameBannerCrop(a.crop, b.crop)
+  );
+}
+
 export function writeBannerDraft(values: FormData, draft?: BannerDraft, version?: string) {
   if (!draft) return;
   if (version !== undefined) values.set('banner_version', version);
@@ -83,11 +95,7 @@ export function SettingsBanner({
 }) {
   const [selection, setSelection] = useState<BannerDraft>();
   const trigger = useRef<HTMLButtonElement>(null);
-  const preview = draft ?? {
-    choice: banner.selected,
-    url: banner.url,
-    crop: normalizeBannerCrop(banner.crop),
-  };
+  const preview = draft ?? bannerDraft(banner);
   const selected = preview.choice || banner.default;
   const current = banner.presets.find((preset) => preset.key === selected);
   const label = current?.label || t('Własny obraz');
@@ -120,11 +128,7 @@ export function SettingsBanner({
           returnFocus={trigger.current}
           onClose={() => setSelection(undefined)}
           onChange={setSelection}
-          saveDisabled={
-            selection.file === preview.file &&
-            (selection.choice || banner.default) === selected &&
-            sameBannerCrop(selection.crop, preview.crop)
-          }
+          saveDisabled={sameBannerDraft(selection, preview, banner.default)}
           onSave={() => {
             onChange(copyBannerDraft(selection));
             setSelection(undefined);

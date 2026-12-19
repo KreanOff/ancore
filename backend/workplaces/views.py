@@ -15,10 +15,10 @@ from django.templatetags.static import static
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
-from core.api import api_error
+from core.api import api_error, api_view
 from core.banners import banner_response, banner_transaction
 
-from .forms import WorkplaceDeleteForm, WorkplaceForm
+from .forms import WorkplaceBannerForm, WorkplaceDeleteForm, WorkplaceForm
 from .models import SidebarFavorite, Workplace, create_workplace_for_user
 from .navigation import SIDEBAR_FAVORITE_KEYS, sidebar_favorite_catalog, sidebar_favorites_for_request
 from .services import can_manage_team, enable_workspace_url_scope, scoped_workplace_app_path, set_active_workplace, workplace_role, workplaces_for_user, workplace_management_url
@@ -360,15 +360,42 @@ def banner(request, workplace_id):
     return banner_response(workplace)
 
 
+def _lock_managed_workplace(request, workplace_id):
+    # Lock only the selected Workspace, before checking its current management role.
+    accessible = workplaces_for_user(request.user).values('pk')
+    workplace = get_object_or_404(Workplace.objects.select_for_update(), pk=workplace_id, pk__in=accessible)
+    if not can_manage_team(request.user, workplace):
+        raise PermissionDenied
+    return workplace
+
+
+@api_view(['GET', 'POST'])
+def edit_banner(request, workplace_id):
+    if not request.workplace or request.workplace.pk != workplace_id:
+        raise PermissionDenied
+    if request.method == 'GET':
+        if not can_manage_team(request.user, request.workplace):
+            raise PermissionDenied
+        return JsonResponse(WorkplaceBannerForm(workplace=request.workplace).banner)
+
+    with banner_transaction() as apply_banner:
+        workplace = _lock_managed_workplace(request, workplace_id)
+        form = WorkplaceBannerForm(request.POST, request.FILES, workplace=workplace)
+        if not form.is_valid():
+            return api_error(next(iter(form.errors.values()))[0], 400)
+        apply_banner(workplace, form)
+        workplace.save(update_fields=['banner_preset', 'banner_image', 'banner_x', 'banner_y', 'banner_zoom', 'updated_at'])
+    return JsonResponse({
+        'banner_url': workplace.banner_url, 'banner_crop': workplace.banner_crop,
+        'banner_preset': workplace.banner_choice or workplace.DEFAULT_BANNER,
+    })
+
+
 @login_required
 @require_POST
 def update_workplace(request, workplace_id):
     with banner_transaction() as apply_banner:
-        # Lock only the selected Workspace, before checking its current management role.
-        accessible = workplaces_for_user(request.user).values('pk')
-        workplace = get_object_or_404(Workplace.objects.select_for_update(), pk=workplace_id, pk__in=accessible)
-        if not can_manage_team(request.user, workplace):
-            raise PermissionDenied
+        workplace = _lock_managed_workplace(request, workplace_id)
         form = WorkplaceForm(request.POST, request.FILES, instance=workplace, user=workplace.owner, auto_id='workplace-edit-%s')
         if form.is_valid():
             apply_banner(workplace, form)

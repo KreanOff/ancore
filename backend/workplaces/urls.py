@@ -26,6 +26,7 @@ urlpatterns = [
     path('<int:workplace_id>/favorites/reorder/', views.reorder_sidebar_favorites, name='reorder-sidebar-favorites'),
     path('<int:workplace_id>/settings/', views.update_workplace, name='update'),
     path('<int:workplace_id>/banner/', views.banner, name='banner'),
+    path('<int:workplace_id>/banner/edit/', views.edit_banner, name='edit-banner'),
     path('<int:workplace_id>/delete/', views.delete_workplace, name='delete'),
     path('<slug:workplace_slug>/', views.workplace_home, name='workplace-home'),
 ]

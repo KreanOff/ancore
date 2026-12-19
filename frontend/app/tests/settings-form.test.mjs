@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 const bundle = await build({
   stdin: {
     contents: `
-      export { SettingsBanner, writeBannerDraft } from './forms/SettingsBanner';
+      export { SettingsBanner, bannerDraft, sameBannerDraft, writeBannerDraft } from './forms/SettingsBanner';
       export { default as WorkspaceSettings } from './workspaces/SettingsPage';
       export { BannerPicker } from './shared/BannerPicker';
       export { BannerCropDialog } from './shared/BannerCropDialog';
@@ -51,6 +51,8 @@ const {
   SettingsTitle,
   SettingsBanner,
   WorkspaceSettings,
+  bannerDraft,
+  sameBannerDraft,
   writeBannerDraft,
   BannerPicker,
   BannerCropDialog,
@@ -184,6 +186,22 @@ test('a member sees the selected Workspace banner above its identity without edi
     /Baner<.*src="\/workplaces\/3\/banner\/".*object-position:68% 33%;transform:scale\(2.5\).*Dane podstawowe/,
   );
   assert.doesNotMatch(html, /Zmień baner|type="submit"|type="file"/);
+});
+
+test('For you and settings detect a new crop or upload but ignore reselecting the default', () => {
+  const initial = bannerDraft({
+    selected: '',
+    url: '/station.webp',
+    crop: { x: 30, y: 58, zoom: 1.5 },
+  });
+  const same = (draft) => sameBannerDraft(draft, initial, 'station');
+  assert.ok(same({ ...initial, choice: 'station' }));
+  assert.ok(!same({ ...initial, choice: 'orbit' }));
+  assert.ok(!same({ ...initial, crop: { ...initial.crop, x: 31 } }));
+  const custom = { ...initial, choice: 'custom' };
+  const upload = { ...custom, file: new File(['image'], 'baner.webp') };
+  assert.ok(!sameBannerDraft(custom, upload, 'station'));
+  assert.ok(sameBannerDraft(upload, { ...upload, url: 'blob:preview' }, 'station'));
 });
 
 test('workspace, space and dashboard settings send only the committed banner fields', () => {

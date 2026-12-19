@@ -82,6 +82,16 @@ class WorkplaceDeleteForm(forms.Form):
         return self.cleaned_data['name']
 
 
+class WorkplaceBannerForm(forms.Form):
+    stale_message = lazy_t('Baner został zmieniony. Zamknij okno i otwórz je ponownie.')
+    banner_version = forms.CharField(error_messages={'required': stale_message})
+
+    def __init__(self, *args, workplace, **kwargs):
+        super().__init__(*args, **kwargs)
+        add_banner_fields(self, workplace, workplace.DEFAULT_BANNER)
+        self.fields['banner_choice'].error_messages['stale'] = self.stale_message
+
+
 class WorkplaceForm(forms.ModelForm):
     enabled_modules = forms.MultipleChoiceField(
         label=lazy_t('Włączone moduły'), choices=MODULES, required=False,

@@ -16,6 +16,7 @@ export type BannerPreset = { key: string; label: string; url: string };
 export function BannerPicker({
   value,
   editorTitle,
+  description,
   presets,
   defaultBanner,
   maxSize,
@@ -32,6 +33,7 @@ export function BannerPicker({
 }: {
   value: BannerDraft;
   editorTitle: string;
+  description?: string;
   presets: BannerPreset[];
   defaultBanner?: Pick<BannerPreset, 'key' | 'url'>;
   maxSize: number;
@@ -124,6 +126,7 @@ export function BannerPicker({
         }
       >
         <div className="tasks-modal__body">
+          {description && <p>{description}</p>}
           <div
             className={`image-picker-upload${dragging ? ' is-drag-over' : ''}`}
             onDragOver={(event) => {
