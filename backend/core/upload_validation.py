@@ -7,6 +7,7 @@ import os
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.http import FileResponse
+from django.template.defaultfilters import filesizeformat
 
 
 MB = 1024 * 1024
@@ -188,8 +189,12 @@ def validate_image_upload(uploaded_file, max_size=DEFAULT_IMAGE_MAX_SIZE):
     return uploaded_file
 
 
+def attachment_max_size():
+    return getattr(settings, 'MAX_ATTACHMENT_SIZE', DEFAULT_ATTACHMENT_MAX_SIZE)
+
+
 def validate_attachment_upload(uploaded_file):
-    max_size = getattr(settings, 'MAX_ATTACHMENT_SIZE', DEFAULT_ATTACHMENT_MAX_SIZE)
+    max_size = attachment_max_size()
     extension = _extension(getattr(uploaded_file, 'name', ''))
 
     if extension not in ATTACHMENT_ALLOWED_EXTENSIONS:
@@ -198,7 +203,8 @@ def validate_attachment_upload(uploaded_file):
     if uploaded_file.size <= 0:
         raise ValidationError('Załącznik nie może być pusty.')
     if uploaded_file.size > max_size:
-        raise ValidationError('Załącznik może mieć maksymalnie 10 MB.')
+        limit = f'{max_size // MB} MB' if max_size % MB == 0 else filesizeformat(max_size)
+        raise ValidationError(f'Załącznik może mieć maksymalnie {limit}.')
 
     sample = _read_start(uploaded_file, 4096)
     if not _validate_attachment_signature(extension, sample, truncated=uploaded_file.size > len(sample)):

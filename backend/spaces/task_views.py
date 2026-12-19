@@ -16,7 +16,10 @@ from django.utils.formats import date_format
 from django.views.decorators.http import require_GET, require_http_methods
 
 from core.file_icons import file_icon_variant
-from core.upload_validation import attachment_download_response, validate_comment_attachments, ATTACHMENT_ALLOWED_EXTENSIONS, MAX_COMMENT_ATTACHMENTS, DEFAULT_ATTACHMENT_MAX_SIZE
+from core.upload_validation import (
+    ATTACHMENT_ALLOWED_EXTENSIONS, MAX_COMMENT_ATTACHMENTS, attachment_download_response,
+    attachment_max_size, validate_comment_attachments,
+)
 from dashboard.recent import remember_view
 from dashboard.collaboration import comment_mention_metadata, mention_choices
 from workplaces.models import Workplace
@@ -450,6 +453,16 @@ def detail(request, space_pk, key):
                     return redirect(return_url(request, space))
                 else:
                     raise Http404
+        except Exception as exc:
+            for file in saved_files:
+                file.storage.delete(file.name)
+            if not isinstance(exc, ValidationError):
+                raise
+            error = ' '.join(exc.messages)
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({'status': 'error', 'message': error}, status=400)
+        else:
+            # The rows already reference these files, even if building the response fails.
             if action == 'attachment' and request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                 return JsonResponse({'status': 'success',
                     'attachments_html': render_to_string('spaces/task_attachments.html', {
@@ -461,16 +474,6 @@ def detail(request, space_pk, key):
             if action == 'comment' and request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                 return JsonResponse({'status': 'success', 'activity_html': render_to_string('spaces/task_comment.html', {'comment': activity, 'item': item, 'space_url': space_url(request, space)}, request=request)})
             return redirect(request.get_full_path())
-        except ValidationError as exc:
-            for file in saved_files:
-                file.storage.delete(file.name)
-            error = ' '.join(exc.messages)
-            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                return JsonResponse({'status': 'error', 'message': error}, status=400)
-        except Exception:
-            for file in saved_files:
-                file.storage.delete(file.name)
-            raise
     # The task uses the shared issue shell while its URL and return keep space context.
     context = detail_context(request, space, request.GET.get('view', 'list'))
     tabs = []
@@ -511,7 +514,7 @@ def detail(request, space_pk, key):
     context['subtask_status_groups'] = [{'status': status['category'], 'appearance': status, 'label': status['label'], 'tasks': [child for child in children if child.status == status['key']]} for status in space.statuses]
     context['subtask_count'] = len(children)
     context.update(mention_people=mention_choices(task), comment_placeholder='Napisz komentarz; wpisz @ i imię osoby...', comment_image_limit=MAX_COMMENT_ATTACHMENTS,
-                   comment_image_max_size=DEFAULT_ATTACHMENT_MAX_SIZE, comment_attachment_accept=','.join(ATTACHMENT_VARIANTS),
+                   comment_image_max_size=attachment_max_size(), comment_attachment_accept=','.join(ATTACHMENT_VARIANTS),
                    attachment_variants=ATTACHMENT_VARIANTS,
                    comment_draft=request.POST.get('message') or request.POST.get('activity_comment', ''))
     remember_view(request, task)

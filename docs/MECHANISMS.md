@@ -624,9 +624,13 @@ Kursor i snapshot są związane z użytkownikiem, czasem i filtrem Workspace.
 `SpaceTaskFile` przechowuje załączniki komentarzy i zadania. Mają rozmiar `file_size` i FK do aktywności (`images`),
 nie do ogólnych załączników zadania. Wspólny `backend/core/comment_images.py` waliduje
 całą partię przez `validate_comment_attachments()` w `backend/core/upload_validation.py`
-(wspólna lista `ATTACHMENT_ALLOWED_EXTENSIONS`, łącznie 10 plików i `MAX_ATTACHMENT_SIZE`). Dopiero potem zapisuje komentarz,
-wzmianki i pliki w jednej transakcji. Przy rollbacku usuwa nowe pliki;
-usunięcie aktywności/zadania usuwa pliki dopiero po zatwierdzeniu transakcji.
+(wspólna lista `ATTACHMENT_ALLOWED_EXTENSIONS`, łącznie 10 plików).
+Walidator, komunikat o rozmiarze, HTML i API zadania pobierają limit jednego
+pliku z `MAX_ATTACHMENT_SIZE` przez `attachment_max_size()`. Zapis komentarza,
+wzmianek i plików odbywa się w jednej transakcji. Wycofanie zapisu usuwa
+nowe pliki. Widok buduje odpowiedź AJAX po zatwierdzeniu zapisu, więc błąd
+renderowania pozostawia pliki komentarza i zadania dostępne. Usunięcie
+aktywności lub zadania usuwa pliki po zatwierdzeniu transakcji.
 
 `/space/<slug>/tasks/<klucz>/files/<pk>/` i scoped odpowiednik wymagają zalogowania,
 właściciela danych oraz aktywnego Workspace. Zdjęcia zwracają inline, a pozostałe

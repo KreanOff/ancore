@@ -130,6 +130,20 @@ class CommentImageTests(TestCase):
                 self.assertEqual(self.post(app, task, [photo()]).status_code, 400)
             self.assertFalse(task.activities.filter(kind='comment').exists())
 
+    @override_settings(MAX_ATTACHMENT_SIZE=2 * 1024 * 1024)
+    def test_attachment_size_limit_matches_task_api_html_and_validation(self):
+        target = self.url('spaces', self.task)
+        api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/')
+        limit = 2 * 1024 * 1024
+        self.assertEqual(self.client.get(api, {'url': target}).json()['data']['attachment_max_size'], limit)
+        self.assertContains(self.client.get(target), f'data-image-max-size="{limit}"')
+        data = b'a' * limit
+        self.assertEqual(self.post('spaces', self.task, [SimpleUploadedFile('ok.txt', data)]).status_code, 200)
+        response = self.post('spaces', self.task, [SimpleUploadedFile('large.txt', data + b'a')])
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()['message'], 'Załącznik może mieć maksymalnie 2 MB.')
+        self.assertEqual(self.task.attachments.count(), 1)
+
     def test_native_validation_keeps_comment_draft(self):
         for app, task, _ in self.cases:
             response = self.post(app, task, [photo('bad.png', b'bad')], text='Mój szkic', ajax=False)
@@ -198,6 +212,20 @@ class CommentImageTests(TestCase):
             self.assertFalse(task.activities.filter(kind='comment').exists())
             self.assertFalse(notification_sources(self.owner)['spaces'].exists())
             self.assertFalse(any(Path(self.directory.name).rglob('*.png')))
+
+    def test_ajax_render_failure_keeps_saved_comment_and_task_files(self):
+        for action, field in [('comment', 'comment_attachments'), ('attachment', 'files')]:
+            with self.subTest(action=action):
+                name = f'{action}.png'
+                with patch('spaces.task_views.render_to_string', side_effect=RuntimeError('render failed')):
+                    with self.assertRaisesRegex(RuntimeError, 'render failed'):
+                        self.client.post(self.url('spaces', self.task), {'action': action, field: photo(name)},
+                                         headers={'X-Requested-With': 'XMLHttpRequest'})
+                attachment = self.task.attachments.get(filename=name)
+                self.assertEqual(bool(attachment.activity_id), action == 'comment')
+                download = self.client.get(attachment.get_url())
+                self.assertEqual(download.status_code, 200)
+                self.assertEqual(b''.join(download.streaming_content), PNG)
 
     def test_partial_batch_failure_removes_previously_saved_files(self):
         for app, task, model in self.cases:

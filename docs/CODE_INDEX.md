@@ -18,7 +18,7 @@ oraz [Mechanizmy](MECHANISMS.md).
 | Katalog | Python poza migracjami | Migracje bez init | Szablony HTML | Metody test_* |
 | --- | ---: | ---: | ---: | ---: |
 | [backend/ancore](../backend/ancore) | 6 | 0 | 0 | 0 |
-| [backend/core](../backend/core) | 53 | 0 | 52 | 413 |
+| [backend/core](../backend/core) | 53 | 0 | 52 | 415 |
 | [backend/accounts](../backend/accounts) | 34 | 8 | 11 | 130 |
 | [backend/workplaces](../backend/workplaces) | 35 | 8 | 19 | 194 |
 | [backend/tasks](../backend/tasks) | 8 | 2 | 24 | 11 |
@@ -931,7 +931,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/core/templatetags/__init__.py](../backend/core/templatetags/__init__.py)
 - [backend/core/templatetags/frontend.py](../backend/core/templatetags/frontend.py) — `file_name_parts`, `versioned_css`, `application_screen_styles`, `global_panels_bootstrap`, `react_bundle`, `default_today_sidebar`
 - [backend/core/templatetags/list_window.py](../backend/core/templatetags/list_window.py) — `load_more_url`
-- [backend/core/upload_validation.py](../backend/core/upload_validation.py) — `validate_image_bytes`, `validate_image_crop`, `validate_image_upload`, `validate_attachment_upload`, `validate_comment_attachments`, `attachment_download_response`
+- [backend/core/upload_validation.py](../backend/core/upload_validation.py) — `validate_image_bytes`, `validate_image_crop`, `validate_image_upload`, `attachment_max_size`, `validate_attachment_upload`, `validate_comment_attachments`, `attachment_download_response`
 - [backend/core/widgets.py](../backend/core/widgets.py) — `EmojiPickerInput`, `VisualSelect`, `VisualSelectMultiple`
 - [backend/core/work_logs.py](../backend/core/work_logs.py) — `DateTimeLocalInput`, `TimeLogForm`
 
@@ -1975,7 +1975,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/core/test_comment_images.py](../backend/core/test_comment_images.py).
 
-- `CommentImageTests`: 17 metod testowych.
+- `CommentImageTests`: 19 metod testowych.
 
 ### backend/core/test_dev_frontend.py
 
