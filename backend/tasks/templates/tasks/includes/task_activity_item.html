@@ -10,7 +10,9 @@
             <strong>{{ actor_label }}</strong>
             <time>{{ item.created_at|date:"d.m, H:i" }}</time>
         </p>
-        {% if item.message %}<div class="tasks-issue-chat-message">{{ item.message|linebreaksbr }}</div>{% endif %}
+        {% if item.message %}
+        <div class="tasks-issue-chat-message">{% for part in item.comment_parts %}{% if part.mention %}<mark>{{ part.text }}</mark>{% else %}{{ part.text }}{% endif %}{% endfor %}</div>
+        {% endif %}
         {% include 'tasks/includes/comment_images.html' with item=item only %}
         {% else %}
         <p>

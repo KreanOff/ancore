@@ -194,12 +194,17 @@ def activity_payload(activity):
     metadata = activity.metadata or {}
     if activity.kind == 'system' and 'changes' in metadata:
         metadata = {**metadata, 'changes': list(activity.display_changes)}
-    return {'id': activity.pk, 'kind': activity.kind, 'action': activity.action,
-            'message': activity.display_message, 'created_at': activity.created_at,
-            'actor': (activity.actor.get_full_name() or activity.actor.username) if activity.actor else 'System',
-            'avatar': account_avatar(activity.actor),
-            'metadata': {key: metadata[key] for key in ('changes', 'from_label', 'to_label', 'old_status_label', 'new_status_label', 'fields', 'title', 'count', 'subtask_title') if key in metadata},
-            'files': [file_payload(file) for file in activity.images.all()] if activity.kind == 'comment' else []}
+    payload = {
+        'id': activity.pk, 'kind': activity.kind, 'action': activity.action,
+        'message': activity.display_message, 'created_at': activity.created_at,
+        'actor': (activity.actor.get_full_name() or activity.actor.username) if activity.actor else 'System',
+        'avatar': account_avatar(activity.actor),
+        'metadata': {key: metadata[key] for key in ('changes', 'from_label', 'to_label', 'old_status_label', 'new_status_label', 'fields', 'title', 'count', 'subtask_title') if key in metadata},
+        'files': [file_payload(file) for file in activity.images.all()] if activity.kind == 'comment' else [],
+    }
+    if activity.kind == 'comment' and metadata.get('mentions'):
+        payload['comment_parts'] = list(activity.comment_parts)
+    return payload
 
 
 def task_edit_page(request, context):

@@ -295,7 +295,52 @@ test('a committed comment clears its draft when refresh fails and retries only t
 test('a pending task action disables editing and submitting the comment draft', () => {
   const app = harness();
   const html = app.renderComposer({ data: app.initial.data, pending: true, send: () => {} });
+  assert.match(html, /class="tasks-mention-highlights" aria-hidden="true"/);
   assert.match(html, /<textarea[^>]*disabled=""[^>]*>Szkic komentarza<\/textarea>/);
   assert.match(html, /<input[^>]*type="file"[^>]*disabled=""/);
   assert.match(html, /<button[^>]*aria-label="Wyślij komentarz"[^>]*disabled=""/);
+});
+
+test('draft highlights follow selected Unicode ranges, scrolling and edits', async () => {
+  const window = {};
+  const document = {
+    readyState: 'loading',
+    addEventListener() {},
+    createElement: (tag) => ({ tag }),
+  };
+  const adapter = await readFile(
+    new URL('../../../static/js/collaboration.js', import.meta.url),
+    'utf8',
+  );
+  vm.runInNewContext(adapter, { window, document });
+  const { highlightMentions } = window.AncoreCollaboration;
+  const layer = {
+    replaceChildren(...parts) {
+      this.parts = parts;
+    },
+    scrollTo(x, y) {
+      this.position = [x, y];
+    },
+  };
+  const input = { value: '🙂 @Anna Nowak i @Jan, <tekst> @Jan\n', scrollTop: 22, scrollLeft: 0 };
+  const anna = { start: 2, end: 13 };
+  const jan = { start: 16, end: 20 };
+  highlightMentions(input, layer, [jan, anna]);
+  assert.deepEqual(layer.parts, [
+    '🙂 ',
+    { tag: 'mark', textContent: '@Anna Nowak' },
+    ' i ',
+    { tag: 'mark', textContent: '@Jan' },
+    ', <tekst> @Jan\n',
+    '\u200b',
+  ]);
+  assert.deepEqual(layer.position, [0, 22]);
+  input.value = '🙂 @Anna Nowakowa i @Jan';
+  highlightMentions(input, layer, [anna]);
+  assert.deepEqual(layer.parts, []);
+  input.value = '🙂 @Anna Nowak';
+  highlightMentions(input, layer, [anna]);
+  assert.equal(layer.parts[1].textContent, '@Anna Nowak');
+  highlightMentions(input, layer, []);
+  assert.deepEqual(layer.parts, []);
 });

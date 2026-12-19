@@ -70,8 +70,10 @@ export function ActivityItem({ item }: { item: Activity }) {
         </p>
         {item.kind === 'comment' ? (
           <>
-            <div className="tasks-issue-chat-message" style={{ whiteSpace: 'pre-wrap' }}>
-              {item.message}
+            <div className="tasks-issue-chat-message">
+              {item.comment_parts?.map((part, index) =>
+                part.mention ? <mark key={index}>{part.text}</mark> : part.text,
+              ) ?? item.message}
             </div>
             {item.files.length ? (
               <div className="tasks-comment-images" aria-label={t('Załączniki w wiadomości')}>

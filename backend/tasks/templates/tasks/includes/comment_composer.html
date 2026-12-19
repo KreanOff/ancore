@@ -3,6 +3,7 @@
     {{ mention_people|json_script:"mention-people" }}
     {{ attachment_variants|json_script:"comment-attachment-variants" }}
     <div class="tasks-mention-composer" data-mention-composer>
+        <div class="tasks-mention-highlights" aria-hidden="true" tabindex="-1"></div>
         <textarea aria-label="{% t 'Treść komentarza' %}" aria-autocomplete="list" aria-expanded="false" aria-controls="mention-suggestions" aria-describedby="comment-image-hint" data-mention-input class="tasks-issue-comment-input" name="activity_comment" rows="3" placeholder="{% t 'Napisz komentarz; wpisz @ i imię osoby...' as default_text %}{{ comment_placeholder|default:default_text }}" form="activity-comment-form">{{ comment_draft }}</textarea>
         <div id="mention-suggestions" class="tasks-filter-menu tasks-mention-menu" role="listbox" aria-label="{% t 'Osoby z Workspace' %}" data-mention-menu hidden></div>
         <span class="u-sr-only" data-mention-status role="status"></span>

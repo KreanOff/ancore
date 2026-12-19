@@ -16,6 +16,7 @@ export interface Activity {
   kind: string;
   action: string;
   message: string;
+  comment_parts?: { text: string; mention: boolean }[];
   created_at: string;
   actor: string;
   avatar: AvatarData;

@@ -1,8 +1,39 @@
 (() => {
     const t = source => window.AncoreMessages?.[source] ?? source;
     if (window.AncoreCollaboration) return;
-    window.AncoreCollaboration = true;
+    window.AncoreCollaboration = { highlightMentions };
     let controller;
+
+    // Both composers supply the same Unicode offsets as the comment form.
+    function highlightMentions(input, layer, mentions) {
+        if (!mentions.length) {
+            layer.replaceChildren();
+            return;
+        }
+        const text = Array.from(input.value);
+        const parts = [];
+        let cursor = 0;
+        for (const { start, end } of mentions.slice(0, 100).sort((a, b) => a.start - b.start)) {
+            if (start < cursor || end <= start || end > text.length || text[start] !== '@') continue;
+            // Match dashboard.collaboration when edits join a name to another word.
+            if (/[\p{L}\p{N}_@.+-]/u.test(text[start - 1] || '')) continue;
+            if (/^(?:[\p{L}\p{N}_@+-]|\.[\p{L}\p{N}_])/u.test(text.slice(end, end + 2).join(''))) continue;
+            if (start > cursor) parts.push(text.slice(cursor, start).join(''));
+            const mark = document.createElement('mark');
+            mark.textContent = text.slice(start, end).join('');
+            parts.push(mark);
+            cursor = end;
+        }
+        if (!parts.length) {
+            layer.replaceChildren();
+            return;
+        }
+        if (cursor < text.length) parts.push(text.slice(cursor).join(''));
+        // A textarea reserves a line for the caret after the final newline.
+        if (input.value.endsWith('\n')) parts.push('\u200b');
+        layer.replaceChildren(...parts);
+        layer.scrollTo(input.scrollLeft, input.scrollTop);
+    }
 
     function init() {
         controller?.abort();
@@ -35,6 +66,7 @@
         const composer = document.querySelector('[data-mention-composer]');
         if (!composer) return;
         const input = composer.querySelector('[data-mention-input]');
+        const layer = composer.querySelector('.tasks-mention-highlights');
         const menu = composer.querySelector('[data-mention-menu]');
         const status = composer.querySelector('[data-mention-status]');
         const people = JSON.parse(document.getElementById('mention-people').textContent);
@@ -51,11 +83,13 @@
         let matches = [], selected = 0, start = 0;
 
         function saveMentions() {
-            mentionValues.value = JSON.stringify(mentions.map(entry => ({
+            const ranges = mentions.map(entry => ({
                 user_id: entry.user_id,
                 start: Array.from(input.value.slice(0, entry.start)).length,
                 end: Array.from(input.value.slice(0, entry.end)).length,
-            })));
+            }));
+            mentionValues.value = JSON.stringify(ranges);
+            highlightMentions(input, layer, ranges);
         }
 
         function syncMentions() {
@@ -146,6 +180,8 @@
             select(0);
         }
 
+        saveMentions();
+        input.addEventListener('scroll', () => layer.scrollTo(input.scrollLeft, input.scrollTop), { signal });
         input.addEventListener('input', update, { signal });
         input.addEventListener('click', update, { signal });
         input.addEventListener('keydown', event => {

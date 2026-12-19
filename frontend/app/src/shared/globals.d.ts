@@ -12,6 +12,13 @@ declare global {
       renderPage(data: import('../shell/navigation-types').NavigationEnvelope): void;
     };
     AncorePhotoEditors?: { init(root: Element): void };
+    AncoreCollaboration?: {
+      highlightMentions(
+        input: HTMLTextAreaElement,
+        layer: HTMLDivElement,
+        mentions: { start: number; end: number }[],
+      ): void;
+    };
     AncoreWorkspaceNames?: { suggest(currentName: string): string };
     AncoreWorkplaceAvatars?: { init(root: Element): void; dispose(form: HTMLFormElement): void };
     AncoreApp?: {

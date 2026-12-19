@@ -321,6 +321,32 @@ class SpaceTaskActivity(models.Model):
         return t(self.message)
 
     @property
+    def comment_parts(self):
+        # Offsets are Unicode code points, and people can be picked out of text order.
+        mentions = (self.metadata or {}).get('mentions')
+        ranges = []
+        if isinstance(mentions, list):
+            for entry in mentions:
+                if not isinstance(entry, dict):
+                    continue
+                start, end = entry.get('start'), entry.get('end')
+                if type(start) is not int or type(end) is not int or not 0 <= start < end <= len(self.message):
+                    continue
+                if self.message[start] == '@' and self.message[start:end] == entry.get('text'):
+                    ranges.append((start, end))
+
+        cursor = 0
+        for start, end in sorted(ranges):
+            if start < cursor:
+                continue
+            if start > cursor:
+                yield {'text': self.message[cursor:start], 'mention': False}
+            yield {'text': self.message[start:end], 'mention': True}
+            cursor = end
+        if cursor < len(self.message):
+            yield {'text': self.message[cursor:], 'mention': False}
+
+    @property
     def display_changes(self):
         # Only priority and visibility use fixed choices. Other values can be
         # names, descriptions, people or labels configured by the workspace.

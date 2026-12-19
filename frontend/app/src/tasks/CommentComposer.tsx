@@ -1,5 +1,12 @@
 import { locale, t } from '../shared/i18n';
-import { type ClipboardEvent, type DragEvent, useEffect, useRef, useState } from 'react';
+import {
+  type ClipboardEvent,
+  type DragEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Icon } from '../shared/Icon';
 import { useDirtyGuard } from '../shared/useDirtyGuard';
 import { PendingAttachment } from './Activity';
@@ -21,10 +28,16 @@ export default function CommentComposer({
     [query, setQuery] = useState<{ start: number; end: number; value: string } | null>(null),
     [active, setActive] = useState(0);
   const input = useRef<HTMLTextAreaElement>(null),
+    highlights = useRef<HTMLDivElement>(null),
     picker = useRef<HTMLInputElement>(null),
     life = useRef(true);
   const hasDraft = !!text.trim() || files.length > 0;
   useDirtyGuard(hasDraft, hasDraft && pending);
+  useLayoutEffect(() => {
+    if (input.current && highlights.current) {
+      window.AncoreCollaboration?.highlightMentions(input.current, highlights.current, mentions);
+    }
+  }, [text, mentions]);
   useEffect(
     () => () => {
       life.current = false;
@@ -41,6 +54,7 @@ export default function CommentComposer({
         .slice(0, 8)
     : [];
   function moveMentions(previous: string, value: string, current: Mention[]) {
+    if (!current.length) return current;
     const before = Array.from(previous),
       after = Array.from(value);
     let start = 0,
@@ -70,9 +84,13 @@ export default function CommentComposer({
   }
   function changed(value: string, caret: number) {
     setText(value);
-    setMentions((current) => moveMentions(text, value, current));
+    const updated = moveMentions(text, value, mentions);
+    setMentions(updated);
     const match = value.slice(0, caret).match(/(?:^|\s)@([^@\n]{0,60})$/);
-    setQuery(match ? { start: caret - match[1].length - 1, end: caret, value: match[1] } : null);
+    const start = match ? caret - match[1].length - 1 : -1;
+    const offset = match && updated.length ? Array.from(value.slice(0, start)).length : -1;
+    const selected = updated.some((mention) => mention.start === offset);
+    setQuery(match && !selected ? { start, end: caret, value: match[1] } : null);
     setActive(0);
   }
   function choose(index: number) {
@@ -148,6 +166,12 @@ export default function CommentComposer({
       onDrop={drop}
     >
       <div className="tasks-mention-composer">
+        <div
+          className="tasks-mention-highlights"
+          aria-hidden="true"
+          tabIndex={-1}
+          ref={highlights}
+        />
         <textarea
           ref={input}
           aria-label={t('Treść komentarza')}
@@ -160,6 +184,9 @@ export default function CommentComposer({
           placeholder={t('Napisz komentarz; wpisz @ i imię osoby...')}
           value={text}
           onChange={(event) => changed(event.target.value, event.target.selectionStart)}
+          onScroll={({ currentTarget }) =>
+            highlights.current?.scrollTo(currentTarget.scrollLeft, currentTarget.scrollTop)
+          }
           onPaste={paste}
           disabled={pending}
           onKeyDown={(event) => {

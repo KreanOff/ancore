@@ -138,6 +138,38 @@ test('task properties render as text and authorized users can open the separate 
   assert.doesNotMatch(module.exports.render(page('observer')), /\/edit\/page\/|Przejdź do: W toku/);
 });
 
+test('task chat highlights selected names and leaves other text and plain comments intact', () => {
+  const props = page('observer');
+  const data = props.initial.data;
+  data.tab = 'main';
+  const comment = {
+    actor: 'Anna',
+    kind: 'comment',
+    avatar: {},
+    created_at: '2026-12-16T10:00:00Z',
+    files: [],
+  };
+  data.comments = [
+    {
+      ...comment,
+      id: 1,
+      message: '🙂 @Żaneta Nowak, sprawdź <plik>\n@owner',
+      comment_parts: [
+        { text: '🙂 ', mention: false },
+        { text: '@Żaneta Nowak', mention: true },
+        { text: ', sprawdź <plik>\n', mention: false },
+        { text: '@owner', mention: true },
+      ],
+    },
+    { ...comment, id: 2, message: '@Żaneta Nowak i anna@example.test' },
+  ];
+  const html = module.exports.render(props);
+  assert.ok(
+    html.includes('🙂 <mark>@Żaneta Nowak</mark>, sprawdź &lt;plik&gt;\n<mark>@owner</mark>'),
+  );
+  assert.ok(html.includes('@Żaneta Nowak i anna@example.test'));
+});
+
 test('a read-only task previews images through file links and keeps other attachments downloadable', () => {
   const props = page('observer');
   const data = props.initial.data;

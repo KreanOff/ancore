@@ -94,6 +94,42 @@ class CollaborationTests(TestCase):
         self.assertEqual(event.metadata['mentions'][0]['start'], 2)
         self.assertEqual(self.page()['dashboard_notification_count'], 1)
 
+    def test_chat_highlights_only_selected_names_in_html_and_api(self):
+        self.member.last_name = 'Nowak'
+        self.member.save()
+        text = '🙂 @Żaneta Nowak, sprawdź <plik>\n@owner i @Żaneta Nowak'
+        entries = [
+            {'user_id': self.owner.pk, 'start': text.index('@owner'), 'end': text.index('@owner') + 6},
+            {'user_id': self.member.pk, 'start': 2, 'end': 15},
+        ]
+        expected = '🙂 <mark>@Żaneta Nowak</mark>, sprawdź &lt;plik&gt;\n<mark>@owner</mark> i @Żaneta Nowak'
+        response = self.client.post(self.url(scoped=False), {
+            'action': 'comment', 'message': text, 'activity_mentions': json.dumps(entries),
+        }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertIn(expected, response.json()['activity_html'])
+        for scoped in (False, True):
+            with self.subTest(scoped=scoped):
+                url = self.url(scoped)
+                self.assertContains(self.client.get(url), expected)
+                api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/') if scoped else '/api/v1/page/'
+                comment = self.client.get(api, {'url': url}).json()['data']['comments'][0]
+                self.assertEqual(comment['message'], text)
+                self.assertEqual(comment['comment_parts'], [
+                    {'text': '🙂 ', 'mention': False},
+                    {'text': '@Żaneta Nowak', 'mention': True},
+                    {'text': ', sprawdź <plik>\n', 'mention': False},
+                    {'text': '@owner', 'mention': True},
+                    {'text': ' i @Żaneta Nowak', 'mention': False},
+                ])
+
+    def test_incomplete_or_stale_mentions_leave_the_comment_intact(self):
+        event = SpaceTaskActivity(kind='comment', message='Hej @Żaneta!', metadata={'mentions': [
+            {'user_id': self.member.pk},
+            {'start': 4, 'end': 11, 'text': '@Inna'},
+            {'start': 4, 'end': 15, 'text': '@Żaneta!'},
+        ]})
+        self.assertEqual(list(event.comment_parts), [{'text': event.message, 'mention': False}])
+
     def test_invalid_foreign_and_removed_mentions_are_rejected(self):
         self.outsider.first_name = 'Żaneta'
         self.outsider.save()

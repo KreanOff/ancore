@@ -478,13 +478,34 @@
     border-radius: var(--radius);
 }
 .work-task-page .tasks-issue-comment:focus-within { border-color: var(--system-accent); }
-.work-task-page .tasks-issue-comment-input {
+.work-task-page :is(.tasks-issue-comment-input, .tasks-mention-highlights) {
     min-height: 54px;
-    height: 54px;
     padding: 15px;
     font-size: 14px;
     line-height: 22px;
     color: var(--text-primary);
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+}
+.work-task-page .tasks-issue-comment-input {
+    position: relative;
+    height: 54px;
+}
+/* Keep native editing, caret and selection over the highlighted draft. */
+.work-task-page .tasks-mention-highlights {
+    display: none;
+    position: absolute;
+    inset: 0;
+    overflow: auto;
+    scrollbar-color: transparent transparent;
+    pointer-events: none;
+    user-select: none;
+}
+@media (forced-colors: none) {
+    .work-task-page .tasks-mention-highlights:not(:empty) { display: block; }
+    .work-task-page .tasks-mention-highlights:not(:empty) + .tasks-issue-comment-input {
+        --app-text-color: transparent;
+    }
 }
 .work-task-page .tasks-issue-comment-tools { padding: 8px; }
 .work-task-page .tasks-issue-comment-tools .tasks-issue-send {
@@ -508,7 +529,20 @@
 .work-task-page .tasks-issue-chat-message {
     background: transparent;
     font-size: 15px;
+    white-space: pre-wrap;
     --app-text-color: color-mix(in srgb, var(--text-primary) 55%, var(--text-secondary));
+}
+.work-task-page :is(.tasks-issue-chat-message, .tasks-mention-highlights) mark {
+    color: var(--system-accent);
+    background: var(--system-accent-soft);
+    border-radius: var(--radius);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+}
+.work-task-page .tasks-issue-chat-message mark { padding-inline: 3px; }
+.work-task-page .tasks-mention-highlights mark {
+    /* Extend the background without moving the caret or changing line breaks. */
+    box-shadow: -2px 0 var(--system-accent-soft), 2px 0 var(--system-accent-soft);
 }
 @container task-chat (min-width: 550px) {
     .work-task-page .tasks-issue-comment--mentions {
