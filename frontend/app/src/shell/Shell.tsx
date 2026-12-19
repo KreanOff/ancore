@@ -253,7 +253,7 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
         <div className="app-topbar__start">
           <a
             className="app-topbar__brand"
-            href={data.default_pulpit_url || data.links['for-you']?.url || data.workplaces_url}
+            href={data.links['for-you']?.url || data.workplaces_url}
             aria-label="Ancore"
           />
           <div className="app-topbar__workspace">

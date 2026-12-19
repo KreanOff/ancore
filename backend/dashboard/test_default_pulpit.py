@@ -42,7 +42,7 @@ class DefaultPulpitTests(TestCase):
     def assert_default_navigation(self, response, available):
         # The Workspace name in the For you banner can match the dashboard title.
         default_url = self.url('default/')
-        brand_url = default_url if available else scoped_workplace_app_path(self.workspace, 'for-you')
+        brand_url = scoped_workplace_app_path(self.workspace, 'for-you')
         self.assertContains(response, f'<a class="app-topbar__brand" href="{brand_url}" '
                             'aria-label="Ancore"></a>', count=1, html=True)
         self.assertEqual(response.context['global_panels']['shell']['default_pulpit_url'],
@@ -72,6 +72,7 @@ class DefaultPulpitTests(TestCase):
             self.assertTrue(sidebar_favorite_is_active('dashboard', response.wsgi_request))
             self.assertFalse(sidebar_favorite_is_active('pulpits', response.wsgi_request))
             self.assertEqual(response.context['default_dashboard_url'], self.url('default/'))
+            self.assert_default_navigation(response, available=True)
         self.assertEqual(Dashboard.objects.filter(is_default=True, created_by=self.owner, workplace=self.workspace).count(), 1)
         self.assertEqual(Dashboard.objects.filter(is_default=True, created_by=self.owner, workplace=self.other).count(), 1)
         self.assertEqual(dashboard.gadgets.count(), 1)

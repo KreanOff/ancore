@@ -178,9 +178,11 @@ test('a favorite refresh accepts a newly enabled collection and keeps the curren
   assert.equal(spaces.recent[0].active, false);
 });
 
-test('the shell brand opens For you in the same Workspace when no default dashboard is available', () => {
+test('the shell brand opens For you in the same Workspace with or without a default dashboard', () => {
   const url = '/workplaces/w_test/for-you/';
-  const shell = { profile: {}, default_pulpit_url: '', links: { 'for-you': { url } } };
-  const app = mount('Shell', { config: { shell } });
-  assert.equal(app.find('a').href, url);
+  for (const default_pulpit_url of ['/workplaces/w_test/dashboards/default/', '']) {
+    const shell = { profile: {}, default_pulpit_url, links: { 'for-you': { url } } };
+    const app = mount('Shell', { config: { shell } });
+    assert.equal(app.find('a').href, url);
+  }
 });
