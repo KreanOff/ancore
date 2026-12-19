@@ -67,7 +67,7 @@ Szablony, testy i migracje pozostają przy swoich aplikacjach.
 | Instrukcje agenta i pliki Spec Kit | `AGENTS.md`, `.agents/skills/speckit-*/`, `.specify/`, `specs/` | Lokalne, poza Git |
 | Konfiguracja z sekretami | `.env`, `.env.office`, `deploy/.env` | Prywatne pliki lokalne; nie nadpisywać przy porządkowaniu |
 | Uploady | `media/`, `private_documents/` lub skonfigurowane ścieżki | Trwałe dane. W produkcji kontener `storage` zapisuje je w wolumenach `media` i `private` |
-| Archiwa i certyfikaty starszych instalacji | `deploy/backups/`, `deploy/certs/` | Prywatne dane poza Git/buildem; nowy instalator ich nie tworzy |
+| Archiwa i certyfikaty serwera | `deploy/backups/`, `deploy/certs/` | Prywatne dane poza Git i buildem. Panel zachowuje w `backups/` kopię starszej [konfiguracji domen](PRODUCTION.md#domeny-serwera) przy jej przenoszeniu |
 | Pozostałości starszego odzyskiwania | `.recovery/`, `deploy/compose.recovery.yaml` | Prywatne dane poza Git/buildem; nie usuwać przy porządkowaniu |
 
 Lokalne zależności, cache, archiwa, konfiguracja z sekretami i dane aplikacji

@@ -181,7 +181,7 @@ wspólnego mechanizmu uwzględnij też moduły, które z niego korzystają.
 | Filtry, wyszukiwanie i Pulpity | `dashboard.test_filters dashboard.test_search_regressions dashboard.test_pulpit_roles dashboard.test_pulpit_grid` |
 | Powiadomienia i przypomnienia | `dashboard.test_notifications dashboard.test_reminders` |
 | Dysk, edytory i pliki | `documents.test_drive_visibility documents.test_suite core.test_file_lifecycle core.test_file_storage` |
-| Instalator, panel i konta | `core.test_production_installer core.test_admin_debug core.test_installer_secrets core.test_production accounts.test_ensure_admin accounts.test_server_admin` |
+| Instalator, panel i konta | `core.test_production_installer core.test_installer_domains core.test_admin_debug core.test_installer_secrets core.test_production accounts.test_ensure_admin accounts.test_server_admin` |
 
 Przy zmianach panelu sprawdź także [tryb tekstowy i polecenia](PRODUCTION.md#obsługa).
 Scenariusze terminalowe wymagające kompilacji mogą zostać pominięte bez Go.

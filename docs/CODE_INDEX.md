@@ -18,7 +18,7 @@ oraz [Mechanizmy](MECHANISMS.md).
 | Katalog | Python poza migracjami | Migracje bez init | Szablony HTML | Metody test_* |
 | --- | ---: | ---: | ---: | ---: |
 | [backend/ancore](../backend/ancore) | 6 | 0 | 0 | 0 |
-| [backend/core](../backend/core) | 56 | 0 | 52 | 427 |
+| [backend/core](../backend/core) | 57 | 0 | 52 | 439 |
 | [backend/accounts](../backend/accounts) | 34 | 9 | 12 | 130 |
 | [backend/workplaces](../backend/workplaces) | 35 | 8 | 19 | 203 |
 | [backend/tasks](../backend/tasks) | 8 | 2 | 24 | 11 |
@@ -2056,6 +2056,12 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 - `CatalogueTests`: 2 metod testowych.
 - `LanguagePreferenceTests`: 7 metod testowych.
 
+### backend/core/test_installer_domains.py
+
+Źródło: [backend/core/test_installer_domains.py](../backend/core/test_installer_domains.py).
+
+- `InstallerDomainTests`: 7 metod testowych.
+
 ### backend/core/test_installer_secrets.py
 
 Źródło: [backend/core/test_installer_secrets.py](../backend/core/test_installer_secrets.py).
@@ -2085,7 +2091,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/core/test_production_installer.py](../backend/core/test_production_installer.py).
 
-- `ProductionInstallerTests`: 85 metod testowych.
+- `ProductionInstallerTests`: 90 metod testowych.
 
 ### backend/core/test_project_layout.py
 
@@ -3095,6 +3101,8 @@ Obecność na tej liście nie oznacza śledzenia w Git lub zastosowania w bazie.
 - [deploy/cli/tui/admin_test.go](../deploy/cli/tui/admin_test.go)
 - [deploy/cli/tui/admin_view.go](../deploy/cli/tui/admin_view.go)
 - [deploy/cli/tui/compact.txt](../deploy/cli/tui/compact.txt)
+- [deploy/cli/tui/domains.go](../deploy/cli/tui/domains.go)
+- [deploy/cli/tui/domains_test.go](../deploy/cli/tui/domains_test.go)
 - [deploy/cli/tui/go.mod](../deploy/cli/tui/go.mod)
 - [deploy/cli/tui/go.sum](../deploy/cli/tui/go.sum)
 - [deploy/cli/tui/main.go](../deploy/cli/tui/main.go)

@@ -192,6 +192,17 @@ administratorów bez haseł. Przy zmianie aktywności blokuje rekordy administra
 w kolejności ich kluczy. [Middleware](../backend/accounts/middleware.py)
 sprawdza `admin_enabled` wyłącznie przy wejściu na `/admin` i jego podstrony.
 
+[Domeny serwera](PRODUCTION.md#domeny-serwera) w panelu `control` korzystają
+z operacji instalatora dostępnej również przy zatrzymanym Django.
+`control --from-ui info` zwraca listę nazw, a `control --from-ui domains` przekazuje
+jedną linię przez standardowe wejście do `configure.py --domains-stdin`.
+Konfigurator weryfikuje pełne nazwy DNS, usuwa powtórzenia i zapisuje w `deploy/.env`
+`ANCORE_DOMAINS` oraz wyliczone `ANCORE_DOMAIN_ORIGINS`. Compose rozszerza nimi
+odpowiednio `ALLOWED_HOSTS` i `CSRF_TRUSTED_ORIGINS` z zachowaniem adresu lokalnego.
+Powłoka stosuje zmianę przez `up --no-deps` tylko dla działającego backendu.
+Panel ponownie odczytuje stan po zapisie. Podczas ponownej instalacji konfigurator
+zachowuje listę domen niezależnie od zmiany adresu IP i portu.
+
 [Tryb DEBUG](../deploy/cli/debug.sh) uruchamia dodatkowy kontener z obrazu
 backendu przez `compose run`, bez aliasu usługi i bez migracji. Publikuje
 oddzielny port na `127.0.0.1` po stronie hosta. Panel pokazuje adres dopiero

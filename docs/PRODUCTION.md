@@ -133,6 +133,7 @@ W oknie potwierdzenia domyślna opcja to **Anuluj**.
 | Chcę… | Gdzie to zrobić |
 | --- | --- |
 | Zmienić IP, port lub parametry usług | **Ustawienia → Konfiguracja serwera**. W podsumowaniu wybierz usługę i zatwierdź ponowną instalację |
+| Dodać lub usunąć domenę, także dla ngrok | **Ustawienia → [Domeny serwera](#domeny-serwera)**. Zapis dotyczy tylko backendu |
 | Zamknąć rejestrację nowych kont | **Ustawienia → Rejestracja kont**. Obejmuje również zakładanie kont z zaproszeń |
 | Wyłączyć panel Django w przeglądarce | **Ustawienia**. Wyłączenie `/admin/` powoduje odpowiedź 404 również przy logowaniu. Przywrócisz dostęp w terminalu |
 | Utworzyć administratora lub zmienić jego hasło | **Administratorzy**. Zapisz formularz przez **F2**. Tu również zmienisz aktywność konta |
@@ -146,12 +147,41 @@ stron wymagają działającej bazy i Django. [Obsługa kont](../backend/accounts
 chroni ostatniego aktywnego administratora z hasłem przed dezaktywacją.
 Przy niedostępnym backendzie nadal możesz uruchomić usługi.
 
+### Domeny serwera
+
+1. Uruchom `sh ancore-install.sh control` i wybierz **Ustawienia → Domeny serwera**.
+2. W polu **Własne domeny** dopisz nazwę do istniejącej listy, np.
+   `app.example.org, team.example.org`. Wpisuj nazwy w formacie ASCII,
+   a domeny ze znakami narodowymi w zapisie Punycode. Możesz też wkleić
+   adres w postaci `https://app.example.org/`. Pomiń port, ścieżkę i symbole
+   wieloznaczne. Dodawaj wyłącznie domeny, które kontrolujesz.
+3. Naciśnij **F2** lub **Enter**, wybierz **Potwierdź** i naciśnij **Enter**.
+   Aby usunąć domenę, wykasuj ją z listy. Wyczyszczenie pola usuwa wszystkie
+   dodatkowe domeny. Adres IP serwera oraz `localhost` pozostają dostępne.
+4. Sprawdź logowanie pod dodanym adresem. Przy zmianie listy panel odtwarza
+   działający kontener `backend` bez budowania obrazów. Powoduje to krótką
+   przerwę w dostępie. Jeśli Django jest zatrzymane, ustawienia zaczną działać
+   przy następnym uruchomieniu usług.
+
+Panel dopuszcza wskazane nazwy w Django i dodaje odpowiadające im adresy HTTPS
+do zaufanych źródeł formularzy. O rozwiązywanie nazw DNS, certyfikat i skierowanie
+ruchu do portu HTTP Ancore zadbaj w swoim proxy lub tunelu. Dla ngrok użyj
+domeny publicznego adresu tunelu. Zmiana listy nie uruchamia agenta ngrok.
+
+Przy pierwszej zmianie listy panel przenosi rozpoznane ustawienia z prostego
+`deploy/compose.recovery.yaml`, który zawiera wyłącznie wpisy domen backendu.
+Zachowuje prywatną kopię tego pliku w `deploy/backups/`. Plik z samymi mapowaniami
+wolumenów nadal działa bez zmian. Jeśli ten sam plik wymusza domeny i zawiera też
+inne ustawienia, panel blokuje edycję, aby zachować konfigurację.
+
 ### Menu tekstowe
 
 `sh ancore-install.sh control --plain` wykonuje jedną operację z listy.
 Wybierz **1–2** dla stanu lub logów, **3–5** dla uruchomienia, restartu
 lub zatrzymania, **6–7** dla aktualizacji lub lokalnej przebudowy, **8** dla
-ponownej konfiguracji i **9** dla `createsuperuser`. **0** lub **Enter**
+ponownej konfiguracji, **9** dla `createsuperuser` i **10** dla domen serwera.
+W opcji **10** wpisz całą listę po przecinku lub `-`, aby ją wyczyścić,
+i potwierdź przez `t`. Sam **Enter** zachowuje obecną listę. **0** lub **Enter**
 zamyka menu. Zmianę stanu usług lub przebudowę potwierdź przez `t`.
 Pełna edycja usług, istniejących kont i przełączników wymaga panelu interaktywnego.
 
@@ -249,6 +279,8 @@ wewnątrz sieci Docker. Ich numery mogą być już używane przez inne usługi h
 
 | Parametr w `deploy/.env` | Domyślnie | Znaczenie i zakres |
 | --- | --- | --- |
+| `ANCORE_DOMAINS` | brak | Dodatkowe nazwy DNS rozdzielone przecinkami. Pole przyjmuje do 4096 znaków ASCII |
+| `ANCORE_DOMAIN_ORIGINS` | brak | Adresy HTTPS wyliczone z [listy domen](#domeny-serwera) |
 | `DJANGO_PORT` | `8000` | Port Gunicorna, 1024–65535 |
 | `WEB_WORKERS` | `2` | 1–32 procesy Gunicorna |
 | `WEB_THREADS` | `4` | 1–64 wątki na proces |
@@ -346,6 +378,7 @@ przy starcie i co minutę. Nie wymaga to dodatkowej usługi.
 | --- | --- |
 | Kreator się nie otwiera | Sprawdź uprawnienia do lokalnego Dockera i `.cache/installer/`. Uruchom odpowiednie polecenie z `--plain`, aby ominąć kompilację |
 | Port HTTP jest zajęty | Wybierz wolny port przez **Ustawienia → Konfiguracja serwera**. Sprawdź nasłuch innych usług i reguły zapory |
+| Adres IP działa, a domena zwraca 400 lub formularz przez HTTPS zwraca 403 | Sprawdź [Domeny serwera](#domeny-serwera) i upewnij się, że proxy przekazuje oryginalny nagłówek `Host` |
 | Aplikacja nie odpowiada lub Nginx pokazuje 502, 503 albo 504 | Wykonaj `control status` i sprawdź `control logs backend`. Przy problemie ze startem przejdź do logów `postgres` i `storage`. Start `web` wymaga również gotowości `onlyoffice` |
 | Usługi działają, lecz brakuje pierwszego konta | Otwórz **Administratorzy → Dodaj administratora** i uzupełnij dane. Sprawdź, czy e-mail i nazwa są wolne |
 | Edytor nie pobiera pliku lub nie potwierdza zapisu | Otwórz [diagnostykę edytorów](OFFICE.md#diagnostyka) i sprawdź oba kierunki połączeń |
@@ -381,7 +414,7 @@ na właściwym serwerze opisuje [kontrola po instalacji](#jak-sprawdzić-wynik).
 
 ```sh
 (cd deploy/cli/tui && go test ./... && go vet ./...)
-.venv/bin/python manage.py test core.test_production_installer core.test_admin_debug \
+.venv/bin/python manage.py test core.test_production_installer core.test_installer_domains core.test_admin_debug \
   core.test_installer_secrets core.test_production core.test_project_layout core.test_file_storage
 .venv/bin/python scripts/run_tests.py accounts.test_ensure_admin accounts.test_server_admin
 ```
