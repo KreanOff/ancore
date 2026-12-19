@@ -18,15 +18,33 @@ class MultipleFileInput(forms.ClearableFileInput):
     allow_multiple_selected = True
 
 
+def validate_drive_file(file):
+    from .office_service import validate_ooxml
+    validate_attachment_upload(file)
+    validate_ooxml(file, Path(file.name).suffix.lstrip('.'))
+
+
 class MultipleFileField(forms.FileField):
     widget = MultipleFileInput
+    default_validators = [validate_drive_file]
+    max_files = 20
 
     def clean(self, data, initial=None):
         files = data if isinstance(data, (list, tuple)) else [data]
-        cleaned = [super(MultipleFileField, self).clean(item, initial) for item in files]
-        if len(cleaned) > 20:
-            raise forms.ValidationError(t('Prześlij jednocześnie maksymalnie 20 plików.'))
-        return [validate_attachment_upload(item) for item in cleaned]
+        self.validate(files)
+        if len(files) > self.max_files:
+            raise forms.ValidationError(t('Prześlij jednocześnie maksymalnie {count} plików.', count=self.max_files))
+        cleaned, errors = [], []
+        for item in files:
+            try:
+                cleaned.append(super().clean(item, initial))
+            except forms.ValidationError as exc:
+                if len(files) == 1 or not getattr(item, 'name', None):
+                    raise
+                errors.extend(f'{item.name} — {message}' for message in exc.messages)
+        if errors:
+            raise forms.ValidationError(errors)
+        return cleaned
 
 
 class UploadForm(forms.Form):
@@ -34,13 +52,6 @@ class UploadForm(forms.Form):
         'class': 'form-input',
         'accept': ','.join(sorted(ATTACHMENT_ALLOWED_EXTENSIONS)),
     }))
-
-    def clean_files(self):
-        from .office_service import validate_ooxml
-        files = self.cleaned_data['files']
-        for file in files:
-            validate_ooxml(file, Path(file.name).suffix.lstrip('.'))
-        return files
 
 
 class LibraryForm(IconColorForm):

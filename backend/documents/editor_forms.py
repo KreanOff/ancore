@@ -21,8 +21,7 @@ def validate_document(file):
 
 
 class DocumentFilesField(MultipleFileField):
-    def clean(self, data, initial=None):
-        return [validate_document(file) for file in super().clean(data, initial)]
+    default_validators = [validate_document]
 
 
 class OfficeUploadForm(forms.Form):

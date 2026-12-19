@@ -526,6 +526,45 @@ class ReactDocumentTests(TestCase):
         response = self.client.get(self.path())
         self.assertContains(response, f'data-document-space-settings-url="{escape(owner_space_row["space_settings_url"])}"')
 
+    def test_drive_and_office_require_a_valid_batch_and_save_every_file(self):
+        for app, model, query in (
+            ('documents', Document, f'?library={self.library.pk}&folder={self.folder.pk}'),
+            ('office', WorkspaceDocument, ''),
+        ):
+            for base, count in ((f'/{app}/', 2), (self.path(app), 20)):
+                target = f'{base}upload/{query}'
+                with self.subTest(target=target):
+                    modal = self.get(target).json()['data']
+                    self.assertEqual(modal['max_files'], 20)
+                    field = modal['form']['fields'][0]
+                    self.assertEqual(field['name'], 'files')
+                    self.assertTrue(field['multiple'])
+                    self.assertTrue(field['required'])
+                    before = model.objects.count()
+                    for files in ([], [SimpleUploadedFile(f'{i}.txt', b'OK') for i in range(21)]):
+                        response = self.post(target, {'files': files})
+                        self.assertEqual(response.status_code, 400)
+                        self.assertTrue(response.json()['data']['form']['fields'][0]['errors'])
+                        self.assertEqual(model.objects.count(), before)
+
+                    invalid = self.post(target, {'files': [
+                        SimpleUploadedFile('ok.txt', b'OK'),
+                        SimpleUploadedFile('zly.pdf', b'not a PDF'),
+                        SimpleUploadedFile('pusty.txt', b''),
+                    ]})
+                    self.assertEqual(invalid.status_code, 400)
+                    errors = invalid.json()['data']['form']['fields'][0]['errors']
+                    self.assertEqual(len(errors), 2)
+                    self.assertIn('zly.pdf', errors[0])
+                    self.assertIn('pusty.txt', errors[1])
+                    self.assertEqual(model.objects.count(), before)
+
+                    names = [f'partia-{count}-{i}.txt' for i in range(count)]
+                    response = self.post(target, {'files': [SimpleUploadedFile(name, b'OK') for name in names]})
+                    self.assertEqual(response.status_code, 200)
+                    uploaded = model.objects.filter(owner=self.owner, workplace=self.workspace, filename__in=names)
+                    self.assertCountEqual(uploaded.values_list('filename', flat=True), names)
+
     def test_upload_uses_original_signature_limits_and_private_storage(self):
         target = self.path('documents', 'upload/')+f'?library={self.library.pk}&folder={self.folder.pk}'
         invalid = self.post(target, {'files': SimpleUploadedFile('zly.png', b'not an image')})

@@ -30,7 +30,7 @@
                     <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span aria-hidden="true"> *</span>{% endif %}</label>
                     {% if modal.upload_form and field.name == 'files' %}
                     <div class="documents-upload-control">
-                        <p class="documents-upload-hint" id="documents-upload-hint"><i data-icon="cloud-upload" aria-hidden="true"></i><span>{% t 'Przeciągnij pliki tutaj lub wybierz je z komputera' %}<small>{% if modal.office_upload %}{% t 'Dokumenty, arkusze i prezentacje: PDF, DOCX, XLSX, PPTX, DOC, XLS, PPT, CSV, RTF i TXT.' %}{% else %}{% t 'Dokumenty, arkusze, obrazy i archiwa.' %}{% endif %} {% t 'Maks.' %} {{ modal.max_upload_size|filesizeformat }} {% t 'na plik, do 20 plików jednocześnie.' %}</small></span></p>
+                        <p class="documents-upload-hint" id="documents-upload-hint"><i data-icon="cloud-upload" aria-hidden="true"></i><span>{% t 'Przeciągnij pliki tutaj lub wybierz je z komputera' %}<small>{% if modal.office_upload %}{% t 'Dokumenty, arkusze i prezentacje: PDF, DOCX, XLSX, PPTX, DOC, XLS, PPT, CSV, RTF i TXT.' %}{% else %}{% t 'Dokumenty, arkusze, obrazy i archiwa.' %}{% endif %} {% t 'Maks.' %} {{ modal.max_upload_size|filesizeformat }} {% t 'na plik, do {count} plików jednocześnie.' count=field.field.max_files %}</small></span></p>
                         {{ field }}
                     </div>
                     {% else %}{{ field }}{% endif %}

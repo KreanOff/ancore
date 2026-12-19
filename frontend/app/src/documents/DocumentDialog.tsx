@@ -4,11 +4,14 @@ import { flushSync } from 'react-dom';
 import { FieldControl, focusFormError, type FormSchema } from '../forms/FormDialog';
 import { Modal } from '../shared/Modal';
 import { Icon } from '../shared/Icon';
+import { FileName } from '../shared/FileName';
 import { errorMessage } from '../shared/api';
 import { type Page, PageError, pageRequest } from '../shared/page';
 import { FileIcon } from './Icons';
 import { IconColorField } from './IconColorField';
 import { bytes, type DocumentModal } from './types';
+
+const uploadTimeoutMs = 5 * 60_000;
 
 function showDriveSharing(schema: FormSchema | null) {
   const field = schema?.fields.find((field) => field.name === 'visibility');
@@ -40,7 +43,7 @@ export default function DocumentDialog({
     [dirty, setDirty] = useState(false),
     [showSharing, setShowSharing] = useState(() => showDriveSharing(data.form)),
     [error, setError] = useState(''),
-    [selected, setSelected] = useState<File[]>(files),
+    [selected, setSelected] = useState<File[]>([]),
     [created, setCreated] = useState<{ editor_url: string; redirect: string } | null>(null),
     [imageState, setImageState] = useState('loading');
   const form = useRef<HTMLFormElement>(null),
@@ -70,13 +73,8 @@ export default function DocumentDialog({
     if (showSharing && sharing.current) window.AncoreCustomSelect?.refresh(sharing.current);
   }, [showSharing]);
   useEffect(() => {
-    if (files.length && input.current) {
-      const transfer = new DataTransfer();
-      files.forEach((file) => transfer.items.add(file));
-      input.current.files = transfer.files;
-      setDirty(true);
-      form.current?.requestSubmit();
-    }
+    // Dropping files onto the directory starts the upload immediately.
+    if (files.length && updateUpload(files)) form.current?.requestSubmit();
   }, []);
   useEffect(() => {
     if (error && !pending) focusFormError(form.current, errorTarget.current);
@@ -103,13 +101,24 @@ export default function DocumentDialog({
       },
     });
   }
-  function dropFiles(files: File[]) {
-    if (!input.current || pending) return;
+  function updateUpload(next: File[]) {
+    if (!input.current || sending.current) return false;
+    const overLimit = next.length > data.max_files;
+    // The native picker replaces its FileList. Keep it in sync with the list
+    // shown in the dialog, including when a new batch is rejected.
+    const accepted = overLimit ? selected : next;
     const transfer = new DataTransfer();
-    files.forEach((file) => transfer.items.add(file));
+    accepted.forEach((file) => transfer.items.add(file));
     input.current.files = transfer.files;
-    setSelected(files);
-    setDirty(true);
+    setSelected(accepted);
+    setDirty(accepted.length > 0);
+    setSchema(data.form);
+    setError(
+      overLimit
+        ? t('Prześlij jednocześnie maksymalnie {count} plików.', { count: data.max_files })
+        : '',
+    );
+    return !overLimit;
   }
   async function save(event?: FormEvent) {
     event?.preventDefault();
@@ -134,6 +143,7 @@ export default function DocumentDialog({
         token,
         life.current.signal,
         body,
+        data.upload ? uploadTimeoutMs : undefined,
       );
       if (life.current.signal.aborted) return;
       if (result.editor_url) {
@@ -450,9 +460,15 @@ export default function DocumentDialog({
       <form
         ref={form}
         className="tasks-modal__form"
+        tabIndex={data.upload ? -1 : undefined}
         onSubmit={save}
         aria-busy={pending}
         encType="multipart/form-data"
+        onPaste={(e) => {
+          if (!data.upload || !e.clipboardData.files.length) return;
+          e.preventDefault();
+          updateUpload([...selected, ...e.clipboardData.files]);
+        }}
         onDragOver={(e) => {
           if (data.upload && e.dataTransfer.types.includes('Files')) {
             e.preventDefault();
@@ -460,9 +476,10 @@ export default function DocumentDialog({
           }
         }}
         onDrop={(e) => {
-          if (!data.upload) return;
+          if (!data.upload || !e.dataTransfer.types.includes('Files')) return;
           e.preventDefault();
           e.stopPropagation();
+          if (sending.current) return;
           const directories = Array.from(e.dataTransfer.items).some(
             (item) => item.webkitGetAsEntry?.()?.isDirectory,
           );
@@ -474,7 +491,7 @@ export default function DocumentDialog({
             );
             return;
           }
-          dropFiles(Array.from(e.dataTransfer.files));
+          updateUpload([...selected, ...e.dataTransfer.files]);
         }}
       >
         <div className="tasks-modal__body documents-form app-form-layout">
@@ -574,7 +591,9 @@ export default function DocumentDialog({
                             <p className="documents-upload-hint" id={`${field.id}_help`}>
                               <Icon name="cloud-upload" />
                               <span>
-                                {t('Przeciągnij pliki tutaj lub wybierz je z komputera')}
+                                {t(
+                                  'Przeciągnij pliki tutaj, wklej je ze schowka lub wybierz z komputera.',
+                                )}
                                 <small>
                                   {data.office_upload
                                     ? t(
@@ -582,7 +601,9 @@ export default function DocumentDialog({
                                       )
                                     : t('Dokumenty, arkusze, obrazy i archiwa.')}{' '}
                                   {t('Maks.')} {data.max_size}{' '}
-                                  {t('na plik, do 20 plików jednocześnie.')}
+                                  {t('na plik, do {count} plików jednocześnie.', {
+                                    count: data.max_files,
+                                  })}
                                 </small>
                               </span>
                             </p>
@@ -606,11 +627,23 @@ export default function DocumentDialog({
                                 .join(' ') || undefined
                             }
                             onChange={(e) => {
-                              setSelected(Array.from(e.target.files || []));
-                              setDirty(true);
+                              const chosen = Array.from(e.currentTarget.files || []);
+                              if (data.upload) updateUpload([...selected, ...chosen]);
+                              else setSelected(chosen);
                             }}
                           />
                         </div>
+                        {field.errors.length ? (
+                          <div
+                            className="tasks-modal__errors"
+                            role="alert"
+                            id={`${field.id}_error`}
+                          >
+                            {field.errors.map((message, index) => (
+                              <p key={index}>{message}</p>
+                            ))}
+                          </div>
+                        ) : null}
                         {selected.length ? (
                           <ul
                             className="file-list documents-upload-files"
@@ -621,21 +654,29 @@ export default function DocumentDialog({
                             {selected.map((file, index) => (
                               <li key={index} className="file-item">
                                 <div className="file-details">
-                                  <div className="file-name">{file.name}</div>
+                                  <div className="file-name">
+                                    <FileName name={file.name} />
+                                  </div>
                                   <div className="file-size">{bytes(file.size)}</div>
                                 </div>
+                                {data.upload ? (
+                                  <button
+                                    type="button"
+                                    className="tasks-icon-button documents-icon-button"
+                                    aria-label={t('Usuń oczekujący plik {name}', {
+                                      name: file.name,
+                                    })}
+                                    onClick={() => {
+                                      updateUpload(selected.filter((_, i) => i !== index));
+                                      if (index === selected.length - 1) input.current?.focus();
+                                    }}
+                                  >
+                                    <Icon name="x" />
+                                  </button>
+                                ) : null}
                               </li>
                             ))}
                           </ul>
-                        ) : null}
-                        {field.errors.length ? (
-                          <div
-                            className="tasks-modal__errors"
-                            role="alert"
-                            id={`${field.id}_error`}
-                          >
-                            {field.errors.join(' ')}
-                          </div>
                         ) : null}
                       </div>
                     ) : (

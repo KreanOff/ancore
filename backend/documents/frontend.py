@@ -65,6 +65,7 @@ def modal_payload(context):
             'document': document,
             'location': ' / '.join(filter(None, [getattr(context.get('current_library'), 'name', ''), getattr(context.get('current_folder'), 'name', '')])) or (t('Dokumenty') if context.get('upload_form') else ''),
             'upload': bool(context.get('upload_form')), 'office_upload': bool(context.get('office_upload')),
+            'max_files': form.fields['files'].max_files if context.get('upload_form') else 0,
             'create_editor': bool(context.get('office_create')), 'template_create': bool(context.get('template_create')),
             'has_templates': context.get('has_templates', True), 'max_size': filesizeformat(context.get('max_upload_size', 0)),
             'color_kind': 'library' if getattr(form, 'color_icon_template', '').endswith('drive_icon.html') else 'folder',

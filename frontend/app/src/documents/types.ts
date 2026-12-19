@@ -64,6 +64,7 @@ export interface DocumentModal {
   create_editor: boolean;
   template_create: boolean;
   has_templates: boolean;
+  max_files: number;
   max_size: string;
   color_kind: string;
   default_color: string;

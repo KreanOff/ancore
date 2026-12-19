@@ -80,6 +80,10 @@ function harness() {
     AbortSignal,
     document,
     FormData: TestFormData,
+    DataTransfer: class {
+      files = [];
+      items = { add: (file) => this.files.push(file) };
+    },
     location: { origin: 'https://ancore.test' },
     window: {},
     fetch: async () => ({
@@ -238,7 +242,9 @@ for (const field of ['files', 'color', null]) {
     };
     await form.props.onSubmit({ preventDefault() {} });
     const failed = nodes(app.render('DocumentDialog', props));
-    const summary = failed.find((node) => node.props.tabIndex === -1);
+    const summary = failed.find(
+      (node) => node.props.role === 'alert' && node.props.tabIndex === -1,
+    );
     const summaryTarget = { focus: () => (app.document.activeElement = summaryTarget) };
     summary.ref.current = summaryTarget;
     if (field) {
@@ -254,6 +260,57 @@ for (const field of ['files', 'color', null]) {
     assert.equal(app.document.activeElement, field ? control : summaryTarget);
   });
 }
+
+test('document upload keeps the native file list in sync across picks, drops, paste and removal', () => {
+  const app = harness();
+  const field = {
+    id: 'id_files',
+    name: 'files',
+    type: 'file',
+    multiple: true,
+    attrs: {},
+    errors: [],
+  };
+  const data = { upload: true, max_files: 5, form: { fields: [field], errors: [] } };
+  const render = () => nodes(app.render('DocumentDialog', { data }));
+  const form = () => render().find((node) => node.type === 'form').props;
+  const picker = render().find((node) => node.type === 'input');
+  const input = { files: [], focus: () => (app.document.activeElement = input) };
+  picker.ref.current = input;
+  assert.equal(picker.props.multiple, true);
+  const choose = (...files) => {
+    input.files = files;
+    render()
+      .find((node) => node.type === 'input')
+      .props.onChange({ currentTarget: input });
+  };
+  const files = ['a.txt', 'b.txt', 'c.txt', 'd.txt', 'e.txt'].map((name) => new File([name], name));
+  choose(files[0], files[1]);
+  choose(files[2]);
+  form().onDrop({
+    preventDefault() {},
+    stopPropagation() {},
+    dataTransfer: { types: ['Files'], files: [files[3]], items: [] },
+  });
+  form().onPaste({ preventDefault() {}, clipboardData: { files: [files[4]] } });
+  assert.deepEqual(input.files, files);
+  choose(new File(['extra'], 'extra.txt'));
+  assert.deepEqual(input.files, files);
+  assert.match(text(render().find((node) => node.props.role === 'alert')), /maksymalnie 5 plików/);
+
+  const remove = (file) =>
+    render()
+      .find((node) => node.props['aria-label'] === `Usuń oczekujący plik ${file.name}`)
+      .props.onClick();
+  remove(files[1]);
+  assert.deepEqual(input.files, [files[0], ...files.slice(2)]);
+  assert.ok(!render().some((node) => node.props.role === 'alert'));
+  for (const file of [...input.files]) remove(file);
+  assert.deepEqual(input.files, []);
+  assert.ok(!render().some((node) => node.props['aria-label'] === 'Wybrane pliki'));
+  assert.equal(app.document.activeElement, input);
+  assert.equal(app.render('DocumentDialog', { data }).props.dirty, false);
+});
 
 test('workspace field errors remain beside and associated with each invalid control', () => {
   const app = harness();

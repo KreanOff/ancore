@@ -41,6 +41,7 @@ export async function pageRequest<T>(
   token: string,
   signal: AbortSignal,
   body?: FormData | Record<string, unknown>,
+  timeoutMs = 20_000,
 ): Promise<T> {
   const url = new URL(target, location.origin);
   if (url.origin !== location.origin) throw new Error(t('Nieprawidłowy adres żądania.'));
@@ -49,7 +50,7 @@ export async function pageRequest<T>(
     body: body && !(body instanceof FormData) ? JSON.stringify(body) : body,
     credentials: 'same-origin',
     redirect: 'error',
-    signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
     headers: {
       Accept: 'application/json',
       'X-CSRFToken': token,
