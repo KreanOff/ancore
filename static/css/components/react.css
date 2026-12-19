@@ -81,13 +81,6 @@
 .workplace-edit-modal .documents-empty > div > svg.ancore-icon { display: block; width: 42px; height: 42px; margin: 0 auto 16px; }
 .react-profile-bio { white-space: pre-wrap; }
 .react-account-editor .profile-edit-body { flex: 1; }
-.react-notification-workspaces { flex: 1; min-width: 0; max-width: 240px; }
-.react-notification-workspaces > .ancore-custom-select { width: 100%; }
-.notifications-panel .notification-card__actions .tasks-filter-menu { display: grid; gap: 2px; }
-.notifications-panel .notification-card__menu[hidden] { display: none !important; }
-@media (max-width: 600px) {
-  .react-notification-workspaces { max-width: none; flex-basis: 100%; }
-}
 
 /* The shell retains the shared sidebar/dropdown DOM geometry. */
 .react-sidebar-row-menu { display: contents; }

@@ -12,10 +12,6 @@
     const isOpen = () => panel.classList.contains('is-open');
     const icons = scope => window.AncoreIcons?.render(scope);
 
-    function closeActionMenus() {
-        panel.querySelectorAll('[data-row-actions-panel]:popover-open').forEach(menu => menu.hidePopover());
-    }
-
     function updateSummary(payload) {
         const unread = Number(payload.unread_count);
         if (!Number.isInteger(unread)) return;
@@ -25,9 +21,7 @@
         const summaryStatus = document.querySelector('[data-notifications-unread-status]');
         if (summaryStatus) summaryStatus.textContent = label;
         toggle.title = `Powiadomienia · ${label}`;
-        document.querySelectorAll('[data-notifications-unread-count]').forEach(node => {
-            node.textContent = String(unread);
-        });
+        controllers.forEach(controller => controller.updateGlobalUnread(unread));
         const nextRevision = JSON.stringify(payload.revision);
         if (revision !== null && (revision !== nextRevision || previousUnread !== unread)) {
             controllers.forEach((controller, root) => {
@@ -69,6 +63,8 @@
         const results = content.querySelector('[data-notifications-list-content]');
         const status = root.querySelector('[data-notifications-status]');
         const listCount = root.querySelector('[data-toolbar-list-count-value]');
+        const unreadCount = root.querySelector('[data-notifications-unread-count]');
+        const workspace = root.querySelector('[data-notification-workspace]');
         const error = root.querySelector('[data-notification-error]');
         const more = root.querySelector('[data-notification-more]');
         const pagination = root.querySelector('[data-notification-pagination]');
@@ -80,7 +76,12 @@
         let cursor = root.dataset.nextCursor || '';
         let snapshot = root.dataset.snapshot || '';
         let view = root.querySelector('[data-notification-filter][aria-pressed="true"]')?.dataset.notificationFilter || 'all';
-        const controller = { loaded: Boolean(snapshot), load, abort: () => request?.abort() };
+        const controller = {
+            loaded: Boolean(snapshot), load, abort: () => request?.abort(),
+            updateGlobalUnread(unread) {
+                if (!workspace.value) unreadCount.textContent = String(unread);
+            },
+        };
 
         function reportError(message) {
             error.textContent = message;
@@ -89,7 +90,6 @@
         }
 
         async function load({ append = false, quiet = false, focusKey = '' } = {}) {
-            closeActionMenus();
             request?.abort();
             request = new AbortController();
             const activeRequest = request;
@@ -101,15 +101,19 @@
             deleteAll.disabled = true;
             more.disabled = true;
             const scrollTop = content.scrollTop;
+            const focusIndex = focusKey
+                ? Array.from(results.querySelectorAll('[data-notification-item]')).findIndex(item => item.dataset.notificationKey === focusKey)
+                : -1;
             if (!append && !quiet) {
                 listCount.parentElement.hidden = true;
+                unreadCount.hidden = true;
                 results.innerHTML = '<div class="global-search-loading" aria-hidden="true">' + '<span class="global-search-loading__row"><span></span><span></span></span>'.repeat(5) + '</div>';
                 pagination.hidden = true;
             }
             status.textContent = 'Pobieranie powiadomień…';
             const url = new URL(root.dataset.notificationsUrl, location.href);
             url.searchParams.set('view', view);
-            url.searchParams.set('workspace', root.querySelector('[data-notification-workspace]').value);
+            url.searchParams.set('workspace', workspace.value);
             if (append && cursor) url.searchParams.set('cursor', cursor);
             try {
                 const response = await fetch(url, {
@@ -120,6 +124,8 @@
                 const payload = await response.json();
                 if (request !== activeRequest) return;
                 updateSummary(payload);
+                if (workspace.value) unreadCount.textContent = String(payload.workspace_unread_count);
+                unreadCount.hidden = false;
                 if (append) {
                     const template = document.createElement('template');
                     template.innerHTML = payload.html;
@@ -154,8 +160,10 @@
                 icons(content);
                 document.dispatchEvent(new CustomEvent('ancore:notifications-loaded'));
                 if (focusKey) {
-                    const row = Array.from(content.querySelectorAll('[data-notification-item]')).find(item => item.dataset.notificationKey === focusKey);
-                    (row?.querySelector('[data-row-actions-toggle]') || content).focus({ preventScroll: true });
+                    const rows = Array.from(results.querySelectorAll('[data-notification-item]'));
+                    const row = rows.find(item => item.dataset.notificationKey === focusKey);
+                    const neighbor = rows[Math.min(focusIndex, rows.length - 1)];
+                    (row?.querySelector('[data-notification-action]') || neighbor?.querySelector('[data-notification-open]') || content).focus({ preventScroll: true });
                 }
                 return true;
             } catch (failure) {
@@ -175,13 +183,12 @@
 
         async function mutate(action, key = '', link = null, actionSnapshot = snapshot) {
             if (mutating) return;
-            closeActionMenus();
             mutating = true;
             error.hidden = true;
             request?.abort();
             summaryRequest?.abort();
             summaryRequest = null;
-            const buttons = root.querySelectorAll('[data-notification-action], [data-row-actions-toggle], [data-notification-read-all], [data-notification-delete-all]');
+            const buttons = root.querySelectorAll('[data-notification-action], [data-notification-read-all], [data-notification-delete-all]');
             const previousDisabled = new Map(Array.from(buttons, button => [button, button.disabled]));
             const restoreButtons = () => previousDisabled.forEach((disabled, button) => {
                 if (button.isConnected) button.disabled = disabled;
@@ -262,7 +269,7 @@
                 }
             }
         });
-        root.querySelector('[data-notification-workspace]').addEventListener('change', () => load());
+        workspace.addEventListener('change', () => load());
         return controller;
     }
 
@@ -292,7 +299,6 @@
         controllers.get(panel).load();
     });
     panel.addEventListener('ancore:task-modal-closed', () => {
-        closeActionMenus();
         controllers.get(panel)?.abort();
         toggle.setAttribute('aria-expanded', 'false');
         inertElements.forEach(element => { element.inert = false; });

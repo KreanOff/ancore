@@ -12,8 +12,8 @@ def notification_payload(user, context):
         items.append({
             **{key: item.get(key, '') for key in (
                 'key', 'title', 'url', 'actor_label', 'actor_avatar', 'action_message',
-                'workplace_label', 'source_label', 'object_id', 'location_label',
-                'group_label', 'event_label', 'full_date', 'action_label',
+                'workplace_label', 'space_label', 'source_label', 'object_id', 'location_label',
+                'group_label', 'event_type', 'event_label', 'full_date', 'action_label',
             )},
             'is_read': bool(item.get('is_read')), 'is_archived': bool(item.get('is_archived')),
             'created_at': item['created_at'].isoformat(),
@@ -25,6 +25,7 @@ def notification_payload(user, context):
         })
     return {
         'items': items, 'count': len(items), 'total': context['dashboard_notification_count'],
+        'workspace_unread_count': context['workspace_unread_count'],
         'filtered_unread_count': context['filtered_unread_count'],
         'deletable_count': context['deletable_count'],
         'snapshot': context['snapshot'], 'next_cursor': context['next_cursor'],

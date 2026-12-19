@@ -167,27 +167,36 @@ def _sort_key(source, row):
     return (-row.created_at.timestamp(), -row.pk, source)
 
 
-def _serialize(source, row):
-    if source in {'spaces', 'space-reminders'}:
-        from spaces.services import space_url
-        task = row.task
-        workplace = task.space.workplace
-        key = task.work_item.key
-        reminder = source == 'space-reminders'
-        item = {'source': source, 'source_label': t('Zadania przestrzeni'), 'object_label': t('Zadanie'), 'object_id': key,
-                'title': task.title, 'actor_label': 'Ancore' if reminder else _actor_label(row.actor),
-                'actor_avatar': account_avatar(None if reminder else row.actor), 'action_message': t('przypomina o zadaniu') if reminder else t('dodał komentarz'),
-                'detail_lines': ([_detail_line(t('Termin'), value=date_format(timezone.localtime(task.due_at), 'd.m.Y H:i'))] if task.due_at else []) if reminder else _activity_detail_lines(row, t('Podzadanie')),
-                'location_label': f'{task.space.name} · {key} · {task.title}', 'created_at': row.created_at,
-                'url': scoped_workplace_app_path(workplace, 'space', f'{task.space.slug}/tasks/{key}/?view=list'),
-                'group_label': t('Przypomnienia') if reminder else (t('Dzisiaj') if timezone.localdate(row.created_at) == timezone.localdate() else date_format(timezone.localdate(row.created_at), 'd E Y')),
-                'event_label': t('Przypomnienie') if reminder else t('Komentarz')}
-        if not reminder and row.inbox_mentioned:
-            item['event_label'], item['action_message'] = t('Wzmianka'), t('wspomina o Tobie w komentarzu')
-    item.update(key=f'{source}:{row.pk}', is_read=row.inbox_read, is_archived=row.inbox_archived,
-                workplace_label=workplace.name if workplace else t('Osobiste'),
-                full_date=date_format(timezone.localtime(row.created_at), 'd.m.Y, H:i'))
-    return item
+def _serialize(source, row, today):
+    task = row.task
+    space = task.space
+    workplace = space.workplace
+    key = task.work_item.key
+    created = timezone.localtime(row.created_at)
+    reminder = source == 'space-reminders'
+    if reminder:
+        event_type, label, action = 'reminder', t('Przypomnienie'), t('przypomina o zadaniu')
+        details = []
+        if task.due_at:
+            details.append(_detail_line(t('Termin'), value=date_format(timezone.localtime(task.due_at), 'd.m.Y H:i')))
+    else:
+        details = _activity_detail_lines(row, t('Podzadanie'))
+        if row.inbox_mentioned:
+            event_type, label, action = 'mention', t('Wzmianka'), t('wspomina o Tobie w komentarzu')
+        else:
+            event_type, label, action = 'comment', t('Komentarz'), t('dodał komentarz')
+    return {
+        'key': f'{source}:{row.pk}', 'is_read': row.inbox_read, 'is_archived': row.inbox_archived,
+        'source': source, 'source_label': t('Zadania przestrzeni'), 'object_label': t('Zadanie'), 'object_id': key,
+        'title': task.title, 'actor_label': 'Ancore' if reminder else _actor_label(row.actor),
+        'actor_avatar': account_avatar(None if reminder else row.actor), 'action_message': action,
+        'event_type': event_type, 'event_label': label, 'detail_lines': details,
+        'workplace_label': workplace.name if workplace else t('Osobiste'), 'space_label': space.name,
+        'location_label': f'{space.name} · {key} · {task.title}',
+        'url': scoped_workplace_app_path(workplace, 'space', f'{space.slug}/tasks/{key}/?view=list'),
+        'created_at': row.created_at, 'full_date': date_format(created, 'd.m.Y, H:i'),
+        'group_label': t('Dzisiaj') if created.date() == today else date_format(created.date(), 'd E Y'),
+    }
 
 
 def notification_page(user, filters, cursor=''):
@@ -207,7 +216,7 @@ def notification_page(user, filters, cursor=''):
         count = queryset.count()
         total += count
         deletable += count
-        unread += queryset.filter(inbox_read=False).count()
+        unread += count if filters['view'] == 'unread' else queryset.filter(inbox_read=False).count()
         if anchor:
             rank = 1
             if rank < anchor[0]:
@@ -231,10 +240,23 @@ def notification_page(user, filters, cursor=''):
         source, row = visible[-1]
         data['anchor'] = [1, row.created_at.isoformat(), row.pk, source]
         next_cursor = signing.dumps(data, salt=SIGNING_SALT, compress=True)
-    items = [_serialize(source, row) for source, row in visible]
-    return {'dashboard_notifications': items, 'dashboard_notification_count': total,
-            'filtered_unread_count': unread, 'deletable_count': deletable, 'notification_filters': filters,
-            'snapshot': snapshot, 'next_cursor': next_cursor}
+    today = timezone.localdate(asof)
+    page = {
+        'dashboard_notifications': [_serialize(source, row, today) for source, row in visible],
+        'dashboard_notification_count': total, 'filtered_unread_count': unread,
+        'deletable_count': deletable, 'notification_filters': filters,
+        'snapshot': snapshot, 'next_cursor': next_cursor,
+    }
+    if filters['workspace']:
+        # The tab counts all active unread items in this workspace, not just the current view.
+        page['workspace_unread_count'] = unread
+        if filters['view'] not in {'all', 'unread'}:
+            unread_filters = {**filters, 'view': 'unread'}
+            page['workspace_unread_count'] = sum(
+                unread if filters['view'] == 'reminders' and source == 'space-reminders' else qs.count()
+                for source, qs in filtered_sources(user, unread_filters, asof, sources=sources)
+            )
+    return page
 
 
 def _dashboard_notifications(user):

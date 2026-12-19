@@ -45,10 +45,12 @@ export interface NotificationItem {
   actor_avatar: AvatarData;
   action_message: string;
   workplace_label: string;
+  space_label: string;
   source_label: string;
   object_id: string | number;
   location_label: string;
   group_label: string;
+  event_type: 'comment' | 'mention' | 'reminder';
   event_label: string;
   full_date: string;
   action_label: string;
@@ -63,6 +65,7 @@ export interface Inbox extends Summary {
   count: number;
   total: number;
   filtered_unread_count: number;
+  workspace_unread_count: number;
   deletable_count: number;
   snapshot: string;
   next_cursor: string;

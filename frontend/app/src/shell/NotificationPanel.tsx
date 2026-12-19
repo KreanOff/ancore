@@ -1,23 +1,25 @@
-import { t } from '../shared/i18n';
-import { Toolbar } from '../shared/DirectoryToolbar';
-import { LoadMore } from '../shared/LoadMore';
 import { Fragment, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { Avatar } from '../shared/Avatar';
+import { errorMessage } from '../shared/api';
+import { Toolbar } from '../shared/DirectoryToolbar';
 import { Icon } from '../shared/Icon';
+import { t } from '../shared/i18n';
+import { LoadMore } from '../shared/LoadMore';
 import { Modal } from '../shared/Modal';
 import { navigate, pageRequest } from '../shared/page';
-import { errorMessage } from '../shared/api';
+import { PageTabs } from '../shared/PageTabs';
+import NotificationRow from './NotificationRow';
+import { appendPage, updateItem, type ItemAction } from './notificationState';
 import { LoadingRows, PanelState } from './States';
 import WorkspaceSelect from './WorkspaceSelect';
 import type { Inbox, NotificationItem, PanelsConfig, Summary } from './types';
+
 const filters = [
-  ['all', t('Wszystkie')],
-  ['unread', t('Nieprzeczytane')],
-  ['reminders', t('Przypomnienia')],
-  ['mentions', t('Wzmianki')],
-  ['following', t('Obserwowane')],
-  ['archived', t('Archiwum')],
+  ['all', t('Wszystkie'), 'layers'],
+  ['unread', t('Nieprzeczytane'), 'mail'],
+  ['reminders', t('Przypomnienia'), 'calendar-clock'],
+  ['mentions', t('Wzmianki'), 'messages-square'],
+  ['archived', t('Archiwum'), 'archive'],
 ];
 const empty: Record<string, [string, string]> = {
   all: [
@@ -37,10 +39,6 @@ const empty: Record<string, [string, string]> = {
   mentions: [
     t('Brak wzmianek'),
     t('Tutaj zobaczysz komentarze, w których ktoś wspomniał o Tobie przez @.'),
-  ],
-  following: [
-    t('Brak nowych komentarzy w obserwowanych'),
-    t('Nowe komentarze w obserwowanych elementach pojawią się tutaj.'),
   ],
   archived: [t('Archiwum jest puste'), t('Zarchiwizowane powiadomienia pojawią się tutaj.')],
 };
@@ -64,8 +62,10 @@ export default function NotificationPanel({
   const view = preferences.view,
     workspace = preferences.workspace;
   const [workplaces, setWorkplaces] = useState<Inbox['workplaces']>([]);
-  const [payload, setPayload] = useState<Inbox | null>(null),
+  const [response, setPayload] = useState<Inbox | null>(null),
     [loading, setLoading] = useState(true);
+  const payload =
+    response?.filters.view === view && response.filters.workspace === workspace ? response : null;
   const [mutating, setMutating] = useState(false),
     [error, setError] = useState(''),
     [status, setStatus] = useState(t('Pobieranie powiadomień…'));
@@ -83,7 +83,7 @@ export default function NotificationPanel({
       mutation.current?.abort();
     };
   }, []);
-  async function load({ append = false, quiet = false, focusKey = '' } = {}): Promise<boolean> {
+  async function load({ append = false, quiet = false } = {}): Promise<boolean> {
     read.current?.abort();
     const controller = new AbortController();
     read.current = controller;
@@ -105,23 +105,19 @@ export default function NotificationPanel({
       if (controller.signal.aborted || !alive.current) return false;
       updateSummary(data);
       setWorkplaces(data.workplaces);
-      setPayload((previous) =>
-        append && previous ? { ...data, items: [...previous.items, ...data.items] } : data,
-      );
+      setPayload((previous) => (append && previous ? appendPage(previous, data) : data));
       setStatus(t('Nieprzeczytane: {count}.', { count: data.filtered_unread_count }));
       requestAnimationFrame(() => {
         if (!alive.current || controller.signal.aborted) return;
         if (content.current) content.current.scrollTop = quiet || append ? scroll : 0;
-        const key = focusKey || (append ? data.items[0]?.key : '');
+        const key = append && data.items[0]?.key;
         if (key) {
           const row = [
             ...(content.current?.querySelectorAll<HTMLElement>('[data-notification-key]') || []),
           ].find((item) => item.dataset.notificationKey === key);
-          (
-            row?.querySelector<HTMLElement>(
-              append ? '.notification-card__link' : '.notification-card__actions button',
-            ) || content.current
-          )?.focus({ preventScroll: true });
+          row
+            ?.querySelector<HTMLElement>('.notification-card__link')
+            ?.focus({ preventScroll: true });
         }
       });
       return true;
@@ -138,8 +134,13 @@ export default function NotificationPanel({
   useEffect(() => {
     void load();
   }, [view, workspace]);
-  async function action(kind: string, key = '', url = '', snapshot = payload?.snapshot || '') {
-    if (busy.current || !alive.current) return;
+  async function action(
+    kind: ItemAction | 'read_all' | 'delete_all',
+    key = '',
+    url = '',
+    snapshot = payload?.snapshot || '',
+  ) {
+    if (busy.current || !alive.current || !payload || loading) return;
     busy.current = true;
     setMutating(true);
     setError('');
@@ -161,7 +162,27 @@ export default function NotificationPanel({
         void navigate(url);
         return;
       }
-      const refreshed = await load({ quiet: true, focusKey: key });
+      if (kind === 'read_all' || kind === 'delete_all') {
+        if (!(await load({ quiet: true }))) return;
+      } else {
+        const index = payload.items.findIndex((item) => item.key === key);
+        const next = updateItem(payload, key, kind, result);
+        setPayload(next);
+        requestAnimationFrame(() => {
+          if (!alive.current || controller.signal.aborted) return;
+          const rows = content.current?.querySelectorAll<HTMLElement>('[data-notification-key]');
+          const row = rows?.[Math.min(index, rows.length - 1)];
+          const selector =
+            row?.dataset.notificationKey === key
+              ? '.notification-card__actions button'
+              : '.notification-card__link';
+          const target =
+            row?.querySelector<HTMLElement>(selector) ||
+            content.current?.querySelector<HTMLElement>('.app-load-more button') ||
+            content.current;
+          target?.focus({ preventScroll: true });
+        });
+      }
       const message =
         (
           {
@@ -172,7 +193,7 @@ export default function NotificationPanel({
             read_all: t('Powiadomienia z wybranego widoku oznaczono jako przeczytane.'),
           } as Record<string, string>
         )[kind] || t('Stan powiadomień zapisany.');
-      if (refreshed) setStatus(message);
+      setStatus(message);
       if (['read_all', 'delete', 'delete_all'].includes(kind))
         window.showNotification?.(message, 'success');
     } catch (e) {
@@ -185,7 +206,7 @@ export default function NotificationPanel({
       if (alive.current) setMutating(false);
     }
   }
-  function confirm(kind: string, key = '') {
+  function confirm(kind: 'delete' | 'delete_all', key = '') {
     if (busy.current || document.querySelector('.confirm-modal-overlay')) return;
     const snapshot = payload?.snapshot || '';
     window.showConfirmModal({
@@ -209,11 +230,15 @@ export default function NotificationPanel({
     event.preventDefault();
     void action('read', item.key, item.url);
   }
+  function handleItemAction(kind: ItemAction, key: string) {
+    if (kind === 'delete') confirm(kind, key);
+    else void action(kind, key);
+  }
   const fresh =
     payload &&
     JSON.stringify([payload.revision, payload.unread_count]) !==
       JSON.stringify([summary.revision, summary.unread_count]);
-  let previousGroup = '';
+  const unread = workspace ? payload?.workspace_unread_count : summary.unread_count;
   return (
     <Modal
       id="notifications-panel"
@@ -235,8 +260,8 @@ export default function NotificationPanel({
         data-react-screen="notifications"
       >
         <div className="notifications-controls">
-          <div className="notifications-tabs" role="group" aria-label={t('Filtr powiadomień')}>
-            {filters.map(([key, label]) => (
+          <PageTabs label={t('Filtr powiadomień')}>
+            {filters.map(([key, label, icon]) => (
               <button
                 type="button"
                 key={key}
@@ -244,11 +269,14 @@ export default function NotificationPanel({
                 disabled={mutating}
                 onClick={() => setPreferences({ view: key, workspace })}
               >
+                <Icon name={icon} />
                 {label}
-                {key === 'unread' ? <span>{summary.unread_count}</span> : null}
+                {key === 'unread' && unread !== undefined ? (
+                  <span className="app-page-tab-count">{unread}</span>
+                ) : null}
               </button>
             ))}
-          </div>
+          </PageTabs>
           <Toolbar
             className="notifications-toolbar app-toolbar--embedded"
             listType={t('Powiadomienia')}
@@ -265,7 +293,8 @@ export default function NotificationPanel({
               <>
                 <button
                   type="button"
-                  className="btn btn-secondary btn-sm tasks-filter-button"
+                  className="tasks-filter-button notifications-toolbar__read"
+                  aria-label={t('Oznacz wszystkie jako przeczytane')}
                   disabled={loading || mutating || !payload?.filtered_unread_count}
                   title={t(
                     'Oznacz wszystkie powiadomienia z wybranego filtra jako przeczytane, również starsze',
@@ -309,7 +338,7 @@ export default function NotificationPanel({
             {t('Są nowe powiadomienia — pokaż')}
           </button>
         ) : null}
-        {error ? (
+        {error && !loadFailed ? (
           <p className="notifications-error" role="alert">
             {error}
           </p>
@@ -320,9 +349,7 @@ export default function NotificationPanel({
           tabIndex={-1}
           aria-busy={loading || mutating}
         >
-          {!payload && loading ? (
-            <LoadingRows />
-          ) : loadFailed ? (
+          {loadFailed ? (
             <PanelState
               icon="wifi-off"
               title={t('Nie udało się pobrać powiadomień')}
@@ -330,7 +357,9 @@ export default function NotificationPanel({
             >
               {t('Sprawdź połączenie i spróbuj ponownie.')}
             </PanelState>
-          ) : !payload?.items.length ? (
+          ) : !payload ? (
+            <LoadingRows />
+          ) : !payload.items.length && !payload.next_cursor ? (
             <div className="notifications-panel__empty">
               <PanelState
                 icon={view === 'archived' ? 'archive' : 'bell-off'}
@@ -341,80 +370,21 @@ export default function NotificationPanel({
             </div>
           ) : (
             <div className="dashboard-notifications-list" role="list">
-              {payload.items.map((item) => {
-                const group = item.group_label !== previousGroup;
-                previousGroup = item.group_label;
-                return (
-                  <Fragment key={item.key}>
-                    {group ? (
-                      <div className="notifications-group-label" role="presentation">
-                        {item.group_label}
-                      </div>
-                    ) : null}
-                    <article
-                      className={'notification-card' + (!item.is_read ? ' is-unread' : '')}
-                      role="listitem"
-                      data-notification-key={item.key}
-                    >
-                      <Avatar data={item.actor_avatar} className="dashboard-notification-avatar" />
-                      <div className="notification-card__body">
-                        <div className="notification-card__meta">
-                          <span>{item.event_label}</span>
-                          <time dateTime={item.created_at} title={item.full_date}>
-                            {item.time}
-                          </time>
-                          {!item.is_read ? (
-                            <span className="notification-card__dot" title={t('Nieprzeczytane')}>
-                              <span className="u-sr-only">{t('Nieprzeczytane')}</span>
-                            </span>
-                          ) : null}
-                        </div>
-                        <a
-                          href={item.url}
-                          className="notification-card__link"
-                          onClick={(event) => openItem(event, item)}
-                        >
-                          <span className="notification-card__actor">
-                            {item.actor_label} {item.action_message}
-                          </span>
-                          <span className="notification-card__title">{item.title}</span>
-                        </a>
-                        {item.details.map((detail, index) => (
-                          <div
-                            key={index}
-                            className={
-                              'notification-card__detail' +
-                              (detail.label === t('Komentarz')
-                                ? ' notification-card__detail--comment'
-                                : '')
-                            }
-                          >
-                            {detail.label !== t('Komentarz') ? detail.label + ': ' : ''}
-                            {detail.from_label ? detail.from_label + ' → ' : ''}
-                            {detail.text}
-                          </div>
-                        ))}
-                        <div className="notification-card__footer">
-                          <span className="notification-card__location" title={item.location_label}>
-                            {item.workplace_label}
-                            {` · ${item.source_label} · #${item.object_id}`}
-                          </span>
-                        </div>
-                        {item.action_label ? (
-                          <a
-                            href={item.url}
-                            className="btn btn-primary btn-sm notification-card__decision"
-                            onClick={(event) => openItem(event, item)}
-                          >
-                            {item.action_label}
-                            <Icon name="arrow-right" />
-                          </a>
-                        ) : null}
-                      </div>
-                    </article>
-                  </Fragment>
-                );
-              })}
+              {payload.items.map((item, index) => (
+                <Fragment key={item.key}>
+                  {item.group_label !== payload.items[index - 1]?.group_label ? (
+                    <div className="notifications-group-label" role="presentation">
+                      {item.group_label}
+                    </div>
+                  ) : null}
+                  <NotificationRow
+                    item={item}
+                    disabled={loading || mutating}
+                    onOpen={openItem}
+                    onAction={handleItemAction}
+                  />
+                </Fragment>
+              ))}
             </div>
           )}
           {payload ? (

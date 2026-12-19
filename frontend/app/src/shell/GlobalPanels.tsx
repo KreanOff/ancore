@@ -99,7 +99,7 @@ export default function GlobalPanels({ config, token }: { config: PanelsConfig; 
           aria-controls="notifications-panel"
           aria-expanded={open}
           aria-describedby="notifications-unread-status"
-          title={'Powiadomienia · ' + label}
+          title={t('Powiadomienia') + ' · ' + label}
           onClick={() => {
             if (!open) window.dispatchEvent(new CustomEvent('ancore:notifications-open'));
             setOpen(!open);

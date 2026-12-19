@@ -149,6 +149,50 @@ class NotificationCenterTests(TestCase):
         self.assertEqual(self.feed(view='invalid').status_code, 400)
         self.assertEqual(self.feed(view='invitations').status_code, 400)
 
+    def test_panel_unread_count_follows_workspace_independently_of_current_tab(self):
+        self.reminder()
+        second = create_workplace_for_user(self.member, 'Osobiste')
+        task = make_task(user=self.member, workplace=second, title='Drugie zadanie')
+        task.activities.create(actor=self.owner, kind='comment', action='commented', message='Drugi komentarz')
+        for workspace, expected in [('', 3), (self.workspace.pk, 2), (second.pk, 1)]:
+            with self.subTest(workspace=workspace):
+                payload = self.feed(view='reminders', workspace=workspace).json()
+                self.assertEqual(payload['unread_count'], 3)
+                self.assertEqual(payload['workspace_unread_count'], expected)
+                self.assertEqual(payload['filtered_unread_count'], int(workspace != second.pk))
+
+    def test_panel_html_offers_actions_for_current_item_state(self):
+        page = self.client.get(reverse('home'))
+        self.assertContains(page, 'class="notifications-tabs work-tabs app-page-tabs"')
+        self.assertContains(page, 'class="app-page-tab-count" data-notifications-unread-count')
+        self.assertNotContains(page, 'data-notification-filter="following"')
+        for tab in ('all', 'unread', 'reminders', 'mentions', 'archived'):
+            self.assertContains(page, f'data-notification-filter="{tab}"')
+
+        html = self.feed().json()['html']
+        self.assertIn(f'<span class="notification-card__key">#{self.task.work_item.key}</span>', html)
+        self.assertIn(self.task.space.name, html)
+        self.assertIn('aria-label="Oznacz jako przeczytane"', html)
+        for action in ('read', 'archive', 'delete'):
+            self.assertIn(f'data-notification-action="{action}"', html)
+        self.assertEqual(html.count('data-notification-action='), 3)
+
+        self.act('read')
+        html = self.feed().json()['html']
+        self.assertIn('data-notification-action="unread"', html)
+        self.assertNotIn('data-notification-action="read"', html)
+
+        self.act('archive')
+        html = self.feed(view='archived').json()['html']
+        self.assertIn('data-notification-action="restore"', html)
+        self.assertIn('data-notification-action="delete"', html)
+        self.assertEqual(html.count('data-notification-action='), 2)
+
+        self.reminder()
+        html = self.feed(view='reminders').json()['html']
+        self.assertIn('data-icon="calendar-clock"', html)
+        self.assertNotIn('dashboard-notification-avatar', html)
+
     def test_retired_sources_and_invalid_keys_rejected(self):
         for key in ('workplace:1', 'tasks:0', 'tasks:abc', 'tasks:' + '9' * 100, 'users:1'):
             self.assertEqual(self.act('read', key).status_code, 404)

@@ -599,6 +599,7 @@ def notifications(request):
     except ValueError as error:
         return JsonResponse({'error': str(error)}, status=400)
     context.update(summary)
+    context.setdefault('workspace_unread_count', summary['unread_count'])
     if getattr(request, '_react_api', False):
         from .notification_frontend import notification_payload
         response = JsonResponse({**summary, **notification_payload(request.user, context)})
@@ -608,6 +609,7 @@ def notifications(request):
         **summary,
         'count': len(context['dashboard_notifications']),
         'total': context['dashboard_notification_count'],
+        'workspace_unread_count': context['workspace_unread_count'],
         'filtered_unread_count': context['filtered_unread_count'],
         'deletable_count': context['deletable_count'],
         'snapshot': context['snapshot'],

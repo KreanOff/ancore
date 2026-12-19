@@ -13,8 +13,8 @@ from dashboard.gadget_catalog import GADGET_ICONS
 from dashboard.models import NotificationState
 from dashboard.notification_service import DASHBOARD_NOTIFICATION_LIMIT
 from spaces.defaults import ISSUE_TYPE_ICON_VALUES, STATUS_ICON_VALUES
-from spaces.models import SpaceTask, SpaceTaskActivity
-from spaces.testing import make_space
+from spaces.models import SpaceTask, SpaceTaskActivity, SpaceTaskReminder
+from spaces.testing import make_space, make_task
 from tasks.models import TaskTag
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
 from workplaces.services import scoped_workplace_app_path
@@ -229,6 +229,42 @@ class GlobalPanelsApiTests(TestCase):
         self.assertTrue(typed['snapshot'])
         self.assertNotIn(f'spaces:{self.secret.pk}', [item['key'] for item in typed['items']])
         self.assertCountEqual([w['id'] for w in typed['workplaces']], [str(self.workspace.pk), str(self.personal.pk)])
+
+    def test_inbox_groups_comments_mentions_and_reminders_by_local_day(self):
+        morning = timezone.localtime().replace(hour=0, minute=5) - timedelta(days=2)
+        self.task.assignee = self.member
+        self.task.reminder_at = morning
+        self.task.save()
+        reminder = SpaceTaskReminder.objects.create(task=self.task, recipient=self.member, scheduled_at=morning)
+        mention = self.task.activities.create(
+            actor=self.owner, kind='comment', metadata={'mentions': [{'user_id': self.member.pk}]},
+        )
+        SpaceTaskActivity.objects.filter(pk=self.comment.pk).update(created_at=morning)
+        SpaceTaskReminder.objects.filter(pk=reminder.pk).update(created_at=morning + timedelta(hours=8))
+        SpaceTaskActivity.objects.filter(pk=mention.pk).update(created_at=morning + timedelta(hours=12))
+
+        items = self.api().json()['items']
+        self.assertEqual([item['event_type'] for item in items], ['mention', 'reminder', 'comment'])
+        self.assertEqual({item['space_label'] for item in items}, {self.space.name})
+        self.assertEqual(len({item['group_label'] for item in items}), 1)
+
+    def test_unread_tab_counts_only_active_items_in_selected_workspace_across_views(self):
+        self.task.assignee = self.member
+        self.task.reminder_at = timezone.now() - timedelta(minutes=5)
+        self.task.save()
+        make_task(user=self.member, workplace=self.personal, title='Osobiste', reminder_at=self.task.reminder_at)
+        archived = self.task.activities.create(actor=self.owner, kind='comment')
+        NotificationState.objects.create(user=self.member, space_activity=archived, is_archived=True, is_read=False)
+
+        for view, filtered in [('all', 2), ('unread', 2), ('mentions', 0), ('reminders', 1), ('archived', 1)]:
+            with self.subTest(view=view):
+                page = self.api(params={'view': view, 'workspace': self.workspace.pk}).json()
+                self.assertEqual(page['unread_count'], 3)
+                self.assertEqual(page['workspace_unread_count'], 2)
+                self.assertEqual(page['filtered_unread_count'], filtered)
+        self.assertEqual(self.api(params={'view': 'mentions'}).json()['workspace_unread_count'], 3)
+        self.action('read')
+        self.assertEqual(self.api(params={'workspace': self.workspace.pk}).json()['workspace_unread_count'], 1)
 
     def test_foreign_workspace_filters_and_revoked_context_are_denied(self):
         self.assertEqual(self.api(params={'workspace': self.foreign.pk}).status_code, 404)
