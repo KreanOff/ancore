@@ -1919,6 +1919,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [frontend/app/tests/reports-interactions.test.mjs](../frontend/app/tests/reports-interactions.test.mjs)
 - [frontend/app/tests/select-validation.test.mjs](../frontend/app/tests/select-validation.test.mjs)
 - [frontend/app/tests/settings-form.test.mjs](../frontend/app/tests/settings-form.test.mjs)
+- [frontend/app/tests/shell-state.test.mjs](../frontend/app/tests/shell-state.test.mjs)
 - [frontend/app/tests/sidebar-sizing.test.mjs](../frontend/app/tests/sidebar-sizing.test.mjs)
 - [frontend/app/tests/space-board-create.test.mjs](../frontend/app/tests/space-board-create.test.mjs)
 - [frontend/app/tests/space-list-loading.test.mjs](../frontend/app/tests/space-list-loading.test.mjs)

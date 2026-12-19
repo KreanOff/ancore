@@ -780,7 +780,7 @@ aktywności z `actor=request.user`, nie na dacie zmiany przez dowolnego członka
 | Szerokość kolumn | `localStorage` w `shared/table.tsx` i `tasks.js`; klucze zależą od komponentu |
 | Powrót z zadania do listy | `sessionStorage`, klucze modułu Tasks/Kanban |
 | Okładki i tapety Kanban | `localStorage`; wybrana tapeta m.in. wg ścieżki tablicy |
-| Sticker | `ancore:sticky-note:v2:user:<pk>`: tekst, geometria i otwarcie osobno dla konta |
+| Sticker | Tekst w `ancore:sticky-note:v2:user:<pk>`, położenie, rozmiar i otwarcie w `ancore:sticky-note:v2:user:<pk>:layout` |
 | Ostatnia aktywność między kartami | `ancore:lastActivityAt` |
 
 Nie wszystkie klucze zawierają ID użytkownika/Workspace. Lokalny stan nie
@@ -790,8 +790,8 @@ Zmieniając strukturę klucza, uwzględnij odczyt starszych danych i reset prefe
 Sticker jest osobisty dla konta i wspólny dla jego Workspace w danej przeglądarce.
 Stary klucz `ancore:sticky-note:v1` nie zawiera właściciela: nie importujemy go
 automatycznie ani nie kasujemy. Jego treść nie jest wyświetlana po zalogowaniu.
-Nowy kod inicjalizuje notatkę również na `ancore:content-loaded`, z ochroną
-przed podwójnymi listenerami na tym samym elemencie.
+React odczytuje także poprzedni wspólny zapis v2. Zdarzenie `storage`
+aktualizuje tekst w pozostałych kartach bez zmiany położenia ich notatek.
 
 ## 14. Usuwanie i zależności
 

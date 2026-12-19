@@ -1846,11 +1846,13 @@ pozostają wybrane po zamknięciu i ponownym otwarciu. Modal ma osobny host
 `app-global-modals`, ale korzysta ze wspólnego `Modal` i `AncoreTaskModals`.
 Przejście po odczycie zamyka modal przed uruchomieniem częściowej nawigacji.
 
-Sticker zachowuje klucz `ancore:sticky-note:v2:user:<id>`, treść, geometrię,
-przeciąganie i zmianę rozmiaru (także klawiaturą). [Sticker](../frontend/app/src/shell/Sticker.tsx)
-przelicza ruch wskaźnika i granice okna według skali interfejsu.
-Brak localStorage nie blokuje
-notatki; dane starej notatki bez właściciela nie są przypisywane kontu.
+[Sticker](../frontend/app/src/shell/Sticker.tsx) zapisuje treść pod kluczem
+`ancore:sticky-note:v2:user:<id>`. Stan otwarcia, położenie i rozmiar trafiają
+pod osobny klucz z końcówką `:layout`. Starszy wspólny zapis v2 nadal jest
+odczytywany. Zdarzenie `storage` synchronizuje tekst między kartami tego
+samego konta. Przeciąganie i zmiana rozmiaru (także klawiaturą) uwzględniają
+skalę interfejsu. Bez dostępu do `localStorage` notatka działa w pamięci.
+Dane starej notatki bez właściciela nie są przypisywane kontu.
 Podmiana treści nie usuwa szkicu. Wyniki wyszukiwania i powiadomienia nie są
 zapisywane w localStorage. `global-search.js`, `notifications-panel.js`
 i `sticky-note.js` nie są ładowane przy aktywnym korzeniu Reacta; ich szablony

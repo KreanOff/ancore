@@ -1,9 +1,8 @@
 import { type PointerEvent, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../shared/Icon';
-interface Note {
+interface NoteLayout {
   open: boolean;
-  text: string;
   left: number;
   top: number;
   width: number;
@@ -16,13 +15,12 @@ function noteViewport() {
   const scale = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
   return { scale, width: innerWidth / scale, height: innerHeight / scale };
 }
-function geometry(note: Partial<Note>, view = noteViewport()): Note {
+function geometry(note: Partial<NoteLayout>, view = noteViewport()): NoteLayout {
   const left = note.left ?? Math.min(view.width - 288, 24);
   const top = note.top ?? 92;
   const width = clamp(note.width ?? Math.min(280, view.width - 16), 180, view.width - left - 8);
   const height = clamp(note.height ?? Math.min(220, view.height - 16), 140, view.height - top - 8);
   return {
-    text: note.text || '',
     open: !!note.open,
     width,
     height,
@@ -30,12 +28,12 @@ function geometry(note: Partial<Note>, view = noteViewport()): Note {
     top: clamp(top, 8, view.height - height - 8),
   };
 }
-function read(key: string) {
+function readLayout(layoutKey: string, key: string) {
   try {
-    const data = JSON.parse(localStorage.getItem(key) || '{}'),
-      valid: Partial<Note> = {};
+    // Older v2 notes store the layout together with the text.
+    const data = JSON.parse(localStorage.getItem(layoutKey) ?? localStorage.getItem(key) ?? '{}'),
+      valid: Partial<NoteLayout> = {};
     if (typeof data?.open === 'boolean') valid.open = data.open;
-    if (typeof data?.text === 'string') valid.text = data.text;
     for (const field of ['left', 'top', 'width', 'height'] as const)
       if (Number.isFinite(data?.[field])) valid[field] = data[field];
     return geometry(valid);
@@ -43,9 +41,19 @@ function read(key: string) {
     return geometry({});
   }
 }
+function readText(key: string) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || '{}')?.text;
+    return typeof value === 'string' ? value : '';
+  } catch {
+    return '';
+  }
+}
 export default function Sticker({ user }: { user: string }) {
   const key = 'ancore:sticky-note:v2:user:' + user;
-  const [note, setNote] = useState(() => read(key));
+  const layoutKey = key + ':layout';
+  const [note, setNote] = useState(() => readLayout(layoutKey, key));
+  const [content, setContent] = useState(() => readText(key));
   const latest = useRef(note);
   latest.current = note;
   const text = useRef<HTMLTextAreaElement>(null),
@@ -54,16 +62,27 @@ export default function Sticker({ user }: { user: string }) {
     id: number;
     x: number;
     y: number;
-    note: Note;
+    note: NoteLayout;
     resize: boolean;
     view: ReturnType<typeof noteViewport>;
   }>();
-  function update(next: Note, save = true) {
+  function editText(value: string) {
+    setContent(value);
+    try {
+      // Preserve a legacy layout before the first text-only write.
+      if (localStorage.getItem(layoutKey) === null)
+        localStorage.setItem(layoutKey, JSON.stringify(note));
+      localStorage.setItem(key, JSON.stringify({ text: value }));
+    } catch {
+      /* Keep the note usable without storage. */
+    }
+  }
+  function update(next: NoteLayout, save = true) {
     latest.current = next;
     setNote(next);
     if (save) {
       try {
-        localStorage.setItem(key, JSON.stringify(next));
+        localStorage.setItem(layoutKey, JSON.stringify(next));
       } catch {
         /* Keep the note usable without storage. */
       }
@@ -76,9 +95,14 @@ export default function Sticker({ user }: { user: string }) {
     const resize = () => {
       if (latest.current.open) update(geometry(latest.current));
     };
+    const syncText = (event: StorageEvent) => {
+      if (event.key === key || event.key === null) setContent(readText(key));
+    };
     window.addEventListener('resize', resize);
+    window.addEventListener('storage', syncText);
     return () => {
       window.removeEventListener('resize', resize);
+      window.removeEventListener('storage', syncText);
       document.body.classList.remove('app-sticky-note-dragging', 'app-sticky-note-resizing');
     };
   }, [key]);
@@ -185,8 +209,8 @@ export default function Sticker({ user }: { user: string }) {
             className="app-sticky-note__text"
             id="app-sticky-note-text"
             placeholder="Napisz notatkę..."
-            value={note.text}
-            onChange={(event) => update({ ...note, text: event.target.value })}
+            value={content}
+            onChange={(event) => editText(event.target.value)}
           />
           <button
             type="button"
