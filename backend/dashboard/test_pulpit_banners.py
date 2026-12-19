@@ -148,6 +148,16 @@ class DashboardBannerTests(TestCase):
         self.assertFalse(self.storage.exists(second))
         self.assertEqual(self.client.get(url).status_code, 404)
 
+    def test_concurrent_crop_changes_version_even_on_the_same_image(self):
+        initial = self.client.get(self.endpoint(self.path('edit/'))).json()['data']['form']['banner']
+        saved = self.save(banner_version=initial['version'], banner_zoom=2).json()['form']['banner']
+        self.assertNotEqual(initial['version'], saved['version'])
+        self.assertEqual(initial['url'], saved['url'])
+        self.assertEqual(self.save(banner_version=initial['version'], banner_zoom=3).status_code, 400)
+        self.dashboard.refresh_from_db()
+        self.assertEqual((self.dashboard.banner_zoom, self.dashboard.revision), (2, 1))
+        self.assertEqual(self.save(banner_version=saved['version'], banner_zoom=3).status_code, 200)
+
     def test_invalid_choice_or_upload_keeps_last_saved_banner(self):
         self.assertEqual(self.save(banner_choice='marketing').status_code, 200)
         for values in ({'banner_choice': 'unknown'}, {'banner_choice': 'custom'},

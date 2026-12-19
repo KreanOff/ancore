@@ -93,6 +93,29 @@ class WorkplaceBannerTests(TestCase):
         self.assertEqual(item.banner_crop, {'x': 50, 'y': 50, 'zoom': 1})
         self.assertEqual(self.storage.listdir(''), ([], []))
 
+    def test_old_crop_cannot_reset_new_upload_even_on_retry_or_from_legacy_picker(self):
+        initial = self.client.get(self.scoped_api, {'url': self.settings_url}).json()['data']['team']['form']['banner']
+        version = initial['version']
+        self.assertContains(self.client.get(self.settings_url), f'name="banner_version" value="{version}"')
+        url = self.upload(banner_version=version, banner_zoom=1.5)
+        name = self.selected.banner_image.name
+        crop = dict(banner_choice=initial['selected'], banner_x=50, banner_y=50, banner_zoom=2)
+        for extra in ({'banner_version': version}, {}):
+            with self.subTest(extra=extra), self.captureOnCommitCallbacks(execute=True):
+                result = self.edit(**crop, description='Nie zapisuj', **extra)
+                self.assertEqual(result.status_code, 400)
+                form = result.json()['data']['team']['form']
+                self.assertTrue(next(field for field in form['fields'] if field['name'] == 'banner_choice')['errors'])
+                self.assertEqual(form['banner']['version'], extra.get('banner_version', ''))
+                self.assertEqual(self.edit(**crop, banner_version=form['banner']['version']).status_code, 400)
+        self.selected.refresh_from_db()
+        self.assertEqual((self.selected.banner_url, self.selected.banner_zoom, self.selected.description), (url, 1.5, ''))
+        self.assertTrue(self.storage.exists(name))
+        current = self.client.get(self.scoped_api, {'url': self.settings_url}).json()['data']['team']['form']['banner']
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.edit(**crop, banner_version=current['version']).status_code, 200)
+        self.assertFalse(self.storage.exists(name))
+
     def test_admin_in_selected_workspace_can_upload_and_recrop_while_guest_in_active_workspace(self):
         self.client.force_login(self.admin)
         url = self.upload(banner_x=12.5, banner_y=80, banner_zoom=1.5)

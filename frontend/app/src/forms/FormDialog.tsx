@@ -634,7 +634,7 @@ export function EmbeddedForm({
       values.delete('avatar_photo');
       values.delete('avatar_photo_crop');
     }
-    writeBannerDraft(values, bannerDraft);
+    writeBannerDraft(values, bannerDraft, schema.banner?.version);
     if (prepareSubmit?.(values, schema) === false) return;
     sending.current = true;
     setPending(true);

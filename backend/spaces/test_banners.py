@@ -113,9 +113,12 @@ class SpaceBannerTests(TestCase):
         self.assertEqual(Path(self.space.banner_image.path).read_bytes(), PNG)
 
     def test_crop_of_concurrently_replaced_upload_cannot_modify_new_banner(self):
-        self.assertEqual(self.upload().status_code, 200)
+        uploaded = self.upload()
+        self.assertEqual(uploaded.status_code, 200)
+        version = uploaded.json()['form']['banner']['version']
         stale = Space.objects.get(pk=self.space.pk)
-        self.assertEqual(self.edit(banner_choice='scrum', banner_zoom=1.5).status_code, 200)
+        self.assertEqual(self.edit(banner_choice='scrum', banner_zoom=1.5).status_code, 400)
+        self.assertEqual(self.edit(banner_version=version, banner_choice='scrum', banner_zoom=1.5).status_code, 200)
         # Only the initial lookup is stale. The locked row holds the new preset.
         with patch('spaces.views.space_object', return_value=stale):
             for selection in ({}, {'banner_choice': 'custom'}):
@@ -126,6 +129,17 @@ class SpaceBannerTests(TestCase):
                     self.assertTrue(next(field for field in fields if field['name'] == 'banner_choice')['errors'])
         self.space.refresh_from_db()
         self.assertEqual((self.space.banner_choice, self.space.banner_zoom), ('scrum', 1.5))
+
+    def test_stale_crop_cannot_modify_another_upload_from_a_later_request(self):
+        first = self.upload().json()['form']['banner']
+        second = self.upload(banner_version=first['version'], banner_zoom=2).json()['form']['banner']
+        self.assertNotEqual(first['version'], second['version'])
+        result = self.edit(banner_version=first['version'], banner_choice='custom', banner_zoom=3)
+        self.assertEqual(result.status_code, 400)
+        self.space.refresh_from_db()
+        self.assertEqual((self.space.banner_url, self.space.banner_zoom), (second['url'], 2))
+        current = self.edit(banner_version=second['version'], banner_zoom=3)
+        self.assertEqual(current.status_code, 200)
 
     def test_invalid_crop_rejects_all_settings_before_writing_files(self):
         self.assertEqual(self.edit(banner_choice='scrum', banner_zoom=2).status_code, 200)

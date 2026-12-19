@@ -189,12 +189,13 @@ test('a member sees the selected Workspace banner above its identity without edi
 test('workspace, space and dashboard settings send only the committed banner fields', () => {
   const form = new FormData();
   form.set('name', 'Studio');
-  writeBannerDraft(form);
+  writeBannerDraft(form, undefined, 'initial');
   assert.deepEqual([...form.keys()], ['name']);
   const crop = { x: 0, y: 70.5, zoom: 4 };
-  writeBannerDraft(form, { choice: 'custom', crop, url: '/workplaces/3/banner/' });
+  writeBannerDraft(form, { choice: 'custom', crop, url: '/workplaces/3/banner/' }, 'initial');
   assert.deepEqual(Object.fromEntries(form), {
     name: 'Studio',
+    banner_version: 'initial',
     banner_choice: 'custom',
     banner_x: '0',
     banner_y: '70.5',

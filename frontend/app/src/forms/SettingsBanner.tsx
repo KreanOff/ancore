@@ -11,6 +11,7 @@ import { Icon } from '../shared/Icon';
 import { SettingsSection } from '../shared/SettingsForm';
 
 export type BannerSettings = {
+  version: string;
   selected: string;
   default: string;
   url: string;
@@ -19,8 +20,9 @@ export type BannerSettings = {
   presets: BannerPreset[];
 };
 
-export function writeBannerDraft(values: FormData, draft?: BannerDraft) {
+export function writeBannerDraft(values: FormData, draft?: BannerDraft, version?: string) {
   if (!draft) return;
+  if (version !== undefined) values.set('banner_version', version);
   values.set('banner_choice', draft.choice);
   values.set('banner_x', String(draft.crop.x));
   values.set('banner_y', String(draft.crop.y));

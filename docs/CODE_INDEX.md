@@ -20,13 +20,13 @@ oraz [Mechanizmy](MECHANISMS.md).
 | [backend/ancore](../backend/ancore) | 6 | 0 | 0 | 0 |
 | [backend/core](../backend/core) | 53 | 0 | 52 | 415 |
 | [backend/accounts](../backend/accounts) | 34 | 8 | 11 | 130 |
-| [backend/workplaces](../backend/workplaces) | 35 | 8 | 19 | 198 |
+| [backend/workplaces](../backend/workplaces) | 35 | 8 | 19 | 199 |
 | [backend/tasks](../backend/tasks) | 8 | 2 | 24 | 11 |
-| [backend/dashboard](../backend/dashboard) | 62 | 16 | 48 | 364 |
+| [backend/dashboard](../backend/dashboard) | 62 | 16 | 48 | 365 |
 | [backend/planner](../backend/planner) | 12 | 2 | 1 | 45 |
 | [backend/documents](../backend/documents) | 47 | 8 | 35 | 256 |
 | [backend/resources](../backend/resources) | 3 | 9 | 0 | 0 |
-| [backend/spaces](../backend/spaces) | 91 | 16 | 51 | 596 |
+| [backend/spaces](../backend/spaces) | 91 | 16 | 51 | 597 |
 
 ## 2. Modele i relacje
 
@@ -2209,7 +2209,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/workplaces/test_banners.py](../backend/workplaces/test_banners.py).
 
-- `WorkplaceBannerTests`: 7 metod testowych.
+- `WorkplaceBannerTests`: 8 metod testowych.
 
 ### backend/workplaces/test_default_preference.py
 
@@ -2371,7 +2371,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/dashboard/test_pulpit_banners.py](../backend/dashboard/test_pulpit_banners.py).
 
-- `DashboardBannerTests`: 9 metod testowych.
+- `DashboardBannerTests`: 10 metod testowych.
 
 ### backend/dashboard/test_pulpit_catalog.py
 
@@ -2681,7 +2681,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/spaces/test_banners.py](../backend/spaces/test_banners.py).
 
-- `SpaceBannerTests`: 9 metod testowych.
+- `SpaceBannerTests`: 10 metod testowych.
 
 ### backend/spaces/test_board_create.py
 

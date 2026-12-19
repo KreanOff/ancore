@@ -1,5 +1,6 @@
 {% if form.banner %}
     <section class="app-settings-section">
+        <input type="hidden" name="banner_version" value="{{ form.banner.version }}">
         <h2 class="app-settings-heading">Baner</h2>
         <details{% if form.banner_choice.errors or form.banner_file.errors or form.banner_x.errors or form.banner_y.errors or form.banner_zoom.errors %} open{% endif %}>
             <summary class="profile-banner settings-banner">

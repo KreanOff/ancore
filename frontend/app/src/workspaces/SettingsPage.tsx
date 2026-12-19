@@ -117,7 +117,7 @@ function WorkspacePreferences({
             e.preventDefault();
             if (sending.current || !team.can_manage) return;
             const body = new FormData(e.currentTarget);
-            writeBannerDraft(body, bannerDraft);
+            writeBannerDraft(body, bannerDraft, schema?.banner?.version);
             body.set('view', 'workspaces');
             body.set('tab', 'main');
             sending.current = true;

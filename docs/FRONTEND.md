@@ -412,6 +412,14 @@ wybór do galerii, a Escape i × przywracają fokus bez zmiany jej zawartości.
 [Obsługa plików](../frontend/app/src/shared/banner-upload.tsx) sprawdza obraz
 i zwalnia lokalny URL każdego podglądu przy jego zmianie lub odmontowaniu.
 Formularz ustawień wysyła `banner_x` i `banner_y` (0–100%) oraz `banner_zoom` (1–4).
+Przy zmianie banera React dołącza `banner_version` z `form.banner.version`.
+Formularz Django przekazuje tę samą wartość w ukrytym polu. Wersja obejmuje
+obraz i kadr. Serwer sprawdza ją pod blokadą wiersza Workspace, Przestrzeni
+lub Pulpitu. Jeśli druga karta zapisała zmianę wcześniej, serwer zwraca błąd
+pola `banner_choice` (HTTP 400 w API) i zachowuje nowszy obraz. React zachowuje
+szkic ze starą wersją do czasu odświeżenia ustawień. Starszy formularz bez
+wersji może jawnie zresetować obraz bez kadru. Wysłanie kadru ilustracji
+w miejsce zapisanego pliku wymaga aktualnej wersji.
 Zmiana samego kadru zachowuje plik i adres. Pominięte wartości pozostają
 bez zmian dla tego samego obrazu, a przy zmianie obrazu przyjmują wartości
 domyślne (50, 50, 1). Dane nagłówków zawierają `banner_crop`.

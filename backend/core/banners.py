@@ -1,4 +1,5 @@
 """Banner zoom limit and shared artwork for spaces, dashboards and workspaces."""
+import hashlib
 import mimetypes
 from contextlib import contextmanager
 from pathlib import Path
@@ -99,15 +100,47 @@ def banner_url(instance, default, file_url):
     return static(PRESETS.get(key, PRESETS['tasks'])[1])
 
 
+def _banner_version(instance):
+    # FloatField defaults can be integers until the first database round-trip.
+    image = instance.banner_image.name or instance.banner_url
+    state = (instance._meta.label_lower, instance.pk, instance.banner_choice, image,
+             *(float(getattr(instance, name)) for name in CROP_FIELDS))
+    return hashlib.sha256(repr(state).encode()).hexdigest()
+
+
+STALE_BANNER = 'Baner został zmieniony. Odśwież ustawienia i ponownie ustaw kadr.'
+
+
+class _BannerChoiceField(forms.ChoiceField):
+    def __init__(self, *, stale, **kwargs):
+        self.stale = stale
+        super().__init__(**kwargs)
+
+    def validate(self, value):
+        # The default illustration is a valid empty choice, including on reset.
+        if self.stale:
+            raise forms.ValidationError(STALE_BANNER)
+        super().validate(value)
+
+
 def add_banner_fields(form, instance, default):
     """Only add these to settings forms, never to the creation wizard."""
     default = default if default in PRESETS else 'tasks'
     selected = instance.banner_choice
     choices = [('', 'Domyślny')]
     choices.extend((key, label) for key, (label, _) in PRESETS.items())
-    if instance.banner_image or form.files.get('banner_file'):
+    upload = form.files.get('banner_file')
+    if instance.banner_image or upload:
         choices.append(('custom', 'Własny obraz'))
-    form.fields['banner_choice'] = forms.ChoiceField(
+    current = _banner_version(instance)
+    has_crop = any(name in form.data for name in CROP_FIELDS)
+    editing = upload or 'banner_choice' in form.data or has_crop
+    # Old clients could send a crop for a preset after someone uploaded a file.
+    # Never give that draft the newer file's version, even on a validation error.
+    replaces_upload = instance.banner_image and not upload and form.data.get('banner_choice') not in (None, 'custom')
+    version = form.data.get('banner_version', '' if replaces_upload and has_crop else current)
+    form.fields['banner_choice'] = _BannerChoiceField(
+        stale=bool(editing and version != current),
         label='Baner', choices=choices, initial=selected, required=False,
         widget=forms.Select(attrs={'class': 'form-select'}),
         error_messages={'invalid_choice': 'Wybierz dostępny baner lub wgraj obraz.'},
@@ -122,7 +155,7 @@ def add_banner_fields(form, instance, default):
             widget=forms.NumberInput(attrs={'class': 'form-input', 'step': 'any'}),
         )
     form.banner = {
-        'url': instance.banner_url, 'selected': selected, 'default': default,
+        'url': instance.banner_url, 'selected': selected, 'default': default, 'version': version,
         'crop': instance.banner_crop, 'max_size': DEFAULT_IMAGE_MAX_SIZE,
         'presets': [{'key': key, 'label': label, 'url': static(path)}
                     for key, (label, path) in PRESETS.items()],
@@ -161,8 +194,8 @@ def banner_transaction():
         if not upload and choice is None and not crop:
             return
         # A space may have changed between building the form and locking the row.
-        if not upload and choice in (None, form.banner['selected']) and instance.banner_url != form.banner['url']:
-            raise forms.ValidationError({'banner_choice': 'Baner został zmieniony. Odśwież ustawienia i ponownie ustaw kadr.'})
+        if _banner_version(instance) != form.banner['version']:
+            raise forms.ValidationError({'banner_choice': STALE_BANNER})
         replace = bool(upload) or (choice not in (None, 'custom') and choice != instance.banner_choice)
         # A crop-only edit keeps the file, URL and any omitted coordinates on the locked row.
         for name in CROP_FIELDS:
