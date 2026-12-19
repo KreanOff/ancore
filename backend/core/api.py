@@ -3,11 +3,22 @@ import json
 from functools import wraps
 
 from django.core.exceptions import PermissionDenied
-from django.http import Http404, JsonResponse
+from django.http import Http404, JsonResponse, QueryDict
+from django.urls import reverse
 
 
 def is_api_request(request):
     return '/api/v1/' in request.path_info
+
+
+def is_notification_poll(request):
+    """Recognize the passive badge refresh before the page API delegates the GET."""
+    if request.method != 'GET' or not request.META.get('QUERY_STRING'):
+        return False
+    if request.path_info.endswith('/api/v1/page/'):
+        path, _, query = request.GET.get('url', '').partition('#')[0].partition('?')
+        return path == reverse('notifications') and QueryDict(query).get('summary') == '1'
+    return request.GET.get('summary') == '1' and request.path_info == reverse('notifications')
 
 
 def api_error(message, status, **extra):

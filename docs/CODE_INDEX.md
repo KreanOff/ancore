@@ -18,7 +18,7 @@ oraz [Mechanizmy](MECHANISMS.md).
 | Katalog | Python poza migracjami | Migracje bez init | Szablony HTML | Metody test_* |
 | --- | ---: | ---: | ---: | ---: |
 | [backend/ancore](../backend/ancore) | 6 | 0 | 0 | 0 |
-| [backend/core](../backend/core) | 53 | 0 | 52 | 415 |
+| [backend/core](../backend/core) | 53 | 0 | 52 | 417 |
 | [backend/accounts](../backend/accounts) | 34 | 8 | 11 | 130 |
 | [backend/workplaces](../backend/workplaces) | 35 | 8 | 19 | 199 |
 | [backend/tasks](../backend/tasks) | 8 | 2 | 24 | 11 |
@@ -908,7 +908,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 ### core
 
 - [backend/core/__init__.py](../backend/core/__init__.py)
-- [backend/core/api.py](../backend/core/api.py) — `is_api_request`, `api_error`, `api_view`, `json_object`
+- [backend/core/api.py](../backend/core/api.py) — `is_api_request`, `is_notification_poll`, `api_error`, `api_view`, `json_object`
 - [backend/core/apps.py](../backend/core/apps.py) — `CoreConfig`
 - [backend/core/avatars.py](../backend/core/avatars.py) — `preset_avatar`
 - [backend/core/banners.py](../backend/core/banners.py) — `BannerPresentation`, `banner_upload_path`, `banner_url`, `add_banner_fields`, `deleted_banner`, `banner_transaction`, `banner_response`
@@ -2092,7 +2092,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 Źródło: [backend/core/test_shell_frontend.py](../backend/core/test_shell_frontend.py).
 
 - `MarathonIconTests`: 1 metod testowych.
-- `GlobalPanelsApiTests`: 20 metod testowych.
+- `GlobalPanelsApiTests`: 22 metod testowych.
 
 ### backend/core/test_space_settings_frontend.py
 

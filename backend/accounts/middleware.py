@@ -1,5 +1,7 @@
 from django.http import HttpResponseNotFound
 
+from core.api import is_notification_poll
+
 from .models import RegistrationSettings
 from .presence import mark_user_seen, sync_stale_presence_statuses
 
@@ -43,7 +45,7 @@ class UserPresenceMiddleware:
 
         if was_authenticated:
             sync_stale_presence_statuses()
-            if not is_presence_ping:
+            if not is_presence_ping and not is_notification_poll(request):
                 mark_user_seen(user)
 
         response = self.get_response(request)

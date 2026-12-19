@@ -136,6 +136,10 @@ Automatycznie zmieniane są statusy aktywny/nieaktywny; ręczne statusy są
 traktowane osobno. Stare aktywne wpisy wygasają przy obsłudze żądań — nie ma
 osobnego workera obecności.
 
+Automatyczny odczyt licznika powiadomień (`GET /notifications/?summary=1`
+bezpośrednio lub przez `/api/v1/page/`) nie wywołuje `mark_user_seen()`.
+Otwarcie panelu powiadomień nadal rejestruje aktywność.
+
 ## 2. Aktywny Workspace i zakres danych
 
 Panel `/workplaces/?workspace=<pk>` wybiera przestrzeń do zarządzania niezależnie
@@ -153,6 +157,8 @@ scoped URL modułu i potwierdzenie linku do dołączenia zmieniają aktywny kont
 1. Middleware sprawdza, czy adres zawiera `/workplaces/<slug>/<app>/`.
 2. Wyszukuje Workspace w zbiorze właściciela i członkostw bieżącego użytkownika.
 3. Ustawia sesję oraz `request.workplace`, albo wraca do wyboru Workspace.
+   Przy odczycie licznika przez adres z kodem Workspace sprawdza dostęp
+   i ustawia tylko `request.workplace`. Inna karta zachowuje swój wybór w sesji.
 4. Dla zwykłych adresów korzysta z sesji; jeśli potrzeba, wybiera dostępny albo kieruje do jawnego tworzenia.
 5. Zmiana Workspace nie przypisuje ani nie przenosi rekordów między katalogami.
 

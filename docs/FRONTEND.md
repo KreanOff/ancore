@@ -1838,7 +1838,9 @@ filtra i steruje przyciskiem oraz potwierdzeniem usunięcia.
 
 React obsługuje stan paneli, anulowanie pobrań i limit czasu, menu kart,
 potwierdzenia oraz ponowienie błędu. Dzwonek odpytuje serwer co 30 sekund
-w widocznej karcie i po powrocie/odzyskaniu połączenia/nawigacji. Nowe wpisy
+w widocznej karcie i po powrocie/odzyskaniu połączenia/nawigacji. Odczyt
+`/notifications/?summary=1` bezpośrednio lub przez API ekranu nie zmienia
+aktywnego Workspace w sesji ani czasu ostatniej aktywności. Nowe wpisy
 sygnalizuje przycisk odświeżenia, bez przestawiania listy. Filtry panelu
 pozostają wybrane po zamknięciu i ponownym otwarciu. Modal ma osobny host
 `app-global-modals`, ale korzysta ze wspólnego `Modal` i `AncoreTaskModals`.

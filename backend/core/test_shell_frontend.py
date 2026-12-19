@@ -67,6 +67,36 @@ class GlobalPanelsApiTests(TestCase):
     def action(self, action, key=None, **extra):
         return self.api('notification_action', body={'action': action, 'key': key or f'spaces:{self.comment.pk}', **extra})
 
+    def test_summary_from_another_window_keeps_explicit_workspace_and_checks_access(self):
+        self.client.post(reverse('workplaces:switch', args=[self.personal.pk]))
+        for workspace, status in ((self.workspace, 200), (self.foreign, 403)):
+            response = self.api(params={'summary': '1'}, workspace=workspace)
+            self.assertEqual(response.status_code, status)
+            self.assertEqual(self.client.session['active_workplace_id'], self.personal.pk)
+        self.client.get(scoped_workplace_app_path(self.workspace, 'for-you'))
+        self.assertEqual(self.client.session['active_workplace_id'], self.workspace.pk)
+
+    def test_only_automatic_summary_requests_leave_an_idle_user_inactive(self):
+        status = get_user_model().PresenceStatus
+        self.client.post(reverse('presence_ping'), {'active': False}, content_type='application/json')
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.presence_status, status.INACTIVE)
+        last_seen = self.member.last_seen_at
+        for url, params in (
+            (reverse('notifications'), {'summary': '1'}),
+            (reverse('react-page'), {'url': reverse('notifications') + '?summary=1'}),
+            (scoped_workplace_app_path(self.workspace, 'api', 'v1/page/'),
+             {'url': reverse('notifications') + '?summary=1'}),
+        ):
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url, params).status_code, 200)
+                self.member.refresh_from_db()
+                self.assertEqual((self.member.presence_status, self.member.last_seen_at),
+                                 (status.INACTIVE, last_seen))
+        self.assertEqual(self.api().status_code, 200)
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.presence_status, status.ACTIVE)
+
     def test_shared_shell_bootstrap_uses_scoped_api_and_legacy_handlers_are_not_loaded(self):
         for route in (reverse('profile'), scoped_workplace_app_path(self.workspace, 'spaces'), scoped_workplace_app_path(self.workspace, 'calendar')):
             with self.subTest(route=route):

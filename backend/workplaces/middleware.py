@@ -3,7 +3,7 @@ from django.shortcuts import redirect
 from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.urls import reverse
-from core.api import api_error, is_api_request
+from core.api import api_error, is_api_request, is_notification_poll
 
 from .services import (
     enable_workspace_url_scope,
@@ -54,8 +54,12 @@ class ActiveWorkplaceMiddleware:
                 if is_api_request(request):
                     return api_error('Nie masz dostępu do tego Workspace.', 403)
                 return redirect('workplaces:workplaces')
-            set_active_workplace(request, workplace)
-            enable_workspace_url_scope(request)
+            if is_notification_poll(request):
+                # Another visible window can be polling an older Workspace.
+                request.workplace = workplace
+            else:
+                set_active_workplace(request, workplace)
+                enable_workspace_url_scope(request)
             if workplace_slug != workplace.slug and request.method in {'GET', 'HEAD'}:
                 canonical_path = request.path_info.replace(
                     f'/workplaces/{workplace_slug}/', f'/workplaces/{workplace.slug}/', 1,
