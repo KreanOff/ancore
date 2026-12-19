@@ -31,6 +31,15 @@ class TimeLogForm(forms.ModelForm):
             else:
                 self.data[self.add_prefix('hours')] = ''
                 self.data[self.add_prefix('minutes')] = ''
+            if self.instance.pk:
+                # datetime-local omits the offset. Reuse the saved instant only
+                # when this control still shows the original local minute.
+                for name in ('started_at', 'ended_at'):
+                    key = self.add_prefix(name)
+                    field = self.fields[name]
+                    saved = getattr(self.instance, name)
+                    if saved and self.data.get(key) == field.widget.format_value(field.prepare_value(saved)):
+                        self.data[key] = saved.astimezone(UTC)
         elif self.instance.pk:
             self.initial['hours'], self.initial['minutes'] = divmod(self.instance.duration_minutes, 60)
 

@@ -304,7 +304,10 @@ Zmiana zbiorcza używa tych samych reguł zakończenia i historii.
 
 `SpaceTaskWorkLog` należy do zadania i autora. `WorkLogForm` waliduje przedział
 oraz czas, a baza wymaga dodatniej długości przedziału. Czas wynika z chwil UTC,
-a formularz i wyświetlanie korzystają z lokalnej strefy. Edycja i usuwanie
+a formularz i wyświetlanie korzystają z lokalnej strefy. Przy edycji
+`TimeLogForm` zachowuje oryginalną chwilę UTC dla każdego niezmienionego
+pola `datetime-local`, również w powtarzającej się godzinie po cofnięciu
+zegara. Nowe niejednoznaczne godziny nadal wymagają korekty. Edycja i usuwanie
 wymagają prawa edycji zadania i sprawdzają przynależność wszystkich wpisów
 do tego zadania. Usunięcie zaznaczenia i zapis historii każdego wpisu tworzą
 jedną transakcję. Historia wskazuje faktycznego wykonawcę operacji. [Szczegóły i zapis zadania](SPACES.md).

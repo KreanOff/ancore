@@ -195,6 +195,46 @@ class SpaceTaskWorkLogTests(TestCase):
                 self.assertIn('form_html', response.json())
         self.assertFalse(self.task.work_logs.exists())
 
+    def test_api_edit_preserves_both_occurrences_of_the_repeated_start_hour(self):
+        api = scoped_workplace_app_path(self.team, 'api', 'v1/page/')
+        for hours, utc_hour in ((2, 0), (1, 1)):
+            with self.subTest(hours=hours):
+                result = self.post(**{
+                    'worklog-calculation_mode': 'duration', 'worklog-hours': hours,
+                    'worklog-ended_at': '2026-10-25T03:30',
+                })
+                self.assertEqual(result.status_code, 200)
+                entry = self.task.work_logs.latest('pk')
+                page = self.client.get(api, {'url': self.url()}).json()
+                values = next(row['form_values'] for row in page['data']['work_log']['results']
+                              if row['id'] == entry.pk)
+                self.assertEqual(values['started_at'], '2026-10-25T02:30')
+                response = self.client.post(api, {
+                    'action': 'edit_work_log', 'work_log_id': entry.pk,
+                    **{'worklog-' + name: value for name, value in values.items()},
+                    'worklog-calculation_mode': 'interval', 'worklog-description': 'Poprawiony opis',
+                }, query_params={'url': self.url()})
+                self.assertEqual(response.status_code, 200)
+                entry.refresh_from_db()
+                self.assertEqual(entry.description, 'Poprawiony opis')
+                self.assertEqual(entry.started_at, datetime(2026, 10, 25, utc_hour, 30, tzinfo=UTC))
+                self.assertEqual(entry.ended_at, datetime(2026, 10, 25, 2, 30, tzinfo=UTC))
+
+    def test_repeated_hour_only_preserves_unchanged_fields_of_the_same_entry(self):
+        start = datetime(2026, 10, 25, 0, 30, tzinfo=UTC)
+        end = datetime(2026, 10, 25, 1, 30, tzinfo=UTC)
+        entry = self.task.work_logs.create(author=self.member, started_at=start, ended_at=end, description='Opis')
+        data = {'worklog-started_at': '2026-10-25T02:30', 'worklog-ended_at': '2026-10-25T02:30'}
+        self.assertEqual(self.post('edit_work_log', scoped=False, work_log_id=entry.pk, **data).status_code, 200)
+        for field in ('worklog-started_at', 'worklog-ended_at'):
+            with self.subTest(field=field):
+                changed = {**data, field: '2026-10-25T02:45'}
+                response = self.post('edit_work_log', work_log_id=entry.pk, **changed)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn('niejednoznaczny', response.json()['form_html'])
+        entry.refresh_from_db()
+        self.assertEqual((entry.started_at, entry.ended_at), (start, end))
+
     def test_interval_mode_recalculates_duration_and_preserves_it_after_errors(self):
         form = WorkLogForm({'calculation_mode': 'interval', 'hours': -10, 'minutes': 99,
                                'started_at': '2026-09-24T09:00', 'ended_at': '2026-09-24T11:15',

@@ -26,7 +26,7 @@ oraz [Mechanizmy](MECHANISMS.md).
 | [backend/planner](../backend/planner) | 12 | 2 | 1 | 45 |
 | [backend/documents](../backend/documents) | 47 | 8 | 35 | 256 |
 | [backend/resources](../backend/resources) | 3 | 9 | 0 | 0 |
-| [backend/spaces](../backend/spaces) | 91 | 16 | 51 | 594 |
+| [backend/spaces](../backend/spaces) | 91 | 16 | 51 | 596 |
 
 ## 2. Modele i relacje
 
@@ -2918,7 +2918,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/spaces/test_work_logs.py](../backend/spaces/test_work_logs.py).
 
-- `SpaceTaskWorkLogTests`: 24 metod testowych.
+- `SpaceTaskWorkLogTests`: 26 metod testowych.
 
 ### backend/spaces/test_write_access.py
 
