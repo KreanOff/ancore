@@ -20,7 +20,7 @@ oraz [Mechanizmy](MECHANISMS.md).
 | [backend/ancore](../backend/ancore) | 6 | 0 | 0 | 0 |
 | [backend/core](../backend/core) | 53 | 0 | 52 | 415 |
 | [backend/accounts](../backend/accounts) | 34 | 8 | 11 | 130 |
-| [backend/workplaces](../backend/workplaces) | 35 | 8 | 19 | 194 |
+| [backend/workplaces](../backend/workplaces) | 35 | 8 | 19 | 198 |
 | [backend/tasks](../backend/tasks) | 8 | 2 | 24 | 11 |
 | [backend/dashboard](../backend/dashboard) | 62 | 16 | 48 | 364 |
 | [backend/planner](../backend/planner) | 12 | 2 | 1 | 45 |
@@ -971,7 +971,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/workplaces/frontend.py](../backend/workplaces/frontend.py) — `path`, `person`, `join_page`, `schema`, `form_page`, `invite_link_payload`, `resource_sharing_page`, `directory_page`
 - [backend/workplaces/invitations.py](../backend/workplaces/invitations.py) — `active_invite_links`, `pending_join_url`, `InviteLinkForm`, `create_link`, `revoke_link`, `join`
 - [backend/workplaces/middleware.py](../backend/workplaces/middleware.py) — `ActiveWorkplaceMiddleware`
-- [backend/workplaces/models.py](../backend/workplaces/models.py) — `generate_workplace_code`, `Workplace`, `WorkplaceMembership`, `invitation_expiry`, `InviteLink`, `WorkplaceInviteLink`, `ResourceInviteLink`, `ResourceInviteLinkUse`, `WorkplaceInviteLinkUse`, `SidebarFavorite`, `create_workplace_for_user`
+- [backend/workplaces/models.py](../backend/workplaces/models.py) — `generate_workplace_code`, `Workplace`, `delete_workplace_photo_after_commit`, `deleted_workplace_photo`, `WorkplaceMembership`, `invitation_expiry`, `InviteLink`, `WorkplaceInviteLink`, `ResourceInviteLink`, `ResourceInviteLinkUse`, `WorkplaceInviteLinkUse`, `SidebarFavorite`, `create_workplace_for_user`
 - [backend/workplaces/navigation.py](../backend/workplaces/navigation.py) — `sidebar_favorite_catalog`, `sidebar_favorite_is_active`, `sidebar_favorites_for_request`
 - [backend/workplaces/policy.py](../backend/workplaces/policy.py) — `module_enabled`, `read_only`, `module_for_request`, `module_for_path`, `check_access`, `restrict_page`
 - [backend/workplaces/services.py](../backend/workplaces/services.py) — `workplace_management_url`, `workplaces_for_user`, `workplace_role`, `can_manage_team`, `workspace_owner`, `workplace_people`, `default_workplace_for_user`, `ensure_default_workplace`, `set_active_workplace`, `enable_workspace_url_scope`, `workspace_url_scope_enabled`, `scoped_workplace_app_path`, `workplace_settings_url`, `scoped_workplace_segments`, `legacy_app_path_to_scoped`, `get_active_workplace`
@@ -2203,7 +2203,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/workplaces/test_avatars.py](../backend/workplaces/test_avatars.py).
 
-- `WorkplaceAvatarTests`: 8 metod testowych.
+- `WorkplaceAvatarTests`: 12 metod testowych.
 
 ### backend/workplaces/test_banners.py
 

@@ -8,7 +8,7 @@ from django.db import transaction
 from core.avatars import AVATARS, AVATAR_CHOICES, preset_avatar
 from core.banners import add_banner_fields
 from core.upload_validation import validate_image_crop, validate_image_upload
-from .models import Workplace
+from .models import Workplace, delete_workplace_photo_after_commit
 from .policy import MODULES
 from .templatetags.workplace_avatar import workplace_avatar
 
@@ -188,12 +188,10 @@ class WorkplaceForm(forms.ModelForm):
     def clean_workplace_photo(self):
         if 'avatar' in self.data and self.data.get('avatar') != 'upload':
             return None
-        workplace_photo = self.cleaned_data.get('workplace_photo')
-
-        if not workplace_photo:
-            return workplace_photo
-
-        return validate_image_upload(workplace_photo, WORKPLACE_PHOTO_MAX_SIZE)
+        upload = self.files.get(self.add_prefix('workplace_photo'))
+        if upload:
+            validate_image_upload(upload, WORKPLACE_PHOTO_MAX_SIZE)
+        return self.cleaned_data.get('workplace_photo')
 
     def clean_workplace_photo_crop(self):
         if 'avatar' in self.data and self.data.get('avatar') != 'upload':
@@ -214,19 +212,12 @@ class WorkplaceForm(forms.ModelForm):
         if commit:
             with transaction.atomic():
                 workplace.save()
-                self.cleanup_previous_photo(workplace)
+                if self.original_photo != workplace.workplace_photo.name:
+                    delete_workplace_photo_after_commit(
+                        workplace.workplace_photo.storage, self.original_photo, workplace._state.db,
+                    )
 
         return workplace
-
-    def cleanup_previous_photo(self, workplace):
-        old_name = self.original_photo
-        if old_name and old_name != workplace.workplace_photo.name:
-            storage = workplace._meta.get_field('workplace_photo').storage
-
-            def cleanup():
-                if not Workplace.objects.filter(workplace_photo=old_name).exists():
-                    storage.delete(old_name)
-            transaction.on_commit(cleanup, robust=True)
 
     def apply_photo(self, workplace, commit=True):
         photo_crop = self.cleaned_data.get('workplace_photo_crop')

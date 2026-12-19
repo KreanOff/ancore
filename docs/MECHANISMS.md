@@ -529,6 +529,9 @@ wskaźnik ładowania. `office.js` inicjalizuje obsługę przy starcie i
 
 Przy DEBUG routing mediów używa `core.media.public_media`: udostępnia tylko
 JPEG/PNG/WebP bezpośrednio w `profile_photos`, `profile_banners` i `workplace_photos`.
+Formularz Workspace sprawdza plik logo tylko przy przesłaniu nowego obrazu.
+Po zmianie logo lub usunięciu Workspace serwer usuwa poprzedni plik po
+zatwierdzeniu transakcji, jeśli żaden Workspace już go nie używa.
 Załączniki i próby wyjścia poza te katalogi zwracają 404. Baner profilu
 jest udostępniany tak samo jak awatar. Własne banery Workspace, Przestrzeni
 i Pulpitów korzystają z [prywatnego magazynu i kontrolowanego pobierania](../backend/core/banners.py).

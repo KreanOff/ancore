@@ -1,5 +1,6 @@
 import base64
 import tempfile
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -81,6 +82,58 @@ class WorkplaceAvatarTests(TestCase):
         self.post(description='Kolejny opis')
         self.workspace.refresh_from_db()
         self.assertEqual(self.workspace.workplace_photo.name, photo)
+
+    def test_edit_description_without_reading_missing_logo(self):
+        self.upload()
+        self.workspace.refresh_from_db()
+        photo = self.workspace.workplace_photo
+        photo.storage.delete(photo.name)
+        with patch.object(photo.storage, 'size', wraps=photo.storage.size) as size, \
+                patch.object(photo.storage, 'open', wraps=photo.storage.open) as read:
+            response = self.post(avatar='upload', description='Zmieniony opis')
+            self.assertEqual(response.status_code, 302)
+            size.assert_not_called()
+            read.assert_not_called()
+        self.workspace.refresh_from_db()
+        self.assertEqual(self.workspace.description, 'Zmieniony opis')
+        self.assertEqual(self.workspace.workplace_photo.name, photo.name)
+
+    def test_deleting_workspace_removes_logo_after_commit(self):
+        create_workplace_for_user(self.owner, 'Drugi')
+        self.upload()
+        self.workspace.refresh_from_db()
+        photo = self.workspace.workplace_photo
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(reverse('workplaces:delete', args=[self.workspace.pk]),
+                                        {'name': self.workspace.name})
+            self.assertEqual(response.status_code, 302)
+            self.assertFalse(Workplace.objects.filter(pk=self.workspace.pk).exists())
+            self.assertTrue(photo.storage.exists(photo.name))
+        self.assertFalse(photo.storage.exists(photo.name))
+
+    def test_rolling_back_workspace_deletion_keeps_logo(self):
+        self.upload()
+        self.workspace.refresh_from_db()
+        photo = self.workspace.workplace_photo
+        with self.captureOnCommitCallbacks(execute=True):
+            with self.assertRaises(RuntimeError), transaction.atomic():
+                Workplace.objects.filter(pk=self.workspace.pk).delete()
+                raise RuntimeError('rollback')
+        self.workspace.refresh_from_db()
+        self.assertEqual(self.workspace.workplace_photo.name, photo.name)
+        self.assertTrue(photo.storage.exists(photo.name))
+
+    def test_deleting_workspace_keeps_shared_logo_until_last_reference(self):
+        self.upload()
+        self.workspace.refresh_from_db()
+        photo = self.workspace.workplace_photo
+        other = create_workplace_for_user(self.owner, 'Wspólne logo', workplace_photo=photo.name)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.workspace.delete()
+        self.assertTrue(photo.storage.exists(photo.name))
+        with self.captureOnCommitCallbacks(execute=True):
+            other.delete()
+        self.assertFalse(photo.storage.exists(photo.name))
 
     def test_photo_to_preset_removes_file_only_after_commit(self):
         self.upload()

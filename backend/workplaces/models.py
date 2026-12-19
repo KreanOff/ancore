@@ -5,6 +5,8 @@ import uuid
 from django.conf import settings
 from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
 from django.db import IntegrityError, models, router, transaction
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 from django.urls import reverse
 from django.utils import timezone
 from datetime import timedelta
@@ -107,6 +109,23 @@ class Workplace(banners.BannerPresentation, models.Model):
 
     def __str__(self):
         return self.name
+
+
+def delete_workplace_photo_after_commit(storage, name, using):
+    if not name:
+        return
+
+    def cleanup():
+        if not Workplace.objects.using(using).filter(workplace_photo=name).exists():
+            storage.delete(name)
+
+    transaction.on_commit(cleanup, using=using, robust=True)
+
+
+@receiver(post_delete, sender=Workplace)
+def deleted_workplace_photo(sender, instance, using, **kwargs):
+    photo = instance.workplace_photo
+    delete_workplace_photo_after_commit(photo.storage, photo.name, using)
 
 
 class WorkplaceMembership(models.Model):
