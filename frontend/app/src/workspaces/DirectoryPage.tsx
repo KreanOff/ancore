@@ -1,3 +1,4 @@
+import { t, locale } from '../shared/i18n';
 import { ToolbarSelectionActions, Toolbar } from '../shared/DirectoryToolbar';
 import { PageHeader } from '../shared/PageHeader';
 import { EmptyState } from '../shared/EmptyState';
@@ -18,21 +19,21 @@ import { FormDialog, type FormDialogData } from '../forms/FormDialog';
 import { DirectoryControls, nameSortChoices } from './DirectoryControls';
 
 const statusChoices = [
-  ['', 'Każdy status'],
-  ['active', 'Aktywny'],
-  ['available', 'Dostępny'],
+  ['', t('Każdy status')],
+  ['active', t('Aktywny')],
+  ['available', t('Dostępny')],
 ] as const;
 const sortChoices = [
   ...nameSortChoices,
-  ['-members', 'Najwięcej członków'],
-  ['members', 'Najmniej członków'],
+  ['-members', t('Najwięcej członków')],
+  ['members', t('Najmniej członków')],
 ] as const;
 const columns = [
-  ['name', 'Nazwa', 'briefcase-business'],
-  ['code', 'Kod miejsca pracy', 'hash'],
-  ['description', 'Opis', 'align-left'],
-  ['members', 'Członkowie', 'users'],
-  ['context', 'Twoja rola', 'panels-top-left'],
+  ['name', t('Nazwa'), 'briefcase-business'],
+  ['code', t('Kod miejsca pracy'), 'hash'],
+  ['description', t('Opis'), 'align-left'],
+  ['members', t('Członkowie'), 'users'],
+  ['context', t('Twoja rola'), 'panels-top-left'],
   ['status', 'Status', 'circle-dot'],
 ];
 export default function DirectoryPage(props: PageProps) {
@@ -54,7 +55,7 @@ export default function DirectoryPage(props: PageProps) {
   const switching = useNativeSubmitLoading();
   useEffect(() => () => life.current.abort(), []);
   useDirtyGuard(false, busy);
-  const searchTerm = query.trim().toLocaleLowerCase('pl');
+  const searchTerm = query.trim().toLocaleLowerCase(locale);
   const filtered = data.rows.filter((row) => {
     if (status && status !== (row.active ? 'active' : 'available')) return false;
     return [
@@ -63,15 +64,15 @@ export default function DirectoryPage(props: PageProps) {
       row.description,
       String(row.members),
       row.role,
-      row.active ? 'Aktywny' : 'Dostępny',
-      row.is_default ? 'Domyślny' : '',
+      row.active ? t('Aktywny') : t('Dostępny'),
+      row.is_default ? t('Domyślny') : '',
     ]
       .join(' ')
-      .toLocaleLowerCase('pl')
+      .toLocaleLowerCase(locale)
       .includes(searchTerm);
   });
   if (sort === 'name' || sort === '-name')
-    filtered.sort((a, b) => a.name.localeCompare(b.name, 'pl') * (sort === 'name' ? 1 : -1));
+    filtered.sort((a, b) => a.name.localeCompare(b.name, locale) * (sort === 'name' ? 1 : -1));
   if (sort === 'members' || sort === '-members')
     filtered.sort((a, b) => (a.members - b.members) * (sort === 'members' ? 1 : -1));
   const visible = filtered.slice(0, limit),
@@ -80,16 +81,16 @@ export default function DirectoryPage(props: PageProps) {
     selectedWorkspace = count === 1 ? selectedRows[0] : null;
   const editTitle =
     count !== 1
-      ? 'Zaznacz jeden Workspace.'
+      ? t('Zaznacz jeden Workspace.')
       : !selectedWorkspace?.can_manage
-        ? 'Nie masz uprawnień do edycji tego Workspace.'
+        ? t('Nie masz uprawnień do edycji tego Workspace.')
         : undefined;
   const deleteTitle =
     count !== 1
-      ? 'Zaznacz jeden Workspace.'
+      ? t('Zaznacz jeden Workspace.')
       : !selectedWorkspace?.can_delete
         ? selectedWorkspace?.delete_disabled_reason ||
-          'Nie masz uprawnień do usunięcia tego Workspace.'
+          t('Nie masz uprawnień do usunięcia tego Workspace.')
         : undefined;
   useLayoutEffect(() => {
     if (all.current) all.current.indeterminate = count > 0 && count < visible.length;
@@ -102,7 +103,7 @@ export default function DirectoryPage(props: PageProps) {
       life.current.signal,
     );
     if (response.type !== 'workspace-directory')
-      throw new Error('Nie udało się odczytać Workspace.');
+      throw new Error(t('Nie udało się odczytać Workspace.'));
     if (!life.current.signal.aborted) setData(response.data as DirectoryData);
     return response.data as DirectoryData;
   }
@@ -156,7 +157,8 @@ export default function DirectoryPage(props: PageProps) {
         life.current.signal,
       );
       if (life.current.signal.aborted) return;
-      if (result.type !== 'workspace-form') throw new Error('Nie udało się otworzyć formularza.');
+      if (result.type !== 'workspace-form')
+        throw new Error(t('Nie udało się otworzyć formularza.'));
       setDeleteDialog(result.data as FormDialogData);
     } catch (exception) {
       if (!life.current.signal.aborted) setError(errorMessage(exception));
@@ -188,9 +190,9 @@ export default function DirectoryPage(props: PageProps) {
       data-react-screen="workspace-directory"
       aria-busy={busy}
     >
-      <LoadingOverlay active={switching.pending} label="Przełączanie Workspace…" />
+      <LoadingOverlay active={switching.pending} label={t('Przełączanie Workspace…')} />
       <a className="workplaces-skip-link" href="#workplaces-page-title">
-        Przejdź do listy miejsc pracy
+        {t('Przejdź do listy miejsc pracy')}
       </a>
       <main className="workplaces-settings-main">
         <section
@@ -217,7 +219,7 @@ export default function DirectoryPage(props: PageProps) {
             filters={
               <DirectoryControls
                 filter={{
-                  label: 'Status Workspace',
+                  label: t('Status Workspace'),
                   choices: statusChoices,
                   value: status,
                   onChange: (value) => {
@@ -226,7 +228,7 @@ export default function DirectoryPage(props: PageProps) {
                   },
                 }}
                 sort={{
-                  label: 'Sortowanie Workspace',
+                  label: t('Sortowanie Workspace'),
                   choices: sortChoices,
                   value: sort,
                   onChange: (value) => {
@@ -246,7 +248,7 @@ export default function DirectoryPage(props: PageProps) {
                 onClick={() => setCreate(true)}
               >
                 <Icon name="plus" />
-                <span>Dodaj Workspace</span>
+                <span>{t('Dodaj Workspace')}</span>
               </button>
             }
             selectionActions={
@@ -273,8 +275,8 @@ export default function DirectoryPage(props: PageProps) {
                 <input
                   ref={search}
                   type="search"
-                  placeholder="Szukaj Workspace"
-                  aria-label="Szukaj Workspace"
+                  placeholder={t('Szukaj Workspace')}
+                  aria-label={t('Szukaj Workspace')}
                   autoComplete="off"
                   disabled={busy}
                   value={query}
@@ -293,7 +295,7 @@ export default function DirectoryPage(props: PageProps) {
           ) : null}
           <div className="workplaces-console__body">
             {filtered.length ? (
-              <section className="workplaces-directory" aria-label="Lista miejsc pracy">
+              <section className="workplaces-directory" aria-label={t('Lista miejsc pracy')}>
                 <div className="workplaces-directory__table tasks-table-wrap tasks-board tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable workplaces-project-sheet app-data-table">
                   <section
                     className="tasks-issue-group tasks-directory-group"
@@ -316,7 +318,7 @@ export default function DirectoryPage(props: PageProps) {
                           ref={all}
                           type="checkbox"
                           className="tasks-row-checkbox"
-                          aria-label="Zaznacz wszystkie miejsca pracy"
+                          aria-label={t('Zaznacz wszystkie miejsca pracy')}
                           checked={!!visible.length && count === visible.length}
                           disabled={busy || !visible.length}
                           onChange={(e) => {
@@ -335,9 +337,9 @@ export default function DirectoryPage(props: PageProps) {
                         className="workplaces-directory__cell tasks-directory-sheet__cell tasks-project-sheet__cell"
                         data-column="action"
                         role="columnheader"
-                        aria-label="Przełącz miejsce pracy"
+                        aria-label={t('Przełącz miejsce pracy')}
                       >
-                        <span className="u-sr-only">Przełącz miejsce pracy</span>
+                        <span className="u-sr-only">{t('Przełącz miejsce pracy')}</span>
                       </span>
 
                       {columns.map(([key, label, icon]) => (
@@ -366,7 +368,7 @@ export default function DirectoryPage(props: PageProps) {
                           }
                           role="row"
                           tabIndex={0}
-                          aria-label={'Zarządzaj ' + row.name}
+                          aria-label={t('Zarządzaj') + ' ' + row.name}
                           aria-current={row.active ? 'true' : undefined}
                           onClick={(e) => {
                             if (
@@ -406,7 +408,7 @@ export default function DirectoryPage(props: PageProps) {
                             <input
                               type="checkbox"
                               className="tasks-row-checkbox"
-                              aria-label={'Zaznacz miejsce pracy ' + row.name}
+                              aria-label={t('Zaznacz miejsce pracy') + ' ' + row.name}
                               checked={selected.has(row.id)}
                               disabled={busy}
                               onChange={() => toggle(row.id)}
@@ -426,8 +428,8 @@ export default function DirectoryPage(props: PageProps) {
                               disabled={row.active || busy}
                               aria-label={
                                 row.active
-                                  ? row.name + ' — bieżący workspace'
-                                  : 'Przełącz na ' + row.name
+                                  ? row.name + ' ' + t('— bieżący workspace')
+                                  : t('Przełącz na') + ' ' + row.name
                               }
                               onClick={() => void switchTo(row)}
                             >
@@ -449,19 +451,19 @@ export default function DirectoryPage(props: PageProps) {
                               <a
                                 className="tasks-row-title-text workplaces-management__select"
                                 href={data.base_url + '?workspace=' + row.id + '&tab=main'}
-                                aria-label={'Zarządzaj ' + row.name}
+                                aria-label={t('Zarządzaj') + ' ' + row.name}
                               >
                                 {row.name}
                               </a>
                               {row.active ? (
-                                <span className="workplace-row__current-badge">Bieżący</span>
+                                <span className="workplace-row__current-badge">{t('Bieżący')}</span>
                               ) : null}
                               {row.is_default ? (
                                 <span
                                   className="workplace-row__current-badge"
-                                  title="Domyślny Workspace"
+                                  title={t('Domyślny Workspace')}
                                 >
-                                  Domyślny
+                                  {t('Domyślny')}
                                 </span>
                               ) : null}
                             </span>
@@ -489,9 +491,9 @@ export default function DirectoryPage(props: PageProps) {
                             <Icon name="users" />
                             <a
                               href={data.base_url + '?workspace=' + row.id}
-                              aria-label={'Zespół ' + row.name}
+                              aria-label={t('Zespół') + ' ' + row.name}
                             >
-                              {row.members} {row.members === 1 ? 'członek' : 'członków'}
+                              {row.members} {row.members === 1 ? t('członek') : t('członków')}
                             </a>
                           </span>
                           <span
@@ -510,7 +512,7 @@ export default function DirectoryPage(props: PageProps) {
                             role="cell"
                           >
                             <span aria-hidden="true" />
-                            {row.active ? 'Aktywny' : 'Dostępny'}
+                            {row.active ? t('Aktywny') : t('Dostępny')}
                           </span>
                         </article>
                       ))}
@@ -529,12 +531,14 @@ export default function DirectoryPage(props: PageProps) {
                 src={data.empty_illustration}
                 showIllustration={!searchTerm && !status}
                 title={
-                  data.rows.length ? 'Nie znaleziono Workspace.' : 'Nie masz jeszcze miejsca pracy.'
+                  data.rows.length
+                    ? t('Nie znaleziono Workspace.')
+                    : t('Nie masz jeszcze miejsca pracy.')
                 }
                 description={
                   data.rows.length
-                    ? 'Zmień wyszukiwanie lub wyczyść filtr.'
-                    : 'Dodaj pierwsze miejsce pracy.'
+                    ? t('Zmień wyszukiwanie lub wyczyść filtr.')
+                    : t('Dodaj pierwsze miejsce pracy.')
                 }
               />
             )}

@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 export function PanelState({
   icon,
@@ -19,7 +20,7 @@ export function PanelState({
       <p>{children}</p>
       {retry ? (
         <button type="button" className="global-search-state__retry" onClick={retry}>
-          Spróbuj ponownie
+          {t('Spróbuj ponownie')}
         </button>
       ) : null}
     </div>

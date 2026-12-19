@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { request, ApiError, errorMessage } from '../shared/api';
 import { acquireInert } from '../shared/inert';
 import { flushSync } from 'react-dom';
@@ -245,7 +246,7 @@ export function startNavigation(
         if (response.redirect) {
           const next = urlFor(response.redirect);
           if (!next || next.origin !== location.origin)
-            throw new Error('Nieprawidłowe przekierowanie.');
+            throw new Error(t('Nieprawidłowe przekierowanie.'));
           if (!canNavigate(next.href)) {
             location.assign(next.href);
             return true;
@@ -256,7 +257,7 @@ export function startNavigation(
         envelope = response;
         break;
       }
-      if (!envelope?.page || !envelope.shell) throw new Error('Nie udało się wczytać ekranu.');
+      if (!envelope?.page || !envelope.shell) throw new Error(t('Nie udało się wczytać ekranu.'));
       if (controller.signal.aborted || version !== attempt) return true;
       if (
         envelope.shell.account_id !== data.account_id ||
@@ -278,14 +279,14 @@ export function startNavigation(
           const sourcePath = urlFor(source.url)!.pathname;
           const label =
             source.mode === 'settings'
-              ? 'Wróć do ustawień'
+              ? t('Wróć do ustawień')
               : /\/dashboards(\/|$)/.test(sourcePath)
-                ? 'Wróć do pulpitów'
+                ? t('Wróć do pulpitów')
                 : /\/spaces?(\/|$)/.test(sourcePath)
-                  ? 'Wróć do przestrzeni'
+                  ? t('Wróć do przestrzeni')
                   : sourcePath === '/'
-                    ? 'Wróć do Workspace'
-                    : 'Wróć do poprzedniego widoku';
+                    ? t('Wróć do Workspace')
+                    : t('Wróć do poprzedniego widoku');
           nextReturn = valid(
             {
               mode,

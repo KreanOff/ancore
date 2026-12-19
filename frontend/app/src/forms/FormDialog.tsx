@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import {
   lazy,
   Suspense,
@@ -516,8 +517,8 @@ export function PulpitFields({
                 <div>
                   <img src={schema.illustration} alt="" width={1448} height={1086} />
                   <div>
-                    <span>Wybierz gadżet</span>
-                    <p>Śledź postęp pracy swojego zespołu.</p>
+                    <span>{t('Wybierz gadżet')}</span>
+                    <p>{t('Śledź postęp pracy swojego zespołu.')}</p>
                   </div>
                 </div>
               )}
@@ -670,7 +671,7 @@ export function EmbeddedForm({
             variant === 'settings' &&
             corrected.form.fields.some((field) => field.errors.length)
           ) {
-            message = 'Sprawdź zaznaczone pola.';
+            message = t('Sprawdź zaznaczone pola.');
           }
           setSchema(corrected.form);
           setVisibility(
@@ -744,14 +745,14 @@ export function EmbeddedForm({
           disabled={pending}
           onClick={close}
         >
-          Anuluj
+          {t('Anuluj')}
         </button>
         {!schema.templates || !choosingTemplate ? (
           <button type="submit" className="tasks-modal__submit" disabled={pending}>
             {pending
-              ? 'Zapisywanie…'
+              ? t('Zapisywanie…')
               : schema.templates
-                ? 'Utwórz przestrzeń'
+                ? t('Utwórz przestrzeń')
                 : schema.submit_label}
           </button>
         ) : null}
@@ -803,9 +804,9 @@ export function EmbeddedForm({
     const privateVisibility =
       schema.layout === 'filter' || schema.layout === 'pulpit' ? 'selected' : 'private';
     const sectionTitle = schema.inline_avatar
-      ? 'Konfiguracja przestrzeni'
+      ? t('Konfiguracja przestrzeni')
       : schema.layout === 'pulpit'
-        ? 'Dane i odświeżanie'
+        ? t('Dane i odświeżanie')
         : schema.fields.find((field) => field.name === 'query')?.label;
     return (
       <form {...formProps}>
@@ -825,8 +826,8 @@ export function EmbeddedForm({
                     banner={schema.banner}
                     editorTitle={
                       schema.layout === 'pulpit'
-                        ? 'Edytuj baner pulpitu'
-                        : 'Edytuj baner przestrzeni'
+                        ? t('Edytuj baner pulpitu')
+                        : t('Edytuj baner przestrzeni')
                     }
                     draft={bannerDraft}
                     errors={bannerFields.flatMap((field) => field.errors)}
@@ -877,7 +878,9 @@ export function EmbeddedForm({
   }
   return (
     <form {...formProps}>
-      {schema.templates ? <LoadingOverlay active={pending} label="Tworzenie przestrzeni…" /> : null}
+      {schema.templates ? (
+        <LoadingOverlay active={pending} label={t('Tworzenie przestrzeni…')} />
+      ) : null}
       {hiddenValues}
       {variant === 'toolbar' ? (
         <div className="tasks-filterbar tasks-filterbar--directory app-toolbar workplace-edit-modal__team-toolbar member-access-toolbar work-flow-toolbar">
@@ -888,7 +891,7 @@ export function EmbeddedForm({
               disabled={pending || !dirty}
             >
               <Icon name="check" />
-              {pending ? 'Zapisywanie…' : schema.submit_label}
+              {pending ? t('Zapisywanie…') : schema.submit_label}
             </button>
             <button
               type="button"
@@ -896,7 +899,7 @@ export function EmbeddedForm({
               disabled={pending}
               onClick={close}
             >
-              Anuluj
+              {t('Anuluj')}
             </button>
           </div>
         </div>
@@ -912,11 +915,13 @@ export function EmbeddedForm({
           <div className="work-sprint-preview resources-form-wide">
             <p>{schema.sprint_name}</p>
             <span>
-              {schema.planning_summary.total} zadań · {schema.planning_summary.finished} ukończonych
-              · {schema.planning_summary.points} pkt
+              {schema.planning_summary.total} {t('zadań ·')} {schema.planning_summary.finished}{' '}
+              {t('ukończonych ·')} {schema.planning_summary.points} pkt
             </span>
             {schema.planning_summary.unestimated ? (
-              <p>{schema.planning_summary.unestimated} zadań bez estymacji</p>
+              <p>
+                {schema.planning_summary.unestimated} {t('zadań bez estymacji')}
+              </p>
             ) : null}
           </div>
         ) : null}
@@ -970,11 +975,11 @@ export function EmbeddedForm({
             >
               <p className="work-template-step">
                 <span aria-hidden="true" />
-                Krok 1 z 2 · Szablon przestrzeni
+                {t('Krok 1 z 2 · Szablon przestrzeni')}
               </p>
-              <h3 id={`${templateId}-heading`}>Wybierz szablon przestrzeni</h3>
+              <h3 id={`${templateId}-heading`}>{t('Wybierz szablon przestrzeni')}</h3>
               <p className="work-template-intro">
-                W następnym kroku uzupełnisz nazwę i pozostałe dane.
+                {t('W następnym kroku uzupełnisz nazwę i pozostałe dane.')}
               </p>
               <div className="work-template-grid">
                 {schema.templates.map((option) => (
@@ -982,7 +987,7 @@ export function EmbeddedForm({
                     key={option.key}
                     type="button"
                     className="work-space-card work-template-card"
-                    aria-label={`Wybierz szablon: ${option.label}`}
+                    aria-label={t('Wybierz szablon: {label}', { label: option.label })}
                     aria-describedby={`${templateId}-${option.key}-description`}
                     aria-pressed={option.key === template?.key}
                     data-space-template={option.key}
@@ -1029,13 +1034,13 @@ export function EmbeddedForm({
             >
               <p className="work-template-step">
                 <span aria-hidden="true" />
-                Krok 2 z 2 · Dane przestrzeni
+                {t('Krok 2 z 2 · Dane przestrzeni')}
               </p>
-              <h3 id={`${templateId}-details`}>Skonfiguruj swoją przestrzeń</h3>
+              <h3 id={`${templateId}-details`}>{t('Skonfiguruj swoją przestrzeń')}</h3>
               <div className="work-template-summary">
                 {template ? <img src={template.image} width={108} height={60} alt="" /> : null}
                 <div>
-                  <span className="work-caption">Wybrany szablon</span>
+                  <span className="work-caption">{t('Wybrany szablon')}</span>
                   <span className="work-card-title">{template?.label}</span>
                   <span className="work-caption">{template?.kind_label}</span>
                 </div>
@@ -1054,14 +1059,14 @@ export function EmbeddedForm({
                     });
                   }}
                 >
-                  Zmień szablon
+                  {t('Zmień szablon')}
                 </button>
               </div>
               <fieldset
                 className="documents-form resources-form tasks-project-heading-fields work-space-fields"
                 disabled={choosingTemplate || pending}
               >
-                <legend className="u-sr-only">Dane nowej przestrzeni</legend>
+                <legend className="u-sr-only">{t('Dane nowej przestrzeni')}</legend>
                 <FormFields schema={schema} exclude={['template', 'kind']} layout />
               </fieldset>
             </section>
@@ -1100,7 +1105,7 @@ export function EmbeddedForm({
                     setDirty(true);
                   }}
                 />
-                Własny obraz
+                {t('Własny obraz')}
               </label>
               <div className="image-picker-upload__content">
                 {preview ? (
@@ -1109,7 +1114,7 @@ export function EmbeddedForm({
                 <div className="image-picker-upload__actions">
                   <label className="btn btn-secondary">
                     <Icon name="upload" />
-                    Wybierz obraz
+                    {t('Wybierz obraz')}
                     <input
                       type="file"
                       className="u-sr-only"
@@ -1126,7 +1131,7 @@ export function EmbeddedForm({
                       }}
                     />
                   </label>
-                  <small>lub przeciągnij i upuść tutaj · PNG, JPG, WebP · do 5 MB</small>
+                  <small>{t('lub przeciągnij i upuść tutaj · PNG, JPG, WebP · do 5 MB')}</small>
                 </div>
               </div>
               {schema.fields
@@ -1138,7 +1143,10 @@ export function EmbeddedForm({
                 ))}
             </div>
             <fieldset className="space-avatar-presets" disabled={pending}>
-              <legend>Gotowe awatary ({schema.avatars.length})</legend>
+              <legend>
+                {t('Gotowe awatary (')}
+                {schema.avatars.length})
+              </legend>
               <div className="space-avatar-grid">
                 {schema.avatars.map((option) => (
                   <label key={option.key} className="space-avatar-option" title={option.label}>
@@ -1172,7 +1180,7 @@ export function EmbeddedForm({
                     setDirty(true);
                   }}
                 />
-                Automatyczny awatar
+                {t('Automatyczny awatar')}
               </label>
             </fieldset>
           </div>
@@ -1203,7 +1211,7 @@ export function FormDialog(props: {
   );
   if (props.data.space_settings)
     return (
-      <Suspense fallback={<div role="status">Wczytywanie ustawień…</div>}>
+      <Suspense fallback={<div role="status">{t('Wczytywanie ustawień…')}</div>}>
         <SpaceSettingsPage
           {...props}
           spaceUrl={props.data.space_settings.space_url}
@@ -1215,7 +1223,7 @@ export function FormDialog(props: {
     );
   if (props.data.filter_settings === 'create')
     return (
-      <Suspense fallback={<div role="status">Wczytywanie ustawień…</div>}>
+      <Suspense fallback={<div role="status">{t('Wczytywanie ustawień…')}</div>}>
         <FilterSettingsDialog {...props} />
       </Suspense>
     );
@@ -1240,7 +1248,7 @@ export default function FormPage({ initial, csrfToken }: PageProps) {
   const data = initial.data as FormDialogData;
   if (data.space_settings)
     return (
-      <Suspense fallback={<div role="status">Wczytywanie ustawień…</div>}>
+      <Suspense fallback={<div role="status">{t('Wczytywanie ustawień…')}</div>}>
         <SpaceSettingsPage
           api={initial.api_url}
           csrfToken={csrfToken}

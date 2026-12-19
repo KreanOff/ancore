@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Avatar } from '../shared/Avatar';
@@ -233,7 +234,7 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
         page.type === 'form'
           ? (page.data as FormDialogData)
           : (page.data as { modal?: FormDialogData }).modal;
-      if (!dialog) throw new Error('Nie udało się otworzyć formularza.');
+      if (!dialog) throw new Error(t('Nie udało się otworzyć formularza.'));
       if (!life.current.signal.aborted) setModal({ data: dialog, trigger });
     })();
     pending.current = promise;
@@ -248,7 +249,7 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
   }
   return (
     <>
-      <header className="app-topbar" aria-label="Narzędzia aplikacji" data-app-topbar>
+      <header className="app-topbar" aria-label={t('Narzędzia aplikacji')} data-app-topbar>
         <div className="app-topbar__start">
           <a
             className="app-topbar__brand"
@@ -271,21 +272,21 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
           }}
         />
         <div id="app-global-search-host" style={{ display: 'contents' }} />
-        <nav className="app-topbar__actions" aria-label="Notatka, powiadomienia i konto">
+        <nav className="app-topbar__actions" aria-label={t('Notatka, powiadomienia i konto')}>
           <span id="app-global-actions-host" style={{ display: 'contents' }} />
           <a
             href={data.settings_url}
             className={`nav-link tasks-icon-button app-topbar__action${data.settings_active ? ' active' : ''}`}
-            aria-label="Ustawienia Ancore"
-            title="Ustawienia Ancore"
+            aria-label={t('Ustawienia Ancore')}
+            title={t('Ustawienia Ancore')}
           >
             <Icon name="settings" />
           </a>
           <a
             href={data.profile.url}
             className={`nav-link app-topbar__profile${data.profile.active ? ' active' : ''}`}
-            aria-label={`Profil użytkownika: ${data.profile.name}`}
-            title="Profil użytkownika"
+            aria-label={t('Profil użytkownika: {name}', { name: data.profile.name })}
+            title={t('Profil użytkownika')}
           >
             <Avatar data={data.profile.avatar} className="app-topbar__avatar" />
             <span className="app-topbar__username">{data.profile.name}</span>
@@ -302,7 +303,9 @@ export default function Shell({ config, token }: { config: PanelsConfig; token: 
         className="right-sidebar-resizer"
         data-right-sidebar-resizer
         hidden={!layout.rightResizable}
-        title="Przeciągnij, aby zmienić szerokość. Kliknij dwukrotnie, aby przywrócić domyślną."
+        title={t(
+          'Przeciągnij, aby zmienić szerokość. Kliknij dwukrotnie, aby przywrócić domyślną.',
+        )}
         {...layout.rightResizer}
       />
       <SidebarEdgeToggle

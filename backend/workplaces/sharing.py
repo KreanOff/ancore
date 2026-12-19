@@ -20,6 +20,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from core.i18n import lazy_t, t
 from accounts.models import RegistrationSettings
 from core.frontend import form_payload, render
 from .invitations import InviteLinkForm, active_invite_links
@@ -31,14 +32,14 @@ from .team_views import AddMemberForm, TeamRoleSelect, resolve_accounts, search_
 
 # URL module, model, data owner field, adapter, link target field, join title.
 MODULES = {
-    'spaces': ('spaces.Space', 'user_id', 'spaces.space_team', 'space', 'Dołącz do Przestrzeni'),
-    'documents': ('documents.DocumentLibrary', 'owner_id', 'documents.sharing', 'library', 'Dołącz do Dysku'),
-    'dashboards': ('dashboard.Dashboard', 'owner_id', 'dashboard.pulpit_sharing', 'dashboard', 'Dołącz do Pulpitu'),
-    'filters': ('dashboard.SavedTaskFilter', 'owner_id', 'dashboard.filter_sharing', 'saved_filter', 'Dołącz do Filtra'),
+    'spaces': ('spaces.Space', 'user_id', 'spaces.space_team', 'space', lazy_t('Dołącz do Przestrzeni')),
+    'documents': ('documents.DocumentLibrary', 'owner_id', 'documents.sharing', 'library', lazy_t('Dołącz do Dysku')),
+    'dashboards': ('dashboard.Dashboard', 'owner_id', 'dashboard.pulpit_sharing', 'dashboard', lazy_t('Dołącz do Pulpitu')),
+    'filters': ('dashboard.SavedTaskFilter', 'owner_id', 'dashboard.filter_sharing', 'saved_filter', lazy_t('Dołącz do Filtra')),
 }
 ROLE_CHOICES = [('admin', 'Administrator'), *ResourceInviteLink.Role.choices]
-LINK_UNAVAILABLE = 'Zaproszenie jest już niedostępne. Poproś o nowe.'
-WORKSPACE_REQUIRED = 'Aby dołączyć, potrzebujesz dostępu do Workspace, w którym znajduje się ten zasób.'
+LINK_UNAVAILABLE = lazy_t('Zaproszenie jest już niedostępne. Poproś o nowe.')
+WORKSPACE_REQUIRED = lazy_t('Aby dołączyć, potrzebujesz dostępu do Workspace, w którym znajduje się ten zasób.')
 
 
 def noop():
@@ -142,7 +143,7 @@ def available_accounts(target):
 
 class ResourceMemberForm(forms.Form):
     user_id = AddMemberForm.base_fields['user_id']
-    role = forms.ChoiceField(label='Rola', initial='member', widget=TeamRoleSelect(attrs={'class': 'form-select'}))
+    role = forms.ChoiceField(label=lazy_t('Rola'), initial='member', widget=TeamRoleSelect(attrs={'class': 'form-select'}))
 
     def __init__(self, *args, target, actor, **kwargs):
         super().__init__(*args, **kwargs)
@@ -156,7 +157,7 @@ class ResourceMemberForm(forms.Form):
         ids, people = resolve_accounts(self.cleaned_data['user_id'], users)
         self.selected_ids = [str(person.pk) for person in people if person and person.pk in ids]
         if any(person is None for person in people):
-            raise forms.ValidationError('Wybierz aktywnych członków tego Workspace, którzy jeszcze nie mają dostępu.')
+            raise forms.ValidationError(t('Wybierz aktywnych członków tego Workspace, którzy jeszcze nie mają dostępu.'))
         return {person.pk: person for person in people}.values()
 
 
@@ -164,12 +165,12 @@ def directory_members(request, target, kind):
     people = workplace_people(target.workspace).exclude(pk=target.owner.pk)
     if target.inherited and target.inherited_members is None:
         members = [SimpleNamespace(pk=person.pk, user=person, user_id=person.pk, role='observer',
-                                   get_role_display='Dostęp z Workspace', created_at=None) for person in people]
+                                   get_role_display=t('Dostęp z Workspace'), created_at=None) for person in people]
     else:
         grants = target.inherited_members if target.inherited else target.grants()
         members = list(grants.filter(user__in=people).select_related('user').order_by('role', 'user__email', 'pk'))
     members.insert(0, SimpleNamespace(pk='owner', user=target.owner, user_id=target.owner.pk,
-                                     role='owner', get_role_display='Właściciel', created_at=target.object.created_at))
+                                     role='owner', get_role_display=t('Właściciel'), created_at=target.object.created_at))
     for member in members:
         member.can_change = target.manageable and member.role != 'owner' and (
             target.is_owner(request.user) or member.role in {'member', 'observer'}
@@ -192,10 +193,10 @@ def render_sharing(request, kind, target, view, *, add_form=None, link_form=None
         sharing_url(target.workspace, kind, target.object.pk, 'links', settings_query=target.settings_query)
         if target.can_manage else ''
     )
-    nav = [{'key': 'main', 'label': 'Ustawienia', 'icon': 'settings', 'url': target.settings_url}] if target.settings_url else []
-    nav.append({'key': 'members', 'label': 'Udostępnienia', 'icon': 'users', 'url': members_url})
+    nav = [{'key': 'main', 'label': t('Ustawienia'), 'icon': 'settings', 'url': target.settings_url}] if target.settings_url else []
+    nav.append({'key': 'members', 'label': t('Udostępnienia'), 'icon': 'users', 'url': members_url})
     if links_url:
-        nav.append({'key': 'links', 'label': 'Linki do dołączenia', 'icon': 'link', 'url': links_url})
+        nav.append({'key': 'links', 'label': t('Linki do dołączenia'), 'icon': 'link', 'url': links_url})
     nav.extend({**item, 'key': item.get('key', f'settings-{index}')} for index, item in enumerate(target.settings_items))
     invite_links = []
     if target.manageable:
@@ -207,13 +208,16 @@ def render_sharing(request, kind, target, view, *, add_form=None, link_form=None
             add_form = ResourceMemberForm(target=target, actor=request.user)
         if link_form is None:
             link_form = InviteLinkForm(roles=ResourceInviteLink.Role.choices)
-    settings_name = {'spaces': 'przestrzeni', 'documents': 'dysku', 'dashboards': 'pulpitu', 'filters': 'filtra'}[kind]
+    settings_name = {
+        'spaces': t('Ustawienia przestrzeni'), 'documents': t('Ustawienia dysku'),
+        'dashboards': t('Ustawienia pulpitu'), 'filters': t('Ustawienia filtra'),
+    }[kind]
     invite_empty_illustration = ''
     if view == 'links' and not invite_links and kind in {'documents', 'spaces', 'dashboards'}:
         image = 'drive-invite-links-empty.webp' if kind == 'documents' else 'invite-links-empty.webp'
         invite_empty_illustration = static(f'img/empty-states/{image}')
     return render(request, 'workplaces/resource_sharing.html', {
-        'sharing_title': f'Ustawienia {settings_name} · {target.name}', 'sharing_target': target,
+        'sharing_title': f'{settings_name} · {target.name}', 'sharing_target': target,
         'sidebar_mode': 'resource-sharing', 'settings_parent_url': target.back_url or target.destination_url,
         'resource_sharing_sidebar': {'tab': view, 'links': nav}, 'sharing_tab': view,
         'members_url': members_url, 'links_url': links_url, 'members': directory_members(request, target, kind),
@@ -221,13 +225,13 @@ def render_sharing(request, kind, target, view, *, add_form=None, link_form=None
         'add_url': _resource_path('add', key, target.settings_query) if target.manageable else '',
         'candidates_url': reverse('workplaces:resource-candidates', args=key) if target.manageable else '',
         'add_form': add_form, 'add_selected': add_form.selected_ids if add_form else [],
-        'member_directory_filters': [('', 'Każda rola'), ('owner', 'Właściciel'), *ROLE_CHOICES],
-        'member_directory_sorts': [('', 'Kolejność domyślna'), ('name', 'Nazwa A-Z'), ('-name', 'Nazwa Z-A')],
+        'member_directory_filters': [('', t('Każda rola')), ('owner', t('Właściciel')), *ROLE_CHOICES],
+        'member_directory_sorts': [('', t('Kolejność domyślna')), ('name', t('Nazwa A-Z')), ('-name', t('Nazwa Z-A'))],
         'invite_links': invite_links, 'link_form': link_form,
         'invite_empty_illustration': invite_empty_illustration,
         'link_create_url': _resource_path('link-create', key, target.settings_query) if target.manageable else '',
-        'invite_directory_filters': [('', 'Każda rola'), *ResourceInviteLink.Role.choices],
-        'invite_directory_sorts': [('', 'Najnowsze'), ('oldest', 'Najstarsze')],
+        'invite_directory_filters': [('', t('Każda rola')), *ResourceInviteLink.Role.choices],
+        'invite_directory_sorts': [('', t('Najnowsze')), ('oldest', t('Najstarsze'))],
     }, status=status)
 
 
@@ -262,7 +266,7 @@ def add_resource_members(request, workplace_slug, kind, resource_id):
         for user in form.cleaned_data['user_id']:
             target.memberships.create(user=user, role=form.cleaned_data['role'])
         target.changed()
-    messages.success(request, 'Dodano osoby.')
+    messages.success(request, t('Dodano osoby.'))
     return redirect(sharing_url(target.workspace, kind, resource_id, settings_query=target.settings_query))
 
 
@@ -280,11 +284,11 @@ def update_resource_member(request, workplace_slug, kind, resource_id, member_id
         role = request.POST.get('role')
         if action == 'remove':
             member.delete()
-            messages.success(request, 'Dostęp odebrany.')
+            messages.success(request, t('Dostęp odebrany.'))
         elif action == 'role' and role in roles:
             member.role = role
             member.save(update_fields=['role'])
-            messages.success(request, 'Rola zmieniona.')
+            messages.success(request, t('Rola zmieniona.'))
         else:
             raise PermissionDenied
         target.changed()
@@ -301,7 +305,7 @@ def create_resource_link(request, workplace_slug, kind, resource_id):
         form = InviteLinkForm(request.POST, roles=ResourceInviteLink.Role.choices)
         if not form.is_valid():
             if getattr(request, '_react_api', False):
-                return JsonResponse({'message': 'Sprawdź ustawienia linku.', 'data': {'form': form_payload(form)}}, status=400)
+                return JsonResponse({'message': t('Sprawdź ustawienia linku.'), 'data': {'form': form_payload(form)}}, status=400)
             return render_sharing(request, kind, target, 'links', link_form=form, status=400)
         target.object.invite_links.create(**form.link_values(request.user))
     return redirect(sharing_url(target.workspace, kind, resource_id, 'links', settings_query=target.settings_query))
@@ -333,7 +337,7 @@ def redeem_link(request, invitation, kind, resource):
             return None, LINK_UNAVAILABLE
         if not target.is_owner(request.user) and not target.grants().filter(user=request.user).exists():
             if invitation.redemptions.filter(user=request.user).exists():
-                return None, 'Ten link został już wykorzystany przez to konto. Poproś o nowe zaproszenie.'
+                return None, t('Ten link został już wykorzystany przez to konto. Poproś o nowe zaproszenie.')
             target.prepare_add()
             target.memberships.create(user=request.user, role=invitation.role)
             target.changed()

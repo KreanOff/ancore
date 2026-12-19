@@ -1,4 +1,4 @@
-<div class="app-toolbar__actions" data-toolbar-selection-actions>
-    <button type="button" class="tasks-filter-button" aria-haspopup="dialog" title="Zmień rolę" disabled><i data-icon="pencil" aria-hidden="true"></i>Edytuj</button>
-    <button type="button" class="tasks-filter-button" aria-haspopup="dialog" title="Usuń dostęp wybranych osób" disabled><i data-icon="trash-2" aria-hidden="true"></i>Usuń</button>
+{% load ancore_i18n %}<div class="app-toolbar__actions" data-toolbar-selection-actions>
+    <button type="button" class="tasks-filter-button" aria-haspopup="dialog" title="{% t 'Zmień rolę' %}" disabled><i data-icon="pencil" aria-hidden="true"></i>{% t 'Edytuj' %}</button>
+    <button type="button" class="tasks-filter-button" aria-haspopup="dialog" title="{% t 'Usuń dostęp wybranych osób' %}" disabled><i data-icon="trash-2" aria-hidden="true"></i>{% t 'Usuń' %}</button>
 </div>

@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { useEffect, useRef, useState } from 'react';
 import BannerCropper from './BannerCropper';
 import {
@@ -67,8 +68,8 @@ export function BannerCropDialog({
           <button
             type="button"
             className="contacts-photo-editor-close"
-            aria-label="Zamknij edycję obrazu"
-            title="Zamknij"
+            aria-label={t('Zamknij edycję obrazu')}
+            title={t('Zamknij')}
             disabled={file.checking}
             onClick={close}
           >
@@ -84,7 +85,7 @@ export function BannerCropDialog({
             disabled={!defaultUrl || isDefault || file.checking}
             onClick={onRemove}
           >
-            Usuń
+            {t('Usuń')}
           </button>
           <button
             type="button"
@@ -94,7 +95,7 @@ export function BannerCropDialog({
             aria-describedby={file.errorId}
             onClick={file.choose}
           >
-            {file.checking ? 'Sprawdzanie…' : 'Zmień'}
+            {file.checking ? t('Sprawdzanie…') : t('Zmień')}
           </button>
           <button
             ref={save}
@@ -103,7 +104,7 @@ export function BannerCropDialog({
             disabled={disabled}
             onClick={() => onSave(copyBannerDraft(draft))}
           >
-            Zapisz
+            {t('Zapisz')}
           </button>
         </footer>
       }

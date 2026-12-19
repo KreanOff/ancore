@@ -5,6 +5,7 @@ import unicodedata
 from itertools import product
 from string import ascii_uppercase
 
+from core.i18n import t, lazy_t
 from django import forms
 
 
@@ -13,8 +14,8 @@ KEY_PATTERN = re.compile(r'[A-Z]{1,5}')
 POLISH_L = str.maketrans({'ł': 'l', 'Ł': 'L'})
 DIGIT_INITIALS = str.maketrans('0123456789', 'ZJDTCPSCOD')
 KEY_HELP = (
-    'Podpowiadany z nazwy. Użyj od 1 do 5 wielkich liter A–Z. '
-    'Klucz musi być krótszy od nazwy.'
+    lazy_t('Podpowiadany z nazwy. Użyj od 1 do 5 wielkich liter A–Z. '
+    'Klucz musi być krótszy od nazwy.')
 )
 
 
@@ -75,7 +76,7 @@ def available_catalog_key(name, occupied=(), *, fallback='X', minimum_name_lengt
 
 
 class CatalogKeyField(forms.CharField):
-    def __init__(self, label='Klucz', *, fallback='X', name_field=None):
+    def __init__(self, label=lazy_t('Klucz'), *, fallback='X', name_field=None):
         self.fallback = fallback
         self.preserved = None
         attrs = {'autocapitalize': 'characters', 'spellcheck': 'false', 'data-catalog-key': fallback}
@@ -109,15 +110,15 @@ def validate_catalog_key(form, *, field_name='key', name_field='name', previous_
         return False
     name_length = catalog_name_length(name)
     if name_length < 2:
-        form.add_error(name_field, 'Nazwa musi mieć co najmniej 2 znaki.')
+        form.add_error(name_field, t('Nazwa musi mieć co najmniej 2 znaki.'))
         return False
     if unchanged and not KEY_PATTERN.fullmatch(key):
         return False
     if key and len(key) >= name_length:
-        form.add_error(field_name, 'Klucz musi być krótszy od nazwy.')
+        form.add_error(field_name, t('Klucz musi być krótszy od nazwy.'))
         return False
     if key and not KEY_PATTERN.fullmatch(key):
-        form.add_error(field_name, 'Wpisz od 1 do 5 wielkich liter A–Z.')
+        form.add_error(field_name, t('Wpisz od 1 do 5 wielkich liter A–Z.'))
         return False
     return not unchanged
 
@@ -139,9 +140,9 @@ def clean_catalog_key(form, *, queryset, instance=None, fallback=None, reserved=
     fallback = fallback or form.fields[field_name].fallback
     suggestion = available_catalog_key(name, occupied, fallback=fallback)
     if key:
-        error = 'Ten klucz jest już używany w tym Workspace.'
+        error = t('Ten klucz jest już używany w tym Workspace.')
         if suggestion:
             error += f' Wolna propozycja: {suggestion}.'
         form.add_error(field_name, error)
     elif suggestion is None:
-        form.add_error(field_name, 'Brak wolnego klucza o tej długości. Wpisz dłuższą nazwę.')
+        form.add_error(field_name, t('Brak wolnego klucza o tej długości. Wpisz dłuższą nazwę.'))

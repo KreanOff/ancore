@@ -1,4 +1,5 @@
 (() => {
+    const t = source => window.AncoreMessages?.[source] ?? source;
     if (window.AncoreCollaboration) return;
     window.AncoreCollaboration = true;
     let controller;
@@ -21,10 +22,10 @@
                     if (!response.ok) throw new Error();
                     const data = await response.json();
                     button.setAttribute('aria-pressed', String(data.following));
-                    button.querySelector('[data-follow-label]').textContent = data.following ? 'Obserwujesz' : 'Obserwuj';
-                    window.showNotification?.(data.following ? 'Obserwowanie włączone.' : 'Obserwowanie wyłączone.', 'success');
+                    button.querySelector('[data-follow-label]').textContent = data.following ? t('Obserwujesz') : t('Obserwuj');
+                    window.showNotification?.(data.following ? t('Obserwowanie włączone.') : t('Obserwowanie wyłączone.'), 'success');
                 } catch (error) {
-                    if (error.name !== 'AbortError') window.showNotification?.('Nie udało się zmienić obserwowania. Spróbuj ponownie.', 'error');
+                    if (error.name !== 'AbortError') window.showNotification?.(t('Nie udało się zmienić obserwowania. Spróbuj ponownie.'), 'error');
                 } finally {
                     button.disabled = false;
                 }
@@ -113,13 +114,13 @@
             if (!match) return close();
             start = before.length - match[1].length - 1;
             if (mentions.some(entry => start >= entry.start && start < entry.end)) return close();
-            const query = match[1].trim().toLocaleLowerCase('pl');
+            const query = match[1].trim().toLowerCase();
             if (!/[\p{L}\p{N}]/u.test(query)) {
                 matches = [];
                 menu.replaceChildren();
                 return close();
             }
-            matches = people.filter(person => `${person.label} ${person.email}`.toLocaleLowerCase('pl').includes(query)).slice(0, 8);
+            matches = people.filter(person => `${person.label} ${person.email}`.toLowerCase().includes(query)).slice(0, 8);
             menu.replaceChildren();
             matches.forEach((person, index) => {
                 const option = document.createElement('button');
@@ -135,13 +136,13 @@
             if (!matches.length) {
                 const empty = document.createElement('p');
                 empty.className = 'tasks-filter-menu-empty';
-                empty.textContent = 'Brak pasujących osób w Workspace.';
+                empty.textContent = t('Brak pasujących osób w Workspace.');
                 menu.append(empty);
                 input.removeAttribute('aria-activedescendant');
             }
             menu.hidden = false;
             input.setAttribute('aria-expanded', 'true');
-            status.textContent = matches.length ? `${matches.length} osób. Wybierz strzałkami i naciśnij Enter.` : 'Brak pasujących osób w Workspace.';
+            status.textContent = matches.length ? t('{count} osób. Wybierz strzałkami i naciśnij Enter.').replace('{count}', matches.length) : t('Brak pasujących osób w Workspace.');
             select(0);
         }
 

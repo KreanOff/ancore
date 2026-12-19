@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { useLayoutEffect, useRef } from 'react';
 import type { Inbox } from './types';
 export default function WorkspaceSelect({
@@ -18,8 +19,8 @@ export default function WorkspaceSelect({
     const root = host.current!,
       select = document.createElement('select');
     select.className = 'form-select';
-    select.setAttribute('aria-label', 'Workspace powiadomień');
-    select.add(new Option('Wszystkie Workspace', ''));
+    select.setAttribute('aria-label', t('Workspace powiadomień'));
+    select.add(new Option(t('Wszystkie Workspace'), ''));
     for (const choice of choices) {
       const option = new Option(choice.name, choice.id),
         template = document.createElement('template'),

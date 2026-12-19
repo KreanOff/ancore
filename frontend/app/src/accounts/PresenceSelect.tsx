@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { Dropdown } from '../shared/Dropdown';
 import { Icon } from '../shared/Icon';
 const icons: Record<string, string> = {
@@ -31,7 +32,7 @@ export default function PresenceSelect({
 }) {
   return (
     <Dropdown
-      label="Status użytkownika"
+      label={t('Status użytkownika')}
       searchable={false}
       disabled={disabled}
       triggerProps={{ id, 'aria-describedby': describedBy, 'aria-invalid': invalid || undefined }}

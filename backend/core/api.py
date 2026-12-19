@@ -2,6 +2,7 @@
 import json
 from functools import wraps
 
+from core.i18n import t
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, JsonResponse, QueryDict
 from django.urls import reverse
@@ -32,17 +33,17 @@ def api_view(methods):
         @wraps(view)
         def wrapped(request, *args, **kwargs):
             if not request.user.is_authenticated:
-                return api_error('Sesja wygasła. Zaloguj się ponownie.', 401)
+                return api_error(t('Sesja wygasła. Zaloguj się ponownie.'), 401)
             if request.method not in methods:
-                response = api_error('Ta metoda żądania nie jest obsługiwana.', 405)
+                response = api_error(t('Ta metoda żądania nie jest obsługiwana.'), 405)
                 response['Allow'] = ', '.join(methods)
                 return response
             try:
                 response = view(request, *args, **kwargs)
             except Http404:
-                response = api_error('Nie znaleziono elementu.', 404)
+                response = api_error(t('Nie znaleziono elementu.'), 404)
             except PermissionDenied:
-                response = api_error('Nie masz dostępu do tych danych.', 403)
+                response = api_error(t('Nie masz dostępu do tych danych.'), 403)
             response['Cache-Control'] = 'no-store'
             return response
         return wrapped
@@ -51,11 +52,11 @@ def api_view(methods):
 
 def json_object(request):
     if request.content_type != 'application/json':
-        raise ValueError('Wyślij dane w formacie JSON.')
+        raise ValueError(t('Wyślij dane w formacie JSON.'))
     try:
         data = json.loads(request.body)
     except (ValueError, UnicodeDecodeError) as error:
-        raise ValueError('Nieprawidłowe dane JSON.') from error
+        raise ValueError(t('Nieprawidłowe dane JSON.')) from error
     if not isinstance(data, dict) or any(isinstance(value, (dict, list)) for value in data.values()):
-        raise ValueError('Oczekiwano obiektu z wartościami pól formularza.')
+        raise ValueError(t('Oczekiwano obiektu z wartościami pól formularza.'))
     return {key: '' if value is None else value for key, value in data.items()}

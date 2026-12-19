@@ -1,3 +1,4 @@
+import * as i18n from '../src/shared/i18n.ts';
 import assert from 'node:assert/strict';
 import { getEventListeners } from 'node:events';
 import { readFileSync } from 'node:fs';
@@ -51,6 +52,7 @@ function mount(name, props, { storage, nextShell } = {}) {
     },
   };
   const imports = {
+    '../shared/i18n': i18n,
     react: hooks,
     'react-dom': { createPortal: (element) => element, flushSync: (fn) => fn() },
     'react/jsx-runtime': require('react/jsx-runtime'),

@@ -1,4 +1,5 @@
 (function () {
+    const t = source => window.AncoreMessages?.[source] ?? source;
     const DEFAULT_DURATION = 5000;
     const EXIT_DURATION = 150;
     const notifications = new WeakMap();
@@ -47,7 +48,7 @@
         const close = document.createElement('button');
         close.type = 'button';
         close.className = 'notification__close';
-        close.setAttribute('aria-label', 'Zamknij powiadomienie');
+        close.setAttribute('aria-label', t('Zamknij powiadomienie'));
         notification.appendChild(close);
 
         const state = {

@@ -2,6 +2,7 @@ from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, router, transaction
 from django.utils import timezone
+from core.i18n import lazy_t, t
 from core import banners
 from core.catalog_keys import MAX_KEY_LENGTH
 from core.comment_images import comment_image_storage
@@ -16,19 +17,19 @@ class SavedTaskFilter(models.Model):
     ICON = 'filter'
 
     class Visibility(models.TextChoices):
-        PRIVATE = 'private', 'Prywatny'
-        SELECTED = 'selected', 'Wybrane osoby'
-        WORKSPACE = 'workspace', 'Cały Workspace'
+        PRIVATE = 'private', lazy_t('Prywatny')
+        SELECTED = 'selected', lazy_t('Wybrane osoby')
+        WORKSPACE = 'workspace', lazy_t('Cały Workspace')
 
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='workspace_task_filters')
     workplace = models.ForeignKey('workplaces.Workplace', on_delete=models.CASCADE, related_name='task_filters')
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='created_task_filters')
-    name = models.CharField('Nazwa', max_length=150)
-    key = models.CharField('Klucz', max_length=MAX_KEY_LENGTH, blank=True)
-    color = models.CharField('Kolor ikony', max_length=7, default=DEFAULT_ICON_COLOR, validators=[icon_color_validator])
-    description = models.TextField('Opis', blank=True, max_length=2000)
-    query = models.TextField('Warunki wyszukiwania', blank=True, max_length=4000)
-    visibility = models.CharField('Widoczność', max_length=10, choices=Visibility.choices, default=Visibility.PRIVATE)
+    name = models.CharField(lazy_t('Nazwa'), max_length=150)
+    key = models.CharField(lazy_t('Klucz'), max_length=MAX_KEY_LENGTH, blank=True)
+    color = models.CharField(lazy_t('Kolor ikony'), max_length=7, default=DEFAULT_ICON_COLOR, validators=[icon_color_validator])
+    description = models.TextField(lazy_t('Opis'), blank=True, max_length=2000)
+    query = models.TextField(lazy_t('Warunki wyszukiwania'), blank=True, max_length=4000)
+    visibility = models.CharField(lazy_t('Widoczność'), max_length=10, choices=Visibility.choices, default=Visibility.PRIVATE)
     shared_with = models.ManyToManyField(settings.AUTH_USER_MODEL, through='SavedTaskFilterMembership', blank=True, related_name='shared_task_filters')
     favorited_by = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name='favorite_task_filters')
     revision = models.PositiveIntegerField(default=0)
@@ -60,8 +61,8 @@ class SavedTaskFilter(models.Model):
 class SavedTaskFilterMembership(models.Model):
     class Role(models.TextChoices):
         ADMIN = 'admin', 'Administrator'
-        MEMBER = 'member', 'Członek'
-        OBSERVER = 'observer', 'Obserwator'
+        MEMBER = 'member', lazy_t('Członek')
+        OBSERVER = 'observer', lazy_t('Obserwator')
 
     savedtaskfilter = models.ForeignKey(SavedTaskFilter, on_delete=models.CASCADE, related_name='memberships')
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='task_filter_memberships')
@@ -77,54 +78,55 @@ class SavedTaskFilterMembership(models.Model):
 
 class Dashboard(banners.BannerPresentation, models.Model):
     ICON = 'layout-dashboard'
+    DEFAULT_NAME = 'Pulpit domyślny'
 
     class DataScope(models.TextChoices):
-        WORKSPACE = 'workspace', 'Cały Workspace'
-        SPACES = 'spaces', 'Wybrane Przestrzenie'
-        FILTER = 'filter', 'Zapisany filtr'
+        WORKSPACE = 'workspace', lazy_t('Cały Workspace')
+        SPACES = 'spaces', lazy_t('Wybrane Przestrzenie')
+        FILTER = 'filter', lazy_t('Zapisany filtr')
 
     class RefreshInterval(models.IntegerChoices):
-        OFF = 0, 'Wyłączone'
-        MINUTE = 60, 'Co minutę'
-        FIVE_MINUTES = 300, 'Co 5 minut'
-        FIFTEEN_MINUTES = 900, 'Co 15 minut'
+        OFF = 0, lazy_t('Wyłączone')
+        MINUTE = 60, lazy_t('Co minutę')
+        FIVE_MINUTES = 300, lazy_t('Co 5 minut')
+        FIFTEEN_MINUTES = 900, lazy_t('Co 15 minut')
 
     class Visibility(models.TextChoices):
-        PRIVATE = 'private', 'Prywatny'
-        SELECTED = 'selected', 'Wybrane osoby'
-        WORKSPACE = 'workspace', 'Cały Workspace'
+        PRIVATE = 'private', lazy_t('Prywatny')
+        SELECTED = 'selected', lazy_t('Wybrane osoby')
+        WORKSPACE = 'workspace', lazy_t('Cały Workspace')
 
     class Layout(models.TextChoices):
-        SINGLE = 'single', 'Jedna kolumna'
-        EQUAL = 'equal', 'Dwie równe kolumny'
-        LEFT = 'left', 'Szersza lewa kolumna'
-        RIGHT = 'right', 'Szersza prawa kolumna'
-        THREE = 'three', 'Trzy kolumny'
+        SINGLE = 'single', lazy_t('Jedna kolumna')
+        EQUAL = 'equal', lazy_t('Dwie równe kolumny')
+        LEFT = 'left', lazy_t('Szersza lewa kolumna')
+        RIGHT = 'right', lazy_t('Szersza prawa kolumna')
+        THREE = 'three', lazy_t('Trzy kolumny')
 
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='workspace_dashboards')
     workplace = models.ForeignKey('workplaces.Workplace', on_delete=models.CASCADE, related_name='dashboards')
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='created_dashboards')
-    name = models.CharField('Nazwa', max_length=150)
-    key = models.CharField('Klucz', max_length=MAX_KEY_LENGTH, blank=True)
-    color = models.CharField('Kolor ikony', max_length=7, default=DEFAULT_ICON_COLOR, validators=[icon_color_validator])
+    name = models.CharField(lazy_t('Nazwa'), max_length=150)
+    key = models.CharField(lazy_t('Klucz'), max_length=MAX_KEY_LENGTH, blank=True)
+    color = models.CharField(lazy_t('Kolor ikony'), max_length=7, default=DEFAULT_ICON_COLOR, validators=[icon_color_validator])
     slug = models.SlugField(max_length=SLUG_MAX_LENGTH, editable=False)
-    description = models.TextField('Opis', blank=True, max_length=2000)
+    description = models.TextField(lazy_t('Opis'), blank=True, max_length=2000)
     # Retain previously selected emoji for compatibility. The UI always uses ICON.
-    icon = models.CharField('Ikona', max_length=32, validators=[validate_emoji], default=ICON, editable=False)
+    icon = models.CharField(lazy_t('Ikona'), max_length=32, validators=[validate_emoji], default=ICON, editable=False)
     banner_preset = models.CharField(max_length=32, blank=True, default='')
     banner_image = models.FileField(upload_to=banners.banner_upload_path, storage=comment_image_storage, blank=True)
     banner_x = models.FloatField(default=50, validators=[MinValueValidator(0), MaxValueValidator(100)])
     banner_y = models.FloatField(default=50, validators=[MinValueValidator(0), MaxValueValidator(100)])
     banner_zoom = models.FloatField(default=1, validators=[MinValueValidator(1), MaxValueValidator(banners.MAX_BANNER_ZOOM)])
-    data_scope = models.CharField('Zakres danych', max_length=12, choices=DataScope.choices, default=DataScope.WORKSPACE)
-    scope_spaces = models.ManyToManyField('spaces.Space', blank=True, related_name='scoped_dashboards', verbose_name='Przestrzenie')
+    data_scope = models.CharField(lazy_t('Zakres danych'), max_length=12, choices=DataScope.choices, default=DataScope.WORKSPACE)
+    scope_spaces = models.ManyToManyField('spaces.Space', blank=True, related_name='scoped_dashboards', verbose_name=lazy_t('Przestrzenie'))
     scope_filter = models.ForeignKey(SavedTaskFilter, on_delete=models.SET_NULL, null=True, blank=True,
-                                     related_name='scoped_dashboards', verbose_name='Zapisany filtr')
-    refresh_interval = models.PositiveSmallIntegerField('Automatyczne odświeżanie', choices=RefreshInterval.choices, default=RefreshInterval.OFF)
-    visibility = models.CharField('Widoczność', max_length=10, choices=Visibility.choices, default=Visibility.PRIVATE)
+                                     related_name='scoped_dashboards', verbose_name=lazy_t('Zapisany filtr'))
+    refresh_interval = models.PositiveSmallIntegerField(lazy_t('Automatyczne odświeżanie'), choices=RefreshInterval.choices, default=RefreshInterval.OFF)
+    visibility = models.CharField(lazy_t('Widoczność'), max_length=10, choices=Visibility.choices, default=Visibility.PRIVATE)
     shared_with = models.ManyToManyField(settings.AUTH_USER_MODEL, through='DashboardMembership', blank=True, related_name='shared_dashboards')
     favorited_by = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name='favorite_dashboards')
-    layout = models.CharField('Układ', max_length=6, choices=Layout.choices, default=Layout.EQUAL)
+    layout = models.CharField(lazy_t('Układ'), max_length=6, choices=Layout.choices, default=Layout.EQUAL)
     revision = models.PositiveIntegerField(default=0)
     is_default = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -163,6 +165,12 @@ class Dashboard(banners.BannerPresentation, models.Model):
             return super().save(*args, **kwargs)
 
     @property
+    def display_name(self):
+        if self.is_default and self.name == self.DEFAULT_NAME:
+            return t(self.DEFAULT_NAME)
+        return self.name
+
+    @property
     def banner_url(self):
         image_url = scoped_workplace_app_path(self.workplace, 'dashboards', f'{self.slug}/banner/') if self.banner_image else ''
         return banners.banner_url(self, 'station', image_url)
@@ -188,8 +196,8 @@ class DefaultDashboardDismissal(models.Model):
 class DashboardMembership(models.Model):
     class Role(models.TextChoices):
         ADMIN = 'admin', 'Administrator'
-        MEMBER = 'member', 'Członek'
-        OBSERVER = 'observer', 'Obserwator'
+        MEMBER = 'member', lazy_t('Członek')
+        OBSERVER = 'observer', lazy_t('Obserwator')
 
     dashboard = models.ForeignKey(Dashboard, on_delete=models.CASCADE, related_name='memberships')
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='dashboard_memberships')
@@ -206,37 +214,37 @@ class DashboardMembership(models.Model):
 
 class DashboardGadget(models.Model):
     class Kind(models.TextChoices):
-        PROGRESS = 'progress', 'Postęp pracy'
-        UPCOMING = 'upcoming', 'Najbliższe terminy'
-        OVERDUE = 'overdue', 'Zaległe zadania'
-        PRIORITIES = 'priorities', 'Priorytety zadań'
-        MY_TASKS = 'my_tasks', 'Moje zadania'
-        UNASSIGNED = 'unassigned', 'Zadania bez wykonawcy'
-        BLOCKED = 'blocked', 'Zablokowane zadania'
-        DUE_TODAY = 'due_today', 'Terminy na dziś'
-        NO_DEADLINE = 'no_deadline', 'Zadania bez terminu'
-        HIGH_PRIORITY = 'high_priority', 'Pilne i ważne zadania'
-        RECENT_ADDED = 'recent_added', 'Ostatnio utworzone zadania'
-        RECENT_CLOSED = 'recent_closed', 'Ostatnio zamknięte zadania'
-        IN_PROGRESS = 'in_progress', 'Zadania w realizacji'
-        REOPENED = 'reopened', 'Ponownie otwarte zadania'
-        BACKLOG = 'backlog', 'Zadania w backlogu'
-        START_SOON = 'start_soon', 'Planowane rozpoczęcia'
-        SPACE_LOAD = 'space_load', 'Obciążenie Przestrzeni'
-        TEAM_LOAD = 'team_load', 'Obciążenie wykonawców'
-        TAG_COUNTS = 'tag_counts', 'Najczęstsze tagi'
-        TASK_TYPES = 'task_types', 'Typy zgłoszeń'
-        DEADLINE_MIX = 'deadline_mix', 'Rozkład terminów'
-        ASSIGN_MIX = 'assign_mix', 'Rozkład przypisań'
-        STORY_POINTS = 'story_points', 'Punkty estymacji'
-        WORK_TIME = 'work_time', 'Zarejestrowany czas pracy'
-        WEEKLY_FLOW = 'weekly_flow', 'Tygodniowy przepływ zadań'
+        PROGRESS = 'progress', lazy_t('Postęp pracy')
+        UPCOMING = 'upcoming', lazy_t('Najbliższe terminy')
+        OVERDUE = 'overdue', lazy_t('Zaległe zadania')
+        PRIORITIES = 'priorities', lazy_t('Priorytety zadań')
+        MY_TASKS = 'my_tasks', lazy_t('Moje zadania')
+        UNASSIGNED = 'unassigned', lazy_t('Zadania bez wykonawcy')
+        BLOCKED = 'blocked', lazy_t('Zablokowane zadania')
+        DUE_TODAY = 'due_today', lazy_t('Terminy na dziś')
+        NO_DEADLINE = 'no_deadline', lazy_t('Zadania bez terminu')
+        HIGH_PRIORITY = 'high_priority', lazy_t('Pilne i ważne zadania')
+        RECENT_ADDED = 'recent_added', lazy_t('Ostatnio utworzone zadania')
+        RECENT_CLOSED = 'recent_closed', lazy_t('Ostatnio zamknięte zadania')
+        IN_PROGRESS = 'in_progress', lazy_t('Zadania w realizacji')
+        REOPENED = 'reopened', lazy_t('Ponownie otwarte zadania')
+        BACKLOG = 'backlog', lazy_t('Zadania w backlogu')
+        START_SOON = 'start_soon', lazy_t('Planowane rozpoczęcia')
+        SPACE_LOAD = 'space_load', lazy_t('Obciążenie Przestrzeni')
+        TEAM_LOAD = 'team_load', lazy_t('Obciążenie wykonawców')
+        TAG_COUNTS = 'tag_counts', lazy_t('Najczęstsze tagi')
+        TASK_TYPES = 'task_types', lazy_t('Typy zgłoszeń')
+        DEADLINE_MIX = 'deadline_mix', lazy_t('Rozkład terminów')
+        ASSIGN_MIX = 'assign_mix', lazy_t('Rozkład przypisań')
+        STORY_POINTS = 'story_points', lazy_t('Punkty estymacji')
+        WORK_TIME = 'work_time', lazy_t('Zarejestrowany czas pracy')
+        WEEKLY_FLOW = 'weekly_flow', lazy_t('Tygodniowy przepływ zadań')
 
     dashboard = models.ForeignKey(Dashboard, on_delete=models.CASCADE, related_name='gadgets')
-    kind = models.CharField('Gadżet', max_length=16, choices=Kind.choices, default=Kind.PROGRESS)
-    title = models.CharField('Tytuł', max_length=150, blank=True)
-    space = models.ForeignKey('spaces.Space', on_delete=models.CASCADE, null=True, blank=True, verbose_name='Przestrzeń')
-    assignee = models.CharField('Przypisanie', max_length=10, default='all')
+    kind = models.CharField(lazy_t('Gadżet'), max_length=16, choices=Kind.choices, default=Kind.PROGRESS)
+    title = models.CharField(lazy_t('Tytuł'), max_length=150, blank=True)
+    space = models.ForeignKey('spaces.Space', on_delete=models.CASCADE, null=True, blank=True, verbose_name=lazy_t('Przestrzeń'))
+    assignee = models.CharField(lazy_t('Przypisanie'), max_length=10, default='all')
     column = models.PositiveSmallIntegerField(default=0)
     position = models.PositiveSmallIntegerField(default=0)
     # Null coordinates retain compatibility with older/programmatic creators.

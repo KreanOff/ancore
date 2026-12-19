@@ -1,3 +1,5 @@
+import { LanguageSwitch } from './LanguageSwitch';
+import { t } from '../shared/i18n';
 import { PageHeader } from '../shared/PageHeader';
 import { useEffect, useRef, useState } from 'react';
 import { Avatar } from '../shared/Avatar';
@@ -37,7 +39,7 @@ export default function ProfilePage({ initial, csrfToken }: PageProps) {
       if (!life.signal.aborted) setCopied(label);
     } catch {
       if (!life.signal.aborted)
-        setCopyError('Nie udało się skopiować danych. Zaznacz tekst i skopiuj go ręcznie.');
+        setCopyError(t('Nie udało się skopiować danych. Zaznacz tekst i skopiuj go ręcznie.'));
     }
   }
   const [pending, setPending] = useState(false),
@@ -72,13 +74,13 @@ export default function ProfilePage({ initial, csrfToken }: PageProps) {
   }
   const accountDetails = [
     [
-      'Dostęp',
-      user.active ? 'Aktywny' : 'Nieaktywny',
+      t('Dostęp'),
+      user.active ? t('Aktywny') : t('Nieaktywny'),
       'profile-account-access' + (user.active ? ' is-active' : ''),
     ],
-    ['Rola w aplikacji', user.role],
-    ['Dołączono', user.joined],
-    ['Ostatnie logowanie', user.last_login, 'tasks-issue-muted'],
+    [t('Rola w aplikacji'), user.role],
+    [t('Dołączono'), user.joined],
+    [t('Ostatnie logowanie'), user.last_login, 'tasks-issue-muted'],
   ];
   const contactDetails = [
     {
@@ -88,9 +90,9 @@ export default function ProfilePage({ initial, csrfToken }: PageProps) {
       href: `mailto:${user.email}`,
       field: 'email',
     },
-    { label: 'ID Ancore', value: user.username, icon: 'circle-user-round', field: 'username' },
+    { label: t('ID Ancore'), value: user.username, icon: 'circle-user-round', field: 'username' },
     {
-      label: 'Telefon',
+      label: t('Telefon'),
       value: user.phone_number,
       icon: 'phone',
       href: `tel:${user.phone_number.replace(/[^+\d]/g, '')}`,
@@ -102,22 +104,22 @@ export default function ProfilePage({ initial, csrfToken }: PageProps) {
       field: 'job_title',
       value: user.job_title,
       icon: 'briefcase',
-      label: 'Dodaj stanowisko',
-      description: 'Czym zajmujesz się na co dzień?',
+      label: t('Dodaj stanowisko'),
+      description: t('Czym zajmujesz się na co dzień?'),
     },
     {
       field: 'bio',
       value: user.bio,
       icon: 'user-round',
-      label: 'Napisz kilka słów o sobie',
-      description: 'Podziel się swoim doświadczeniem i zainteresowaniami.',
+      label: t('Napisz kilka słów o sobie'),
+      description: t('Podziel się swoim doświadczeniem i zainteresowaniami.'),
     },
     {
       field: 'phone_number',
       value: user.phone_number,
       icon: 'phone',
-      label: 'Dodaj numer telefonu',
-      description: 'Ułatw kontakt ze sobą.',
+      label: t('Dodaj numer telefonu'),
+      description: t('Ułatw kontakt ze sobą.'),
     },
   ].filter((item) => !item.value.trim());
   const presenceChoices =
@@ -133,19 +135,22 @@ export default function ProfilePage({ initial, csrfToken }: PageProps) {
         <PageHeader
           heading={
             <h1 className="tasks-topbar-title" id="profile-title">
-              Profil użytkownika
+              {t('Profil użytkownika')}
             </h1>
           }
           actions={
-            <button
-              type="button"
-              className="tasks-filter-button"
-              disabled={pending}
-              onClick={() => edit()}
-            >
-              <Icon name="pencil" />
-              Edytuj profil
-            </button>
+            <>
+              <LanguageSwitch csrfToken={csrfToken} />
+              <button
+                type="button"
+                className="tasks-filter-button"
+                disabled={pending}
+                onClick={() => edit()}
+              >
+                <Icon name="pencil" />
+                {t('Edytuj profil')}
+              </button>
+            </>
           }
         />
         {error ? (
@@ -155,7 +160,7 @@ export default function ProfilePage({ initial, csrfToken }: PageProps) {
         ) : null}
         <main className="tasks-issue-main profile-issue-main profile-overview">
           <div className="profile-overview-inner">
-            <section className="profile-hero profile-summary" aria-label="Dane profilu">
+            <section className="profile-hero profile-summary" aria-label={t('Dane profilu')}>
               <div className="profile-banner">
                 <img
                   className="profile-banner-image"
@@ -170,7 +175,7 @@ export default function ProfilePage({ initial, csrfToken }: PageProps) {
                   onClick={() => setEditor('banner')}
                 >
                   <Icon name="image" />
-                  Zmień baner
+                  {t('Zmień baner')}
                 </button>
               </div>
               <div className="profile-hero-identity">
@@ -178,8 +183,8 @@ export default function ProfilePage({ initial, csrfToken }: PageProps) {
                   type="button"
                   className="profile-photo-preview-button profile-hero-avatar"
                   disabled={pending}
-                  aria-label="Zmień awatar użytkownika"
-                  title="Zmień awatar użytkownika"
+                  aria-label={t('Zmień awatar użytkownika')}
+                  title={t('Zmień awatar użytkownika')}
                   onClick={() => setEditor('avatar')}
                 >
                   <Avatar data={user.avatar} className="profile-page-avatar" />
@@ -212,7 +217,7 @@ export default function ProfilePage({ initial, csrfToken }: PageProps) {
                       onClick={() => edit('job_title')}
                     >
                       <Icon name="plus" />
-                      Dodaj stanowisko
+                      {t('Dodaj stanowisko')}
                     </button>
                   )}
                 </div>
@@ -226,13 +231,14 @@ export default function ProfilePage({ initial, csrfToken }: PageProps) {
                 >
                   <div className="profile-section-heading">
                     <h2 className="profile-section-title" id="profile-bio-title">
-                      <Icon name="user-round" />O mnie
+                      <Icon name="user-round" />
+                      {t('O mnie')}
                     </h2>
                     <button
                       type="button"
                       className="tasks-filter-button profile-icon-action"
-                      aria-label="Edytuj opis"
-                      title="Edytuj opis"
+                      aria-label={t('Edytuj opis')}
+                      title={t('Edytuj opis')}
                       disabled={pending}
                       onClick={() => edit('bio')}
                     >
@@ -245,8 +251,12 @@ export default function ProfilePage({ initial, csrfToken }: PageProps) {
                     </p>
                   ) : (
                     <div className="profile-bio-empty">
-                      <p className="profile-empty-title">Daj się poznać</p>
-                      <p>Opowiedz, czym się zajmujesz, co Cię interesuje i w czym możesz pomóc.</p>
+                      <p className="profile-empty-title">{t('Daj się poznać')}</p>
+                      <p>
+                        {t(
+                          'Opowiedz, czym się zajmujesz, co Cię interesuje i w czym możesz pomóc.',
+                        )}
+                      </p>
                       <button
                         type="button"
                         className="tasks-filter-button"
@@ -254,7 +264,7 @@ export default function ProfilePage({ initial, csrfToken }: PageProps) {
                         onClick={() => edit('bio')}
                       >
                         <Icon name="plus" />
-                        Dodaj opis
+                        {t('Dodaj opis')}
                       </button>
                     </div>
                   )}
@@ -266,12 +276,14 @@ export default function ProfilePage({ initial, csrfToken }: PageProps) {
                   >
                     <div className="profile-section-heading">
                       <h2 className="profile-section-title" id="profile-completion-title">
-                        Uzupełnij swój profil
+                        {t('Uzupełnij swój profil')}
                       </h2>
                       <span className="profile-completion-count">{3 - suggestions.length}/3</span>
                     </div>
                     <p className="profile-section-description">
-                      Kilka szczegółów ułatwi współpracę w zespole. Uzupełnij je, kiedy chcesz.
+                      {t(
+                        'Kilka szczegółów ułatwi współpracę w zespole. Uzupełnij je, kiedy chcesz.',
+                      )}
                     </p>
                     <div className="profile-completion-list">
                       {suggestions.map((item) => (
@@ -297,12 +309,12 @@ export default function ProfilePage({ initial, csrfToken }: PageProps) {
                 ) : null}
                 <p className="profile-scope-note">
                   <Icon name="info" />
-                  Dane profilu są wspólne dla Twoich Workspace.
+                  {t('Dane profilu są wspólne dla Twoich Workspace.')}
                 </p>
               </div>
               <aside
                 className="tasks-issue-sidebar profile-issue-sidebar"
-                aria-label="Szczegóły profilu"
+                aria-label={t('Szczegóły profilu')}
               >
                 <section
                   className="tasks-issue-side-section"
@@ -311,13 +323,13 @@ export default function ProfilePage({ initial, csrfToken }: PageProps) {
                   <div className="profile-section-heading">
                     <h2 className="profile-section-title" id="profile-contact-title">
                       <Icon name="contact" />
-                      Dane kontaktowe
+                      {t('Dane kontaktowe')}
                     </h2>
                     <button
                       type="button"
                       className="tasks-filter-button profile-icon-action"
-                      aria-label="Edytuj dane kontaktowe"
-                      title="Edytuj dane kontaktowe"
+                      aria-label={t('Edytuj dane kontaktowe')}
+                      title={t('Edytuj dane kontaktowe')}
                       disabled={pending}
                       onClick={() => edit('email')}
                     >
@@ -344,7 +356,7 @@ export default function ProfilePage({ initial, csrfToken }: PageProps) {
                                 disabled={pending}
                                 onClick={() => edit(field)}
                               >
-                                Dodaj numer telefonu
+                                {t('Dodaj numer telefonu')}
                               </button>
                             )}
                           </dd>
@@ -353,8 +365,8 @@ export default function ProfilePage({ initial, csrfToken }: PageProps) {
                           <button
                             type="button"
                             className="tasks-filter-button profile-icon-action"
-                            aria-label={`Kopiuj ${label.toLowerCase()}`}
-                            title={`Kopiuj ${label.toLowerCase()}`}
+                            aria-label={t('Kopiuj {label}', { label: label.toLowerCase() })}
+                            title={t('Kopiuj {label}', { label: label.toLowerCase() })}
                             onClick={() => void copy(value, label)}
                           >
                             <Icon name={copied === label ? 'check' : 'copy'} />
@@ -364,7 +376,8 @@ export default function ProfilePage({ initial, csrfToken }: PageProps) {
                     ))}
                   </dl>
                   <p className="profile-copy-feedback" role={copyError ? 'alert' : 'status'}>
-                    {copyError || (copied ? `Skopiowano: ${copied.toLowerCase()}.` : '')}
+                    {copyError ||
+                      (copied ? t('Skopiowano: {label}.', { label: copied.toLowerCase() }) : '')}
                   </p>
                 </section>
                 <section
@@ -374,7 +387,7 @@ export default function ProfilePage({ initial, csrfToken }: PageProps) {
                   <div className="profile-section-heading">
                     <h2 className="profile-section-title" id="profile-account-title">
                       <Icon name="shield-check" />
-                      Konto i aktywność
+                      {t('Konto i aktywność')}
                     </h2>
                   </div>
                   <div className="tasks-issue-field profile-status-side-field">

@@ -1,3 +1,4 @@
+import { t, locale } from './i18n';
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { EmptyState } from './EmptyState';
 import { Icon } from './Icon';
@@ -22,10 +23,10 @@ export interface LocalDirectoryRow<K extends string | number> {
   cells?: Record<string, ReactNode>;
 }
 
-const selectionColumn = { key: 'select', label: 'Zaznaczenie', icon: '', width: 40 };
+const selectionColumn = { key: 'select', label: t('Zaznaczenie'), icon: '', width: 40 };
 const normalize = (value: string) =>
   value
-    .toLocaleLowerCase('pl')
+    .toLocaleLowerCase(locale)
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/ł/g, 'l');
@@ -91,7 +92,7 @@ export function LocalDirectoryTable<K extends string | number>({
       (left, right) =>
         (left.sortValues?.[sortKey] ?? left.values[sortKey] ?? '').localeCompare(
           right.sortValues?.[sortKey] ?? right.values[sortKey] ?? '',
-          'pl',
+          locale,
           {
             numeric: true,
           },
@@ -150,7 +151,7 @@ export function LocalDirectoryTable<K extends string | number>({
           <>
             {controls}
             <ToolbarFilterPanel
-              label={`Filtrowanie: ${label}`}
+              label={t('Filtrowanie: {label}', { label })}
               activeCount={activeFields.length}
               fields={filterFields}
               field={filterField?.key ?? ''}
@@ -164,7 +165,7 @@ export function LocalDirectoryTable<K extends string | number>({
                     onSelect(new Set());
                   }}
                 >
-                  Wyczyść wszystkie filtry
+                  {t('Wyczyść wszystkie filtry')}
                 </ToolbarQueryClear>
               }
             >
@@ -173,7 +174,7 @@ export function LocalDirectoryTable<K extends string | number>({
                   key={filterField.key}
                   label={filterField.label}
                   options={[
-                    { value: '', label: 'Wszystko', selected: !selectedValues.length },
+                    { value: '', label: t('Wszystko'), selected: !selectedValues.length },
                     ...Array.from(
                       new Set(rows.map((row) => row.values[filterField.key]).filter(Boolean)),
                       (value) => ({
@@ -189,7 +190,7 @@ export function LocalDirectoryTable<K extends string | number>({
               ) : null}
             </ToolbarFilterPanel>
             <ToolbarFieldSort
-              label={`Sortowanie: ${label}`}
+              label={t('Sortowanie: {label}', { label })}
               fields={columns}
               field={sortKey}
               direction={direction === 'desc' ? 'desc' : 'asc'}
@@ -244,7 +245,7 @@ export function LocalDirectoryTable<K extends string | number>({
                     ref={all}
                     type="checkbox"
                     className="tasks-row-checkbox"
-                    aria-label="Zaznacz wszystkie widoczne pozycje"
+                    aria-label={t('Zaznacz wszystkie widoczne pozycje')}
                     disabled={busy || !selectable || !visible.length}
                     checked={visible.length > 0 && selectedCount === visible.length}
                     onChange={(event) =>
@@ -255,7 +256,7 @@ export function LocalDirectoryTable<K extends string | number>({
                   />
                 ) : (
                   <>
-                    {column.label.toLocaleUpperCase('pl')}
+                    {column.label.toLocaleUpperCase(locale)}
                     <Icon name={column.icon} />
                     <Resize
                       column={column}
@@ -284,7 +285,7 @@ export function LocalDirectoryTable<K extends string | number>({
                       type="checkbox"
                       className="tasks-row-checkbox tasks-directory-sheet__cell tasks-tag-sheet__cell"
                       data-column="select"
-                      aria-label={`Zaznacz: ${row.label}`}
+                      aria-label={t('Zaznacz: {label}', { label: row.label })}
                       disabled={busy || !selectable}
                       checked={selected.has(row.id)}
                       onChange={(event) => {
@@ -317,10 +318,10 @@ export function LocalDirectoryTable<K extends string | number>({
                 showIllustration={!filtered}
                 className="tasks-tag-empty-state"
                 illustration="tasks"
-                title={filtered ? 'Nie znaleziono wyników.' : emptyLabel}
+                title={filtered ? t('Nie znaleziono wyników.') : emptyLabel}
                 description={
                   filtered
-                    ? 'Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.'
+                    ? t('Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.')
                     : emptyDescription
                 }
               />

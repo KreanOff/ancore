@@ -1,4 +1,5 @@
 (() => {
+    const t = source => window.AncoreMessages?.[source] ?? source;
     const instances = new Set();
     function init(root = document) {
         for (const instance of instances) {
@@ -64,7 +65,7 @@
                 if (photoUrl) {
                     const image = document.createElement('img');
                     image.src = photoUrl;
-                    image.alt = 'Podgląd własnego awatara';
+                    image.alt = t('Podgląd własnego awatara');
                     uploadPreview.append(image);
                 }
             }
@@ -86,7 +87,7 @@
             function save() {
                 if (!error.hidden) return error.focus();
                 if (selected() === 'upload' && (!photoUrl || file.files.length)) {
-                    showError('Wybierz obraz i zatwierdź jego kadr.');
+                    showError(t('Wybierz obraz i zatwierdź jego kadr.'));
                     return;
                 }
                 committed = true;
@@ -141,7 +142,7 @@
                 if (!image) return;
                 if (!['image/png', 'image/jpeg', 'image/webp'].includes(image.type) || image.size > 5 * 1024 * 1024) {
                     event.stopImmediatePropagation(); file.value = '';
-                    showError('Wybierz obraz PNG, JPG lub WebP o rozmiarze do 5 MB.');
+                    showError(t('Wybierz obraz PNG, JPG lub WebP o rozmiarze do 5 MB.'));
                     return;
                 }
                 clearError(); select('upload');
@@ -150,12 +151,12 @@
             listen(drop, 'dragleave', event => { if (!drop.contains(event.relatedTarget)) drop.classList.remove('is-drag-over'); });
             listen(drop, 'drop', event => {
                 event.preventDefault(); drop.classList.remove('is-drag-over');
-                if (event.dataTransfer.files.length !== 1) { showError('Wybierz jeden obraz.'); return; }
+                if (event.dataTransfer.files.length !== 1) { showError(t('Wybierz jeden obraz.')); return; }
                 file.files = event.dataTransfer.files;
                 file.dispatchEvent(new Event('change', { bubbles: true }));
             });
             listen(editor, 'ancore:photo-preview', () => queueMicrotask(render));
-            listen(editor, 'ancore:photo-error', () => showError('Nie udało się odczytać obrazu. Wybierz inny plik.'));
+            listen(editor, 'ancore:photo-error', () => showError(t('Nie udało się odczytać obrazu. Wybierz inny plik.')));
             listen(editor, 'ancore:photo-saved', event => {
                 photoUrl = event.detail.photoUrl;
                 select(photoUrl ? 'upload' : 'auto');

@@ -1,3 +1,4 @@
+import { t } from './i18n';
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -6,7 +7,7 @@ export class ApiError extends Error {
     super(
       typeof data.message === 'string'
         ? data.message
-        : 'Nie udało się wykonać operacji. Spróbuj ponownie.',
+        : t('Nie udało się wykonać operacji. Spróbuj ponownie.'),
     );
   }
 }
@@ -18,7 +19,7 @@ export async function request<T>(
   options: RequestInit = {},
 ): Promise<T> {
   const target = new URL(url, window.location.origin);
-  if (target.origin !== window.location.origin) throw new Error('Nieprawidłowy adres API.');
+  if (target.origin !== window.location.origin) throw new Error(t('Nieprawidłowy adres API.'));
   const response = await fetch(target, {
     ...options,
     credentials: 'same-origin',
@@ -33,7 +34,7 @@ export async function request<T>(
   });
   if (!response.headers.get('content-type')?.includes('application/json'))
     throw new Error(
-      'Nie udało się odczytać odpowiedzi serwera. Odśwież stronę i spróbuj ponownie.',
+      t('Nie udało się odczytać odpowiedzi serwera. Odśwież stronę i spróbuj ponownie.'),
     );
   const data = await response.json();
   if (!response.ok) throw new ApiError(response.status, data);
@@ -43,5 +44,5 @@ export async function request<T>(
 export function errorMessage(error: unknown): string {
   return error instanceof Error && !(error instanceof TypeError)
     ? error.message
-    : 'Nie udało się połączyć z serwerem. Spróbuj ponownie.';
+    : t('Nie udało się połączyć z serwerem. Spróbuj ponownie.');
 }

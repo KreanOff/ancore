@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { Avatar } from '../shared/Avatar';
 import { Icon } from '../shared/Icon';
 import { LoadingOverlay } from '../shared/LoadingOverlay';
@@ -11,7 +12,12 @@ export default function WorkspacePickerPage({ initial, csrfToken }: PageProps) {
   const switching = useNativeSubmitLoading();
   return (
     <>
-      <AuthLayout screen="account-workspace-picker" home={data.urls.home} title="Wybierz Workspace">
+      <AuthLayout
+        csrfToken={csrfToken}
+        screen="account-workspace-picker"
+        home={data.urls.home}
+        title={t('Wybierz Workspace')}
+      >
         {data.workspaces.length ? (
           <ul className="auth-workspace-list">
             {data.workspaces.map((item) => (
@@ -41,22 +47,23 @@ export default function WorkspacePickerPage({ initial, csrfToken }: PageProps) {
             ))}
           </ul>
         ) : (
-          <p className="auth-form-subtitle">Brak dostępnych Workspace.</p>
+          <p className="auth-form-subtitle">{t('Brak dostępnych Workspace.')}</p>
         )}
         <div className="auth-footer auth-footer--workspace">
           <p>
-            Chcesz utworzyć kolejny Workspace? <a href={data.urls.create}>Utwórz Workspace</a>
+            {t('Chcesz utworzyć kolejny Workspace?')}{' '}
+            <a href={data.urls.create}>{t('Utwórz Workspace')}</a>
           </p>
           <form method="post" action={data.urls.logout} className="auth-logout-form">
             <input type="hidden" name="csrfmiddlewaretoken" value={csrfToken} />
-            Nie widzisz swojego Workspace?{' '}
+            {t('Nie widzisz swojego Workspace?')}{' '}
             <button type="submit" className="auth-link-button">
-              Wyloguj się i zmień konto
+              {t('Wyloguj się i zmień konto')}
             </button>
           </form>
         </div>
       </AuthLayout>
-      <LoadingOverlay active={switching.pending} label="Przełączanie Workspace…" />
+      <LoadingOverlay active={switching.pending} label={t('Przełączanie Workspace…')} />
     </>
   );
 }

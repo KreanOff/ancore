@@ -1,6 +1,7 @@
 {% extends 'accounts/auth_base.html' %}
+{% load ancore_i18n %}
 
-{% block title %}Rejestracja | ancore{% endblock %}
+{% block title %}{% t 'Rejestracja' %} | ancore{% endblock %}
 {% block auth_page_class %}auth-page--register{% endblock %}
 {% block auth_form_header %}
 <header class="auth-form-header">
@@ -9,5 +10,5 @@
 {% endblock %}
 
 {% block auth_content %}
-<a href="{% url 'login' %}" class="auth-submit">Zaloguj się</a>
+<a href="{% url 'login' %}" class="auth-submit">{% t 'Zaloguj się' %}</a>
 {% endblock %}

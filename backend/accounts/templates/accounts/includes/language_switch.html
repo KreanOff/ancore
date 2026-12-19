@@ -1,0 +1,21 @@
+{% load ancore_i18n %}
+{% t 'Język aplikacji' as language_label %}
+<form method="post" action="{% url 'change_language' %}?next={% if auth or settings_row %}{{ request.path|urlencode }}{% else %}{% url 'profile' %}{% endif %}">
+    {% csrf_token %}
+    <details class="tasks-filter-dropdown language-picker">
+        <summary class="{% if auth %}auth-link-button auth-language{% elif settings_row %}settings-button{% else %}tasks-filter-button{% endif %}">
+            <span class="u-sr-only">{{ language_label }}: </span>
+            {% if not settings_row %}{% include 'core/includes/catalog_icon.html' with icon='globe' color='currentColor' only %}{% endif %}
+            {% if request.LANGUAGE_CODE == 'en' %}English{% else %}Polski{% endif %}
+            {% include 'core/includes/catalog_icon.html' with icon='chevron-down' icon_class='language-caret' color='currentColor' only %}
+        </summary>
+        <div class="tasks-filter-menu language-menu" role="group" aria-label="{{ language_label }}">
+            <button type="submit" name="language" value="pl" lang="pl"{% if request.LANGUAGE_CODE == 'pl' %} class="is-selected" aria-current="true" disabled{% endif %}>
+                Polski{% if request.LANGUAGE_CODE == 'pl' %}{% include 'core/includes/catalog_icon.html' with icon='circle-check' color='currentColor' only %}{% endif %}
+            </button>
+            <button type="submit" name="language" value="en" lang="en"{% if request.LANGUAGE_CODE == 'en' %} class="is-selected" aria-current="true" disabled{% endif %}>
+                English{% if request.LANGUAGE_CODE == 'en' %}{% include 'core/includes/catalog_icon.html' with icon='circle-check' color='currentColor' only %}{% endif %}
+            </button>
+        </div>
+    </details>
+</form>

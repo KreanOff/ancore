@@ -1,19 +1,20 @@
 {% extends 'accounts/auth_base.html' %}
-{% block title %}{{ join_title|default:'Dołącz do Workspace' }} | ancore{% endblock %}
+{% load ancore_i18n %}
+{% block title %}{% firstof join_title 'Dołącz do Workspace'|t %} | ancore{% endblock %}
 {% block auth_page_class %}auth-page--join{% endblock %}
 {% block auth_intro %}{% endblock %}
-{% block auth_card_title %}{{ join_title|default:'Dołącz do Workspace' }}{% endblock %}
+{% block auth_card_title %}{% firstof join_title 'Dołącz do Workspace'|t %}{% endblock %}
 {% block auth_subtitle %}{% if join_workspace %}{{ join_name }}{% else %}{{ invitation.workplace.name }}{% endif %} · {{ invitation.get_role_display }}{% if join_workspace %} · {{ join_workspace }}{% endif %}{% endblock %}
 {% block auth_content %}
 {% if join_error %}<div class="auth-alert" role="alert">{{ join_error }}</div>
 {% elif user.is_authenticated %}
 <form method="post" class="auth-form">{% csrf_token %}
-<button class="auth-submit" type="submit">{{ join_title|default:'Dołącz do Workspace' }}</button></form>
+<button class="auth-submit" type="submit">{% firstof join_title 'Dołącz do Workspace'|t %}</button></form>
 {% else %}
-<p>Zaloguj się{% if registration_enabled %} lub utwórz konto{% endif %}{% if join_workspace %}, aby sprawdzić dostęp do Workspace {{ join_workspace }} i potwierdzić dołączenie{% else %}, aby dołączyć do Workspace{% endif %}.</p>
+<p>{% t 'Zaloguj się' %}{% if registration_enabled %} {% t 'lub utwórz konto' %}{% endif %}{% if join_workspace %}{% t ', aby sprawdzić dostęp do Workspace {workspace} i potwierdzić dołączenie.' workspace=join_workspace %}{% else %}{% t ', aby dołączyć do Workspace.' %}{% endif %}</p>
 <p>
-    <a href="{% url 'login' %}">Zaloguj się</a>
-    {% if registration_enabled %} · <a href="{% url 'register' %}">Utwórz konto</a>{% endif %}
+    <a href="{% url 'login' %}">{% t 'Zaloguj się' %}</a>
+    {% if registration_enabled %} · <a href="{% url 'register' %}">{% t 'Utwórz konto' %}</a>{% endif %}
 </p>
 {% endif %}
 {% endblock %}

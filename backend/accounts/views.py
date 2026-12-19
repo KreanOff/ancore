@@ -7,11 +7,13 @@ from django.contrib.auth.views import LoginView, LogoutView
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.http import JsonResponse
+from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import redirect
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST, require_http_methods
 from django.views.decorators.cache import never_cache
+from core.i18n import browser_language, t
 from core.api import api_error
 from core.frontend import render
 from workplaces.forms import RegistrationWorkspaceForm
@@ -23,9 +25,45 @@ from .models import RegistrationSettings
 from .presence import mark_user_inactive, mark_user_seen
 
 
+@never_cache
+@require_POST
+def change_language(request):
+    language = request.POST.get('language')
+    if language not in dict(settings.LANGUAGES):
+        return api_error(t('Nieobsługiwany język.'), 400)
+    # Reversing this URL via Django's translate_url loses the Workspace slug.
+    target = request.POST.get('next', request.GET.get('next', ''))
+    if not target.startswith('/') or not url_has_allowed_host_and_scheme(target, allowed_hosts=set()):
+        target = '/'
+    response = HttpResponseRedirect(target)
+    if request.user.is_authenticated:
+        request.user.preferred_language = language
+        request.user.save(update_fields=['preferred_language'])
+        return response
+    # Keep the anonymous preference separate on devices shared by several accounts.
+    response.set_cookie(
+        settings.LANGUAGE_COOKIE_NAME, language, max_age=settings.LANGUAGE_COOKIE_AGE,
+        path=settings.LANGUAGE_COOKIE_PATH, domain=settings.LANGUAGE_COOKIE_DOMAIN,
+        secure=settings.LANGUAGE_COOKIE_SECURE, httponly=settings.LANGUAGE_COOKIE_HTTPONLY,
+        samesite=settings.LANGUAGE_COOKIE_SAMESITE,
+    )
+    return response
+
+
 class AccountLoginView(LoginView):
     template_name = 'accounts/login.html'
     redirect_authenticated_user = True
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        user = self.request.user
+        language = browser_language(self.request)
+        if language and not user.preferred_language:
+            # A simultaneous explicit choice on another device must win.
+            get_user_model().objects.filter(pk=user.pk, preferred_language='').update(
+                preferred_language=language,
+            )
+        return response
 
     def render_to_response(self, context, **response_kwargs):
         if getattr(self.request, '_react_api', False) and context['form'].errors:
@@ -78,7 +116,7 @@ def _save_user_form(form):
         constraint = getattr(getattr(error.__cause__, 'diag', None), 'constraint_name', '')
         if constraint not in {'accounts_user_email_key', 'accounts_user_email_ci_unique'}:
             raise
-        form.add_error('email', 'Ten adres email jest już używany.')
+        form.add_error('email', t('Ten adres email jest już używany.'))
         return False
     return True
 
@@ -88,7 +126,7 @@ def register(request):
     if request.user.is_authenticated:
         return redirect('profile')
     if not RegistrationSettings.is_enabled():
-        message = 'Rejestracja nowych kont jest obecnie wyłączona.'
+        message = t('Rejestracja nowych kont jest obecnie wyłączona.')
         if getattr(request, '_react_api', False):
             return api_error(message, 403)
         return render(request, 'accounts/registration_closed.html', {
@@ -97,6 +135,7 @@ def register(request):
     if request.method == 'POST':
         form = UserRegistrationForm(request.POST)
         if form.is_valid():
+            form.instance.preferred_language = request.LANGUAGE_CODE
             with transaction.atomic():
                 if _save_user_form(form):
                     from workplaces.invitations import pending_join_url
@@ -129,7 +168,7 @@ def register_workspace(request):
                 workplace = create_workplace_for_user(request.user, form.cleaned_data['name'])
         set_active_workplace(request, workplace)
         enable_workspace_url_scope(request)
-        messages.success(request, 'Workspace jest gotowy.')
+        messages.success(request, t('Workspace jest gotowy.'))
         return redirect(scoped_workplace_app_path(workplace, 'for-you'))
 
     return render(request, 'accounts/register_workspace.html', {
@@ -164,7 +203,7 @@ def profile(request):
     if request.method == 'POST':
         form = UserProfileForm(request.POST, request.FILES, instance=request.user)
         if form.is_valid() and _save_user_form(form):
-            messages.success(request, 'Profil został zaktualizowany.')
+            messages.success(request, t('Profil został zaktualizowany.'))
             return redirect('profile')
     else:
         form = UserProfileForm(instance=request.user)
@@ -184,7 +223,7 @@ def update_profile_banner(request):
         except ValidationError as error:
             form.add_error(None, error)
         else:
-            messages.success(request, 'Baner profilu został zaktualizowany.')
+            messages.success(request, t('Baner profilu został zaktualizowany.'))
             return redirect('profile')
     return render(request, 'accounts/profile.html', _profile_context(request, banner_form=form), status=400)
 
@@ -201,8 +240,8 @@ def update_presence_status(request):
 
     if presence_status not in valid_presence_statuses:
         if getattr(request, '_react_api', False):
-            return api_error('Nieprawidłowy status użytkownika.', 400)
-        messages.error(request, 'Nieprawidłowy status użytkownika.')
+            return api_error(t('Nieprawidłowy status użytkownika.'), 400)
+        messages.error(request, t('Nieprawidłowy status użytkownika.'))
         return redirect('profile')
 
     if presence_status == user_model.PresenceStatus.ACTIVE:
@@ -215,7 +254,7 @@ def update_presence_status(request):
         request.user.presence_status = presence_status
         request.user.save(update_fields=['presence_status'])
 
-    messages.success(request, 'Status został zaktualizowany.')
+    messages.success(request, t('Status został zaktualizowany.'))
     return redirect('profile')
 
 

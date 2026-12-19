@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { acquireInert } from './inert';
@@ -49,10 +50,10 @@ export function Modal({
       if (latest.current.dirty && !discard.current) {
         event.preventDefault();
         window.showConfirmModal({
-          title: 'Niezapisane zmiany',
-          message: 'Zamknąć formularz bez zapisania zmian?',
-          confirmText: 'Zamknij bez zapisu',
-          cancelText: 'Wróć do edycji',
+          title: t('Niezapisane zmiany'),
+          message: t('Zamknąć formularz bez zapisania zmian?'),
+          confirmText: t('Zamknij bez zapisu'),
+          cancelText: t('Wróć do edycji'),
           onConfirm: () => {
             if (element.isConnected) {
               discard.current = true;
@@ -148,7 +149,7 @@ export function Modal({
             <button
               type="button"
               className="tasks-modal__close"
-              aria-label="Zamknij"
+              aria-label={t('Zamknij')}
               disabled={pending}
               onClick={() => window.AncoreTaskModals?.close(ref.current!)}
             />

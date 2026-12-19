@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { useState } from 'react';
 import { AuthLayout } from '../accounts/AuthLayout';
 import { pageRequest, type PageProps } from '../shared/page';
@@ -15,11 +16,12 @@ export default function JoinPage({ initial, csrfToken }: PageProps) {
   };
   const [pending, setPending] = useState(false),
     [error, setError] = useState(data.error);
-  const title = data.title || 'Dołącz do Workspace';
+  const title = data.title || t('Dołącz do Workspace');
   const subtitle = [data.name, data.role, data.workspace].filter(Boolean).join(' · ');
   return (
     <AuthLayout
       screen="account-join"
+      csrfToken={csrfToken}
       home={data.urls.home}
       title={title}
       subtitle={subtitle}
@@ -51,7 +53,7 @@ export default function JoinPage({ initial, csrfToken }: PageProps) {
               );
               if (response.redirect) location.assign(response.redirect);
               else {
-                setError(response.data?.error || 'Link do dołączenia jest niedostępny.');
+                setError(response.data?.error || t('Link do dołączenia jest niedostępny.'));
                 setPending(false);
               }
             } catch (reason) {
@@ -62,23 +64,26 @@ export default function JoinPage({ initial, csrfToken }: PageProps) {
         >
           <input type="hidden" name="csrfmiddlewaretoken" value={csrfToken} />
           <button className="auth-submit" type="submit" disabled={pending}>
-            <span className="auth-submit-label">{pending ? 'Dołączanie…' : title}</span>
+            <span className="auth-submit-label">{pending ? t('Dołączanie…') : title}</span>
           </button>
         </form>
       ) : (
         <>
           <p>
-            Zaloguj się{data.urls.register ? ' lub utwórz konto' : ''}
+            {t('Zaloguj się')}
+            {data.urls.register ? ' ' + t('lub utwórz konto') : ''}
             {data.workspace
-              ? `, aby sprawdzić dostęp do Workspace ${data.workspace} i potwierdzić dołączenie.`
-              : ', aby dołączyć do Workspace.'}
+              ? t(', aby sprawdzić dostęp do Workspace {workspace} i potwierdzić dołączenie.', {
+                  workspace: data.workspace,
+                })
+              : t(', aby dołączyć do Workspace.')}
           </p>
           <p>
-            <a href={data.urls.login}>Zaloguj się</a>
+            <a href={data.urls.login}>{t('Zaloguj się')}</a>
             {data.urls.register ? (
               <>
                 {' · '}
-                <a href={data.urls.register}>Utwórz konto</a>
+                <a href={data.urls.register}>{t('Utwórz konto')}</a>
               </>
             ) : null}
           </p>
@@ -86,7 +91,7 @@ export default function JoinPage({ initial, csrfToken }: PageProps) {
       )}
       {error && data.authenticated ? (
         <p>
-          <a href={data.urls.profile}>Przejdź do profilu</a>
+          <a href={data.urls.profile}>{t('Przejdź do profilu')}</a>
         </p>
       ) : null}
     </AuthLayout>

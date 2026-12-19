@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Modal } from '../shared/Modal';
@@ -88,7 +89,7 @@ function ModuleFields({ field, id, create }: { field: Field; id: string; create:
   return create ? controls : <SettingsSection title={title}>{controls}</SettingsSection>;
 }
 export function ErrorList({ schema, message = '' }: { schema?: Schema | null; message?: string }) {
-  const labels: Record<string, string> = { name: 'Nazwa miejsca pracy', description: 'Opis' };
+  const labels: Record<string, string> = { name: t('Nazwa miejsca pracy'), description: t('Opis') };
   const errors = [
     ...(message ? [message] : []),
     ...(schema?.errors || []),
@@ -126,8 +127,8 @@ export function CrumbHeader({
         <button
           type="button"
           className="tasks-issue-close"
-          aria-label="Zamknij"
-          title="Zamknij"
+          aria-label={t('Zamknij')}
+          title={t('Zamknij')}
           onClick={close}
         >
           <Icon name="arrow-left" />
@@ -172,7 +173,7 @@ export function SettingsFields({
       aria-describedby={nameErrors?.length ? nameId + '-error' : undefined}
       name="name"
       className="tasks-inline-input workplace-create-modal__name-input workplace-create-modal__text-input"
-      placeholder="Nazwa miejsca pracy"
+      placeholder={t('Nazwa miejsca pracy')}
       autoComplete="off"
       maxLength={WORKSPACE_NAME_MAX_LENGTH}
       value={name}
@@ -185,7 +186,11 @@ export function SettingsFields({
     schema && !readonly ? <AvatarControl schema={schema} formId={id} create={create} /> : null;
   const nameField = (
     <div className="tasks-form-field app-form-field">
-      <FieldLabel htmlFor={nameId} label="Nazwa miejsca pracy" required={!create && !readonly} />
+      <FieldLabel
+        htmlFor={nameId}
+        label={t('Nazwa miejsca pracy')}
+        required={!create && !readonly}
+      />
       {create && !readonly ? (
         <div className="workplace-name-control">
           {nameControl}
@@ -208,7 +213,7 @@ export function SettingsFields({
   );
   const descriptionField = (
     <div className="tasks-form-field app-form-field app-form-description">
-      <label htmlFor={id + '-description'}>Opis</label>
+      <label htmlFor={id + '-description'}>{t('Opis')}</label>
       <textarea
         id={id + '-description'}
         name="description"
@@ -218,7 +223,7 @@ export function SettingsFields({
         rows={3}
         value={description}
         onChange={(e) => setDescription(e.target.value)}
-        placeholder="Dodaj krótki opis miejsca pracy…"
+        placeholder={t('Dodaj krótki opis miejsca pracy…')}
         readOnly={readonly}
       />
       <FieldErrors id={id + '-description-error'} errors={descriptionErrors} />
@@ -228,16 +233,18 @@ export function SettingsFields({
     <div className="tasks-form-field workplace-edit-modal__code-field app-form-field">
       <FieldLabel
         htmlFor={id + '-code'}
-        label="Kod miejsca pracy"
-        helpText="Stały, unikatowy identyfikator Workspace. Zmiana nazwy nie zmienia kodu ani adresu."
+        label={t('Kod miejsca pracy')}
+        helpText={t(
+          'Stały, unikatowy identyfikator Workspace. Zmiana nazwy nie zmienia kodu ani adresu.',
+        )}
         helpId={id + '-code-hint'}
-        helpLabel="Kod miejsca pracy"
+        helpLabel={t('Kod miejsca pracy')}
       />
       <input
         id={id + '-code'}
-        aria-label="Kod miejsca pracy"
+        aria-label={t('Kod miejsca pracy')}
         className="tasks-inline-input"
-        value={code || 'Generowany automatycznie'}
+        value={code || t('Generowany automatycznie')}
         readOnly
         aria-describedby={id + '-code-hint'}
       />
@@ -319,10 +326,10 @@ export default function CreateDialog({
   }
   return (
     <Modal
-      title="Nowe miejsce pracy"
+      title={t('Nowe miejsce pracy')}
       className="tasks-project-modal tasks-project-create-modal tasks-issue-modal workplace-create-modal"
       dialogClassName="tasks-project-modal__dialog tasks-project-create-modal__dialog tasks-issue-modal__dialog workplace-create-modal__dialog"
-      header={(close) => <CrumbHeader title="Nowe miejsce pracy" create close={close} />}
+      header={(close) => <CrumbHeader title={t('Nowe miejsce pracy')} create close={close} />}
       dirty={dirty}
       pending={pending}
       onClose={() => {
@@ -396,10 +403,10 @@ export default function CreateDialog({
               window.AncoreTaskModals?.close(e.currentTarget.closest('.tasks-modal') as HTMLElement)
             }
           >
-            Anuluj
+            {t('Anuluj')}
           </button>
           <button type="submit" className="tasks-modal__submit" disabled={pending || !name.trim()}>
-            {pending ? 'Tworzenie…' : 'Utwórz miejsce pracy'}
+            {pending ? t('Tworzenie…') : t('Utwórz miejsce pracy')}
           </button>
         </footer>
       </form>

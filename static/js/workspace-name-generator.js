@@ -104,7 +104,9 @@
 
     function suggest(currentName) {
         const name = currentName.trim();
-        const suggestions = workspaceNames.filter((suggestion) => suggestion !== name);
+        const suggestions = workspaceNames
+            .map((suggestion) => window.AncoreMessages?.[suggestion] ?? suggestion)
+            .filter((suggestion) => suggestion !== name);
         return suggestions[Math.floor(Math.random() * suggestions.length)];
     }
 

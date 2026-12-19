@@ -1,12 +1,12 @@
-{% load workplace_avatar %}
+{% load ancore_i18n workplace_avatar %}
 {% workplace_avatar workplace as workplace_logo %}
 <div class="tasks-page work-page space-settings-page workspace-settings-page" data-workspace-settings-page data-team-modal-page>
     <header class="tasks-topbar tasks-topbar--directory tasks-topbar--project-directory app-page-header">
         <div class="tasks-titlebar-left">
-            {% include 'core/includes/settings_title.html' with label='Ustawienia Workspace' name=workplace.name only %}
+            {% include 'core/includes/settings_title.html' with label='Ustawienia Workspace'|t name=workplace.name only %}
         </div>
     </header>
-    <section id="workplace-panel-main" class="space-settings-panel" aria-label="Ustawienia Workspace" data-workplace-tab-panel="main"{% if workplace_edit_tab != 'main' %} hidden{% endif %}>
+    <section id="workplace-panel-main" class="space-settings-panel" aria-label="{% t 'Ustawienia Workspace' %}" data-workplace-tab-panel="main"{% if workplace_edit_tab != 'main' %} hidden{% endif %}>
         <form id="workplace-edit-form" method="post" action="{% url 'workplaces:update' workplace.pk %}" enctype="multipart/form-data" class="tasks-modal__form">
             {% csrf_token %}
             <input type="hidden" name="view" value="{{ management_view }}">
@@ -18,38 +18,38 @@
                         {% include 'core/includes/settings_banner.html' with form=avatar_edit_form only %}
                     {% else %}
                         <section class="app-settings-section">
-                            <h2 class="app-settings-heading">Baner</h2>
+                            <h2 class="app-settings-heading">{% t 'Baner' %}</h2>
                             <div class="profile-banner settings-banner">
-                                <img class="profile-banner-image" src="{{ workplace.banner_url }}" alt="Baner Workspace" {% include 'core/includes/banner_crop_style.html' with crop=workplace.banner_crop only %}>
+                                <img class="profile-banner-image" src="{{ workplace.banner_url }}" alt="{% t 'Baner Workspace' %}" {% include 'core/includes/banner_crop_style.html' with crop=workplace.banner_crop only %}>
                             </div>
                         </section>
                     {% endif %}
                     <section class="app-settings-section">
-                        <h2 class="app-settings-heading">Dane podstawowe</h2>
+                        <h2 class="app-settings-heading">{% t 'Dane podstawowe' %}</h2>
                         <div class="app-settings-identity" data-profile-photo-layout>
                             {% if can_manage_team %}
                                 <div class="app-settings-visual">
-                                    {% include 'workplaces/includes/workplace_photo_editor.html' with form=avatar_edit_form workplace_logo=workplace_logo photo_button_label='Zmień' form_id='workplace-edit-form' %}
+                                    {% include 'workplaces/includes/workplace_photo_editor.html' with form=avatar_edit_form workplace_logo=workplace_logo photo_button_label='Zmień'|t form_id='workplace-edit-form' %}
                                 </div>
                             {% endif %}
                             <div class="app-form-layout">
                                 <div class="app-form-heading app-settings-fields">
                                     <div class="tasks-form-field app-form-field">
-                                        <div class="app-field-label"><label for="workplace-edit-name">Nazwa miejsca pracy{% if can_manage_team %}<span aria-hidden="true"> *</span>{% endif %}</label></div>
-                                        <input id="workplace-edit-name" type="text" name="name" value="{% if edit_form %}{{ edit_form.name.value|default_if_none:'' }}{% else %}{{ workplace.name }}{% endif %}" class="tasks-inline-input" placeholder="Nazwa miejsca pracy" autocomplete="off" maxlength="140" required data-workplace-edit-autofocus{% if not can_manage_team %} readonly{% endif %}{% if edit_form.name.errors %} aria-invalid="true" aria-describedby="workplace-edit-name_error"{% endif %}>
+                                        <div class="app-field-label"><label for="workplace-edit-name">{% t 'Nazwa miejsca pracy' %}{% if can_manage_team %}<span aria-hidden="true"> *</span>{% endif %}</label></div>
+                                        <input id="workplace-edit-name" type="text" name="name" value="{% if edit_form %}{{ edit_form.name.value|default_if_none:'' }}{% else %}{{ workplace.name }}{% endif %}" class="tasks-inline-input" placeholder="{% t 'Nazwa miejsca pracy' %}" autocomplete="off" maxlength="140" required data-workplace-edit-autofocus{% if not can_manage_team %} readonly{% endif %}{% if edit_form.name.errors %} aria-invalid="true" aria-describedby="workplace-edit-name_error"{% endif %}>
                                         {% if edit_form.name.errors %}<div class="tasks-modal__errors" role="alert">{{ edit_form.name.errors }}</div>{% endif %}
                                     </div>
                                     <div class="tasks-form-field workplace-edit-modal__code-field app-form-field">
                                         <div class="app-field-label">
-                                            <label for="workplace-edit-code">Kod miejsca pracy</label>
-                                            {% include 'core/includes/field_help.html' with text='Stały, unikatowy identyfikator Workspace. Zmiana nazwy nie zmienia kodu ani adresu.' label='Kod miejsca pracy' id='workplace-edit-code-hint' only %}
+                                            <label for="workplace-edit-code">{% t 'Kod miejsca pracy' %}</label>
+                                            {% include 'core/includes/field_help.html' with text='Stały, unikatowy identyfikator Workspace. Zmiana nazwy nie zmienia kodu ani adresu.'|t label='Kod miejsca pracy'|t id='workplace-edit-code-hint' only %}
                                         </div>
                                         <input id="workplace-edit-code" type="text" value="{{ workplace.code }}" class="tasks-inline-input" readonly aria-describedby="workplace-edit-code-hint">
                                     </div>
                                 </div>
                                 <div class="tasks-form-field app-form-field app-form-description">
-                                    <label for="workplace-edit-description">Opis</label>
-                                    <textarea id="workplace-edit-description" name="description" class="tasks-inline-input tasks-modal-textarea" rows="3" placeholder="Dodaj krótki opis miejsca pracy…"{% if not can_manage_team %} readonly{% endif %}{% if edit_form.description.errors %} aria-invalid="true" aria-describedby="workplace-edit-description_error"{% endif %}>{% if edit_form %}{{ edit_form.description.value|default_if_none:'' }}{% else %}{{ workplace.description }}{% endif %}</textarea>
+                                    <label for="workplace-edit-description">{% t 'Opis' %}</label>
+                                    <textarea id="workplace-edit-description" name="description" class="tasks-inline-input tasks-modal-textarea" rows="3" placeholder="{% t 'Dodaj krótki opis miejsca pracy…' %}"{% if not can_manage_team %} readonly{% endif %}{% if edit_form.description.errors %} aria-invalid="true" aria-describedby="workplace-edit-description_error"{% endif %}>{% if edit_form %}{{ edit_form.description.value|default_if_none:'' }}{% else %}{{ workplace.description }}{% endif %}</textarea>
                                     {% if edit_form.description.errors %}<div class="tasks-modal__errors" role="alert">{{ edit_form.description.errors }}</div>{% endif %}
                                 </div>
                             </div>
@@ -78,24 +78,24 @@
             {% include 'core/includes/settings_actions.html' with return_url=return_url can_edit=can_manage_team workspace=True only %}
         </form>
     </section>
-                <section id="workplace-panel-members" class="space-settings-panel space-settings-table-body" aria-label="Udostępnienia" data-workplace-tab-panel="members"{% if workplace_edit_tab != 'members' %} hidden{% endif %}>
+                <section id="workplace-panel-members" class="space-settings-panel space-settings-table-body" aria-label="{% t 'Udostępnienia' %}" data-workplace-tab-panel="members"{% if workplace_edit_tab != 'members' %} hidden{% endif %}>
                     <div class="tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--switch-on-selection workplace-edit-modal__team-toolbar" data-workplace-member-toolbar>
-                        {% include 'core/includes/toolbar_list_count.html' with list_type='Udostępnienia' list_count=members|length selectable=True only %}
-                        {% include 'workplaces/includes/directory_controls.html' with filters=member_directory_filters sorts=member_directory_sorts filter_label='Rola członka Workspace' sort_label='Sortowanie członków' only %}
+                        {% include 'core/includes/toolbar_list_count.html' with list_type='Udostępnienia'|t list_count=members|length selectable=True only %}
+                        {% include 'workplaces/includes/directory_controls.html' with filters=member_directory_filters sorts=member_directory_sorts filter_label='Rola członka Workspace'|t sort_label='Sortowanie członków'|t only %}
                         <div class="tasks-filterbar-right app-toolbar__search">
                             <details class="app-toolbar__search-disclosure">
                                 {% include 'core/includes/toolbar_search_toggle.html' %}
                                 <div class="app-toolbar__search-body">
-                                    <label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" data-workplace-member-search placeholder="Szukaj członków" aria-label="Szukaj członków"></label>
+                                    <label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" data-workplace-member-search placeholder="{% t 'Szukaj członków' %}" aria-label="{% t 'Szukaj członków' %}"></label>
                                 </div>
                             </details>
                         </div>
-                        {% if can_manage_team %}<div class="app-toolbar__actions" data-toolbar-normal-actions><button type="button" class="tasks-filter-button app-action-pill app-action-primary" data-team-modal-open="team-add-modal" aria-haspopup="dialog" aria-controls="team-add-modal" aria-expanded="false"><i data-icon="plus" aria-hidden="true"></i><span>Dodaj osoby</span></button></div>{% endif %}
+                        {% if can_manage_team %}<div class="app-toolbar__actions" data-toolbar-normal-actions><button type="button" class="tasks-filter-button app-action-pill app-action-primary" data-team-modal-open="team-add-modal" aria-haspopup="dialog" aria-controls="team-add-modal" aria-expanded="false"><i data-icon="plus" aria-hidden="true"></i><span>{% t 'Dodaj osoby' %}</span></button></div>{% endif %}
                         {% if can_manage_team %}<div class="app-toolbar__actions" data-toolbar-selection-actions>
-                            <button type="button" class="tasks-filter-button" data-workplace-member-edit{% if is_team_owner %} data-team-modal-open="team-role-modal" aria-controls="team-role-modal" aria-expanded="false"{% endif %} aria-haspopup="dialog" disabled><i data-icon="pencil" aria-hidden="true"></i><span>Edytuj</span></button>
+                            <button type="button" class="tasks-filter-button" data-workplace-member-edit{% if is_team_owner %} data-team-modal-open="team-role-modal" aria-controls="team-role-modal" aria-expanded="false"{% endif %} aria-haspopup="dialog" disabled><i data-icon="pencil" aria-hidden="true"></i><span>{% t 'Edytuj' %}</span></button>
                             <form method="post" data-team-remove>
                                 {% csrf_token %}<input type="hidden" name="action" value="remove">
-                                <button type="submit" class="tasks-filter-button" data-workplace-member-delete aria-haspopup="dialog" disabled><i data-icon="trash-2" aria-hidden="true"></i><span>Usuń</span></button>
+                                <button type="submit" class="tasks-filter-button" data-workplace-member-delete aria-haspopup="dialog" disabled><i data-icon="trash-2" aria-hidden="true"></i><span>{% t 'Usuń' %}</span></button>
                             </form>
                         </div>{% else %}
                         {% include 'workplaces/includes/member_selection_actions.html' only %}
@@ -105,14 +105,14 @@
                     {% if can_manage_team %}<noscript>
                         <form method="post" action="{% url 'workplaces:team' team_workplace.pk %}?view=members" class="documents-form">
                             {% csrf_token %}
-                            <div class="tasks-form-field"><label for="native-team-user">ID konta Ancore</label><input id="native-team-user" name="user_id" class="form-input" placeholder="@jan.nowak" maxlength="150" required><small>Wpisz ID istniejącego konta. Osoba od razu uzyska dostęp do Workspace.</small></div>
-                            <div class="tasks-form-field"><label for="native-team-role">Rola</label><select id="native-team-role" name="role" class="form-select">{% for value, label in add_form.role.field.choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
-                            <button type="submit" class="btn btn-primary app-action-pill app-action-primary">Dodaj do Workspace</button>
+                            <div class="tasks-form-field"><label for="native-team-user">{% t 'ID konta Ancore' %}</label><input id="native-team-user" name="user_id" class="form-input" placeholder="@jan.nowak" maxlength="150" required><small>{% t 'Wpisz ID istniejącego konta. Osoba od razu uzyska dostęp do Workspace.' %}</small></div>
+                            <div class="tasks-form-field"><label for="native-team-role">{% t 'Rola' %}</label><select id="native-team-role" name="role" class="form-select">{% for value, label in add_form.role.field.choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+                            <button type="submit" class="btn btn-primary app-action-pill app-action-primary">{% t 'Dodaj do Workspace' %}</button>
                         </form>
                     </noscript>{% endif %}
                 </section>
                 {% if can_manage_team %}
-                <section id="workplace-panel-links" class="space-settings-panel" aria-label="Linki do dołączenia" data-workplace-tab-panel="links"{% if workplace_edit_tab != 'links' %} hidden{% endif %}>
+                <section id="workplace-panel-links" class="space-settings-panel" aria-label="{% t 'Linki do dołączenia' %}" data-workplace-tab-panel="links"{% if workplace_edit_tab != 'links' %} hidden{% endif %}>
                     {% include 'workplaces/includes/invite_links.html' %}
                 </section>
                 {% endif %}

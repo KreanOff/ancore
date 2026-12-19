@@ -1,4 +1,5 @@
 (function () {
+    const t = source => window.AncoreMessages?.[source] ?? source;
     const restoreForms = new Set();
 
     function initializeLoadingForms() {
@@ -61,7 +62,7 @@
                 const shouldShow = input.type === 'password';
                 input.type = shouldShow ? 'text' : 'password';
                 toggle.setAttribute('aria-pressed', String(shouldShow));
-                toggle.setAttribute('aria-label', shouldShow ? 'Ukryj hasło' : 'Pokaż hasło');
+                toggle.setAttribute('aria-label', shouldShow ? t('Ukryj hasło') : t('Pokaż hasło'));
                 input.focus({ preventScroll: true });
             });
         });

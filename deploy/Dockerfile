@@ -6,6 +6,7 @@ COPY frontend/app/package.json frontend/app/pnpm-lock.yaml frontend/app/pnpm-wor
 COPY frontend/board/package.json frontend/board/pnpm-lock.yaml frontend/board/pnpm-workspace.yaml ./frontend/board/
 RUN pnpm --dir frontend/app install --frozen-lockfile && pnpm --dir frontend/board install --frozen-lockfile
 COPY frontend ./frontend
+COPY backend/core/translations ./backend/core/translations
 RUN pnpm --dir frontend/app build && pnpm --dir frontend/board build
 
 FROM python:3.14.8-slim-bookworm AS python-runtime

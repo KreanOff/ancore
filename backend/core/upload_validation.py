@@ -4,6 +4,7 @@ import codecs
 import mimetypes
 import os
 
+from core.i18n import t, lazy_t
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.http import FileResponse
@@ -140,20 +141,20 @@ def _validate_attachment_signature(extension, data, *, truncated=False):
 
 def validate_image_bytes(content, content_type, max_size=DEFAULT_IMAGE_MAX_SIZE):
     if len(content) > max_size:
-        raise ValidationError('Zdjęcie może mieć maksymalnie 5 MB.')
+        raise ValidationError(t('Zdjęcie może mieć maksymalnie 5 MB.'))
 
     declared_extension = IMAGE_CONTENT_TYPES.get((content_type or '').lower())
     if declared_extension is None:
-        raise ValidationError('Wybierz plik obrazu.')
+        raise ValidationError(t('Wybierz plik obrazu.'))
 
     detected_extension = _detect_image_extension(content[:32])
     if detected_extension != declared_extension:
-        raise ValidationError('Plik obrazu ma nieprawidłową zawartość.')
+        raise ValidationError(t('Plik obrazu ma nieprawidłową zawartość.'))
 
     return detected_extension
 
 
-def validate_image_crop(crop_data, max_size=DEFAULT_IMAGE_MAX_SIZE, error_message='Nie udało się odczytać przyciętego zdjęcia.'):
+def validate_image_crop(crop_data, max_size=DEFAULT_IMAGE_MAX_SIZE, error_message=lazy_t('Nie udało się odczytać przyciętego zdjęcia.')):
     crop_data = (crop_data or '').strip()
     if not crop_data:
         return None
@@ -162,7 +163,7 @@ def validate_image_crop(crop_data, max_size=DEFAULT_IMAGE_MAX_SIZE, error_messag
         raise ValidationError(error_message)
     # Bound the encoded input before allocating the decoded image.
     if len(encoded) > ((max_size + 2) // 3) * 4:
-        raise ValidationError('Zdjęcie może mieć maksymalnie 5 MB.')
+        raise ValidationError(t('Zdjęcie może mieć maksymalnie 5 MB.'))
     try:
         content = base64.b64decode(encoded, validate=True)
     except (binascii.Error, ValueError):
@@ -176,15 +177,15 @@ def validate_image_upload(uploaded_file, max_size=DEFAULT_IMAGE_MAX_SIZE):
         return uploaded_file
 
     if uploaded_file.size > max_size:
-        raise ValidationError('Zdjęcie może mieć maksymalnie 5 MB.')
+        raise ValidationError(t('Zdjęcie może mieć maksymalnie 5 MB.'))
 
     expected_extension = IMAGE_EXTENSIONS.get(_extension(uploaded_file.name))
     if expected_extension is None:
-        raise ValidationError('Wybierz plik obrazu.')
+        raise ValidationError(t('Wybierz plik obrazu.'))
 
     detected_extension = _detect_image_extension(_read_start(uploaded_file, 32))
     if detected_extension != expected_extension:
-        raise ValidationError('Plik obrazu ma nieprawidłową zawartość.')
+        raise ValidationError(t('Plik obrazu ma nieprawidłową zawartość.'))
 
     return uploaded_file
 
@@ -198,17 +199,17 @@ def validate_attachment_upload(uploaded_file):
     extension = _extension(getattr(uploaded_file, 'name', ''))
 
     if extension not in ATTACHMENT_ALLOWED_EXTENSIONS:
-        raise ValidationError('Ten typ załącznika nie jest dozwolony.')
+        raise ValidationError(t('Ten typ załącznika nie jest dozwolony.'))
 
     if uploaded_file.size <= 0:
-        raise ValidationError('Załącznik nie może być pusty.')
+        raise ValidationError(t('Załącznik nie może być pusty.'))
     if uploaded_file.size > max_size:
         limit = f'{max_size // MB} MB' if max_size % MB == 0 else filesizeformat(max_size)
-        raise ValidationError(f'Załącznik może mieć maksymalnie {limit}.')
+        raise ValidationError(t('Załącznik może mieć maksymalnie {limit}.', limit=limit))
 
     sample = _read_start(uploaded_file, 4096)
     if not _validate_attachment_signature(extension, sample, truncated=uploaded_file.size > len(sample)):
-        raise ValidationError('Załącznik ma nieprawidłową zawartość.')
+        raise ValidationError(t('Załącznik ma nieprawidłową zawartość.'))
 
     return uploaded_file
 
@@ -219,7 +220,7 @@ MAX_COMMENT_ATTACHMENTS = 10
 
 def validate_comment_attachments(files):
     if len(files) > MAX_COMMENT_ATTACHMENTS:
-        raise ValidationError(f'Dodaj maksymalnie {MAX_COMMENT_ATTACHMENTS} plików do jednej wiadomości.')
+        raise ValidationError(t('Dodaj maksymalnie {count} plików do jednej wiadomości.', count=MAX_COMMENT_ATTACHMENTS))
     for uploaded in files:
         validate_attachment_upload(uploaded)
 

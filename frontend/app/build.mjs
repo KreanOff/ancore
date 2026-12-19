@@ -12,14 +12,18 @@ const manifest = {
   setup(build) {
     build.onEnd(async (result) => {
       if (result.errors.length || !result.metafile) return;
-      const entry = Object.entries(result.metafile.outputs).find(
-        ([, value]) => value.entryPoint === 'src/main.tsx',
-      );
-      if (!entry) throw new Error('Missing frontend entry point');
+      function entryPath(source) {
+        const entry = Object.entries(result.metafile.outputs).find(
+          ([, value]) => value.entryPoint === source,
+        );
+        if (!entry) throw new Error(`Missing frontend entry point: ${source}`);
+        return path.relative(outdir, path.resolve(cwd, entry[0])).replaceAll(path.sep, '/');
+      }
       await writeFile(
         path.join(outdir, `manifest-${process.pid}.tmp`),
         JSON.stringify({
-          main: path.relative(outdir, path.resolve(cwd, entry[0])).replaceAll(path.sep, '/'),
+          main: entryPath('src/main.tsx'),
+          english: entryPath('src/english.ts'),
         }),
       );
       await rename(
@@ -31,7 +35,7 @@ const manifest = {
 };
 const options = {
   absWorkingDir: cwd,
-  entryPoints: ['src/main.tsx'],
+  entryPoints: ['src/main.tsx', 'src/english.ts'],
   bundle: true,
   format: 'esm',
   splitting: true,

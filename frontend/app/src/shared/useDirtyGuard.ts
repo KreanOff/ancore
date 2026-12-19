@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { useEffect, useRef } from 'react';
 import { navigate } from './page';
 export function useDirtyGuard(dirty: boolean, pending = false) {
@@ -15,10 +16,10 @@ export function useDirtyGuard(dirty: boolean, pending = false) {
       if (latest.current.pending) return;
       const url = (event as CustomEvent<{ url?: string }>).detail?.url;
       window.showConfirmModal({
-        title: 'Niezapisane zmiany',
-        message: 'Opuścić stronę bez zapisania zmian?',
-        confirmText: 'Opuść bez zapisu',
-        cancelText: 'Wróć do edycji',
+        title: t('Niezapisane zmiany'),
+        message: t('Opuścić stronę bez zapisania zmian?'),
+        confirmText: t('Opuść bez zapisu'),
+        cancelText: t('Wróć do edycji'),
         onConfirm: () => {
           if (!url) return;
           allowNextNavigation.current = true;

@@ -1,20 +1,20 @@
-{% load space_ui %}
+{% load ancore_i18n %}{% load space_ui %}
 {% if sidebar %}
 <div class="today-sidebar" data-today-sidebar>
-    <section class="today-sidebar__calendar" aria-label="Kalendarz">
+    <section class="today-sidebar__calendar" aria-label="{% t 'Kalendarz' %}">
         <div class="today-sidebar__month-nav">
             <span class="today-sidebar__month">{{ sidebar_month_label }}</span>
-            <a class="tasks-icon-button" href="{{ sidebar_previous_url }}" aria-label="Poprzedni miesiąc"><i data-icon="chevron-left" aria-hidden="true"></i></a>
-            <a class="tasks-icon-button" href="{{ sidebar_next_url }}" aria-label="Następny miesiąc"><i data-icon="chevron-right" aria-hidden="true"></i></a>
+            <a class="tasks-icon-button" href="{{ sidebar_previous_url }}" aria-label="{% t 'Poprzedni miesiąc' %}"><i data-icon="chevron-left" aria-hidden="true"></i></a>
+            <a class="tasks-icon-button" href="{{ sidebar_next_url }}" aria-label="{% t 'Następny miesiąc' %}"><i data-icon="chevron-right" aria-hidden="true"></i></a>
         </div>
-        <div class="today-sidebar__weekdays" aria-hidden="true"><span>Pon</span><span>Wto</span><span>Śro</span><span>Czw</span><span>Pią</span><span>Sob</span><span>Nie</span></div>
+        <div class="today-sidebar__weekdays" aria-hidden="true"><span>{% t 'Pon' %}</span><span>{% t 'Wto' %}</span><span>{% t 'Śro' %}</span><span>{% t 'Czw' %}</span><span>{% t 'Pią' %}</span><span>{% t 'Sob' %}</span><span>{% if request.LANGUAGE_CODE == 'en' %}Sun{% else %}Nie{% endif %}</span></div>
         <div class="today-sidebar__days">
             {% for day in sidebar_days %}<a class="today-sidebar__day{% if day.today %} is-today{% endif %}{% if day.outside %} is-outside{% endif %}" href="{{ day.url }}" aria-label="{{ day.label }}"{% if day.today %} aria-current="date"{% endif %}>{{ day.number }}</a>{% endfor %}
         </div>
-        <a class="tasks-filter-button today-sidebar__today" href="{{ sidebar_today_url }}">Dzisiaj</a>
+        <a class="tasks-filter-button today-sidebar__today" href="{{ sidebar_today_url }}">{% t 'Dzisiaj' %}</a>
     </section>
-    <section class="today-sidebar__tasks" aria-label="Plan na dziś">
-        <h2>Plan na dziś</h2>
+    <section class="today-sidebar__tasks" aria-label="{% t 'Plan na dziś' %}">
+        <h2>{% t 'Plan na dziś' %}</h2>
         <div class="today-sidebar__list">
             {% for group in sidebar.groups %}
             <section class="tasks-issue-group tasks-status-block today-sidebar__group" aria-label="{{ group.label }}">
@@ -28,7 +28,7 @@
             <a class="today-sidebar__task" href="{{ entry.url }}" title="{{ entry.title }} · {{ entry.subtitle }} · {{ entry.time_label }}">
                 {% if entry.source == 'tasks' %}
                 <span class="today-sidebar__task-heading">
-                    <span class="tasks-row-priority priority-{{ entry.priority }}" title="Priorytet: {{ entry.priority_label }}" aria-label="Priorytet: {{ entry.priority_label }}">{% include 'core/includes/priority_icon.html' with priority=entry.priority only %}</span>
+                    <span class="tasks-row-priority priority-{{ entry.priority }}" title="{% t 'Priorytet:' %} {{ entry.priority_label }}" aria-label="{% t 'Priorytet:' %} {{ entry.priority_label }}">{% include 'core/includes/priority_icon.html' with priority=entry.priority only %}</span>
                     <span class="today-sidebar__task-key">{{ entry.key }}</span>
                     <span class="status-indicator status-{{ entry.status }}" style="{{ entry.status_color|status_style }}" title="{{ entry.status_label }}" aria-label="{{ entry.status_label }}"></span>
                     <span class="today-sidebar__task-title">{{ entry.title }}</span>
@@ -42,9 +42,9 @@
                 </div>
             </section>
             {% empty %}
-            <p class="today-sidebar__empty">Brak zadań i wydarzeń na dziś.</p>
+            <p class="today-sidebar__empty">{% t 'Brak zadań i wydarzeń na dziś.' %}</p>
             {% endfor %}
-            {% include 'core/includes/load_more.html' with next_url=sidebar_tasks_next_url loaded=sidebar.pagination.end total=sidebar.pagination.count label='Plan na dziś' %}
+            {% include 'core/includes/load_more.html' with next_url=sidebar_tasks_next_url loaded=sidebar.pagination.end total=sidebar.pagination.count label='Plan na dziś'|t %}
         </div>
     </section>
 </div>

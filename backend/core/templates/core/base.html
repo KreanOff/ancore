@@ -1,4 +1,4 @@
-{% load static workplace_avatar frontend %}
+{% load ancore_i18n %}{% load static workplace_avatar frontend %}
 {% static 'img/marathon/icons.svg' as icon_sprite %}
 {% url 'spaces:index' as sidebar_spaces_fallback_url %}
 {% firstof workplace_app_urls.spaces sidebar_spaces_fallback_url as sidebar_spaces_url %}
@@ -18,7 +18,7 @@
 {% firstof workplace_app_urls.office sidebar_office_fallback_url as sidebar_office_url %}
 {% global_panels_bootstrap as global_panels %}
 <!DOCTYPE html>
-<html lang="pl" class="{% block html_class %}{% endblock %}">
+<html lang="{{ request.LANGUAGE_CODE|default:'pl' }}" data-language-url="{% url 'change_language' %}" class="{% block html_class %}{% endblock %}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -99,18 +99,18 @@
     </script>
     <div class="app-loading-overlay" id="app-loading-overlay" role="status" aria-live="polite" aria-atomic="true" aria-hidden="true">
         {% include 'core/includes/loading_indicator.html' %}
-        <span class="u-sr-only">Ładowanie…</span>
+        <span class="u-sr-only">{% t 'Ładowanie…' %}</span>
     </div>
     {% block app_navigation %}
     {% if global_panels %}<div data-react-global-panels data-csrf-token="{{ csrf_token }}" style="display: contents">{% endif %}
-    <header class="app-topbar" aria-label="Narzędzia aplikacji" data-app-topbar>
+    <header class="app-topbar" aria-label="{% t 'Narzędzia aplikacji' %}" data-app-topbar>
         <div class="app-topbar__start">
             <a class="app-topbar__brand" href="{{ default_dashboard_url|default:sidebar_for_you_url }}" aria-label="Ancore"></a>
             <div class="app-topbar__workspace">
                 {% if request.user.is_authenticated and current_workplace %}
                 <details class="sidebar-workspace-switcher" name="topnav" data-sidebar-workspace-switcher>
                     {% workplace_avatar current_workplace as current_workplace_logo %}
-                    <summary class="sidebar-workspace-toggle" aria-label="Zmień Workspace. Bieżący: {{ current_workplace.name }}" aria-controls="sidebar-workspace-menu" data-sidebar-workspace-toggle>
+                    <summary class="sidebar-workspace-toggle" aria-label="{% t 'Zmień Workspace. Bieżący:' %} {{ current_workplace.name }}" aria-controls="sidebar-workspace-menu" data-sidebar-workspace-toggle>
                         <span class="profile-avatar sidebar-workspace-avatar {{ current_workplace_logo.color_class }}{% if not current_workplace_logo.photo_url %} space-avatar-art {{ current_workplace_logo.preset_class }}{% endif %}{% if current_workplace_logo.photo_url %} has-photo{% endif %}" style="{{ current_workplace_logo.color_style }}" aria-hidden="true">
                             {% if current_workplace_logo.photo_url %}
                             <img src="{{ current_workplace_logo.photo_url }}" alt="">
@@ -122,11 +122,11 @@
                         <span class="sidebar-workspace-menu__title">Workspace</span>
                         <div class="sidebar-workspace-search" role="search" data-sidebar-workspace-search>
                             <label for="sidebar-workspace-search-input">
-                                <span class="u-sr-only">Szukaj Workspace</span>
+                                <span class="u-sr-only">{% t 'Szukaj Workspace' %}</span>
                                 <i data-icon="search" aria-hidden="true"></i>
-                                <input id="sidebar-workspace-search-input" type="search" placeholder="Szukaj Workspace" autocomplete="off" spellcheck="false" data-sidebar-workspace-search-input>
+                                <input id="sidebar-workspace-search-input" type="search" placeholder="{% t 'Szukaj Workspace' %}" autocomplete="off" spellcheck="false" data-sidebar-workspace-search-input>
                             </label>
-                            <p class="sidebar-workspace-search__empty" aria-live="polite" data-sidebar-workspace-search-empty hidden>Brak wyników</p>
+                            <p class="sidebar-workspace-search__empty" aria-live="polite" data-sidebar-workspace-search-empty hidden>{% t 'Brak wyników' %}</p>
                         </div>
                         <div class="sidebar-workspace-menu__list">
                             {% for workplace in available_workplaces %}
@@ -147,7 +147,7 @@
                         </div>
                         <a class="sidebar-workspace-manage" href="{% url 'workplaces:workplaces' %}">
                             <i data-icon="settings-2" aria-hidden="true"></i>
-                            <span>Zarządzaj Workspace</span>
+                            <span>{% t 'Zarządzaj Workspace' %}</span>
                         </a>
                     </div>
                 </details>
@@ -157,23 +157,23 @@
         {% include 'core/includes/top_navigation.html' %}
         {% if global_panels %}<div id="app-global-search-host" style="display: contents">{% endif %}
         <form class="global-search-form app-topbar__search" role="search" data-global-search-form>
-            <button type="button" class="tasks-icon-button app-topbar__action global-search-form__toggle" data-global-search-toggle aria-label="Szukaj" aria-expanded="false" aria-controls="global-search-panel" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /" title="Szukaj">
+            <button type="button" class="tasks-icon-button app-topbar__action global-search-form__toggle" data-global-search-toggle aria-label="{% t 'Szukaj' %}" aria-expanded="false" aria-controls="global-search-panel" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /" title="{% t 'Szukaj' %}">
                 <i data-icon="search" aria-hidden="true"></i>
             </button>
             <label for="global-search-input" hidden>
                 <i data-icon="search" aria-hidden="true"></i>
-                <input id="global-search-input" type="search" role="combobox" aria-label="Globalne wyszukiwanie" aria-controls="global-search-panel" aria-expanded="false" aria-haspopup="dialog" aria-autocomplete="none" maxlength="120" placeholder="Szukaj zadań, przestrzeni, dokumentów…" autocomplete="off" spellcheck="false" data-global-search-input>
+                <input id="global-search-input" type="search" role="combobox" aria-label="{% t 'Globalne wyszukiwanie' %}" aria-controls="global-search-panel" aria-expanded="false" aria-haspopup="dialog" aria-autocomplete="none" maxlength="120" placeholder="{% t 'Szukaj zadań, przestrzeni, dokumentów…' %}" autocomplete="off" spellcheck="false" data-global-search-input>
             </label>
-            <button type="button" class="btn global-search-form__close" aria-label="Zamknij wyszukiwanie" aria-keyshortcuts="Escape" data-global-search-close hidden>Zamknij</button>
+            <button type="button" class="btn global-search-form__close" aria-label="{% t 'Zamknij wyszukiwanie' %}" aria-keyshortcuts="Escape" data-global-search-close hidden>{% t 'Zamknij' %}</button>
             <aside class="global-search-panel global-search-panel--quick" id="global-search-panel" role="dialog" aria-labelledby="global-search-title" data-global-search-panel data-search-url="{% url 'global_search' %}" hidden>
-                <h2 id="global-search-title" class="u-sr-only">Wyszukaj w Ancore</h2>
+                <h2 id="global-search-title" class="u-sr-only">{% t 'Wyszukaj w Ancore' %}</h2>
                 <div class="global-search-quick-toolbar" data-global-search-toolbar hidden>
-                    <div class="global-search-filters" role="group" aria-label="Typ wyników" data-global-search-filters>
-                        <button type="button" class="tasks-filter-button" aria-pressed="true" data-search-group="all">Wszystko</button>
-                        <button type="button" class="tasks-filter-button" aria-pressed="false" data-search-group="space_tasks">Zadania</button>
-                        <button type="button" class="tasks-filter-button" aria-pressed="false" data-search-group="spaces">Przestrzenie</button>
-                        <button type="button" class="tasks-filter-button" aria-pressed="false" data-search-group="office-documents">Dokumenty</button>
-                        <button type="button" class="tasks-filter-button" aria-pressed="false" data-search-group="documents">Pliki</button>
+                    <div class="global-search-filters" role="group" aria-label="{% t 'Typ wyników' %}" data-global-search-filters>
+                        <button type="button" class="tasks-filter-button" aria-pressed="true" data-search-group="all">{% t 'Wszystko' %}</button>
+                        <button type="button" class="tasks-filter-button" aria-pressed="false" data-search-group="space_tasks">{% t 'Zadania' %}</button>
+                        <button type="button" class="tasks-filter-button" aria-pressed="false" data-search-group="spaces">{% t 'Przestrzenie' %}</button>
+                        <button type="button" class="tasks-filter-button" aria-pressed="false" data-search-group="office-documents">{% t 'Dokumenty' %}</button>
+                        <button type="button" class="tasks-filter-button" aria-pressed="false" data-search-group="documents">{% t 'Pliki' %}</button>
                     </div>
                 </div>
                 <div class="global-search-results" data-global-search-results tabindex="-1"></div>
@@ -181,21 +181,21 @@
             </aside>
         </form>
         {% if global_panels %}</div>{% endif %}
-        <nav class="app-topbar__actions" aria-label="Notatka, powiadomienia i konto">
+        <nav class="app-topbar__actions" aria-label="{% t 'Notatka, powiadomienia i konto' %}">
             {% if global_panels %}<span id="app-global-actions-host" style="display: contents">{% endif %}
             <button type="button" class="tasks-icon-button app-topbar__action" aria-label="Sticker" title="Sticker" aria-controls="app-sticky-note" aria-expanded="false" data-sticky-note-toggle>
                 <i data-icon="sticky-note" aria-hidden="true"></i>
             </button>
-            <button type="button" class="tasks-icon-button app-topbar__action" aria-label="Powiadomienia" aria-controls="notifications-panel" aria-expanded="false" aria-describedby="notifications-unread-status" title="Powiadomienia" data-notifications-toggle>
+            <button type="button" class="tasks-icon-button app-topbar__action" aria-label="{% t 'Powiadomienia' %}" aria-controls="notifications-panel" aria-expanded="false" aria-describedby="notifications-unread-status" title="{% t 'Powiadomienia' %}" data-notifications-toggle>
                 <i data-icon="bell" aria-hidden="true"></i>
                 <span class="notifications-toggle__indicator" data-notifications-pending aria-hidden="true" hidden></span>
-                <span id="notifications-unread-status" class="u-sr-only" data-notifications-unread-status>Nieprzeczytane powiadomienia.</span>
+                <span id="notifications-unread-status" class="u-sr-only" data-notifications-unread-status>{% t 'Nieprzeczytane powiadomienia.' %}</span>
             </button>
             {% if global_panels %}</span>{% endif %}
-            <a href="{{ settings_center_url }}" class="nav-link tasks-icon-button app-topbar__action {% if sidebar_mode == 'settings' or sidebar_mode == 'space-settings' or sidebar_mode == 'pulpit-settings' or sidebar_mode == 'filter-settings' or sidebar_mode == 'drive-settings' or request.resolver_match.app_name == 'workplaces' or pulpits_management_mode %}active{% endif %}" aria-label="Ustawienia Ancore" title="Ustawienia Ancore">
+            <a href="{{ settings_center_url }}" class="nav-link tasks-icon-button app-topbar__action {% if sidebar_mode == 'settings' or sidebar_mode == 'space-settings' or sidebar_mode == 'pulpit-settings' or sidebar_mode == 'filter-settings' or sidebar_mode == 'drive-settings' or request.resolver_match.app_name == 'workplaces' or pulpits_management_mode %}active{% endif %}" aria-label="{% t 'Ustawienia Ancore' %}" title="{% t 'Ustawienia Ancore' %}">
                 <i data-icon="settings" aria-hidden="true"></i>
             </a>
-            <a href="{% url 'profile' %}" class="nav-link app-topbar__profile {% if request.resolver_match.view_name == 'profile' %}active{% endif %}" aria-label="Profil użytkownika: {{ request.user.get_full_name|default:request.user.username }}" title="Profil użytkownika">
+            <a href="{% url 'profile' %}" class="nav-link app-topbar__profile {% if request.resolver_match.view_name == 'profile' %}active{% endif %}" aria-label="{% t 'Profil użytkownika:' %} {{ request.user.get_full_name|default:request.user.username }}" title="{% t 'Profil użytkownika' %}">
                 {% include 'accounts/includes/user_avatar.html' with avatar=current_account_avatar avatar_class='app-topbar__avatar' only %}
                 <span class="app-topbar__username">{{ request.user.get_full_name|default:request.user.username }}</span>
             </a>
@@ -205,7 +205,7 @@
     {% if not global_panels or global_panels.shell.links.pulpits %}{% include 'dashboard/pulpits/sidebar_picker.html' %}{% endif %}
     {% if not global_panels or global_panels.shell.links.filters %}{% include 'dashboard/filters/sidebar_picker.html' %}{% endif %}
     <div id="right-sidebar-backdrop" class="right-sidebar-backdrop" aria-hidden="true"></div>
-    <button type="button" class="sidebar-edge-toggle right-sidebar-edge-toggle" aria-label="Zwiń prawy panel boczny" title="Zwiń prawy panel boczny" aria-controls="app-right-sidebar" aria-expanded="true" data-right-sidebar-toggle>
+    <button type="button" class="sidebar-edge-toggle right-sidebar-edge-toggle" aria-label="{% t 'Zwiń prawy panel boczny' %}" title="{% t 'Zwiń prawy panel boczny' %}" aria-controls="app-right-sidebar" aria-expanded="true" data-right-sidebar-toggle>
         <i class="sidebar-edge-toggle__arrow" data-icon="chevron-right" aria-hidden="true"></i>
     </button>
     {% if global_panels %}
@@ -214,8 +214,8 @@
     <div class="tasks-modal app-modal-panel notifications-panel" id="notifications-panel" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="notifications-panel-title" data-notifications-panel data-notifications-center data-notifications-url="{{ sidebar_notifications_url }}" data-notifications-action-url="{% url 'notification_action' %}">
         <div class="tasks-modal__dialog">
             <header class="tasks-modal__header">
-                <h2 id="notifications-panel-title">Powiadomienia</h2>
-                <button type="button" class="tasks-modal__close" aria-label="Zamknij powiadomienia" title="Zamknij powiadomienia" data-close-modal data-notifications-close></button>
+                <h2 id="notifications-panel-title">{% t 'Powiadomienia' %}</h2>
+                <button type="button" class="tasks-modal__close" aria-label="{% t 'Zamknij powiadomienia' %}" title="{% t 'Zamknij powiadomienia' %}" data-close-modal data-notifications-close></button>
             </header>
             <div class="tasks-modal__body notifications-panel__body">
                 {% include 'dashboard/includes/notification_controls.html' with notification_filters=None unread_count=0 filtered_unread_count=0 %}
@@ -225,14 +225,14 @@
                 </div>
             </div>
             <footer class="tasks-modal__footer">
-                <button type="button" class="btn btn-secondary" data-close-modal>Zamknij</button>
+                <button type="button" class="btn btn-secondary" data-close-modal>{% t 'Zamknij' %}</button>
             </footer>
             <span class="u-sr-only" role="status" aria-live="polite" aria-atomic="true" data-notifications-status></span>
             <div hidden>{% csrf_token %}</div>
         </div>
     </div>
     {% if global_panels %}</div>{% endif %}
-    <aside id="app-right-sidebar" class="app-right-sidebar" aria-label="Prawy panel boczny" tabindex="-1">
+    <aside id="app-right-sidebar" class="app-right-sidebar" aria-label="{% t 'Prawy panel boczny' %}" tabindex="-1">
         <div id="app-right-sidebar-content"><div data-right-sidebar-fallback>{% block right_sidebar %}{% default_today_sidebar %}{% endblock %}</div></div>
     </aside>
     {% endblock %}
@@ -270,13 +270,13 @@
                 <i data-icon="sticky-note" aria-hidden="true"></i>
                 Sticker
             </span>
-            <button type="button" class="app-sticky-note__close" aria-label="Zamknij sticker" title="Zamknij sticker" data-sticky-note-close>
+            <button type="button" class="app-sticky-note__close" aria-label="{% t 'Zamknij sticker' %}" title="{% t 'Zamknij sticker' %}" data-sticky-note-close>
                 <i data-icon="x" aria-hidden="true"></i>
             </button>
         </header>
-        <label class="u-sr-only" for="app-sticky-note-text">Treść stickera</label>
-        <textarea class="app-sticky-note__text" id="app-sticky-note-text" placeholder="Napisz notatkę..." data-sticky-note-text></textarea>
-        <button type="button" class="app-sticky-note__resize" aria-label="Zmień rozmiar stickera" title="Zmień rozmiar stickera" data-sticky-note-resize></button>
+        <label class="u-sr-only" for="app-sticky-note-text">{% t 'Treść stickera' %}</label>
+        <textarea class="app-sticky-note__text" id="app-sticky-note-text" placeholder="{% t 'Napisz notatkę...' %}" data-sticky-note-text></textarea>
+        <button type="button" class="app-sticky-note__resize" aria-label="{% t 'Zmień rozmiar stickera' %}" title="{% t 'Zmień rozmiar stickera' %}" data-sticky-note-resize></button>
     </section>
 
     {% if global_panels %}</div>{% endif %}
@@ -300,13 +300,13 @@
     <script src="{% static 'js/space-picker.js' %}?v=20261007-sidebar-picker"></script>{% endif %}
     <script src="{% static 'js/attachment-icons.js' %}?v=20261217-file-names"></script>
     {% if not global_panels %}<script src="{% static 'js/global-search.js' %}?v=20261216-search-catalog"></script>{% endif %}
-    <script src="{% static 'js/collaboration.js' %}?v=20261010-space-composer"></script>
-    <script src="{% static 'js/comment-images.js' %}?v=20261217-file-names"></script>
+    <script src="{% static 'js/collaboration.js' %}?v=20261219-i18n"></script>
+    <script src="{% static 'js/comment-images.js' %}?v=20261219-i18n"></script>
     {% if not global_panels %}<script src="{% static 'js/notifications-panel.js' %}?v=20261201-list-count"></script>{% endif %}
     <script src="{% static 'js/presence.js' %}?v=20260607-auto-presence"></script>
     <script src="{% static 'js/row-actions.js' %}?v=20260923-notification-action-menu"></script>
-    <script src="{% static 'js/modal.js' %}?v=20261025-confirmation-text"></script>
-    <script src="{% static 'js/dropdown-layer.js' %}?v=20261205-option-icons"></script>
+    <script src="{% static 'js/modal.js' %}?v=20261219-i18n"></script>
+    <script src="{% static 'js/dropdown-layer.js' %}?v=20261219-i18n"></script>
     <script src="{% static 'js/field-help.js' %}?v=20261030-field-help"></script>
     <script src="{% static 'js/catalog-keys.js' %}?v=20261217"></script>
     <script src="{% static 'js/icon-colors.js' %}?v=20261218"></script>
@@ -314,10 +314,10 @@
     <script src="{% static 'js/toolbar-search.js' %}?v=20261201-toolbar-search"></script>
     <script src="{% static 'js/tasks.js' %}?v=20261217-search"></script>
     <script src="{% static 'js/profile.js' %}?v=20261016-avatar-islands"></script>
-    <script src="{% static 'js/workplace-avatars.js' %}?v=20261218-image-picker"></script>
-    <script src="{% static 'js/workspace-name-generator.js' %}?v=20261123-name-pool-100"></script>
-    <script src="{% static 'js/custom-select.js' %}?v=20261217-option-focus"></script>
-    {% if not global_panels %}<script src="{% static 'js/notifications.js' %}?v=20261130-interactive-toasts"></script>{% endif %}
+    <script src="{% static 'js/workplace-avatars.js' %}?v=20261219-i18n"></script>
+    <script src="{% static 'js/workspace-name-generator.js' %}?v=20261219-i18n"></script>
+    <script src="{% static 'js/custom-select.js' %}?v=20261219-i18n"></script>
+    {% if not global_panels %}<script src="{% static 'js/notifications.js' %}?v=20261219-i18n"></script>{% endif %}
     <script src="{% static 'js/file-upload.js' %}?v=20260616-task-autosave"></script>
     {% if not global_panels %}<script src="{% static 'js/sticky-note.js' %}?v=20261216-topnav"></script>{% endif %}
 </body>

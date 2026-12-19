@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { Avatar } from '../shared/Avatar';
 import { Icon } from '../shared/Icon';
@@ -55,7 +56,7 @@ export default function WorkspaceMenu({ data, token }: { data: ShellData; token:
         ref={toggle}
         type="button"
         className="sidebar-workspace-toggle"
-        aria-label={`Zmień Workspace. Bieżący: ${current?.name || 'Workspace'}`}
+        aria-label={t('Zmień Workspace. Bieżący: {name}', { name: current?.name || 'Workspace' })}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls="sidebar-workspace-menu"
@@ -72,7 +73,7 @@ export default function WorkspaceMenu({ data, token }: { data: ShellData; token:
         id="sidebar-workspace-menu"
         className="sidebar-workspace-menu"
         role="menu"
-        aria-label="Dostępne Workspace"
+        aria-label={t('Dostępne Workspace')}
         hidden={!open}
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
@@ -107,13 +108,13 @@ export default function WorkspaceMenu({ data, token }: { data: ShellData; token:
         <span className="sidebar-workspace-menu__title">Workspace</span>
         <div className="sidebar-workspace-search" role="search">
           <label>
-            <span className="u-sr-only">Szukaj Workspace</span>
+            <span className="u-sr-only">{t('Szukaj Workspace')}</span>
             <Icon name="search" />
             <input
               ref={input}
               type="search"
-              aria-label="Szukaj Workspace"
-              placeholder="Szukaj Workspace"
+              aria-label={t('Szukaj Workspace')}
+              placeholder={t('Szukaj Workspace')}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               autoComplete="off"
@@ -125,7 +126,7 @@ export default function WorkspaceMenu({ data, token }: { data: ShellData; token:
             aria-live="polite"
             hidden={matches.length > 0}
           >
-            Brak wyników
+            {t('Brak wyników')}
           </p>
         </div>
         <div className="sidebar-workspace-menu__list">
@@ -160,10 +161,10 @@ export default function WorkspaceMenu({ data, token }: { data: ShellData; token:
         </div>
         <a href={data.workplaces_url} role="menuitem" className="sidebar-workspace-manage">
           <Icon name="settings-2" />
-          <span>Zarządzaj Workspace</span>
+          <span>{t('Zarządzaj Workspace')}</span>
         </a>
       </div>
-      <LoadingOverlay active={switching.pending} label="Przełączanie Workspace…" />
+      <LoadingOverlay active={switching.pending} label={t('Przełączanie Workspace…')} />
     </div>
   );
 }

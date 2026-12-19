@@ -1,22 +1,22 @@
-<div class="app-toolbar app-toolbar--switch-on-selection tasks-filterbar tasks-filterbar--directory tasks-filterbar--project-directory workplaces-management__toolbar">
+{% load ancore_i18n %}<div class="app-toolbar app-toolbar--switch-on-selection tasks-filterbar tasks-filterbar--directory tasks-filterbar--project-directory workplaces-management__toolbar">
     {% include 'core/includes/toolbar_list_count.html' with list_type='Workspace' list_count=workplaces|length selectable=True only %}
-    {% include 'workplaces/includes/directory_controls.html' with filters=workspace_directory_filters sorts=workspace_directory_sorts filter_label='Status Workspace' sort_label='Sortowanie Workspace' only %}
+    {% include 'workplaces/includes/directory_controls.html' with filters=workspace_directory_filters sorts=workspace_directory_sorts filter_label='Status Workspace'|t sort_label='Sortowanie Workspace'|t only %}
     <div class="tasks-filterbar-right app-toolbar__search">
         <details class="app-toolbar__search-disclosure">
             {% include 'core/includes/toolbar_search_toggle.html' %}
             <div class="app-toolbar__search-body">
                 <label class="tasks-search-field tasks-project-search" for="workplaces-search-input">
                     <i data-icon="search" aria-hidden="true"></i>
-                    <input id="workplaces-search-input" type="search" placeholder="Szukaj Workspace" aria-label="Szukaj Workspace" autocomplete="off" data-workplaces-search data-team-member-return>
+                    <input id="workplaces-search-input" type="search" placeholder="{% t 'Szukaj Workspace' %}" aria-label="{% t 'Szukaj Workspace' %}" autocomplete="off" data-workplaces-search data-team-member-return>
                 </label>
             </div>
         </details>
     </div>
     <div class="app-toolbar__actions" data-toolbar-normal-actions>
-        <button type="button" class="tasks-filter-button app-action-pill app-action-primary" aria-haspopup="dialog" aria-expanded="{{ workplace_create_modal_open|yesno:'true,false' }}" aria-controls="workplace-create-modal" data-workplace-create-open><i data-icon="plus" aria-hidden="true"></i><span>Dodaj Workspace</span></button>
+        <button type="button" class="tasks-filter-button app-action-pill app-action-primary" aria-haspopup="dialog" aria-expanded="{{ workplace_create_modal_open|yesno:'true,false' }}" aria-controls="workplace-create-modal" data-workplace-create-open><i data-icon="plus" aria-hidden="true"></i><span>{% t 'Dodaj Workspace' %}</span></button>
     </div>
     <div class="app-toolbar__actions" data-toolbar-selection-actions>
-        <button type="button" class="tasks-filter-button" data-workplaces-edit disabled><i data-icon="pencil" aria-hidden="true"></i><span>Edytuj</span></button>
-        <button type="button" class="tasks-filter-button" data-workplaces-delete disabled><i data-icon="trash-2" aria-hidden="true"></i><span>Usuń</span></button>
+        <button type="button" class="tasks-filter-button" data-workplaces-edit disabled><i data-icon="pencil" aria-hidden="true"></i><span>{% t 'Edytuj' %}</span></button>
+        <button type="button" class="tasks-filter-button" data-workplaces-delete disabled><i data-icon="trash-2" aria-hidden="true"></i><span>{% t 'Usuń' %}</span></button>
     </div>
 </div>

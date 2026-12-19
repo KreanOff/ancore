@@ -1,20 +1,21 @@
 from django.urls import reverse
 
+from core.i18n import lazy_t
 from .services import scoped_workplace_app_path
 
 
 SIDEBAR_FAVORITE_DEFINITIONS = (
-    {'key': 'for-you', 'label': 'Dla ciebie', 'icon': 'user-round-check', 'app': 'for-you'},
+    {'key': 'for-you', 'label': lazy_t('Dla ciebie'), 'icon': 'user-round-check', 'app': 'for-you'},
     {'key': 'dashboard', 'label': 'Dashboard', 'icon': 'layout-dashboard', 'app': 'dashboards', 'route_name': 'home'},
-    {'key': 'pulpits', 'label': 'Pulpity', 'icon': 'layout-dashboard', 'app': 'dashboards'},
-    {'key': 'filters', 'label': 'Filtry', 'icon': 'filter', 'app': 'filters'},
-    {'key': 'spaces', 'label': 'Przestrzenie', 'icon': 'layers', 'app': 'spaces'},
-    {'key': 'tasks-projects', 'label': 'Przestrzenie', 'icon': 'layers', 'app': 'spaces'},
-    {'key': 'kanban-spaces', 'label': 'Przestrzenie', 'icon': 'layers', 'app': 'spaces'},
-    {'key': 'kanban-boards', 'label': 'Przestrzenie', 'icon': 'layers', 'app': 'spaces'},
-    {'key': 'calendar', 'label': 'Kalendarz', 'icon': 'calendar-days', 'app': 'calendar'},
-    {'key': 'documents', 'label': 'Dysk', 'icon': 'hard-drive', 'app': 'documents'},
-    {'key': 'office', 'label': 'Dokumenty', 'icon': 'file-text', 'app': 'office'},
+    {'key': 'pulpits', 'label': lazy_t('Pulpity'), 'icon': 'layout-dashboard', 'app': 'dashboards'},
+    {'key': 'filters', 'label': lazy_t('Filtry'), 'icon': 'filter', 'app': 'filters'},
+    {'key': 'spaces', 'label': lazy_t('Przestrzenie'), 'icon': 'layers', 'app': 'spaces'},
+    {'key': 'tasks-projects', 'label': lazy_t('Przestrzenie'), 'icon': 'layers', 'app': 'spaces'},
+    {'key': 'kanban-spaces', 'label': lazy_t('Przestrzenie'), 'icon': 'layers', 'app': 'spaces'},
+    {'key': 'kanban-boards', 'label': lazy_t('Przestrzenie'), 'icon': 'layers', 'app': 'spaces'},
+    {'key': 'calendar', 'label': lazy_t('Kalendarz'), 'icon': 'calendar-days', 'app': 'calendar'},
+    {'key': 'documents', 'label': lazy_t('Dysk'), 'icon': 'hard-drive', 'app': 'documents'},
+    {'key': 'office', 'label': lazy_t('Dokumenty'), 'icon': 'file-text', 'app': 'office'},
 )
 
 SIDEBAR_FAVORITE_KEYS = frozenset(item['key'] for item in SIDEBAR_FAVORITE_DEFINITIONS)

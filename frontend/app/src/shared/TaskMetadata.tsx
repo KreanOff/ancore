@@ -1,3 +1,4 @@
+import { t, locale } from './i18n';
 import { dateLabel } from '../spaces/types';
 import { Icon } from './Icon';
 
@@ -17,7 +18,7 @@ export function TaskMetadata({
     <>
       <span
         className="tasks-row-tags"
-        title={item.tags_count ? `Tagi: ${item.tags_count}` : undefined}
+        title={item.tags_count ? t('Tagi: {count}', { count: item.tags_count }) : undefined}
       >
         {item.tags_count > 0 ? (
           <>
@@ -28,7 +29,11 @@ export function TaskMetadata({
       </span>
       <span
         className="tasks-row-attachments"
-        title={item.attachments_count ? `Załączniki: ${item.attachments_count}` : undefined}
+        title={
+          item.attachments_count
+            ? t('Załączniki: {count}', { count: item.attachments_count })
+            : undefined
+        }
       >
         {item.attachments_count > 0 ? (
           <>
@@ -39,12 +44,16 @@ export function TaskMetadata({
       </span>
       <span
         className={`tasks-row-date tasks-row-due tasks-row-due--${item.due_urgency}`}
-        title={item.due_at ? `Termin: ${dateLabel(item.due_at, true)}` : 'Brak terminu'}
+        title={
+          item.due_at
+            ? t('Termin: {date}', { date: dateLabel(item.due_at, true) })
+            : t('Brak terminu')
+        }
       >
         {item.due_at ? <Icon name="flame" /> : null}
         {showDate && item.due_at ? (
           <time dateTime={item.due_at}>
-            {new Date(item.due_at).toLocaleDateString('pl-PL', {
+            {new Date(item.due_at).toLocaleDateString(locale, {
               timeZone: 'Europe/Warsaw',
               day: 'numeric',
               month: 'short',

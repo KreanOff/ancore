@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { useRef, useState, useLayoutEffect } from 'react';
 import { Avatar, type AvatarData } from './Avatar';
 import { Icon } from './Icon';
@@ -50,7 +51,7 @@ export function Members({
       className="tasks-table-wrap tasks-board tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable workplace-team-sheet workplace-members-sheet app-data-table workplace-members-sheet--toolbar"
       tabIndex={0}
       role="region"
-      aria-label="Członkowie — tabela"
+      aria-label={t('Członkowie — tabela')}
       onKeyDown={(event) => {
         if (event.target !== event.currentTarget) return;
         if ((event.ctrlKey || event.metaKey) && event.key === 'a') {
@@ -59,7 +60,7 @@ export function Members({
         } else if (event.key === 'Escape') setSelected(new Set());
       }}
     >
-      <section className="tasks-directory-group" role="table" aria-label="Członkowie zespołu">
+      <section className="tasks-directory-group" role="table" aria-label={t('Członkowie zespołu')}>
         <div
           className="tasks-directory-header tasks-directory-sheet__header tasks-project-sheet__header app-table-header"
           role="row"
@@ -73,7 +74,7 @@ export function Members({
               ref={all}
               type="checkbox"
               className="tasks-row-checkbox"
-              aria-label="Zaznacz wszystkich członków"
+              aria-label={t('Zaznacz wszystkich członków')}
               checked={selectableIds.length > 0 && selectedCount === selectableIds.length}
               disabled={busy || selectableIds.length === 0}
               onChange={(event) =>
@@ -83,10 +84,10 @@ export function Members({
           </span>
 
           {[
-            ['person', 'Nazwa', 'users'],
+            ['person', t('Nazwa'), 'users'],
             ['email', 'E-mail', 'mail'],
-            ['role', 'Rola', 'user-round'],
-            ['joined', 'Dołączono', 'calendar-days'],
+            ['role', t('Rola'), 'user-round'],
+            ['joined', t('Dołączono'), 'calendar-days'],
           ].map(([key, label, icon]) => (
             <span
               key={key}
@@ -110,7 +111,7 @@ export function Members({
                 type="checkbox"
                 className="tasks-row-checkbox tasks-directory-sheet__cell tasks-project-sheet__cell"
                 data-column="select"
-                aria-label={`Zaznacz członka ${member.name}`}
+                aria-label={t('Zaznacz członka {name}', { name: member.name })}
                 checked={selected.has(member.id)}
                 disabled={busy || (changeableOnly && !member.can_change)}
                 onChange={(event) => {

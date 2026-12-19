@@ -1,35 +1,36 @@
 {% extends 'accounts/auth_base.html' %}
+{% load ancore_i18n %}
 
-{% block title %}Logowanie | ancore{% endblock %}
+{% block title %}{% t 'Logowanie' %} | ancore{% endblock %}
 {% block auth_navigation %}
-<nav class="auth-tabs" aria-label="Dostęp do konta">
-    <a href="{% url 'login' %}" class="auth-tab" aria-current="page">Logowanie</a>
+<nav class="auth-tabs" aria-label="{% t 'Dostęp do konta' %}">
+    <a href="{% url 'login' %}" class="auth-tab" aria-current="page">{% t 'Logowanie' %}</a>
     {% if registration_enabled %}
-    <a href="{% url 'register' %}" class="auth-tab">Rejestracja</a>
+    <a href="{% url 'register' %}" class="auth-tab">{% t 'Rejestracja' %}</a>
     {% endif %}
     <i data-icon="lock" aria-hidden="true"></i>
 </nav>
 {% endblock %}
 {% block auth_form_header %}
 <header class="auth-form-header">
-    <p class="auth-kicker">Dostęp do konta</p>
-    <h1 id="auth-form-title" tabindex="-1">Witaj ponownie</h1>
+    <p class="auth-kicker">{% t 'Dostęp do konta' %}</p>
+    <h1 id="auth-form-title" tabindex="-1">{% t 'Witaj ponownie' %}</h1>
 </header>
 {% endblock %}
 
 {% block auth_content %}
-<form method="post" class="auth-form" data-auth-loading="Logowanie…" novalidate>
+<form method="post" class="auth-form" data-auth-loading="{% t 'Logowanie…' %}" novalidate>
     {% csrf_token %}
     {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
 
     {% if form.errors %}
     <div class="auth-alert" role="alert">
-        Email lub hasło są nieprawidłowe. Spróbuj ponownie.
+        {% t 'Email lub hasło są nieprawidłowe. Spróbuj ponownie.' %}
     </div>
     {% endif %}
 
     <div class="auth-field{% if form.username.errors %} auth-field--invalid{% endif %}">
-        <label class="auth-label" for="email">Adres email</label>
+        <label class="auth-label" for="email">{% t 'Adres email' %}</label>
         <div class="auth-input-control">
             <i class="auth-input-icon" data-icon="mail" aria-hidden="true"></i>
             <input
@@ -39,7 +40,7 @@
                 class="auth-input"
                 value="{{ form.username.value|default:'' }}"
                 autocomplete="username"
-                placeholder="email@firma.pl"
+                placeholder="{% t 'email@firma.pl' %}"
                 {% if form.username.errors %}aria-invalid="true" aria-describedby="{{ form.username.auto_id }}_error"{% endif %}
                 required
                 autofocus
@@ -49,7 +50,7 @@
     </div>
 
     <div class="auth-field{% if form.password.errors %} auth-field--invalid{% endif %}">
-        <label class="auth-label" for="password">Hasło</label>
+        <label class="auth-label" for="password">{% t 'Hasło' %}</label>
         <div class="auth-input-control">
             <i class="auth-input-icon" data-icon="lock" aria-hidden="true"></i>
             <input
@@ -61,7 +62,7 @@
                 {% if form.password.errors %}aria-invalid="true" aria-describedby="{{ form.password.auto_id }}_error"{% endif %}
                 required
             >
-            <button type="button" class="auth-input-action auth-password-toggle" data-password-toggle aria-controls="password" aria-label="Pokaż hasło" aria-pressed="false">
+            <button type="button" class="auth-input-action auth-password-toggle" data-password-toggle aria-controls="password" aria-label="{% t 'Pokaż hasło' %}" aria-pressed="false">
                 <i class="auth-eye auth-eye--show" data-icon="eye" aria-hidden="true"></i>
                 <i class="auth-eye auth-eye--hide" data-icon="eye-off" aria-hidden="true"></i>
             </button>
@@ -70,7 +71,7 @@
     </div>
 
     <button type="submit" class="auth-submit">
-        <span class="auth-submit-label">Zaloguj się</span>
+        <span class="auth-submit-label">{% t 'Zaloguj się' %}</span>
         <i data-icon="arrow-right" aria-hidden="true"></i>
     </button>
 </form>

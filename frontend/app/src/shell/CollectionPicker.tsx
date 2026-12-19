@@ -1,3 +1,4 @@
+import { t, locale } from '../shared/i18n';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Avatar, type AvatarData } from '../shared/Avatar';
@@ -63,7 +64,7 @@ export default function CollectionPicker({
   useEffect(() => {
     const controller = new AbortController();
     setData(undefined);
-    setState(query.trim() ? 'Wyszukiwanie…' : '');
+    setState(query.trim() ? t('Wyszukiwanie…') : '');
     if (!query.trim()) return () => controller.abort();
     const timer = setTimeout(async () => {
       const target = new URL(collection.search_url, location.origin);
@@ -72,10 +73,10 @@ export default function CollectionPicker({
         const result = await pageRequest<Results>(api, target.href, token, controller.signal);
         if (!controller.signal.aborted) {
           setData(result);
-          setState(result.results.length ? '' : 'Brak pasujących wyników.');
+          setState(result.results.length ? '' : t('Brak pasujących wyników.'));
         }
       } catch {
-        if (!controller.signal.aborted) setState('Nie udało się pobrać wyników.');
+        if (!controller.signal.aborted) setState(t('Nie udało się pobrać wyników.'));
       }
     }, 200);
     return () => {
@@ -130,7 +131,7 @@ export default function CollectionPicker({
         <button
           type="button"
           className="sidebar-collapsed-flyout__close"
-          aria-label="Zamknij panel"
+          aria-label={t('Zamknij panel')}
           onClick={() => onClose(true)}
         >
           <Icon name="x" />
@@ -152,8 +153,8 @@ export default function CollectionPicker({
             ref={input}
             type="search"
             name="q"
-            aria-label={`Wyszukaj: ${collection.label}`}
-            placeholder={`Wyszukaj: ${collection.label}`}
+            aria-label={t('Wyszukaj: {label}', { label: collection.label })}
+            placeholder={t('Wyszukaj: {label}', { label: collection.label })}
             maxLength={120}
             autoComplete="off"
             value={query}
@@ -165,7 +166,7 @@ export default function CollectionPicker({
       {state ? (
         <p className="sidebar-workspace-search__empty" role="status">
           {state}
-          {state.startsWith('Nie udało') ? (
+          {state === t('Nie udało się pobrać wyników.') ? (
             <>
               {' '}
               <button
@@ -173,7 +174,7 @@ export default function CollectionPicker({
                 className="tasks-project-menu-button"
                 onClick={() => setRetry((value) => value + 1)}
               >
-                Spróbuj ponownie
+                {t('Spróbuj ponownie')}
               </button>
             </>
           ) : null}
@@ -182,8 +183,8 @@ export default function CollectionPicker({
       <nav
         id={`${id}-results`}
         className="sidebar-workspace-menu__list"
-        aria-label="Wyniki wyszukiwania"
-        aria-busy={state === 'Wyszukiwanie…'}
+        aria-label={t('Wyniki wyszukiwania')}
+        aria-busy={state === t('Wyszukiwanie…')}
         hidden={!data?.results.length}
       >
         {data?.results.map((row) => (
@@ -204,7 +205,9 @@ export default function CollectionPicker({
           </a>
         ))}
         {data?.has_more ? (
-          <p className="sidebar-workspace-search__empty">Więcej wyników znajdziesz w katalogu.</p>
+          <p className="sidebar-workspace-search__empty">
+            {t('Więcej wyników znajdziesz w katalogu.')}
+          </p>
         ) : null}
       </nav>
       <a
@@ -215,8 +218,10 @@ export default function CollectionPicker({
         <Icon name="align-left" />
         <span>
           {query.trim()
-            ? 'Pokaż wyniki w katalogu'
-            : `Wyświetl wszystkie: ${collection.label.toLocaleLowerCase('pl')}`}
+            ? t('Pokaż wyniki w katalogu')
+            : t('Wyświetl wszystkie: {label}', {
+                label: collection.label.toLocaleLowerCase(locale),
+              })}
         </span>
       </a>
     </div>,

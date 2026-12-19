@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../shared/Icon';
@@ -81,7 +82,7 @@ export default function GlobalPanels({ config, token }: { config: PanelsConfig; 
         window.removeEventListener(name, close);
     };
   }, [refresh]);
-  const label = `Nieprzeczytane: ${summary.unread_count}.`;
+  const label = t('Nieprzeczytane: {count}.', { count: summary.unread_count });
   return (
     <>
       <div id="app-global-modals" style={{ display: 'contents' }} />
@@ -94,7 +95,7 @@ export default function GlobalPanels({ config, token }: { config: PanelsConfig; 
         <button
           type="button"
           className="tasks-icon-button app-topbar__action"
-          aria-label="Powiadomienia"
+          aria-label={t('Powiadomienia')}
           aria-controls="notifications-panel"
           aria-expanded={open}
           aria-describedby="notifications-unread-status"

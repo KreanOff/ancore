@@ -30,6 +30,34 @@
     box-shadow: var(--dropdown-menu-shadow);
 }
 
+.language-picker > .settings-button {
+    min-width: var(--app-toolbar-query-trigger-width);
+    justify-content: space-between;
+}
+
+.language-picker .language-caret,
+.language-menu .ancore-icon {
+    width: 16px;
+    height: 16px;
+}
+
+.language-picker:is(.is-open, [open]) .language-caret {
+    transform: rotate(180deg);
+}
+
+.language-picker > summary { list-style: none; }
+.language-picker > summary::-webkit-details-marker { display: none; }
+.language-picker[open] .language-menu { display: grid; gap: 2px; }
+
+.tasks-filter-menu.language-menu {
+    --dropdown-menu-min-width: var(--app-toolbar-query-trigger-width);
+    --dropdown-menu-width: var(--dropdown-menu-min-width);
+    right: 0;
+    left: auto;
+}
+
+.language-menu button { justify-content: space-between; }
+
 :is(.ancore-dropdown-layer, .tasks-section-menu, .tasks-project-pagination__size-menu) :is(.ancore-custom-select__option, .tasks-project-menu-button, .tasks-project-delete-button, .tasks-issue-dropdown-option, .tasks-project-pagination__size-option),
 .ancore-dropdown-layer > button,
 .ancore-dropdown-layer > :is(.tasks-chip-picker__list, .contacts-custom-select__list) > button {

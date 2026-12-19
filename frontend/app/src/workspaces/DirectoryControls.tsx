@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { ToolbarChoiceFilter } from '../shared/DirectoryToolbar';
 import { ToolbarChoiceSort } from '../shared/ToolbarQueryPanel';
 
@@ -31,7 +32,7 @@ export function DirectoryControls({ filter, sort }: { filter: Options; sort: Opt
 }
 
 export const nameSortChoices = [
-  ['', 'Kolejność domyślna'],
-  ['name', 'Nazwa A-Z'],
-  ['-name', 'Nazwa Z-A'],
+  ['', t('Kolejność domyślna')],
+  ['name', t('Nazwa A-Z')],
+  ['-name', t('Nazwa Z-A')],
 ] as const;

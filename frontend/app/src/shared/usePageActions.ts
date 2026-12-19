@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { useEffect, useRef, useState } from 'react';
 import type { FormDialogData } from '../forms/FormDialog';
 import { type Page, type PageProps, navigate, pageRequest, setPageLocation } from './page';
@@ -27,7 +28,7 @@ export function usePageActions(
         page.type === 'form'
           ? (page.data as FormDialogData)
           : (page.data as { modal?: FormDialogData }).modal;
-      if (!dialog) throw new Error('Nie udało się otworzyć formularza.');
+      if (!dialog) throw new Error(t('Nie udało się otworzyć formularza.'));
       if (!life.current.signal.aborted) setModal(dialog);
     } catch (exception) {
       if (!life.current.signal.aborted) setError(errorMessage(exception));

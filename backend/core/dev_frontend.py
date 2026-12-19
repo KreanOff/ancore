@@ -16,6 +16,7 @@ from django.core.handlers.wsgi import WSGIRequest
 
 from core.api import api_error
 from core.error_pages import render_error
+from core.i18n import english_messages
 
 
 class FrontendBuildError(Exception):
@@ -43,6 +44,7 @@ class FrontendBuilder:
 
     def fingerprint(self):
         paths = set((self.frontend / 'src').rglob('*'))
+        paths.update((self.root / 'backend/core/translations').glob('*.json'))
         paths.update(self.frontend.glob('*.json'))
         paths.update(self.frontend.glob('*.mjs'))
         paths.update(self.frontend.glob('*.yaml'))
@@ -54,7 +56,7 @@ class FrontendBuilder:
         for path in sorted(paths):
             if not path.is_file():
                 continue
-            digest.update(str(path.relative_to(self.frontend)).encode())
+            digest.update(str(path.relative_to(self.root)).encode())
             digest.update(b'\0')
             digest.update(path.read_bytes())
             digest.update(b'\0')
@@ -65,9 +67,10 @@ class FrontendBuilder:
         directory = self.root / 'static/frontend'
         try:
             content = (directory / 'manifest.json').read_bytes()
-            entry = json.loads(content)['main']
-            if not isinstance(entry, str) or not (directory / entry).is_file():
-                return None
+            manifest = json.loads(content)
+            for entry in (manifest['main'], manifest['english']):
+                if not isinstance(entry, str) or not (directory / entry).is_file():
+                    return None
             return content
         except (OSError, ValueError, KeyError, TypeError):
             return None
@@ -140,6 +143,8 @@ class FrontendBuilder:
                     bundle = self.bundle()
                     if bundle is None:
                         raise FrontendBuildError('Przebudowa nie utworzyła poprawnego manifestu frontendu.')
+                    # The server and the new browser bundle share the same catalogues.
+                    english_messages.cache_clear()
                     self.ready = (source, bundle)
                     self.failed = None
                     return

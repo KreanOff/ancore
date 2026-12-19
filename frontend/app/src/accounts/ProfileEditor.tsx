@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Modal } from '../shared/Modal';
@@ -167,7 +168,7 @@ export default function ProfileEditor({
   }
   return (
     <Modal
-      title="Edytuj profil"
+      title={t('Edytuj profil')}
       className="profile-edit-overlay react-account-editor"
       dialogClassName="profile-edit-dialog"
       dirty={dirty}
@@ -176,15 +177,15 @@ export default function ProfileEditor({
       header={(close) => (
         <header className="profile-edit-header">
           <div>
-            <h2>Edytuj profil</h2>
+            <h2>{t('Edytuj profil')}</h2>
             <p>{data.user.name}</p>
           </div>
           <button
             type="button"
             className="profile-edit-close"
             disabled={pending}
-            aria-label="Zamknij edycję profilu"
-            title="Zamknij"
+            aria-label={t('Zamknij edycję profilu')}
+            title={t('Zamknij')}
             onClick={close}
           >
             <Icon name="x" />
@@ -208,7 +209,7 @@ export default function ProfileEditor({
         <input type="hidden" name="presence_status" value={status} />
         {errors.length ? (
           <div className="tasks-error-banner" role="alert" ref={alert} tabIndex={-1}>
-            <strong>Wystąpiły błędy:</strong>
+            <strong>{t('Wystąpiły błędy:')}</strong>
             <ul>
               {errors.map((text, i) => (
                 <li key={i}>{text}</li>
@@ -218,7 +219,7 @@ export default function ProfileEditor({
         ) : null}
         <fieldset className="resources-react-fieldset" disabled={pending}>
           <div className="profile-edit-body app-form-avatar-layout">
-            <div className="profile-edit-avatar" role="group" aria-label="Awatar użytkownika">
+            <div className="profile-edit-avatar" role="group" aria-label={t('Awatar użytkownika')}>
               <AvatarControl schema={data.form} formId="profile-detail-form" account />
               {avatarErrors.length ? (
                 <ul className="errorlist" id="profile-avatar-errors">
@@ -231,14 +232,14 @@ export default function ProfileEditor({
             <div className="profile-edit-fields app-form-layout">
               <div className="app-form-heading">
                 <div className="profile-name-fields">
-                  {field('first_name', 'Imię')}
-                  {field('last_name', 'Nazwisko')}
+                  {field('first_name', t('Imię'))}
+                  {field('last_name', t('Nazwisko'))}
                 </div>
               </div>
-              {field('middle_name', 'Drugie imię (opcjonalne)')}
-              {field('bio', 'O mnie')}
+              {field('middle_name', t('Drugie imię (opcjonalne)'))}
+              {field('bio', t('O mnie'))}
               {field('email', 'E-mail')}
-              {field('username', 'ID Ancore')}
+              {field('username', t('ID Ancore'))}
               <div className="profile-status-field app-form-field">
                 <FieldLabel
                   htmlFor={statusField.id}
@@ -274,8 +275,8 @@ export default function ProfileEditor({
                   </ul>
                 ) : null}
               </div>
-              {field('phone_number', 'Numer telefonu')}
-              {field('job_title', 'Stanowisko')}
+              {field('phone_number', t('Numer telefonu'))}
+              {field('job_title', t('Stanowisko'))}
             </div>
           </div>
         </fieldset>
@@ -286,10 +287,10 @@ export default function ProfileEditor({
             disabled={pending}
             onClick={() => window.AncoreTaskModals?.close(form.current!.closest('.tasks-modal')!)}
           >
-            Anuluj
+            {t('Anuluj')}
           </button>
           <button type="submit" className="tasks-issue-save" disabled={pending || !dirty}>
-            {pending ? 'Zapisywanie…' : 'Zapisz'}
+            {pending ? t('Zapisywanie…') : t('Zapisz')}
           </button>
         </footer>
       </form>

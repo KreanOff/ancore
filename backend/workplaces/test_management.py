@@ -2,6 +2,7 @@
 from datetime import timedelta
 from urllib.parse import urlencode
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.templatetags.static import static
 from django.test import Client, TestCase
@@ -32,6 +33,20 @@ class WorkspaceManagementTests(TestCase):
 
     def assert_active_unchanged(self):
         self.assertEqual(self.client.session['active_workplace_id'], self.active.pk)
+
+    def test_directory_language_preserves_workspace_names_and_access(self):
+        self.active.name = 'Ustawienia'
+        self.active.save(update_fields=['name'])
+        for language, role, heading in (('en', 'Owner', 'Add workspace'), ('pl', 'Właściciel', 'Dodaj Workspace')):
+            with self.subTest(language=language):
+                self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = language
+                page = self.client.get(reverse('workplaces:workplaces'))
+                self.assertContains(page, heading)
+                rows = page.context['frontend_bootstrap']['data']['rows']
+                current = next(row for row in rows if row['active'])
+                self.assertEqual((current['name'], current['role']), ('Ustawienia', role))
+                self.assertNotIn(self.foreign.name, str(rows))
+                self.assert_active_unchanged()
 
     def test_workspace_directory_uses_its_illustration_only_without_rows(self):
         url = reverse('workplaces:workplaces')

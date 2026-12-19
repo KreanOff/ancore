@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Icon } from '../shared/Icon';
 import type { Collection, CollectionRow, ReturnContext, ShellData } from './navigation-types';
@@ -147,7 +148,7 @@ export default function TopNavigation({
         <nav
           className="sidebar-navigation"
           data-sidebar-navigation={data.mode}
-          aria-label={data.mode === 'workspace' ? 'Główne menu' : 'Menu zarządzania'}
+          aria-label={data.mode === 'workspace' ? t('Główne menu') : t('Menu zarządzania')}
         >
           {data.mode === 'workspace' ? (
             <>
@@ -291,9 +292,9 @@ function ManagementLinks({ data, context }: { data: ShellData; context: ReturnCo
         {settingsBack}
         {(
           [
-            ['main', 'Ustawienia', 'settings'],
-            ['members', 'Udostępnienia', 'users'],
-            ['links', 'Linki do dołączenia', 'link'],
+            ['main', t('Ustawienia'), 'settings'],
+            ['members', t('Udostępnienia'), 'users'],
+            ['links', t('Linki do dołączenia'), 'link'],
           ] as const
         ).map(([key, label, icon]) => {
           const url = workspaceSettings.links[key];
@@ -318,41 +319,41 @@ function ManagementLinks({ data, context }: { data: ShellData; context: ReturnCo
   if (data.mode === 'settings')
     return (
       <>
-        <h2 className="sidebar-menu-section-title">Ustawienia Ancore</h2>
+        <h2 className="sidebar-menu-section-title">{t('Ustawienia Ancore')}</h2>
         {settingsBack}
         {[
-          { key: 'all', label: 'Ogólne', icon: 'settings', url: data.settings_url },
+          { key: 'all', label: t('Ogólne'), icon: 'settings', url: data.settings_url },
           {
             key: 'account',
-            label: 'Konto i dostęp',
+            label: t('Konto i dostęp'),
             icon: 'user-round',
             url: `${data.settings_url}#account`,
           },
           { key: 'workspace', label: 'Workspace', icon: 'folder', url: data.workplaces_url },
           {
             key: 'spaces',
-            label: 'Przestrzenie',
+            label: t('Przestrzenie'),
             icon: 'layers',
             url: `${data.settings_url}?section=spaces`,
             module: 'spaces',
           },
           {
             key: 'drives',
-            label: 'Dyski',
+            label: t('Dyski'),
             icon: 'hard-drive',
             url: `${data.settings_url}?section=drives`,
             module: 'documents',
           },
           {
             key: 'pulpits',
-            label: 'Pulpity',
+            label: t('Pulpity'),
             icon: 'layout-dashboard',
             url: `${data.settings_url}?section=pulpits`,
             module: 'dashboards',
           },
           {
             key: 'filters',
-            label: 'Filtry',
+            label: t('Filtry'),
             icon: 'filter',
             url: `${data.settings_url}?section=filters`,
             module: 'filters',
@@ -379,10 +380,10 @@ function ManagementLinks({ data, context }: { data: ShellData; context: ReturnCo
   if (data.mode === 'workplaces')
     return (
       <>
-        <h2 className="sidebar-menu-section-title">Zarządzanie Workspace</h2>
+        <h2 className="sidebar-menu-section-title">{t('Zarządzanie Workspace')}</h2>
         {returnLink(
           data.default_pulpit_url || data.links['for-you']?.url || data.workplaces_url,
-          'Wróć do Workspace',
+          t('Wróć do Workspace'),
         )}
         <a
           href={data.workplaces_url}
@@ -400,7 +401,7 @@ function ManagementLinks({ data, context }: { data: ShellData; context: ReturnCo
         <h2 className="sidebar-menu-section-title" title={data.editor.title}>
           {data.editor.title}
         </h2>
-        {returnLink(data.editor.return_url, 'Wróć do pulpitów')}
+        {returnLink(data.editor.return_url, t('Wróć do pulpitów'))}
         {data.editor.links.map((item) => (
           <a
             key={item.key}

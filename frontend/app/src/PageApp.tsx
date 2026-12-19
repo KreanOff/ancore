@@ -1,3 +1,4 @@
+import { t } from './shared/i18n';
 import { lazy, Suspense, useEffect } from 'react';
 import type { PageProps } from './shared/page';
 const loaders: Record<string, () => Promise<{ default: React.ComponentType<PageProps> }>> = {
@@ -33,7 +34,7 @@ const components = Object.fromEntries(
   Object.entries(loaders).map(([key, load]) => [key, lazy(load)]),
 );
 export async function preloadPage(type: string) {
-  if (!loaders[type]) throw new Error('Nieobsługiwany ekran aplikacji.');
+  if (!loaders[type]) throw new Error(t('Nieobsługiwany ekran aplikacji.'));
   await loaders[type]();
 }
 export default function PageApp(props: PageProps) {
@@ -41,19 +42,19 @@ export default function PageApp(props: PageProps) {
     document.title = `${props.initial.title} | ancore`;
   }, [props.initial.title]);
   const Component = components[props.initial.type];
-  if (!Component) throw new Error('Nieobsługiwany ekran aplikacji.');
+  if (!Component) throw new Error(t('Nieobsługiwany ekran aplikacji.'));
   return (
     <Suspense
       fallback={
         <div role="status" className="tasks-empty-state">
-          Wczytywanie…
+          {t('Wczytywanie…')}
         </div>
       }
     >
       <Component {...props} />
       {props.initial.read_only ? (
         <p className="workspace-read-only-hint" role="status">
-          Gość · dostęp tylko do odczytu
+          {t('Gość · dostęp tylko do odczytu')}
         </p>
       ) : null}
     </Suspense>

@@ -1,6 +1,6 @@
-<aside class="tasks-tracker-rail profile-rail" aria-label="Nawigacja ustawień">
+{% load ancore_i18n %}<aside class="tasks-tracker-rail profile-rail" aria-label="{% t 'Nawigacja ustawień' %}">
     <div class="tasks-rail-header">
-        <h1>Ustawienia</h1>
+        <h1>{% t 'Ustawienia' %}</h1>
     </div>
 
     <nav class="tasks-rail-nav">
@@ -9,7 +9,7 @@
                 <span class="tasks-rail-icon" aria-hidden="true">
                     <i data-icon="square-user-round" aria-hidden="true"></i>
                 </span>
-                Profil użytkownika
+                {% t 'Profil użytkownika' %}
             </a>
             <a href="{% url 'workplaces:workplaces' %}" class="tasks-rail-link {% if request.resolver_match.app_name == 'workplaces' %}is-active{% endif %}">
                 <span class="tasks-rail-icon" aria-hidden="true">
@@ -24,7 +24,7 @@
                 <span class="tasks-rail-icon" aria-hidden="true">
                     <i data-icon="shield-check" aria-hidden="true"></i>
                 </span>
-                Bezpieczeństwo
+                {% t 'Bezpieczeństwo' %}
             </a>
         </div>
 
@@ -33,13 +33,13 @@
                 <span class="tasks-rail-icon" aria-hidden="true">
                     <i data-icon="database" aria-hidden="true"></i>
                 </span>
-                Dane i eksport
+                {% t 'Dane i eksport' %}
             </a>
             <a href="{{ settings_center_url }}#integrations" class="tasks-rail-link">
                 <span class="tasks-rail-icon" aria-hidden="true">
                     <i data-icon="link" aria-hidden="true"></i>
                 </span>
-                Integracje
+                {% t 'Integracje' %}
             </a>
             <a href="/admin/" class="tasks-rail-link">
                 <span class="tasks-rail-icon" aria-hidden="true">
@@ -51,20 +51,20 @@
                 <span class="tasks-rail-icon" aria-hidden="true">
                     <i data-icon="circle-help" aria-hidden="true"></i>
                 </span>
-                Pomoc
+                {% t 'Pomoc' %}
             </a>
         </div>
 
     </nav>
 
-    <div class="profile-rail-actions" aria-label="Akcje konta">
+    <div class="profile-rail-actions" aria-label="{% t 'Akcje konta' %}">
         <form method="post" action="{% url 'logout' %}" class="profile-rail-action-form">
             {% csrf_token %}
             <button type="submit" class="tasks-rail-link profile-rail-action profile-rail-action--logout">
                 <span class="tasks-rail-icon" aria-hidden="true">
                     <i data-icon="log-out" aria-hidden="true"></i>
                 </span>
-                Wyloguj się
+                {% t 'Wyloguj się' %}
             </button>
         </form>
     </div>

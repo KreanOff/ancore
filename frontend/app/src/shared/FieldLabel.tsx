@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { type ReactNode, useId } from 'react';
 
 export function FieldLabel({
@@ -31,7 +32,9 @@ export function FieldLabel({
             type="button"
             className="app-field-help__trigger"
             data-field-help-toggle
-            aria-label={`Informacja: ${helpLabel || (typeof label === 'string' ? label : 'pole')}`}
+            aria-label={t('Informacja: {label}', {
+              label: helpLabel || (typeof label === 'string' ? label : t('pole')),
+            })}
             aria-describedby={id}
             aria-controls={id}
             aria-expanded="false"

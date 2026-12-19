@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { BannerPicker } from '../shared/BannerPicker';
@@ -93,7 +94,7 @@ export default function BannerEditor({
 
   return (
     <BannerPicker
-      editorTitle="Edytuj baner użytkownika"
+      editorTitle={t('Edytuj baner użytkownika')}
       value={selection}
       presets={data.banner_presets}
       defaultBanner={{ key: '', url: banner.default_url }}

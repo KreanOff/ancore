@@ -9,6 +9,7 @@ from django.contrib.auth.forms import UserCreationForm
 from django.contrib.staticfiles import finders
 from django.core.files.base import ContentFile
 from django.db import IntegrityError, transaction
+from core.i18n import t, lazy_t
 from core.banners import MAX_BANNER_ZOOM
 from core.upload_validation import validate_image_bytes, validate_image_upload
 from .avatar import avatar_color_seed
@@ -25,56 +26,56 @@ from .models import (
 PROFILE_PHOTO_MAX_SIZE = getattr(settings, 'MAX_PROFILE_PHOTO_SIZE', 5 * 1024 * 1024)
 PROFILE_BANNER_MAX_SIZE = 5 * 1024 * 1024
 PROFILE_BANNER_PRESETS = {
-    'tide': 'Przypływ',
+    'tide': lazy_t('Przypływ'),
     'echo': 'Echo',
-    'summit': 'Szczyt',
-    'orbit': 'Orbita',
-    'dunes': 'Wydmy',
-    'aurora': 'Zorza',
-    'falcon': 'Sokół',
+    'summit': lazy_t('Szczyt'),
+    'orbit': lazy_t('Orbita'),
+    'dunes': lazy_t('Wydmy'),
+    'aurora': lazy_t('Zorza'),
+    'falcon': lazy_t('Sokół'),
     'sprint': 'Sprint',
-    'lagoon': 'Laguna',
-    'halo': 'Aureola',
+    'lagoon': lazy_t('Laguna'),
+    'halo': lazy_t('Aureola'),
     'stratus': 'Stratus',
-    'abyss': 'Otchłań',
-    'pulse': 'Puls',
-    'canopy': 'Korony drzew',
-    'drift': 'Dryf',
-    'glacier': 'Lodowiec',
-    'visor': 'Wizjer',
-    'basalt': 'Bazalt',
-    'comet': 'Kometa',
-    'bridge': 'Przeprawa',
-    'mantis': 'Modliszka',
-    'mirage': 'Miraż',
-    'wake': 'Kilwater',
-    'observatory': 'Obserwatorium',
-    'wind': 'Pod wiatr',
-    'neon': 'Nocny kurs',
-    'reef': 'Rafa',
-    'frequency': 'Częstotliwość',
-    'horizon': 'Horyzont',
-    'panther': 'Pantera',
-    'crater': 'Krater',
-    'kites': 'Latawce',
-    'lighthouse': 'Latarnia',
-    'bonsai': 'Ogród orbitalny',
-    'relay': 'Sztafeta',
-    'storm': 'Wyładowanie',
-    'zeppelin': 'Sterowiec',
-    'lotus': 'Lotos',
-    'avalanche': 'Lawina',
-    'antenna': 'Antena',
-    'whale': 'Wieloryb',
-    'ember': 'Żar',
+    'abyss': lazy_t('Otchłań'),
+    'pulse': lazy_t('Puls'),
+    'canopy': lazy_t('Korony drzew'),
+    'drift': lazy_t('Dryf'),
+    'glacier': lazy_t('Lodowiec'),
+    'visor': lazy_t('Wizjer'),
+    'basalt': lazy_t('Bazalt'),
+    'comet': lazy_t('Kometa'),
+    'bridge': lazy_t('Przeprawa'),
+    'mantis': lazy_t('Modliszka'),
+    'mirage': lazy_t('Miraż'),
+    'wake': lazy_t('Kilwater'),
+    'observatory': lazy_t('Obserwatorium'),
+    'wind': lazy_t('Pod wiatr'),
+    'neon': lazy_t('Nocny kurs'),
+    'reef': lazy_t('Rafa'),
+    'frequency': lazy_t('Częstotliwość'),
+    'horizon': lazy_t('Horyzont'),
+    'panther': lazy_t('Pantera'),
+    'crater': lazy_t('Krater'),
+    'kites': lazy_t('Latawce'),
+    'lighthouse': lazy_t('Latarnia'),
+    'bonsai': lazy_t('Ogród orbitalny'),
+    'relay': lazy_t('Sztafeta'),
+    'storm': lazy_t('Wyładowanie'),
+    'zeppelin': lazy_t('Sterowiec'),
+    'lotus': lazy_t('Lotos'),
+    'avalanche': lazy_t('Lawina'),
+    'antenna': lazy_t('Antena'),
+    'whale': lazy_t('Wieloryb'),
+    'ember': lazy_t('Żar'),
     'delta': 'Delta',
-    'arches': 'Arkady',
-    'solar': 'Żagiel słoneczny',
-    'pines': 'Mglisty las',
-    'rapids': 'Bystrze',
-    'collider': 'Zderzacz',
-    'voyage': 'Wyprawa',
-    'zenith': 'Zenit',
+    'arches': lazy_t('Arkady'),
+    'solar': lazy_t('Żagiel słoneczny'),
+    'pines': lazy_t('Mglisty las'),
+    'rapids': lazy_t('Bystrze'),
+    'collider': lazy_t('Zderzacz'),
+    'voyage': lazy_t('Wyprawa'),
+    'zenith': lazy_t('Zenit'),
 }
 
 
@@ -98,7 +99,7 @@ class UserRegistrationForm(UserCreationForm):
         **_input_attrs,
     }))
     email = forms.EmailField(required=True, widget=forms.EmailInput(attrs={
-        **{'placeholder': 'email@firma.pl', 'id': 'email', 'autocomplete': 'email'},
+        **{'placeholder': lazy_t('email@firma.pl'), 'id': 'email', 'autocomplete': 'email'},
         **_input_attrs,
     }))
 
@@ -120,7 +121,7 @@ class UserRegistrationForm(UserCreationForm):
     def clean_email(self):
         email = self.cleaned_data['email'].strip()
         if User.objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError('Ten adres email jest już używany.')
+            raise forms.ValidationError(t('Ten adres email jest już używany.'))
         return email
 
     def save(self, commit=True):
@@ -150,30 +151,30 @@ class UserRegistrationForm(UserCreationForm):
 
 class UserBannerForm(forms.ModelForm):
     banner_preset = forms.ChoiceField(
-        label='Gotowy baner', required=False, choices=[('', 'Wybierz baner'), *PROFILE_BANNER_PRESETS.items()],
+        label=lazy_t('Gotowy baner'), required=False, choices=[('', lazy_t('Wybierz baner')), *PROFILE_BANNER_PRESETS.items()],
         widget=forms.Select(attrs={'class': 'form-input'}),
     )
     crop_defaults = {'profile_banner_x': 50, 'profile_banner_y': 50, 'profile_banner_zoom': 1}
 
     profile_banner = forms.FileField(
-        label='Baner profilu', required=False,
-        help_text='JPG, PNG lub WebP, maksymalnie 5 MB.',
+        label=lazy_t('Baner profilu'), required=False,
+        help_text=lazy_t('JPG, PNG lub WebP, maksymalnie 5 MB.'),
         widget=forms.FileInput(attrs={
             'accept': '.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp',
             'class': 'form-input',
         }),
     )
-    remove_banner = forms.BooleanField(label='Przywróć domyślny baner', required=False)
+    remove_banner = forms.BooleanField(label=lazy_t('Przywróć domyślny baner'), required=False)
     profile_banner_x = forms.FloatField(
-        label='Pozycja pozioma (%)', required=False, min_value=0, max_value=100,
+        label=lazy_t('Pozycja pozioma (%)'), required=False, min_value=0, max_value=100,
         widget=forms.NumberInput(attrs={'class': 'form-input', 'step': 'any'}),
     )
     profile_banner_y = forms.FloatField(
-        label='Pozycja pionowa (%)', required=False, min_value=0, max_value=100,
+        label=lazy_t('Pozycja pionowa (%)'), required=False, min_value=0, max_value=100,
         widget=forms.NumberInput(attrs={'class': 'form-input', 'step': 'any'}),
     )
     profile_banner_zoom = forms.FloatField(
-        label='Powiększenie', required=False, min_value=1, max_value=MAX_BANNER_ZOOM,
+        label=lazy_t('Powiększenie'), required=False, min_value=1, max_value=MAX_BANNER_ZOOM,
         widget=forms.NumberInput(attrs={'class': 'form-input', 'step': 'any'}),
     )
 
@@ -200,12 +201,12 @@ class UserBannerForm(forms.ModelForm):
             return data
         if preset:
             if upload or data.get('remove_banner'):
-                self.add_error('banner_preset', 'Wybierz tylko jeden sposób zmiany banera.')
+                self.add_error('banner_preset', t('Wybierz tylko jeden sposób zmiany banera.'))
                 return data
             # Only a key accepted by the ChoiceField may resolve a packaged image.
             path = finders.find(profile_banner_path(preset))
             if not path:
-                self.add_error('banner_preset', 'Ten baner jest niedostępny. Wybierz inny obraz.')
+                self.add_error('banner_preset', t('Ten baner jest niedostępny. Wybierz inny obraz.'))
                 return data
             upload = ContentFile(Path(path).read_bytes(), name=f'{preset}.webp')
             data['profile_banner'] = validate_image_upload(upload, PROFILE_BANNER_MAX_SIZE)
@@ -215,7 +216,7 @@ class UserBannerForm(forms.ModelForm):
             if self.data.get(self.add_prefix(name)) not in self.fields[name].empty_values
         }
         if not upload and not remove and not (self.original_banner and self.submitted_crop):
-            self.add_error('profile_banner', 'Wybierz obraz, zmień kadr własnego banera lub przywróć domyślny baner.')
+            self.add_error('profile_banner', t('Wybierz obraz, zmień kadr własnego banera lub przywróć domyślny baner.'))
         for name, default in self.crop_defaults.items():
             if name in self.errors:
                 continue
@@ -244,7 +245,7 @@ class UserBannerForm(forms.ModelForm):
                     update_fields = self._meta.fields
                 else:
                     if not old_name or old_name != self.original_banner:
-                        raise forms.ValidationError('Baner został zmieniony. Odśwież profil i ponownie ustaw kadr.')
+                        raise forms.ValidationError(t('Baner został zmieniony. Odśwież profil i ponownie ustaw kadr.'))
                     update_fields = self.submitted_crop
                     for name in self.crop_defaults.keys() - self.submitted_crop:
                         setattr(user, name, getattr(previous, name))
@@ -264,40 +265,40 @@ class UserProfileForm(forms.ModelForm):
     _profile_input_attrs = {'class': 'form-input profile-field-input'}
 
     avatar = forms.ChoiceField(
-        label='Awatar użytkownika', choices=AVATAR_CHOICES, required=False, widget=forms.RadioSelect,
+        label=lazy_t('Awatar użytkownika'), choices=AVATAR_CHOICES, required=False, widget=forms.RadioSelect,
     )
 
-    first_name = forms.CharField(label='Imię', max_length=150, required=True, widget=forms.TextInput(attrs={
-        **{'placeholder': 'Imię'},
+    first_name = forms.CharField(label=lazy_t('Imię'), max_length=150, required=True, widget=forms.TextInput(attrs={
+        **{'placeholder': lazy_t('Imię')},
         **_input_attrs,
     }))
-    middle_name = forms.CharField(label='Drugie imię', max_length=150, required=False, widget=forms.TextInput(attrs={
-        **{'placeholder': 'Drugie imię', 'autocomplete': 'additional-name'},
+    middle_name = forms.CharField(label=lazy_t('Drugie imię'), max_length=150, required=False, widget=forms.TextInput(attrs={
+        **{'placeholder': lazy_t('Drugie imię'), 'autocomplete': 'additional-name'},
         **_input_attrs,
     }))
-    last_name = forms.CharField(label='Nazwisko', max_length=150, required=True, widget=forms.TextInput(attrs={
-        **{'placeholder': 'Nazwisko'},
+    last_name = forms.CharField(label=lazy_t('Nazwisko'), max_length=150, required=True, widget=forms.TextInput(attrs={
+        **{'placeholder': lazy_t('Nazwisko')},
         **_input_attrs,
     }))
     email = forms.EmailField(label='E-mail', required=True, widget=forms.EmailInput(attrs={
-        **{'placeholder': 'Adres email', 'autocomplete': 'email'},
+        **{'placeholder': lazy_t('Adres email'), 'autocomplete': 'email'},
         **_input_attrs,
     }))
     username = forms.CharField(
-        label='ID Ancore', max_length=150, required=True,
-        help_text='Twój unikalny identyfikator, np. @imie.nazwisko. Do logowania używasz adresu e-mail.',
+        label=lazy_t('ID Ancore'), max_length=150, required=True,
+        help_text=lazy_t('Twój unikalny identyfikator, np. @imie.nazwisko. Do logowania używasz adresu e-mail.'),
         widget=forms.TextInput(attrs={
-            **{'placeholder': '@imie.nazwisko', 'autocomplete': 'off', 'spellcheck': 'false'},
+            **{'placeholder': lazy_t('@imie.nazwisko'), 'autocomplete': 'off', 'spellcheck': 'false'},
             **_profile_input_attrs,
         }),
     )
-    profile_photo = forms.FileField(label='Zdjęcie użytkownika', required=False, widget=forms.FileInput(attrs={
+    profile_photo = forms.FileField(label=lazy_t('Zdjęcie użytkownika'), required=False, widget=forms.FileInput(attrs={
         'accept': '.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp',
         'class': 'profile-photo-input',
         'hidden': True,
     }))
     profile_photo_crop = forms.CharField(
-        label='Przycięte zdjęcie',
+        label=lazy_t('Przycięte zdjęcie'),
         required=False,
         widget=forms.HiddenInput(attrs={
             'class': 'profile-photo-crop-input',
@@ -305,22 +306,22 @@ class UserProfileForm(forms.ModelForm):
         }),
     )
     profile_photo_remove = forms.CharField(
-        label='Usuń zdjęcie',
+        label=lazy_t('Usuń zdjęcie'),
         required=False,
         widget=forms.HiddenInput(attrs={
             'data-profile-photo-remove-input': True,
         }),
     )
-    phone_number = forms.CharField(label='Numer telefonu', max_length=32, required=False, widget=forms.TextInput(attrs={
+    phone_number = forms.CharField(label=lazy_t('Numer telefonu'), max_length=32, required=False, widget=forms.TextInput(attrs={
         **{'placeholder': '+48 123 456 789', 'autocomplete': 'tel'},
         **_profile_input_attrs,
     }))
-    job_title = forms.CharField(label='Stanowisko', max_length=120, required=False, widget=forms.TextInput(attrs={
-        **{'placeholder': 'Stanowisko', 'autocomplete': 'organization-title'},
+    job_title = forms.CharField(label=lazy_t('Stanowisko'), max_length=120, required=False, widget=forms.TextInput(attrs={
+        **{'placeholder': lazy_t('Stanowisko'), 'autocomplete': 'organization-title'},
         **_profile_input_attrs,
     }))
     bio = forms.CharField(label='Bio', required=False, widget=forms.Textarea(attrs={
-        **{'placeholder': 'Krótki opis użytkownika', 'rows': 4},
+        **{'placeholder': lazy_t('Krótki opis użytkownika'), 'rows': 4},
         **_profile_input_attrs,
     }))
     presence_status = forms.ChoiceField(
@@ -328,7 +329,7 @@ class UserProfileForm(forms.ModelForm):
         choices=User.PresenceStatus.choices,
         required=True,
         widget=forms.Select(attrs={
-            **{'aria-label': 'Status użytkownika'},
+            **{'aria-label': lazy_t('Status użytkownika')},
             **{'class': 'form-input profile-status-source'},
         }),
     )
@@ -374,7 +375,7 @@ class UserProfileForm(forms.ModelForm):
             if (not data.get('profile_photo') and not data.get('profile_photo_crop')
                     and not self.original_photo and not self.errors.get('profile_photo')
                     and not self.errors.get('profile_photo_crop')):
-                self.add_error('profile_photo', 'Wybierz obraz do przesłania.')
+                self.add_error('profile_photo', t('Wybierz obraz do przesłania.'))
         else:
             data['profile_photo'] = None
         data['avatar'] = self.avatar_mode if self.avatar_mode not in {'auto', 'upload'} else ''
@@ -390,12 +391,12 @@ class UserProfileForm(forms.ModelForm):
 
         header, separator, encoded = crop_data.partition(',')
         if not separator or not header.startswith('data:') or not header.endswith(';base64'):
-            raise forms.ValidationError('Nie udało się odczytać przyciętego zdjęcia.')
+            raise forms.ValidationError(t('Nie udało się odczytać przyciętego zdjęcia.'))
 
         try:
             content = base64.b64decode(encoded, validate=True)
         except (binascii.Error, ValueError):
-            raise forms.ValidationError('Nie udało się odczytać przyciętego zdjęcia.')
+            raise forms.ValidationError(t('Nie udało się odczytać przyciętego zdjęcia.'))
 
         content_type = header[5:-7].lower()
         extension = validate_image_bytes(content, content_type, PROFILE_PHOTO_MAX_SIZE)
@@ -422,7 +423,7 @@ class UserProfileForm(forms.ModelForm):
         email = self.cleaned_data['email']
         exists = User.objects.exclude(pk=self.instance.pk).filter(email__iexact=email).exists()
         if exists:
-            raise forms.ValidationError('Ten adres email jest już używany.')
+            raise forms.ValidationError(t('Ten adres email jest już używany.'))
         return email
 
     def clean_username(self):
@@ -430,12 +431,12 @@ class UserProfileForm(forms.ModelForm):
 
         if not PUBLIC_USERNAME_RE.fullmatch(username):
             raise forms.ValidationError(
-                'ID Ancore musi zaczynać się od @ i mieć minimum 3 znaki: litery, cyfry, kropki, podkreślenia albo myślniki.'
+                t('ID Ancore musi zaczynać się od @ i mieć minimum 3 znaki: litery, cyfry, kropki, podkreślenia albo myślniki.')
             )
 
         exists = User.objects.exclude(pk=self.instance.pk).filter(username__iexact=username).exists()
         if exists:
-            raise forms.ValidationError('To ID Ancore jest już zajęte.')
+            raise forms.ValidationError(t('To ID Ancore jest już zajęte.'))
 
         return username
 

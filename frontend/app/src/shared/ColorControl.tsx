@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { type ReactNode, useRef } from 'react';
 
 export function ColorControl({
@@ -65,7 +66,7 @@ export function ColorControl({
         disabled={disabled}
         onClick={() => choose('')}
       >
-        Domyślny
+        {t('Domyślny')}
       </button>
       {children}
     </div>

@@ -1,3 +1,5 @@
+import { t } from '../shared/i18n';
+import { LanguageSwitch } from '../accounts/LanguageSwitch';
 import { PageHeader } from '../shared/PageHeader';
 import { DrivesSettingsDirectory } from './DrivesSettingsDirectory';
 import { SpacesSettingsDirectory } from './SpacesSettingsDirectory';
@@ -81,18 +83,18 @@ function GeneralSettingsPage({ initial, csrfToken }: PageProps) {
                   <span>{data.user.email}</span>
                 </div>
                 <a className="settings-button" href={data.profile_url}>
-                  Edytuj profil
+                  {t('Edytuj profil')}
                 </a>
               </div>
             ) : null}
             {(
               [
-                ['account', 'Konto i dostęp', 'Dane osobowe i ustawienia konta.'],
-                ['workspace', 'Workspace', 'Organizacja pracy, przestrzenie, pulpity i filtry.'],
-                ['spaces', 'Przestrzenie', 'Ustawienia przestrzeni w bieżącym Workspace.'],
-                ['drives', 'Dyski', 'Ustawienia dysków w bieżącym Workspace.'],
-                ['pulpits', 'Pulpity', 'Ustawienia pulpitów w bieżącym Workspace.'],
-                ['filters', 'Filtry', 'Ustawienia zapisanych filtrów w bieżącym Workspace.'],
+                ['account', t('Konto i dostęp'), t('Dane osobowe i ustawienia konta.')],
+                ['workspace', 'Workspace', t('Organizacja pracy, przestrzenie, pulpity i filtry.')],
+                ['spaces', t('Przestrzenie'), t('Ustawienia przestrzeni w bieżącym Workspace.')],
+                ['drives', t('Dyski'), t('Ustawienia dysków w bieżącym Workspace.')],
+                ['pulpits', t('Pulpity'), t('Ustawienia pulpitów w bieżącym Workspace.')],
+                ['filters', t('Filtry'), t('Ustawienia zapisanych filtrów w bieżącym Workspace.')],
               ] as const
             )
               .filter(
@@ -123,6 +125,17 @@ function GeneralSettingsPage({ initial, csrfToken }: PageProps) {
                           </span>
                         </a>
                       ))}
+                    {key === 'account' && (
+                      <div className="settings-row">
+                        <span className="settings-row-icon">
+                          <Icon name="globe" />
+                        </span>
+                        <div className="settings-row-copy">
+                          <strong>{t('Język aplikacji')}</strong>
+                        </div>
+                        <LanguageSwitch csrfToken={csrfToken} variant="settings" />
+                      </div>
+                    )}
                   </div>
                 </section>
               ))}
@@ -130,32 +143,36 @@ function GeneralSettingsPage({ initial, csrfToken }: PageProps) {
               <section
                 className="settings-session"
                 id="security"
-                aria-label="Sesja i bezpieczeństwo"
+                aria-label={t('Sesja i bezpieczeństwo')}
               >
                 <div className="settings-row">
                   <span className="settings-row-icon">
                     <Icon name="shield-check" />
                   </span>
                   <div className="settings-row-copy">
-                    <strong>Sesja</strong>
-                    <span>Zalogowano jako {data.user.email}</span>
+                    <strong>{t('Sesja')}</strong>
+                    <span>
+                      {t('Zalogowano jako')} {data.user.email}
+                    </span>
                   </div>
                   <form method="post" action={data.logout_url}>
                     <input type="hidden" name="csrfmiddlewaretoken" value={csrfToken} />
                     <button type="submit" className="settings-button">
-                      Wyloguj się
+                      {t('Wyloguj się')}
                     </button>
                   </form>
                 </div>
               </section>
             ) : null}
             <span className="u-sr-only" role="status" aria-live="polite">
-              Liczba widocznych ustawień:{' '}
-              {data.rows.filter((row) => category === 'all' || row.category === category).length}.
+              {t('Liczba widocznych ustawień:')}{' '}
+              {data.rows.filter((row) => category === 'all' || row.category === category).length +
+                (category === 'all' || category === 'account' ? 1 : 0)}
+              .
             </span>
           </div>
         </div>
-        <p className="icon-credit">Ikony Ancore Marathon</p>
+        <p className="icon-credit">{t('Ikony Ancore Marathon')}</p>
       </div>
     </div>
   );

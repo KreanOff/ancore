@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import type { ReactNode } from 'react';
 import { Avatar } from './Avatar';
 import { LocalDirectoryTable } from './LocalDirectoryTable';
@@ -5,10 +6,10 @@ import type { MemberRow } from './Members';
 import { dateLabel } from '../spaces/types';
 
 const columns = [
-  { key: 'person', label: 'Nazwa', icon: 'users', width: 250 },
+  { key: 'person', label: t('Nazwa'), icon: 'users', width: 250 },
   { key: 'email', label: 'E-mail', icon: 'mail', width: 320, grow: true },
-  { key: 'role', label: 'Rola', icon: 'user-round', width: 160, filterable: true },
-  { key: 'joined', label: 'Dołączono', icon: 'calendar-days', width: 150 },
+  { key: 'role', label: t('Rola'), icon: 'user-round', width: 160, filterable: true },
+  { key: 'joined', label: t('Dołączono'), icon: 'calendar-days', width: 150 },
 ];
 
 export function MemberDirectory({
@@ -21,8 +22,8 @@ export function MemberDirectory({
   actions,
   selectionActions,
   segment = 'space-settings-members',
-  label = 'Członkowie przestrzeni',
-  listType = 'Członkowie',
+  label = t('Członkowie przestrzeni'),
+  listType = t('Członkowie'),
   children,
 }: {
   controls?: ReactNode;
@@ -44,9 +45,9 @@ export function MemberDirectory({
       segment={segment}
       label={label}
       listType={listType}
-      searchLabel="Szukaj osób"
-      emptyLabel="Brak członków."
-      emptyDescription="Tutaj pojawią się osoby, którym przyznano bezpośredni dostęp."
+      searchLabel={t('Szukaj osób')}
+      emptyLabel={t('Brak członków.')}
+      emptyDescription={t('Tutaj pojawią się osoby, którym przyznano bezpośredni dostęp.')}
       busy={busy}
       selectable={selectable}
       selected={selected}

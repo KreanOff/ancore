@@ -5,6 +5,7 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.templatetags.static import static
 from django.utils.html import format_html
+from django.utils.translation import get_language
 
 register = template.Library()
 
@@ -50,6 +51,11 @@ def react_bundle():
     try:
         manifest = json.loads((settings.BASE_DIR / 'static/frontend/manifest.json').read_text())
         entry = manifest['main']
+        if get_language() == 'en':
+            return format_html(
+                '<script type="module" src="{}"></script><script type="module" src="{}"></script>',
+                static(f"frontend/{manifest['english']}"), static(f'frontend/{entry}'),
+            )
     except (OSError, ValueError, KeyError) as error:
         raise ImproperlyConfigured('Build frontend/app with pnpm install --frozen-lockfile && pnpm build before starting Ancore.') from error
     return format_html('<script type="module" src="{}"></script>', static(f'frontend/{entry}'))

@@ -1,4 +1,5 @@
 {% extends 'core/base.html' %}
+{% load ancore_i18n %}
 {% load static %}
 
 {% block title %}{{ settings_title }} | ancore{% endblock %}
@@ -25,66 +26,73 @@
                 <div class="settings-account-summary" data-settings-account-summary>
                     {% include 'accounts/includes/user_avatar.html' with avatar=current_account_avatar avatar_class='settings-account-avatar' only %}
                     <div class="settings-account-copy"><strong>{{ request.user.get_full_name|default:request.user.username }}</strong><span>{{ request.user.email }}</span></div>
-                    <a href="{% url 'profile' %}" class="settings-button">Edytuj profil</a>
+                    <a href="{% url 'profile' %}" class="settings-button">{% t 'Edytuj profil' %}</a>
                 </div>
                 <section class="settings-group" id="account" data-settings-group="account" aria-labelledby="settings-account-title">
-                    <header class="settings-group-heading"><h2 id="settings-account-title">Konto i dostęp</h2><p>Dane osobowe i ustawienia konta.</p></header>
+                    <header class="settings-group-heading"><h2 id="settings-account-title">{% t 'Konto i dostęp' %}</h2><p>{% t 'Dane osobowe i ustawienia konta.' %}</p></header>
                     <div class="settings-rows">
                         {% url 'profile' as profile_url %}
-                        {% include 'dashboard/includes/settings_row.html' with href=profile_url icon='circle-user-round' title='Profil użytkownika' description='Dane osobowe, zdjęcie i status dostępności.' only %}
+                        {% include 'dashboard/includes/settings_row.html' with href=profile_url icon='circle-user-round' title='Profil użytkownika'|t description='Dane osobowe, zdjęcie i status dostępności.'|t only %}
+                        <div class="settings-row" data-settings-row>
+                            <span class="settings-row-icon" aria-hidden="true"><i data-icon="globe"></i></span>
+                            <div class="settings-row-copy">
+                                <strong>{% t 'Język aplikacji' %}</strong>
+                            </div>
+                            {% include 'accounts/includes/language_switch.html' with settings_row=True %}
+                        </div>
                     </div>
                 </section>
                 <section class="settings-group" id="workspace" data-settings-group="workspace" aria-labelledby="settings-workspace-title">
-                    <header class="settings-group-heading"><h2 id="settings-workspace-title">Workspace</h2><p>Organizacja pracy, przestrzenie, pulpity i filtry.</p></header>
+                    <header class="settings-group-heading"><h2 id="settings-workspace-title">Workspace</h2><p>{% t 'Organizacja pracy, przestrzenie, pulpity i filtry.' %}</p></header>
                     <div class="settings-rows">
                         <a href="{% url 'workplaces:workplaces' %}" class="settings-row settings-row--link" data-settings-row>
                             <span class="settings-row-icon" aria-hidden="true"><i data-icon="folder"></i></span>
-                            <span class="settings-row-copy"><strong>Zarządzaj Workspace</strong><span>Wszystkie Workspace, ich ustawienia, członkowie i linki do dołączenia.</span></span>
+                            <span class="settings-row-copy"><strong>{% t 'Zarządzaj Workspace' %}</strong><span>{% t 'Wszystkie Workspace, ich ustawienia, członkowie i linki do dołączenia.' %}</span></span>
                             <i class="settings-row-arrow" data-icon="chevron-right" aria-hidden="true"></i>
                         </a>
                         {% if request.user.is_staff %}
                             {% url 'admin:index' as admin_url %}
-                            {% include 'dashboard/includes/settings_row.html' with href=admin_url icon='shield-check' title='Panel administracyjny' description='Zarządzaj systemem i dostępem użytkowników.' only %}
+                            {% include 'dashboard/includes/settings_row.html' with href=admin_url icon='shield-check' title='Panel administracyjny'|t description='Zarządzaj systemem i dostępem użytkowników.'|t only %}
                         {% endif %}
                     </div>
                 </section>
                 {% if settings_spaces_enabled %}
                 <section class="settings-group" id="spaces" data-settings-group="spaces" aria-labelledby="settings-spaces-shortcut-title">
-                    <header class="settings-group-heading"><h2 id="settings-spaces-shortcut-title">Przestrzenie</h2><p>Ustawienia przestrzeni w bieżącym Workspace.</p></header>
+                    <header class="settings-group-heading"><h2 id="settings-spaces-shortcut-title">{% t 'Przestrzenie' %}</h2><p>{% t 'Ustawienia przestrzeni w bieżącym Workspace.' %}</p></header>
                     <div class="settings-rows">
-                        {% include 'dashboard/includes/settings_row.html' with href=settings_spaces_url icon='layers' title='Ustawienia przestrzeni' description='Wybierz przestrzeń i otwórz jej ustawienia.' only %}
+                        {% include 'dashboard/includes/settings_row.html' with href=settings_spaces_url icon='layers' title='Ustawienia przestrzeni'|t description='Wybierz przestrzeń i otwórz jej ustawienia.'|t only %}
                     </div>
                 </section>
                 {% endif %}
                 {% if settings_drives_enabled %}
                 <section class="settings-group" id="drives" data-settings-group="drives" aria-labelledby="settings-drives-shortcut-title">
-                    <header class="settings-group-heading"><h2 id="settings-drives-shortcut-title">Dyski</h2><p>Ustawienia dysków w bieżącym Workspace.</p></header>
+                    <header class="settings-group-heading"><h2 id="settings-drives-shortcut-title">{% t 'Dyski' %}</h2><p>{% t 'Ustawienia dysków w bieżącym Workspace.' %}</p></header>
                     <div class="settings-rows">
-                        {% include 'dashboard/includes/settings_row.html' with href=settings_drives_url icon='hard-drive' title='Ustawienia dysków' description='Zmień nazwę, opis, widoczność lub kolor ikony dysku.' only %}
+                        {% include 'dashboard/includes/settings_row.html' with href=settings_drives_url icon='hard-drive' title='Ustawienia dysków'|t description='Zmień nazwę, opis, widoczność lub kolor ikony dysku.'|t only %}
                     </div>
                 </section>
                 {% endif %}
                 {% if settings_pulpits_enabled %}
                 <section class="settings-group" id="pulpits" data-settings-group="pulpits" aria-labelledby="settings-pulpits-shortcut-title">
-                    <header class="settings-group-heading"><h2 id="settings-pulpits-shortcut-title">Pulpity</h2><p>Ustawienia pulpitów w bieżącym Workspace.</p></header>
+                    <header class="settings-group-heading"><h2 id="settings-pulpits-shortcut-title">{% t 'Pulpity' %}</h2><p>{% t 'Ustawienia pulpitów w bieżącym Workspace.' %}</p></header>
                     <div class="settings-rows">
-                        {% include 'dashboard/includes/settings_row.html' with href=settings_pulpits_url icon='layout-dashboard' title='Ustawienia pulpitów' description='Wybierz pulpit i otwórz jego ustawienia.' only %}
+                        {% include 'dashboard/includes/settings_row.html' with href=settings_pulpits_url icon='layout-dashboard' title='Ustawienia pulpitów'|t description='Wybierz pulpit i otwórz jego ustawienia.'|t only %}
                     </div>
                 </section>
                 {% endif %}
                 {% if settings_filters_enabled %}
                 <section class="settings-group" id="filters" data-settings-group="filters" aria-labelledby="settings-filters-shortcut-title">
-                    <header class="settings-group-heading"><h2 id="settings-filters-shortcut-title">Filtry</h2><p>Ustawienia zapisanych filtrów w bieżącym Workspace.</p></header>
+                    <header class="settings-group-heading"><h2 id="settings-filters-shortcut-title">{% t 'Filtry' %}</h2><p>{% t 'Ustawienia zapisanych filtrów w bieżącym Workspace.' %}</p></header>
                     <div class="settings-rows">
-                        {% include 'dashboard/includes/settings_row.html' with href=settings_filters_url icon='filter' title='Ustawienia filtrów' description='Wybierz filtr i otwórz jego ustawienia.' only %}
+                        {% include 'dashboard/includes/settings_row.html' with href=settings_filters_url icon='filter' title='Ustawienia filtrów'|t description='Wybierz filtr i otwórz jego ustawienia.'|t only %}
                     </div>
                 </section>
                 {% endif %}
-                <section class="settings-session" id="security" data-settings-group="account" aria-label="Sesja i bezpieczeństwo">
+                <section class="settings-session" id="security" data-settings-group="account" aria-label="{% t 'Sesja i bezpieczeństwo' %}">
                     <div class="settings-row" data-settings-row>
                         <span class="settings-row-icon" aria-hidden="true"><i data-icon="shield-check"></i></span>
-                        <div class="settings-row-copy"><strong>Sesja</strong><span>Zalogowano jako {{ request.user.email }}</span></div>
-                        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="settings-button">Wyloguj się</button></form>
+                        <div class="settings-row-copy"><strong>{% t 'Sesja' %}</strong><span>{% t 'Zalogowano jako' %} {{ request.user.email }}</span></div>
+                        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="settings-button">{% t 'Wyloguj się' %}</button></form>
                     </div>
                 </section>
                 <span class="u-sr-only" role="status" aria-live="polite" aria-atomic="true" data-settings-status></span>

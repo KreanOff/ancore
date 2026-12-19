@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import type { ToastMessage } from './navigation-types';
@@ -68,7 +69,7 @@ function ToastCard({
       <button
         type="button"
         className="notification__close"
-        aria-label="Zamknij powiadomienie"
+        aria-label={t('Zamknij powiadomienie')}
         tabIndex={hiding ? -1 : undefined}
         onClick={(event) => {
           if (

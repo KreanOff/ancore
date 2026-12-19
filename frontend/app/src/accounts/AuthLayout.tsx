@@ -1,6 +1,9 @@
+import { LanguageSwitch } from './LanguageSwitch';
+import { t } from '../shared/i18n';
 import type { ReactNode } from 'react';
 
 export function AuthLayout({
+  csrfToken,
   screen,
   home,
   title,
@@ -10,6 +13,7 @@ export function AuthLayout({
   showIntro = true,
   children,
 }: {
+  csrfToken: string;
   screen: 'account-auth' | 'account-workspace-picker' | 'account-join';
   home: string;
   title: string;
@@ -23,15 +27,16 @@ export function AuthLayout({
   return (
     <main className="auth-shell" data-react-screen={screen}>
       <header className="auth-topbar">
-        <a href={home} className="auth-brand" aria-label="Ancore — strona główna">
+        <a href={home} className="auth-brand" aria-label={t('Ancore — strona główna')}>
           <span className="auth-brand-mark" aria-hidden="true" />
           <span className="u-sr-only">Ancore</span>
         </a>
         {navigation}
+        <LanguageSwitch csrfToken={csrfToken} variant="auth" />
       </header>
       {showIntro ? (
         <div className="auth-intro">
-          <p className="auth-intro-title">Zadania i pliki całego zespołu.</p>
+          <p className="auth-intro-title">{t('Zadania i pliki całego zespołu.')}</p>
           <span className="auth-serial" aria-hidden="true">
             ANC / 01 — {year.slice(-2)}
           </span>

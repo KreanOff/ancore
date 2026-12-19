@@ -1,3 +1,4 @@
+import { t } from './i18n';
 export interface Page {
   type: string;
   title: string;
@@ -29,7 +30,7 @@ export class PageError extends Error {
         data.message ||
           data.error ||
           details?.error ||
-          'Nie udało się wykonać operacji. Spróbuj ponownie.',
+          t('Nie udało się wykonać operacji. Spróbuj ponownie.'),
       ),
     );
   }
@@ -42,7 +43,7 @@ export async function pageRequest<T>(
   body?: FormData | Record<string, unknown>,
 ): Promise<T> {
   const url = new URL(target, location.origin);
-  if (url.origin !== location.origin) throw new Error('Nieprawidłowy adres żądania.');
+  if (url.origin !== location.origin) throw new Error(t('Nieprawidłowy adres żądania.'));
   const response = await fetch(`${api}?url=${encodeURIComponent(url.pathname + url.search)}`, {
     method: body ? 'POST' : 'GET',
     body: body && !(body instanceof FormData) ? JSON.stringify(body) : body,
@@ -56,7 +57,7 @@ export async function pageRequest<T>(
     },
   });
   if (!response.headers.get('content-type')?.includes('application/json'))
-    throw new Error('Nieprawidłowa odpowiedź serwera. Odśwież stronę.');
+    throw new Error(t('Nieprawidłowa odpowiedź serwera. Odśwież stronę.'));
   const result = await response.json();
   if (!response.ok) throw new PageError(response.status, result);
   return result as T;

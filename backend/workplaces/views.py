@@ -8,6 +8,7 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Case, Count, IntegerField, Max, Q, Value, When
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
+from core.i18n import t
 from core.frontend import render
 from django.template.loader import render_to_string
 from django.templatetags.static import static
@@ -48,10 +49,10 @@ def workplaces(request):
             )
             if form.avatar_mode == 'upload' and form.cleaned_data.get('workplace_photo_crop'):
                 form.apply_photo(workplace)
-            messages.success(request, 'Miejsce pracy utworzone.')
+            messages.success(request, t('Miejsce pracy utworzone.'))
             set_active_workplace(request, workplace)
             return redirect(scoped_workplace_app_path(workplace, 'for-you'))
-        messages.error(request, 'Nie udało się utworzyć miejsca pracy.')
+        messages.error(request, t('Nie udało się utworzyć miejsca pracy.'))
 
     return render_workplaces(request, form=form, workplace_create_modal_open=workplace_create_modal_open)
 
@@ -83,10 +84,10 @@ def render_workplaces(request, *, form=None, workplace_create_modal_open=False, 
         workplace.can_delete = role == 'owner' and owned_count > 1
         workplace.delete_url = reverse('workplaces:delete', args=[workplace.pk]) if workplace.can_delete else ''
         workplace.delete_disabled_reason = (
-            '' if workplace.can_delete else 'Tylko właściciel może usunąć Workspace.' if role != 'owner'
-            else 'Nie możesz usunąć ostatniego miejsca pracy.'
+            '' if workplace.can_delete else t('Tylko właściciel może usunąć Workspace.') if role != 'owner'
+            else t('Nie możesz usunąć ostatniego miejsca pracy.')
         )
-        workplace.viewer_role_label = {'owner': 'Właściciel', 'admin': 'Administrator', 'member': 'Członek', 'guest': 'Gość — tylko odczyt'}.get(role, '')
+        workplace.viewer_role_label = {'owner': t('Właściciel'), 'admin': 'Administrator', 'member': t('Członek'), 'guest': t('Gość — tylko odczyt')}.get(role, '')
     selected_id = str(team_workplace.pk) if team_workplace else request.GET.get('workspace')
     if selected_id is not None:
         team_workplace = next((workplace for workplace in user_workplaces if str(workplace.pk) == selected_id), None)
@@ -135,10 +136,10 @@ def render_workplaces(request, *, form=None, workplace_create_modal_open=False, 
     invalid = any(bound is not None and bound.is_bound and bound.errors for bound in (form, add_form, edit_form))
     return render(request, 'workplaces/workplaces.html', {
         'sidebar_mode': 'workspace-settings' if settings_sidebar else 'settings',
-        'workspace_directory_filters': [('', 'Każdy status'), ('active', 'Aktywny'), ('available', 'Dostępny')],
+        'workspace_directory_filters': [('', t('Każdy status')), ('active', t('Aktywny')), ('available', t('Dostępny'))],
         'workspace_directory_sorts': [
-            ('', 'Kolejność domyślna'), ('name', 'Nazwa A-Z'), ('-name', 'Nazwa Z-A'),
-            ('-members', 'Najwięcej członków'), ('members', 'Najmniej członków'),
+            ('', t('Kolejność domyślna')), ('name', t('Nazwa A-Z')), ('-name', t('Nazwa Z-A')),
+            ('-members', t('Najwięcej członków')), ('members', t('Najmniej członków')),
         ],
         'workspace_settings_sidebar': settings_sidebar,
         'settings_category': 'workspace',
@@ -166,7 +167,7 @@ def switch_workplace(request, workplace_id):
     set_active_workplace(request, workplace)
     enable_workspace_url_scope(request)
     next_url = scoped_workplace_app_path(workplace, 'for-you')
-    messages.success(request, f'Przełączono na {workplace.name}.')
+    messages.success(request, t('Przełączono na {name}.', name=workplace.name))
     return redirect(next_url)
 
 
@@ -176,7 +177,7 @@ def set_default_workplace(request, workplace_id):
     workplace = get_object_or_404(workplaces_for_user(request.user), pk=workplace_id)
     action = request.POST.get('action')
     if action not in {'set', 'remove'}:
-        return api_error('Nieprawidłowa operacja domyślnego Workspace.', 400)
+        return api_error(t('Nieprawidłowa operacja domyślnego Workspace.'), 400)
     users = get_user_model().objects.filter(pk=request.user.pk)
     if action == 'set':
         users.update(default_workplace=workplace)
@@ -188,7 +189,7 @@ def set_default_workplace(request, workplace_id):
         return JsonResponse({'default_workplace_id': (
             str(request.user.default_workplace_id) if request.user.default_workplace_id else None
         )})
-    messages.success(request, 'Zaktualizowano domyślny Workspace.')
+    messages.success(request, t('Zaktualizowano domyślny Workspace.'))
     return redirect('workplaces:workplaces')
 
 
@@ -216,8 +217,8 @@ def toggle_sidebar_favorite(request, workplace_id):
 
     if item_key not in SIDEBAR_FAVORITE_KEYS or action not in {'add', 'remove'} or unavailable_dashboard:
         if getattr(request, '_react_api', False) or request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-            return JsonResponse({'status': 'error', 'message': 'Nieprawidłowa pozycja Favorites.'}, status=400)
-        messages.error(request, 'Nie udało się zmienić Favorites.')
+            return JsonResponse({'status': 'error', 'message': t('Nieprawidłowa pozycja Favorites.')}, status=400)
+        messages.error(request, t('Nie udało się zmienić Favorites.'))
     elif action == 'add':
         next_position = (
             SidebarFavorite.objects.filter(user=request.user, workplace=workplace)
@@ -323,10 +324,10 @@ def reorder_sidebar_favorites(request, workplace_id):
 def _sidebar_favorite_reorder_error(request, workplace):
     if getattr(request, '_react_api', False) or request.headers.get('X-Requested-With') == 'XMLHttpRequest':
         return JsonResponse(
-            {'status': 'error', 'message': 'Nie udało się zapisać kolejności Favorites.'},
+            {'status': 'error', 'message': t('Nie udało się zapisać kolejności Favorites.')},
             status=400,
         )
-    messages.error(request, 'Nie udało się zapisać kolejności Favorites.')
+    messages.error(request, t('Nie udało się zapisać kolejności Favorites.'))
     return redirect(_sidebar_favorite_next_url(request, workplace))
 
 
@@ -374,7 +375,7 @@ def update_workplace(request, workplace_id):
             form.save()
     if form.errors:
         return render_workplaces(request, team_workplace=workplace, edit_form=form)
-    messages.success(request, 'Ustawienia miejsca pracy zapisane.')
+    messages.success(request, t('Ustawienia miejsca pracy zapisane.'))
     if request.POST.get('tab') == 'main':
         return redirect(workplace_management_url(workplace) + '&tab=main')
     return redirect(workplace_management_url(workplace, request.POST.get('view')))
@@ -391,7 +392,7 @@ def delete_workplace(request, workplace_id):
             workplace = get_object_or_404(owned.select_for_update(of=('self',)), pk=workplace_id)
             replacement = owned.exclude(pk=workplace.pk).first()
             if replacement is None:
-                messages.error(request, 'Nie możesz usunąć ostatniego miejsca pracy.')
+                messages.error(request, t('Nie możesz usunąć ostatniego miejsca pracy.'))
                 return redirect('workplaces:workplaces')
             # Validate against the locked, current name, including a rename since GET.
             form = WorkplaceDeleteForm(request.POST, workplace=workplace)
@@ -400,15 +401,15 @@ def delete_workplace(request, workplace_id):
                 workplace.delete()
                 if was_active:
                     set_active_workplace(request, replacement)
-                messages.success(request, 'Miejsce pracy usunięte.')
+                messages.success(request, t('Miejsce pracy usunięte.'))
                 return redirect('workplaces:workplaces')
     else:
         workplace = get_object_or_404(owned, pk=workplace_id)
         if not owned.exclude(pk=workplace.pk).exists():
-            raise PermissionDenied('Nie możesz usunąć ostatniego miejsca pracy.')
+            raise PermissionDenied(t('Nie możesz usunąć ostatniego miejsca pracy.'))
         form = WorkplaceDeleteForm(workplace=workplace)
     return render(request, 'workplaces/form_page.html', {
         'sidebar_mode': 'settings', 'settings_category': 'workspace', 'workplaces_management_mode': True,
-        'modal': {'title': 'Usuń Workspace', 'form': form, 'action': request.get_full_path(),
+        'modal': {'title': t('Usuń Workspace'), 'form': form, 'action': request.get_full_path(),
                   'return_url': reverse('workplaces:workplaces')},
     }, status=400 if form.is_bound else 200)

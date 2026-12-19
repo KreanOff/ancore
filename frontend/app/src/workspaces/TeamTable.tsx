@@ -1,3 +1,4 @@
+import { t, locale } from '../shared/i18n';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Avatar } from '../shared/Avatar';
 import { ToolbarSelectionActions, Toolbar } from '../shared/DirectoryToolbar';
@@ -7,11 +8,11 @@ import { DirectoryControls, nameSortChoices } from './DirectoryControls';
 import type { Person } from './types';
 
 const workspaceRoles = [
-  ['', 'Każda rola'],
-  ['owner', 'Właściciel'],
+  ['', t('Każda rola')],
+  ['owner', t('Właściciel')],
   ['admin', 'Administrator'],
-  ['member', 'Członek'],
-  ['guest', 'Gość — tylko odczyt'],
+  ['member', t('Członek')],
+  ['guest', t('Gość — tylko odczyt')],
 ] as const;
 
 export default function TeamTable({
@@ -36,17 +37,17 @@ export default function TeamTable({
     [sort, setSort] = useState(''),
     [selected, setSelected] = useState<Set<string>>(new Set()),
     all = useRef<HTMLInputElement>(null);
-  const search = query.trim().toLocaleLowerCase('pl');
+  const search = query.trim().toLocaleLowerCase(locale);
   const visible = rows.filter(
     (person) =>
       (!role || person.role === role) &&
       [person.name, person.email, person.role_label, person.date]
         .join(' ')
-        .toLocaleLowerCase('pl')
+        .toLocaleLowerCase(locale)
         .includes(search),
   );
   if (sort) {
-    visible.sort((a, b) => a.name.localeCompare(b.name, 'pl') * (sort === 'name' ? 1 : -1));
+    visible.sort((a, b) => a.name.localeCompare(b.name, locale) * (sort === 'name' ? 1 : -1));
   }
   const ids = visible.map((p) => p.id),
     chosen = visible.filter((person) => selected.has(person.id)),
@@ -67,7 +68,7 @@ export default function TeamTable({
     <>
       <Toolbar
         className="workplace-edit-modal__team-toolbar"
-        listType="Udostępnienia"
+        listType={t('Udostępnienia')}
         listCount={visible.length}
         selectionCount={count}
         actions={actions}
@@ -88,7 +89,7 @@ export default function TeamTable({
         filters={
           <DirectoryControls
             filter={{
-              label: 'Rola członka',
+              label: t('Rola członka'),
               choices: roleChoices,
               value: role,
               onChange: (value) => {
@@ -97,7 +98,7 @@ export default function TeamTable({
               },
             }}
             sort={{
-              label: 'Sortowanie członków',
+              label: t('Sortowanie członków'),
               choices: nameSortChoices,
               value: sort,
               onChange: (value) => {
@@ -117,8 +118,8 @@ export default function TeamTable({
                 setQuery(event.target.value);
                 setSelected(new Set());
               }}
-              placeholder="Szukaj członków"
-              aria-label="Szukaj członków"
+              placeholder={t('Szukaj członków')}
+              aria-label={t('Szukaj członków')}
             />
           </label>
         }
@@ -131,7 +132,7 @@ export default function TeamTable({
           }
           tabIndex={0}
           role="region"
-          aria-label="Udostępnienia — tabela"
+          aria-label={t('Udostępnienia — tabela')}
           onKeyDown={(event) => {
             if (event.target !== event.currentTarget || busy) return;
             if ((event.ctrlKey || event.metaKey) && event.key === 'a') {
@@ -140,7 +141,11 @@ export default function TeamTable({
             } else if (event.key === 'Escape') setSelected(new Set());
           }}
         >
-          <section className="tasks-directory-group" role="table" aria-label="Członkowie zespołu">
+          <section
+            className="tasks-directory-group"
+            role="table"
+            aria-label={t('Członkowie zespołu')}
+          >
             <div
               className="tasks-directory-header tasks-directory-sheet__header tasks-project-sheet__header app-table-header"
               role="row"
@@ -157,7 +162,7 @@ export default function TeamTable({
                   ref={all}
                   type="checkbox"
                   className="tasks-row-checkbox"
-                  aria-label="Zaznacz wszystkich członków"
+                  aria-label={t('Zaznacz wszystkich członków')}
                   checked={count === visible.length}
                   disabled={busy}
                   onChange={(e) => setSelected(e.target.checked ? new Set(ids) : new Set())}
@@ -165,10 +170,10 @@ export default function TeamTable({
               </span>
 
               {[
-                ['person', 'Nazwa', 'users'],
+                ['person', t('Nazwa'), 'users'],
                 ['email', 'E-mail', 'mail'],
-                ['role', 'Rola', 'user-round'],
-                ['joined', 'Dołączono', 'calendar-days'],
+                ['role', t('Rola'), 'user-round'],
+                ['joined', t('Dołączono'), 'calendar-days'],
               ].map(([key, label, icon]) => (
                 <span
                   key={key}
@@ -202,7 +207,7 @@ export default function TeamTable({
                     <input
                       type="checkbox"
                       className="tasks-row-checkbox"
-                      aria-label={'Zaznacz członka ' + person.name}
+                      aria-label={t('Zaznacz członka') + ' ' + person.name}
                       checked={selected.has(person.id)}
                       disabled={busy}
                       onChange={() => toggle(person.id)}
@@ -250,11 +255,11 @@ export default function TeamTable({
       ) : (
         <EmptyState
           illustration="people"
-          title={search || role ? 'Nie znaleziono członków.' : 'Brak członków.'}
+          title={search || role ? t('Nie znaleziono członków.') : t('Brak członków.')}
           description={
             search || role
-              ? 'Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.'
-              : 'Tutaj pojawią się osoby, którym przyznano bezpośredni dostęp.'
+              ? t('Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.')
+              : t('Tutaj pojawią się osoby, którym przyznano bezpośredni dostęp.')
           }
         />
       )}

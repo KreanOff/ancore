@@ -1,4 +1,4 @@
-<div class="app-content-loading" id="app-content-loading" hidden>
-    <span class="u-sr-only" role="status" aria-live="polite">Wczytywanie widoku…</span>
+{% load ancore_i18n %}<div class="app-content-loading" id="app-content-loading" hidden>
+    <span class="u-sr-only" role="status" aria-live="polite">{% t 'Wczytywanie widoku…' %}</span>
     {% include 'core/includes/loading_indicator.html' %}
 </div>

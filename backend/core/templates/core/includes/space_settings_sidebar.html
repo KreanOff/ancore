@@ -1,3 +1,3 @@
-{% if sidebar_mode == 'space-settings' %}
-    {% include 'core/includes/entity_settings_sidebar.html' with settings_sidebar=space_settings_sidebar settings_label='Ustawienia przestrzeni' %}
+{% load ancore_i18n %}{% if sidebar_mode == 'space-settings' %}
+    {% include 'core/includes/entity_settings_sidebar.html' with settings_sidebar=space_settings_sidebar settings_label='Ustawienia przestrzeni'|t %}
 {% endif %}

@@ -1,3 +1,4 @@
+import { t, locale } from '../shared/i18n';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { RowIcon } from '../documents/Icons';
@@ -8,23 +9,23 @@ import type { PanelsConfig, SearchPayload } from './types';
 import { LoadingRows, PanelState } from './States';
 
 const searchFilters = [
-  { key: 'all', label: 'Wszystko' },
-  { key: 'space_tasks', label: 'Zadania' },
-  { key: 'spaces', label: 'Przestrzenie' },
-  { key: 'office-documents', label: 'Dokumenty' },
-  { key: 'documents', label: 'Pliki' },
-  { key: 'tags', label: 'Tagi' },
-  { key: 'calendar', label: 'Kalendarz' },
-  { key: 'document-libraries', label: 'Dyski' },
-  { key: 'document-folders', label: 'Foldery' },
+  { key: 'all', label: t('Wszystko') },
+  { key: 'space_tasks', label: t('Zadania') },
+  { key: 'spaces', label: t('Przestrzenie') },
+  { key: 'office-documents', label: t('Dokumenty') },
+  { key: 'documents', label: t('Pliki') },
+  { key: 'tags', label: t('Tagi') },
+  { key: 'calendar', label: t('Kalendarz') },
+  { key: 'document-libraries', label: t('Dyski') },
+  { key: 'document-folders', label: t('Foldery') },
   { key: 'workplaces', label: 'Workspace' },
-  { key: 'navigation', label: 'Nawigacja' },
+  { key: 'navigation', label: t('Nawigacja') },
 ];
 
 function MatchedText({ text, query }: { text: string; query: string }) {
-  const term = query.trim().toLocaleLowerCase('pl');
+  const term = query.trim().toLocaleLowerCase(locale);
   if (term.length < 2) return <>{text}</>;
-  const lower = text.toLocaleLowerCase('pl');
+  const lower = text.toLocaleLowerCase(locale);
   const parts = [];
   let start = 0;
   let match = lower.indexOf(term);
@@ -200,16 +201,16 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
   const count = groups.reduce((sum, item) => sum + item.results.length, 0),
     truncated = groups.some((item) => item.has_more);
   const status = loading
-    ? 'Wyszukiwanie…'
+    ? t('Wyszukiwanie…')
     : failed
-      ? 'Spróbuj ponownie'
+      ? t('Spróbuj ponownie')
       : query.trim().length === 1
-        ? 'Wpisz co najmniej 2 znaki.'
+        ? t('Wpisz co najmniej 2 znaki.')
         : currentPayload?.recent
-          ? `Ostatnio oglądane: ${count}.`
+          ? t('Ostatnio oglądane: {count}.', { count })
           : currentPayload
-            ? `Wyniki: ${count}${truncated ? '+' : ''}`
-            : 'Wyszukaj w bieżącym Workspace';
+            ? t('Wyniki: {count}', { count: String(count) + (truncated ? '+' : '') })
+            : t('Wyszukaj w bieżącym Workspace');
   function select(index: number) {
     const links = results.current?.querySelectorAll<HTMLAnchorElement>('.global-search-result');
     if (!links?.length) return;
@@ -275,15 +276,15 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
         ref={toggle}
         type="button"
         className="tasks-icon-button app-topbar__action global-search-form__toggle"
-        aria-label="Szukaj"
+        aria-label={t('Szukaj')}
         aria-expanded={open}
         aria-controls="global-search-panel"
         aria-haspopup="dialog"
         aria-keyshortcuts="Control+k Meta+k /"
         title={
           typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
-            ? 'Szukaj (⌘ K)'
-            : 'Szukaj (Ctrl K)'
+            ? t('Szukaj (⌘ K)')
+            : t('Szukaj (Ctrl K)')
         }
         hidden={open}
         onClick={() => setOpen(true)}
@@ -297,13 +298,13 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
           id="global-search-input"
           type="search"
           role="combobox"
-          aria-label="Globalne wyszukiwanie"
+          aria-label={t('Globalne wyszukiwanie')}
           aria-controls="global-search-panel"
           aria-expanded={open}
           aria-haspopup="dialog"
           aria-autocomplete="none"
           maxLength={120}
-          placeholder={shortHint ? 'Szukaj…' : 'Szukaj zadań, przestrzeni, dokumentów…'}
+          placeholder={shortHint ? t('Szukaj…') : t('Szukaj zadań, przestrzeni, dokumentów…')}
           autoComplete="off"
           spellCheck={false}
           value={query}
@@ -323,11 +324,11 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
         <button
           type="button"
           className="btn global-search-form__close"
-          aria-label="Zamknij wyszukiwanie"
+          aria-label={t('Zamknij wyszukiwanie')}
           aria-keyshortcuts="Escape"
           onClick={() => close(true)}
         >
-          Zamknij
+          {t('Zamknij')}
         </button>
       ) : null}
       <aside
@@ -338,11 +339,11 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
         hidden={!open}
       >
         <h2 id="global-search-title" className="u-sr-only">
-          Wyszukaj w Ancore
+          {t('Wyszukaj w Ancore')}
         </h2>
         {query.trim() ? (
           <div className="global-search-quick-toolbar">
-            <div className="global-search-filters" role="group" aria-label="Typ wyników">
+            <div className="global-search-filters" role="group" aria-label={t('Typ wyników')}>
               {filters.map((item) => {
                 const resultGroup = currentPayload?.groups.find(
                   (result) => result.key === item.key,
@@ -382,27 +383,32 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
           ) : failed ? (
             <PanelState
               icon="wifi-off"
-              title="Nie udało się pobrać wyników"
+              title={t('Nie udało się pobrać wyników')}
               retry={() => {
                 focus();
                 setRetry((value) => value + 1);
               }}
             >
-              Sprawdź połączenie i spróbuj ponownie za chwilę.
+              {t('Sprawdź połączenie i spróbuj ponownie za chwilę.')}
             </PanelState>
           ) : query.trim().length === 1 ? (
-            <PanelState icon="text-cursor-input" title="Wpisz jeszcze jeden znak">
-              Fraza „{query.trim()}” jest zbyt krótka, aby rozpocząć globalne wyszukiwanie.
+            <PanelState icon="text-cursor-input" title={t('Wpisz jeszcze jeden znak')}>
+              {t('Fraza „')}
+              {query.trim()}
+              {t('” jest zbyt krótka, aby rozpocząć globalne wyszukiwanie.')}
             </PanelState>
           ) : !count ? (
             currentPayload?.recent ? (
-              <PanelState icon="scan-search" title="Znajdź zadanie, przestrzeń lub dokument">
-                Wpisz co najmniej 2 znaki. Ostatnio oglądane elementy pojawią się tutaj, gdy je
-                otworzysz.
+              <PanelState icon="scan-search" title={t('Znajdź zadanie, przestrzeń lub dokument')}>
+                {t(
+                  'Wpisz co najmniej 2 znaki. Ostatnio oglądane elementy pojawią się tutaj, gdy je otworzysz.',
+                )}
               </PanelState>
             ) : (
-              <PanelState icon="search-x" title="Nie znaleźliśmy wyników">
-                Sprawdź pisownię „{query.trim()}” albo użyj krótszej, bardziej ogólnej frazy.
+              <PanelState icon="search-x" title={t('Nie znaleźliśmy wyników')}>
+                {t('Sprawdź pisownię „')}
+                {query.trim()}
+                {t('” albo użyj krótszej, bardziej ogólnej frazy.')}
                 {group !== 'all' ? (
                   <button
                     type="button"
@@ -413,7 +419,7 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
                       focus();
                     }}
                   >
-                    Szukaj we wszystkich typach
+                    {t('Szukaj we wszystkich typach')}
                   </button>
                 ) : null}
               </PanelState>
@@ -463,7 +469,7 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
                             <span
                               className={
                                 'global-search-result__icon' +
-                                (['Zadanie', 'Podzadanie'].includes(result.type)
+                                ([t('Zadanie'), t('Podzadanie')].includes(result.type)
                                   ? ' tasks-issue-type'
                                   : '')
                               }
@@ -500,7 +506,7 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
               ))}
               {truncated ? (
                 <p className="global-search-results__limit-note">
-                  Pokazujemy najtrafniejsze wyniki. Doprecyzuj frazę, aby zawęzić listę.
+                  {t('Pokazujemy najtrafniejsze wyniki. Doprecyzuj frazę, aby zawęzić listę.')}
                 </p>
               ) : null}
             </>

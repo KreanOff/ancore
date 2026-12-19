@@ -43,7 +43,21 @@ class FrontendBuilderTests(SimpleTestCase):
     def write_bundle(self):
         name = f'main-{self.builder.fingerprint()}.js'
         (self.output / name).write_text('// compiled application\n')
-        self.manifest.write_text(json.dumps({'main': name}))
+        (self.output / 'english.js').write_text('// English messages\n')
+        self.manifest.write_text(json.dumps({'main': name, 'english': 'english.js'}))
+
+    def test_translation_sources_and_missing_catalog_trigger_rebuild(self):
+        self.builder.ensure_current()
+        catalog = self.root / 'backend/core/translations/core.json'
+        catalog.parent.mkdir(parents=True)
+        catalog.write_text('{}')
+        with patch('core.dev_frontend.english_messages.cache_clear') as invalidate:
+            self.builder.ensure_current()
+            self.builder.ensure_current()
+            invalidate.assert_called_once_with()
+        (self.output / 'english.js').unlink()
+        self.builder.ensure_current()
+        self.assertEqual(self.build.call_count, 3)
 
     def test_startup_replaces_an_existing_bundle_then_reuses_current_build(self):
         (self.output / 'main-old.js').write_text('// other branch\n')

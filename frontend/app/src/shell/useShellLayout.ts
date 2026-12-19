@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import {
   useEffect,
   useLayoutEffect,
@@ -253,20 +254,20 @@ export function useShellLayout() {
     closeRight,
     rightLabel: rightNarrow
       ? rightOpened
-        ? 'Zamknij prawy panel boczny'
-        : 'Otwórz prawy panel boczny'
+        ? t('Zamknij prawy panel boczny')
+        : t('Otwórz prawy panel boczny')
       : rightCollapsed
-        ? 'Rozwiń prawy panel boczny'
-        : 'Zwiń prawy panel boczny',
+        ? t('Rozwiń prawy panel boczny')
+        : t('Zwiń prawy panel boczny'),
     rightResizer: {
       role: 'separator',
       'aria-orientation': 'vertical' as const,
       'aria-controls': 'app-right-sidebar',
-      'aria-label': 'Zmień szerokość prawego panelu',
+      'aria-label': t('Zmień szerokość prawego panelu'),
       'aria-valuemin': RIGHT_SIDEBAR_MIN,
       'aria-valuemax': rightMax,
       'aria-valuenow': Math.round(rightClamped),
-      'aria-valuetext': `${Math.round(rightClamped)} pikseli`,
+      'aria-valuetext': t('{size} pikseli', { size: Math.round(rightClamped) }),
       tabIndex: rightResizable ? 0 : -1,
       onDoubleClick: resetRightWidth,
       onPointerDown: (event: PointerEvent<HTMLDivElement>) => {

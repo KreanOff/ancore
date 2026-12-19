@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import type { ReactNode } from 'react';
 import { Toolbar } from './DirectoryToolbar';
 import { Icon } from './Icon';
@@ -43,7 +44,7 @@ export function SettingsIdentity({
 }) {
   return (
     <section className="app-settings-section">
-      <h2 className="app-settings-heading">Dane podstawowe</h2>
+      <h2 className="app-settings-heading">{t('Dane podstawowe')}</h2>
       <div className="app-settings-identity" data-profile-photo-layout>
         {visual && <div className="app-settings-visual">{visual}</div>}
         <div className="app-form-layout">
@@ -77,7 +78,7 @@ export function SettingsActions({
             disabled={pending}
             onClick={onCancel}
           >
-            {readOnly ? 'Wróć' : 'Anuluj'}
+            {readOnly ? t('Wróć') : t('Anuluj')}
           </button>
           {!readOnly && (
             <button
@@ -86,7 +87,7 @@ export function SettingsActions({
               disabled={pending || !dirty}
             >
               <Icon name="check" />
-              {pending ? 'Zapisywanie…' : 'Zapisz'}
+              {pending ? t('Zapisywanie…') : t('Zapisz')}
             </button>
           )}
         </>

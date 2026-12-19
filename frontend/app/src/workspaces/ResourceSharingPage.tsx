@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { useEffect, useState } from 'react';
 import { pageRequest, type Page, type PageProps } from '../shared/page';
 import TeamSettings from './TeamSettings';
@@ -11,7 +12,7 @@ export default function ResourceSharingPage({ initial, csrfToken }: PageProps) {
   async function reload(url: string) {
     const response = await pageRequest<Page>(initial.api_url, url, csrfToken, life.signal);
     if (response.type !== 'resource-sharing')
-      throw new Error('Nie udało się odczytać udostępnień.');
+      throw new Error(t('Nie udało się odczytać udostępnień.'));
     if (!life.signal.aborted) setData(response.data as SharingData);
   }
 

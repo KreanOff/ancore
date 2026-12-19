@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { type FormEvent, useLayoutEffect, useRef, useState } from 'react';
 import { errorMessage } from './api';
 import {
@@ -51,7 +52,9 @@ export function useLoadMorePage<T>(
       if (controller.signal.aborted || request.current !== controller) return false;
       if (result.type !== initial.type || !result.data || typeof result.data !== 'object')
         throw new Error(
-          query ? 'Nie udało się odświeżyć wyników.' : 'Nie udało się wczytać kolejnych wyników.',
+          query
+            ? t('Nie udało się odświeżyć wyników.')
+            : t('Nie udało się wczytać kolejnych wyników.'),
         );
       if (query) queryData.current = result.data as T;
       const push = query && result.url !== url.current;

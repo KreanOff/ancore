@@ -1,8 +1,8 @@
-<div class="contacts-photo-editor-overlay" role="dialog" aria-modal="true" aria-label="{{ editor_title }}" hidden data-profile-photo-modal>
+{% load ancore_i18n %}<div class="contacts-photo-editor-overlay" role="dialog" aria-modal="true" aria-label="{{ editor_title }}" hidden data-profile-photo-modal>
     <div class="contacts-photo-editor-dialog">
         <header class="contacts-photo-editor-header">
             <strong>{{ editor_title }}</strong>
-            <button type="button" class="contacts-photo-editor-close" aria-label="Zamknij edycję obrazu" title="Zamknij" data-profile-photo-close>
+            <button type="button" class="contacts-photo-editor-close" aria-label="{% t 'Zamknij edycję obrazu' %}" title="{% t 'Zamknij' %}" data-profile-photo-close>
                 <i data-icon="x" aria-hidden="true"></i>
             </button>
         </header>
@@ -21,8 +21,8 @@
             <div class="profile-photo-zoom-controls contacts-photo-editor-zoom">
                 <button type="button"
                         class="profile-photo-zoom-button"
-                        aria-label="Pomniejsz obraz"
-                        title="Pomniejsz obraz"
+                        aria-label="{% t 'Pomniejsz obraz' %}"
+                        title="{% t 'Pomniejsz obraz' %}"
                         data-profile-photo-zoom-out>
                     <i data-icon="minus" aria-hidden="true"></i>
                 </button>
@@ -32,12 +32,12 @@
                        max="4"
                        step="0.01"
                        value="1"
-                       aria-label="Powiększenie obrazu"
+                       aria-label="{% t 'Powiększenie obrazu' %}"
                        data-profile-photo-zoom>
                 <button type="button"
                         class="profile-photo-zoom-button"
-                        aria-label="Powiększ obraz"
-                        title="Powiększ obraz"
+                        aria-label="{% t 'Powiększ obraz' %}"
+                        title="{% t 'Powiększ obraz' %}"
                         data-profile-photo-zoom-in>
                     <i data-icon="plus" aria-hidden="true"></i>
                 </button>
@@ -45,9 +45,9 @@
         </div>
 
         <footer class="contacts-photo-editor-footer">
-            <button type="button" class="contacts-photo-editor-secondary" data-profile-photo-remove>Usuń</button>
-            <button type="button" class="contacts-photo-editor-secondary" data-profile-photo-change>Zmień</button>
-            <button type="button" class="contacts-photo-editor-primary" data-profile-photo-save>Zapisz</button>
+            <button type="button" class="contacts-photo-editor-secondary" data-profile-photo-remove>{% t 'Usuń' %}</button>
+            <button type="button" class="contacts-photo-editor-secondary" data-profile-photo-change>{% t 'Zmień' %}</button>
+            <button type="button" class="contacts-photo-editor-primary" data-profile-photo-save>{% t 'Zapisz' %}</button>
         </footer>
     </div>
 </div>

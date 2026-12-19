@@ -1,11 +1,12 @@
 {% extends 'accounts/auth_base.html' %}
+{% load ancore_i18n %}
 {% load workplace_avatar %}
 
-{% block title %}Wybierz Workspace | ancore{% endblock %}
+{% block title %}{% t 'Wybierz Workspace' %} | ancore{% endblock %}
 {% block auth_page_class %}auth-page--workspace{% endblock %}
 {% block auth_form_header %}
 <header class="auth-form-header">
-    <h1 id="auth-form-title" tabindex="-1">Wybierz Workspace</h1>
+    <h1 id="auth-form-title" tabindex="-1">{% t 'Wybierz Workspace' %}</h1>
 </header>
 {% endblock %}
 
@@ -14,7 +15,7 @@
 <ul class="auth-workspace-list">
     {% for workspace in workspaces %}
     <li>
-        <form method="post" action="{% url 'workplaces:switch' workspace.pk %}" data-auth-loading="Przełączanie Workspace…">
+        <form method="post" action="{% url 'workplaces:switch' workspace.pk %}" data-auth-loading="{% t 'Przełączanie Workspace…' %}">
             {% csrf_token %}
             <button type="submit" class="auth-workspace-option">
                 {% workplace_avatar workspace as workspace_logo %}
@@ -29,13 +30,13 @@
     {% endfor %}
 </ul>
 {% else %}
-<p class="auth-form-subtitle">Brak dostępnych Workspace.</p>
+<p class="auth-form-subtitle">{% t 'Brak dostępnych Workspace.' %}</p>
 {% endif %}
 <div class="auth-footer auth-footer--workspace">
-    <p>Chcesz utworzyć kolejny Workspace? <a href="{% url 'register_workspace' %}">Utwórz Workspace</a></p>
+    <p>{% t 'Chcesz utworzyć kolejny Workspace?' %} <a href="{% url 'register_workspace' %}">{% t 'Utwórz Workspace' %}</a></p>
     <form method="post" action="{% url 'logout' %}" class="auth-logout-form">
         {% csrf_token %}
-        Nie widzisz swojego Workspace? <button type="submit" class="auth-link-button">Wyloguj się i zmień konto</button>
+        {% t 'Nie widzisz swojego Workspace?' %} <button type="submit" class="auth-link-button">{% t 'Wyloguj się i zmień konto' %}</button>
     </form>
 </div>
 {% endblock %}

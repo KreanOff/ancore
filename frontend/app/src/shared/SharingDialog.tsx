@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { useEffect, useRef, useState } from 'react';
 import { FormFields, type FormSchema } from '../forms/FormDialog';
 import Picker, { PersonIdentity, type Candidate } from '../workspaces/Picker';
@@ -65,7 +66,7 @@ export default function SharingDialog<T>({
   }));
   return (
     <Modal
-      title={changingRole ? 'Zmień rolę' : 'Udostępnij · ' + name}
+      title={changingRole ? t('Zmień rolę') : t('Udostępnij · {name}', { name })}
       size="compact"
       hostId={hostId}
       returnFocus={returnFocus}
@@ -93,7 +94,7 @@ export default function SharingDialog<T>({
               if (changingRole) await onCommit({ people: roleMembers, role });
               else {
                 if (!candidate?.id || candidate.email !== email)
-                  throw new Error('Wybierz osobę z listy kont Workspace.');
+                  throw new Error(t('Wybierz osobę z listy kont Workspace.'));
                 await onCommit({ person: candidate, role });
               }
             } else {
@@ -125,13 +126,15 @@ export default function SharingDialog<T>({
           ) : null}
           {commitBlocked ? (
             <p className="tasks-modal__errors" role="alert">
-              Dostęp zmienił się w innym oknie. Wybierz „Anuluj”, aby wczytać aktualny stan.
+              {t('Dostęp zmienił się w innym oknie. Wybierz „Anuluj”, aby wczytać aktualny stan.')}
             </p>
           ) : null}
           {changingRole ? (
             <>
               {roleMembers.length > 1 ? (
-                <p className="workplace-team__hint">Wybrane osoby: {roleMembers.length}</p>
+                <p className="workplace-team__hint">
+                  {t('Wybrane osoby:')} {roleMembers.length}
+                </p>
               ) : null}
               {roleMembers.map((member) => (
                 <p className="workplace-team__hint" key={member.id}>
@@ -141,15 +144,16 @@ export default function SharingDialog<T>({
             </>
           ) : (
             <p className="workplace-team__hint">
-              Wybrana osoba od razu uzyska dostęp z wybraną rolą. Wybierz osobę z bieżącego
-              Workspace.
+              {t(
+                'Wybrana osoba od razu uzyska dostęp z wybraną rolą. Wybierz osobę z bieżącego Workspace.',
+              )}
             </p>
           )}
           <fieldset className="resources-react-fieldset" disabled={pending || commitBlocked}>
             <div className={changingRole ? undefined : 'workplace-invite__fields'}>
               {!changingRole ? (
                 <div className="tasks-form-field">
-                  <span>Osoba lub adres e-mail konta Ancore</span>
+                  <span>{t('Osoba lub adres e-mail konta Ancore')}</span>
                   <Picker
                     api={api}
                     url={url + 'candidates/'}
@@ -179,10 +183,10 @@ export default function SharingDialog<T>({
               if (modal) window.AncoreTaskModals?.close(modal);
             }}
           >
-            Anuluj
+            {t('Anuluj')}
           </button>
           <button type="submit" className="tasks-modal__submit" disabled={pending || commitBlocked}>
-            {pending ? 'Zapisywanie…' : changingRole ? 'Zapisz rolę' : 'Udostępnij'}
+            {pending ? t('Zapisywanie…') : changingRole ? t('Zapisz rolę') : t('Udostępnij')}
           </button>
         </footer>
       </form>

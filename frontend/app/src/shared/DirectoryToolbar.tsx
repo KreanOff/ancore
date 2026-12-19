@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import {
   forwardRef,
   useRef,
@@ -39,7 +40,7 @@ export function ToolbarQueryOptions({
 }) {
   const activeFilter = filter.choices.find((choice) => choice.active)?.url || '';
   const activeSort = sort.choices.find((choice) => choice.active)?.url || '';
-  const field = filter.field || 'Filtr';
+  const field = filter.field || t('Filtr');
   const [pending, setPending] = useState<Partial<Record<'filter' | 'sort', string>>>({});
   const request = useRef(pending);
 
@@ -67,7 +68,7 @@ export function ToolbarQueryOptions({
         onChange={(url) => apply('filter', url, activeFilter)}
       />
       <ToolbarChoiceSort
-        label="Sortowanie"
+        label={t('Sortowanie')}
         value={pending.sort ?? activeSort}
         options={sort.choices.map(({ label, url }) => ({ label, value: url }))}
         defaultValue={sort.choices[0]?.url}
@@ -84,7 +85,7 @@ export function ToolbarQueryOptions({
 
 export function ToolbarChoiceFilter({
   label,
-  field = 'Filtr',
+  field = t('Filtr'),
   value,
   options,
   clearValue = '',
@@ -109,7 +110,7 @@ export function ToolbarChoiceFilter({
       footer={
         clear ? (
           <ToolbarQueryClear onClick={() => onChange(clearValue)} disabled={!active}>
-            Wyczyść filtry
+            {t('Wyczyść filtry')}
           </ToolbarQueryClear>
         ) : null
       }
@@ -155,7 +156,7 @@ export function ToolbarSelectionActions({
   const editLabel = (
     <>
       <Icon name="pencil" />
-      Edytuj
+      {t('Edytuj')}
     </>
   );
   return (
@@ -171,7 +172,7 @@ export function ToolbarSelectionActions({
       )}
       <button {...remove} type="button" className="tasks-filter-button">
         <Icon name="trash-2" />
-        Usuń
+        {t('Usuń')}
       </button>
     </>
   );
@@ -212,15 +213,15 @@ function ToolbarContents({
   switchOnSelection,
 }: ToolbarSlots) {
   const hint = selectionReadOnly
-    ? 'Nie masz uprawnień do zmiany zaznaczonej pozycji.'
+    ? t('Nie masz uprawnień do zmiany zaznaczonej pozycji.')
     : singleSelectionOnly && selectionCount > 1
-      ? 'Aby edytować lub usunąć, zaznacz jedną pozycję.'
+      ? t('Aby edytować lub usunąć, zaznacz jedną pozycję.')
       : '';
   return (
     <>
       {selectionCount > 0 ? (
         <ToolbarListCount
-          listType="Zaznaczono"
+          listType={t('Zaznaczono')}
           listCount={selectionCount}
           selection={switchOnSelection}
         />
@@ -234,10 +235,10 @@ function ToolbarContents({
             <summary className="tasks-icon-button app-toolbar__search-toggle">
               <Icon name="search" className="app-toolbar__search-show" />
               <Icon name="chevron-left" className="app-toolbar__search-hide" />
-              <span className="u-sr-only app-toolbar__search-show">Pokaż wyszukiwarkę</span>
-              <span className="u-sr-only app-toolbar__search-hide">Zwiń wyszukiwarkę</span>
+              <span className="u-sr-only app-toolbar__search-show">{t('Pokaż wyszukiwarkę')}</span>
+              <span className="u-sr-only app-toolbar__search-hide">{t('Zwiń wyszukiwarkę')}</span>
               <span className="u-sr-only app-toolbar__search-active">
-                Wpisano tekst wyszukiwania
+                {t('Wpisano tekst wyszukiwania')}
               </span>
             </summary>
             <div className="app-toolbar__search-body">{search}</div>
@@ -262,7 +263,7 @@ function ToolbarContents({
           {selectionTools}
           {onClearSelection && (
             <button type="button" className="tasks-filter-button" onClick={onClearSelection}>
-              Odznacz wszystko
+              {t('Odznacz wszystko')}
             </button>
           )}
         </div>
@@ -365,7 +366,7 @@ export const DirectoryToolbar = forwardRef<
       {/* Filter popovers have their own inputs, so Enter needs a default submitter. */}
       {search ? (
         <button type="submit" hidden>
-          Szukaj
+          {t('Szukaj')}
         </button>
       ) : null}
     </form>

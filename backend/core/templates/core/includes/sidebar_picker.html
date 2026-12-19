@@ -1,7 +1,7 @@
-<div id="{{ picker_id }}" class="sidebar-workspace-menu sidebar-space-picker" popover="auto" role="dialog" aria-labelledby="{{ picker_id }}-title" data-sidebar-picker="{{ picker_group }}" data-search-url="{{ search_url }}" data-directory-url="{{ directory_url }}" data-empty-message="{{ empty_message }}" data-error-message="{{ error_message }}">
+{% load ancore_i18n %}<div id="{{ picker_id }}" class="sidebar-workspace-menu sidebar-space-picker" popover="auto" role="dialog" aria-labelledby="{{ picker_id }}-title" data-sidebar-picker="{{ picker_group }}" data-search-url="{{ search_url }}" data-directory-url="{{ directory_url }}" data-empty-message="{{ empty_message }}" data-error-message="{{ error_message }}">
     <header class="sidebar-collapsed-flyout__header">
         <strong id="{{ picker_id }}-title">{{ picker_title }}</strong>
-        <button type="button" class="sidebar-collapsed-flyout__close" aria-label="{{ close_label }}" title="Zamknij" data-sidebar-picker-close><i data-icon="x" aria-hidden="true"></i></button>
+        <button type="button" class="sidebar-collapsed-flyout__close" aria-label="{{ close_label }}" title="{% t 'Zamknij' %}" data-sidebar-picker-close><i data-icon="x" aria-hidden="true"></i></button>
     </header>
     <form class="sidebar-workspace-search" action="{{ directory_url }}" method="get" data-sidebar-picker-form>
         {% if picker_group == 'pulpits' or picker_group == 'filters' %}<input type="hidden" name="tab" value="all">{% endif %}

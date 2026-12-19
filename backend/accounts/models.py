@@ -1,11 +1,13 @@
 import re
 
+from django.conf import settings
 from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models.functions import Lower
 from django.contrib.auth.models import AbstractUser
 from django.utils.text import slugify
 
+from core.i18n import lazy_t
 from core.banners import MAX_BANNER_ZOOM
 from .avatar_presets import AVATARS
 
@@ -39,11 +41,11 @@ class RegistrationSettings(models.Model):
 
 class User(AbstractUser):
     class PresenceStatus(models.TextChoices):
-        ACTIVE = 'active', 'Aktywny'
-        INACTIVE = 'inactive', 'Nieaktywny'
-        OUT_OF_OFFICE = 'out_of_office', 'Poza biurem'
-        BUSY = 'busy', 'Zajęty'
-        DO_NOT_DISTURB = 'do_not_disturb', 'Nie przeszkadzać'
+        ACTIVE = 'active', lazy_t('Aktywny')
+        INACTIVE = 'inactive', lazy_t('Nieaktywny')
+        OUT_OF_OFFICE = 'out_of_office', lazy_t('Poza biurem')
+        BUSY = 'busy', lazy_t('Zajęty')
+        DO_NOT_DISTURB = 'do_not_disturb', lazy_t('Nie przeszkadzać')
 
     email = models.EmailField(unique=True)
     first_name = models.CharField(max_length=150)
@@ -66,6 +68,9 @@ class User(AbstractUser):
     phone_number = models.CharField(max_length=32, blank=True)
     job_title = models.CharField(max_length=120, blank=True)
     bio = models.TextField(blank=True)
+    preferred_language = models.CharField(
+        max_length=2, choices=settings.LANGUAGES, blank=True, default='', editable=False,
+    )
     presence_status = models.CharField(
         max_length=20,
         choices=PresenceStatus.choices,

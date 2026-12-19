@@ -13,6 +13,7 @@ from django.template.loader import render_to_string
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 from django import forms
+from core.i18n import lazy_t, t
 from accounts.avatar import account_avatar
 from accounts.models import PUBLIC_USERNAME_RE, normalize_public_username
 
@@ -85,11 +86,11 @@ def search_accounts(users, query):
 
 class AddMemberForm(forms.Form):
     user_id = AccountIdentitiesField(
-        label='ID konta Ancore', max_length=150,
+        label=lazy_t('ID konta Ancore'), max_length=150,
         widget=AccountIdentitiesInput(attrs={'class': 'form-input', 'autocomplete': 'off'}),
-        help_text='Wpisz ID Ancore, np. @jan.nowak, lub wybierz konto z podpowiedzi.',
+        help_text=lazy_t('Wpisz ID Ancore, np. @jan.nowak, lub wybierz konto z podpowiedzi.'),
     )
-    role = forms.ChoiceField(label='Rola', choices=[('member', 'Członek'), ('admin', 'Administrator'), ('guest', 'Gość — tylko odczyt')], widget=TeamRoleSelect(attrs={'class': 'form-select'}))
+    role = forms.ChoiceField(label=lazy_t('Rola'), choices=[('member', lazy_t('Członek')), ('admin', 'Administrator'), ('guest', lazy_t('Gość — tylko odczyt'))], widget=TeamRoleSelect(attrs={'class': 'form-select'}))
 
     def __init__(self, *args, workplace, actor, lock_accounts=False, **kwargs):
         super().__init__(*args, **kwargs)
@@ -98,7 +99,7 @@ class AddMemberForm(forms.Form):
         self.lock_accounts = lock_accounts
         self.selected_ids = []
         if not self.actor_is_owner:
-            self.fields['role'].choices = [('member', 'Członek'), ('guest', 'Gość — tylko odczyt')]
+            self.fields['role'].choices = [('member', t('Członek')), ('guest', t('Gość — tylko odczyt'))]
 
     def clean_user_id(self):
         identities = self.cleaned_data['user_id']
@@ -116,15 +117,15 @@ class AddMemberForm(forms.Form):
         for index, person in enumerate(people, start=1):
             membership = memberships.get(person.pk) if person else None
             if person is None:
-                error = 'Wybierz istniejące, aktywne konto Ancore.'
+                error = t('Wybierz istniejące, aktywne konto Ancore.')
             elif membership and not self.actor_is_owner and membership.role in {'admin', 'owner'}:
-                error = 'Tylko właściciel może zarządzać dostępem administratora.'
+                error = t('Tylko właściciel może zarządzać dostępem administratora.')
             elif membership and membership.is_active:
-                error = 'Ta osoba jest już członkiem Workspace.'
+                error = t('Ta osoba jest już członkiem Workspace.')
             else:
                 selected[person.pk] = person
                 continue
-            errors.append(f'Pozycja {index}. {error}' if len(people) > 1 else error)
+            errors.append(t('Pozycja {index}. {error}', index=index, error=error) if len(people) > 1 else error)
 
         self.selected_ids = [str(user_id) for user_id in dict.fromkeys(ids) if user_id in selected]
         if errors:
@@ -180,8 +181,8 @@ def team(request, workplace_id):
                     membership.save(update_fields=['role', 'is_active'])
             messages.success(
                 request,
-                'Osoba została dodana do Workspace.' if len(people) == 1
-                else f'Dodano osoby do Workspace ({len(people)}).',
+                t('Osoba została dodana do Workspace.') if len(people) == 1
+                else t('Dodano osoby do Workspace ({count}).', count=len(people)),
             )
             return redirect(workplace_management_url(workplace))
     from .views import render_workplaces
@@ -200,10 +201,10 @@ def team_context(request, workplace, add_form=None):
         )
     return {
         'team_workplace': workplace, 'members': members,
-        'member_directory_filters': [('', 'Każda rola'), *WorkplaceMembership.Role.choices],
-        'member_directory_sorts': [('', 'Kolejność domyślna'), ('name', 'Nazwa A-Z'), ('-name', 'Nazwa Z-A')],
-        'invite_directory_filters': [('', 'Każda rola'), *InviteLinkForm.base_fields['role'].choices],
-        'invite_directory_sorts': [('', 'Najnowsze'), ('oldest', 'Najstarsze')],
+        'member_directory_filters': [('', t('Każda rola')), *WorkplaceMembership.Role.choices],
+        'member_directory_sorts': [('', t('Kolejność domyślna')), ('name', t('Nazwa A-Z')), ('-name', t('Nazwa Z-A'))],
+        'invite_directory_filters': [('', t('Każda rola')), *InviteLinkForm.base_fields['role'].choices],
+        'invite_directory_sorts': [('', t('Najnowsze')), ('oldest', t('Najstarsze'))],
         'add_form': add_form if add_form is not None else AddMemberForm(workplace=workplace, actor=request.user),
         'add_selected': add_form.selected_ids if add_form is not None else [],
         'can_manage_team': role in {'owner', 'admin'}, 'is_team_owner': role == 'owner',
@@ -234,7 +235,7 @@ def member_update(request, workplace_id, member_id):
             # End existing shared editor sessions too: a coauthor's old callback
             # URL could otherwise keep a removed user's editing session alive.
             _invalidate_office_sessions(workplace)
-            messages.success(request, 'Dostęp odebrany. Dane zespołu pozostały w Workspace.')
+            messages.success(request, t('Dostęp odebrany. Dane zespołu pozostały w Workspace.'))
         elif action == 'role' and role == 'owner' and request.POST.get('role') in {'admin', 'member', 'guest'}:
             new_role = request.POST['role']
             loses_write_access = (
@@ -245,7 +246,7 @@ def member_update(request, workplace_id, member_id):
             member.save(update_fields=['role'])
             if loses_write_access:
                 _invalidate_office_sessions(workplace)
-            messages.success(request, 'Rola zmieniona.')
+            messages.success(request, t('Rola zmieniona.'))
         else:
             raise PermissionDenied
     return redirect(workplace_management_url(workplace))

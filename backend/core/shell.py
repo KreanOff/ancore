@@ -1,12 +1,14 @@
 """Explicit data contract for the React application shell and navigation."""
 import json
 
+from core.i18n import t
 from django.conf import settings
 from django.contrib.messages import get_messages
 from django.http import JsonResponse
 from django.middleware.csrf import get_token
 from django.templatetags.static import static
 from django.urls import reverse
+from django.utils.translation import get_language
 
 from accounts.avatar import account_avatar
 from spaces.avatars import space_avatar
@@ -17,7 +19,11 @@ from workplaces.services import scoped_workplace_app_path
 
 
 def build_id():
-    return json.loads((settings.BASE_DIR / 'static/frontend/manifest.json').read_text())['main']
+    manifest = json.loads((settings.BASE_DIR / 'static/frontend/manifest.json').read_text())
+    # A language switch in a different tab also requires a fresh document.
+    if get_language() == 'en':
+        return f"{manifest['main']}:{manifest['english']}"
+    return manifest['main']
 
 
 def favorite_items(request, workplace):
@@ -46,12 +52,12 @@ def shell_payload(request, context=None):
         return {'id': str(item.pk), 'name': item.name, 'url': item.url, 'avatar': space_avatar(item),
                 'active': bool(active_space and active_space.pk == item.pk), 'favorite': bool(item.is_favorite),
                 'favorite_url': item.favorite_url, 'settings_url': item.settings_url,
-                'description': f'Przestrzeń {item.get_kind_display().lower()}', 'detail': item.get_management_display()}
+                'description': t('Przestrzeń {kind}', kind=item.get_kind_display().lower()), 'detail': item.get_management_display()}
     def pulpit_row(item):
-        actions = [('Gadżety i układ', 'layout-dashboard', 'gadgets_url')] if item.can_edit else []
+        actions = [(t('Gadżety i układ'), 'layout-dashboard', 'gadgets_url')] if item.can_edit else []
         if item.can_manage:
-            actions += [('Ustawienia', 'settings', 'edit_url')]
-        return {'id': str(item.pk), 'name': item.name, 'url': item.url, 'active': bool(item.is_current),
+            actions += [(t('Ustawienia'), 'settings', 'edit_url')]
+        return {'id': str(item.pk), 'name': item.display_name, 'url': item.url, 'active': bool(item.is_current),
                 'icon': item.ICON, 'color': item.color,
                 'favorite': bool(item.is_favorite), 'favorite_url': item.favorite_url,
                 'actions': [{'label': label, 'icon': icon, 'url': getattr(item, field)} for label, icon, field in actions]}
@@ -59,12 +65,12 @@ def shell_payload(request, context=None):
         return {'id': str(item.pk), 'name': item.name, 'url': item.url, 'active': bool(item.current),
                 'icon': item.ICON, 'color': item.color,
                 'favorite': bool(item.favorite), 'favorite_url': item.favorite_url,
-                'actions': [{'label': 'Ustawienia filtra', 'icon': 'settings', 'url': item.edit_url}] if item.editable else []}
+                'actions': [{'label': t('Ustawienia filtra'), 'icon': 'settings', 'url': item.edit_url}] if item.editable else []}
     collections = []
     for key, label, icon, url_key, namespace, search, starred, recent, serializer in (
-        ('pulpits', 'Pulpity', 'layout-dashboard', 'dashboards', 'pulpits:index', 'search/', 'navigation_starred_dashboards', 'navigation_recent_dashboards', pulpit_row),
-        ('spaces', 'Przestrzenie', 'layers', 'spaces', 'spaces:index', 'search/', 'navigation_starred_spaces', 'navigation_recent_spaces', space_row),
-        ('filters', 'Filtry', 'filter', 'filters', 'filters:index', 'lookup/', 'navigation_starred_filters', 'navigation_recent_filters', filter_row),
+        ('pulpits', t('Pulpity'), 'layout-dashboard', 'dashboards', 'pulpits:index', 'search/', 'navigation_starred_dashboards', 'navigation_recent_dashboards', pulpit_row),
+        ('spaces', t('Przestrzenie'), 'layers', 'spaces', 'spaces:index', 'search/', 'navigation_starred_spaces', 'navigation_recent_spaces', space_row),
+        ('filters', t('Filtry'), 'filter', 'filters', 'filters:index', 'lookup/', 'navigation_starred_filters', 'navigation_recent_filters', filter_row),
     ):
         base = urls.get(url_key, reverse(namespace))
         collections.append({'key': key, 'label': label, 'icon': icon, 'url': base,
@@ -101,7 +107,7 @@ def shell_payload(request, context=None):
         'read_only': read_only(request), 'disabled_modules': workplace.disabled_modules if workplace else [],
         'mode': mode, 'settings_category': settings_category, 'url': request.get_full_path(),
         'sidebar_url': today_sidebar_url,
-        'settings_back': {'url': settings_back_url, 'label': 'Wróć'} if settings_back_url else None,
+        'settings_back': {'url': settings_back_url, 'label': t('Wróć')} if settings_back_url else None,
         'space_settings': data.get('space_settings_sidebar'),
         'workspace_settings': data.get('workspace_settings_sidebar'),
         'pulpit_settings': data.get('pulpit_settings_sidebar'),
@@ -124,7 +130,7 @@ def shell_payload(request, context=None):
         'default_pulpit_color': data.get('default_dashboard_color'),
         'default_pulpit_active': bool(data.get('default_dashboard_is_current')),
         'filter_search_active': app in {'filters', 'workplace_filters'} and view == 'search',
-        'editor': {'title': getattr(data.get('dashboard'), 'name', 'Edycja pulpitu'),
+        'editor': {'title': getattr(data.get('dashboard'), 'display_name', t('Edycja pulpitu')),
                    'return_url': data.get('return_url') or urls.get('dashboards', reverse('pulpits:index')),
                    'links': data.get('pulpit_editor_navigation', [])},
     }

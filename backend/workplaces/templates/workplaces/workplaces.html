@@ -1,10 +1,10 @@
 {% extends 'core/base.html' %}
-{% load workplace_avatar static %}
+{% load ancore_i18n workplace_avatar static %}
 {% block extra_head %}
 <script src="{% static 'js/workplace-team.js' %}?v=20261206-query-panels" defer></script>
 {% endblock %}
 
-{% block title %}{% if workplace_edit_modal_open %}Ustawienia Workspace · {{ team_workplace.name }}{% else %}Workspace{% endif %} | ancore{% endblock %}
+{% block title %}{% if workplace_edit_modal_open %}{% t 'Ustawienia Workspace ·' %} {{ team_workplace.name }}{% else %}Workspace{% endif %} | ancore{% endblock %}
 
 {% block page_container_class %}full-width{% endblock %}
 
@@ -13,7 +13,7 @@
     {% include 'workplaces/includes/settings_page.html' with workplace=team_workplace %}
 {% else %}
 <div class="workplaces-page workplaces-settings-page workplaces-management" data-team-modal-page>
-    <a class="workplaces-skip-link" href="#workplaces-page-title">Przejdź do listy miejsc pracy</a>
+    <a class="workplaces-skip-link" href="#workplaces-page-title">{% t 'Przejdź do listy miejsc pracy' %}</a>
 
     <main class="workplaces-settings-main">
         <section class="workplaces-workspace workplaces-console" aria-labelledby="workplaces-page-title">
@@ -29,38 +29,38 @@
 
             <div class="workplaces-console__body">
                 {% if workplaces %}
-                <section class="workplaces-directory" aria-label="Lista miejsc pracy">
+                <section class="workplaces-directory" aria-label="{% t 'Lista miejsc pracy' %}">
                     <div class="workplaces-directory__table tasks-table-wrap tasks-board tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable workplaces-project-sheet app-data-table">
                         <section class="tasks-issue-group tasks-directory-group" data-section-status="">
                             <div class="workplaces-directory__head tasks-directory-header tasks-directory-sheet__header tasks-project-sheet__header app-table-header" role="row">
                                 <span class="workplaces-directory__cell tasks-directory-header-select tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select">
-                                    <input type="checkbox" id="workplaces-select-all-checkbox" class="tasks-row-checkbox tasks-select-all-checkbox tasks-directory-select-all" aria-label="Zaznacz wszystkie miejsca pracy" title="Zaznacz wszystkie miejsca pracy" data-workplaces-select-all>
+                                    <input type="checkbox" id="workplaces-select-all-checkbox" class="tasks-row-checkbox tasks-select-all-checkbox tasks-directory-select-all" aria-label="{% t 'Zaznacz wszystkie miejsca pracy' %}" title="{% t 'Zaznacz wszystkie miejsca pracy' %}" data-workplaces-select-all>
                                 </span>
-                                <span class="workplaces-directory__cell tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="action" aria-label="Przełącz miejsce pracy" title="Przełącz miejsce pracy" data-column-label="Przełącz">
-                                    <span class="u-sr-only">Przełącz</span>
+                                <span class="workplaces-directory__cell tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="action" aria-label="{% t 'Przełącz miejsce pracy' %}" title="{% t 'Przełącz miejsce pracy' %}" data-column-label="{% t 'Przełącz' %}">
+                                    <span class="u-sr-only">{% t 'Przełącz' %}</span>
                                 </span>
-                                <span class="workplaces-directory__cell tasks-directory-header-name tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="name">Nazwa<i data-icon="briefcase-business" aria-hidden="true"></i></span>
-                                <span class="workplaces-directory__cell tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="code">Kod miejsca pracy<i data-icon="hash" aria-hidden="true"></i></span>
-                                <span class="workplaces-directory__cell tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="description">Opis<i data-icon="align-left" aria-hidden="true"></i></span>
-                                <span class="workplaces-directory__cell tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="members">Członkowie<i data-icon="users" aria-hidden="true"></i></span>
-                                <span class="workplaces-directory__cell tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="context">Twoja rola<i data-icon="panels-top-left" aria-hidden="true"></i></span>
+                                <span class="workplaces-directory__cell tasks-directory-header-name tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="name">{% t 'Nazwa' %}<i data-icon="briefcase-business" aria-hidden="true"></i></span>
+                                <span class="workplaces-directory__cell tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="code">{% t 'Kod miejsca pracy' %}<i data-icon="hash" aria-hidden="true"></i></span>
+                                <span class="workplaces-directory__cell tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="description">{% t 'Opis' %}<i data-icon="align-left" aria-hidden="true"></i></span>
+                                <span class="workplaces-directory__cell tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="members">{% t 'Członkowie' %}<i data-icon="users" aria-hidden="true"></i></span>
+                                <span class="workplaces-directory__cell tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="context">{% t 'Twoja rola' %}<i data-icon="panels-top-left" aria-hidden="true"></i></span>
                                 <span class="workplaces-directory__cell tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="status">Status<i data-icon="circle-dot" aria-hidden="true"></i></span>
                             </div>
 
-                            <div class="workplaces-directory__body tasks-issue-list tasks-project-list tasks-directory-list" aria-label="Lista miejsc pracy">
+                            <div class="workplaces-directory__body tasks-issue-list tasks-project-list tasks-directory-list" aria-label="{% t 'Lista miejsc pracy' %}">
                                 {% for workplace in workplaces %}
                                 {% with member_count=workplace.team_member_count %}
-                                <article class="workplace-row tasks-issue-row tasks-project-row tasks-directory-row tasks-directory-sheet__row tasks-project-sheet__row{% if active_workplace and workplace.id == active_workplace.id %} is-active{% endif %} app-table-row" role="row" tabindex="0" aria-label="Zarządzaj {{ workplace.name }}"{% if active_workplace and workplace.id == active_workplace.id %} aria-current="true"{% endif %} data-workplace-row data-workplace-name="{{ workplace.name }}" data-workplace-code="{{ workplace.code }}" data-workplace-description="{{ workplace.description }}" data-workplace-members="{{ member_count }}" data-workplace-context="{{ workplace.viewer_role_label }}" data-workplace-status="{% if active_workplace and workplace.id == active_workplace.id %}Aktywny{% else %}Dostępny{% endif %}" data-workplace-is-active="{% if active_workplace and workplace.id == active_workplace.id %}true{% else %}false{% endif %}" data-workplace-switch-url="{% url 'workplaces:switch' workplace.id %}" data-workplace-edit-url="{{ workplace.edit_url }}" data-workplace-delete-url="{{ workplace.delete_url }}" data-workplace-delete-disabled-reason="{{ workplace.delete_disabled_reason }}" data-workplace-settings-url="{% url 'workplaces:workplaces' %}?workspace={{ workplace.pk }}&amp;tab=main">
-                                    <input type="checkbox" class="tasks-row-checkbox tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select" aria-label="Zaznacz miejsce pracy {{ workplace.name }}" data-workplace-id="{{ workplace.id }}" data-workplace-checkbox>
+                                <article class="workplace-row tasks-issue-row tasks-project-row tasks-directory-row tasks-directory-sheet__row tasks-project-sheet__row{% if active_workplace and workplace.id == active_workplace.id %} is-active{% endif %} app-table-row" role="row" tabindex="0" aria-label="{% t 'Zarządzaj' %} {{ workplace.name }}"{% if active_workplace and workplace.id == active_workplace.id %} aria-current="true"{% endif %} data-workplace-row data-workplace-name="{{ workplace.name }}" data-workplace-code="{{ workplace.code }}" data-workplace-description="{{ workplace.description }}" data-workplace-members="{{ member_count }}" data-workplace-context="{{ workplace.viewer_role_label }}" data-workplace-status="{% if active_workplace and workplace.id == active_workplace.id %}{% t 'Aktywny' %}{% else %}{% t 'Dostępny' %}{% endif %}" data-workplace-is-active="{% if active_workplace and workplace.id == active_workplace.id %}true{% else %}false{% endif %}" data-workplace-switch-url="{% url 'workplaces:switch' workplace.id %}" data-workplace-edit-url="{{ workplace.edit_url }}" data-workplace-delete-url="{{ workplace.delete_url }}" data-workplace-delete-disabled-reason="{{ workplace.delete_disabled_reason }}" data-workplace-settings-url="{% url 'workplaces:workplaces' %}?workspace={{ workplace.pk }}&amp;tab=main">
+                                    <input type="checkbox" class="tasks-row-checkbox tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select" aria-label="{% t 'Zaznacz miejsce pracy' %} {{ workplace.name }}" data-workplace-id="{{ workplace.id }}" data-workplace-checkbox>
                                     <div class="workplaces-directory__cell workplace-row__open tasks-project-sheet__action tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="action" role="cell">
                                         {% if active_workplace and workplace.id == active_workplace.id %}
-                                        <button type="button" class="tasks-project-sheet__edit-button workplace-table-icon-button workplace-table-icon-button--current" title="Bieżący workspace: {{ workplace.name }}" aria-label="{{ workplace.name }} — bieżący workspace" data-workplace-current-action disabled>
+                                        <button type="button" class="tasks-project-sheet__edit-button workplace-table-icon-button workplace-table-icon-button--current" title="{% t 'Bieżący workspace:' %} {{ workplace.name }}" aria-label="{{ workplace.name }} {% t '— bieżący workspace' %}" data-workplace-current-action disabled>
                                             <i data-icon="check" aria-hidden="true"></i>
                                         </button>
                                         {% else %}
                                         <form method="post" action="{% url 'workplaces:switch' workplace.id %}">
                                             {% csrf_token %}
-                                            <button type="submit" class="tasks-project-sheet__edit-button workplace-table-icon-button" title="Przełącz na {{ workplace.name }}" aria-label="Przełącz na {{ workplace.name }}" data-workplace-switch-action>
+                                            <button type="submit" class="tasks-project-sheet__edit-button workplace-table-icon-button" title="{% t 'Przełącz na' %} {{ workplace.name }}" aria-label="{% t 'Przełącz na' %} {{ workplace.name }}" data-workplace-switch-action>
                                                 <i data-icon="arrow-up-right" aria-hidden="true"></i>
                                             </button>
                                         </form>
@@ -74,12 +74,12 @@
                                             {% endif %}
                                         </span>
                                         <span class="tasks-row-title-main">
-                                            <a class="tasks-row-title-text workplaces-management__select" href="{% url 'workplaces:workplaces' %}?workspace={{ workplace.pk }}&amp;tab=main" aria-label="Zarządzaj {{ workplace.name }}">{{ workplace.name }}</a>
+                                            <a class="tasks-row-title-text workplaces-management__select" href="{% url 'workplaces:workplaces' %}?workspace={{ workplace.pk }}&amp;tab=main" aria-label="{% t 'Zarządzaj' %} {{ workplace.name }}">{{ workplace.name }}</a>
                                             {% if active_workplace and workplace.id == active_workplace.id %}
-                                            <span class="workplace-row__current-badge" data-workplace-current-badge>Bieżący</span>
+                                            <span class="workplace-row__current-badge" data-workplace-current-badge>{% t 'Bieżący' %}</span>
                                             {% endif %}
                                             {% if request.user.default_workplace_id == workplace.pk %}
-                                            <span class="workplace-row__current-badge" title="Domyślny Workspace">Domyślny</span>
+                                            <span class="workplace-row__current-badge" title="{% t 'Domyślny Workspace' %}">{% t 'Domyślny' %}</span>
                                             {% endif %}
                                         </span>
                                     </span>
@@ -87,28 +87,28 @@
                                     <span class="workplaces-directory__cell workplace-row__description tasks-project-sheet__company tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="description" role="cell">{{ workplace.description|default:"—" }}</span>
                                     <span class="workplaces-directory__cell workplace-row__members tasks-directory-assignee tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="members" role="cell">
                                         <i data-icon="users" aria-hidden="true"></i>
-                                        <a href="{% url 'workplaces:workplaces' %}?workspace={{ workplace.pk }}" aria-label="Zespół {{ workplace.name }}">{{ member_count }} {% if member_count == 1 %}członek{% else %}członków{% endif %}</a>
+                                        <a href="{% url 'workplaces:workplaces' %}?workspace={{ workplace.pk }}" aria-label="{% t 'Zespół' %} {{ workplace.name }}">{{ member_count }} {% if member_count == 1 %}{% t 'członek' %}{% else %}{% t 'członków' %}{% endif %}</a>
                                     </span>
                                     <span class="workplaces-directory__cell workplace-row__context tasks-project-sheet__company tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="context" role="cell">{{ workplace.viewer_role_label }}</span>
                                     <span class="workplaces-directory__cell workplace-row__status tasks-project-sheet__status tasks-directory-sheet__cell tasks-project-sheet__cell{% if active_workplace and workplace.id == active_workplace.id %} is-active{% endif %}" data-column="status" role="cell">
                                         <span aria-hidden="true"></span>
-                                        {% if active_workplace and workplace.id == active_workplace.id %}Aktywny{% else %}Dostępny{% endif %}
+                                        {% if active_workplace and workplace.id == active_workplace.id %}{% t 'Aktywny' %}{% else %}{% t 'Dostępny' %}{% endif %}
                                     </span>
                                 </article>
                                 {% endwith %}
                                 {% endfor %}
                             </div>
                         </section>
-                        <button type="button" class="tasks-filter-button work-list-more app-load-more" data-workplaces-load-more hidden>Pokaż więcej</button>
+                        <button type="button" class="tasks-filter-button work-list-more app-load-more" data-workplaces-load-more hidden>{% t 'Pokaż więcej' %}</button>
                     </div>
                 </section>
-                <div class="tasks-empty-state tasks-empty-state--text-only" role="status" data-workplaces-no-results hidden><div class="tasks-empty-state__copy"><h2>Nie znaleziono Workspace.</h2><p>Zmień wyszukiwanie lub wyczyść filtr.</p></div></div>
+                <div class="tasks-empty-state tasks-empty-state--text-only" role="status" data-workplaces-no-results hidden><div class="tasks-empty-state__copy"><h2>{% t 'Nie znaleziono Workspace.' %}</h2><p>{% t 'Zmień wyszukiwanie lub wyczyść filtr.' %}</p></div></div>
                 {% else %}
                 <div class="tasks-empty-state tasks-empty-state--illustrated" role="status">
                     <img class="tasks-empty-state__illustration" src="{% static 'img/empty-states/workspaces-empty.webp' %}" alt="" width="720" height="540" draggable="false">
                     <div class="tasks-empty-state__copy">
-                        <h2>Nie masz jeszcze miejsca pracy.</h2>
-                        <p>Dodaj pierwsze miejsce pracy.</p>
+                        <h2>{% t 'Nie masz jeszcze miejsca pracy.' %}</h2>
+                        <p>{% t 'Dodaj pierwsze miejsce pracy.' %}</p>
                     </div>
                 </div>
                 {% endif %}
@@ -122,13 +122,13 @@
                 {% csrf_token %}
                 <header class="tasks-modal__header tasks-project-create-modal__header tasks-issue-modal__header workplace-create-modal__header">
                     <div class="tasks-issue-modal__crumbs">
-                        <button type="button" class="tasks-issue-close" data-close-workplace-create-modal aria-label="Zamknij" title="Zamknij">
+                        <button type="button" class="tasks-issue-close" data-close-workplace-create-modal aria-label="{% t 'Zamknij' %}" title="{% t 'Zamknij' %}">
                             <i data-icon="arrow-left" aria-hidden="true"></i>
                         </button>
                         <span class="tasks-issue-divider" aria-hidden="true"></span>
-                        <strong id="workplace-create-modal-title">Nowe miejsce pracy</strong>
+                        <strong id="workplace-create-modal-title">{% t 'Nowe miejsce pracy' %}</strong>
                     </div>
-                    <p id="workplace-create-modal-description" class="u-sr-only">Utwórz osobną przestrzeń dla zespołu, klientów i projektów.</p>
+                    <p id="workplace-create-modal-description" class="u-sr-only">{% t 'Utwórz osobną przestrzeń dla zespołu, klientów i projektów.' %}</p>
                 </header>
 
                 <div class="tasks-modal__body tasks-project-modal__body tasks-project-create-modal__body tasks-issue-modal__body workplace-create-modal__body">
@@ -139,11 +139,11 @@
                     {% endif %}
 
                     <div class="workplace-modal__content app-form-avatar-layout" data-profile-photo-layout>
-                        {% include 'workplaces/includes/workplace_photo_editor.html' with form=form workplace_logo=form.current_avatar photo_button_label='Dodaj' form_id='workplace-create-form' %}
+                        {% include 'workplaces/includes/workplace_photo_editor.html' with form=form workplace_logo=form.current_avatar photo_button_label='Dodaj'|t form_id='workplace-create-form' %}
 
                         <div class="workplace-modal__details app-form-layout">
                             <div class="app-form-heading"><div class="tasks-form-field app-form-field">
-                                <div class="app-field-label"><label for="{{ form.name.id_for_label }}">Nazwa miejsca pracy</label>{% include 'core/includes/field_help.html' with text='Będzie widoczna dla wszystkich członków miejsca pracy.' label='Nazwa miejsca pracy' id='workplace-create-name-hint' only %}</div>
+                                <div class="app-field-label"><label for="{{ form.name.id_for_label }}">{% t 'Nazwa miejsca pracy' %}</label>{% include 'core/includes/field_help.html' with text='Będzie widoczna dla wszystkich członków miejsca pracy.'|t label='Nazwa miejsca pracy'|t id='workplace-create-name-hint' only %}</div>
                                 <div class="workplace-name-control">
                                     {{ form.name }}
                                     {% include 'workplaces/includes/workspace_name_button.html' with input_id=form.name.id_for_label button_class='tasks-icon-button' only %}
@@ -157,7 +157,7 @@
                             </div></div>
 
                             <div class="tasks-form-field app-form-field app-form-description">
-                                <label for="{{ form.description.id_for_label }}">Opis</label>
+                                <label for="{{ form.description.id_for_label }}">{% t 'Opis' %}</label>
                                 {{ form.description }}
                                 {% for error in form.description.errors %}<p class="workplace-create-modal__field-error" role="alert">{{ error }}</p>{% endfor %}
                             </div>
@@ -168,23 +168,23 @@
                             </div>
 
                             <section class="tasks-project-parameters workplace-modal__parameters app-form-wide" aria-labelledby="workplace-create-parameters-title">
-                                <h3 class="u-sr-only" id="workplace-create-parameters-title">Parametry miejsca pracy</h3>
+                                <h3 class="u-sr-only" id="workplace-create-parameters-title">{% t 'Parametry miejsca pracy' %}</h3>
                                 <div class="tasks-project-create-fields tasks-issue-fields workplace-modal__fields">
                                     <div class="workplace-create-modal__code-field app-form-field">
-                                        <div class="app-field-label"><label for="workplace-create-code">Kod miejsca pracy</label>{% include 'core/includes/field_help.html' with text='Unikatowy, losowy kod zostanie nadany przy tworzeniu Workspace i pozostanie stały.' label='Kod miejsca pracy' id='workplace-create-code-hint' only %}</div>
-                                        <input id="workplace-create-code" type="text" class="tasks-inline-input workplace-create-modal__text-input" value="Generowany automatycznie" readonly aria-describedby="workplace-create-code-hint">
+                                        <div class="app-field-label"><label for="workplace-create-code">{% t 'Kod miejsca pracy' %}</label>{% include 'core/includes/field_help.html' with text='Unikatowy, losowy kod zostanie nadany przy tworzeniu Workspace i pozostanie stały.'|t label='Kod miejsca pracy'|t id='workplace-create-code-hint' only %}</div>
+                                        <input id="workplace-create-code" type="text" class="tasks-inline-input workplace-create-modal__text-input" value="{% t 'Generowany automatycznie' %}" readonly aria-describedby="workplace-create-code-hint">
                                     </div>
                                 </div>
                             </section>
                         </div>
                     </div>
 
-                    <p class="u-sr-only">Po utworzeniu otworzymy panel zarządzania nowym Workspace. Adres i członkostwo właściciela ustawimy automatycznie.</p>
+                    <p class="u-sr-only">{% t 'Po utworzeniu otworzymy panel zarządzania nowym Workspace. Adres i członkostwo właściciela ustawimy automatycznie.' %}</p>
                 </div>
 
                 <footer class="tasks-modal__footer tasks-project-create-modal__footer tasks-issue-modal__footer workplace-create-modal__footer">
-                    <button type="button" class="btn btn-secondary app-action-pill" data-close-workplace-create-modal>Anuluj</button>
-                    <button type="submit" class="tasks-modal__submit workplace-create-modal__submit" id="workplace-create-submit" data-default-label="Utwórz miejsce pracy">Utwórz miejsce pracy</button>
+                    <button type="button" class="btn btn-secondary app-action-pill" data-close-workplace-create-modal>{% t 'Anuluj' %}</button>
+                    <button type="submit" class="tasks-modal__submit workplace-create-modal__submit" id="workplace-create-submit" data-default-label="{% t 'Utwórz miejsce pracy' %}">{% t 'Utwórz miejsce pracy' %}</button>
                 </footer>
             </form>
         </div>
@@ -276,7 +276,7 @@
                 }
                 if (submitButton) {
                     submitButton.disabled = true;
-                    submitButton.textContent = 'Tworzenie…';
+                    submitButton.textContent = "{{ 'Tworzenie…'|t|escapejs }}";
                     submitButton.setAttribute('aria-busy', 'true');
                 }
                 if (nameGenerator) nameGenerator.disabled = true;

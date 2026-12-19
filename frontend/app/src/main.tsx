@@ -1,3 +1,4 @@
+import { t } from './shared/i18n';
 import { Component, type ComponentType, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
@@ -38,7 +39,7 @@ function screenStyle(href: string) {
       clearTimeout(timer);
       link.remove();
       styles.delete(url);
-      reject(new Error('Nie udało się wczytać stylów ekranu.'));
+      reject(new Error(t('Nie udało się wczytać stylów ekranu.')));
     };
     const timer = setTimeout(failed, 15000);
     link.onload = () => {
@@ -114,9 +115,9 @@ class FrontendBoundary extends Component<{ children: ReactNode }, { failed: bool
   render() {
     return this.state.failed ? (
       <div className="tasks-empty-state" role="alert">
-        <p>Nie udało się wyświetlić ekranu.</p>
+        <p>{t('Nie udało się wyświetlić ekranu.')}</p>
         <button className="btn btn-secondary" onClick={() => window.location.reload()}>
-          Odśwież stronę
+          {t('Odśwież stronę')}
         </button>
       </div>
     ) : (
@@ -148,7 +149,7 @@ async function mount() {
     );
   } catch (error) {
     window.showNotification?.(
-      'Nie udało się wczytać interfejsu aplikacji. Odśwież stronę.',
+      t('Nie udało się wczytać interfejsu aplikacji. Odśwież stronę.'),
       'error',
     );
     console.error(error);
@@ -176,7 +177,10 @@ async function mountPanels() {
     );
   } catch (error) {
     console.error(error);
-    window.showNotification?.('Nie udało się wczytać paneli aplikacji. Odśwież stronę.', 'error');
+    window.showNotification?.(
+      t('Nie udało się wczytać paneli aplikacji. Odśwież stronę.'),
+      'error',
+    );
   } finally {
     mountingPanels = false;
   }

@@ -1,20 +1,21 @@
 """HTTP error responses that can render even when the database is unavailable."""
 from django.shortcuts import render
 
+from core.i18n import t, lazy_t
 from core.api import api_error, is_api_request
 
 
 ERROR_PAGES = {
-    400: ('Nieprawidłowe żądanie', 'Sprawdź adres strony i spróbuj ponownie.'),
-    403: ('Brak dostępu', 'Twoje konto nie ma uprawnień do tej strony lub działania.'),
-    404: ('Nie znaleziono strony', 'Sprawdź adres. Strona mogła zostać przeniesiona lub usunięta.'),
-    500: ('Błąd serwera', 'Nie udało się wczytać strony. Spróbuj ponownie za chwilę.'),
-    503: ('Usługa jest chwilowo niedostępna', 'Spróbuj ponownie za chwilę.'),
+    400: (lazy_t('Nieprawidłowe żądanie'), lazy_t('Sprawdź adres strony i spróbuj ponownie.')),
+    403: (lazy_t('Brak dostępu'), lazy_t('Twoje konto nie ma uprawnień do tej strony lub działania.')),
+    404: (lazy_t('Nie znaleziono strony'), lazy_t('Sprawdź adres. Strona mogła zostać przeniesiona lub usunięta.')),
+    500: (lazy_t('Błąd serwera'), lazy_t('Nie udało się wczytać strony. Spróbuj ponownie za chwilę.')),
+    503: (lazy_t('Usługa jest chwilowo niedostępna'), lazy_t('Spróbuj ponownie za chwilę.')),
 }
 
 API_MESSAGES = {
-    403: 'Nie masz dostępu do tych danych.',
-    404: 'Nie znaleziono elementu.',
+    403: lazy_t('Nie masz dostępu do tych danych.'),
+    404: lazy_t('Nie znaleziono elementu.'),
 }
 
 
@@ -54,9 +55,9 @@ def server_error(request):
 
 def csrf_failure(request, reason=''):
     if is_api_request(request):
-        return api_error('Sesja formularza wygasła. Odśwież stronę i spróbuj ponownie.', 403)
+        return api_error(t('Sesja formularza wygasła. Odśwież stronę i spróbuj ponownie.'), 403)
     return render_error(
         403,
-        title='Nie udało się potwierdzić formularza',
-        description='Wróć do formularza, odśwież stronę i spróbuj wysłać go ponownie.',
+        title=t('Nie udało się potwierdzić formularza'),
+        description=t('Wróć do formularza, odśwież stronę i spróbuj wysłać go ponownie.'),
     )

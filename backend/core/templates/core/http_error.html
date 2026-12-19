@@ -1,5 +1,5 @@
-{% load static frontend %}<!doctype html>
-<html lang="pl">
+{% load ancore_i18n %}{% load static frontend %}<!doctype html>
+{% load i18n %}{% get_current_language as language %}<html lang="{{ language }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,13 +9,13 @@
 </head>
 <body class="http-error">
     <main class="http-error__main" aria-labelledby="http-error-title">
-        <a class="http-error__brand" href="{% url 'home' %}" aria-label="Ancore — strona główna">
+        <a class="http-error__brand" href="{% url 'home' %}" aria-label="{% t 'Ancore — strona główna' %}">
             <img src="{% static 'img/marathon/ancore-na-ciemnym.svg' %}" alt="ANCORE" width="155" height="29">
         </a>
         <p class="http-error__code">{{ status }}</p>
         <h1 id="http-error-title">{{ title }}</h1>
         <p class="http-error__description">{{ description }}</p>
-        <a class="btn btn-primary http-error__action" href="{% url 'home' %}">Wróć do strony głównej</a>
+        <a class="btn btn-primary http-error__action" href="{% url 'home' %}">{% t 'Wróć do strony głównej' %}</a>
     </main>
 </body>
 </html>

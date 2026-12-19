@@ -4,6 +4,7 @@ from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
 
+from core.i18n import t
 from core.frontend import form_payload
 from workplaces.templatetags.workplace_avatar import workplace_avatar
 from .avatar import account_avatar
@@ -34,22 +35,22 @@ def _auth_page(context, mode, title, *, registration_enabled=True):
 
 
 def login_page(request, context):
-    return _auth_page(context, 'login', 'Logowanie', registration_enabled=context['registration_enabled'])
+    return _auth_page(context, 'login', t('Logowanie'), registration_enabled=context['registration_enabled'])
 
 
 def register_page(request, context):
-    return _auth_page(context, 'register', 'Rejestracja')
+    return _auth_page(context, 'register', t('Rejestracja'))
 
 
 def register_workspace_page(request, context):
-    page = _auth_page(context, 'workspace', 'Utwórz Workspace')
+    page = _auth_page(context, 'workspace', t('Utwórz Workspace'))
     page['data']['has_workspaces'] = bool(context['workspaces'])
     page['data']['urls']['select_workspace'] = reverse('select_workspace')
     return page
 
 
 def select_workspace_page(request, context):
-    return {'type': 'account-workspace-picker', 'title': 'Wybierz Workspace',
+    return {'type': 'account-workspace-picker', 'title': t('Wybierz Workspace'),
             'api_url': reverse('accounts-api'), 'data': {
         'workspaces': [{
             'id': str(workplace.pk), 'name': workplace.name,
@@ -61,7 +62,7 @@ def select_workspace_page(request, context):
 
 
 def _date(value):
-    return timezone.localtime(value).strftime('%d.%m.%Y, %H:%M') if value else 'Brak danych'
+    return timezone.localtime(value).strftime('%d.%m.%Y, %H:%M') if value else t('Brak danych')
 
 
 def profile_page(request, context):
@@ -72,7 +73,7 @@ def profile_page(request, context):
     schema = _form(context['form'])
     schema.update(automatic_avatar=context['form'].automatic_avatar, current_avatar=account_avatar(user))
     default_banner = static(profile_banner_path('eclipse'))
-    return {'type': 'account-profile', 'title': 'Profil', 'api_url': reverse('accounts-api'), 'data': {
+    return {'type': 'account-profile', 'title': t('Profil'), 'api_url': reverse('accounts-api'), 'data': {
         'user': {
             'name': user.get_full_name() or user.email, 'first_name': user.first_name,
             'middle_name': user.middle_name, 'last_name': user.last_name, 'email': user.email,
@@ -80,7 +81,7 @@ def profile_page(request, context):
             'job_title': user.job_title, 'bio': user.bio, 'avatar': account_avatar(user),
             'presence_status': user.presence_status,
             'active': user.is_active,
-            'role': 'Administrator' if user.is_superuser else 'Pracownik' if user.is_staff else 'Użytkownik',
+            'role': 'Administrator' if user.is_superuser else t('Pracownik') if user.is_staff else t('Użytkownik'),
             'joined': _date(user.date_joined), 'last_login': _date(user.last_login),
         },
         'form': schema,

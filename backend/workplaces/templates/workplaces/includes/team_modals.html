@@ -1,25 +1,25 @@
-{% if can_manage_team %}
+{% load ancore_i18n %}{% if can_manage_team %}
 <div class="tasks-modal tasks-form-modal app-modal-panel app-modal-panel--compact{% if add_form.errors %} is-open{% endif %}" id="team-add-modal" role="dialog" aria-modal="true" aria-labelledby="team-add-title" aria-describedby="team-add-description" aria-hidden="{% if add_form.errors %}false{% else %}true{% endif %}" data-team-modal>
     <div class="tasks-modal__dialog"><form method="post" action="{% url 'workplaces:team' team_workplace.pk %}?view=members" class="tasks-modal__form" data-team-add-form>
         {% csrf_token %}
-        <header class="tasks-modal__header"><h2 id="team-add-title">Dodaj osoby · {{ team_workplace.name }}</h2><button type="button" class="tasks-modal__close" data-close-modal aria-label="Zamknij"></button></header>
+        <header class="tasks-modal__header"><h2 id="team-add-title">{% t 'Dodaj osoby ·' %} {{ team_workplace.name }}</h2><button type="button" class="tasks-modal__close" data-close-modal aria-label="{% t 'Zamknij' %}"></button></header>
         <div class="tasks-modal__body">
-            <p id="team-add-description" class="workplace-team__hint">Wybierz istniejące konta Ancore. Wszystkie wybrane osoby od razu otrzymają dostęp z tą samą rolą. Gość ma dostęp tylko do odczytu.</p>
+            <p id="team-add-description" class="workplace-team__hint">{% t 'Wybierz istniejące konta Ancore. Wszystkie wybrane osoby od razu otrzymają dostęp z tą samą rolą. Gość ma dostęp tylko do odczytu.' %}</p>
             {% if add_form.non_field_errors %}<div class="tasks-modal__errors" role="alert">{% for error in add_form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
             <div class="workplace-invite__fields">
             {% for field in add_form %}
             <div class="tasks-form-field"{% if field.name == 'user_id' %} data-team-invite-picker data-team-invite-multiple data-candidates-url="{% url 'workplaces:member-candidates' team_workplace.pk %}"{% endif %}>
                 <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
                 {% if field.name == 'user_id' %}
-                <input class="form-input" data-team-invite-search placeholder="Wpisz imię, nazwisko, ID Ancore lub e-mail" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="team-invite-results" aria-describedby="team-invite-search-status{% if field.errors %} team-invite-search-errors{% endif %}"{% if field.errors %} aria-invalid="true"{% endif %} hidden>
-                <p id="team-invite-search-status" class="workplace-invite__status" role="status" aria-live="polite">Wpisz co najmniej 2 znaki, aby wyszukać osobę.</p>
-                <div id="team-invite-results" class="workplace-invite__results" role="listbox" aria-label="Istniejące konta, które możesz dodać" hidden></div>
-                <ul class="workplace-invite__selection" data-team-invite-selected aria-label="Wybrane osoby"{% if not add_selected %} hidden{% endif %}>
+                <input class="form-input" data-team-invite-search placeholder="{% t 'Wpisz imię, nazwisko, ID Ancore lub e-mail' %}" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="team-invite-results" aria-describedby="team-invite-search-status{% if field.errors %} team-invite-search-errors{% endif %}"{% if field.errors %} aria-invalid="true"{% endif %} hidden>
+                <p id="team-invite-search-status" class="workplace-invite__status" role="status" aria-live="polite">{% t 'Wpisz co najmniej 2 znaki, aby wyszukać osobę.' %}</p>
+                <div id="team-invite-results" class="workplace-invite__results" role="listbox" aria-label="{% t 'Istniejące konta, które możesz dodać' %}" hidden></div>
+                <ul class="workplace-invite__selection" data-team-invite-selected aria-label="{% t 'Wybrane osoby' %}"{% if not add_selected %} hidden{% endif %}>
                     {% for user_id in add_selected %}
                     <li class="workplace-invite__selected workplace-invite__selected--removable" data-team-invite-choice="{{ user_id }}">
                         <input type="hidden" name="user_id" value="{{ user_id }}">
-                        <span class="tasks-responsible-select__person"><span class="workplace-team__name">Konto Ancore #{{ user_id }}</span></span>
-                        <button type="button" class="tasks-project-menu-button workplace-invite__remove" data-team-invite-remove aria-label="Usuń konto Ancore #{{ user_id }} z wyboru"><i data-icon="x" aria-hidden="true"></i></button>
+                        <span class="tasks-responsible-select__person"><span class="workplace-team__name">{% t 'Konto Ancore #' %}{{ user_id }}</span></span>
+                        <button type="button" class="tasks-project-menu-button workplace-invite__remove" data-team-invite-remove aria-label="{% t 'Usuń konto Ancore #{id} z wyboru' id=user_id %}"><i data-icon="x" aria-hidden="true"></i></button>
                     </li>
                     {% endfor %}
                 </ul>
@@ -29,7 +29,7 @@
             {% endfor %}
             </div>
         </div>
-        <footer class="tasks-modal__footer"><button type="button" class="btn btn-secondary app-action-pill" data-close-modal>Anuluj</button><button type="submit" class="tasks-modal__submit">Dodaj do Workspace</button></footer>
+        <footer class="tasks-modal__footer"><button type="button" class="btn btn-secondary app-action-pill" data-close-modal>{% t 'Anuluj' %}</button><button type="submit" class="tasks-modal__submit">{% t 'Dodaj do Workspace' %}</button></footer>
     </form></div>
 </div>
 {% endif %}
@@ -37,9 +37,9 @@
 <div class="tasks-modal tasks-form-modal app-modal-panel app-modal-panel--compact" id="team-role-modal" role="dialog" aria-modal="true" aria-labelledby="team-role-title" aria-hidden="true" data-team-modal>
     <div class="tasks-modal__dialog"><form method="post" class="tasks-modal__form" data-team-role-form>
         {% csrf_token %}<input type="hidden" name="action" value="role">
-        <header class="tasks-modal__header"><h2 id="team-role-title">Zmień rolę</h2><button type="button" class="tasks-modal__close" data-close-modal aria-label="Zamknij"></button></header>
-        <div class="tasks-modal__body"><p class="workplace-team__hint" data-team-role-person></p><div class="tasks-form-field"><label for="team-member-role">Rola</label><select id="team-member-role" name="role" class="form-select"><option value="member" data-ancore-option-icon="user-round">Członek</option><option value="admin" data-ancore-option-icon="shield-check">Administrator</option><option value="guest" data-ancore-option-icon="eye">Gość — tylko odczyt</option></select></div></div>
-        <footer class="tasks-modal__footer"><button type="button" class="btn btn-secondary app-action-pill" data-close-modal>Anuluj</button><button type="submit" class="tasks-modal__submit">Zapisz rolę</button></footer>
+        <header class="tasks-modal__header"><h2 id="team-role-title">{% t 'Zmień rolę' %}</h2><button type="button" class="tasks-modal__close" data-close-modal aria-label="{% t 'Zamknij' %}"></button></header>
+        <div class="tasks-modal__body"><p class="workplace-team__hint" data-team-role-person></p><div class="tasks-form-field"><label for="team-member-role">{% t 'Rola' %}</label><select id="team-member-role" name="role" class="form-select"><option value="member" data-ancore-option-icon="user-round">{% t 'Członek' %}</option><option value="admin" data-ancore-option-icon="shield-check">Administrator</option><option value="guest" data-ancore-option-icon="eye">{% t 'Gość — tylko odczyt' %}</option></select></div></div>
+        <footer class="tasks-modal__footer"><button type="button" class="btn btn-secondary app-action-pill" data-close-modal>{% t 'Anuluj' %}</button><button type="submit" class="tasks-modal__submit">{% t 'Zapisz rolę' %}</button></footer>
     </form></div>
 </div>
 {% endif %}

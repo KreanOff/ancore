@@ -1,54 +1,54 @@
-<div class="workplace-invite-links" data-workplace-invite-list>
+{% load ancore_i18n %}<div class="workplace-invite-links" data-workplace-invite-list>
     <div class="tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--switch-on-selection" data-workplace-invite-toolbar>
-        {% include 'core/includes/toolbar_list_count.html' with list_type='Linki do dołączenia' list_count=invite_links|length selectable=True only %}
-        {% include 'workplaces/includes/directory_controls.html' with filters=invite_directory_filters sorts=invite_directory_sorts filter_label='Rola przypisana do linku' sort_label='Sortowanie linków do dołączenia' only %}
+        {% include 'core/includes/toolbar_list_count.html' with list_type='Linki do dołączenia'|t list_count=invite_links|length selectable=True only %}
+        {% include 'workplaces/includes/directory_controls.html' with filters=invite_directory_filters sorts=invite_directory_sorts filter_label='Rola przypisana do linku'|t sort_label='Sortowanie linków do dołączenia'|t only %}
         <div class="tasks-filterbar-right app-toolbar__search">
             <details class="app-toolbar__search-disclosure">
                 {% include 'core/includes/toolbar_search_toggle.html' %}
                 <div class="app-toolbar__search-body">
-                    <label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" data-workplace-invite-search placeholder="Szukaj linków do dołączenia" aria-label="Szukaj linków do dołączenia"></label>
+                    <label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" data-workplace-invite-search placeholder="{% t 'Szukaj linków do dołączenia' %}" aria-label="{% t 'Szukaj linków do dołączenia' %}"></label>
                 </div>
             </details>
         </div>
         {% if can_manage_team %}<div class="app-toolbar__actions" data-toolbar-normal-actions>
             <details class="workplace-invite-links__create"{% if link_form.errors %} open{% endif %}>
-                <summary class="tasks-filter-button app-action-pill app-action-primary"><i data-icon="plus" aria-hidden="true"></i><span>Utwórz link do dołączenia</span></summary>
+                <summary class="tasks-filter-button app-action-pill app-action-primary"><i data-icon="plus" aria-hidden="true"></i><span>{% t 'Utwórz link do dołączenia' %}</span></summary>
                 <form class="workplace-invite-link-form" method="post" action="{% if link_create_url %}{{ link_create_url }}{% else %}{% url 'workplaces:invite-link-create' team_workplace.pk %}{% endif %}">
                     {% csrf_token %}
                     {{ link_form.non_field_errors }}
                     {% for field in link_form %}<div class="tasks-form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
-                    <button type="submit" class="btn btn-primary app-action-pill app-action-primary">Utwórz link</button>
+                    <button type="submit" class="btn btn-primary app-action-pill app-action-primary">{% t 'Utwórz link' %}</button>
                 </form>
             </details>
         </div>
         <div class="app-toolbar__actions" data-toolbar-selection-actions>
-            <button type="button" class="tasks-filter-button" data-workplace-invite-copy disabled><i data-icon="copy" aria-hidden="true"></i><span>Kopiuj link</span></button>
+            <button type="button" class="tasks-filter-button" data-workplace-invite-copy disabled><i data-icon="copy" aria-hidden="true"></i><span>{% t 'Kopiuj link' %}</span></button>
             <form method="post">
                 {% csrf_token %}
-                <button type="submit" class="tasks-filter-button" data-workplace-invite-revoke disabled><i data-icon="ban" aria-hidden="true"></i><span>Unieważnij link</span></button>
+                <button type="submit" class="tasks-filter-button" data-workplace-invite-revoke disabled><i data-icon="ban" aria-hidden="true"></i><span>{% t 'Unieważnij link' %}</span></button>
             </form>
         </div>{% endif %}
     </div>
-    <div class="workplace-invite-links__scroll" role="region" tabindex="0" aria-label="Tabela linków do dołączenia">
-        <table class="workplace-invite-link-table app-data-table app-data-table--native" aria-label="Linki do dołączenia">
+    <div class="workplace-invite-links__scroll" role="region" tabindex="0" aria-label="{% t 'Tabela linków do dołączenia' %}">
+        <table class="workplace-invite-link-table app-data-table app-data-table--native" aria-label="{% t 'Linki do dołączenia' %}">
             <thead>
                 <tr>
                     <th scope="col" class="app-table-control" data-column="select">
-                        <input type="checkbox" class="tasks-row-checkbox" data-workplace-invite-select-all aria-label="Zaznacz wszystkie widoczne linki do dołączenia"{% if not invite_links %} disabled{% endif %}>
+                        <input type="checkbox" class="tasks-row-checkbox" data-workplace-invite-select-all aria-label="{% t 'Zaznacz wszystkie widoczne linki do dołączenia' %}"{% if not invite_links %} disabled{% endif %}>
                     </th>
-                    <th scope="col"><span class="app-table-heading"><i data-icon="link" aria-hidden="true"></i>Adres linku</span></th>
-                    <th scope="col"><span class="app-table-heading"><i data-icon="user-round" aria-hidden="true"></i>Rola</span></th>
-                    <th scope="col"><span class="app-table-heading"><i data-icon="hash" aria-hidden="true"></i>Użycia</span></th>
-                    <th scope="col"><span class="app-table-heading"><i data-icon="calendar-days" aria-hidden="true"></i>Ważny do</span></th>
+                    <th scope="col"><span class="app-table-heading"><i data-icon="link" aria-hidden="true"></i>{% t 'Adres linku' %}</span></th>
+                    <th scope="col"><span class="app-table-heading"><i data-icon="user-round" aria-hidden="true"></i>{% t 'Rola' %}</span></th>
+                    <th scope="col"><span class="app-table-heading"><i data-icon="hash" aria-hidden="true"></i>{% t 'Użycia' %}</span></th>
+                    <th scope="col"><span class="app-table-heading"><i data-icon="calendar-days" aria-hidden="true"></i>{% t 'Ważny do' %}</span></th>
                 </tr>
             </thead>
             <tbody>
                 {% for link in invite_links %}
                 <tr data-workplace-invite-role="{{ link.role }}" data-workplace-invite-revoke-url="{% if link.revoke_url %}{{ link.revoke_url }}{% else %}{% url 'workplaces:invite-link-revoke' team_workplace.pk link.pk %}{% endif %}">
                     <td class="app-table-control" data-column="select">
-                        <input type="checkbox" class="tasks-row-checkbox" data-workplace-invite-select aria-label="Zaznacz link {{ forloop.counter }}">
+                        <input type="checkbox" class="tasks-row-checkbox" data-workplace-invite-select aria-label="{% t 'Zaznacz link' %} {{ forloop.counter }}">
                     </td>
-                    <td><input class="form-input" aria-label="{% if sharing_target %}Link do dołączenia · {{ sharing_target.name }}{% else %}Link do Workspace {{ team_workplace.name }}{% endif %}" value="{% if link.address %}{{ link.address }}{% else %}{{ request.scheme }}://{{ request.get_host }}{% url 'workplaces:join-link' link.token %}{% endif %}" readonly></td>
+                    <td><input class="form-input" aria-label="{% if sharing_target %}{% t 'Link do dołączenia ·' %} {{ sharing_target.name }}{% else %}{% t 'Link do Workspace' %} {{ team_workplace.name }}{% endif %}" value="{% if link.address %}{{ link.address }}{% else %}{{ request.scheme }}://{{ request.get_host }}{% url 'workplaces:join-link' link.token %}{% endif %}" readonly></td>
                     <td>{{ link.get_role_display }}</td>
                     <td>{{ link.uses }}/{{ link.max_uses }}</td>
                     <td>{{ link.expires_at|date:'d.m.Y H:i' }}</td>
@@ -61,16 +61,16 @@
     <div class="tasks-empty-state tasks-empty-state--illustrated" role="status">
         <img class="tasks-empty-state__illustration" src="{{ invite_empty_illustration }}" alt="" width="720" height="540" draggable="false">
         <div class="tasks-empty-state__copy">
-            <h2>Brak aktywnych linków do dołączenia.</h2>
-            <p>{% if can_manage_team %}Utwórz link, aby zaprosić inne osoby.{% else %}Tworzenie linków jest niedostępne przy dziedziczonym dostępie.{% endif %}</p>
+            <h2>{% t 'Brak aktywnych linków do dołączenia.' %}</h2>
+            <p>{% if can_manage_team %}{% t 'Utwórz link, aby zaprosić inne osoby.' %}{% else %}{% t 'Tworzenie linków jest niedostępne przy dziedziczonym dostępie.' %}{% endif %}</p>
         </div>
     </div>
     {% endif %}
     <div class="workplace-invite-links__footer"{% if invite_empty_illustration %} hidden{% endif %}>
         {% if invite_links %}
-            <p class="workplace-team__hint" data-workplace-invite-empty hidden>Nie znaleziono linków do dołączenia.</p>
+            <p class="workplace-team__hint" data-workplace-invite-empty hidden>{% t 'Nie znaleziono linków do dołączenia.' %}</p>
         {% elif not invite_empty_illustration %}
-            <p class="workplace-team__hint">Brak aktywnych linków do dołączenia.</p>
+            <p class="workplace-team__hint">{% t 'Brak aktywnych linków do dołączenia.' %}</p>
         {% endif %}
         <p class="workplace-team__hint" data-workplace-invite-copy-status role="status"></p>
     </div>

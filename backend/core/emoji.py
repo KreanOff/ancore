@@ -2,6 +2,7 @@
 from functools import lru_cache
 import json
 
+from core.i18n import t
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.templatetags.static import static
@@ -28,7 +29,7 @@ def find_emoji(value):
 
 def validate_emoji(value):
     if not find_emoji(value):
-        raise ValidationError('Wybierz emoji z biblioteki.', code='invalid_emoji')
+        raise ValidationError(t('Wybierz emoji z biblioteki.'), code='invalid_emoji')
 
 
 def emoji_art(item):
@@ -39,7 +40,7 @@ def emoji_art(item):
 def emoji_payload(value):
     item = find_emoji(value)
     if value == 'layout-dashboard' or item is None:
-        return {'value': 'layout-dashboard', 'label': 'Pulpit', 'art': {'icon': 'layout-dashboard'}}
+        return {'value': 'layout-dashboard', 'label': t('Pulpit'), 'art': {'icon': 'layout-dashboard'}}
     return {'value': item['value'], 'label': item['label'], 'art': emoji_art(item)}
 
 

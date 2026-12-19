@@ -1,4 +1,5 @@
 (() => {
+    const t = source => window.AncoreMessages?.[source] ?? source;
     if (window.AncoreCommentImages) return;
     window.AncoreCommentImages = true;
     let cleanup;
@@ -79,8 +80,8 @@
                 const remove = document.createElement('button');
                 remove.type = 'button';
                 remove.className = entry.url ? 'tasks-issue-tool tasks-comment-image-remove' : 'tasks-delete-attach-btn';
-                remove.setAttribute('aria-label', `Usuń plik: ${entry.file.name}`);
-                remove.title = 'Usuń plik';
+                remove.setAttribute('aria-label', t('Usuń plik: {name}').replace('{name}', () => entry.file.name));
+                remove.title = t('Usuń plik');
                 remove.innerHTML = '<i data-icon="x" aria-hidden="true"></i>';
                 remove.addEventListener('click', () => {
                     if (busy) return;
@@ -93,7 +94,7 @@
                 card.append(remove);
                 previews.append(card);
             });
-            status.textContent = pending.length ? `Pliki do wysłania: ${pending.length}.` : '';
+            status.textContent = pending.length ? t('Pliki do wysłania: {count}.').replace('{count}', pending.length) : '';
             window.AncoreIcons?.render(previews);
         }
 
@@ -102,14 +103,14 @@
             const batch = Array.from(files);
             if (!batch.length) return;
             if (pending.length + batch.length > maxCount) {
-                return error(`Dodaj maksymalnie ${maxCount} plików do jednej wiadomości.`);
+                return error(t('Dodaj maksymalnie {count} plików do jednej wiadomości.').replace('{count}', maxCount));
             }
             for (const file of batch) {
                 if (!allowedExtensions.has(extension(file))) {
-                    return error('Ten typ załącznika nie jest dozwolony.');
+                    return error(t('Ten typ załącznika nie jest dozwolony.'));
                 }
                 if (!file.size || file.size > maxSize) {
-                    return error(`Plik nie może być pusty ani większy niż ${Math.round(maxSize / 1024 / 1024)} MB.`);
+                    return error(t('Plik nie może być pusty ani większy niż {limit} MB.').replace('{limit}', Math.round(maxSize / 1024 / 1024)));
                 }
             }
             pending.push(...batch.map(file => ({ file, url: isImage(file) ? URL.createObjectURL(file) : null })));
@@ -159,7 +160,7 @@
             event.preventDefault();
             if (busy) return;
             if (!textarea.value.trim() && !pending.length) {
-                error('Wpisz treść komentarza lub dodaj plik.');
+                error(t('Wpisz treść komentarza lub dodaj plik.'));
                 textarea.focus();
                 return;
             }
@@ -172,7 +173,7 @@
             add.disabled = send.disabled = true;
             previews.querySelectorAll('button').forEach(button => { button.disabled = true; });
             form.setAttribute('aria-busy', 'true');
-            status.textContent = 'Wysyłanie komentarza…';
+            status.textContent = t('Wysyłanie komentarza…');
             error();
             try {
                 const response = await fetch(form.getAttribute('action') || window.location.href, {
@@ -181,7 +182,7 @@
                 });
                 const data = await response.json().catch(() => ({}));
                 if (!response.ok || data.status !== 'success') {
-                    throw new Error(data.message || 'Nie udało się wysłać komentarza. Spróbuj ponownie.');
+                    throw new Error(data.message || t('Nie udało się wysłać komentarza. Spróbuj ponownie.'));
                 }
                 const feed = composer.closest('.tasks-issue-activity').querySelector('[data-activity-feed]');
                 feed.querySelector('[data-activity-empty-initial]')?.remove();
@@ -193,12 +194,12 @@
                 textarea.dispatchEvent(new Event('input', { bubbles: true }));
                 clear();
                 render();
-                status.textContent = 'Komentarz wysłany.';
+                status.textContent = t('Komentarz wysłany.');
                 textarea.focus();
             } catch (failure) {
                 if (failure.name !== 'AbortError') {
                     status.textContent = '';
-                    error(failure.message || 'Nie udało się wysłać komentarza. Spróbuj ponownie.');
+                    error(failure.message || t('Nie udało się wysłać komentarza. Spróbuj ponownie.'));
                 }
             } finally {
                 busy = false;

@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import {
   type CSSProperties,
   type PointerEvent,
@@ -49,7 +50,7 @@ export function DashboardCanvas({
   onRemove,
   renderWidget,
   onNotice,
-  ariaLabel = 'Gadżety pulpitu',
+  ariaLabel = t('Gadżety pulpitu'),
 }: DashboardCanvasProps) {
   const [active, setActive] = useState<string | null>(null);
   const [stacked, setStacked] = useState(false);
@@ -83,7 +84,7 @@ export function DashboardCanvas({
       onChange(gesture.current.before);
       gesture.current = null;
       setActive(null);
-      onNotice?.('Anulowano przeciąganie.');
+      onNotice?.(t('Anulowano przeciąganie.'));
     };
     document.addEventListener('keydown', cancelGesture);
     return () => document.removeEventListener('keydown', cancelGesture);
@@ -95,7 +96,7 @@ export function DashboardCanvas({
         ? moveWidgetInOrder(widgets, id, direction)
         : moveWidget(widgets, id, direction),
     );
-    onNotice?.('Zmieniono pozycję gadżetu.');
+    onNotice?.(t('Zmieniono pozycję gadżetu.'));
   }
   function start(
     event: PointerEvent<HTMLButtonElement>,
@@ -154,7 +155,9 @@ export function DashboardCanvas({
     gesture.current = null;
     setActive(null);
     onNotice?.(
-      cancelled ? 'Anulowano przeciąganie.' : 'Zmieniono układ. Zapisz zmiany, aby je zachować.',
+      cancelled
+        ? t('Anulowano przeciąganie.')
+        : t('Zmieniono układ. Zapisz zmiany, aby je zachować.'),
     );
   }
 
@@ -198,9 +201,11 @@ export function DashboardCanvas({
                 <button
                   type="button"
                   className="work-summary-drag-handle"
-                  aria-label={`Przesuń: ${item.label}`}
+                  aria-label={t('Przesuń: {label}', { label: item.label })}
                   title={
-                    stacked ? 'Użyj strzałek w górę lub w dół' : 'Przeciągnij lub użyj strzałek'
+                    stacked
+                      ? t('Użyj strzałek w górę lub w dół')
+                      : t('Przeciągnij lub użyj strzałek')
                   }
                   disabled={busy}
                   onPointerDown={(event) => start(event, widget, 'move')}
@@ -231,8 +236,8 @@ export function DashboardCanvas({
                   <button
                     type="button"
                     className="tasks-icon-button"
-                    aria-label={`Usuń gadżet: ${item.label}`}
-                    title="Usuń gadżet"
+                    aria-label={t('Usuń gadżet: {label}', { label: item.label })}
+                    title={t('Usuń gadżet')}
                     disabled={busy || active !== null}
                     onClick={() => onRemove(widget.id)}
                   >
@@ -247,8 +252,8 @@ export function DashboardCanvas({
                 type="button"
                 className="work-summary-resize-handle"
                 disabled={busy}
-                aria-label={`Zmień rozmiar: ${item.label}`}
-                title="Przeciągnij lub użyj strzałek"
+                aria-label={t('Zmień rozmiar: {label}', { label: item.label })}
+                title={t('Przeciągnij lub użyj strzałek')}
                 onPointerDown={(event) => start(event, widget, 'resize')}
                 onPointerMove={drag}
                 onPointerUp={(event) => stop(event)}
@@ -269,7 +274,7 @@ export function DashboardCanvas({
                         (event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0),
                     }),
                   );
-                  onNotice?.('Zmieniono układ. Zapisz zmiany, aby je zachować.');
+                  onNotice?.(t('Zmieniono układ. Zapisz zmiany, aby je zachować.'));
                 }}
               >
                 <Icon name="arrow-up-right" />

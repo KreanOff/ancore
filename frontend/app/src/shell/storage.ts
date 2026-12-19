@@ -1,3 +1,4 @@
+import { locale } from '../shared/i18n';
 export function read<T>(key: string, fallback: T): T {
   try {
     return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback;
@@ -16,7 +17,7 @@ export function normalize(value: string) {
   return value
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .toLocaleLowerCase('pl')
+    .toLocaleLowerCase(locale)
     .replace(/ł/g, 'l')
     .trim();
 }

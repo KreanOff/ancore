@@ -1,5 +1,6 @@
 """Shared time-entry validation, independent of the task domain."""
 from datetime import UTC, timedelta
+from core.i18n import t, lazy_t
 from django import forms
 from django.utils import timezone
 
@@ -12,11 +13,11 @@ class DateTimeLocalInput(forms.DateTimeInput):
 
 
 class TimeLogForm(forms.ModelForm):
-    hours = forms.IntegerField(label='Godziny', min_value=0, required=False,
+    hours = forms.IntegerField(label=lazy_t('Godziny'), min_value=0, required=False,
                                widget=forms.NumberInput(attrs={'class': 'form-input', 'step': 1}))
-    minutes = forms.IntegerField(label='Minuty', min_value=0, max_value=59, required=False,
+    minutes = forms.IntegerField(label=lazy_t('Minuty'), min_value=0, max_value=59, required=False,
                                  widget=forms.NumberInput(attrs={'class': 'form-input', 'step': 1}))
-    calculation_mode = forms.ChoiceField(choices=[('interval', 'Przedział czasu'), ('duration', 'Czas poświęcony')],
+    calculation_mode = forms.ChoiceField(choices=[('interval', lazy_t('Przedział czasu')), ('duration', lazy_t('Czas poświęcony'))],
                                         required=False, initial='interval', widget=forms.HiddenInput())
 
     def __init__(self, *args, **kwargs):
@@ -48,7 +49,7 @@ class TimeLogForm(forms.ModelForm):
         widgets = {
             'started_at': DateTimeLocalInput(attrs={'class': 'form-input', 'step': 60}),
             'ended_at': DateTimeLocalInput(attrs={'class': 'form-input', 'step': 60}),
-            'description': forms.Textarea(attrs={'class': 'form-input', 'rows': 4, 'placeholder': 'Opisz wykonaną pracę…'}),
+            'description': forms.Textarea(attrs={'class': 'form-input', 'rows': 4, 'placeholder': lazy_t('Opisz wykonaną pracę…')}),
         }
 
     def clean(self):
@@ -63,18 +64,18 @@ class TimeLogForm(forms.ModelForm):
             if 'hours' not in self.errors and 'minutes' not in self.errors:
                 minutes = (cleaned.get('hours') or 0) * 60 + (cleaned.get('minutes') or 0)
                 if minutes <= 0:
-                    self.add_error('minutes', 'Podaj czas poświęcony większy od zera.')
+                    self.add_error('minutes', t('Podaj czas poświęcony większy od zera.'))
                 elif end:
                     try:
                         start = end.astimezone(UTC) - timedelta(minutes=minutes)
                         cleaned['started_at'] = start
                         self.data[self.add_prefix('started_at')] = timezone.localtime(start).strftime('%Y-%m-%dT%H:%M')
                     except (OverflowError, ValueError):
-                        self.add_error('hours', 'Podany czas poświęcony jest zbyt długi.')
+                        self.add_error('hours', t('Podany czas poświęcony jest zbyt długi.'))
         else:
             for name in ('started_at', 'ended_at'):
                 if cleaned.get(name) is None and name not in self.errors:
-                    self.add_error(name, 'To pole jest wymagane.')
+                    self.add_error(name, t('To pole jest wymagane.'))
             if start and end and end > start:
                 total = int((end.astimezone(UTC) - start.astimezone(UTC)).total_seconds() // 60)
                 cleaned['hours'], cleaned['minutes'] = divmod(total, 60)
@@ -83,8 +84,8 @@ class TimeLogForm(forms.ModelForm):
         for name in ('started_at', 'ended_at'):
             value = cleaned.get(name)
             if value and (value.second or value.microsecond):
-                self.add_error(name, 'Podaj czas z dokładnością do pełnej minuty.')
+                self.add_error(name, t('Podaj czas z dokładnością do pełnej minuty.'))
         if start and end and end <= start:
-            self.add_error('ended_at', 'Zakończenie musi być późniejsze niż rozpoczęcie.')
+            self.add_error('ended_at', t('Zakończenie musi być późniejsze niż rozpoczęcie.'))
         return cleaned
 

@@ -12,69 +12,70 @@ from django.dispatch import receiver
 from django.http import FileResponse, Http404
 from django.templatetags.static import static
 
+from core.i18n import t, lazy_t
 from .upload_validation import DEFAULT_IMAGE_MAX_SIZE, validate_image_upload
 
 
 MAX_BANNER_ZOOM = 4
 
 PRESETS = {
-    'kanban': ('Terminal transportowy', 'img/banners/kanban.webp'),
-    'scrum': ('Pierścień orbitalny', 'img/banners/scrum.webp'),
-    'tasks': ('Stacja przekaźnikowa', 'img/banners/tasks.webp'),
-    'marketing': ('Żagle na wietrze', 'img/banners/marketing.webp'),
-    'recruitment': ('Załoga stacji', 'img/banners/recruitment.webp'),
-    'service': ('Impuls sygnałowy', 'img/banners/service.webp'),
-    'station': ('Stacja kosmiczna', 'img/marathon/stacja.webp'),
-    'eclipse': ('Zaćmienie', 'img/banners/profile-eclipse.webp'),
-    'tide': ('Przypływ', 'img/banners/profile-tide.webp'),
+    'kanban': (lazy_t('Terminal transportowy'), 'img/banners/kanban.webp'),
+    'scrum': (lazy_t('Pierścień orbitalny'), 'img/banners/scrum.webp'),
+    'tasks': (lazy_t('Stacja przekaźnikowa'), 'img/banners/tasks.webp'),
+    'marketing': (lazy_t('Żagle na wietrze'), 'img/banners/marketing.webp'),
+    'recruitment': (lazy_t('Załoga stacji'), 'img/banners/recruitment.webp'),
+    'service': (lazy_t('Impuls sygnałowy'), 'img/banners/service.webp'),
+    'station': (lazy_t('Stacja kosmiczna'), 'img/marathon/stacja.webp'),
+    'eclipse': (lazy_t('Zaćmienie'), 'img/banners/profile-eclipse.webp'),
+    'tide': (lazy_t('Przypływ'), 'img/banners/profile-tide.webp'),
     'echo': ('Echo', 'img/banners/profile-echo.webp'),
-    'summit': ('Szczyt', 'img/banners/profile-summit.webp'),
-    'orbit': ('Orbita', 'img/banners/profile-orbit.webp'),
-    'launch': ('Start', 'img/banners/launch.webp'),
-    'reservoir': ('Zalew', 'img/banners/reservoir.webp'),
-    'optics': ('Optyka', 'img/banners/optics.webp'),
-    'freighter': ('Frachtowiec', 'img/banners/freighter.webp'),
-    'terraces': ('Tarasy', 'img/banners/terraces.webp'),
-    'velocity': ('Prędkość', 'img/banners/velocity.webp'),
-    'docks': ('Doki', 'img/banners/docks.webp'),
-    'mycelium': ('Grzybnia', 'img/banners/mycelium.webp'),
-    'elevator': ('Winda orbitalna', 'img/banners/elevator.webp'),
-    'foundry': ('Odlewnia', 'img/banners/foundry.webp'),
-    'balloon': ('Stratosfera', 'img/banners/balloon.webp'),
-    'spectrum': ('Widmo', 'img/banners/spectrum.webp'),
-    'citadel': ('Cytadela', 'img/banners/citadel.webp'),
-    'hydroponics': ('Szklarnia', 'img/banners/hydroponics.webp'),
-    'jets': ('Formacja', 'img/banners/jets.webp'),
-    'flux': ('Strumień', 'img/banners/flux.webp'),
-    'harvest': ('Żniwa', 'img/banners/harvest.webp'),
-    'cavern': ('Jaskinia', 'img/banners/cavern.webp'),
-    'gears': ('Przekładnia', 'img/banners/gears.webp'),
-    'outpost': ('Posterunek', 'img/banners/outpost.webp'),
-    'plasma': ('Plazma', 'img/banners/plasma.webp'),
-    'valley': ('Dolina', 'img/banners/valley.webp'),
-    'matrix': ('Matryca', 'img/banners/matrix.webp'),
-    'fjord': ('Fiord', 'img/banners/fjord.webp'),
-    'rotor': ('Turbina', 'img/banners/rotor.webp'),
-    'skylight': ('Świetlik', 'img/banners/skylight.webp'),
-    'corona': ('Korona', 'img/banners/corona.webp'),
-    'coast': ('Klify', 'img/banners/coast.webp'),
-    'lab': ('Laboratorium', 'img/banners/lab.webp'),
-    'fold': ('Załamanie', 'img/banners/fold.webp'),
+    'summit': (lazy_t('Szczyt'), 'img/banners/profile-summit.webp'),
+    'orbit': (lazy_t('Orbita'), 'img/banners/profile-orbit.webp'),
+    'launch': (lazy_t('Start'), 'img/banners/launch.webp'),
+    'reservoir': (lazy_t('Zalew'), 'img/banners/reservoir.webp'),
+    'optics': (lazy_t('Optyka'), 'img/banners/optics.webp'),
+    'freighter': (lazy_t('Frachtowiec'), 'img/banners/freighter.webp'),
+    'terraces': (lazy_t('Tarasy'), 'img/banners/terraces.webp'),
+    'velocity': (lazy_t('Prędkość'), 'img/banners/velocity.webp'),
+    'docks': (lazy_t('Doki'), 'img/banners/docks.webp'),
+    'mycelium': (lazy_t('Grzybnia'), 'img/banners/mycelium.webp'),
+    'elevator': (lazy_t('Winda orbitalna'), 'img/banners/elevator.webp'),
+    'foundry': (lazy_t('Odlewnia'), 'img/banners/foundry.webp'),
+    'balloon': (lazy_t('Stratosfera'), 'img/banners/balloon.webp'),
+    'spectrum': (lazy_t('Widmo'), 'img/banners/spectrum.webp'),
+    'citadel': (lazy_t('Cytadela'), 'img/banners/citadel.webp'),
+    'hydroponics': (lazy_t('Szklarnia'), 'img/banners/hydroponics.webp'),
+    'jets': (lazy_t('Formacja'), 'img/banners/jets.webp'),
+    'flux': (lazy_t('Strumień'), 'img/banners/flux.webp'),
+    'harvest': (lazy_t('Żniwa'), 'img/banners/harvest.webp'),
+    'cavern': (lazy_t('Jaskinia'), 'img/banners/cavern.webp'),
+    'gears': (lazy_t('Przekładnia'), 'img/banners/gears.webp'),
+    'outpost': (lazy_t('Posterunek'), 'img/banners/outpost.webp'),
+    'plasma': (lazy_t('Plazma'), 'img/banners/plasma.webp'),
+    'valley': (lazy_t('Dolina'), 'img/banners/valley.webp'),
+    'matrix': (lazy_t('Matryca'), 'img/banners/matrix.webp'),
+    'fjord': (lazy_t('Fiord'), 'img/banners/fjord.webp'),
+    'rotor': (lazy_t('Turbina'), 'img/banners/rotor.webp'),
+    'skylight': (lazy_t('Świetlik'), 'img/banners/skylight.webp'),
+    'corona': (lazy_t('Korona'), 'img/banners/corona.webp'),
+    'coast': (lazy_t('Klify'), 'img/banners/coast.webp'),
+    'lab': (lazy_t('Laboratorium'), 'img/banners/lab.webp'),
+    'fold': (lazy_t('Załamanie'), 'img/banners/fold.webp'),
     'tundra': ('Tundra', 'img/banners/tundra.webp'),
-    'afterglow': ('Poświata', 'img/banners/afterglow.webp'),
-    'canyon': ('Kanion', 'img/banners/canyon.webp'),
-    'circuits': ('Układ scalony', 'img/banners/circuits.webp'),
-    'shelter': ('Schronienie', 'img/banners/shelter.webp'),
-    'telescope': ('Teleskop', 'img/banners/telescope.webp'),
-    'archipelago': ('Archipelag', 'img/banners/archipelago.webp'),
-    'solstice': ('Przesilenie', 'img/banners/solstice.webp'),
+    'afterglow': (lazy_t('Poświata'), 'img/banners/afterglow.webp'),
+    'canyon': (lazy_t('Kanion'), 'img/banners/canyon.webp'),
+    'circuits': (lazy_t('Układ scalony'), 'img/banners/circuits.webp'),
+    'shelter': (lazy_t('Schronienie'), 'img/banners/shelter.webp'),
+    'telescope': (lazy_t('Teleskop'), 'img/banners/telescope.webp'),
+    'archipelago': (lazy_t('Archipelag'), 'img/banners/archipelago.webp'),
+    'solstice': (lazy_t('Przesilenie'), 'img/banners/solstice.webp'),
 }
 
 
 CROP_FIELDS = {
-    'banner_x': ('Pozycja pozioma (%)', 0, 100),
-    'banner_y': ('Pozycja pionowa (%)', 0, 100),
-    'banner_zoom': ('Powiększenie', 1, MAX_BANNER_ZOOM),
+    'banner_x': (lazy_t('Pozycja pozioma (%)'), 0, 100),
+    'banner_y': (lazy_t('Pozycja pionowa (%)'), 0, 100),
+    'banner_zoom': (lazy_t('Powiększenie'), 1, MAX_BANNER_ZOOM),
 }
 
 
@@ -108,7 +109,7 @@ def _banner_version(instance):
     return hashlib.sha256(repr(state).encode()).hexdigest()
 
 
-STALE_BANNER = 'Baner został zmieniony. Odśwież ustawienia i ponownie ustaw kadr.'
+STALE_BANNER = lazy_t('Baner został zmieniony. Odśwież ustawienia i ponownie ustaw kadr.')
 
 
 class _BannerChoiceField(forms.ChoiceField):
@@ -127,11 +128,11 @@ def add_banner_fields(form, instance, default):
     """Only add these to settings forms, never to the creation wizard."""
     default = default if default in PRESETS else 'tasks'
     selected = instance.banner_choice
-    choices = [('', 'Domyślny')]
+    choices = [('', t('Domyślny'))]
     choices.extend((key, label) for key, (label, _) in PRESETS.items())
     upload = form.files.get('banner_file')
     if instance.banner_image or upload:
-        choices.append(('custom', 'Własny obraz'))
+        choices.append(('custom', t('Własny obraz')))
     current = _banner_version(instance)
     has_crop = any(name in form.data for name in CROP_FIELDS)
     editing = upload or 'banner_choice' in form.data or has_crop
@@ -141,12 +142,12 @@ def add_banner_fields(form, instance, default):
     version = form.data.get('banner_version', '' if replaces_upload and has_crop else current)
     form.fields['banner_choice'] = _BannerChoiceField(
         stale=bool(editing and version != current),
-        label='Baner', choices=choices, initial=selected, required=False,
+        label=t('Baner'), choices=choices, initial=selected, required=False,
         widget=forms.Select(attrs={'class': 'form-select'}),
-        error_messages={'invalid_choice': 'Wybierz dostępny baner lub wgraj obraz.'},
+        error_messages={'invalid_choice': t('Wybierz dostępny baner lub wgraj obraz.')},
     )
     form.fields['banner_file'] = forms.FileField(
-        label='Własny obraz', required=False, validators=[validate_image_upload],
+        label=t('Własny obraz'), required=False, validators=[validate_image_upload],
         widget=forms.FileInput(attrs={'accept': 'image/png,image/jpeg,image/webp'}),
     )
     for name, (label, minimum, maximum) in CROP_FIELDS.items():

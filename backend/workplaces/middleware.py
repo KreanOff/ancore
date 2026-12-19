@@ -3,6 +3,7 @@ from django.shortcuts import redirect
 from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.urls import reverse
+from core.i18n import t
 from core.api import api_error, is_api_request, is_notification_poll
 
 from .services import (
@@ -28,7 +29,7 @@ class ActiveWorkplaceMiddleware:
         personal = domain == 'dashboard' and view_func.__name__ in {'notifications', 'notification_action'}
         if request.workplace is None and not personal and (module_for_request(request) or domain in {'spaces', 'planner', 'documents', 'dashboard'}):
             if is_api_request(request) or view_func.__name__ == 'global_search':
-                return api_error('Utwórz Workspace lub przyjmij zaproszenie.', 409, redirect=reverse('register_workspace'))
+                return api_error(t('Utwórz Workspace lub przyjmij zaproszenie.'), 409, redirect=reverse('register_workspace'))
             return redirect('register_workspace')
         try:
             check_access(request)
@@ -52,7 +53,7 @@ class ActiveWorkplaceMiddleware:
             if workplace is None:
                 request.workplace = get_active_workplace(request)
                 if is_api_request(request):
-                    return api_error('Nie masz dostępu do tego Workspace.', 403)
+                    return api_error(t('Nie masz dostępu do tego Workspace.'), 403)
                 return redirect('workplaces:workplaces')
             if is_notification_poll(request):
                 # Another visible window can be polling an older Workspace.

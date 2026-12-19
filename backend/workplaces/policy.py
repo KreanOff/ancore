@@ -2,13 +2,14 @@
 from django.core.exceptions import PermissionDenied
 from django.http import Http404
 
+from core.i18n import lazy_t, t
 from .services import workplace_role
 
 
 MODULES = (
-    ('spaces', 'Przestrzenie i zadania'),
-    ('calendar', 'Kalendarz'), ('documents', 'Dysk'), ('office', 'Dokumenty'),
-    ('dashboards', 'Pulpity'), ('filters', 'Filtry'),
+    ('spaces', lazy_t('Przestrzenie i zadania')),
+    ('calendar', lazy_t('Kalendarz')), ('documents', lazy_t('Dysk')), ('office', lazy_t('Dokumenty')),
+    ('dashboards', lazy_t('Pulpity')), ('filters', lazy_t('Filtry')),
 )
 
 
@@ -43,13 +44,13 @@ def check_access(request):
     workplace = getattr(request, 'workplace', None)
     module = module_for_request(request)
     if module and not module_enabled(workplace, module):
-        raise Http404('Ten moduł jest wyłączony w Workspace.')
+        raise Http404(t('Ten moduł jest wyłączony w Workspace.'))
     if module and read_only(request):
         # Personal stars and reminders do not change shared data.
         name = request.resolver_match.url_name if request.resolver_match else ''
         personal = name in {'favorite', 'star', 'folder-star', 'reminder', 'reminder-create', 'reminder-delete'}
         if request.method not in {'GET', 'HEAD', 'OPTIONS'} and not personal:
-            raise PermissionDenied('Gość ma dostęp tylko do odczytu.')
+            raise PermissionDenied(t('Gość ma dostęp tylko do odczytu.'))
         if request.method in {'GET', 'HEAD'} and request.resolver_match:
             action = request.resolver_match.func.__name__
             # The legacy text document shares its read page with the edit view.
@@ -65,7 +66,7 @@ def check_access(request):
             if action in {'create', 'edit', 'new', 'upload', 'configuration', 'gadgets', 'gadget_edit',
                           'library_create', 'library_edit', 'folder_create', 'folder_edit', 'import_text',
                           'manage_create', 'manage_edit', 'members', 'team'} and not readable_text:
-                raise PermissionDenied('Gość ma dostęp tylko do odczytu.')
+                raise PermissionDenied(t('Gość ma dostęp tylko do odczytu.'))
 
 
 def restrict_page(page):

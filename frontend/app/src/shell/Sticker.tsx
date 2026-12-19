@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { type PointerEvent, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../shared/Icon';
@@ -191,8 +192,8 @@ export default function Sticker({ user }: { user: string }) {
             <button
               type="button"
               className="app-sticky-note__close"
-              aria-label="Zamknij sticker"
-              title="Zamknij sticker"
+              aria-label={t('Zamknij sticker')}
+              title={t('Zamknij sticker')}
               onClick={() => {
                 update({ ...note, open: false });
                 button.current?.focus();
@@ -202,21 +203,21 @@ export default function Sticker({ user }: { user: string }) {
             </button>
           </header>
           <label className="u-sr-only" htmlFor="app-sticky-note-text">
-            Treść stickera
+            {t('Treść stickera')}
           </label>
           <textarea
             ref={text}
             className="app-sticky-note__text"
             id="app-sticky-note-text"
-            placeholder="Napisz notatkę..."
+            placeholder={t('Napisz notatkę...')}
             value={content}
             onChange={(event) => editText(event.target.value)}
           />
           <button
             type="button"
             className="app-sticky-note__resize"
-            aria-label="Zmień rozmiar stickera"
-            title="Zmień rozmiar stickera"
+            aria-label={t('Zmień rozmiar stickera')}
+            title={t('Zmień rozmiar stickera')}
             onPointerDown={(event) => start(event, true)}
             {...gestureProps}
             onKeyDown={(event) => {

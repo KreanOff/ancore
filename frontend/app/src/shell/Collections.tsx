@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { useId } from 'react';
 import { Avatar } from '../shared/Avatar';
 import { Dropdown } from '../shared/Dropdown';
@@ -31,13 +32,13 @@ export function CollectionContents({
           aria-current={data.filter_search_active ? 'page' : undefined}
         >
           <Icon name="search" className="sidebar-subnav-icon" />
-          <span>Wszystkie zadania</span>
+          <span>{t('Wszystkie zadania')}</span>
         </a>
       ) : null}
       {(
         [
-          ['starred', 'Oznaczone gwiazdką', group.starred],
-          ['recent', 'Ostatnie', group.recent],
+          ['starred', t('Oznaczone gwiazdką'), group.starred],
+          ['recent', t('Ostatnie'), group.recent],
         ] as const
       ).map(([key, title, rows]) =>
         rows.length || (key === 'recent' && defaultPulpitUrl) ? (
@@ -53,7 +54,7 @@ export function CollectionContents({
                 href={defaultPulpitUrl}
                 className={`${linkClass}${data.default_pulpit_active ? ' active' : ''}`}
                 aria-current={data.default_pulpit_active ? 'page' : undefined}
-                title="Pulpit domyślny"
+                title={t('Pulpit domyślny')}
                 data-sidebar-source-item="dashboard"
               >
                 <CatalogIcon
@@ -61,7 +62,7 @@ export function CollectionContents({
                   color={data.default_pulpit_color}
                   className="sidebar-subnav-icon"
                 />
-                <span>Pulpit domyślny</span>
+                <span>{t('Pulpit domyślny')}</span>
               </a>
             ) : null}
           </section>
@@ -77,10 +78,10 @@ export function CollectionContents({
         <Icon name="align-left" className="sidebar-subnav-icon" />
         <span>
           {group.key === 'spaces'
-            ? 'Więcej przestrzeni'
+            ? t('Więcej przestrzeni')
             : group.key === 'pulpits'
-              ? 'Więcej pulpitów'
-              : 'Więcej filtrów'}
+              ? t('Więcej pulpitów')
+              : t('Więcej filtrów')}
         </span>
         <Icon name="chevron-right" className="sidebar-spaces-more__chevron" />
       </button>
@@ -99,10 +100,10 @@ export function CollectionContents({
           <Icon name="plus" className="sidebar-subnav-icon" />
           <span>
             {group.key === 'spaces'
-              ? 'Utwórz przestrzeń'
+              ? t('Utwórz przestrzeń')
               : group.key === 'pulpits'
-                ? 'Utwórz pulpit'
-                : 'Utwórz filtr'}
+                ? t('Utwórz pulpit')
+                : t('Utwórz filtr')}
           </span>
         </a>
       ) : null}
@@ -129,7 +130,7 @@ function Row({ row, group, actions }: { row: CollectionRow; group: Collection; a
       </a>
       <Dropdown
         className="react-sidebar-row-menu"
-        label={`Opcje: ${row.name}`}
+        label={t('Opcje: {name}', { name: row.name })}
         triggerClassName="sidebar-header-action sidebar-space-row__toggle"
         trigger={<Icon name="ellipsis" />}
         menuClass="tasks-section-menu sidebar-group-menu sidebar-space-menu"
@@ -150,13 +151,15 @@ function Row({ row, group, actions }: { row: CollectionRow; group: Collection; a
             >
               <Icon name={row.favorite ? 'star-filled' : 'star'} />
               <span>
-                {row.favorite ? 'Usuń z oznaczonych gwiazdką' : 'Dodaj do oznaczonych gwiazdką'}
+                {row.favorite
+                  ? t('Usuń z oznaczonych gwiazdką')
+                  : t('Dodaj do oznaczonych gwiazdką')}
               </span>
             </button>
             {row.settings_url ? (
               <a href={row.settings_url} className="tasks-project-menu-button" onClick={close}>
                 <Icon name="settings" />
-                <span>Ustawienia przestrzeni</span>
+                <span>{t('Ustawienia przestrzeni')}</span>
               </a>
             ) : null}
             {row.actions?.map((item) => (

@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { Icon } from './Icon';
 
 export function WorkspaceNameButton({
@@ -17,8 +18,8 @@ export function WorkspaceNameButton({
       className={className}
       data-workspace-name-generator={onClick ? undefined : ''}
       aria-controls={inputId}
-      aria-label="Wylosuj nazwę Workspace"
-      title="Wylosuj nazwę Workspace"
+      aria-label={t('Wylosuj nazwę Workspace')}
+      title={t('Wylosuj nazwę Workspace')}
       disabled={disabled}
       onClick={onClick}
     >

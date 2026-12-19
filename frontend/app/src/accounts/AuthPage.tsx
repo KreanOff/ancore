@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import type { Field } from '../forms/FormDialog';
 import { Icon } from '../shared/Icon';
@@ -60,7 +61,7 @@ function Input({
             (field.name === 'username' ? 'username' : password ? 'current-password' : undefined)
           }
           placeholder={
-            field.name === 'username' || field.name === 'email' ? 'email@firma.pl' : undefined
+            field.name === 'username' || field.name === 'email' ? t('email@firma.pl') : undefined
           }
           aria-invalid={field.errors.length ? true : undefined}
           aria-describedby={
@@ -75,7 +76,7 @@ function Input({
             className="auth-input-action auth-password-toggle"
             aria-controls={id}
             disabled={disabled}
-            aria-label={visible ? 'Ukryj hasło' : 'Pokaż hasło'}
+            aria-label={visible ? t('Ukryj hasło') : t('Pokaż hasło')}
             aria-pressed={visible}
             onClick={() => {
               setVisible(!visible);
@@ -184,28 +185,29 @@ export default function AuthPage({ initial, csrfToken }: PageProps) {
       />
     );
   };
-  const title = workspace ? 'Utwórz Workspace' : register ? 'Utwórz konto' : 'Zaloguj się';
+  const title = workspace ? t('Utwórz Workspace') : register ? t('Utwórz konto') : t('Zaloguj się');
   const loadingLabel = workspace
-    ? 'Przygotowywanie Workspace…'
+    ? t('Przygotowywanie Workspace…')
     : register
-      ? 'Tworzenie konta…'
-      : 'Logowanie…';
+      ? t('Tworzenie konta…')
+      : t('Logowanie…');
   return (
     <>
       <AuthLayout
+        csrfToken={csrfToken}
         screen="account-auth"
         home={data.urls.home}
-        title={register || workspace ? title : 'Witaj ponownie'}
-        kicker={register || workspace ? undefined : 'Dostęp do konta'}
+        title={register || workspace ? title : t('Witaj ponownie')}
+        kicker={register || workspace ? undefined : t('Dostęp do konta')}
         navigation={
           workspace ? null : (
-            <nav className="auth-tabs" aria-label="Dostęp do konta">
+            <nav className="auth-tabs" aria-label={t('Dostęp do konta')}>
               <a
                 href={data.urls.login}
                 className="auth-tab"
                 aria-current={!register ? 'page' : undefined}
               >
-                Logowanie
+                {t('Logowanie')}
               </a>
               {data.urls.register ? (
                 <a
@@ -213,7 +215,7 @@ export default function AuthPage({ initial, csrfToken }: PageProps) {
                   className="auth-tab"
                   aria-current={register ? 'page' : undefined}
                 >
-                  Rejestracja
+                  {t('Rejestracja')}
                 </a>
               ) : null}
               <Icon name="lock" />
@@ -236,32 +238,32 @@ export default function AuthPage({ initial, csrfToken }: PageProps) {
             <div ref={alert} className="auth-alert" role="alert" tabIndex={-1}>
               {message ||
                 (register || workspace
-                  ? 'Sprawdź oznaczone pola.'
-                  : 'Email lub hasło są nieprawidłowe. Spróbuj ponownie.')}
+                  ? t('Sprawdź oznaczone pola.')
+                  : t('Email lub hasło są nieprawidłowe. Spróbuj ponownie.'))}
               {register || workspace
                 ? schema.errors.map((text, i) => <span key={i}>{text}</span>)
                 : null}
             </div>
           ) : null}
           {workspace ? (
-            renderField('name', 'Nazwa Workspace', true)
+            renderField('name', t('Nazwa Workspace'), true)
           ) : register ? (
             <>
               <div className="auth-field-row auth-field-row--names">
-                {renderField('first_name', 'Imię', true)}
-                {renderField('last_name', 'Nazwisko')}
+                {renderField('first_name', t('Imię'), true)}
+                {renderField('last_name', t('Nazwisko'))}
               </div>
-              {renderField('middle_name', 'Drugie imię (opcjonalnie)')}
-              {renderField('email', 'Adres email')}
+              {renderField('middle_name', t('Drugie imię (opcjonalnie)'))}
+              {renderField('email', t('Adres email'))}
               <div className="auth-field-row auth-field-row--passwords">
-                {renderField('password1', 'Hasło')}
-                {renderField('password2', 'Potwierdź hasło')}
+                {renderField('password1', t('Hasło'))}
+                {renderField('password2', t('Potwierdź hasło'))}
               </div>
             </>
           ) : (
             <>
-              {renderField('username', 'Adres email', true)}
-              {renderField('password', 'Hasło')}
+              {renderField('username', t('Adres email'), true)}
+              {renderField('password', t('Hasło'))}
             </>
           )}
           <button type="submit" className="auth-submit" disabled={pending}>
@@ -271,7 +273,8 @@ export default function AuthPage({ initial, csrfToken }: PageProps) {
         </form>
         {workspace ? (
           <p className="auth-footer auth-footer--workspace">
-            Masz już Workspace? <a href={data.urls.select_workspace}>Wybierz Workspace</a>
+            {t('Masz już Workspace?')}{' '}
+            <a href={data.urls.select_workspace}>{t('Wybierz Workspace')}</a>
           </p>
         ) : null}
       </AuthLayout>

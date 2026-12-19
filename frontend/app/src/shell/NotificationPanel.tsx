@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { Toolbar } from '../shared/DirectoryToolbar';
 import { LoadMore } from '../shared/LoadMore';
 import { Fragment, useEffect, useRef, useState, type MouseEvent } from 'react';
@@ -11,32 +12,37 @@ import { LoadingRows, PanelState } from './States';
 import WorkspaceSelect from './WorkspaceSelect';
 import type { Inbox, NotificationItem, PanelsConfig, Summary } from './types';
 const filters = [
-  ['all', 'Wszystkie'],
-  ['unread', 'Nieprzeczytane'],
-  ['reminders', 'Przypomnienia'],
-  ['mentions', 'Wzmianki'],
-  ['following', 'Obserwowane'],
-  ['archived', 'Archiwum'],
+  ['all', t('Wszystkie')],
+  ['unread', t('Nieprzeczytane')],
+  ['reminders', t('Przypomnienia')],
+  ['mentions', t('Wzmianki')],
+  ['following', t('Obserwowane')],
+  ['archived', t('Archiwum')],
 ];
 const empty: Record<string, [string, string]> = {
   all: [
-    'Brak nowych powiadomień.',
-    'Komentarze, wzmianki i przypomnienia pojawią się w tym miejscu.',
+    t('Brak nowych powiadomień.'),
+    t('Komentarze, wzmianki i przypomnienia pojawią się w tym miejscu.'),
   ],
-  unread: ['Wszystko przeczytane', 'Jesteś na bieżąco. Nowe powiadomienia pojawią się tutaj.'],
+  unread: [
+    t('Wszystko przeczytane'),
+    t('Jesteś na bieżąco. Nowe powiadomienia pojawią się tutaj.'),
+  ],
   reminders: [
-    'Brak przypomnień',
-    'Ustaw datę przypomnienia w zadaniu. Pojawi się tutaj o wybranej porze — dla wykonawcy, a bez wykonawcy dla właściciela Workspace.',
+    t('Brak przypomnień'),
+    t(
+      'Ustaw datę przypomnienia w zadaniu. Pojawi się tutaj o wybranej porze — dla wykonawcy, a bez wykonawcy dla właściciela Workspace.',
+    ),
   ],
   mentions: [
-    'Brak wzmianek',
-    'Tutaj zobaczysz komentarze, w których ktoś wspomniał o Tobie przez @.',
+    t('Brak wzmianek'),
+    t('Tutaj zobaczysz komentarze, w których ktoś wspomniał o Tobie przez @.'),
   ],
   following: [
-    'Brak nowych komentarzy w obserwowanych',
-    'Nowe komentarze w obserwowanych elementach pojawią się tutaj.',
+    t('Brak nowych komentarzy w obserwowanych'),
+    t('Nowe komentarze w obserwowanych elementach pojawią się tutaj.'),
   ],
-  archived: ['Archiwum jest puste', 'Zarchiwizowane powiadomienia pojawią się tutaj.'],
+  archived: [t('Archiwum jest puste'), t('Zarchiwizowane powiadomienia pojawią się tutaj.')],
 };
 export default function NotificationPanel({
   config,
@@ -62,7 +68,7 @@ export default function NotificationPanel({
     [loading, setLoading] = useState(true);
   const [mutating, setMutating] = useState(false),
     [error, setError] = useState(''),
-    [status, setStatus] = useState('Pobieranie powiadomień…');
+    [status, setStatus] = useState(t('Pobieranie powiadomień…'));
   const [loadFailed, setLoadFailed] = useState(false);
   const read = useRef<AbortController>(),
     mutation = useRef<AbortController>(),
@@ -84,7 +90,7 @@ export default function NotificationPanel({
     setLoading(true);
     setError('');
     setLoadFailed(false);
-    setStatus('Pobieranie powiadomień…');
+    setStatus(t('Pobieranie powiadomień…'));
     const scroll = content.current?.scrollTop || 0;
     if (!append && !quiet) setPayload(null);
     const params = new URLSearchParams({ view, workspace });
@@ -102,7 +108,7 @@ export default function NotificationPanel({
       setPayload((previous) =>
         append && previous ? { ...data, items: [...previous.items, ...data.items] } : data,
       );
-      setStatus(`Nieprzeczytane: ${data.filtered_unread_count}.`);
+      setStatus(t('Nieprzeczytane: {count}.', { count: data.filtered_unread_count }));
       requestAnimationFrame(() => {
         if (!alive.current || controller.signal.aborted) return;
         if (content.current) content.current.scrollTop = quiet || append ? scroll : 0;
@@ -123,7 +129,7 @@ export default function NotificationPanel({
       if (controller.signal.aborted || !alive.current) return false;
       setError(errorMessage(e));
       setLoadFailed(!quiet && !append);
-      setStatus('Nie udało się pobrać powiadomień.');
+      setStatus(t('Nie udało się pobrać powiadomień.'));
       return false;
     } finally {
       if (read.current === controller && alive.current) setLoading(false);
@@ -159,13 +165,13 @@ export default function NotificationPanel({
       const message =
         (
           {
-            archive: 'Powiadomienie przeniesione do archiwum.',
-            restore: 'Powiadomienie przywrócone.',
-            delete: 'Powiadomienie usunięte.',
-            delete_all: 'Powiadomienia z wybranego widoku zostały usunięte.',
-            read_all: 'Powiadomienia z wybranego widoku oznaczono jako przeczytane.',
+            archive: t('Powiadomienie przeniesione do archiwum.'),
+            restore: t('Powiadomienie przywrócone.'),
+            delete: t('Powiadomienie usunięte.'),
+            delete_all: t('Powiadomienia z wybranego widoku zostały usunięte.'),
+            read_all: t('Powiadomienia z wybranego widoku oznaczono jako przeczytane.'),
           } as Record<string, string>
-        )[kind] || 'Stan powiadomień zapisany.';
+        )[kind] || t('Stan powiadomień zapisany.');
       if (refreshed) setStatus(message);
       if (['read_all', 'delete', 'delete_all'].includes(kind))
         window.showNotification?.(message, 'success');
@@ -183,14 +189,18 @@ export default function NotificationPanel({
     if (busy.current || document.querySelector('.confirm-modal-overlay')) return;
     const snapshot = payload?.snapshot || '';
     window.showConfirmModal({
-      title: kind === 'delete_all' ? 'Usunąć wszystkie powiadomienia?' : 'Usunąć powiadomienie?',
+      title:
+        kind === 'delete_all' ? t('Usunąć wszystkie powiadomienia?') : t('Usunąć powiadomienie?'),
       message:
         (kind === 'delete_all'
-          ? `Usuniesz powiadomienia z wybranego widoku (${payload?.deletable_count || 0}), również ze starszych stron. `
-          : 'Usuniesz to powiadomienie ze swojej listy. ') +
-        'Usuniętych powiadomień nie można przywrócić. Historia zadań pozostanie bez zmian.',
-      confirmText: kind === 'delete_all' ? 'Usuń wszystkie' : 'Usuń',
-      cancelText: 'Anuluj',
+          ? t('Usuniesz powiadomienia z wybranego widoku ({count}), również ze starszych stron.', {
+              count: payload?.deletable_count || 0,
+            })
+          : t('Usuniesz to powiadomienie ze swojej listy.')) +
+        ' ' +
+        t('Usuniętych powiadomień nie można przywrócić. Historia zadań pozostanie bez zmian.'),
+      confirmText: kind === 'delete_all' ? t('Usuń wszystkie') : t('Usuń'),
+      cancelText: t('Anuluj'),
       onConfirm: () => void action(kind, key, '', snapshot),
     });
   }
@@ -207,7 +217,7 @@ export default function NotificationPanel({
   return (
     <Modal
       id="notifications-panel"
-      title="Powiadomienia"
+      title={t('Powiadomienia')}
       className="notifications-panel"
       hostId="app-global-modals"
       pending={mutating}
@@ -215,7 +225,7 @@ export default function NotificationPanel({
       footer={
         <footer className="tasks-modal__footer">
           <button type="button" className="btn btn-secondary" disabled={mutating} data-close-modal>
-            Zamknij
+            {t('Zamknij')}
           </button>
         </footer>
       }
@@ -225,7 +235,7 @@ export default function NotificationPanel({
         data-react-screen="notifications"
       >
         <div className="notifications-controls">
-          <div className="notifications-tabs" role="group" aria-label="Filtr powiadomień">
+          <div className="notifications-tabs" role="group" aria-label={t('Filtr powiadomień')}>
             {filters.map(([key, label]) => (
               <button
                 type="button"
@@ -241,7 +251,7 @@ export default function NotificationPanel({
           </div>
           <Toolbar
             className="notifications-toolbar app-toolbar--embedded"
-            listType="Powiadomienia"
+            listType={t('Powiadomienia')}
             listCount={payload?.total}
             filters={
               <WorkspaceSelect
@@ -257,18 +267,20 @@ export default function NotificationPanel({
                   type="button"
                   className="btn btn-secondary btn-sm tasks-filter-button"
                   disabled={loading || mutating || !payload?.filtered_unread_count}
-                  title="Oznacz wszystkie powiadomienia z wybranego filtra jako przeczytane, również starsze"
+                  title={t(
+                    'Oznacz wszystkie powiadomienia z wybranego filtra jako przeczytane, również starsze',
+                  )}
                   onClick={() => void action('read_all')}
                 >
                   <Icon name="check" />
-                  <span>Oznacz wszystkie jako przeczytane</span>
+                  <span>{t('Oznacz wszystkie jako przeczytane')}</span>
                 </button>
                 <button
                   type="button"
                   className="tasks-icon-button"
                   disabled={loading || mutating || !payload?.deletable_count}
-                  title="Usuń wszystkie powiadomienia z wybranego filtra"
-                  aria-label="Usuń wszystkie powiadomienia z wybranego filtra"
+                  title={t('Usuń wszystkie powiadomienia z wybranego filtra')}
+                  aria-label={t('Usuń wszystkie powiadomienia z wybranego filtra')}
                   onClick={() => confirm('delete_all')}
                 >
                   <Icon name="trash-2" />
@@ -277,8 +289,8 @@ export default function NotificationPanel({
                   type="button"
                   className="tasks-icon-button"
                   disabled={mutating}
-                  title="Odśwież powiadomienia"
-                  aria-label="Odśwież powiadomienia"
+                  title={t('Odśwież powiadomienia')}
+                  aria-label={t('Odśwież powiadomienia')}
                   onClick={() => void load()}
                 >
                   <Icon name="refresh-cw" />
@@ -294,7 +306,7 @@ export default function NotificationPanel({
             disabled={mutating}
             onClick={() => void load()}
           >
-            Są nowe powiadomienia — pokaż
+            {t('Są nowe powiadomienia — pokaż')}
           </button>
         ) : null}
         {error ? (
@@ -313,10 +325,10 @@ export default function NotificationPanel({
           ) : loadFailed ? (
             <PanelState
               icon="wifi-off"
-              title="Nie udało się pobrać powiadomień"
+              title={t('Nie udało się pobrać powiadomień')}
               retry={() => void load()}
             >
-              Sprawdź połączenie i spróbuj ponownie.
+              {t('Sprawdź połączenie i spróbuj ponownie.')}
             </PanelState>
           ) : !payload?.items.length ? (
             <div className="notifications-panel__empty">
@@ -352,8 +364,8 @@ export default function NotificationPanel({
                             {item.time}
                           </time>
                           {!item.is_read ? (
-                            <span className="notification-card__dot" title="Nieprzeczytane">
-                              <span className="u-sr-only">Nieprzeczytane</span>
+                            <span className="notification-card__dot" title={t('Nieprzeczytane')}>
+                              <span className="u-sr-only">{t('Nieprzeczytane')}</span>
                             </span>
                           ) : null}
                         </div>
@@ -372,12 +384,12 @@ export default function NotificationPanel({
                             key={index}
                             className={
                               'notification-card__detail' +
-                              (detail.label === 'Komentarz'
+                              (detail.label === t('Komentarz')
                                 ? ' notification-card__detail--comment'
                                 : '')
                             }
                           >
-                            {detail.label !== 'Komentarz' ? detail.label + ': ' : ''}
+                            {detail.label !== t('Komentarz') ? detail.label + ': ' : ''}
                             {detail.from_label ? detail.from_label + ' → ' : ''}
                             {detail.text}
                           </div>
@@ -413,7 +425,7 @@ export default function NotificationPanel({
               loading={loading}
               disabled={mutating}
               onLoad={() => void load({ append: true })}
-              label="Powiadomienia"
+              label={t('Powiadomienia')}
             />
           ) : null}
         </div>

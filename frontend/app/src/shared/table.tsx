@@ -1,3 +1,4 @@
+import { t, locale } from './i18n';
 import { type CSSProperties, useRef, useState } from 'react';
 
 export interface TableColumn {
@@ -9,8 +10,9 @@ export interface TableColumn {
 
 // A flexible track can already exceed 1200 px on a wide screen before a drag.
 const maxWidth = (column: TableColumn) => (column.grow ? 4096 : 1200);
-const resizeHint =
-  'Przeciągnij lub użyj strzałek w lewo i w prawo. Dwuklik lub Home przywraca szerokość kolumny. Shift + dwuklik lub Shift + Home przywraca szerokości wszystkich kolumn.';
+const resizeHint = t(
+  'Przeciągnij lub użyj strzałek w lewo i w prawo. Dwuklik lub Home przywraca szerokość kolumny. Shift + dwuklik lub Shift + Home przywraca szerokości wszystkich kolumn.',
+);
 type ColumnSize = number | 'reset-all';
 
 function track(column: TableColumn, saved?: number) {
@@ -90,7 +92,9 @@ export function Resize({
     <button
       type="button"
       className={`tasks-directory-column-resizer ${active ? 'is-active' : ''}`}
-      aria-label={`Zmień szerokość kolumny ${column.label.toLocaleLowerCase('pl')}`}
+      aria-label={t('Zmień szerokość kolumny {label}', {
+        label: column.label.toLocaleLowerCase(locale),
+      })}
       aria-description={resizeHint}
       aria-keyshortcuts="ArrowLeft ArrowRight Home Shift+Home"
       title={resizeHint}

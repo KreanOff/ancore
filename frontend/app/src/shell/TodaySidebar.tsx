@@ -1,3 +1,4 @@
+import { t, locale } from '../shared/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { addDays, dateKey, monthBounds, periodStep, weekdays } from '../calendar/dates';
 import { Icon } from '../shared/Icon';
@@ -141,16 +142,16 @@ export default function TodaySidebar({
   return (
     <RightSidebarContent>
       <div className="today-sidebar" data-today-sidebar>
-        <section className="today-sidebar__calendar" aria-label="Kalendarz">
+        <section className="today-sidebar__calendar" aria-label={t('Kalendarz')}>
           <div className="today-sidebar__month-nav">
             <span className="today-sidebar__month" aria-live="polite">
-              {shownMonth.toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' })}
+              {shownMonth.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}
             </span>
             <button
               type="button"
               className="tasks-icon-button"
-              aria-label="Poprzedni miesiąc"
-              title="Poprzedni miesiąc"
+              aria-label={t('Poprzedni miesiąc')}
+              title={t('Poprzedni miesiąc')}
               onClick={() => setMonth(periodStep(shownMonth, 'month', -1))}
             >
               <Icon name="chevron-left" />
@@ -158,8 +159,8 @@ export default function TodaySidebar({
             <button
               type="button"
               className="tasks-icon-button"
-              aria-label="Następny miesiąc"
-              title="Następny miesiąc"
+              aria-label={t('Następny miesiąc')}
+              title={t('Następny miesiąc')}
               onClick={() => setMonth(periodStep(shownMonth, 'month', 1))}
             >
               <Icon name="chevron-right" />
@@ -170,7 +171,7 @@ export default function TodaySidebar({
               <span key={label}>{label}</span>
             ))}
           </div>
-          <div className="today-sidebar__days" aria-label="Dni miesiąca">
+          <div className="today-sidebar__days" aria-label={t('Dni miesiąca')}>
             {days.map((date) => {
               const key = dateKey(date);
               return (
@@ -179,7 +180,7 @@ export default function TodaySidebar({
                   href={dayUrl(key)}
                   className={`today-sidebar__day${date.getMonth() !== shownMonth.getMonth() ? ' is-outside' : ''}${key === today ? ' is-today' : ''}`}
                   aria-current={key === today ? 'date' : undefined}
-                  aria-label={date.toLocaleDateString('pl-PL', {
+                  aria-label={date.toLocaleDateString(locale, {
                     weekday: 'long',
                     day: 'numeric',
                     month: 'long',
@@ -196,11 +197,15 @@ export default function TodaySidebar({
             className="tasks-filter-button today-sidebar__today"
             onClick={() => setMonth(new Date(`${today}T12:00:00`))}
           >
-            Dzisiaj
+            {t('Dzisiaj')}
           </button>
         </section>
-        <section className="today-sidebar__tasks" aria-label="Plan na dziś" aria-busy={loading}>
-          <h2>Plan na dziś</h2>
+        <section
+          className="today-sidebar__tasks"
+          aria-label={t('Plan na dziś')}
+          aria-busy={loading}
+        >
+          <h2>{t('Plan na dziś')}</h2>
           <div className="today-sidebar__list">
             {data?.groups.map((group) => (
               <StatusGroup
@@ -255,10 +260,10 @@ export default function TodaySidebar({
             ))}
             {loading && !data ? (
               <p className="today-sidebar__empty" role="status">
-                Wczytywanie planu…
+                {t('Wczytywanie planu…')}
               </p>
             ) : !error && data && !data.entries.length ? (
-              <p className="today-sidebar__empty">Brak zadań i wydarzeń na dziś.</p>
+              <p className="today-sidebar__empty">{t('Brak zadań i wydarzeń na dziś.')}</p>
             ) : null}
             {error ? (
               <div className="today-sidebar__error" role="alert">
@@ -269,7 +274,7 @@ export default function TodaySidebar({
                   onClick={() => void load(retryTarget.current)}
                   disabled={loading}
                 >
-                  Spróbuj ponownie
+                  {t('Spróbuj ponownie')}
                 </button>
               </div>
             ) : null}
@@ -279,7 +284,7 @@ export default function TodaySidebar({
                 total={data.pagination.count}
                 hasMore={data.pagination.has_next}
                 loading={loading}
-                label="Plan na dziś"
+                label={t('Plan na dziś')}
                 onLoad={() => void load(data.pagination.next_url)}
               />
             ) : null}

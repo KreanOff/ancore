@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { ToolbarSelectionActions } from './DirectoryToolbar';
 import { useEffect, useRef, useState } from 'react';
 import type { MemberRow } from './Members';
@@ -146,9 +147,10 @@ export default function AccessEditor<T extends AccessTeam>({
       }
     } else {
       const userId = Number(change.person.id);
-      if (!Number.isSafeInteger(userId) || userId <= 0) throw new Error('Wybierz osobę z listy.');
+      if (!Number.isSafeInteger(userId) || userId <= 0)
+        throw new Error(t('Wybierz osobę z listy.'));
       if (team.members.some((member) => member.user_id === userId))
-        throw new Error('Ta osoba jest już na liście dostępu.');
+        throw new Error(t('Ta osoba jest już na liście dostępu.'));
       const members = [...privateMembers, { user_id: userId, role: change.role }];
       await save({ revision: team.revision, visibility: 'private', members });
     }
@@ -168,8 +170,8 @@ export default function AccessEditor<T extends AccessTeam>({
         visibility: 'private',
         members: privateMembers.filter((member) => !ids.has(member.id)),
       },
-      title: 'Odbierz dostęp',
-      message: `Odebrać dostęp zaznaczonym osobom (${ids.size})?`,
+      title: t('Odbierz dostęp'),
+      message: t('Odebrać dostęp zaznaczonym osobom ({count})?', { count: ids.size }),
     });
   }
 
@@ -186,13 +188,15 @@ export default function AccessEditor<T extends AccessTeam>({
 
   const toolbarControls = (
     <Dropdown
-      label={`Widoczność: ${publicAccess ? 'Publiczna' : 'Prywatna'}`}
+      label={`${t('Widoczność:')} ${publicAccess ? t('Publiczna') : t('Prywatna')}`}
       searchable={false}
       disabled={!canEdit || settingsDirty || !team.can_change_visibility}
       trigger={
         <>
           <Icon name={publicAccess ? 'users' : 'lock'} />
-          <span>Widoczność: {publicAccess ? 'Publiczna' : 'Prywatna'}</span>
+          <span>
+            {t('Widoczność:')} {publicAccess ? t('Publiczna') : t('Prywatna')}
+          </span>
           <Icon name="chevron-down" />
         </>
       }
@@ -201,8 +205,8 @@ export default function AccessEditor<T extends AccessTeam>({
         <div className="documents-menu-actions">
           {(
             [
-              { value: publicVisibility, label: 'Publiczna — cały Workspace', icon: 'users' },
-              { value: 'private', label: 'Prywatna — wybrane osoby', icon: 'lock' },
+              { value: publicVisibility, label: t('Publiczna — cały Workspace'), icon: 'users' },
+              { value: 'private', label: t('Prywatna — wybrane osoby'), icon: 'lock' },
             ] as const
           ).map((option) => (
             <button
@@ -218,13 +222,13 @@ export default function AccessEditor<T extends AccessTeam>({
                 if (publicAccess === (option.value === publicVisibility)) return;
                 setConfirmation({
                   change: { revision: team.revision, visibility: option.value, members: [] },
-                  title: 'Zmień widoczność',
+                  title: t('Zmień widoczność'),
                   message:
                     option.value === publicVisibility
                       ? directory
-                        ? 'Udostępnić przestrzeń całemu Workspace?'
-                        : 'Udostępnić pulpit całemu Workspace?'
-                      : 'Ograniczyć dostęp do właściciela i wybranych osób?',
+                        ? t('Udostępnić przestrzeń całemu Workspace?')
+                        : t('Udostępnić pulpit całemu Workspace?')
+                      : t('Ograniczyć dostęp do właściciela i wybranych osób?'),
                   changesVisibility: true,
                 });
               }}
@@ -243,12 +247,12 @@ export default function AccessEditor<T extends AccessTeam>({
         disabled: !canEdit || !selectedMembers.length,
         onClick: () => setRoleMembers(selectedMembers),
         'aria-haspopup': 'dialog',
-        title: 'Zmień rolę',
+        title: t('Zmień rolę'),
       }}
       remove={{
         disabled: !canEdit || !selectedMembers.length,
         onClick: removeSelected,
-        title: 'Usuń dostęp wybranych osób',
+        title: t('Usuń dostęp wybranych osób'),
       }}
     />
   );
@@ -261,7 +265,7 @@ export default function AccessEditor<T extends AccessTeam>({
       aria-haspopup="dialog"
     >
       <Icon name="plus" />
-      Udostępnij
+      {t('Udostępnij')}
     </button>
   ) : null;
 
@@ -270,20 +274,20 @@ export default function AccessEditor<T extends AccessTeam>({
       <div className="tasks-modal__body space-settings-table-body access-editor">
         {conflict && !pending && !confirmation && !sharing && !roleMembers ? (
           <div className="tasks-modal__errors" role="alert">
-            {error || 'Dostęp zmienił się w innym oknie.'}
+            {error || t('Dostęp zmienił się w innym oknie.')}
             <button
               type="button"
               className="btn btn-secondary"
               disabled={busy}
               onClick={reloadAccess}
             >
-              Wczytaj aktualny dostęp
+              {t('Wczytaj aktualny dostęp')}
             </button>
           </div>
         ) : null}
         {settingsDirty && team.can_change_visibility ? (
           <p className="workplace-team__hint">
-            Zapisz zmiany w „Ustawieniach”, aby zmienić widoczność tutaj.
+            {t('Zapisz zmiany w „Ustawieniach”, aby zmienić widoczność tutaj.')}
           </p>
         ) : null}
         <MemberDirectory
@@ -293,7 +297,7 @@ export default function AccessEditor<T extends AccessTeam>({
           onSelect={setSelected}
           controls={toolbarControls}
           segment={directory ? 'space-settings-members' : 'pulpit-settings-members'}
-          label={directory ? 'Członkowie przestrzeni' : 'Członkowie pulpitu'}
+          label={directory ? t('Członkowie przestrzeni') : t('Członkowie pulpitu')}
           actions={shareAction}
           selectionActions={memberActions}
         />
@@ -326,7 +330,7 @@ export default function AccessEditor<T extends AccessTeam>({
             {error ? (
               <p className="tasks-modal__errors" role="alert">
                 {error}
-                {conflict ? ' Wybierz „Anuluj”, aby wczytać aktualny dostęp.' : ''}
+                {conflict ? ' ' + t('Wybierz „Anuluj”, aby wczytać aktualny dostęp.') : ''}
               </p>
             ) : null}
           </div>
@@ -337,7 +341,7 @@ export default function AccessEditor<T extends AccessTeam>({
               disabled={pending}
               onClick={closeAction}
             >
-              Anuluj
+              {t('Anuluj')}
             </button>
             <button
               type="button"
@@ -345,7 +349,7 @@ export default function AccessEditor<T extends AccessTeam>({
               disabled={!canEdit}
               onClick={confirmAction}
             >
-              {pending ? 'Zapisywanie…' : confirmation.title}
+              {pending ? t('Zapisywanie…') : confirmation.title}
             </button>
           </footer>
         </Modal>

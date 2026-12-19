@@ -11,6 +11,7 @@ from django.urls import resolve
 
 from accounts.avatar import account_avatar
 from workplaces.services import scoped_workplace_app_path, scoped_workplace_segments
+from core.i18n import t
 from .api import api_error, api_view, json_object
 
 
@@ -57,7 +58,7 @@ VIEWS = {
     'workplaces.sharing': {'resource_directory', 'resource_candidates', 'add_resource_members',
                            'update_resource_member', 'create_resource_link', 'revoke_resource_link'},
     'accounts.views': {'profile'},
-    'workplaces.views': {'workplaces', 'update_workplace', 'delete_workplace', 'switch_workplace', 'set_default_workplace', 'toggle_sidebar_favorite', 'reorder_sidebar_favorites'},
+    'workplaces.views': {'workplaces', 'update_workplace', 'edit_banner', 'delete_workplace', 'switch_workplace', 'set_default_workplace', 'toggle_sidebar_favorite', 'reorder_sidebar_favorites'},
     'workplaces.team_views': {'team', 'member_candidates', 'member_update'},
     'planner.views': {'index', 'sidebar', 'events_list', 'create_event', 'update_event', 'delete_event'},
     'dashboard.views': {'for_you', 'settings', 'home', 'global_search', 'notifications', 'notification_action'},
@@ -91,7 +92,7 @@ def render(request, template_name, context=None, *args, **kwargs):
     registration = SCREENS.get(template_name)
     if not registration:
         if getattr(request, '_react_api', False):
-            return api_error('Ten ekran nie udostępnia jeszcze danych React.', 501)
+            return api_error(t('Ten ekran nie udostępnia jeszcze danych React.'), 501)
         return django_render(request, template_name, context, *args, **kwargs)
     context = dict(context or {})
     serializer = getattr(import_module(registration[0]), registration[1])
@@ -178,7 +179,7 @@ def form_payload(form):
             info['multiple'] = bool(widget.attrs.get('multiple'))
         fields.append(info)
     result = {'fields': fields, 'errors': list(form.non_field_errors()), 'bound': form.is_bound,
-              'submit_label': getattr(form, 'submit_label', 'Zapisz'), 'compact': bool(getattr(form, 'compact', False))}
+              'submit_label': getattr(form, 'submit_label', t('Zapisz')), 'compact': bool(getattr(form, 'compact', False))}
     if banner := getattr(form, 'banner', None):
         result['banner'] = banner
     if sections := getattr(form, 'field_sections', None):
@@ -230,9 +231,9 @@ def target_request(request):
     try:
         parsed = urlsplit(target)
     except ValueError:
-        raise ValueError('Nieprawidłowy adres ekranu.')
+        raise ValueError(t('Nieprawidłowy adres ekranu.'))
     if not target.startswith('/') or target.startswith('//') or parsed.netloc or parsed.scheme or '\\' in target:
-        raise ValueError('Nieprawidłowy adres ekranu.')
+        raise ValueError(t('Nieprawidłowy adres ekranu.'))
     match = resolve(parsed.path)
     module, name = match.func.__module__, match.func.__name__
     if name not in VIEWS.get(module, set()):
@@ -284,7 +285,7 @@ def dispatch(request):
         return JsonResponse({'redirect': response['Location']})
     if response.get('Content-Type', '').startswith('application/json'):
         return response
-    return api_error('Ta operacja nie jest obsługiwana.', response.status_code if response.status_code >= 400 else 501)
+    return api_error(t('Ta operacja nie jest obsługiwana.'), response.status_code if response.status_code >= 400 else 501)
 
 
 @api_view(['GET'])

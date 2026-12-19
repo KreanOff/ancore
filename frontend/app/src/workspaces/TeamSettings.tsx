@@ -1,3 +1,4 @@
+import { t, locale } from '../shared/i18n';
 import { Toolbar } from '../shared/DirectoryToolbar';
 import { EmptyState } from '../shared/EmptyState';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -18,10 +19,10 @@ import { DirectoryControls } from './DirectoryControls';
 import type { Person, SharingData, SharingTeam, SharingTab } from './types';
 
 const linkColumns = [
-  ['Adres linku', 'link'],
-  ['Rola', 'user-round'],
-  ['Użycia', 'hash'],
-  ['Ważny do', 'calendar-days'],
+  [t('Adres linku'), 'link'],
+  [t('Rola'), 'user-round'],
+  [t('Użycia'), 'hash'],
+  [t('Ważny do'), 'calendar-days'],
 ] as const;
 
 export default function TeamSettings({
@@ -100,23 +101,26 @@ export default function TeamSettings({
   function removeMember(person: Person) {
     if (!person.change_url) return;
     window.showConfirmModal({
-      title: workspace ? 'Odebrać dostęp do Workspace?' : 'Odebrać dostęp?',
+      title: workspace ? t('Odebrać dostęp do Workspace?') : t('Odebrać dostęp?'),
       messageText: workspace
-        ? `${person.name} utraci dostęp. Dane zespołu pozostaną bez zmian, a otwarte edytory Office zostaną zamknięte.`
-        : `Odebrać bezpośredni dostęp osobie ${person.name}?`,
-      confirmText: 'Odbierz dostęp',
-      cancelText: 'Anuluj',
+        ? t(
+            '{name} utraci dostęp. Dane zespołu pozostaną bez zmian, a otwarte edytory Office zostaną zamknięte.',
+            { name: person.name },
+          )
+        : t('Odebrać bezpośredni dostęp osobie {name}?', { name: person.name }),
+      confirmText: t('Odbierz dostęp'),
+      cancelText: t('Anuluj'),
       confirmClass: 'btn-danger',
       onConfirm: () => void act(person.change_url!, { action: 'remove' }),
     });
   }
 
-  const linkSearch = linkQuery.trim().toLocaleLowerCase('pl');
+  const linkSearch = linkQuery.trim().toLocaleLowerCase(locale);
   const matchingLinks = (team.invite_links || []).filter(
     (link) =>
       (!linkRole || linkRole === link.role_key) &&
       `${link.role} ${link.uses}/${link.limit} ${link.date} ${link.url}`
-        .toLocaleLowerCase('pl')
+        .toLocaleLowerCase(locale)
         .includes(linkSearch),
   );
   if (linkSort === 'oldest') matchingLinks.reverse();
@@ -151,12 +155,12 @@ export default function TeamSettings({
     if (!selectedLink || !input) return;
     try {
       await copyText(selectedLink.url);
-      if (!life.current.signal.aborted) window.showNotification?.('Link skopiowany.', 'success');
+      if (!life.current.signal.aborted) window.showNotification?.(t('Link skopiowany.'), 'success');
     } catch {
       if (selectedAddress.current !== input) return;
       input.focus();
       input.select();
-      window.showNotification?.('Skopiuj zaznaczony adres linku.', 'info');
+      window.showNotification?.(t('Skopiuj zaznaczony adres linku.'), 'info');
     }
   }
 
@@ -187,7 +191,7 @@ export default function TeamSettings({
         ) : null}
         <section
           id="workspace-panel-members"
-          aria-label="Udostępnienia"
+          aria-label={t('Udostępnienia')}
           className="space-settings-panel space-settings-table-body"
           hidden={tab !== 'members'}
         >
@@ -211,7 +215,7 @@ export default function TeamSettings({
                   onClick={() => setChild('add')}
                 >
                   <Icon name="plus" />
-                  <span>Dodaj osoby</span>
+                  <span>{t('Dodaj osoby')}</span>
                 </button>
               ) : null
             }
@@ -220,21 +224,21 @@ export default function TeamSettings({
         {tab === 'links' && (team.can_manage || !workspace) ? (
           <section
             id="workspace-panel-links"
-            aria-label="Linki do dołączenia"
+            aria-label={t('Linki do dołączenia')}
             className="space-settings-panel"
           >
             <div className="workplace-invite-links">
               <Toolbar
-                listType="Linki do dołączenia"
+                listType={t('Linki do dołączenia')}
                 listCount={matchingLinks.length}
                 selectionCount={selectedLinkCount}
                 switchOnSelection
                 filters={
                   <DirectoryControls
                     filter={{
-                      label: 'Rola przypisana do linku',
+                      label: t('Rola przypisana do linku'),
                       choices: [
-                        ['', 'Każda rola'],
+                        ['', t('Każda rola')],
                         ...(team.link_form?.fields
                           .find((field) => field.name === 'role')
                           ?.choices?.map(({ value, label }): [string, string] => [value, label]) ||
@@ -247,10 +251,10 @@ export default function TeamSettings({
                       },
                     }}
                     sort={{
-                      label: 'Sortowanie linków do dołączenia',
+                      label: t('Sortowanie linków do dołączenia'),
                       choices: [
-                        ['', 'Najnowsze'],
-                        ['oldest', 'Najstarsze'],
+                        ['', t('Najnowsze')],
+                        ['oldest', t('Najstarsze')],
                       ],
                       value: linkSort,
                       onChange: (value) => {
@@ -265,8 +269,8 @@ export default function TeamSettings({
                     <Icon name="search" />
                     <input
                       type="search"
-                      aria-label="Szukaj linków do dołączenia"
-                      placeholder="Szukaj linków do dołączenia"
+                      aria-label={t('Szukaj linków do dołączenia')}
+                      placeholder={t('Szukaj linków do dołączenia')}
                       value={linkQuery}
                       onChange={(event) => {
                         setLinkQuery(event.target.value);
@@ -286,7 +290,7 @@ export default function TeamSettings({
                       onClick={() => setChild('link')}
                     >
                       <Icon name="plus" />
-                      <span>Utwórz link do dołączenia</span>
+                      <span>{t('Utwórz link do dołączenia')}</span>
                     </button>
                   ) : null
                 }
@@ -299,7 +303,7 @@ export default function TeamSettings({
                       onClick={() => void copySelectedLink()}
                     >
                       <Icon name="copy" />
-                      Kopiuj link
+                      {t('Kopiuj link')}
                     </button>
                     <button
                       type="button"
@@ -308,7 +312,7 @@ export default function TeamSettings({
                       onClick={() => void revokeSelectedLink()}
                     >
                       <Icon name="ban" />
-                      Unieważnij link
+                      {t('Unieważnij link')}
                     </button>
                   </>
                 }
@@ -317,11 +321,11 @@ export default function TeamSettings({
                 className="workplace-invite-links__scroll"
                 role="region"
                 tabIndex={0}
-                aria-label="Tabela linków do dołączenia"
+                aria-label={t('Tabela linków do dołączenia')}
               >
                 <table
                   className="workplace-invite-link-table app-data-table app-data-table--native"
-                  aria-label="Linki do dołączenia"
+                  aria-label={t('Linki do dołączenia')}
                   onClick={(event) => {
                     if (
                       !(event.target instanceof HTMLElement) ||
@@ -342,7 +346,7 @@ export default function TeamSettings({
                           ref={allLinks}
                           type="checkbox"
                           className="tasks-row-checkbox"
-                          aria-label="Zaznacz wszystkie widoczne linki do dołączenia"
+                          aria-label={t('Zaznacz wszystkie widoczne linki do dołączenia')}
                           checked={allLinksChecked}
                           disabled={pending || !matchingLinks.length}
                           onChange={(event) =>
@@ -374,7 +378,7 @@ export default function TeamSettings({
                           <input
                             type="checkbox"
                             className="tasks-row-checkbox"
-                            aria-label={`Zaznacz link ${index + 1}`}
+                            aria-label={t('Zaznacz link {number}', { number: index + 1 })}
                             checked={selectedLinks.has(link.id)}
                             disabled={pending}
                             onChange={(event) => toggleLink(link.id, event.target.checked)}
@@ -386,8 +390,8 @@ export default function TeamSettings({
                             className="form-input"
                             aria-label={
                               workspace
-                                ? `Link do Workspace ${team.name}`
-                                : 'Adres linku do dołączenia'
+                                ? t('Link do Workspace {name}', { name: team.name })
+                                : t('Adres linku do dołączenia')
                             }
                             value={link.url}
                             readOnly
@@ -406,11 +410,11 @@ export default function TeamSettings({
               {team.invite_empty_illustration ? (
                 <EmptyState
                   src={team.invite_empty_illustration}
-                  title="Brak aktywnych linków do dołączenia."
+                  title={t('Brak aktywnych linków do dołączenia.')}
                   description={
                     team.can_manage
-                      ? 'Utwórz link, aby zaprosić inne osoby.'
-                      : 'Tworzenie linków jest niedostępne przy dziedziczonym dostępie.'
+                      ? t('Utwórz link, aby zaprosić inne osoby.')
+                      : t('Tworzenie linków jest niedostępne przy dziedziczonym dostępie.')
                   }
                 />
               ) : (
@@ -418,8 +422,8 @@ export default function TeamSettings({
                   {!matchingLinks.length ? (
                     <p className="workplace-team__hint" role="status">
                       {team.invite_links?.length
-                        ? 'Nie znaleziono linków do dołączenia.'
-                        : 'Brak aktywnych linków do dołączenia.'}
+                        ? t('Nie znaleziono linków do dołączenia.')
+                        : t('Brak aktywnych linków do dołączenia.')}
                     </p>
                   ) : null}
                 </div>
@@ -431,10 +435,10 @@ export default function TeamSettings({
       {child === 'link' && team.link_form && team.link_create_url ? (
         <FormDialog
           data={{
-            title: 'Utwórz link do dołączenia',
+            title: t('Utwórz link do dołączenia'),
             action: team.link_create_url,
             return_url: window.location.pathname + window.location.search,
-            form: { ...team.link_form, compact: true, submit_label: 'Utwórz link' },
+            form: { ...team.link_form, compact: true, submit_label: t('Utwórz link') },
           }}
           api={api}
           csrfToken={token}
@@ -462,7 +466,7 @@ export default function TeamSettings({
       ) : null}
       {memberEdit ? (
         <Modal
-          title="Zmień rolę"
+          title={t('Zmień rolę')}
           size="compact"
           returnFocus={memberEdit.trigger}
           dirty={memberEdit.role !== memberEdit.person.role}
@@ -491,7 +495,7 @@ export default function TeamSettings({
                 </div>
               ) : null}
               <Select
-                label="Rola"
+                label={t('Rola')}
                 value={memberEdit.role}
                 options={
                   team.add_form?.fields
@@ -513,14 +517,14 @@ export default function TeamSettings({
                   )
                 }
               >
-                Anuluj
+                {t('Anuluj')}
               </button>
               <button
                 type="submit"
                 className="tasks-modal__submit"
                 disabled={pending || memberEdit.role === memberEdit.person.role}
               >
-                Zapisz rolę
+                {t('Zapisz rolę')}
               </button>
             </footer>
           </form>
@@ -551,7 +555,7 @@ function TeamAction({
     [people, setPeople] = useState<Candidate[]>(() =>
       (team.add_selected || []).map((id) => ({
         id,
-        name: `Konto Ancore #${id}`,
+        name: t('Konto Ancore #{id}', { id }),
         email: '',
         avatar: {},
       })),
@@ -588,7 +592,7 @@ function TeamAction({
 
   return (
     <Modal
-      title={'Dodaj osoby · ' + team.name}
+      title={t('Dodaj osoby ·') + ' ' + team.name}
       returnFocus={returnFocus}
       size="compact"
       dirty={dirty}
@@ -655,15 +659,17 @@ function TeamAction({
             </div>
           ) : null}
           <p className="workplace-team__hint">
-            {workspace ? 'Wybierz istniejące konta Ancore.' : 'Wybierz członków tego Workspace.'}{' '}
-            Wszystkie wybrane osoby od razu otrzymają dostęp z tą samą rolą.
-            {workspace ? ' Gość ma dostęp tylko do odczytu.' : ''}
+            {workspace
+              ? t('Wybierz istniejące konta Ancore.')
+              : t('Wybierz członków tego Workspace.')}{' '}
+            {t('Wszystkie wybrane osoby od razu otrzymają dostęp z tą samą rolą.')}
+            {workspace ? ' ' + t('Gość ma dostęp tylko do odczytu.') : ''}
           </p>
           <fieldset className="resources-react-fieldset" disabled={pending}>
             <div className="workplace-invite__fields">
               <div className="tasks-form-field">
                 <label htmlFor={pickerId}>
-                  {workspace ? 'Istniejące konta Ancore' : 'Członkowie Workspace'}
+                  {workspace ? t('Istniejące konta Ancore') : t('Członkowie Workspace')}
                 </label>
                 <Picker
                   api={api}
@@ -698,14 +704,14 @@ function TeamAction({
               window.AncoreTaskModals?.close(e.currentTarget.closest('.tasks-modal') as HTMLElement)
             }
           >
-            Anuluj
+            {t('Anuluj')}
           </button>
           <button
             type="submit"
             className="tasks-modal__submit"
             disabled={pending || !people.length}
           >
-            {pending ? 'Zapisywanie…' : workspace ? 'Dodaj do Workspace' : 'Dodaj osoby'}
+            {pending ? t('Zapisywanie…') : workspace ? t('Dodaj do Workspace') : t('Dodaj osoby')}
           </button>
         </footer>
       </form>
@@ -714,7 +720,7 @@ function TeamAction({
 }
 
 function memberRoleChoices(team: SharingTeam): [string, string][] {
-  const roles = new Map<string, string>([['', 'Każda rola']]);
+  const roles = new Map<string, string>([['', t('Każda rola')]]);
   team.members.forEach(({ role, role_label }) => roles.set(role, role_label));
   team.add_form?.fields
     .find((field) => field.name === 'role')

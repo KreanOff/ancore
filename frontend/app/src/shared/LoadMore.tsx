@@ -1,3 +1,4 @@
+import { t } from './i18n';
 export interface LoadMoreProps {
   loaded: number;
   total: number;
@@ -20,14 +21,14 @@ export function LoadMore({
   disabled = false,
   error = '',
   onLoad,
-  label = 'Wyniki',
-  loadingLabel = 'Wczytywanie…',
-  completeLabel = 'Wszystkie wyniki',
+  label = t('Wyniki'),
+  loadingLabel = t('Wczytywanie…'),
+  completeLabel = t('Wszystkie wyniki'),
   announceCount = true,
 }: LoadMoreProps) {
   if (!hasMore && total <= 20 && !loading && !error) return null;
   const locked = loading || disabled || !hasMore;
-  const text = loading ? 'Wczytywanie…' : hasMore ? 'Pokaż więcej' : completeLabel;
+  const text = loading ? t('Wczytywanie…') : hasMore ? t('Pokaż więcej') : completeLabel;
   return (
     <div className="app-load-more">
       <button
@@ -47,7 +48,7 @@ export function LoadMore({
       </button>
       {error ? (
         <div className="tasks-modal__errors work-list-more-error" role="alert">
-          {error} Kliknij „Pokaż więcej”, aby ponowić.
+          {error} {t('Kliknij „Pokaż więcej”, aby ponowić.')}
         </div>
       ) : null}
     </div>

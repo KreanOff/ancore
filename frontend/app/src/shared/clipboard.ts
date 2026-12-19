@@ -1,3 +1,4 @@
+import { t } from './i18n';
 export async function copyText(text: string): Promise<void> {
   if (navigator.clipboard?.writeText) {
     await navigator.clipboard.writeText(text);
@@ -13,7 +14,7 @@ export async function copyText(text: string): Promise<void> {
   document.body.append(input);
   try {
     input.select();
-    if (!document.execCommand('copy')) throw new Error('Nie udało się skopiować tekstu.');
+    if (!document.execCommand('copy')) throw new Error(t('Nie udało się skopiować tekstu.'));
   } finally {
     input.remove();
     if (previous instanceof HTMLElement) previous.focus({ preventScroll: true });

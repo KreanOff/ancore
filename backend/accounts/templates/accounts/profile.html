@@ -1,7 +1,8 @@
 {% extends 'core/base.html' %}
+{% load ancore_i18n %}
 {% load static %}
 
-{% block title %}Profil | ancore{% endblock %}
+{% block title %}{% t 'Profil' %} | ancore{% endblock %}
 
 {% block page_header %}{% endblock %}
 
@@ -18,12 +19,13 @@
     <div class="tasks-issue-shell profile-issue-shell">
         <header class="tasks-topbar tasks-topbar--directory tasks-topbar--project-directory app-page-header">
             <div class="tasks-titlebar-left">
-                <h1 class="tasks-topbar-title" id="profile-title">Profil użytkownika</h1>
+                <h1 class="tasks-topbar-title" id="profile-title">{% t 'Profil użytkownika' %}</h1>
             </div>
             <div class="tasks-titlebar-actions">
+                {% include 'accounts/includes/language_switch.html' %}
                 <button type="button" class="tasks-filter-button" data-profile-edit-open>
                     <i data-icon="pencil" aria-hidden="true"></i>
-                    Edytuj profil
+                    {% t 'Edytuj profil' %}
                 </button>
             </div>
         </header>
@@ -31,12 +33,12 @@
         {% with profile_user=frontend_bootstrap.data.user %}
         <main class="tasks-issue-main profile-issue-main profile-overview">
             <div class="profile-overview-inner">
-                <section class="profile-hero profile-summary" aria-label="Dane profilu">
+                <section class="profile-hero profile-summary" aria-label="{% t 'Dane profilu' %}">
                     <div class="profile-banner">
                         <img class="profile-banner-image" src="{{ frontend_bootstrap.data.banner.url }}" alt="" {% include 'core/includes/banner_crop_style.html' with crop=frontend_bootstrap.data.banner.crop only %}>
                     </div>
                     <details class="profile-banner-settings"{% if banner_form.errors %} open{% endif %}>
-                        <summary class="tasks-filter-button profile-banner-action"><i data-icon="image" aria-hidden="true"></i>Zmień baner</summary>
+                        <summary class="tasks-filter-button profile-banner-action"><i data-icon="image" aria-hidden="true"></i>{% t 'Zmień baner' %}</summary>
                         <form method="post" action="{% url 'update_profile_banner' %}" enctype="multipart/form-data" class="profile-banner-fallback" novalidate>
                             {% csrf_token %}
                             {% if banner_form.errors %}
@@ -48,12 +50,12 @@
                             </div>
                             {% endif %}
                             <div class="app-form-field">
-                                <label for="{{ banner_form.profile_banner.id_for_label }}">Własny obraz</label>
+                                <label for="{{ banner_form.profile_banner.id_for_label }}">{% t 'Własny obraz' %}</label>
                                 {{ banner_form.profile_banner }}
-                                <p class="profile-banner-help">PNG, JPG lub WebP · do 5 MB. Zalecany rozmiar: 1600 × 400 px. Ustaw pozycję i powiększenie kadru bez zmieniania oryginalnego obrazu.</p>
+                                <p class="profile-banner-help">{% t 'PNG, JPG lub WebP · do 5 MB. Zalecany rozmiar: 1600 × 400 px. Ustaw pozycję i powiększenie kadru bez zmieniania oryginalnego obrazu.' %}</p>
                             </div>
                             <div class="app-form-field">
-                                <label for="{{ banner_form.banner_preset.id_for_label }}">Gotowy baner</label>
+                                <label for="{{ banner_form.banner_preset.id_for_label }}">{% t 'Gotowy baner' %}</label>
                                 {{ banner_form.banner_preset }}
                             </div>
                             <div class="profile-banner-crop-fields">
@@ -74,13 +76,13 @@
                                 </div>
                             </div>
                             {% if frontend_bootstrap.data.banner.custom %}
-                            <label class="form-check">{{ banner_form.remove_banner }} Przywróć domyślny baner</label>
+                            <label class="form-check">{{ banner_form.remove_banner }} {% t 'Przywróć domyślny baner' %}</label>
                             {% endif %}
-                            <div class="profile-banner-controls"><button type="submit" class="tasks-filter-button app-action-pill app-action-primary">Zapisz baner</button></div>
+                            <div class="profile-banner-controls"><button type="submit" class="tasks-filter-button app-action-pill app-action-primary">{% t 'Zapisz baner' %}</button></div>
                         </form>
                     </details>
                     <div class="profile-hero-identity">
-                        <button type="button" class="profile-photo-preview-button profile-hero-avatar" aria-label="Zmień awatar użytkownika" title="Zmień awatar użytkownika" data-profile-edit-open data-profile-edit-avatar>
+                        <button type="button" class="profile-photo-preview-button profile-hero-avatar" aria-label="{% t 'Zmień awatar użytkownika' %}" title="{% t 'Zmień awatar użytkownika' %}" data-profile-edit-open data-profile-edit-avatar>
                             {% include 'accounts/includes/user_avatar.html' with avatar=profile_user.avatar avatar_class='profile-page-avatar' only %}
                             <span class="profile-avatar-edit" aria-hidden="true"><i data-icon="image"></i></span>
                         </button>
@@ -96,7 +98,7 @@
                             {% if profile_user.job_title %}
                             <p class="profile-hero-job"><i data-icon="briefcase" aria-hidden="true"></i>{{ profile_user.job_title }}</p>
                             {% else %}
-                            <button type="button" class="profile-text-action" data-profile-edit-open><i data-icon="plus" aria-hidden="true"></i>Dodaj stanowisko</button>
+                            <button type="button" class="profile-text-action" data-profile-edit-open><i data-icon="plus" aria-hidden="true"></i>{% t 'Dodaj stanowisko' %}</button>
                             {% endif %}
                         </div>
                     </div>
@@ -105,60 +107,60 @@
                     <div class="profile-about-column">
                         <section class="profile-overview-card profile-about" aria-labelledby="profile-bio-title">
                             <div class="profile-section-heading">
-                                <h2 class="profile-section-title" id="profile-bio-title"><i data-icon="user-round" aria-hidden="true"></i>O mnie</h2>
-                                <button type="button" class="tasks-filter-button profile-icon-action" aria-label="Edytuj opis" title="Edytuj opis" data-profile-edit-open><i data-icon="pencil" aria-hidden="true"></i></button>
+                                <h2 class="profile-section-title" id="profile-bio-title"><i data-icon="user-round" aria-hidden="true"></i>{% t 'O mnie' %}</h2>
+                                <button type="button" class="tasks-filter-button profile-icon-action" aria-label="{% t 'Edytuj opis' %}" title="{% t 'Edytuj opis' %}" data-profile-edit-open><i data-icon="pencil" aria-hidden="true"></i></button>
                             </div>
                             {% if profile_user.bio.strip %}
                             <p class="profile-display-value profile-display-bio react-profile-bio">{{ profile_user.bio }}</p>
                             {% else %}
                             <div class="profile-bio-empty">
-                                <p class="profile-empty-title">Daj się poznać</p>
-                                <p>Opowiedz, czym się zajmujesz, co Cię interesuje i w czym możesz pomóc.</p>
-                                <button type="button" class="tasks-filter-button" data-profile-edit-open><i data-icon="plus" aria-hidden="true"></i>Dodaj opis</button>
+                                <p class="profile-empty-title">{% t 'Daj się poznać' %}</p>
+                                <p>{% t 'Opowiedz, czym się zajmujesz, co Cię interesuje i w czym możesz pomóc.' %}</p>
+                                <button type="button" class="tasks-filter-button" data-profile-edit-open><i data-icon="plus" aria-hidden="true"></i>{% t 'Dodaj opis' %}</button>
                             </div>
                             {% endif %}
                         </section>
                         {% if not profile_user.job_title.strip or not profile_user.bio.strip or not profile_user.phone_number.strip %}
                         <section class="profile-overview-card profile-completion" aria-labelledby="profile-completion-title">
                             <div class="profile-section-heading">
-                                <h2 class="profile-section-title" id="profile-completion-title">Uzupełnij swój profil</h2>
+                                <h2 class="profile-section-title" id="profile-completion-title">{% t 'Uzupełnij swój profil' %}</h2>
                                 {% with job_done=profile_user.job_title.strip|yesno:"1,0" bio_done=profile_user.bio.strip|yesno:"1,0" phone_done=profile_user.phone_number.strip|yesno:"1,0" %}
                                 <span class="profile-completion-count">{{ job_done|add:bio_done|add:phone_done }}/3</span>
                                 {% endwith %}
                             </div>
-                            <p class="profile-section-description">Kilka szczegółów ułatwi współpracę w zespole. Uzupełnij je, kiedy chcesz.</p>
+                            <p class="profile-section-description">{% t 'Kilka szczegółów ułatwi współpracę w zespole. Uzupełnij je, kiedy chcesz.' %}</p>
                             <div class="profile-completion-list">
                                 {% if not profile_user.job_title.strip %}
                                 <button type="button" class="profile-completion-action" data-profile-edit-open>
                                     <span class="profile-completion-icon"><i data-icon="briefcase" aria-hidden="true"></i></span>
-                                    <span class="profile-completion-copy"><span>Dodaj stanowisko</span><small>Czym zajmujesz się na co dzień?</small></span>
+                                    <span class="profile-completion-copy"><span>{% t 'Dodaj stanowisko' %}</span><small>{% t 'Czym zajmujesz się na co dzień?' %}</small></span>
                                     <i data-icon="chevron-right" aria-hidden="true"></i>
                                 </button>
                                 {% endif %}
                                 {% if not profile_user.bio.strip %}
                                 <button type="button" class="profile-completion-action" data-profile-edit-open>
                                     <span class="profile-completion-icon"><i data-icon="user-round" aria-hidden="true"></i></span>
-                                    <span class="profile-completion-copy"><span>Napisz kilka słów o sobie</span><small>Podziel się swoim doświadczeniem i zainteresowaniami.</small></span>
+                                    <span class="profile-completion-copy"><span>{% t 'Napisz kilka słów o sobie' %}</span><small>{% t 'Podziel się swoim doświadczeniem i zainteresowaniami.' %}</small></span>
                                     <i data-icon="chevron-right" aria-hidden="true"></i>
                                 </button>
                                 {% endif %}
                                 {% if not profile_user.phone_number.strip %}
                                 <button type="button" class="profile-completion-action" data-profile-edit-open>
                                     <span class="profile-completion-icon"><i data-icon="phone" aria-hidden="true"></i></span>
-                                    <span class="profile-completion-copy"><span>Dodaj numer telefonu</span><small>Ułatw kontakt ze sobą.</small></span>
+                                    <span class="profile-completion-copy"><span>{% t 'Dodaj numer telefonu' %}</span><small>{% t 'Ułatw kontakt ze sobą.' %}</small></span>
                                     <i data-icon="chevron-right" aria-hidden="true"></i>
                                 </button>
                                 {% endif %}
                             </div>
                         </section>
                         {% endif %}
-                        <p class="profile-scope-note"><i data-icon="info" aria-hidden="true"></i>Dane profilu są wspólne dla Twoich Workspace.</p>
+                        <p class="profile-scope-note"><i data-icon="info" aria-hidden="true"></i>{% t 'Dane profilu są wspólne dla Twoich Workspace.' %}</p>
                     </div>
-                    <aside class="tasks-issue-sidebar profile-issue-sidebar" aria-label="Szczegóły profilu">
+                    <aside class="tasks-issue-sidebar profile-issue-sidebar" aria-label="{% t 'Szczegóły profilu' %}">
                         <section class="tasks-issue-side-section" aria-labelledby="profile-contact-title">
                             <div class="profile-section-heading">
-                                <h2 class="profile-section-title" id="profile-contact-title"><i data-icon="contact" aria-hidden="true"></i>Dane kontaktowe</h2>
-                                <button type="button" class="tasks-filter-button profile-icon-action" aria-label="Edytuj dane kontaktowe" title="Edytuj dane kontaktowe" data-profile-edit-open><i data-icon="pencil" aria-hidden="true"></i></button>
+                                <h2 class="profile-section-title" id="profile-contact-title"><i data-icon="contact" aria-hidden="true"></i>{% t 'Dane kontaktowe' %}</h2>
+                                <button type="button" class="tasks-filter-button profile-icon-action" aria-label="{% t 'Edytuj dane kontaktowe' %}" title="{% t 'Edytuj dane kontaktowe' %}" data-profile-edit-open><i data-icon="pencil" aria-hidden="true"></i></button>
                             </div>
                             <dl class="profile-contact-list">
                                 <div class="profile-contact-row">
@@ -167,17 +169,17 @@
                                 </div>
                                 <div class="profile-contact-row">
                                     <i data-icon="circle-user-round" aria-hidden="true"></i>
-                                    <div class="profile-contact-value"><dt>ID Ancore</dt><dd><span>{{ profile_user.username }}</span></dd></div>
+                                    <div class="profile-contact-value"><dt>{% t 'ID Ancore' %}</dt><dd><span>{{ profile_user.username }}</span></dd></div>
                                 </div>
                                 <div class="profile-contact-row">
                                     <i data-icon="phone" aria-hidden="true"></i>
-                                    <div class="profile-contact-value"><dt>Telefon</dt><dd>{% if profile_user.phone_number %}<a href="tel:{{ profile_user.phone_number|cut:' '|cut:'-'|cut:'('|cut:')' }}">{{ profile_user.phone_number }}</a>{% else %}<button type="button" class="profile-text-action" data-profile-edit-open>Dodaj numer telefonu</button>{% endif %}</dd></div>
+                                    <div class="profile-contact-value"><dt>{% t 'Telefon' %}</dt><dd>{% if profile_user.phone_number %}<a href="tel:{{ profile_user.phone_number|cut:' '|cut:'-'|cut:'('|cut:')' }}">{{ profile_user.phone_number }}</a>{% else %}<button type="button" class="profile-text-action" data-profile-edit-open>{% t 'Dodaj numer telefonu' %}</button>{% endif %}</dd></div>
                                 </div>
                             </dl>
                         </section>
                         <section class="tasks-issue-side-section" aria-labelledby="profile-account-title">
                             <div class="profile-section-heading">
-                                <h2 class="profile-section-title" id="profile-account-title"><i data-icon="shield-check" aria-hidden="true"></i>Konto i aktywność</h2>
+                                <h2 class="profile-section-title" id="profile-account-title"><i data-icon="shield-check" aria-hidden="true"></i>{% t 'Konto i aktywność' %}</h2>
                             </div>
                             <div class="tasks-issue-field profile-status-side-field">
                                 <span>Status</span>
@@ -187,7 +189,7 @@
                                       data-profile-status-form>
                                     {% csrf_token %}
                                     <div class="profile-status-dropdown profile-status-dropdown--side" data-profile-status-dropdown>
-                                        <select name="presence_status" class="form-input profile-status-source" aria-label="Status użytkownika">
+                                        <select name="presence_status" class="form-input profile-status-source" aria-label="{% t 'Status użytkownika' %}">
                                             {% for option in presence_status_options %}
                                             <option value="{{ option.value }}" {% if option.value == profile_user.presence_status %}selected{% endif %}>{{ option.label }}</option>
                                             {% endfor %}
@@ -207,7 +209,7 @@
                                             {% endfor %}
                                             <i class="profile-status-caret" data-icon="chevron-down" aria-hidden="true"></i>
                                         </button>
-                                        <div class="profile-status-menu" role="listbox" aria-label="Wybierz status użytkownika" hidden data-profile-status-menu>
+                                        <div class="profile-status-menu" role="listbox" aria-label="{% t 'Wybierz status użytkownika' %}" hidden data-profile-status-menu>
                                             {% for option in presence_status_options %}
                                             <button type="button"
                                                     class="profile-status-option {% if option.value == profile_user.presence_status %}is-selected{% endif %}"
@@ -228,12 +230,12 @@
                                 </form>
                             </div>
                             <div class="tasks-issue-field">
-                                <span>Dostęp</span>
-                                <strong class="profile-account-access{% if profile_user.active %} is-active{% endif %}">{% if profile_user.active %}Aktywny{% else %}Nieaktywny{% endif %}</strong>
+                                <span>{% t 'Dostęp' %}</span>
+                                <strong class="profile-account-access{% if profile_user.active %} is-active{% endif %}">{% if profile_user.active %}{% t 'Aktywny' %}{% else %}{% t 'Nieaktywny' %}{% endif %}</strong>
                             </div>
-                            <div class="tasks-issue-field"><span>Rola w aplikacji</span><strong>{{ profile_user.role }}</strong></div>
-                            <div class="tasks-issue-field"><span>Dołączono</span><strong>{{ profile_user.joined }}</strong></div>
-                            <div class="tasks-issue-field"><span>Ostatnie logowanie</span><strong class="tasks-issue-muted">{{ profile_user.last_login }}</strong></div>
+                            <div class="tasks-issue-field"><span>{% t 'Rola w aplikacji' %}</span><strong>{{ profile_user.role }}</strong></div>
+                            <div class="tasks-issue-field"><span>{% t 'Dołączono' %}</span><strong>{{ profile_user.joined }}</strong></div>
+                            <div class="tasks-issue-field"><span>{% t 'Ostatnie logowanie' %}</span><strong class="tasks-issue-muted">{{ profile_user.last_login }}</strong></div>
                         </section>
                     </aside>
                 </div>
@@ -250,10 +252,10 @@
             <div class="profile-edit-dialog">
                 <header class="profile-edit-header">
                     <div>
-                        <h2 id="profile-edit-title">Edytuj profil</h2>
+                        <h2 id="profile-edit-title">{% t 'Edytuj profil' %}</h2>
                         <p>{{ frontend_bootstrap.data.user.name }}</p>
                     </div>
-                    <button type="button" class="profile-edit-close" aria-label="Zamknij edycję profilu" title="Zamknij" data-profile-edit-close>
+                    <button type="button" class="profile-edit-close" aria-label="{% t 'Zamknij edycję profilu' %}" title="{% t 'Zamknij' %}" data-profile-edit-close>
                         <i data-icon="x" aria-hidden="true"></i>
                     </button>
                 </header>
@@ -263,7 +265,7 @@
 
                     {% if form.errors %}
                     <div class="tasks-error-banner" role="alert" tabindex="-1">
-                        <strong>Wystąpiły błędy:</strong>
+                        <strong>{% t 'Wystąpiły błędy:' %}</strong>
                         <ul>
                             {% for field in form %}
                                 {% for error in field.errors %}
@@ -280,14 +282,14 @@
                     <fieldset class="resources-react-fieldset">
                         <div class="profile-edit-body app-form-avatar-layout">
                             {% with avatar_errors=form.avatar.errors photo_errors=form.profile_photo.errors crop_errors=form.profile_photo_crop.errors remove_errors=form.profile_photo_remove.errors %}
-                            <div class="profile-edit-avatar" role="group" aria-label="Awatar użytkownika">
+                            <div class="profile-edit-avatar" role="group" aria-label="{% t 'Awatar użytkownika' %}">
                                 <div class="profile-photo-control profile-photo-control--modal"
                                      data-profile-photo-editor
                                      {% if current_account_avatar.photo_url %}data-profile-photo-url="{{ current_account_avatar.photo_url }}"{% endif %}>
                                     <button type="button"
                                             class="profile-photo-preview-button"
-                                            aria-label="Zmień awatar użytkownika"
-                                            title="Zmień awatar użytkownika"
+                                            aria-label="{% t 'Zmień awatar użytkownika' %}"
+                                            title="{% t 'Zmień awatar użytkownika' %}"
                                             aria-haspopup="dialog" aria-expanded="false"
                                             {% if avatar_errors or photo_errors or crop_errors or remove_errors %}aria-invalid="true" aria-describedby="profile-avatar-errors"{% endif %}
                                             data-workplace-avatar-open>
@@ -303,8 +305,8 @@
                                     <template data-profile-photo-fallback>
                                         {% include 'accounts/includes/user_avatar_icon.html' %}
                                     </template>
-                                    <button type="button" class="profile-photo-button" title="Zmień awatar" aria-haspopup="dialog" aria-expanded="false" {% if avatar_errors or photo_errors or crop_errors or remove_errors %}aria-invalid="true" aria-describedby="profile-avatar-errors"{% endif %} data-workplace-avatar-open>Zmień</button>
-                                    {% include 'core/includes/avatar_picker.html' with form=form form_id='profile-detail-form' photo_field=form.profile_photo photo_crop_field=form.profile_photo_crop photo_remove_field=form.profile_photo_remove editor_title='Edytuj zdjęcie użytkownika' canvas_label='Kadr zdjęcia użytkownika' empty_label='Wybierz zdjęcie użytkownika' only %}
+                                    <button type="button" class="profile-photo-button" title="{% t 'Zmień awatar' %}" aria-haspopup="dialog" aria-expanded="false" {% if avatar_errors or photo_errors or crop_errors or remove_errors %}aria-invalid="true" aria-describedby="profile-avatar-errors"{% endif %} data-workplace-avatar-open>{% t 'Zmień' %}</button>
+                                    {% include 'core/includes/avatar_picker.html' with form=form form_id='profile-detail-form' photo_field=form.profile_photo photo_crop_field=form.profile_photo_crop photo_remove_field=form.profile_photo_remove editor_title='Edytuj zdjęcie użytkownika'|t canvas_label='Kadr zdjęcia użytkownika'|t empty_label='Wybierz zdjęcie użytkownika'|t only %}
                                 </div>
                                 {% if avatar_errors or photo_errors or crop_errors or remove_errors %}
                                 <ul class="errorlist" id="profile-avatar-errors">
@@ -320,25 +322,25 @@
                             <div class="profile-edit-fields app-form-layout">
                                 <div class="app-form-heading"><div class="profile-name-fields">
                                     <div class="profile-inline-field app-form-field">
-                                        <div class="app-field-label"><label for="{{ form.first_name.id_for_label }}">Imię{% if form.first_name.field.required %}<span aria-hidden="true"> *</span>{% endif %}</label></div>
+                                        <div class="app-field-label"><label for="{{ form.first_name.id_for_label }}">{% t 'Imię' %}{% if form.first_name.field.required %}<span aria-hidden="true"> *</span>{% endif %}</label></div>
                                         {{ form.first_name }}
                                         {{ form.first_name.errors }}
                                     </div>
                                     <div class="profile-inline-field app-form-field">
-                                        <div class="app-field-label"><label for="{{ form.last_name.id_for_label }}">Nazwisko{% if form.last_name.field.required %}<span aria-hidden="true"> *</span>{% endif %}</label></div>
+                                        <div class="app-field-label"><label for="{{ form.last_name.id_for_label }}">{% t 'Nazwisko' %}{% if form.last_name.field.required %}<span aria-hidden="true"> *</span>{% endif %}</label></div>
                                         {{ form.last_name }}
                                         {{ form.last_name.errors }}
                                     </div>
                                 </div></div>
 
                                 <div class="profile-stacked-field app-form-field app-form-wide">
-                                    <div class="app-field-label"><label for="{{ form.middle_name.id_for_label }}">Drugie imię (opcjonalne)</label></div>
+                                    <div class="app-field-label"><label for="{{ form.middle_name.id_for_label }}">{% t 'Drugie imię (opcjonalne)' %}</label></div>
                                     {{ form.middle_name }}
                                     {{ form.middle_name.errors }}
                                 </div>
 
                                 <div class="profile-stacked-field profile-bio-field app-form-field app-form-description">
-                                    <div class="app-field-label"><label for="{{ form.bio.id_for_label }}">O mnie</label></div>
+                                    <div class="app-field-label"><label for="{{ form.bio.id_for_label }}">{% t 'O mnie' %}</label></div>
                                     {{ form.bio }}
                                     {{ form.bio.errors }}
                                 </div>
@@ -351,7 +353,7 @@
 
                                 <div class="profile-stacked-field app-form-field">
                                     <div class="app-field-label">
-                                        <label for="{{ form.username.id_for_label }}">ID Ancore{% if form.username.field.required %}<span aria-hidden="true"> *</span>{% endif %}</label>
+                                        <label for="{{ form.username.id_for_label }}">{% t 'ID Ancore' %}{% if form.username.field.required %}<span aria-hidden="true"> *</span>{% endif %}</label>
                                         {% include 'core/includes/field_help.html' with text=form.username.help_text label=form.username.label id=form.username.auto_id|add:'_helptext' only %}
                                     </div>
                                     {{ form.username }}
@@ -379,7 +381,7 @@
                                             {% endfor %}
                                             <i class="profile-status-caret" data-icon="chevron-down" aria-hidden="true"></i>
                                         </button>
-                                        <div class="profile-status-menu" role="listbox" aria-label="Wybierz status użytkownika" hidden data-profile-status-menu>
+                                        <div class="profile-status-menu" role="listbox" aria-label="{% t 'Wybierz status użytkownika' %}" hidden data-profile-status-menu>
                                             {% for option in presence_status_options %}
                                             <button type="button"
                                                     class="profile-status-option {% if option.is_selected %}is-selected{% endif %}"
@@ -401,12 +403,12 @@
                                 </div>
 
                                 <div class="profile-stacked-field app-form-field">
-                                    <div class="app-field-label"><label for="{{ form.phone_number.id_for_label }}">Numer telefonu</label></div>
+                                    <div class="app-field-label"><label for="{{ form.phone_number.id_for_label }}">{% t 'Numer telefonu' %}</label></div>
                                     {{ form.phone_number }}
                                     {{ form.phone_number.errors }}
                                 </div>
                                 <div class="profile-stacked-field app-form-field">
-                                    <div class="app-field-label"><label for="{{ form.job_title.id_for_label }}">Stanowisko</label></div>
+                                    <div class="app-field-label"><label for="{{ form.job_title.id_for_label }}">{% t 'Stanowisko' %}</label></div>
                                     {{ form.job_title }}
                                     {{ form.job_title.errors }}
                                 </div>
@@ -417,8 +419,8 @@
                     </fieldset>
 
                     <footer class="profile-edit-footer">
-                        <button type="button" class="tasks-issue-side-button profile-edit-cancel" data-profile-edit-close>Anuluj</button>
-                        <button type="submit" class="tasks-issue-save">Zapisz</button>
+                        <button type="button" class="tasks-issue-side-button profile-edit-cancel" data-profile-edit-close>{% t 'Anuluj' %}</button>
+                        <button type="submit" class="tasks-issue-save">{% t 'Zapisz' %}</button>
                     </footer>
                 </form>
             </div>

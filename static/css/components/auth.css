@@ -36,6 +36,11 @@ body.auth-page {
 }
 
 .auth-topbar {
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
     grid-area: 1 / 2;
     margin: clamp(24px, 4vh, 40px) var(--auth-gutter) 0;
 }
@@ -114,7 +119,24 @@ body.auth-page {
         var(--bg-main) 11px 13px, transparent 13px 15px, var(--bg-main) 15px 16px, transparent 16px 21px);
 }
 
+.auth-topbar .auth-language {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+}
+
+.auth-language .ancore-icon {
+    width: 17px;
+    height: 17px;
+}
+
+body.auth-page .auth-language:hover {
+    --app-text-color: var(--system-accent);
+}
+
 .auth-tabs {
+    flex: 1;
     display: flex;
     align-items: center;
     gap: 32px;
@@ -616,6 +638,13 @@ body.auth-page .auth-form-inner :is(a:not(.auth-submit), .auth-link-button) {
 
     .auth-signature {
         grid-area: 4 / 1;
+    }
+}
+
+@media (max-width: 360px) {
+    .auth-topbar,
+    .auth-tabs {
+        gap: 8px;
     }
 }
 

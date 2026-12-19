@@ -16,12 +16,13 @@ window.escapeHtmlForModal = function (value) {
 };
 
 window.showConfirmModal = function (options) {
+    const t = source => window.AncoreMessages?.[source] ?? source;
     const {
-        title = 'Potwierdzenie',
-        message = 'Czy na pewno chcesz wykonać tę operację?',
+        title = t('Potwierdzenie'),
+        message = t('Czy na pewno chcesz wykonać tę operację?'),
         messageText,
-        confirmText = 'Potwierdź',
-        cancelText = 'Anuluj',
+        confirmText = t('Potwierdź'),
+        cancelText = t('Anuluj'),
         confirmClass = 'btn-danger',
         icon = null,
         onConfirm = () => {}
@@ -55,13 +56,14 @@ window.showConfirmModal = function (options) {
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('aria-labelledby', titleId);
     modal.setAttribute('aria-describedby', messageId);
+    const closeLabel = window.escapeHtmlForModal(t('Zamknij'));
     modal.innerHTML = `
         <header class="confirm-modal__header">
             <div class="confirm-modal__icon">
                 <i data-icon="${iconName}" aria-hidden="true"></i>
             </div>
             <h3 class="confirm-modal__title" id="${titleId}">${title}</h3>
-            <button type="button" class="confirm-modal__close" data-confirm-modal-close aria-label="Zamknij" title="Zamknij"></button>
+            <button type="button" class="confirm-modal__close" data-confirm-modal-close aria-label="${closeLabel}" title="${closeLabel}"></button>
         </header>
         <div class="confirm-modal__body">
             <div class="confirm-modal__content">

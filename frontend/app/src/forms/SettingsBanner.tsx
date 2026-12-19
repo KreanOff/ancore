@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { type ReactNode, useRef, useState } from 'react';
 import { BannerPicker, type BannerPreset } from '../shared/BannerPicker';
 import { type BannerDraft, copyBannerDraft } from '../shared/banner-upload';
@@ -44,7 +45,7 @@ export function SettingsBannerPreview({
   children?: ReactNode;
 }) {
   return (
-    <SettingsSection title="Baner">
+    <SettingsSection title={t('Baner')}>
       <div className="app-form-wide">
         <div className="profile-banner settings-banner">
           <img
@@ -89,7 +90,7 @@ export function SettingsBanner({
   };
   const selected = preview.choice || banner.default;
   const current = banner.presets.find((preset) => preset.key === selected);
-  const label = current?.label || 'Własny obraz';
+  const label = current?.label || t('Własny obraz');
 
   return (
     <>
@@ -104,7 +105,7 @@ export function SettingsBanner({
           onClick={() => setSelection(copyBannerDraft(preview))}
         >
           <Icon name="image" />
-          Zmień baner
+          {t('Zmień baner')}
         </button>
       </SettingsBannerPreview>
 

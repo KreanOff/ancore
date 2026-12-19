@@ -1,3 +1,4 @@
+import { t, locale } from './i18n';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { Modal } from './Modal';
@@ -17,7 +18,7 @@ export interface WidgetCatalogItem {
 
 const normalize = (value: string) =>
   value
-    .toLocaleLowerCase('pl')
+    .toLocaleLowerCase(locale)
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/ł/g, 'l');
@@ -49,7 +50,7 @@ function WidgetPreview({ item }: { item: WidgetCatalogItem }) {
           {item.preview}
         </div>
       </div>
-      <figcaption>{item.previewCaption || 'Podgląd widżetu'}</figcaption>
+      <figcaption>{item.previewCaption || t('Podgląd widżetu')}</figcaption>
     </figure>
   );
 }
@@ -72,7 +73,7 @@ export default function WidgetCatalog({
   const [expanded, setExpanded] = useState<string>();
   const search = useRef<HTMLInputElement>(null);
   const titleId = useId();
-  const title = 'Dodaj gadżet';
+  const title = t('Dodaj gadżet');
   const sidebar = !onClose;
   const term = normalize(query.trim());
   const entries = items.filter((item) =>
@@ -86,7 +87,7 @@ export default function WidgetCatalog({
   }
 
   function addButton(item: WidgetCatalogItem) {
-    const label = `${item.added ? 'Dodano' : 'Dodaj'}: ${item.label}`;
+    const label = `${item.added ? t('Dodano') : t('Dodaj')}: ${item.label}`;
     const style = sidebar ? 'tasks-icon-button widget-catalog-add' : 'tasks-filter-button';
     return (
       <button
@@ -95,10 +96,12 @@ export default function WidgetCatalog({
         disabled={disabled || item.added || !!limitMessage}
         aria-label={label}
         title={sidebar ? label : undefined}
-        onClick={() => setNotice(onAdd(item.id) ?? `Dodano gadżet: ${item.label}.`)}
+        onClick={() =>
+          setNotice(onAdd(item.id) ?? t('Dodano gadżet: {label}.', { label: item.label }))
+        }
       >
         <Icon name={item.added ? 'check' : 'plus'} />
-        {sidebar ? null : item.added ? 'Dodano' : 'Dodaj'}
+        {sidebar ? null : item.added ? t('Dodano') : t('Dodaj')}
       </button>
     );
   }
@@ -110,8 +113,8 @@ export default function WidgetCatalog({
         <input
           ref={search}
           type="search"
-          placeholder="Szukaj gadżetu…"
-          aria-label="Szukaj gadżetu"
+          placeholder={t('Szukaj gadżetu…')}
+          aria-label={t('Szukaj gadżetu')}
           value={query}
           onChange={(event) => filter(event.target.value)}
         />
@@ -122,7 +125,7 @@ export default function WidgetCatalog({
         </p>
       ) : null}
       {entries.length ? (
-        <ul className="widget-catalog-list" aria-label="Dostępne gadżety">
+        <ul className="widget-catalog-list" aria-label={t('Dostępne gadżety')}>
           {entries.map((item) => {
             if (!sidebar)
               return (
@@ -148,12 +151,12 @@ export default function WidgetCatalog({
                 <button
                   type="button"
                   className="widget-catalog-preview-toggle"
-                  aria-label={`Podgląd: ${item.label}`}
+                  aria-label={t('Podgląd: {label}', { label: item.label })}
                   aria-expanded={open}
                   aria-controls={previewId}
                   onClick={() => setExpanded(open ? undefined : item.id)}
                 >
-                  Podgląd <Icon name="chevron-down" />
+                  {t('Podgląd')} <Icon name="chevron-down" />
                 </button>
                 <div id={previewId} className="widget-catalog-row-preview" hidden={!open}>
                   {open ? <WidgetPreview item={item} /> : null}
@@ -164,7 +167,7 @@ export default function WidgetCatalog({
         </ul>
       ) : (
         <div className="widget-catalog-empty">
-          <p role="status">Brak pasujących gadżetów.</p>
+          <p role="status">{t('Brak pasujących gadżetów.')}</p>
           {sidebar && query ? (
             <button
               type="button"
@@ -174,7 +177,7 @@ export default function WidgetCatalog({
                 search.current?.focus();
               }}
             >
-              Wyczyść wyszukiwanie
+              {t('Wyczyść wyszukiwanie')}
             </button>
           ) : null}
         </div>

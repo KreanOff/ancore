@@ -1,3 +1,4 @@
+import { t, locale } from './i18n';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Dropdown } from './Dropdown';
 import { Emoji, type EmojiValue } from './Emoji';
@@ -33,6 +34,10 @@ function loadCatalog(url: string) {
         const data = (await response.json()) as Catalog;
         if (!Array.isArray(data.items) || !Array.isArray(data.categories))
           throw new Error('catalog');
+        data.categories = data.categories.map((category) => ({
+          ...category,
+          label: t(category.label),
+        }));
         return data;
       })
       .catch((error) => {
@@ -45,7 +50,7 @@ function loadCatalog(url: string) {
 }
 const normalize = (value: string) =>
   value
-    .toLocaleLowerCase('pl')
+    .toLocaleLowerCase(locale)
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
     .replace(/ł/g, 'l')
@@ -224,7 +229,7 @@ export default function EmojiPicker({
         readOnly
       />
       <Dropdown
-        label={`Wybierz emoji: ${label}`}
+        label={t('Wybierz emoji: {label}', { label })}
         role="dialog"
         searchable={false}
         className="emoji-picker"
@@ -246,7 +251,7 @@ export default function EmojiPicker({
                 art={selected.art}
                 className="profile-page-avatar emoji-picker-avatar-preview"
               />
-              <span className="profile-photo-button">Zmień</span>
+              <span className="profile-photo-button">{t('Zmień')}</span>
             </>
           ) : (
             <>
@@ -265,8 +270,8 @@ export default function EmojiPicker({
                 ref={search}
                 type="search"
                 className="ancore-custom-select__search-input"
-                aria-label="Szukaj emoji"
-                placeholder="Szukaj emoji…"
+                aria-label={t('Szukaj emoji')}
+                placeholder={t('Szukaj emoji…')}
                 value={query}
                 onChange={() => {}}
                 onInputCapture={(event) => {
@@ -295,14 +300,18 @@ export default function EmojiPicker({
                 onClick={() => commit(config.default!, close, false)}
               >
                 <Emoji value={config.default.value} art={config.default.art} />
-                <span>Domyślna ikona pulpitu</span>
+                <span>{t('Domyślna ikona pulpitu')}</span>
                 {selected.value === config.default.value ? <Icon name="check" /> : null}
               </button>
             ) : null}
-            <div className="emoji-picker-categories" role="tablist" aria-label="Kategorie emoji">
+            <div
+              className="emoji-picker-categories"
+              role="tablist"
+              aria-label={t('Kategorie emoji')}
+            >
               {[
-                { id: 'all', label: 'Wszystkie', icon: 'layout-grid' },
-                { id: 'recent', label: 'Ostatnio używane', icon: 'clock' },
+                { id: 'all', label: t('Wszystkie'), icon: 'layout-grid' },
+                { id: 'recent', label: t('Ostatnio używane'), icon: 'clock' },
                 ...(catalog?.categories || []),
               ].map((item) => (
                 <button
@@ -322,24 +331,24 @@ export default function EmojiPicker({
             </div>
             <div className="emoji-picker-caption" role="status">
               {catalog
-                ? `${terms.length ? 'Wyniki wyszukiwania' : category === 'all' ? 'Wszystkie emoji' : category === 'recent' ? 'Ostatnio używane' : catalog.categories.find((item) => item.id === category)?.label} · ${results.length}`
+                ? `${terms.length ? t('Wyniki wyszukiwania') : category === 'all' ? t('Wszystkie emoji') : category === 'recent' ? t('Ostatnio używane') : catalog.categories.find((item) => item.id === category)?.label} · ${results.length}`
                 : error
-                  ? 'Biblioteka emoji'
-                  : 'Ładowanie emoji…'}
+                  ? t('Biblioteka emoji')
+                  : t('Ładowanie emoji…')}
             </div>
             <div ref={list} className="emoji-picker-results" onKeyDown={gridKeys}>
               {error ? (
                 <div className="emoji-picker-empty" role="alert">
-                  Nie udało się wczytać emoji.
+                  {t('Nie udało się wczytać emoji.')}
                   <button type="button" className="btn btn-secondary" onClick={() => void load()}>
-                    Spróbuj ponownie
+                    {t('Spróbuj ponownie')}
                   </button>
                 </div>
               ) : catalog && !results.length ? (
                 <p className="emoji-picker-empty">
                   {category === 'recent' && !terms.length
-                    ? 'Wybrane emoji pojawią się tutaj.'
-                    : 'Brak pasujących emoji.'}
+                    ? t('Wybrane emoji pojawią się tutaj.')
+                    : t('Brak pasujących emoji.')}
                 </p>
               ) : (
                 <div className="emoji-picker-grid">
@@ -371,7 +380,8 @@ export default function EmojiPicker({
                   className="emoji-picker-more btn btn-secondary"
                   onClick={() => setLimit(limit + 120)}
                 >
-                  Pokaż więcej ({results.length - limit})
+                  {t('Pokaż więcej (')}
+                  {results.length - limit})
                 </button>
               ) : null}
             </div>

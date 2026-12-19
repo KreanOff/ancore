@@ -1,4 +1,5 @@
 (function () {
+    const t = source => window.AncoreMessages?.[source] ?? source;
     const WRAPPER_SELECTOR = '[data-ancore-custom-select]';
     const SOURCE_ATTR = 'data-ancore-custom-select-source';
     const OPTION_SELECTOR = '[data-ancore-custom-select-option]';
@@ -54,7 +55,7 @@
         return select.getAttribute('aria-label')
             || label?.textContent?.replace(/\s+/g, ' ').trim()
             || select.name
-            || 'Wybierz opcję';
+            || t('Wybierz opcję');
     }
 
     function ensureElementId(element, prefix) {
@@ -69,12 +70,12 @@
         const selected = Array.from(select.selectedOptions || []);
 
         if (select.multiple) {
-            if (!selected.length) return select.getAttribute('data-ancore-custom-select-empty-label') || 'Wybierz opcje';
+            if (!selected.length) return select.getAttribute('data-ancore-custom-select-empty-label') || t('Wybierz opcje');
             if (selected.length === 1) return selected[0].textContent.trim();
-            return `${selected.length} wybrane`;
+            return t('{count} wybrane').replace('{count}', selected.length);
         }
 
-        return selected[0]?.textContent.trim() || 'Wybierz opcję';
+        return selected[0]?.textContent.trim() || t('Wybierz opcję');
     }
 
     function wrapperForSelect(select) {
@@ -98,7 +99,7 @@
 
     function normalizedText(value) {
         return (value || '')
-            .toLocaleLowerCase('pl-PL')
+            .toLowerCase()
             .normalize('NFD')
             .replace(/[\u0300-\u036f]/g, '')
             .replace(/ł/g, 'l');
@@ -142,7 +143,7 @@
             const { select } = getWrapperParts(wrapper);
             const value = search.value.trim();
             customOption.hidden = !value || Array.from(select.options).some(option => option.value === value);
-            customOption.textContent = value ? `Użyj „${value}”` : '';
+            customOption.textContent = value ? t('Użyj „{value}”').replace('{value}', () => value) : '';
             if (empty && !customOption.hidden) empty.hidden = true;
         }
     }
@@ -203,7 +204,7 @@
 
         const label = document.createElement('span');
         label.className = 'ancore-custom-select__option-label';
-        label.textContent = option.textContent.trim() || option.value || 'Opcja';
+        label.textContent = option.textContent.trim() || option.value || t('Opcja');
         button.title = label.textContent;
 
         button.append(check);
@@ -246,7 +247,7 @@
         empty.className = 'ancore-custom-select__empty';
         empty.setAttribute('data-ancore-custom-select-empty', '');
         empty.hidden = true;
-        empty.textContent = 'Brak wyników';
+        empty.textContent = t('Brak wyników');
         list.appendChild(empty);
 
         renderIcon(list);
@@ -454,13 +455,13 @@
             const search = document.createElement('input');
             search.type = 'search';
             search.className = 'ancore-custom-select__search-input';
-            search.placeholder = select.getAttribute('data-ancore-custom-select-search-placeholder') || 'Szukaj';
+            search.placeholder = select.getAttribute('data-ancore-custom-select-search-placeholder') || t('Szukaj');
             search.autocomplete = 'off';
             search.spellcheck = false;
-            search.setAttribute('aria-label', `Szukaj: ${getLabelText(select)}`);
+            search.setAttribute('aria-label', t('Szukaj: {label}').replace('{label}', () => getLabelText(select)));
             search.setAttribute('data-ancore-custom-select-search-input', '');
             if (select.dataset.ancoreCustomSelectAllowCustom === 'true') {
-                search.setAttribute('aria-label', 'Wpisz własne źródło lub wyszukaj na liście');
+                search.setAttribute('aria-label', t('Wpisz własne źródło lub wyszukaj na liście'));
                 const maxLength = Number(select.dataset.ancoreCustomSelectMaxLength);
                 if (Number.isInteger(maxLength) && maxLength > 0) search.maxLength = maxLength;
             }

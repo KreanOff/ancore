@@ -4,6 +4,7 @@ from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
 
+from core.i18n import t
 from accounts.avatar import account_avatar
 from core.frontend import form_payload
 from .forms import MODULE_DETAILS
@@ -20,7 +21,7 @@ def person(user):
 
 def join_page(request, context):
     invitation = context['invitation']
-    title = context.get('join_title', 'Dołącz do Workspace')
+    title = context.get('join_title', t('Dołącz do Workspace'))
     urls = {key: reverse(key) for key in ('login', 'home', 'profile')}
     if context.get('registration_enabled'):
         urls['register'] = reverse('register')
@@ -119,7 +120,7 @@ def directory_page(request, context):
                 link, request.build_absolute_uri(path('join-link', link.token)),
                 path('invite-link-revoke', selected.pk, link.pk),
             ) for link in context['invite_links']]
-    title = f'Ustawienia Workspace · {selected.name}' if context['workplace_edit_modal_open'] and selected else 'Workspace'
+    title = t('Ustawienia Workspace · {name}', name=selected.name) if context['workplace_edit_modal_open'] and selected else 'Workspace'
     return {'type': 'workspace-directory', 'title': title, 'data': {
         'base_url': path('workplaces'),
         'empty_illustration': static('img/empty-states/workspaces-empty.webp'),

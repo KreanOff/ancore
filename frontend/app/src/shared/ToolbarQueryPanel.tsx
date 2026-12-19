@@ -1,3 +1,4 @@
+import { t, locale } from './i18n';
 import { useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Dropdown } from './Dropdown';
 import { Icon } from './Icon';
@@ -23,9 +24,12 @@ export function ToolbarFilter({
       trigger={
         <>
           <Icon name="list-filter" />
-          <span>Filtruj</span>
+          <span>{t('Filtruj')}</span>
           {count > 0 ? (
-            <span className="tasks-project-query-count" aria-label={`Aktywne filtry: ${count}`}>
+            <span
+              className="tasks-project-query-count"
+              aria-label={t('Aktywne filtry: {count}', { count })}
+            >
               {count}
             </span>
           ) : null}
@@ -50,10 +54,10 @@ export function ToolbarSort({
       trigger={
         <>
           <Icon name="arrow-up-down" />
-          <span>Sortuj</span>
+          <span>{t('Sortuj')}</span>
           <span className="tasks-project-sort-current">{current}</span>
           {active ? (
-            <span className="tasks-project-query-count" aria-label="Aktywne sortowanie">
+            <span className="tasks-project-query-count" aria-label={t('Aktywne sortowanie')}>
               1
             </span>
           ) : null}
@@ -120,7 +124,7 @@ function ToolbarQueryPanel({ fields, field, onField, searchFields, children, foo
     <>
       <div className={`space-task-query__fields${single ? ' toolbar-query-fields--single' : ''}`}>
         {searchFields && !single ? (
-          <ToolbarQuerySearch label="Szukaj pola" value={search} onChange={setSearch} />
+          <ToolbarQuerySearch label={t('Szukaj pola')} value={search} onChange={setSearch} />
         ) : null}
         {single && selected ? (
           <div className="toolbar-query-field-label">
@@ -135,7 +139,7 @@ function ToolbarQueryPanel({ fields, field, onField, searchFields, children, foo
                 type="button"
                 aria-controls={optionsId}
                 aria-pressed={selected?.key === key}
-                aria-label={searchFields ? label : `Filtr: ${label}`}
+                aria-label={searchFields ? label : t('Filtr: {label}', { label })}
                 onClick={() => {
                   onField(key);
                   setDetail(true);
@@ -156,7 +160,7 @@ function ToolbarQueryPanel({ fields, field, onField, searchFields, children, foo
               </button>
             ))}
             {!shown.length ? (
-              <p className="tasks-project-filter-menu-empty">Brak pasujących pól</p>
+              <p className="tasks-project-filter-menu-empty">{t('Brak pasujących pól')}</p>
             ) : null}
           </div>
         )}
@@ -172,7 +176,7 @@ function ToolbarQueryPanel({ fields, field, onField, searchFields, children, foo
             <button
               type="button"
               className="tasks-project-query-panel__back space-task-query__back"
-              aria-label="Wróć do pól"
+              aria-label={t('Wróć do pól')}
               onClick={() => {
                 setDetail(false);
                 requestAnimationFrame(() =>
@@ -195,7 +199,7 @@ function ToolbarQueryPanel({ fields, field, onField, searchFields, children, foo
 }
 
 const matches = (label: string, search: string) =>
-  label.toLocaleLowerCase('pl').includes(search.trim().toLocaleLowerCase('pl'));
+  label.toLocaleLowerCase(locale).includes(search.trim().toLocaleLowerCase(locale));
 
 interface ValueOption {
   value: string;
@@ -223,7 +227,7 @@ export function ToolbarQueryValues({
   return (
     <>
       {searchable ? (
-        <ToolbarQuerySearch label="Szukaj opcji" value={search} onChange={setSearch} />
+        <ToolbarQuerySearch label={t('Szukaj opcji')} value={search} onChange={setSearch} />
       ) : null}
       <div
         className="tasks-project-filter-choice-list"
@@ -248,7 +252,7 @@ export function ToolbarQueryValues({
         ))}
         {!shown.length ? (
           <p className="tasks-project-filter-menu-empty" role="status">
-            Brak pasujących opcji
+            {t('Brak pasujących opcji')}
           </p>
         ) : null}
       </div>
@@ -328,8 +332,8 @@ function ToolbarSortPanel({
 }
 
 const directions = [
-  { value: 'asc', label: 'Rosnąco', icon: 'arrow-up-narrow-wide' },
-  { value: 'desc', label: 'Malejąco', icon: 'arrow-down-wide-narrow' },
+  { value: 'asc', label: t('Rosnąco'), icon: 'arrow-up-narrow-wide' },
+  { value: 'desc', label: t('Malejąco'), icon: 'arrow-down-wide-narrow' },
 ] as const;
 
 export function ToolbarFieldSort({
@@ -349,12 +353,12 @@ export function ToolbarFieldSort({
   onChange: (field: string, direction: 'asc' | 'desc') => void;
   onReset?: () => void;
 }) {
-  const current = fields.find((item) => item.key === field)?.label || 'Domyślnie';
+  const current = fields.find((item) => item.key === field)?.label || t('Domyślnie');
   return (
     <ToolbarSortPanel
       label={
         field
-          ? `${label}: ${current}, ${direction === 'asc' ? 'rosnąco' : 'malejąco'}`
+          ? `${label}: ${current}, ${direction === 'asc' ? t('rosnąco') : t('malejąco')}`
           : `${label}: ${current}`
       }
       current={current}
@@ -367,14 +371,14 @@ export function ToolbarFieldSort({
       footer={
         onReset ? (
           <ToolbarQueryClear onClick={onReset} disabled={!active}>
-            Domyślnie
+            {t('Domyślnie')}
           </ToolbarQueryClear>
         ) : null
       }
     >
       {field ? (
         <ToolbarQueryValues
-          label="Kierunek sortowania"
+          label={t('Kierunek sortowania')}
           options={directions.map((option) => ({
             ...option,
             selected: direction === option.value,
@@ -386,13 +390,13 @@ export function ToolbarFieldSort({
           searchable={false}
         />
       ) : (
-        <p className="tasks-project-filter-menu-empty">Wybierz pole sortowania</p>
+        <p className="tasks-project-filter-menu-empty">{t('Wybierz pole sortowania')}</p>
       )}
     </ToolbarSortPanel>
   );
 }
 
-const sortField = [{ key: 'order', label: 'Kolejność', icon: 'arrow-up-down' }];
+const sortField = [{ key: 'order', label: t('Kolejność'), icon: 'arrow-up-down' }];
 
 export function ToolbarChoiceSort({
   label,
@@ -420,13 +424,13 @@ export function ToolbarChoiceSort({
       footer={
         defaultValue !== undefined ? (
           <ToolbarQueryClear onClick={() => onChange(defaultValue)} disabled={!active}>
-            Domyślnie
+            {t('Domyślnie')}
           </ToolbarQueryClear>
         ) : null
       }
     >
       <ToolbarQueryValues
-        label="Kolejność"
+        label={t('Kolejność')}
         options={options.map((option) => ({ ...option, selected: value === option.value }))}
         onSelect={(next) => {
           if (next !== value) onChange(next);

@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { useEffect, useId, useRef, useState } from 'react';
 import { type BannerCrop, DEFAULT_BANNER_CROP } from './banner-crop';
 
@@ -23,9 +24,10 @@ export function bannerFileError(file: File, maxSize: number) {
     !/\.(png|jpe?g|webp)$/i.test(file.name) ||
     (file.type && !['image/png', 'image/jpeg', 'image/jpg', 'image/webp'].includes(file.type))
   )
-    return 'Wybierz obraz w formacie PNG, JPG lub WebP.';
-  if (!file.size) return 'Wybrany plik jest pusty.';
-  if (file.size > maxSize) return `Obraz może mieć maksymalnie ${maxSize / 1024 / 1024} MB.`;
+    return t('Wybierz obraz w formacie PNG, JPG lub WebP.');
+  if (!file.size) return t('Wybrany plik jest pusty.');
+  if (file.size > maxSize)
+    return t('Obraz może mieć maksymalnie {size} MB.', { size: maxSize / 1024 / 1024 });
   return '';
 }
 
@@ -40,7 +42,7 @@ export function useBannerUpload(
   const [fileError, setFileError] = useState('');
   const [checking, setChecking] = useState(false);
   const problems = fileError ? [fileError] : (errors ?? []);
-  const unreadable = () => setFileError('Nie udało się odczytać obrazu. Wybierz inny plik.');
+  const unreadable = () => setFileError(t('Nie udało się odczytać obrazu. Wybierz inny plik.'));
 
   useEffect(() => {
     if (fileError || errors?.length) alert.current?.focus();
@@ -48,7 +50,7 @@ export function useBannerUpload(
 
   async function upload(files: FileList | null) {
     if (checking || !files?.length) return;
-    if (files.length !== 1) return setFileError('Wybierz jeden obraz.');
+    if (files.length !== 1) return setFileError(t('Wybierz jeden obraz.'));
     const file = files[0];
     const problem = bannerFileError(file, maxSize);
     if (problem) return setFileError(problem);

@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { type DragEventHandler, type ReactNode, useState } from 'react';
 import { Icon } from './Icon';
 import { statusHeaderStyle } from './status-color';
@@ -46,7 +47,7 @@ export function StatusGroup({
         <button
           type="button"
           className="tasks-group-caret"
-          aria-label={`${open ? 'Zwiń' : 'Rozwiń'} ${category ? 'status ' : ''}${label}`}
+          aria-label={`${open ? t('Zwiń') : t('Rozwiń')} ${category ? 'status ' : ''}${label}`}
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >

@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { type KeyboardEvent, type PointerEvent, useEffect, useId, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import {
@@ -171,7 +172,7 @@ export default function BannerCropper({
           ref={stage}
           className="profile-photo-crop-canvas profile-banner-preview profile-banner-crop-stage"
           role="group"
-          aria-label="Kadr banera"
+          aria-label={t('Kadr banera')}
           aria-describedby={id + '-instructions'}
           aria-disabled={!active}
           tabIndex={active ? 0 : -1}
@@ -186,7 +187,7 @@ export default function BannerCropper({
             ref={image}
             className="profile-banner-image"
             src={src}
-            alt="Podgląd banera"
+            alt={t('Podgląd banera')}
             draggable={false}
             style={bannerCropStyle(crop)}
             onLoad={(event) => readImage(event.currentTarget)}
@@ -199,14 +200,15 @@ export default function BannerCropper({
         </div>
       </div>
       <p className="u-sr-only" id={id + '-instructions'}>
-        Przeciągnij obraz, aby wybrać fragment. Użyj suwaka lub kółka myszy, aby przybliżyć. Obraz
-        możesz też przesuwać strzałkami. Przytrzymaj Shift, aby przesuwać szybciej.
+        {t(
+          'Przeciągnij obraz, aby wybrać fragment. Użyj suwaka lub kółka myszy, aby przybliżyć. Obraz możesz też przesuwać strzałkami. Przytrzymaj Shift, aby przesuwać szybciej.',
+        )}
       </p>
       <div className="profile-photo-zoom-controls contacts-photo-editor-zoom">
         <button
           type="button"
           className="profile-photo-zoom-button"
-          aria-label="Pomniejsz obraz"
+          aria-label={t('Pomniejsz obraz')}
           disabled={!active || crop.zoom <= MIN_BANNER_ZOOM}
           onClick={() => zoom(crop.zoom - 0.15)}
         >
@@ -216,7 +218,7 @@ export default function BannerCropper({
           id={id + '-zoom'}
           type="range"
           className="profile-photo-zoom-range"
-          aria-label="Powiększenie obrazu"
+          aria-label={t('Powiększenie obrazu')}
           min={MIN_BANNER_ZOOM}
           max={MAX_BANNER_ZOOM}
           step={0.01}
@@ -228,7 +230,7 @@ export default function BannerCropper({
         <button
           type="button"
           className="profile-photo-zoom-button"
-          aria-label="Powiększ obraz"
+          aria-label={t('Powiększ obraz')}
           disabled={!active || crop.zoom >= MAX_BANNER_ZOOM}
           onClick={() => zoom(crop.zoom + 0.15)}
         >

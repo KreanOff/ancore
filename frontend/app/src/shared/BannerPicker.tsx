@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { useEffect, useId, useRef, useState } from 'react';
 import { BannerCropDialog } from './BannerCropDialog';
 import {
@@ -80,7 +81,7 @@ export function BannerPicker({
   return (
     <>
       <Modal
-        title="Wybierz baner"
+        title={t('Wybierz baner')}
         className={compact ? 'settings-banner-picker banner--compact' : 'settings-banner-picker'}
         returnFocus={returnFocus}
         onClose={onClose}
@@ -92,13 +93,13 @@ export function BannerPicker({
               <button
                 type="button"
                 className="btn btn-secondary app-action-pill banner-picker-reset"
-                aria-label="Przywróć domyślny"
-                title="Przywróć domyślny"
+                aria-label={t('Przywróć domyślny')}
+                title={t('Przywróć domyślny')}
                 disabled={disabled || (atDefault && !file.errorId)}
                 onClick={reset}
               >
                 <Icon name="rotate-ccw" />
-                <span>Przywróć domyślny</span>
+                <span>{t('Przywróć domyślny')}</span>
               </button>
             )}
             <button
@@ -109,7 +110,7 @@ export function BannerPicker({
                 window.AncoreTaskModals?.close(event.currentTarget.closest('.tasks-modal')!)
               }
             >
-              Anuluj
+              {t('Anuluj')}
             </button>
             <button
               type="button"
@@ -117,7 +118,7 @@ export function BannerPicker({
               disabled={disabled || !!file.fileError || saveDisabled}
               onClick={onSave}
             >
-              {pending ? 'Zapisywanie…' : 'Zapisz'}
+              {pending ? t('Zapisywanie…') : t('Zapisz')}
             </button>
           </footer>
         }
@@ -139,7 +140,7 @@ export function BannerPicker({
               if (!disabled) void file.upload(event.dataTransfer.files);
             }}
           >
-            <span>Własny obraz</span>
+            <span>{t('Własny obraz')}</span>
             <div className="image-picker-upload__content">
               <div className="image-picker-upload__actions">
                 <button
@@ -152,13 +153,14 @@ export function BannerPicker({
                   onClick={file.choose}
                 >
                   <Icon name="upload" />
-                  {file.checking ? 'Sprawdzanie…' : 'Wybierz obraz'}
+                  {file.checking ? t('Sprawdzanie…') : t('Wybierz obraz')}
                 </button>
                 {file.input}
                 <small id={id + '-help'}>
-                  lub przeciągnij i upuść tutaj · PNG, JPG, WebP · do {maxSize / 1024 / 1024} MB
-                  {' · zalecany rozmiar 1600 × '}
-                  {compact ? 220 : 400} px
+                  {t('lub przeciągnij i upuść tutaj · PNG, JPG, WebP · do')} {maxSize / 1024 / 1024}{' '}
+                  MB
+                  {' · '}
+                  {t('zalecany rozmiar')} 1600 × {compact ? 220 : 400} px
                 </small>
               </div>
             </div>
@@ -168,7 +170,7 @@ export function BannerPicker({
                 key={value.url}
                 className="profile-banner-image"
                 src={value.url}
-                alt="Podgląd banera"
+                alt={t('Podgląd banera')}
                 style={bannerCropStyle(value.crop)}
                 draggable={false}
                 onError={file.unreadable}
@@ -177,7 +179,7 @@ export function BannerPicker({
                 <button
                   type="button"
                   className="banner-picker-crop"
-                  aria-label="Kadruj baner"
+                  aria-label={t('Kadruj baner')}
                   aria-haspopup="dialog"
                   disabled={disabled}
                   onClick={(event) => {
@@ -187,14 +189,17 @@ export function BannerPicker({
                 >
                   <span className="btn btn-secondary profile-banner-action">
                     <Icon name="pencil" />
-                    Kadruj
+                    {t('Kadruj')}
                   </span>
                 </button>
               )}
             </div>
           </div>
           <fieldset className="profile-banner-presets" disabled={disabled}>
-            <legend>Gotowe banery ({presets.length})</legend>
+            <legend>
+              {t('Gotowe banery (')}
+              {presets.length})
+            </legend>
             <div
               className="profile-banner-grid"
               onKeyDown={(event) => {

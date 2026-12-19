@@ -1,5 +1,5 @@
-<fieldset class="space-avatar-presets">
-    <legend>Gotowe awatary ({{ form.avatar_options|length }})</legend>
+{% load ancore_i18n %}<fieldset class="space-avatar-presets">
+    <legend>{% t 'Gotowe awatary (' %}{{ form.avatar_options|length }})</legend>
     <div class="space-avatar-grid">
         {% for option in form.avatar_options %}
         <label class="space-avatar-option" title="{{ option.label }}">
@@ -9,6 +9,6 @@
         </label>
         {% endfor %}
     </div>
-    <label class="space-avatar-auto"><input type="radio" name="avatar" value="auto"{% if form.avatar.value == 'auto' %} checked{% endif %}> Automatyczny awatar</label>
+    <label class="space-avatar-auto"><input type="radio" name="avatar" value="auto"{% if form.avatar.value == 'auto' %} checked{% endif %}> {% t 'Automatyczny awatar' %}</label>
     {% if form.avatar.errors %}<div class="tasks-modal__errors" role="alert">{{ form.avatar.errors }}</div>{% endif %}
 </fieldset>

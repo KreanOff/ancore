@@ -11,6 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 from datetime import timedelta
 
+from core.i18n import lazy_t, t
 from core import banners
 from core.comment_images import comment_image_storage
 
@@ -87,7 +88,7 @@ class Workplace(banners.BannerPresentation, models.Model):
                 if not identifier_collision or attempt == 4:
                     raise
                 self.code = self.slug = generate_workplace_code()
-        raise IntegrityError('Nie udało się wygenerować unikatowego kodu Workspace.')
+        raise IntegrityError(t('Nie udało się wygenerować unikatowego kodu Workspace.'))
 
     @property
     def banner_url(self):
@@ -130,10 +131,10 @@ def deleted_workplace_photo(sender, instance, using, **kwargs):
 
 class WorkplaceMembership(models.Model):
     class Role(models.TextChoices):
-        OWNER = 'owner', 'Właściciel'
+        OWNER = 'owner', lazy_t('Właściciel')
         ADMIN = 'admin', 'Administrator'
-        MEMBER = 'member', 'Członek'
-        GUEST = 'guest', 'Gość — tylko odczyt'
+        MEMBER = 'member', lazy_t('Członek')
+        GUEST = 'guest', lazy_t('Gość — tylko odczyt')
 
     workplace = models.ForeignKey(Workplace, on_delete=models.CASCADE, related_name='memberships')
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='workplace_memberships')
@@ -174,13 +175,13 @@ class InviteLink(models.Model):
 
 class WorkplaceInviteLink(InviteLink):
     workplace = models.ForeignKey(Workplace, on_delete=models.CASCADE, related_name='invite_links')
-    role = models.CharField(max_length=20, choices=[('member', 'Członek'), ('guest', 'Gość — tylko odczyt')], default='member')
+    role = models.CharField(max_length=20, choices=[('member', lazy_t('Członek')), ('guest', lazy_t('Gość — tylko odczyt'))], default='member')
 
 
 class ResourceInviteLink(InviteLink):
     class Role(models.TextChoices):
-        MEMBER = 'member', 'Członek'
-        OBSERVER = 'observer', 'Obserwator'
+        MEMBER = 'member', lazy_t('Członek')
+        OBSERVER = 'observer', lazy_t('Obserwator')
 
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.MEMBER)
     space = models.ForeignKey('spaces.Space', on_delete=models.CASCADE, related_name='invite_links', null=True)

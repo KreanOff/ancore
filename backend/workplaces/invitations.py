@@ -12,6 +12,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
+from core.i18n import lazy_t, t
 from accounts.models import RegistrationSettings
 from core.frontend import render
 from .models import Workplace, WorkplaceInviteLink, WorkplaceInviteLinkUse, WorkplaceMembership
@@ -43,9 +44,9 @@ def pending_join_url(request):
 
 
 class InviteLinkForm(forms.Form):
-    role = forms.ChoiceField(label='Rola', choices=WorkplaceInviteLink._meta.get_field('role').choices)
-    days = forms.IntegerField(label='Ważność (dni)', min_value=1, max_value=30, initial=7)
-    max_uses = forms.IntegerField(label='Limit użyć', min_value=1, max_value=1000, initial=10)
+    role = forms.ChoiceField(label=lazy_t('Rola'), choices=WorkplaceInviteLink._meta.get_field('role').choices)
+    days = forms.IntegerField(label=lazy_t('Ważność (dni)'), min_value=1, max_value=30, initial=7)
+    max_uses = forms.IntegerField(label=lazy_t('Limit użyć'), min_value=1, max_value=1000, initial=10)
 
     def __init__(self, *args, roles=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -55,7 +56,7 @@ class InviteLinkForm(forms.Form):
     def clean(self):
         data = super().clean()
         if (self.data.get('email_domain') or '').strip():
-            raise forms.ValidationError('Ograniczenia domeny nie są obsługiwane. Utwórz link bez tego warunku.')
+            raise forms.ValidationError(t('Ograniczenia domeny nie są obsługiwane. Utwórz link bez tego warunku.'))
         return data
 
     def link_values(self, user):
@@ -75,10 +76,10 @@ def create_link(request, workplace_id):
             from django.core.exceptions import PermissionDenied
             raise PermissionDenied
         if (request.POST.get('email_domain') or '').strip():
-            return JsonResponse({'message': 'Ograniczenia domeny nie są obsługiwane. Utwórz link bez tego warunku.'}, status=400)
+            return JsonResponse({'message': t('Ograniczenia domeny nie są obsługiwane. Utwórz link bez tego warunku.')}, status=400)
         form = InviteLinkForm(request.POST)
         if not form.is_valid():
-            return JsonResponse({'message': 'Sprawdź ustawienia linku.', 'errors': form.errors}, status=400)
+            return JsonResponse({'message': t('Sprawdź ustawienia linku.'), 'errors': form.errors}, status=400)
         workplace.invite_links.create(**form.link_values(request.user))
     return redirect(workplace_management_url(workplace, 'links'))
 
@@ -104,27 +105,27 @@ def join(request, token):
     request.session['workspace_join_url'] = request.path_info
     error = ''
     if not invitation.available:
-        error = 'Zaproszenie jest już niedostępne. Poproś o nowe.'
+        error = t('Zaproszenie jest już niedostępne. Poproś o nowe.')
     if request.method == 'POST' and request.user.is_authenticated and not error:
         with transaction.atomic():
             workplace = Workplace.objects.select_for_update().get(pk=invitation.workplace_id)
             invitation = WorkplaceInviteLink.objects.select_for_update().get(pk=invitation.pk)
             if not invitation.available:
                 return render(request, 'workplaces/join.html', {
-                    'invitation': invitation, 'join_error': 'Zaproszenie jest już niedostępne. Poproś o nowe.',
+                    'invitation': invitation, 'join_error': t('Zaproszenie jest już niedostępne. Poproś o nowe.'),
                 }, status=400)
             # Never upgrade an existing member or a revoked member with an old invitation.
             membership = WorkplaceMembership.objects.filter(workplace=workplace, user=request.user).first()
             if membership is None and workplace.owner_id != request.user.pk:
                 if invitation.redemptions.filter(user=request.user).exists():
                     from django.core.exceptions import PermissionDenied
-                    raise PermissionDenied('Ten link został już wykorzystany przez to konto. Poproś o nowe zaproszenie.')
+                    raise PermissionDenied(t('Ten link został już wykorzystany przez to konto. Poproś o nowe zaproszenie.'))
                 WorkplaceMembership.objects.create(workplace=workplace, user=request.user, role=invitation.role)
                 invitation.uses += 1
                 invitation.save(update_fields=['uses'])
             elif membership and not membership.is_active:
                 from django.core.exceptions import PermissionDenied
-                raise PermissionDenied('Poproś administratora o ponowne nadanie dostępu.')
+                raise PermissionDenied(t('Poproś administratora o ponowne nadanie dostępu.'))
             WorkplaceInviteLinkUse.objects.get_or_create(link=invitation, user=request.user)
         set_active_workplace(request, workplace)
         enable_workspace_url_scope(request)

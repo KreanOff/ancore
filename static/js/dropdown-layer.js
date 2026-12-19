@@ -1,4 +1,5 @@
 (function () {
+    const t = source => window.AncoreMessages?.[source] ?? source;
     if (window.AncoreDropdownLayer) return;
     // Keep the menu in its form for delegated events, labels and modal focus traps.
     // The browser's top layer lets it escape scrolling containers and their footers.
@@ -21,15 +22,15 @@
         const input = document.createElement('input');
         input.type = 'search';
         input.className = 'ancore-custom-select__search-input';
-        input.placeholder = 'Szukaj';
-        input.setAttribute('aria-label', 'Szukaj na liście');
+        input.placeholder = t('Szukaj');
+        input.setAttribute('aria-label', t('Szukaj na liście'));
         input.setAttribute('data-dropdown-search', '');
         input.autocomplete = 'off';
         input.spellcheck = false;
         searchRow.append(icon, input);
         const empty = document.createElement('span');
         empty.className = 'ancore-custom-select__empty';
-        empty.textContent = 'Brak wyników';
+        empty.textContent = t('Brak wyników');
         empty.setAttribute('role', 'status');
         empty.hidden = options.some(option => !option.hidden);
         menu.prepend(searchRow);
@@ -37,7 +38,7 @@
         menu.setAttribute('data-dropdown-searchable', '');
         window.AncoreIcons?.render(searchRow);
 
-        const normalize = text => text.toLocaleLowerCase('pl').normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/ł/g, 'l').trim();
+        const normalize = text => text.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/ł/g, 'l').trim();
         input.addEventListener('input', () => {
             const query = normalize(input.value);
             options.forEach((option, index) => {

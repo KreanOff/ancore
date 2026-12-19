@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { PageHeader } from '../shared/PageHeader';
@@ -38,7 +39,7 @@ export default function SettingsPage({
         addOpen={addOpen}
         api={api}
         token={token}
-        heading={<SettingsTitle context="Ustawienia Workspace" name={team.name} />}
+        heading={<SettingsTitle context={t('Ustawienia Workspace')} name={team.name} />}
         workspace
         reload={reload}
       />
@@ -102,10 +103,12 @@ function WorkspacePreferences({
       data-react-screen="workspace-settings"
       aria-busy={pending}
     >
-      <PageHeader heading={<SettingsTitle context="Ustawienia Workspace" name={team.name} />} />
+      <PageHeader
+        heading={<SettingsTitle context={t('Ustawienia Workspace')} name={team.name} />}
+      />
       <section
         id="workspace-panel-main"
-        aria-label="Ustawienia Workspace"
+        aria-label={t('Ustawienia Workspace')}
         className="space-settings-panel"
         data-workplace-tab-panel="main"
       >
@@ -163,7 +166,7 @@ function WorkspacePreferences({
               {team.can_manage && schema?.banner ? (
                 <SettingsBanner
                   banner={schema.banner}
-                  editorTitle="Edytuj baner Workspace"
+                  editorTitle={t('Edytuj baner Workspace')}
                   draft={bannerDraft}
                   errors={bannerFields.flatMap((field) => field.errors)}
                   onChange={(draft) => {
@@ -182,7 +185,7 @@ function WorkspacePreferences({
                 <SettingsBannerPreview
                   url={team.banner_url}
                   crop={team.banner_crop}
-                  label="Baner Workspace"
+                  label={t('Baner Workspace')}
                 />
               )}
               <SettingsFields

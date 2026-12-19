@@ -18,7 +18,7 @@
 @import 'components/notifications.css?v=20261216-marathon-controls';
 @import 'components/attachments.css?v=20261216-marathon-controls';
 @import 'components/file-upload.css?v=20261217-file-names';
-@import 'components/auth.css?v=20261217-page-spacing';
+@import 'components/auth.css?v=20261219-language';
 @import 'components/workplaces.css?v=20261217-list-background';
 @import 'calendar.css?v=20261217-list-background';
 @import 'components/sticky-note.css?v=20261218-ui-scale';
@@ -26,7 +26,7 @@
 @import 'theme/elestio.css?v=20261216-marathon-controls';
 @import 'components/profile.css?v=20261218-compact-banner';
 @import 'components/modal-system.css?v=20261218-banner-crop';
-@import 'components/dropdown-layer.css?v=20261216-marathon-controls';
+@import 'components/dropdown-layer.css?v=20261219-language';
 @import 'components/emoji-picker.css?v=20261216-marathon-controls';
 @import 'components/global-search.css?v=20261218-avatar-radius';
 @import 'components/notifications-panel.css?v=20261216-marathon-controls';
