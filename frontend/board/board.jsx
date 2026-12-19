@@ -7,6 +7,7 @@ import './board.css';
 const root = document.getElementById('board-root');
 window.EXCALIDRAW_ASSET_PATH = root.dataset.assets;
 const config = JSON.parse(document.getElementById('board-config').textContent);
+const messages = config.messages;
 const initialData = {...config.scene, scrollToContent: true};
 const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
 let revision = config.revision, latest = config.scene, signature = null;
@@ -23,10 +24,10 @@ function onChange(elements, state, files) {
         appState: { viewBackgroundColor: state.viewBackgroundColor }, files };
     if (first) {
         savedJSON = latestJSON = sceneJSON();
-        notify('status', 'Tablica otwarta');
+        notify('status', messages.opened);
         return;
     }
-    notify('status', 'Niezapisane zmiany', true);
+    notify('status', messages.dirty, true);
     clearTimeout(timer);
     timer = setTimeout(() => { latestJSON = sceneJSON(); persist(); }, 1200);
 }
@@ -34,27 +35,27 @@ async function persist() {
     if (config.readOnly) return;
     latestJSON = sceneJSON();
     if (inFlight || conflict) return;
-    if (latestJSON === savedJSON) { notify('status', 'Wszystkie zmiany zapisane'); return; }
+    if (latestJSON === savedJSON) { notify('status', messages.saved); return; }
     const sending = latestJSON;
     inFlight = true;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 20000);
-    notify('status', 'Zapisywanie tablicy…', true);
+    notify('status', messages.saving, true);
     try {
         const response = await fetch(config.saveUrl, { method: 'POST', signal: controller.signal, headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf},
             body: JSON.stringify({revision, scene: JSON.parse(sending)}) });
         if (response.status === 409) conflict = true;
-        if (response.redirected) throw new Error('Sesja wygasła. Pozostaw edytor otwarty i zaloguj się ponownie w nowej karcie.');
+        if (response.redirected) throw new Error(messages.expired);
         const result = await response.json();
-        if (!response.ok) throw new Error(result.error || 'Zapis nie powiódł się. Pozostaw edytor otwarty i spróbuj ponownie.');
+        if (!response.ok) throw new Error(result.error || messages.failed);
         revision = result.revision;
         savedJSON = sending;
         latestJSON = sceneJSON();
         const dirty = latestJSON !== savedJSON;
-        notify('status', dirty ? 'Nowsze zmiany oczekują na zapis' : `Zapisano w Ancore ${result.saved_at}`, dirty);
+        notify('status', dirty ? messages.pending : messages.savedAt.replace('{time}', result.saved_at), dirty);
         if (dirty) { clearTimeout(timer); timer = setTimeout(persist, 600); }
     } catch (error) {
-        notify('error', error.message || 'Nie udało się zapisać tablicy. Sprawdź połączenie.', true);
+        notify('error', error.message || messages.offline, true);
     } finally { clearTimeout(timeout); inFlight = false; }
 }
 function downloadCopy() {
@@ -66,7 +67,7 @@ function downloadCopy() {
 window.addEventListener('message', event => {
     if (event.origin === location.origin && event.source === parent && event.data?.source === 'ancore' && ['save', 'download'].includes(event.data.type)) {
         if (event.data.type === 'download') { downloadCopy(); return; }
-        if (conflict) notify('error', 'Zapis wstrzymany z powodu konfliktu. Pozostaw edytor otwarty i sprawdź aktualną wersję w nowej karcie.', true);
+        if (conflict) notify('error', messages.conflict, true);
         else persist();
     }
 });
@@ -79,7 +80,7 @@ window.addEventListener('beforeunload', event => {
     if (signature !== null && sceneJSON() !== savedJSON) { event.preventDefault(); event.returnValue = ''; }
 });
 function Board() {
-    return <Excalidraw initialData={initialData} onChange={onChange} langCode="pl-PL" name={config.name} viewModeEnabled={!!config.readOnly}
+    return <Excalidraw initialData={initialData} onChange={onChange} langCode={document.documentElement.lang === 'en' ? 'en' : 'pl-PL'} name={config.name} viewModeEnabled={!!config.readOnly}
         autoFocus validateEmbeddable={false} UIOptions={{canvasActions: {export: {saveFileToDisk: true}}}}
         onLinkOpen={(element, event) => { if (!/^(https?:\/\/|mailto:)/i.test(element.link || '')) event.preventDefault(); }}>
         {/* Override the default menu; its trigger is hidden in board.css. */}

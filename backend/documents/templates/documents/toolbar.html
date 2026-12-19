@@ -1,10 +1,10 @@
-{% if drive_space %}<header class="app-page-header-group work-space-header"><div class="tasks-topbar app-page-header tasks-topbar--directory tasks-topbar--project-directory">
+{% load ancore_i18n %}{% if drive_space %}<header class="app-page-header-group work-space-header"><div class="tasks-topbar app-page-header tasks-topbar--directory tasks-topbar--project-directory">
 {% else %}<header class="tasks-topbar app-page-header tasks-topbar--directory tasks-topbar--project-directory documents-topbar">{% endif %}
     <div class="tasks-titlebar-left">
         {% if drive_space %}{% include 'spaces/header_heading.html' %}
         {% elif current_library and library_view != 'trash' %}
-        <nav class="documents-breadcrumbs" aria-label="Ścieżka dysku">
-            <a href="{{ documents_url }}" aria-label="Wszystkie dyski">Dyski</a>
+        <nav class="documents-breadcrumbs" aria-label="{% t 'Ścieżka dysku' %}">
+            <a href="{{ documents_url }}" aria-label="{% t 'Wszystkie dyski' %}">{% t 'Dyski' %}</a>
             {% for crumb in breadcrumbs %}<i data-icon="chevron-right" aria-hidden="true"></i>{% if forloop.last %}<h1 class="tasks-topbar-title">{{ crumb.name }}</h1>{% else %}<a href="{{ crumb.url }}" data-document-drop="{{ crumb.target }}" data-document-label="{{ crumb.name }}">{{ crumb.name }}</a>{% endif %}{% endfor %}
         </nav>
         {% else %}<h1 class="tasks-topbar-title">{{ view_title }}</h1>{% endif %}
@@ -24,12 +24,12 @@
     </form>
     <div class="tasks-titlebar-actions">
         {% include 'documents/includes/trash_link.html' %}
-        {% if is_library_index and sidebar_window.count %}<button type="button" class="tasks-tag-topbar-button tasks-tag-topbar-button--secondary" data-document-open-sidebar><i data-icon="panel-right" aria-hidden="true"></i><span>Wybierz dysk</span></button>{% endif %}
+        {% if is_library_index and sidebar_window.count %}<button type="button" class="tasks-tag-topbar-button tasks-tag-topbar-button--secondary" data-document-open-sidebar><i data-icon="panel-right" aria-hidden="true"></i><span>{% t 'Wybierz dysk' %}</span></button>{% endif %}
         {% if drive_space %}
             {% include 'spaces/header_actions.html' with menu_actions_template='documents/includes/drive_menu_actions.html' %}
         {% elif library_settings_url or library_sharing_url %}
         <div class="tasks-section-actions" data-section-actions>
-            <button type="button" class="tasks-icon-button" aria-label="Więcej opcji" title="Więcej opcji" aria-haspopup="menu" aria-expanded="false" data-section-menu-toggle><i data-icon="ellipsis" aria-hidden="true"></i></button>
+            <button type="button" class="tasks-icon-button" aria-label="{% t 'Więcej opcji' %}" title="{% t 'Więcej opcji' %}" aria-haspopup="menu" aria-expanded="false" data-section-menu-toggle><i data-icon="ellipsis" aria-hidden="true"></i></button>
             <div class="tasks-section-menu" role="menu">
                 {% include 'documents/includes/drive_menu_actions.html' %}
             </div>
@@ -40,36 +40,36 @@
 </header>
 <div class="app-toolbar app-toolbar--switch-on-selection tasks-filterbar tasks-filterbar--directory tasks-filterbar--project-directory documents-filterbar">
     {% if is_library_index %}
-        {% include 'core/includes/toolbar_list_count.html' with list_type='Dyski' list_count=document_window.count selectable=libraries only %}
+        {% include 'core/includes/toolbar_list_count.html' with list_type='Dyski'|t list_count=document_window.count selectable=libraries only %}
     {% elif library_view == 'trash' %}
-        {% include 'core/includes/toolbar_list_count.html' with list_type='Kosz' list_count=document_window.count selectable=rows only %}
+        {% include 'core/includes/toolbar_list_count.html' with list_type='Kosz'|t list_count=document_window.count selectable=rows only %}
     {% else %}
-        {% include 'core/includes/toolbar_list_count.html' with list_type='Pliki i foldery' list_count=document_window.count selectable=rows only %}
+        {% include 'core/includes/toolbar_list_count.html' with list_type='Pliki i foldery'|t list_count=document_window.count selectable=rows only %}
     {% endif %}
     <div class="tasks-filterbar-left app-toolbar__controls">
-        {% if drive_space and current_folder and library_view != 'trash' %}<nav class="documents-breadcrumbs" aria-label="Ścieżka folderu">
+        {% if drive_space and current_folder and library_view != 'trash' %}<nav class="documents-breadcrumbs" aria-label="{% t 'Ścieżka folderu' %}">
             {% for crumb in breadcrumbs %}{% if not forloop.first %}<i data-icon="chevron-right" aria-hidden="true"></i>{% endif %}
-            {% if forloop.last %}<span aria-current="page">{{ crumb.name }}</span>{% else %}<a href="{{ crumb.url }}"{% if drive_can_write %} data-document-drop="{{ crumb.target }}" data-document-label="{{ crumb.name }}"{% endif %}>{% if forloop.first %}Dokumenty{% else %}{{ crumb.name }}{% endif %}</a>{% endif %}{% endfor %}
+            {% if forloop.last %}<span aria-current="page">{{ crumb.name }}</span>{% else %}<a href="{{ crumb.url }}"{% if drive_can_write %} data-document-drop="{{ crumb.target }}" data-document-label="{{ crumb.name }}"{% endif %}>{% if forloop.first %}{% t 'Dokumenty' %}{% else %}{{ crumb.name }}{% endif %}</a>{% endif %}{% endfor %}
         </nav>{% endif %}
         {% include 'documents/filter_sort.html' %}
-        {% if query and has_active_filters %}<a class="tasks-filter-button" href="{{ clear_url }}">Wyczyść wyszukiwanie i filtry</a>{% endif %}
-        {% if not is_library_index and library_view != 'trash' %}{% if query or has_active_filters %}<span class="app-toolbar__summary" role="status">Wyniki ze wszystkich folderów {% if current_library %}na tym dysku{% else %}i dysków w bieżącym Workspace{% endif %}.</span>{% endif %}{% endif %}
+        {% if query and has_active_filters %}<a class="tasks-filter-button" href="{{ clear_url }}">{% t 'Wyczyść wyszukiwanie i filtry' %}</a>{% endif %}
+        {% if not is_library_index and library_view != 'trash' %}{% if query or has_active_filters %}<span class="app-toolbar__summary" role="status">{% t 'Wyniki ze wszystkich folderów' %} {% if current_library %}{% t 'na tym dysku' %}{% else %}{% t 'i dysków w bieżącym Workspace' %}{% endif %}.</span>{% endif %}{% endif %}
     </div>
     <div class="tasks-filterbar-right app-toolbar__search">
         <details class="app-toolbar__search-disclosure">
             {% include 'core/includes/toolbar_search_toggle.html' %}
             <div class="app-toolbar__search-body">
-                <label class="tasks-search-field tasks-project-search" for="filter-search"><i data-icon="search" aria-hidden="true"></i><input id="filter-search" type="search" name="q" form="documents-search-form" value="{{ query }}" maxlength="120" placeholder="{% if library_view == 'trash' %}Szukaj w koszu{% elif is_library_index %}Szukaj dysków{% elif current_library %}Szukaj na dysku{% else %}Szukaj plików{% endif %}" aria-label="{% if library_view == 'trash' %}Szukaj w koszu{% elif is_library_index %}Szukaj dysków{% elif current_library %}Szukaj na dysku{% else %}Szukaj plików{% endif %}" autocomplete="off"></label>
+                <label class="tasks-search-field tasks-project-search" for="filter-search"><i data-icon="search" aria-hidden="true"></i><input id="filter-search" type="search" name="q" form="documents-search-form" value="{{ query }}" maxlength="120" placeholder="{% if library_view == 'trash' %}{% t 'Szukaj w koszu' %}{% elif is_library_index %}{% t 'Szukaj dysków' %}{% elif current_library %}{% t 'Szukaj na dysku' %}{% else %}{% t 'Szukaj plików' %}{% endif %}" aria-label="{% if library_view == 'trash' %}{% t 'Szukaj w koszu' %}{% elif is_library_index %}{% t 'Szukaj dysków' %}{% elif current_library %}{% t 'Szukaj na dysku' %}{% else %}{% t 'Szukaj plików' %}{% endif %}" autocomplete="off"></label>
             </div>
         </details>
     </div>
     {% if drive_can_write and library_view != 'trash' %}
     <div class="app-toolbar__actions" data-toolbar-normal-actions>
         {% if not current_library %}
-        <a class="tasks-filter-button app-action-pill app-action-primary" data-document-modal aria-haspopup="dialog" href="{{ documents_url }}libraries/create/"><i data-icon="plus" aria-hidden="true"></i><span>Nowy dysk</span></a>
+        <a class="tasks-filter-button app-action-pill app-action-primary" data-document-modal aria-haspopup="dialog" href="{{ documents_url }}libraries/create/"><i data-icon="plus" aria-hidden="true"></i><span>{% t 'Nowy dysk' %}</span></a>
         {% else %}
-        <a class="tasks-filter-button app-action-pill" data-document-modal aria-haspopup="dialog" href="{{ upload_url }}"><i data-icon="upload" aria-hidden="true"></i><span>Prześlij pliki</span></a>
-        <a class="tasks-filter-button app-action-pill app-action-primary" data-document-modal aria-haspopup="dialog" href="{{ folder_create_url }}"><i data-icon="folder-plus" aria-hidden="true"></i><span>Nowy folder</span></a>
+        <a class="tasks-filter-button app-action-pill" data-document-modal aria-haspopup="dialog" href="{{ upload_url }}"><i data-icon="upload" aria-hidden="true"></i><span>{% t 'Prześlij pliki' %}</span></a>
+        <a class="tasks-filter-button app-action-pill app-action-primary" data-document-modal aria-haspopup="dialog" href="{{ folder_create_url }}"><i data-icon="folder-plus" aria-hidden="true"></i><span>{% t 'Nowy folder' %}</span></a>
         {% endif %}
     </div>
     {% endif %}

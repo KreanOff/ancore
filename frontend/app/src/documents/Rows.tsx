@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { EmptyState } from '../shared/EmptyState';
 import type { MouseEvent, ReactNode } from 'react';
 import { FileName } from '../shared/FileName';
@@ -44,7 +45,7 @@ export default function Rows({
           <>
             <table
               className="documents-table documents-libraries-table app-data-table app-data-table--native"
-              aria-label="Lista dysków"
+              aria-label={t('Lista dysków')}
             >
               <thead>
                 <tr>
@@ -58,7 +59,7 @@ export default function Rows({
                       ref={allRef}
                       type="checkbox"
                       className="tasks-row-checkbox"
-                      aria-label="Zaznacz wszystkie wczytane dyski"
+                      aria-label={t('Zaznacz wszystkie wczytane dyski')}
                       checked={selected.size === data.rows.length}
                       onChange={(event) => selectAll(event.target.checked)}
                     />
@@ -66,19 +67,19 @@ export default function Rows({
                   <th scope="col">
                     <span className="documents-column-heading app-table-heading">
                       <Icon name="hard-drive" />
-                      Dysk
+                      {t('Dysk')}
                     </span>
                   </th>
                   <th scope="col" data-document-column="date">
                     <span className="documents-column-heading app-table-heading">
                       <Icon name="calendar-clock" />
-                      Zmodyfikowano
+                      {t('Zmodyfikowano')}
                     </span>
                   </th>
                   <th scope="col" data-document-column="description">
                     <span className="documents-column-heading app-table-heading">
                       <Icon name="align-left" />
-                      Opis
+                      {t('Opis')}
                     </span>
                   </th>
                 </tr>
@@ -94,7 +95,7 @@ export default function Rows({
                       <input
                         type="checkbox"
                         className="tasks-row-checkbox"
-                        aria-label={`Zaznacz dysk ${row.name}`}
+                        aria-label={t('Zaznacz dysk {name}', { name: row.name })}
                         checked={selected.has(row.id)}
                         onChange={() => toggle(row.id)}
                       />
@@ -103,7 +104,7 @@ export default function Rows({
                       <a
                         className="documents-library-entry"
                         href={row.url}
-                        title={`Otwórz dysk: ${row.name}`}
+                        title={t('Otwórz dysk: {name}', { name: row.name })}
                       >
                         <span className="documents-library-icon">
                           <DriveIcon color={row.color} />
@@ -116,12 +117,12 @@ export default function Rows({
                     <td
                       className="documents-date"
                       data-document-column="date"
-                      title={`Zmodyfikowano: ${row.datetime}`}
+                      title={t('Zmodyfikowano: {datetime}', { datetime: row.datetime })}
                     >
                       {row.date}
                     </td>
                     <td data-document-column="description" title={row.description || undefined}>
-                      {row.description || 'Brak opisu'}
+                      {row.description || t('Brak opisu')}
                     </td>
                   </tr>
                 ))}
@@ -135,17 +136,17 @@ export default function Rows({
             illustration="drives"
             title={
               hasLibraries
-                ? 'Brak pasujących dysków'
+                ? t('Brak pasujących dysków')
                 : canWrite
-                  ? 'Utwórz pierwszy dysk'
-                  : 'Brak dostępnych dysków'
+                  ? t('Utwórz pierwszy dysk')
+                  : t('Brak dostępnych dysków')
             }
             description={
               hasLibraries
-                ? 'Zmień wyszukiwanie lub wybrane filtry.'
+                ? t('Zmień wyszukiwanie lub wybrane filtry.')
                 : canWrite
-                  ? 'Dysk to osobne miejsce na foldery i pliki, np. dla projektu lub działu.'
-                  : 'Pojawią się tutaj dyski udostępnione Tobie.'
+                  ? t('Dysk to osobne miejsce na foldery i pliki, np. dla projektu lub działu.')
+                  : t('Pojawią się tutaj dyski udostępnione Tobie.')
             }
           />
         )}
@@ -154,7 +155,7 @@ export default function Rows({
   }
   const grid = data.display === 'grid';
   const trash = data.view === 'trash';
-  const dateLabel = trash ? 'Usunięto' : 'Zmodyfikowano';
+  const dateLabel = trash ? t('Usunięto') : t('Zmodyfikowano');
   function click(event: MouseEvent, row: Row) {
     if (
       row.row_kind === 'document' &&
@@ -179,7 +180,10 @@ export default function Rows({
           <input
             type="checkbox"
             className="tasks-row-checkbox"
-            aria-label={`Zaznacz ${data.office ? 'dokument' : 'plik'} ${row.name}`}
+            aria-label={t('Zaznacz {kind} {name}', {
+              kind: data.office ? t('dokument') : t('plik'),
+              name: row.name,
+            })}
             checked={selected.has(row.id)}
             onChange={() => toggle(row.id)}
           />
@@ -237,42 +241,44 @@ export default function Rows({
       title={
         filtered
           ? data.office
-            ? 'Brak pasujących dokumentów'
-            : 'Brak wyników'
+            ? t('Brak pasujących dokumentów')
+            : t('Brak wyników')
           : data.view === 'trash'
-            ? 'Kosz jest pusty'
+            ? t('Kosz jest pusty')
             : data.view === 'starred'
               ? data.office
-                ? 'Brak oznaczonych dokumentów'
-                : 'Brak oznaczonych plików i folderów'
+                ? t('Brak oznaczonych dokumentów')
+                : t('Brak oznaczonych plików i folderów')
               : data.view === 'templates'
-                ? 'Brak szablonów'
+                ? t('Brak szablonów')
                 : data.office
-                  ? 'Twoje dokumenty w jednym miejscu'
+                  ? t('Twoje dokumenty w jednym miejscu')
                   : data.folder
-                    ? 'Ten folder jest pusty'
+                    ? t('Ten folder jest pusty')
                     : data.library
-                      ? 'Ten dysk jest pusty'
-                      : 'Brak plików'
+                      ? t('Ten dysk jest pusty')
+                      : t('Brak plików')
       }
       description={
         filtered
-          ? 'Zmień wyszukiwanie lub wybrane filtry.'
+          ? t('Zmień wyszukiwanie lub wybrane filtry.')
           : trash
             ? data.office
-              ? 'Tutaj znajdziesz usunięte dokumenty.'
-              : 'Tutaj znajdziesz usunięte pliki.'
+              ? t('Tutaj znajdziesz usunięte dokumenty.')
+              : t('Tutaj znajdziesz usunięte pliki.')
             : data.view === 'starred'
-              ? 'Oznacz plik lub folder gwiazdką, aby mieć go pod ręką.'
+              ? t('Oznacz plik lub folder gwiazdką, aby mieć go pod ręką.')
               : data.view === 'templates'
-                ? 'W tym widoku znajdziesz zapisane szablony dokumentów.'
+                ? t('W tym widoku znajdziesz zapisane szablony dokumentów.')
                 : data.office
                   ? canWrite
-                    ? 'Twórz dokumenty, arkusze, prezentacje i tablice lub prześlij swoje pliki z komputera.'
-                    : 'Dokumenty pojawią się tutaj po ich dodaniu.'
+                    ? t(
+                        'Twórz dokumenty, arkusze, prezentacje i tablice lub prześlij swoje pliki z komputera.',
+                      )
+                    : t('Dokumenty pojawią się tutaj po ich dodaniu.')
                   : canWrite
-                    ? 'Prześlij pliki lub utwórz folder, aby uporządkować pracę.'
-                    : 'Pliki i foldery pojawią się tutaj po ich dodaniu.'
+                    ? t('Prześlij pliki lub utwórz folder, aby uporządkować pracę.')
+                    : t('Pliki i foldery pojawią się tutaj po ich dodaniu.')
       }
     />
   );
@@ -282,7 +288,7 @@ export default function Rows({
       <div className="documents-grid-scroll">
         <ul
           className="documents-grid"
-          aria-label={data.office ? 'Dokumenty — kafelki' : 'Pliki i foldery — kafelki'}
+          aria-label={data.office ? t('Dokumenty — kafelki') : t('Pliki i foldery — kafelki')}
         >
           {data.rows.map((row) => (
             <li
@@ -312,7 +318,7 @@ export default function Rows({
               ) : null}
               <div className="documents-card-footer">
                 <span className="documents-card-date">
-                  {trash ? `Usunięto ${row.deleted}` : row.date}
+                  {trash ? t('Usunięto {date}', { date: row.deleted }) : row.date}
                 </span>
               </div>
             </li>
@@ -324,7 +330,7 @@ export default function Rows({
   if (data.office)
     return (
       <div className="documents-table-scroll tasks-table-wrap tasks-board tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable office-document-sheet app-data-table">
-        <div className="tasks-directory-group" role="table" aria-label="Lista dokumentów">
+        <div className="tasks-directory-group" role="table" aria-label={t('Lista dokumentów')}>
           <div
             className="tasks-directory-header tasks-directory-sheet__header tasks-project-sheet__header app-table-header"
             role="row"
@@ -341,15 +347,15 @@ export default function Rows({
                 ref={allRef}
                 type="checkbox"
                 className="tasks-row-checkbox"
-                aria-label="Zaznacz wszystkie dokumenty w widocznej liście"
+                aria-label={t('Zaznacz wszystkie dokumenty w widocznej liście')}
                 checked={selected.size === data.rows.length}
                 onChange={(e) => selectAll(e.target.checked)}
               />
             </span>
             {[
-              ['name', 'Nazwa', 'file-text'],
+              ['name', t('Nazwa'), 'file-text'],
               ['modified', dateLabel, 'calendar-clock'],
-              ['size', 'Rozmiar', 'hard-drive'],
+              ['size', t('Rozmiar'), 'hard-drive'],
             ].map(([key, label, icon]) => (
               <span
                 key={key}
@@ -381,7 +387,7 @@ export default function Rows({
                   <input
                     type="checkbox"
                     className="tasks-row-checkbox"
-                    aria-label={`Zaznacz dokument ${row.name}`}
+                    aria-label={t('Zaznacz dokument {name}', { name: row.name })}
                     checked={selected.has(row.id)}
                     onChange={() => toggle(row.id)}
                   />
@@ -425,7 +431,7 @@ export default function Rows({
     <div className="documents-table-scroll">
       <table
         className="documents-table documents-table--inline-actions app-data-table app-data-table--native"
-        aria-label="Lista plików i folderów"
+        aria-label={t('Lista plików i folderów')}
       >
         <thead>
           <tr>
@@ -439,7 +445,7 @@ export default function Rows({
                 ref={allRef}
                 type="checkbox"
                 className="tasks-row-checkbox"
-                aria-label="Zaznacz wszystkie pliki i foldery w widocznej liście"
+                aria-label={t('Zaznacz wszystkie pliki i foldery w widocznej liście')}
                 checked={selected.size === data.rows.length}
                 onChange={(event) => selectAll(event.target.checked)}
               />
@@ -447,7 +453,7 @@ export default function Rows({
             <th scope="col">
               <span className="documents-column-heading app-table-heading">
                 <Icon name="file-text" />
-                Nazwa
+                {t('Nazwa')}
               </span>
             </th>
             <th scope="col" data-document-column="date">
@@ -459,7 +465,7 @@ export default function Rows({
             <th scope="col" data-document-column="size">
               <span className="documents-column-heading app-table-heading">
                 <Icon name="hard-drive" />
-                Rozmiar
+                {t('Rozmiar')}
               </span>
             </th>
           </tr>
@@ -471,7 +477,10 @@ export default function Rows({
                 <input
                   type="checkbox"
                   className="tasks-row-checkbox"
-                  aria-label={`Zaznacz ${row.row_kind === 'folder' ? 'folder' : 'plik'} ${row.name}`}
+                  aria-label={t('Zaznacz {kind} {name}', {
+                    kind: row.row_kind === 'folder' ? 'folder' : t('plik'),
+                    name: row.name,
+                  })}
                   checked={selected.has(row.id)}
                   onChange={() => toggle(row.id)}
                 />
@@ -492,7 +501,7 @@ export default function Rows({
               <td
                 className="documents-date"
                 data-document-column="date"
-                title={trash ? `Usunięto: ${row.deleted}` : undefined}
+                title={trash ? t('Usunięto: {date}', { date: row.deleted }) : undefined}
               >
                 {trash ? row.deleted : row.date}
               </td>

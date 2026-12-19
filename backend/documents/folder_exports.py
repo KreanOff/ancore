@@ -8,6 +8,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from django.core.exceptions import SuspiciousFileOperation
 from django.utils.text import get_valid_filename
 
+from core.i18n import t
 from .models import WorkspaceDocument
 from .rich_text import docx_bytes
 
@@ -69,7 +70,7 @@ def folder_archive(folder, folders, documents):
                     archive.writestr(path, item.content.encode())
                 else:
                     if not item.file:
-                        raise FileNotFoundError('Brak pliku dokumentu.')
+                        raise FileNotFoundError(t('Brak pliku dokumentu.'))
                     with item.file.open('rb') as source, archive.open(path, 'w', force_zip64=True) as target:
                         copyfileobj(source, target, length=64 * 1024)
         output.seek(0)

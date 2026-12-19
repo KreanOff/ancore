@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { FieldControl, focusFormError, type FormSchema } from '../forms/FormDialog';
@@ -92,10 +93,10 @@ export default function DocumentDialog({
       return;
     }
     window.showConfirmModal({
-      title: 'Niezapisane zmiany',
-      message: 'Otworzyć inny widok bez zapisania zmian?',
-      confirmText: 'Otwórz bez zapisu',
-      cancelText: 'Wróć do edycji',
+      title: t('Niezapisane zmiany'),
+      message: t('Otworzyć inny widok bez zapisania zmian?'),
+      confirmText: t('Otwórz bez zapisu'),
+      cancelText: t('Wróć do edycji'),
       onConfirm: () => {
         setDirty(false);
         onOpen(url);
@@ -122,8 +123,8 @@ export default function DocumentDialog({
       tab = window.open('about:blank', '_blank');
       if (tab) {
         tab.opener = null;
-        tab.document.title = 'Otwieranie dokumentu | Ancore';
-        tab.document.body.textContent = 'Tworzenie dokumentu…';
+        tab.document.title = t('Otwieranie dokumentu | Ancore');
+        tab.document.body.textContent = t('Tworzenie dokumentu…');
       }
     }
     try {
@@ -158,7 +159,7 @@ export default function DocumentDialog({
           setSchema(corrected.form);
           setShowSharing(showDriveSharing(corrected.form));
           if (corrected.form.fields.some((field) => field.errors.length)) {
-            setError('Popraw zaznaczone pola.');
+            setError(t('Popraw zaznaczone pola.'));
             return;
           }
         }
@@ -243,13 +244,15 @@ export default function DocumentDialog({
           <div
             className="tasks-modal__body documents-preview-body"
             tabIndex={0}
-            aria-label="Zawartość pliku"
+            aria-label={t('Zawartość pliku')}
           >
             {errors(null)}
             {data.convert_url ? (
               <div className="office-import-form">
                 <p className="documents-preview-notice">
-                  Utwórz kopię w nowym formacie do edycji. Oryginalny plik zostanie zachowany.
+                  {t(
+                    'Utwórz kopię w nowym formacie do edycji. Oryginalny plik zostanie zachowany.',
+                  )}
                 </p>
                 <button
                   type="button"
@@ -257,15 +260,16 @@ export default function DocumentDialog({
                   disabled={pending}
                   onClick={() => void operation(data.convert_url, true)}
                 >
-                  Otwórz kopię w pełnym edytorze
+                  {t('Otwórz kopię w pełnym edytorze')}
                 </button>
               </div>
             ) : null}
             {data.import_url ? (
               <div className="office-import-form">
                 <p className="documents-preview-notice">
-                  Możesz redagować kopię samego tekstu, bez obrazów i układu oryginału. Oryginalny
-                  plik zostanie zachowany.
+                  {t(
+                    'Możesz redagować kopię samego tekstu, bez obrazów i układu oryginału. Oryginalny plik zostanie zachowany.',
+                  )}
                 </p>
                 <button
                   type="button"
@@ -273,29 +277,30 @@ export default function DocumentDialog({
                   disabled={pending}
                   onClick={() => void operation(data.import_url)}
                 >
-                  Utwórz edytowalną kopię
+                  {t('Utwórz edytowalną kopię')}
                 </button>
               </div>
             ) : null}
             {created ? (
               <p className="documents-preview-notice">
                 <a href={created.editor_url} target="_blank" rel="noopener">
-                  Otwórz edytor w nowej karcie
+                  {t('Otwórz edytor w nowej karcie')}
                 </a>
               </p>
             ) : null}
             {preview.note ? <p className="documents-preview-notice">{preview.note}</p> : null}
             {preview.truncated ? (
               <p className="documents-preview-notice" role="status">
-                Wyświetlono część zawartości ze względu na rozmiar pliku. Pobierz plik, aby zobaczyć
-                całość.
+                {t(
+                  'Wyświetlono część zawartości ze względu na rozmiar pliku. Pobierz plik, aby zobaczyć całość.',
+                )}
               </p>
             ) : null}
             {preview.kind === 'image' ? (
               <>
                 {imageState === 'loading' ? (
                   <p className="documents-preview-notice" role="status">
-                    Ładowanie podglądu…
+                    {t('Ładowanie podglądu…')}
                   </p>
                 ) : null}
                 <img
@@ -308,7 +313,7 @@ export default function DocumentDialog({
                 />
                 {imageState === 'error' ? (
                   <p className="documents-preview-notice" role="alert">
-                    Nie udało się wyświetlić obrazu. Spróbuj ponownie lub pobierz plik.
+                    {t('Nie udało się wyświetlić obrazu. Spróbuj ponownie lub pobierz plik.')}
                   </p>
                 ) : null}
               </>
@@ -316,13 +321,13 @@ export default function DocumentDialog({
               <iframe
                 className="documents-preview-pdf"
                 src={data.content_url}
-                title={`Podgląd PDF: ${data.title}`}
+                title={t('Podgląd PDF: {title}', { title: data.title })}
               />
             ) : preview.kind === 'text' ? (
               preview.text ? (
                 <pre className="documents-preview-text">{preview.text}</pre>
               ) : (
-                <p className="documents-preview-notice">Brak tekstu do wyświetlenia.</p>
+                <p className="documents-preview-notice">{t('Brak tekstu do wyświetlenia.')}</p>
               )
             ) : preview.kind === 'sheets' ? (
               preview.sheets?.length ? (
@@ -334,7 +339,7 @@ export default function DocumentDialog({
                         className="documents-preview-table-scroll"
                         tabIndex={0}
                         role="region"
-                        aria-label={`Dane: ${sheet.name}`}
+                        aria-label={t('Dane: {name}', { name: sheet.name })}
                       >
                         <table className="documents-preview-table">
                           <tbody>
@@ -350,12 +355,12 @@ export default function DocumentDialog({
                         </table>
                       </div>
                     ) : (
-                      <p className="documents-preview-notice">Arkusz jest pusty.</p>
+                      <p className="documents-preview-notice">{t('Arkusz jest pusty.')}</p>
                     )}
                   </section>
                 ))
               ) : (
-                <p className="documents-preview-notice">Brak danych do wyświetlenia.</p>
+                <p className="documents-preview-notice">{t('Brak danych do wyświetlenia.')}</p>
               )
             ) : preview.kind === 'archive' || preview.kind === 'hard-drive' ? (
               preview.entries?.length ? (
@@ -363,7 +368,7 @@ export default function DocumentDialog({
                   className="documents-preview-table-scroll"
                   tabIndex={0}
                   role="region"
-                  aria-label="Zawartość archiwum"
+                  aria-label={t('Zawartość archiwum')}
                 >
                   <table className="documents-preview-table app-data-table app-data-table--native">
                     <thead>
@@ -371,13 +376,13 @@ export default function DocumentDialog({
                         <th scope="col">
                           <span className="app-table-heading">
                             <Icon name="file-text" />
-                            Nazwa
+                            {t('Nazwa')}
                           </span>
                         </th>
                         <th scope="col">
                           <span className="app-table-heading">
                             <Icon name="hard-drive" />
-                            Rozmiar
+                            {t('Rozmiar')}
                           </span>
                         </th>
                       </tr>
@@ -396,7 +401,7 @@ export default function DocumentDialog({
                   </table>
                 </div>
               ) : (
-                <p className="documents-preview-notice">Archiwum jest puste.</p>
+                <p className="documents-preview-notice">{t('Archiwum jest puste.')}</p>
               )
             ) : (
               <div className="documents-preview-fallback" role="status">
@@ -413,17 +418,17 @@ export default function DocumentDialog({
                 disabled={pending}
                 onClick={() => onOpen(item.edit_url)}
               >
-                Edytuj dane
+                {t('Edytuj dane')}
               </button>
             ) : null}
             {preview.kind !== 'unavailable' ? (
               <a href={item?.download_url} className="btn btn-primary" download>
                 <Icon name="download" />
-                Pobierz
+                {t('Pobierz')}
               </a>
             ) : null}
             <button type="button" className="btn btn-secondary" disabled={pending} onClick={close}>
-              Zamknij
+              {t('Zamknij')}
             </button>
           </footer>
         </div>
@@ -431,7 +436,7 @@ export default function DocumentDialog({
     );
   return (
     <Modal
-      title={created ? 'Dokument utworzony' : data.title}
+      title={created ? t('Dokument utworzony') : data.title}
       size={schema?.compact ? 'compact' : 'panel'}
       className="documents-modal"
       returnFocus={returnFocus}
@@ -463,7 +468,9 @@ export default function DocumentDialog({
           );
           if (directories) {
             setError(
-              'Przeciągnij pojedyncze pliki. Przesyłanie folderów z komputera nie jest obsługiwane.',
+              t(
+                'Przeciągnij pojedyncze pliki. Przesyłanie folderów z komputera nie jest obsługiwane.',
+              ),
             );
             return;
           }
@@ -474,15 +481,17 @@ export default function DocumentDialog({
           {errors(schema)}
           {created ? (
             <p className="documents-muted app-form-wide" role="status">
-              Dokument został zapisany. Otwórz edytor w nowej karcie.
+              {t('Dokument został zapisany. Otwórz edytor w nowej karcie.')}
             </p>
           ) : (
             <>
               {data.template_create ? (
                 <p className="documents-muted app-form-wide">
                   {data.has_templates
-                    ? 'Powstanie niezależna kopia ostatnio zapisanej treści szablonu. Najpierw zapisz zmiany w jego edytorze.'
-                    : 'Nie masz jeszcze szablonów dokumentów.'}
+                    ? t(
+                        'Powstanie niezależna kopia ostatnio zapisanej treści szablonu. Najpierw zapisz zmiany w jego edytorze.',
+                      )
+                    : t('Nie masz jeszcze szablonów dokumentów.')}
                 </p>
               ) : null}
               {data.location ? (
@@ -498,14 +507,14 @@ export default function DocumentDialog({
                   <div>
                     {item.filename}
                     <small>
-                      {item.extension} · {item.size} · Dodano {item.created}
+                      {item.extension} · {item.size} {t('· Dodano')} {item.created}
                     </small>
                   </div>
                   <a
                     className="tasks-icon-button documents-icon-button"
                     href={item.download_url}
                     download
-                    aria-label="Pobierz plik"
+                    aria-label={t('Pobierz plik')}
                   >
                     <Icon name="download" />
                   </a>
@@ -565,12 +574,15 @@ export default function DocumentDialog({
                             <p className="documents-upload-hint" id={`${field.id}_help`}>
                               <Icon name="cloud-upload" />
                               <span>
-                                Przeciągnij pliki tutaj lub wybierz je z komputera
+                                {t('Przeciągnij pliki tutaj lub wybierz je z komputera')}
                                 <small>
                                   {data.office_upload
-                                    ? 'Dokumenty, arkusze i prezentacje: PDF, DOCX, XLSX, PPTX, DOC, XLS, PPT, CSV, RTF i TXT.'
-                                    : 'Dokumenty, arkusze, obrazy i archiwa.'}{' '}
-                                  Maks. {data.max_size} na plik, do 20 plików jednocześnie.
+                                    ? t(
+                                        'Dokumenty, arkusze i prezentacje: PDF, DOCX, XLSX, PPTX, DOC, XLS, PPT, CSV, RTF i TXT.',
+                                      )
+                                    : t('Dokumenty, arkusze, obrazy i archiwa.')}{' '}
+                                  {t('Maks.')} {data.max_size}{' '}
+                                  {t('na plik, do 20 plików jednocześnie.')}
                                 </small>
                               </span>
                             </p>
@@ -602,7 +614,7 @@ export default function DocumentDialog({
                         {selected.length ? (
                           <ul
                             className="file-list documents-upload-files"
-                            aria-label="Wybrane pliki"
+                            aria-label={t('Wybrane pliki')}
                             aria-live="polite"
                             aria-atomic="true"
                           >
@@ -645,7 +657,7 @@ export default function DocumentDialog({
                 else switchModal(item.preview_url!);
               }}
             >
-              {item.full_editor ? 'Otwórz edytor' : 'Podgląd pliku'}
+              {item.full_editor ? t('Otwórz edytor') : t('Podgląd pliku')}
             </button>
           ) : null}
           <button
@@ -658,11 +670,11 @@ export default function DocumentDialog({
               } else close();
             }}
           >
-            {created ? 'Wróć do dokumentów' : 'Anuluj'}
+            {created ? t('Wróć do dokumentów') : t('Anuluj')}
           </button>
           {created ? (
             <a href={created.editor_url} className="btn btn-primary" target="_blank" rel="noopener">
-              Otwórz edytor
+              {t('Otwórz edytor')}
             </a>
           ) : (
             <button
@@ -670,7 +682,7 @@ export default function DocumentDialog({
               className="tasks-modal__submit"
               disabled={pending || (data.template_create && !data.has_templates)}
             >
-              {pending ? 'Zapisywanie…' : schema?.submit_label}
+              {pending ? t('Zapisywanie…') : schema?.submit_label}
             </button>
           )}
         </footer>

@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { useState } from 'react';
 import { Dropdown } from '../shared/Dropdown';
 import { Icon } from '../shared/Icon';
@@ -31,9 +32,9 @@ function TextFilter({
       }}
     >
       <div className="tasks-project-filter-control">
-        <span>Warunek</span>
+        <span>{t('Warunek')}</span>
         <Dropdown
-          label="Warunek"
+          label={t('Warunek')}
           className="tasks-project-text-operator"
           layer={false}
           role="group"
@@ -70,10 +71,10 @@ function TextFilter({
         className="tasks-project-filter-control"
         hidden={operator === 'is_empty' || operator === 'is_not_empty'}
       >
-        <span>Wartość</span>
+        <span>{t('Wartość')}</span>
         <input
           className="form-input"
-          aria-label={`Wartość: ${field.label}`}
+          aria-label={t('Wartość: {label}', { label: field.label })}
           value={value}
           maxLength={255}
           onChange={(event) => setValue(event.target.value)}
@@ -89,10 +90,10 @@ function TextFilter({
             change({ [field.param]: '', [field.operator_param]: '' });
           }}
         >
-          Wyczyść
+          {t('Wyczyść')}
         </button>
         <button type="submit" className="btn-primary tasks-project-filter-detail__apply">
-          Zastosuj
+          {t('Zastosuj')}
         </button>
       </div>
     </form>
@@ -112,7 +113,7 @@ export default function Filters({
   const active = data.filters.filter((filter) => filter.active);
   const field =
     data.filters.find((filter) => filter.param === selectedField) ?? active[0] ?? data.filters[0];
-  const kind = data.office ? 'dokumentów' : data.libraries ? 'dysków' : 'plików';
+  const kind = data.office ? t('dokumentów') : data.libraries ? t('dysków') : t('plików');
   const defaultSort = data.libraries ? 'name_asc' : 'updated_desc';
   const sort = (pendingSort ?? data.sort) || defaultSort;
   const sortSeparator = sort.lastIndexOf('_');
@@ -126,7 +127,7 @@ export default function Filters({
   return (
     <>
       <ToolbarFilterPanel
-        label={`Filtrowanie ${kind}`}
+        label={t('Filtrowanie {kind}', { kind })}
         activeCount={active.length}
         fields={data.filters.map(({ param, label, icon }) => ({ key: param, label, icon }))}
         field={field?.param || ''}
@@ -140,7 +141,7 @@ export default function Filters({
               change(Object.fromEntries(Object.keys(data.filter_params).map((key) => [key, ''])))
             }
           >
-            Wyczyść wszystkie filtry
+            {t('Wyczyść wszystkie filtry')}
           </ToolbarQueryClear>
         }
       >
@@ -155,7 +156,7 @@ export default function Filters({
           <ToolbarQueryValues
             key={field.param}
             label={field.label}
-            options={[{ value: '', label: 'Dowolna wartość' }, ...(field.options || [])].map(
+            options={[{ value: '', label: t('Dowolna wartość') }, ...(field.options || [])].map(
               (option) => ({ ...option, selected: option.value === field.value }),
             )}
             onSelect={(value) => change({ [field.param]: value })}
@@ -164,7 +165,7 @@ export default function Filters({
         ) : null}
       </ToolbarFilterPanel>
       <ToolbarFieldSort
-        label="Sortowanie"
+        label={t('Sortowanie')}
         fields={data.sort_fields.map(({ value, label, icon }) => ({ key: value, label, icon }))}
         field={sortField}
         direction={direction}
@@ -177,8 +178,8 @@ export default function Filters({
           key={field.param}
           type="button"
           className="tasks-project-active-filter"
-          title={`Usuń filtr ${field.label}`}
-          aria-label={`Usuń filtr ${field.label}`}
+          title={t('Usuń filtr {label}', { label: field.label })}
+          aria-label={t('Usuń filtr {label}', { label: field.label })}
           onClick={() => clear(field)}
         >
           <Icon name={field.icon} />

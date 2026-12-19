@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { setPageLocation } from '../shared/page';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -32,7 +33,7 @@ export function useActions(props: PageProps, initial: DocumentModal | null) {
         props.csrfToken,
         life.current.signal,
       );
-      if (result.type !== 'document-form') throw new Error('Nie udało się otworzyć okna.');
+      if (result.type !== 'document-form') throw new Error(t('Nie udało się otworzyć okna.'));
       if (!life.current.signal.aborted) {
         setFiles(upload);
         setModal(result.data as DocumentModal);

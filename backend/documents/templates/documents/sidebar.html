@@ -1,19 +1,20 @@
 {% extends 'core/includes/right_sidebar_navigation.html' %}
+{% load ancore_i18n %}
 
 {% block sidebar_class %} documents-sidebar--global{% endblock %}
-{% block sidebar_attributes %}id="documents-sidebar" aria-label="Panel dysków" data-documents-sidebar{% endblock %}
-{% block sidebar_title %}Dyski ({{ sidebar_window.count }}){% endblock %}
+{% block sidebar_attributes %}id="documents-sidebar" aria-label="{% t 'Panel dysków' %}" data-documents-sidebar{% endblock %}
+{% block sidebar_title %}{% t 'Dyski (' %}{{ sidebar_window.count }}){% endblock %}
 {% block sidebar_action %}
 {% if not frontend_bootstrap.read_only %}
-    <a class="tasks-icon-button app-action-pill app-action-primary" data-document-modal href="{{ documents_url }}libraries/create/" aria-label="Dodaj dysk" title="Dodaj dysk" aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i></a>
+    <a class="tasks-icon-button app-action-pill app-action-primary" data-document-modal href="{{ documents_url }}libraries/create/" aria-label="{% t 'Dodaj dysk' %}" title="{% t 'Dodaj dysk' %}" aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i></a>
 {% endif %}
 {% endblock %}
 
 {% block sidebar_rows %}
     <li class="app-sidebar-navigation__row">
-        <a class="tasks-rail-link app-sidebar-navigation__link{% if is_library_index %} is-active{% endif %}" href="{{ documents_url }}" title="Wszystkie dyski"{% if is_library_index %} aria-current="page"{% endif %}>
+        <a class="tasks-rail-link app-sidebar-navigation__link{% if is_library_index %} is-active{% endif %}" href="{{ documents_url }}" title="{% t 'Wszystkie dyski' %}"{% if is_library_index %} aria-current="page"{% endif %}>
             <span class="app-sidebar-navigation__icon"><i data-icon="hard-drive" aria-hidden="true"></i></span>
-            <span class="app-sidebar-navigation__label">Wszystkie dyski</span>
+            <span class="app-sidebar-navigation__label">{% t 'Wszystkie dyski' %}</span>
         </a>
     </li>
 {% for item in sidebar_libraries %}
@@ -24,8 +25,8 @@
         </a>
     </li>
 {% empty %}
-    <li class="app-sidebar-navigation__empty">Brak dysków w tym Workspace.</li>
+    <li class="app-sidebar-navigation__empty">{% t 'Brak dysków w tym Workspace.' %}</li>
 {% endfor %}
 {% endblock %}
 
-{% block sidebar_footer %}{% include 'core/includes/load_more.html' with next_url=sidebar_window.next_url loaded=sidebar_window.end total=sidebar_window.count label='Dyski w panelu' %}{% endblock %}
+{% block sidebar_footer %}{% include 'core/includes/load_more.html' with next_url=sidebar_window.next_url loaded=sidebar_window.end total=sidebar_window.count label='Dyski w panelu'|t %}{% endblock %}

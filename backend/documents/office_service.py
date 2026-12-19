@@ -13,8 +13,10 @@ from django.core import signing
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.utils.crypto import salted_hmac
+
+from core.i18n import t
 
 OFFICE_FORMATS = {'word': ('docx', 'Dokument'), 'cell': ('xlsx', 'Arkusz'), 'slide': ('pptx', 'Prezentacja'),
                   'pdf': ('pdf', 'PDF')}
@@ -107,7 +109,7 @@ def editor_config(document, user, *, editable=None):
         'document': {'fileType': document.extension.lower(), 'key': document_key(document),
                      'title': document.filename, 'url': service_url(document, 'source', user),
                      'permissions': {'edit': editable, 'download': True, 'print': True, 'chat': False}},
-        'editorConfig': {'lang': 'pl', 'mode': 'edit' if editable else 'view', 'callbackUrl': service_url(document, 'callback', user),
+        'editorConfig': {'lang': translation.get_language(), 'mode': 'edit' if editable else 'view', 'callbackUrl': service_url(document, 'callback', user),
                          'user': {'id': str(user.pk), 'name': user.get_full_name() or user.username},
                          'customization': {'forcesave': True, 'autosave': True, 'macros': False,
                                            'plugins': False, 'help': False}},
@@ -198,7 +200,7 @@ def validate_ooxml(file, extension):
             if any(item.flag_bits & 1 for item in entries):
                 raise ValueError
     except (BadZipFile, KeyError, OSError, ValueError):
-        raise ValidationError('Plik biurowy ma nieprawidłową zawartość lub jest zaszyfrowany.')
+        raise ValidationError(t('Plik biurowy ma nieprawidłową zawartość lub jest zaszyfrowany.'))
     finally:
         file.seek(position)
 

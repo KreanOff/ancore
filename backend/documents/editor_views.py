@@ -8,6 +8,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import SuspiciousFileOperation, ValidationError
+from core.i18n import t
 from core.list_window import window_page, window_payload
 from django.db import transaction
 from django.db.models import Count, Q
@@ -122,20 +123,20 @@ def _list(request, modal=None):
     if display != current_display:
         request.session[display_key] = display
     fields = [
-        text_field(request.GET, 'name', 'Nazwa dokumentu', 'file-text', 'title'),
-        text_field(request.GET, 'filename', 'Oryginalna nazwa pliku', 'file', 'filename'),
-        choice_field(request.GET, 'file_type', 'Typ pliku', 'file-type', [
+        text_field(request.GET, 'name', t('Nazwa dokumentu'), 'file-text', 'title'),
+        text_field(request.GET, 'filename', t('Oryginalna nazwa pliku'), 'file', 'filename'),
+        choice_field(request.GET, 'file_type', t('Typ pliku'), 'file-type', [
             {'value': extension, 'label': extension[1:].upper()} for extension in sorted(DOCUMENT_EXTENSIONS)
-        ] + [{'value': 'text', 'label': 'Dokument Ancore'}, {'value': 'board', 'label': 'Tablica — Board'}], searchable=True),
-        choice_field(request.GET, 'size', 'Rozmiar', 'hard-drive', SIZE_OPTIONS),
-        choice_field(request.GET, 'starred', 'Gwiazdka', 'star', (
-            {'value': 'yes', 'label': 'Oznaczone gwiazdką'}, {'value': 'no', 'label': 'Bez gwiazdki'},
+        ] + [{'value': 'text', 'label': t('Dokument Ancore')}, {'value': 'board', 'label': t('Tablica — Board')}], searchable=True),
+        choice_field(request.GET, 'size', t('Rozmiar'), 'hard-drive', SIZE_OPTIONS),
+        choice_field(request.GET, 'starred', t('Gwiazdka'), 'star', (
+            {'value': 'yes', 'label': t('Oznaczone gwiazdką')}, {'value': 'no', 'label': t('Bez gwiazdki')},
         )),
-        choice_field(request.GET, 'modified', 'Usunięto' if view == 'trash' else 'Zmodyfikowano', 'clock-3', DATE_OPTIONS),
+        choice_field(request.GET, 'modified', t('Usunięto') if view == 'trash' else t('Zmodyfikowano'), 'clock-3', DATE_OPTIONS),
     ]
     sort_fields = tuple(
-        {**field, 'label': 'Nazwa dokumentu'} if field['value'] == 'name' else
-        {**field, 'label': 'Usunięto', 'lookup': 'deleted_at'} if view == 'trash' and field['value'] == 'updated' else field
+        {**field, 'label': t('Nazwa dokumentu')} if field['value'] == 'name' else
+        {**field, 'label': t('Usunięto'), 'lookup': 'deleted_at'} if view == 'trash' and field['value'] == 'updated' else field
         for field in DOCUMENT_SORT_FIELDS if field['value'] not in {'description', 'library', 'folder'}
     )
     # The old Dokumenty link meant oldest modification, unlike the Drive alias.
@@ -177,7 +178,7 @@ def _list(request, modal=None):
     context.update({
         'rows': rows, 'query': query, 'office_view': view, 'document_display': display,
         'trash_view_url': _url(request, view='trash'),
-        'view_title': 'Kosz · Dokumenty' if view == 'trash' else 'Dokumenty',
+        'view_title': t('Kosz · Dokumenty') if view == 'trash' else t('Dokumenty'),
         'show_today_sidebar': False,
         'recent_documents': [] if view == 'trash' else _recent_documents(request),
         'recent_url': '' if view == 'trash' else _url(request, 'recent/'),
@@ -186,10 +187,10 @@ def _list(request, modal=None):
         'return_query': urlencode({**{key: value for key, value in params.items() if value not in ('', None)}, 'page': page.number}),
         'office_views': [{'value': key, 'label': label, 'icon': icon, 'count': counts.get(key), 'active': view == key,
                          'url': _url(request, view=key)} for key, label, icon in [
-                             ('all', 'Wszystkie dokumenty', 'files'), ('recent', 'Ostatnio zmienione', 'clock-3'),
-                             ('starred', 'Oznaczone gwiazdką', 'star'), ('templates', 'Szablony', 'files'), ('trash', 'Kosz', 'trash-2')]],
+                             ('all', t('Wszystkie dokumenty'), 'files'), ('recent', t('Ostatnio zmienione'), 'clock-3'),
+                             ('starred', t('Oznaczone gwiazdką'), 'star'), ('templates', t('Szablony'), 'files'), ('trash', t('Kosz'), 'trash-2')]],
         'display_options': [{'label': label, 'icon': icon, 'active': display == key, 'url': _url(request, **{**params, 'display': key, 'page': page.number})}
-                            for key, label, icon in [('list', 'Lista', 'list'), ('grid', 'Kafelki', 'layout-grid')]],
+                            for key, label, icon in [('list', t('Lista'), 'list'), ('grid', t('Kafelki'), 'layout-grid')]],
         'document_window': window_payload(request, page, parameters=params),
     })
     response = render(request, 'documents/office/index.html', context)
@@ -228,9 +229,9 @@ def upload(request):
             for storage, name in saved:
                 storage.delete(name)
             raise
-        messages.success(request, f'Przesłano dokumenty: {len(saved)}.')
+        messages.success(request, t('Przesłano dokumenty: {count}.', count=len(saved)))
         return _form_success(request, _url(request))
-    return _modal(request, {**_context(request), 'form': form, 'form_title': 'Prześlij dokumenty', 'submit_label': 'Prześlij dokumenty',
+    return _modal(request, {**_context(request), 'form': form, 'form_title': t('Prześlij dokumenty'), 'submit_label': t('Prześlij dokumenty'),
                            'upload_form': True, 'office_upload': True, 'max_upload_size': settings.MAX_ATTACHMENT_SIZE})
 
 
@@ -250,7 +251,7 @@ def edit(request, pk=None):
                 locked = get_object_or_404(_documents(request).select_for_update(), pk=pk, deleted_at__isnull=True) if pk else None
                 if locked and locked.revision != form.cleaned_data['revision']:
                     conflict = True
-                    form.add_error(None, 'Dokument zmieniono w innym oknie. Twoja treść pozostaje w edytorze. Otwórz aktualny dokument w nowej karcie i porównaj zmiany przed zapisem.')
+                    form.add_error(None, t('Dokument zmieniono w innym oknie. Twoja treść pozostaje w edytorze. Otwórz aktualny dokument w nowej karcie i porównaj zmiany przed zapisem.'))
                 else:
                     if locked:
                         item.revision = locked.revision + 1
@@ -280,14 +281,14 @@ def edit(request, pk=None):
             target = _url(request, f'{item.pk}/') if item.kind == Document.Kind.TEXT else _url(request)
             if request.headers.get('X-Office-Editor') == 'true' or (getattr(request, '_react_api', False) and item.kind == Document.Kind.TEXT):
                 return JsonResponse({'url': target, 'revision': item.revision, 'saved_at': timezone.localtime(item.updated_at).strftime('%H:%M'), 'title': item.title})
-            messages.success(request, 'Utworzono dokument.' if is_new else 'Zapisano dokument.')
+            messages.success(request, t('Utworzono dokument.') if is_new else t('Zapisano dokument.'))
             return _form_success(request, target)
     if request.method == 'POST' and (request.headers.get('X-Office-Editor') == 'true' or (getattr(request, '_react_api', False) and instance.kind == Document.Kind.TEXT)):
         return JsonResponse({'errors': form.errors.get_json_data()}, status=409 if conflict else 400)
     context = {**_context(request), 'form': form, 'document': instance, 'is_new': is_new,
                'office_read_only': read_only(request), 'form_status': 409 if conflict else 400}
     if instance.kind != Document.Kind.TEXT:
-        context.update({'form_title': 'Dane dokumentu', 'submit_label': 'Zapisz zmiany'})
+        context.update({'form_title': t('Dane dokumentu'), 'submit_label': t('Zapisz zmiany')})
         return _modal(request, context)
     if context['office_read_only']:
         context['office_preview_content'] = clean_content(instance.content)
@@ -326,7 +327,7 @@ def import_text(request, pk):
     source = _item(request, pk, kind=Document.Kind.FILE)
     result = build_preview(source) if source.extension in {'TXT', 'DOCX'} else {}
     if result.get('kind') != 'text' or result.get('truncated'):
-        messages.error(request, 'Nie można utworzyć pełnej kopii tekstu z tego pliku. Oryginał pozostaje bez zmian.')
+        messages.error(request, t('Nie można utworzyć pełnej kopii tekstu z tego pliku. Oryginał pozostaje bez zmian.'))
         return redirect(_url(request, f'{pk}/preview/'))
     try:
         content = text_to_content(result['text'])
@@ -335,7 +336,7 @@ def import_text(request, pk):
         return redirect(_url(request, f'{pk}/preview/'))
     item = Document.objects.create(owner=workspace_owner(request), workplace=request.workplace,
                                    title=f'{source.title[:230]} — kopia tekstu', content=content, file_size=len(content.encode('utf-8')))
-    messages.success(request, 'Utworzono edytowalną kopię tekstu. Oryginalny plik zachowano.')
+    messages.success(request, t('Utworzono edytowalną kopię tekstu. Oryginalny plik zachowano.'))
     return redirect(_url(request, f'{item.pk}/'))
 
 
@@ -355,7 +356,7 @@ def download(request, pk):
         try:
             response = attachment_download_response(item)
         except OSError:
-            raise Http404('Plik nie jest dostępny.')
+            raise Http404(t('Plik nie jest dostępny.'))
     _remember_document(request, item)
     response['Cache-Control'] = 'private, no-store'
     response['X-Content-Type-Options'] = 'nosniff'
@@ -396,7 +397,7 @@ def action(request, pk, operation):
             item.deleted_at = timezone.now() if operation == 'trash' else None
             item.office_key = uuid.uuid4()
             item.save(update_fields=['deleted_at', 'office_key'])
-            messages.success(request, 'Dokument przeniesiono do kosza.' if operation == 'trash' else 'Przywrócono dokument.')
+            messages.success(request, t('Dokument przeniesiono do kosza.') if operation == 'trash' else t('Przywrócono dokument.'))
         else:
             raise Http404
     return _action_redirect(request)

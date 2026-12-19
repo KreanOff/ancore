@@ -11,6 +11,7 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_POST, require_http_methods
 
+from core.i18n import t
 from workplaces.services import workspace_owner
 
 from . import editor_views
@@ -45,7 +46,7 @@ def from_template(request):
         except (OSError, ValidationError):
             if saved:
                 saved[0].delete(saved[1])
-            form.add_error(None, 'Nie można odczytać szablonu. Sprawdź plik źródłowy lub wybierz inny szablon.')
+            form.add_error(None, t('Nie można odczytać szablonu. Sprawdź plik źródłowy lub wybierz inny szablon.'))
         except Exception:
             if saved:
                 saved[0].delete(saved[1])
@@ -58,7 +59,7 @@ def from_template(request):
                 return JsonResponse({'redirect_url': editor_views._url(request), 'editor_url': editor_url})
             return redirect(editor_url)
     return editor_views._modal(request, {**editor_views._context(request), 'form': form, 'office_create': True,
-                                        'template_create': True, 'form_title': 'Utwórz z szablonu', 'submit_label': 'Utwórz i otwórz',
+                                        'template_create': True, 'form_title': t('Utwórz z szablonu'), 'submit_label': t('Utwórz i otwórz'),
                                         'has_templates': form.fields['template'].queryset.exists()})
 
 
@@ -71,5 +72,5 @@ def template_toggle(request, pk):
             raise Http404
         item.is_template = not item.is_template
         item.save(update_fields=['is_template'])
-    messages.success(request, 'Dodano do szablonów.' if item.is_template else 'Usunięto oznaczenie szablonu. Dokument pozostaje w katalogu.')
+    messages.success(request, t('Dodano do szablonów.') if item.is_template else t('Usunięto oznaczenie szablonu. Dokument pozostaje w katalogu.'))
     return editor_views._action_redirect(request)

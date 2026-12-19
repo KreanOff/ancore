@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { ToolbarSelectionActions, Toolbar } from '../shared/DirectoryToolbar';
 import { PageHeader } from '../shared/PageHeader';
 import { openRightSidebar } from '../shared/RightSidebarContent';
@@ -61,20 +62,20 @@ export default function DirectoryPage(props: PageProps) {
       : undefined;
   const busy = reading || actions.busy;
   const searchLabel = trash
-    ? 'Szukaj w koszu'
+    ? t('Szukaj w koszu')
     : data.libraries
-      ? 'Szukaj dysków'
+      ? t('Szukaj dysków')
       : data.office
-        ? 'Szukaj dokumentów'
+        ? t('Szukaj dokumentów')
         : data.library
-          ? 'Szukaj na dysku'
-          : 'Szukaj plików';
+          ? t('Szukaj na dysku')
+          : t('Szukaj plików');
   const editText = data.office && selectedRow?.kind === 'text';
   const confirmDelete = data.libraries
-    ? 'Usuń dysk'
+    ? t('Usuń dysk')
     : selectedFolder
-      ? 'Usuń folder'
-      : 'Przenieś do kosza';
+      ? t('Usuń folder')
+      : t('Przenieś do kosza');
   useEffect(() => () => read.current?.abort(), []);
   useEffect(() => abortReadOnNavigation(() => read.current), []);
   function url(changes: Record<string, string> = {}) {
@@ -120,11 +121,12 @@ export default function DirectoryPage(props: PageProps) {
         props.csrfToken,
         controller.signal,
       );
-      if (result.type !== 'document-directory') throw new Error('Nie udało się odczytać katalogu.');
+      if (result.type !== 'document-directory')
+        throw new Error(t('Nie udało się odczytać katalogu.'));
       if (controller.signal.aborted || serial.current !== id) return;
       const next = result.data as DirectoryData;
       if (data.libraries && !next.libraries)
-        throw new Error('Nie udało się odczytać listy dysków.');
+        throw new Error(t('Nie udało się odczytać listy dysków.'));
       if (next.query !== desired.current) return;
       setData((current) =>
         current.libraries
@@ -206,7 +208,7 @@ export default function DirectoryPage(props: PageProps) {
       canWrite={canWrite}
       footer={
         <LoadMore
-          label={data.libraries ? 'Dyski na liście' : undefined}
+          label={data.libraries ? t('Dyski na liście') : undefined}
           loaded={data.rows.length}
           total={data.window.count}
           hasMore={data.window.has_next}
@@ -242,7 +244,7 @@ export default function DirectoryPage(props: PageProps) {
         }}
       >
         <Icon name="plus" />
-        <span>Utwórz dokument</span>
+        <span>{t('Utwórz dokument')}</span>
       </button>
     ) : null;
   const driveActions =
@@ -257,7 +259,7 @@ export default function DirectoryPage(props: PageProps) {
             disabled={actions.busy}
           >
             <Icon name="upload" />
-            <span>Prześlij pliki</span>
+            <span>{t('Prześlij pliki')}</span>
           </button>
           <button
             type="button"
@@ -267,7 +269,7 @@ export default function DirectoryPage(props: PageProps) {
             disabled={actions.busy}
           >
             <Icon name="folder-plus" />
-            <span>Nowy folder</span>
+            <span>{t('Nowy folder')}</span>
           </button>
         </>
       ) : (
@@ -279,7 +281,7 @@ export default function DirectoryPage(props: PageProps) {
           disabled={actions.busy}
         >
           <Icon name="plus" />
-          <span>Nowy dysk</span>
+          <span>{t('Nowy dysk')}</span>
         </button>
       )
     ) : undefined;
@@ -293,7 +295,7 @@ export default function DirectoryPage(props: PageProps) {
           onClick={close}
         >
           <Icon name="settings-2" />
-          <span>Ustawienia dysku</span>
+          <span>{t('Ustawienia dysku')}</span>
         </a>
       ) : null}
       {data.library_sharing_url ? (
@@ -304,7 +306,7 @@ export default function DirectoryPage(props: PageProps) {
           onClick={close}
         >
           <Icon name="users" />
-          <span>Udostępnienia dysku</span>
+          <span>{t('Udostępnienia dysku')}</span>
         </a>
       ) : null}
     </>
@@ -316,7 +318,7 @@ export default function DirectoryPage(props: PageProps) {
         href={trash ? data.folder_url : data.trash_view_url}
       >
         <Icon name={trash ? 'arrow-left' : 'trash-2'} />
-        <span>{trash ? 'Wróć' : 'Kosz'}</span>
+        <span>{trash ? t('Wróć') : t('Kosz')}</span>
       </a>
       {data.libraries && hasLibraries ? (
         <button
@@ -325,12 +327,12 @@ export default function DirectoryPage(props: PageProps) {
           onClick={openRightSidebar}
         >
           <Icon name="panel-right" />
-          <span>Wybierz dysk</span>
+          <span>{t('Wybierz dysk')}</span>
         </button>
       ) : null}
       {!data.space && (data.library?.edit_url || data.library_sharing_url) ? (
         <Dropdown
-          label="Więcej opcji"
+          label={t('Więcej opcji')}
           className="tasks-section-actions"
           triggerClassName="tasks-icon-button"
           menuClass="tasks-section-menu"
@@ -351,7 +353,7 @@ export default function DirectoryPage(props: PageProps) {
       }}
     >
       <Icon name="rotate-ccw" />
-      Przywróć
+      {t('Przywróć')}
     </button>
   ) : (
     <ToolbarSelectionActions
@@ -359,8 +361,8 @@ export default function DirectoryPage(props: PageProps) {
         data.libraries && editUrl && !busy
           ? {
               href: editUrl,
-              'aria-label': linkedDrive ? 'Edytuj przestrzeń' : undefined,
-              title: linkedDrive ? 'Ustawienia przestrzeni' : undefined,
+              'aria-label': linkedDrive ? t('Edytuj przestrzeń') : undefined,
+              title: linkedDrive ? t('Ustawienia przestrzeni') : undefined,
             }
           : {
               disabled: busy || !editUrl,
@@ -381,12 +383,19 @@ export default function DirectoryPage(props: PageProps) {
           window.showConfirmModal({
             title: confirmDelete,
             messageText: data.libraries
-              ? `Usunąć dysk „${selectedRow.name}”? Można usunąć tylko pusty dysk.`
+              ? t('Usunąć dysk „{name}”? Można usunąć tylko pusty dysk.', {
+                  name: selectedRow.name,
+                })
               : selectedFolder
-                ? `Usunąć folder „${selectedRow.name}”? Usunięcie pustego folderu jest trwałe.`
-                : `Przenieść „${selectedRow.name}” do kosza? Możesz później przywrócić ${data.office ? 'ten dokument' : 'ten plik'}.`,
+                ? t('Usunąć folder „{name}”? Usunięcie pustego folderu jest trwałe.', {
+                    name: selectedRow.name,
+                  })
+                : t('Przenieść „{name}” do kosza? Możesz później przywrócić {item}.', {
+                    name: selectedRow.name,
+                    item: data.office ? t('ten dokument') : t('ten plik'),
+                  }),
             confirmText: confirmDelete,
-            cancelText: 'Anuluj',
+            cancelText: t('Anuluj'),
             onConfirm: () =>
               void actions.act(
                 deleteUrl,
@@ -417,7 +426,7 @@ export default function DirectoryPage(props: PageProps) {
                 <a
                   href={data.space.url + 'avatar/'}
                   className="space-avatar-trigger"
-                  aria-label={`Zmień awatar przestrzeni ${data.space.name}`}
+                  aria-label={t('Zmień awatar przestrzeni {name}', { name: data.space.name })}
                 >
                   <Avatar space data={data.space.avatar} className="space-avatar--heading" />
                 </a>
@@ -435,9 +444,9 @@ export default function DirectoryPage(props: PageProps) {
           className="documents-topbar"
           heading={
             data.library && !trash ? (
-              <nav className="documents-breadcrumbs" aria-label="Ścieżka dysku">
-                <a href={data.base_url} aria-label="Wszystkie dyski">
-                  Dyski
+              <nav className="documents-breadcrumbs" aria-label={t('Ścieżka dysku')}>
+                <a href={data.base_url} aria-label={t('Wszystkie dyski')}>
+                  {t('Dyski')}
                 </a>
                 {data.breadcrumbs.map((crumb, index) => (
                   <span key={crumb.target} className="react-icon">
@@ -466,7 +475,13 @@ export default function DirectoryPage(props: PageProps) {
       <Toolbar
         className="tasks-filterbar--project-directory documents-filterbar"
         listType={
-          trash ? 'Kosz' : data.libraries ? 'Dyski' : data.office ? 'Dokumenty' : 'Pliki i foldery'
+          trash
+            ? t('Kosz')
+            : data.libraries
+              ? t('Dyski')
+              : data.office
+                ? t('Dokumenty')
+                : t('Pliki i foldery')
         }
         listCount={data.window.count}
         selectionCount={selected.size}
@@ -478,7 +493,7 @@ export default function DirectoryPage(props: PageProps) {
         filters={
           <>
             {data.space && data.folder && !trash ? (
-              <nav className="documents-breadcrumbs" aria-label="Ścieżka folderu">
+              <nav className="documents-breadcrumbs" aria-label={t('Ścieżka folderu')}>
                 {data.breadcrumbs.map((crumb, index) => (
                   <span key={crumb.target} className="react-icon">
                     {index ? <Icon name="chevron-right" /> : null}
@@ -490,7 +505,7 @@ export default function DirectoryPage(props: PageProps) {
                         data-doc-target={canWrite ? crumb.target : undefined}
                         data-doc-label={crumb.name}
                       >
-                        {index ? crumb.name : 'Dokumenty'}
+                        {index ? crumb.name : t('Dokumenty')}
                       </a>
                     )}
                   </span>
@@ -500,13 +515,13 @@ export default function DirectoryPage(props: PageProps) {
             <Filters data={data} change={change} pendingSort={pendingSort} />
             {data.query && data.active_filters > 0 ? (
               <a className="tasks-filter-button" href={data.clear_url}>
-                Wyczyść wyszukiwanie i filtry
+                {t('Wyczyść wyszukiwanie i filtry')}
               </a>
             ) : null}
             {!data.office && !data.libraries && !trash && (data.query || data.active_filters) ? (
               <span className="app-toolbar__summary" role="status">
-                Wyniki ze wszystkich folderów{' '}
-                {data.library ? 'na tym dysku' : 'i dysków w bieżącym Workspace'}.
+                {t('Wyniki ze wszystkich folderów')}{' '}
+                {data.library ? t('na tym dysku') : t('i dysków w bieżącym Workspace')}.
               </span>
             ) : null}
           </>
@@ -536,11 +551,11 @@ export default function DirectoryPage(props: PageProps) {
         selectionTools={
           linkedDrive ? (
             <span className="app-toolbar__summary" id="documents-linked-drive-hint">
-              Dysk należy do przestrzeni.
+              {t('Dysk należy do przestrzeni.')}
             </span>
           ) : trash && selected.size > 1 ? (
             <span className="app-toolbar__summary" role="status">
-              Aby przywrócić, zaznacz jedną pozycję.
+              {t('Aby przywrócić, zaznacz jedną pozycję.')}
             </span>
           ) : null
         }
@@ -555,21 +570,21 @@ export default function DirectoryPage(props: PageProps) {
               className="btn btn-secondary btn-sm"
               onClick={() => void load(retry.current)}
             >
-              Spróbuj ponownie
+              {t('Spróbuj ponownie')}
             </button>
           ) : null}
         </div>
       ) : null}
       {data.libraries ? (
-        <section className="documents-main" aria-label="Dyski">
+        <section className="documents-main" aria-label={t('Dyski')}>
           {rows}
         </section>
       ) : data.office ? (
         <section
           className="documents-main"
-          aria-label={data.office ? 'Dokumenty' : 'Dyski'}
+          aria-label={data.office ? t('Dokumenty') : t('Dyski')}
           data-doc-target={canWrite && !trash ? mainTarget : undefined}
-          data-doc-label="Dokumenty"
+          data-doc-label={t('Dokumenty')}
         >
           {rows}
         </section>
@@ -577,7 +592,7 @@ export default function DirectoryPage(props: PageProps) {
         <>
           <section
             className={`documents-main ${drag.drop === mainTarget ? 'is-document-drop-target' : ''}`}
-            aria-label="Pliki i foldery"
+            aria-label={t('Pliki i foldery')}
             data-doc-target={canWrite && !trash ? mainTarget : undefined}
             data-doc-label={data.folder?.name || data.library?.name}
           >

@@ -1,3 +1,4 @@
+import { locale } from '../shared/i18n';
 import type { FormSchema } from '../forms/FormDialog';
 import type { Space } from '../spaces/DirectoryPage';
 export interface Row {
@@ -186,5 +187,5 @@ export interface SuiteData {
 }
 export function bytes(value: number) {
   const unit = value ? Math.min(Math.floor(Math.log(value) / Math.log(1024)), 4) : 0;
-  return `${(value / 1024 ** unit).toLocaleString('pl-PL', { maximumFractionDigits: 1 })} ${['B', 'KB', 'MB', 'GB', 'TB'][unit]}`;
+  return `${(value / 1024 ** unit).toLocaleString(locale, { maximumFractionDigits: 1 })} ${['B', 'KB', 'MB', 'GB', 'TB'][unit]}`;
 }

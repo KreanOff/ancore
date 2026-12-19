@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { documentRequest } from './requests';
 import type { SuiteData } from './types';
@@ -10,7 +11,7 @@ declare global {
   }
 }
 export function useOffice(data: SuiteData, token: string) {
-  const [status, setStatus] = useState('Otwieranie edytora…'),
+  const [status, setStatus] = useState(t('Otwieranie edytora…')),
     [error, setError] = useState(''),
     [retry, setRetry] = useState(false),
     [dirty, setDirty] = useState(false);
@@ -75,7 +76,8 @@ export function useOffice(data: SuiteData, token: string) {
           );
       };
       delay(() => {
-        if (!ready) fail('Nie udało się załadować tablicy. Odśwież stronę i sprawdź połączenie.');
+        if (!ready)
+          fail(t('Nie udało się załadować tablicy. Odśwież stronę i sprawdź połączenie.'));
       }, 20000);
       return () => {
         life.abort();
@@ -84,7 +86,7 @@ export function useOffice(data: SuiteData, token: string) {
       };
     }
     if (!data.editor_config) {
-      setStatus('Dokument zapisany');
+      setStatus(t('Dokument zapisany'));
       return () => life.abort();
     }
     const config = { ...data.editor_config };
@@ -115,16 +117,20 @@ export function useOffice(data: SuiteData, token: string) {
           pending = false;
           queued = false;
           clearTimeout(autoSave);
-          setStatus('Sesja dokumentu zmieniła się');
+          setStatus(t('Sesja dokumentu zmieniła się'));
           fail(
-            'Plik został podmieniony lub sesja zakończona. Pobierz swoje zmiany z menu Plik edytora i otwórz aktualną wersję w nowej karcie.',
+            t(
+              'Plik został podmieniony lub sesja zakończona. Pobierz swoje zmiany z menu Plik edytora i otwórz aktualną wersję w nowej karcie.',
+            ),
           );
           return;
         }
         if (state.save_error) {
           queued = false;
           fail(
-            'Nie udało się zapisać pliku w Ancore. Pozostaw edytor otwarty i spróbuj zapisać ponownie.',
+            t(
+              'Nie udało się zapisać pliku w Ancore. Pozostaw edytor otwarty i spróbuj zapisać ponownie.',
+            ),
             true,
           );
           return;
@@ -135,13 +141,13 @@ export function useOffice(data: SuiteData, token: string) {
           clear();
           setStatus(
             savingGeneration === generation
-              ? `Zapisano w Ancore ${state.saved_at}`
-              : 'Nowsze zmiany w edytorze',
+              ? t('Zapisano w Ancore {time}', { time: state.saved_at })
+              : t('Nowsze zmiany w edytorze'),
           );
           saveQueued();
         }
       } catch {
-        if (pending) fail('Brak potwierdzenia zapisu. Sprawdź połączenie i ponów zapis.', true);
+        if (pending) fail(t('Brak potwierdzenia zapisu. Sprawdź połączenie i ponów zapis.'), true);
       }
     }
     async function save() {
@@ -155,7 +161,7 @@ export function useOffice(data: SuiteData, token: string) {
       pending = true;
       const current = ++attempt;
       savingGeneration = generation;
-      setStatus('Zapisywanie w Ancore…');
+      setStatus(t('Zapisywanie w Ancore…'));
       clear();
       try {
         const result = await documentRequest<{ pending: boolean }>(
@@ -168,14 +174,16 @@ export function useOffice(data: SuiteData, token: string) {
         if (life.signal.aborted || sessionInvalid) return;
         if (!result.pending) {
           pending = false;
-          setStatus('Brak nowych zmian do zapisania');
+          setStatus(t('Brak nowych zmian do zapisania'));
         } else
           delay(() => {
             if (pending && attempt === current) {
               pending = false;
               queued = false;
               fail(
-                'Zapis nie został jeszcze potwierdzony. Spróbuj ponownie; dokument pozostaje w edytorze.',
+                t(
+                  'Zapis nie został jeszcze potwierdzony. Spróbuj ponownie; dokument pozostaje w edytorze.',
+                ),
                 true,
               );
             }
@@ -185,7 +193,7 @@ export function useOffice(data: SuiteData, token: string) {
         pending = false;
         queued = false;
         fail(
-          reason instanceof Error ? reason.message : 'Nie udało się zapisać. Spróbuj ponownie.',
+          reason instanceof Error ? reason.message : t('Nie udało się zapisać. Spróbuj ponownie.'),
           true,
         );
       } finally {
@@ -196,11 +204,11 @@ export function useOffice(data: SuiteData, token: string) {
     persist.current = () => void save();
     config.events = {
       onAppReady() {
-        if (!life.signal.aborted) setStatus('Ładowanie dokumentu…');
+        if (!life.signal.aborted) setStatus(t('Ładowanie dokumentu…'));
       },
       onDocumentReady() {
         if (life.signal.aborted) return;
-        setStatus('Dokument otwarty');
+        setStatus(t('Dokument otwarty'));
         clearInterval(interval);
         interval = setInterval(() => void poll(), 4000);
       },
@@ -208,14 +216,16 @@ export function useOffice(data: SuiteData, token: string) {
         if (life.signal.aborted || sessionInvalid) return;
         if (event.data) {
           generation++;
-          setStatus('Zmiany w edytorze');
+          setStatus(t('Zmiany w edytorze'));
         } else {
           clearTimeout(autoSave);
           autoSave = delay(() => void save(), 1500);
         }
       },
       onError() {
-        fail('Edytor zgłosił błąd. Zachowaj otwarte okno i sprawdź połączenie z serwerem edycji.');
+        fail(
+          t('Edytor zgłosił błąd. Zachowaj otwarte okno i sprawdź połączenie z serwerem edycji.'),
+        );
       },
       onRequestClose() {
         if (!life.signal.aborted) location.href = data.back_url;
@@ -227,7 +237,7 @@ export function useOffice(data: SuiteData, token: string) {
         if (!window.DocsAPI) throw new Error();
         editor = new window.DocsAPI.DocEditor('office-doc-editor', config);
       } catch {
-        fail('Nie udało się uruchomić edytora. Odśwież stronę.');
+        fail(t('Nie udało się uruchomić edytora. Odśwież stronę.'));
       }
     }
     if (window.DocsAPI) start();
@@ -237,9 +247,11 @@ export function useOffice(data: SuiteData, token: string) {
       script.onload = start;
       script.onerror = () => {
         if (!life.signal.aborted) {
-          setStatus('Edytor niedostępny');
+          setStatus(t('Edytor niedostępny'));
           fail(
-            'Nie można połączyć się z serwerem edycji. Uruchom go i odśwież stronę. Plik pozostaje zapisany w Ancore.',
+            t(
+              'Nie można połączyć się z serwerem edycji. Uruchom go i odśwież stronę. Plik pozostaje zapisany w Ancore.',
+            ),
           );
         }
       };

@@ -8,6 +8,8 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 from django.core.exceptions import ValidationError
 
+from core.i18n import t
+
 CONTENT_LIMIT = 500_000
 TAGS = {'p', 'br', 'h1', 'h2', 'h3', 'strong', 'em', 'u', 's', 'ul', 'ol', 'li', 'blockquote'}
 ALIASES = {'div': 'p', 'b': 'strong', 'i': 'em', 'strike': 's'}
@@ -27,7 +29,7 @@ class DocumentHTML(HTMLParser):
         tag = ALIASES.get(tag, tag)
         if tag in TAGS:
             if len(self.stack) >= 64:
-                raise ValidationError('Dokument ma zbyt złożone formatowanie.')
+                raise ValidationError(t('Dokument ma zbyt złożone formatowanie.'))
             self.parts.append(f'<{tag}>')
             if tag != 'br':
                 self.stack.append(tag)
@@ -59,13 +61,13 @@ class DocumentHTML(HTMLParser):
 
 def clean_content(value):
     if len(value) > CONTENT_LIMIT:
-        raise ValidationError('Dokument może mieć maksymalnie 500 000 znaków wraz z formatowaniem.')
+        raise ValidationError(t('Dokument może mieć maksymalnie 500 000 znaków wraz z formatowaniem.'))
     parser = DocumentHTML()
     parser.feed(value)
     parser.close()
     result = ''.join(parser.parts + [f'</{tag}>' for tag in reversed(parser.stack)])
     if len(result) > CONTENT_LIMIT:
-        raise ValidationError('Dokument przekracza limit długości.')
+        raise ValidationError(t('Dokument przekracza limit długości.'))
     return result
 
 

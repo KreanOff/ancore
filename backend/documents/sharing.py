@@ -2,6 +2,7 @@
 import uuid
 
 from spaces.services import space_settings_url
+from core.i18n import t
 from workplaces.policy import read_only
 from workplaces.services import scoped_workplace_app_path
 
@@ -34,7 +35,7 @@ def sharing_target(request, library):
     workspace = library.workplace
     destination_url = scoped_workplace_app_path(workspace, 'documents') + f'?library={library.pk}'
     shared = dict(
-        object=library, name=library.name, label='Dysk', destination_url=destination_url,
+        object=library, name=library.name, label=t('Dysk'), destination_url=destination_url,
         can_view=visible_libraries(workspace, library.owner_id, request.user).filter(pk=library.pk).exists(),
     )
     if library.space_id:
@@ -43,8 +44,8 @@ def sharing_target(request, library):
             **shared, owner=space.private_owner or space.user, memberships=None,
             can_manage=False, inherited=True, settings_url=space_settings_url(request, space),
             inherited_members=space.memberships.all() if space.visibility == 'private' else None,
-            notice='Dysk dziedziczy dostęp z Przestrzeni.',
-            notice_url=sharing_url(workspace, 'spaces', space.pk), notice_link_label='Udostępnienia Przestrzeni',
+            notice=t('Dysk dziedziczy dostęp z Przestrzeni.'),
+            notice_url=sharing_url(workspace, 'spaces', space.pk), notice_link_label=t('Udostępnienia Przestrzeni'),
         )
     inherited = library.visibility == DocumentLibrary.Visibility.WORKSPACE
     writable = writable_libraries(workspace, library.owner_id, request.user).filter(pk=library.pk).exists()
@@ -56,6 +57,6 @@ def sharing_target(request, library):
         settings_query=encode_sharing_settings_query(filters),
         memberships=None if inherited else library.memberships, inherited=inherited,
         can_manage=can_manage_library_sharing(request, library),
-        notice='Dysk dziedziczy dostęp z Workspace.' if inherited else '',
+        notice=t('Dysk dziedziczy dostęp z Workspace.') if inherited else '',
         write_revoked=lambda: invalidate_library_office_sessions(library),
     )

@@ -12,14 +12,15 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
+from core.i18n import lazy_t, t
 from .location_lock import location_write
 from .models import DocumentLibrary
 
 
 class MoveForm(forms.Form):
-    target = forms.ChoiceField(label='Przenieś do', widget=forms.Select(attrs={
+    target = forms.ChoiceField(label=lazy_t('Przenieś do'), widget=forms.Select(attrs={
         'class': 'form-select tasks-inline-select',
-    }), error_messages={'invalid_choice': 'Wybierz dostępny folder lub dysk.'})
+    }), error_messages={'invalid_choice': lazy_t('Wybierz dostępny folder lub dysk.')})
 
     def __init__(self, *args, choices, **kwargs):
         super().__init__(*args, **kwargs)
@@ -56,7 +57,7 @@ def move(request, pk, kind='document', drive=False):
     libraries = {library.pk: library for library in views._libraries(request, writable=True)}
     source_library = libraries.get(item.library_id)
     if source_library is None:
-        raise PermissionDenied('Masz dostęp tylko do odczytu tego dysku.')
+        raise PermissionDenied(t('Masz dostęp tylko do odczytu tego dysku.'))
     scope_folders = scope_folders.filter(library_id__in=libraries)
     documents = documents.filter(library_id__in=libraries)
     folders = {item.pk: item for item in scope_folders}
@@ -70,7 +71,7 @@ def move(request, pk, kind='document', drive=False):
         raise Http404
     context = views._context(request, source_library, parent)
 
-    choices = [(f'library:{key}', library.name + ' (folder główny)') for key, library in libraries.items()]
+    choices = [(f'library:{key}', library.name + ' ' + t('(folder główny)')) for key, library in libraries.items()]
     targets = {}
     for folder in folders.values():
         if folder.pk in subtree:
@@ -92,7 +93,7 @@ def move(request, pk, kind='document', drive=False):
     current = f'folder:{parent.pk}' if parent else f'library:{source_library.pk}'
     form = MoveForm(request.POST if request.method == 'POST' else None, choices=choices, initial={'target': current})
     if request.POST.get('target') in {f'folder:{pk}' for pk in subtree}:
-        form.fields['target'].error_messages['invalid_choice'] = 'Nie można przenieść folderu do niego samego ani do jego podfolderu.'
+        form.fields['target'].error_messages['invalid_choice'] = t('Nie można przenieść folderu do niego samego ani do jego podfolderu.')
     if request.method == 'POST' and form.is_valid():
         value = form.cleaned_data['target']
         target = targets.get(value)
@@ -108,14 +109,14 @@ def move(request, pk, kind='document', drive=False):
                     if any(folder.pk != item.pk and folder.parent_id == (target.pk if target else None)
                            and folder.name.casefold() == item.name.casefold()
                            and folder.library_id == library.pk for folder in folders.values()):
-                        raise forms.ValidationError('Folder o tej nazwie już istnieje w tym miejscu.')
+                        raise forms.ValidationError(t('Folder o tej nazwie już istnieje w tym miejscu.'))
                     if library.pk != item.library_id:
                         # Never carry an inconsistent or foreign subtree into another drive.
                         folder_model, document_model = scope_folders.model, documents.model
                         if (folder_model.objects.filter(parent_id__in=subtree).exclude(pk__in=subtree).exists()
                                 or scope_folders.filter(pk__in=subtree).exclude(library=source_library).exists()
                                 or document_model.objects.filter(folder_id__in=subtree).exclude(pk__in=documents.filter(library=source_library)).exists()):
-                            raise forms.ValidationError('Nie można przenieść folderu z niespójną zawartością.')
+                            raise forms.ValidationError(t('Nie można przenieść folderu z niespójną zawartością.'))
                         # Only location metadata changes; include trash to preserve its restore location.
                         scope_folders.filter(pk__in=subtree).exclude(pk=item.pk).update(library=library)
                         updates = {'library': library, 'updated_at': timezone.now(), 'revision': F('revision') + 1}
@@ -136,9 +137,9 @@ def move(request, pk, kind='document', drive=False):
                         fields.append('office_key')
                     item.save(update_fields=fields)
         except (IntegrityError, forms.ValidationError) as error:
-            form.add_error('target', error if isinstance(error, forms.ValidationError) else 'Folder o tej nazwie już istnieje w tym miejscu.')
+            form.add_error('target', error if isinstance(error, forms.ValidationError) else t('Folder o tej nazwie już istnieje w tym miejscu.'))
         else:
-            message = 'Przeniesiono folder.' if kind == 'folder' else 'Przeniesiono plik.'
+            message = t('Przeniesiono folder.') if kind == 'folder' else t('Przeniesiono plik.')
             if changed:
                 messages.success(request, message)
             if request.headers.get('X-Document-Move') == 'true':
@@ -146,5 +147,5 @@ def move(request, pk, kind='document', drive=False):
             return views._form_success(request, context['folder_url'])
     if request.headers.get('X-Document-Move') == 'true':
         return JsonResponse({'error': ' '.join(str(error) for errors in form.errors.values() for error in errors)}, status=400)
-    context.update({'form': form, 'form_title': f'Przenieś: {item.name if kind == "folder" else item.display_name}', 'submit_label': 'Przenieś'})
+    context.update({'form': form, 'form_title': t('Przenieś: {name}', name=item.name if kind == 'folder' else item.display_name), 'submit_label': t('Przenieś')})
     return views._render_form(request, context)

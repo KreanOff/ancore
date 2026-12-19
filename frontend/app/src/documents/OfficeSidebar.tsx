@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FileName } from '../shared/FileName';
 import { Icon } from '../shared/Icon';
@@ -8,13 +9,13 @@ import { FileIcon } from './Icons';
 import type { DirectoryData, RecentDocument } from './types';
 
 const creationOptions = [
-  ['word', 'Dokument'],
-  ['cell', 'Arkusz kalkulacyjny'],
-  ['slide', 'Prezentacja'],
+  ['word', t('Dokument')],
+  ['cell', t('Arkusz kalkulacyjny')],
+  ['slide', t('Prezentacja')],
   ['pdf', 'PDF'],
-  ['form', 'Formularz PDF'],
-  ['board', 'Tablica'],
-  ['upload', 'Prześlij dokumenty'],
+  ['form', t('Formularz PDF')],
+  ['board', t('Tablica')],
+  ['upload', t('Prześlij dokumenty')],
 ] as const;
 
 export default function OfficeSidebar({
@@ -102,7 +103,7 @@ export default function OfficeSidebar({
               aria-labelledby="office-quick-create-title"
             >
               <header className="app-sidebar-navigation__header">
-                <h2 id="office-quick-create-title">Tworzenie dokumentów</h2>
+                <h2 id="office-quick-create-title">{t('Tworzenie dokumentów')}</h2>
               </header>
               <ul className="app-sidebar-navigation__list">
                 {creationOptions.map(([kind, label]) => (
@@ -110,7 +111,7 @@ export default function OfficeSidebar({
                     <button
                       type="button"
                       className="documents-card office-create-card"
-                      aria-label={kind === 'upload' ? label : `Utwórz plik: ${label}`}
+                      aria-label={kind === 'upload' ? label : t('Utwórz plik: {label}', { label })}
                       aria-haspopup="dialog"
                       disabled={busy}
                       onClick={(event) =>
@@ -140,7 +141,10 @@ export default function OfficeSidebar({
             aria-labelledby="office-recent-documents-title"
           >
             <header className="app-sidebar-navigation__header">
-              <h2 id="office-recent-documents-title">Ostatnio używane ({recent.length})</h2>
+              <h2 id="office-recent-documents-title">
+                {t('Ostatnio używane (')}
+                {recent.length})
+              </h2>
             </header>
             {recent.length ? (
               <ul className="app-sidebar-navigation__list">
@@ -177,7 +181,9 @@ export default function OfficeSidebar({
                 ))}
               </ul>
             ) : error ? null : (
-              <p className="app-sidebar-navigation__empty">Brak ostatnio używanych plików.</p>
+              <p className="app-sidebar-navigation__empty">
+                {t('Brak ostatnio używanych plików.')}
+              </p>
             )}
             {error ? (
               <div className="tasks-modal__errors" role="alert">
@@ -187,7 +193,7 @@ export default function OfficeSidebar({
                   className="tasks-filter-button"
                   onClick={() => void refresh()}
                 >
-                  Spróbuj ponownie
+                  {t('Spróbuj ponownie')}
                 </button>
               </div>
             ) : null}

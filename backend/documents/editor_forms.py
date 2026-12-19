@@ -2,6 +2,7 @@ from pathlib import Path
 
 from django import forms
 
+from core.i18n import lazy_t, t
 from core.upload_validation import validate_attachment_upload
 from .forms import MultipleFileField, MultipleFileInput
 from .models import WorkspaceDocument
@@ -13,7 +14,7 @@ DOCUMENT_EXTENSIONS = {'.pdf', '.doc', '.docx', '.rtf', '.txt', '.xls', '.xlsx',
 def validate_document(file):
     validate_attachment_upload(file)
     if Path(file.name).suffix.lower() not in DOCUMENT_EXTENSIONS:
-        raise forms.ValidationError('Wybierz dokument, arkusz lub prezentację: PDF, DOC, DOCX, RTF, TXT, XLS, XLSX, CSV, PPT lub PPTX.')
+        raise forms.ValidationError(t('Wybierz dokument, arkusz lub prezentację: PDF, DOC, DOCX, RTF, TXT, XLS, XLSX, CSV, PPT lub PPTX.'))
     from .office_service import validate_ooxml
     validate_ooxml(file, Path(file.name).suffix.lstrip('.'))
     return file
@@ -25,28 +26,28 @@ class DocumentFilesField(MultipleFileField):
 
 
 class OfficeUploadForm(forms.Form):
-    files = DocumentFilesField(label='Dokumenty', widget=MultipleFileInput(attrs={
+    files = DocumentFilesField(label=lazy_t('Dokumenty'), widget=MultipleFileInput(attrs={
         'class': 'form-input', 'accept': ','.join(sorted(DOCUMENT_EXTENSIONS)),
     }))
 
 
 class OfficeCreateForm(forms.Form):
     compact = True
-    title = forms.CharField(label='Nazwa pliku', max_length=240,
+    title = forms.CharField(label=lazy_t('Nazwa pliku'), max_length=240,
                             widget=forms.TextInput(attrs={'class': 'form-input tasks-inline-input', 'autofocus': True}))
 
 
 class OfficeRenameForm(forms.Form):
-    title = forms.CharField(label='Nazwa pliku', max_length=255,
-                            error_messages={'required': 'Podaj nazwę pliku.'})
+    title = forms.CharField(label=lazy_t('Nazwa pliku'), max_length=255,
+                            error_messages={'required': lazy_t('Podaj nazwę pliku.')})
 
 
 class OfficeTemplateForm(forms.Form):
     compact = True
-    template = forms.ModelChoiceField(label='Szablon', empty_label='Wybierz szablon',
+    template = forms.ModelChoiceField(label=lazy_t('Szablon'), empty_label=lazy_t('Wybierz szablon'),
                                      queryset=WorkspaceDocument.objects.none(),
                                      widget=forms.Select(attrs={'class': 'form-select tasks-inline-select'}))
-    title = forms.CharField(label='Nazwa nowego dokumentu', max_length=240,
+    title = forms.CharField(label=lazy_t('Nazwa nowego dokumentu'), max_length=240,
                             widget=forms.TextInput(attrs={'class': 'form-input tasks-inline-input', 'autofocus': True}))
 
     def __init__(self, *args, owner, workplace, **kwargs):
@@ -60,13 +61,13 @@ class OfficeTemplateForm(forms.Form):
     def clean_template(self):
         item = self.cleaned_data['template']
         if not item.office_type:
-            raise forms.ValidationError('Szablon musi być plikiem DOCX, XLSX, PPTX lub PDF.')
+            raise forms.ValidationError(t('Szablon musi być plikiem DOCX, XLSX, PPTX lub PDF.'))
         return item
 
 
 class OfficeDocumentForm(forms.ModelForm):
     revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
-    replacement = forms.FileField(label='Nowa wersja pliku', required=False, widget=forms.FileInput(attrs={
+    replacement = forms.FileField(label=lazy_t('Nowa wersja pliku'), required=False, widget=forms.FileInput(attrs={
         'class': 'form-input', 'accept': ','.join(sorted(DOCUMENT_EXTENSIONS)),
     }))
 
@@ -74,7 +75,7 @@ class OfficeDocumentForm(forms.ModelForm):
         model = WorkspaceDocument
         fields = ['title', 'content', 'is_template']
         widgets = {
-            'title': forms.TextInput(attrs={'class': 'form-input tasks-inline-input', 'placeholder': 'Nazwa dokumentu'}),
+            'title': forms.TextInput(attrs={'class': 'form-input tasks-inline-input', 'placeholder': lazy_t('Nazwa dokumentu')}),
             'content': forms.Textarea(attrs={'class': 'form-input', 'rows': 20}),
             'is_template': forms.CheckboxInput(attrs={'class': 'tasks-row-checkbox'}),
         }

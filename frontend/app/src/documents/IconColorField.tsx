@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { useState } from 'react';
 import type { Field } from '../forms/FormDialog';
 import { CatalogIcon, type CatalogIconName } from '../shared/CatalogIcon';
@@ -29,7 +30,7 @@ export function IconColorField({
       <FieldLabel
         htmlFor={field.id}
         label={field.label}
-        helpText="Kliknij próbkę, aby wybrać kolor."
+        helpText={t('Kliknij próbkę, aby wybrać kolor.')}
         helpId={`${field.id}_help`}
         helpLabel={field.label}
       />
@@ -60,7 +61,7 @@ export function IconColorField({
           className="btn btn-secondary btn-sm"
           onClick={() => changeColor(defaultColor)}
         >
-          Domyślny
+          {t('Domyślny')}
         </button>
       </div>
       {invalid ? (

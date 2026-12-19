@@ -6,6 +6,7 @@ from unittest.mock import patch
 from urllib.error import URLError
 import uuid
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
@@ -60,6 +61,21 @@ class FullEditorTests(TestCase):
     def payload(self, item, **extra):
         return {'key': service.document_key(item), 'status': 6, 'filetype': 'docx',
                 'url': 'http://office.test:8088/cache/files/test/output.docx?md5=signature', **extra}
+
+    def test_editors_follow_language_without_renaming_files(self):
+        board = self.board(title='Tablica')
+        document = self.file()
+        for language, opened in (('en', 'Whiteboard opened'), ('pl', 'Tablica otwarta')):
+            with self.subTest(language=language):
+                self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = language
+                frame = self.client.get(self.base + f'{board.pk}/board/')
+                self.assertContains(frame, f'<html lang="{language}">')
+                self.assertEqual(frame.context['board_config']['messages']['opened'], opened)
+                self.assertEqual(frame.context['board_config']['name'], 'Tablica')
+                page = self.client.get(self.base + f'{document.pk}/editor/')
+                config = page.context['editor_config']
+                self.assertEqual(config['editorConfig']['lang'], language)
+                self.assertEqual(config['document']['title'], 'Dokument.docx')
 
     def test_create_all_four_types_and_open_private_editors(self):
         for kind, extension in [('word', 'DOCX'), ('cell', 'XLSX'), ('slide', 'PPTX'), ('board', 'BOARD')]:

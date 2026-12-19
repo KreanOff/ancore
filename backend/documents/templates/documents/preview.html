@@ -1,50 +1,50 @@
-<div class="tasks-modal documents-modal documents-preview-modal is-open" role="dialog" aria-modal="true" aria-labelledby="documents-preview-title" data-document-dialog data-document-preview data-return-url="{{ modal.folder_url }}">
+{% load ancore_i18n %}<div class="tasks-modal documents-modal documents-preview-modal is-open" role="dialog" aria-modal="true" aria-labelledby="documents-preview-title" data-document-dialog data-document-preview data-return-url="{{ modal.folder_url }}">
     <div class="tasks-modal__dialog">
         <div class="tasks-modal__form">
             <header class="tasks-modal__header">
                 <h2 id="documents-preview-title">{{ modal.document.display_name }}</h2>
-                <a href="{{ modal.folder_url }}" class="tasks-modal__close" aria-label="Zamknij podgląd" data-document-modal-close></a>
+                <a href="{{ modal.folder_url }}" class="tasks-modal__close" aria-label="{% t 'Zamknij podgląd' %}" data-document-modal-close></a>
             </header>
-            <div class="tasks-modal__body documents-preview-body" tabindex="0" aria-label="Zawartość pliku">
-                {% if modal.office_convert_url %}<form method="post" action="{{ modal.office_convert_url }}" target="_blank" rel="noopener" class="office-import-form">{% csrf_token %}<p class="documents-preview-notice">Utwórz kopię w nowym formacie do edycji. Oryginalny plik zostanie zachowany.</p><button type="submit" class="btn btn-primary app-action-pill app-action-primary">Otwórz kopię w pełnym edytorze</button></form>{% endif %}
+            <div class="tasks-modal__body documents-preview-body" tabindex="0" aria-label="{% t 'Zawartość pliku' %}">
+                {% if modal.office_convert_url %}<form method="post" action="{{ modal.office_convert_url }}" target="_blank" rel="noopener" class="office-import-form">{% csrf_token %}<p class="documents-preview-notice">{% t 'Utwórz kopię w nowym formacie do edycji. Oryginalny plik zostanie zachowany.' %}</p><button type="submit" class="btn btn-primary app-action-pill app-action-primary">{% t 'Otwórz kopię w pełnym edytorze' %}</button></form>{% endif %}
                 {% if modal.office_import_url %}
                 <form method="post" action="{{ modal.office_import_url }}" class="office-import-form">
-                    {% csrf_token %}<p class="documents-preview-notice">Możesz redagować kopię samego tekstu, bez obrazów i układu oryginału. Oryginalny plik zostanie zachowany.</p>
-                    <button type="submit" class="btn btn-secondary app-action-pill app-action-primary">Utwórz edytowalną kopię</button>
+                    {% csrf_token %}<p class="documents-preview-notice">{% t 'Możesz redagować kopię samego tekstu, bez obrazów i układu oryginału. Oryginalny plik zostanie zachowany.' %}</p>
+                    <button type="submit" class="btn btn-secondary app-action-pill app-action-primary">{% t 'Utwórz edytowalną kopię' %}</button>
                 </form>
                 {% endif %}
                 {% if modal.preview.note %}<p class="documents-preview-notice">{{ modal.preview.note }}</p>{% endif %}
-                {% if modal.preview.truncated %}<p class="documents-preview-notice" role="status">Wyświetlono część zawartości ze względu na rozmiar pliku. Pobierz plik, aby zobaczyć całość.</p>{% endif %}
+                {% if modal.preview.truncated %}<p class="documents-preview-notice" role="status">{% t 'Wyświetlono część zawartości ze względu na rozmiar pliku. Pobierz plik, aby zobaczyć całość.' %}</p>{% endif %}
                 {% if modal.preview.kind == 'image' %}
-                    <p class="documents-preview-notice" data-document-preview-loading role="status">Ładowanie podglądu…</p>
+                    <p class="documents-preview-notice" data-document-preview-loading role="status">{% t 'Ładowanie podglądu…' %}</p>
                     <img class="documents-preview-image" src="{{ modal.content_url }}" alt="{{ modal.document.display_name }}" data-document-preview-media>
-                    <p class="documents-preview-notice" data-document-preview-error role="alert" hidden>Nie udało się wyświetlić obrazu. Spróbuj ponownie lub pobierz plik.</p>
+                    <p class="documents-preview-notice" data-document-preview-error role="alert" hidden>{% t 'Nie udało się wyświetlić obrazu. Spróbuj ponownie lub pobierz plik.' %}</p>
                 {% elif modal.preview.kind == 'pdf' %}
-                    <iframe class="documents-preview-pdf" src="{{ modal.content_url }}" title="Podgląd PDF: {{ modal.document.display_name }}"></iframe>
+                    <iframe class="documents-preview-pdf" src="{{ modal.content_url }}" title="{% t 'Podgląd PDF:' %} {{ modal.document.display_name }}"></iframe>
                 {% elif modal.preview.kind == 'text' %}
-                    {% if modal.preview.text %}<pre class="documents-preview-text">{{ modal.preview.text }}</pre>{% else %}<p class="documents-preview-notice">Brak tekstu do wyświetlenia.</p>{% endif %}
+                    {% if modal.preview.text %}<pre class="documents-preview-text">{{ modal.preview.text }}</pre>{% else %}<p class="documents-preview-notice">{% t 'Brak tekstu do wyświetlenia.' %}</p>{% endif %}
                 {% elif modal.preview.kind == 'sheets' %}
                     {% for sheet in modal.preview.sheets %}
                     <section class="documents-preview-sheet" aria-label="{{ sheet.name }}">
                         <h3>{{ sheet.name }}</h3>
-                        {% if sheet.rows %}<div class="documents-preview-table-scroll" tabindex="0" role="region" aria-label="Dane: {{ sheet.name }}"><table class="documents-preview-table"><tbody>
+                        {% if sheet.rows %}<div class="documents-preview-table-scroll" tabindex="0" role="region" aria-label="{% t 'Dane:' %} {{ sheet.name }}"><table class="documents-preview-table"><tbody>
                             {% for row in sheet.rows %}<tr><th scope="row">{{ row.number }}</th>{% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}
-                        </tbody></table></div>{% else %}<p class="documents-preview-notice">Arkusz jest pusty.</p>{% endif %}
+                        </tbody></table></div>{% else %}<p class="documents-preview-notice">{% t 'Arkusz jest pusty.' %}</p>{% endif %}
                     </section>
-                    {% empty %}<p class="documents-preview-notice">Brak danych do wyświetlenia.</p>{% endfor %}
+                    {% empty %}<p class="documents-preview-notice">{% t 'Brak danych do wyświetlenia.' %}</p>{% endfor %}
                 {% elif modal.preview.kind == 'archive' %}
-                    {% if modal.preview.entries %}<div class="documents-preview-table-scroll" tabindex="0" role="region" aria-label="Zawartość archiwum"><table class="documents-preview-table app-data-table app-data-table--native">
-                        <thead><tr><th scope="col"><span class="app-table-heading"><i data-icon="file-text" aria-hidden="true"></i>Nazwa</span></th><th scope="col"><span class="app-table-heading"><i data-icon="hard-drive" aria-hidden="true"></i>Rozmiar</span></th></tr></thead>
+                    {% if modal.preview.entries %}<div class="documents-preview-table-scroll" tabindex="0" role="region" aria-label="{% t 'Zawartość archiwum' %}"><table class="documents-preview-table app-data-table app-data-table--native">
+                        <thead><tr><th scope="col"><span class="app-table-heading"><i data-icon="file-text" aria-hidden="true"></i>{% t 'Nazwa' %}</span></th><th scope="col"><span class="app-table-heading"><i data-icon="hard-drive" aria-hidden="true"></i>{% t 'Rozmiar' %}</span></th></tr></thead>
                         <tbody>{% for entry in modal.preview.entries %}<tr><td>{{ entry.name }}{% if entry.folder %} (folder){% endif %}</td><td>{{ entry.size|filesizeformat }}</td></tr>{% endfor %}</tbody>
-                    </table></div>{% else %}<p class="documents-preview-notice">Archiwum jest puste.</p>{% endif %}
+                    </table></div>{% else %}<p class="documents-preview-notice">{% t 'Archiwum jest puste.' %}</p>{% endif %}
                 {% else %}
                     <div class="documents-preview-fallback" role="status">{% include 'documents/includes/file_icon.html' with document=modal.document only %}<p>{{ modal.preview.message }}</p></div>
                 {% endif %}
             </div>
             <footer class="tasks-modal__footer">
-                {% if modal.drive_can_write != False %}<a href="{{ modal.documents_url }}{{ modal.document.pk }}/{% if modal.drive_space %}?space_documents=1{% endif %}" class="btn btn-secondary" data-document-modal>Edytuj dane</a>{% endif %}
-                {% if modal.preview.kind != 'unavailable' %}<a href="{{ modal.documents_url }}{{ modal.document.pk }}/download/" class="btn btn-primary" download><i data-icon="download" aria-hidden="true"></i>Pobierz</a>{% endif %}
-                <a href="{{ modal.folder_url }}" class="btn btn-secondary" data-document-modal-close>Zamknij</a>
+                {% if modal.drive_can_write != False %}<a href="{{ modal.documents_url }}{{ modal.document.pk }}/{% if modal.drive_space %}?space_documents=1{% endif %}" class="btn btn-secondary" data-document-modal>{% t 'Edytuj dane' %}</a>{% endif %}
+                {% if modal.preview.kind != 'unavailable' %}<a href="{{ modal.documents_url }}{{ modal.document.pk }}/download/" class="btn btn-primary" download><i data-icon="download" aria-hidden="true"></i>{% t 'Pobierz' %}</a>{% endif %}
+                <a href="{{ modal.folder_url }}" class="btn btn-secondary" data-document-modal-close>{% t 'Zamknij' %}</a>
             </footer>
         </div>
     </div>

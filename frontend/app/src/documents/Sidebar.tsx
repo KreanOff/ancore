@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../shared/Icon';
 import { LoadMore } from '../shared/LoadMore';
@@ -50,7 +51,7 @@ export default function Sidebar({
       const result = await pageRequest<Page>(api, pagination.next_url, token, controller.signal);
       if (controller.signal.aborted || pending.current !== controller) return;
       if (result.type !== 'document-directory' || (result.data as DirectoryData).office)
-        throw new Error('Nie udało się odczytać listy dysków.');
+        throw new Error(t('Nie udało się odczytać listy dysków.'));
       const next = result.data as DirectoryData;
       setItems(next.sidebar);
       setPagination(next.sidebar_window);
@@ -72,11 +73,11 @@ export default function Sidebar({
   return (
     <RightSidebarContent>
       <RightSidebarNavigation
-        title="Dyski"
+        title={t('Dyski')}
         listCount={pagination?.count ?? items.length}
         className="documents-sidebar--global"
         id="documents-sidebar"
-        aria-label="Panel dysków"
+        aria-label={t('Panel dysków')}
         data-documents-sidebar
         busy={loading}
         action={
@@ -84,8 +85,8 @@ export default function Sidebar({
             <button
               type="button"
               className="tasks-icon-button app-action-pill app-action-primary"
-              aria-label="Dodaj dysk"
-              title="Dodaj dysk"
+              aria-label={t('Dodaj dysk')}
+              title={t('Dodaj dysk')}
               aria-haspopup="dialog"
               disabled={busy}
               onClick={() => openModal(data.base_url + 'libraries/create/')}
@@ -97,7 +98,7 @@ export default function Sidebar({
         footer={
           pagination ? (
             <LoadMore
-              label="Dyski w panelu"
+              label={t('Dyski w panelu')}
               loaded={items.length}
               total={pagination.count}
               hasMore={pagination.has_next}
@@ -113,13 +114,13 @@ export default function Sidebar({
           <a
             className={`tasks-rail-link app-sidebar-navigation__link${data.libraries ? ' is-active' : ''}`}
             href={data.base_url}
-            title="Wszystkie dyski"
+            title={t('Wszystkie dyski')}
             aria-current={data.libraries ? 'page' : undefined}
           >
             <span className="app-sidebar-navigation__icon">
               <Icon name="hard-drive" />
             </span>
-            <span className="app-sidebar-navigation__label">Wszystkie dyski</span>
+            <span className="app-sidebar-navigation__label">{t('Wszystkie dyski')}</span>
           </a>
         </li>
         {items.map((item) => (
@@ -140,7 +141,7 @@ export default function Sidebar({
           </li>
         ))}
         {!items.length && !error ? (
-          <li className="app-sidebar-navigation__empty">Brak dysków w tym Workspace.</li>
+          <li className="app-sidebar-navigation__empty">{t('Brak dysków w tym Workspace.')}</li>
         ) : null}
       </RightSidebarNavigation>
     </RightSidebarContent>

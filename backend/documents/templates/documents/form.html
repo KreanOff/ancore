@@ -1,18 +1,18 @@
-<div class="tasks-modal app-modal-panel{% if modal.form.compact %} app-modal-panel--compact{% endif %} tasks-form-modal documents-modal is-open" role="dialog" aria-modal="true" aria-labelledby="documents-modal-title" data-document-dialog data-return-url="{{ modal.folder_url }}">
+{% load ancore_i18n %}<div class="tasks-modal app-modal-panel{% if modal.form.compact %} app-modal-panel--compact{% endif %} tasks-form-modal documents-modal is-open" role="dialog" aria-modal="true" aria-labelledby="documents-modal-title" data-document-dialog data-return-url="{{ modal.folder_url }}">
     <div class="tasks-modal__dialog">
         <form method="post" action="{{ modal.form_action }}" {% if modal.form.is_multipart %}enctype="multipart/form-data"{% endif %} class="tasks-modal__form" data-document-form{% if modal.upload_form %} data-document-upload-form{% endif %}{% if modal.office_create %} data-office-create{% endif %}>
             {% csrf_token %}
             <header class="tasks-modal__header">
                 <h2 id="documents-modal-title">{{ modal.form_title }}</h2>
-                <a href="{{ modal.folder_url }}" class="tasks-modal__close" aria-label="Zamknij" data-document-modal-close></a>
+                <a href="{{ modal.folder_url }}" class="tasks-modal__close" aria-label="{% t 'Zamknij' %}" data-document-modal-close></a>
             </header>
             <div class="tasks-modal__body documents-form app-form-layout">
                 <div class="documents-modal-error tasks-modal__errors app-form-wide" role="alert" tabindex="-1" data-document-modal-error hidden></div>
                 {% if modal.form.non_field_errors %}<div class="tasks-modal__errors app-form-wide" role="alert" tabindex="-1" data-document-form-errors>{{ modal.form.non_field_errors }}</div>{% endif %}
-                {% if modal.template_create %}<p class="documents-muted app-form-wide">{% if modal.has_templates %}Powstanie niezależna kopia ostatnio zapisanej treści szablonu. Najpierw zapisz zmiany w jego edytorze.{% else %}Nie masz jeszcze zapisanych szablonów.{% endif %}</p>{% endif %}
-                {% if modal.current_library or modal.upload_form %}<p class="documents-muted documents-modal-location app-form-wide">{{ modal.current_library.name|default:'Dokumenty' }}{% if modal.current_folder %} / {{ modal.current_folder.name }}{% endif %}</p>{% endif %}
+                {% if modal.template_create %}<p class="documents-muted app-form-wide">{% if modal.has_templates %}{% t 'Powstanie niezależna kopia ostatnio zapisanej treści szablonu. Najpierw zapisz zmiany w jego edytorze.' %}{% else %}{% t 'Nie masz jeszcze zapisanych szablonów.' %}{% endif %}</p>{% endif %}
+                {% if modal.current_library or modal.upload_form %}<p class="documents-muted documents-modal-location app-form-wide">{% firstof modal.current_library.name 'Dokumenty'|t %}{% if modal.current_folder %} / {{ modal.current_folder.name }}{% endif %}</p>{% endif %}
                 {% if modal.document %}
-                <div class="documents-file-summary app-form-wide"><span class="documents-file-icon">{% include 'documents/includes/file_icon.html' with document=modal.document only %}</span><div>{{ modal.document.filename }}<small>{{ modal.document.extension }} · {{ modal.document.file_size|filesizeformat }} · Dodano {{ modal.document.created_at|date:'d.m.Y, H:i' }}</small></div><a class="tasks-icon-button documents-icon-button" href="{{ modal.documents_url }}{{ modal.document.pk }}/download/" download aria-label="Pobierz plik" title="Pobierz plik"><i data-icon="download" aria-hidden="true"></i></a></div>
+                <div class="documents-file-summary app-form-wide"><span class="documents-file-icon">{% include 'documents/includes/file_icon.html' with document=modal.document only %}</span><div>{{ modal.document.filename }}<small>{{ modal.document.extension }} · {{ modal.document.file_size|filesizeformat }} {% t '· Dodano' %} {{ modal.document.created_at|date:'d.m.Y, H:i' }}</small></div><a class="tasks-icon-button documents-icon-button" href="{{ modal.documents_url }}{{ modal.document.pk }}/download/" download aria-label="{% t 'Pobierz plik' %}" title="{% t 'Pobierz plik' %}"><i data-icon="download" aria-hidden="true"></i></a></div>
                 {% endif %}
                 {% if modal.form.name or modal.form.title %}<div class="app-form-heading">
                     {% if modal.form.name %}{% include 'core/includes/modal_form_field.html' with field=modal.form.name only %}{% else %}{% include 'core/includes/modal_form_field.html' with field=modal.form.title only %}{% endif %}
@@ -30,18 +30,18 @@
                     <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span aria-hidden="true"> *</span>{% endif %}</label>
                     {% if modal.upload_form and field.name == 'files' %}
                     <div class="documents-upload-control">
-                        <p class="documents-upload-hint" id="documents-upload-hint"><i data-icon="cloud-upload" aria-hidden="true"></i><span>Przeciągnij pliki tutaj lub wybierz je z komputera<small>{% if modal.office_upload %}Dokumenty, arkusze i prezentacje: PDF, DOCX, XLSX, PPTX, DOC, XLS, PPT, CSV, RTF i TXT.{% else %}Dokumenty, arkusze, obrazy i archiwa.{% endif %} Maks. {{ modal.max_upload_size|filesizeformat }} na plik, do 20 plików jednocześnie.</small></span></p>
+                        <p class="documents-upload-hint" id="documents-upload-hint"><i data-icon="cloud-upload" aria-hidden="true"></i><span>{% t 'Przeciągnij pliki tutaj lub wybierz je z komputera' %}<small>{% if modal.office_upload %}{% t 'Dokumenty, arkusze i prezentacje: PDF, DOCX, XLSX, PPTX, DOC, XLS, PPT, CSV, RTF i TXT.' %}{% else %}{% t 'Dokumenty, arkusze, obrazy i archiwa.' %}{% endif %} {% t 'Maks.' %} {{ modal.max_upload_size|filesizeformat }} {% t 'na plik, do 20 plików jednocześnie.' %}</small></span></p>
                         {{ field }}
                     </div>
                     {% else %}{{ field }}{% endif %}
-                    {% if modal.upload_form and field.name == 'files' %}<ul class="file-list documents-upload-files" data-document-upload-files aria-label="Wybrane pliki" aria-live="polite" aria-atomic="true" hidden></ul>{% endif %}
+                    {% if modal.upload_form and field.name == 'files' %}<ul class="file-list documents-upload-files" data-document-upload-files aria-label="{% t 'Wybrane pliki' %}" aria-live="polite" aria-atomic="true" hidden></ul>{% endif %}
                     {% if field.errors %}<div class="tasks-modal__errors" role="alert" id="{{ field.auto_id }}_error">{% for error in field.errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
                 </div>{% endif %}
                 {% endfor %}
             </div>
             <footer class="tasks-modal__footer">
-                {% if modal.document %}<a href="{{ modal.documents_url }}{{ modal.document.pk }}/preview/" class="btn btn-secondary"{% if modal.document.office_type or modal.document.has_full_editor %} target="_blank" rel="noopener"{% elif not modal.document.has_full_editor %} data-document-modal{% endif %}>{% if modal.document.has_full_editor %}Otwórz edytor{% else %}Podgląd pliku{% endif %}</a>{% endif %}
-                <a href="{{ modal.folder_url }}" class="btn btn-secondary app-action-pill" data-document-modal-close>Anuluj</a>
+                {% if modal.document %}<a href="{{ modal.documents_url }}{{ modal.document.pk }}/preview/" class="btn btn-secondary"{% if modal.document.office_type or modal.document.has_full_editor %} target="_blank" rel="noopener"{% elif not modal.document.has_full_editor %} data-document-modal{% endif %}>{% if modal.document.has_full_editor %}{% t 'Otwórz edytor' %}{% else %}{% t 'Podgląd pliku' %}{% endif %}</a>{% endif %}
+                <a href="{{ modal.folder_url }}" class="btn btn-secondary app-action-pill" data-document-modal-close>{% t 'Anuluj' %}</a>
                 <button type="submit" class="tasks-modal__submit"{% if modal.template_create and not modal.has_templates %} disabled{% endif %}>{{ modal.submit_label }}</button>
             </footer>
         </form>

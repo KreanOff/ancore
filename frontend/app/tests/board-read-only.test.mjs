@@ -41,13 +41,25 @@ const bundle = await build({
   define: { 'process.env.NODE_ENV': '"production"' },
 });
 
-function harness(readOnly) {
+function harness(readOnly, lang = 'pl') {
   const notifications = [],
     posts = [],
     timers = new Map(),
     listeners = {};
   const scene = { elements: [], appState: { viewBackgroundColor: '#fff' }, files: {} },
-    config = { scene, readOnly, revision: 3, saveUrl: '/board/save/', name: 'Tablica' },
+    config = {
+      scene,
+      readOnly,
+      revision: 3,
+      saveUrl: '/board/save/',
+      name: 'Tablica',
+      messages: {
+        opened: lang === 'en' ? 'Whiteboard opened' : 'Tablica otwarta',
+        dirty: 'Niezapisane zmiany',
+        saving: 'Zapisywanie tablicy…',
+        savedAt: 'Zapisano w Ancore {time}',
+      },
+    },
     parent = { postMessage: (value) => notifications.push(value) };
   const context = {
     require: createRequire(import.meta.url),
@@ -62,6 +74,7 @@ function harness(readOnly) {
     parent,
     location: { origin: 'http://ancore.test' },
     document: {
+      documentElement: { lang },
       getElementById: (id) =>
         id === 'board-root'
           ? { dataset: { assets: '/static/vendor/board/' } }
@@ -95,10 +108,18 @@ function harness(readOnly) {
   return { board, save, notifications, posts, timers, listeners, parent };
 }
 
+test('the board uses the language and messages of the server-rendered frame', () => {
+  const app = harness(true, 'en');
+  app.board.onChange([], { viewBackgroundColor: '#fff' }, {});
+  assert.equal(app.board.langCode, 'en');
+  assert.equal(app.notifications[0].message, 'Whiteboard opened');
+});
+
 test('a read-only board announces readiness without scheduling or posting saves', async () => {
   const app = harness(true),
     state = { viewBackgroundColor: '#fff' };
   assert.equal(app.board.viewModeEnabled, true);
+  assert.equal(app.board.langCode, 'pl-PL');
   app.board.onChange([], state, {});
   assert.equal(app.notifications.length, 1);
   assert.equal(app.notifications[0].type, 'status');

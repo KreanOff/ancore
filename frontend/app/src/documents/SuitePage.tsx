@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { PageHeader } from '../shared/PageHeader';
 import { useEffect, useRef, useState } from 'react';
 import type { PageProps } from '../shared/page';
@@ -28,7 +29,7 @@ export default function SuitePage({ initial, csrfToken }: PageProps) {
   useDirtyGuard(office.dirty || (canRename && editing && title.trim() !== saved.title), pending);
   useEffect(() => () => life.current.abort(), []);
   useEffect(() => {
-    document.title = `${saved.name} | ${data.drive ? 'Dysk' : 'Dokumenty'} | ancore`;
+    document.title = `${saved.name} | ${data.drive ? t('Dysk') : t('Dokumenty')} | ancore`;
   }, [saved.name, data.drive]);
   function finish(focus: boolean) {
     active.current = false;
@@ -55,7 +56,7 @@ export default function SuitePage({ initial, csrfToken }: PageProps) {
     }
     setError('');
     if (!value) {
-      setError('Podaj nazwę pliku.');
+      setError(t('Podaj nazwę pliku.'));
       if (focus) input.current?.focus();
       return;
     }
@@ -82,7 +83,7 @@ export default function SuitePage({ initial, csrfToken }: PageProps) {
         setError(
           e instanceof Error
             ? e.message
-            : 'Nie udało się zapisać nazwy. Sprawdź połączenie i spróbuj ponownie.',
+            : t('Nie udało się zapisać nazwy. Sprawdź połączenie i spróbuj ponownie.'),
         );
     } finally {
       sending.current = false;
@@ -96,15 +97,15 @@ export default function SuitePage({ initial, csrfToken }: PageProps) {
       data-app-full-navigation
     >
       <PageHeader
-        label="Pasek dokumentu"
+        label={t('Pasek dokumentu')}
         className="documents-topbar office-suite-topbar"
         heading={
           <>
             <a
               className="tasks-issue-close"
               href={data.back_url}
-              aria-label={data.drive ? 'Wróć do dysku' : 'Wróć do dokumentów'}
-              title={data.drive ? 'Wróć do dysku' : 'Wróć do dokumentów'}
+              aria-label={data.drive ? t('Wróć do dysku') : t('Wróć do dokumentów')}
+              title={data.drive ? t('Wróć do dysku') : t('Wróć do dokumentów')}
             >
               <Icon name="arrow-left" />
             </a>
@@ -116,8 +117,8 @@ export default function SuitePage({ initial, csrfToken }: PageProps) {
                     type="button"
                     className="office-suite-title-button"
                     hidden={editing}
-                    aria-label={`Zmień nazwę: ${saved.name}`}
-                    title={`Zmień nazwę: ${saved.name}`}
+                    aria-label={t('Zmień nazwę: {name}', { name: saved.name })}
+                    title={t('Zmień nazwę: {name}', { name: saved.name })}
                     onClick={begin}
                   >
                     <FileName name={saved.name} />
@@ -130,7 +131,7 @@ export default function SuitePage({ initial, csrfToken }: PageProps) {
                     value={title}
                     maxLength={255}
                     size={Math.max(12, Math.min(60, Array.from(title).length + 1))}
-                    aria-label="Nazwa pliku"
+                    aria-label={t('Nazwa pliku')}
                     aria-describedby="suite-title-hint suite-title-error"
                     aria-invalid={!!error}
                     autoComplete="off"
@@ -161,16 +162,18 @@ export default function SuitePage({ initial, csrfToken }: PageProps) {
       {canRename ? (
         <>
           <span id="suite-title-hint" className="u-sr-only">
-            Enter zapisuje nazwę, Escape anuluje. Kliknięcie poza polem także zapisuje zmianę.
+            {t(
+              'Enter zapisuje nazwę, Escape anuluje. Kliknięcie poza polem także zapisuje zmianę.',
+            )}
           </span>
           <span className="u-sr-only" role="status" aria-live="polite" aria-atomic="true">
             {pending
-              ? 'Zapisywanie nazwy…'
+              ? t('Zapisywanie nazwy…')
               : error
-                ? 'Błąd zapisu nazwy'
+                ? t('Błąd zapisu nazwy')
                 : editing && title.trim() !== saved.title
-                  ? 'Nazwa do zapisania'
-                  : 'Nazwa zapisana'}
+                  ? t('Nazwa do zapisania')
+                  : t('Nazwa zapisana')}
           </span>
         </>
       ) : null}
@@ -195,7 +198,7 @@ export default function SuitePage({ initial, csrfToken }: PageProps) {
             className="btn btn-secondary btn-sm app-action-pill app-action-primary"
             onClick={office.save}
           >
-            Ponów zapis
+            {t('Ponów zapis')}
           </button>
         ) : null}
       </div>
@@ -204,7 +207,7 @@ export default function SuitePage({ initial, csrfToken }: PageProps) {
           ref={office.frame}
           className="office-suite-frame"
           src={data.board_url}
-          title="Edytor tablicy"
+          title={t('Edytor tablicy')}
           allow="clipboard-read; clipboard-write"
         />
       ) : data.editor_config ? (
@@ -215,14 +218,16 @@ export default function SuitePage({ initial, csrfToken }: PageProps) {
         <div className="documents-empty office-suite-unavailable">
           <div>
             <Icon name="file-text" />
-            <h3>Edytor biurowy jest niedostępny</h3>
-            <p>Połączenie z serwerem edycji wymaga konfiguracji przez administratora Ancore.</p>
-            <p>Dokument jest zapisany. Możesz go pobrać lub wrócić do katalogu.</p>
+            <h3>{t('Edytor biurowy jest niedostępny')}</h3>
+            <p>
+              {t('Połączenie z serwerem edycji wymaga konfiguracji przez administratora Ancore.')}
+            </p>
+            <p>{t('Dokument jest zapisany. Możesz go pobrać lub wrócić do katalogu.')}</p>
             <a className="btn btn-secondary" href={item.download_url} download>
-              Pobierz
+              {t('Pobierz')}
             </a>
             <a className="btn btn-secondary" href={data.back_url}>
-              {data.drive ? 'Wróć do dysku' : 'Wróć do dokumentów'}
+              {data.drive ? t('Wróć do dysku') : t('Wróć do dokumentów')}
             </a>
           </div>
         </div>

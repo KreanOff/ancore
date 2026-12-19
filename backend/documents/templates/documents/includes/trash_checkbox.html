@@ -1,5 +1,5 @@
-<input type="checkbox" class="tasks-row-checkbox{% if office_view and document_display == 'list' %} tasks-directory-sheet__cell tasks-project-sheet__cell{% endif %}"
-    data-column="select" data-document-select aria-label="Zaznacz {% if office_view %}dokument{% else %}plik{% endif %} {{ item.display_name }}"
+{% load ancore_i18n %}<input type="checkbox" class="tasks-row-checkbox{% if office_view and document_display == 'list' %} tasks-directory-sheet__cell tasks-project-sheet__cell{% endif %}"
+    data-column="select" data-document-select aria-label="{% t 'Zaznacz' %} {% if office_view %}{% t 'dokument' %}{% else %}{% t 'plik' %}{% endif %} {{ item.display_name }}"
     {% if row.can_write %}
     data-document-restore-url="{{ documents_url }}{{ item.pk }}/restore/{% if drive_space %}?space_documents=1{% endif %}"
     {% endif %}>

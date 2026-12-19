@@ -15,6 +15,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import transaction
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render as django_render
+from core.i18n import t
 from core.frontend import render
 from django.utils import timezone
 from django.views.decorators.clickjacking import xframe_options_sameorigin
@@ -71,7 +72,7 @@ def create(request):
     if kind not in service.OFFICE_FORMATS and kind not in ('form', 'board'):
         if not form.is_bound:
             raise Http404
-        form.add_error(None, 'Nieprawidłowy format dokumentu.')
+        form.add_error(None, t('Nieprawidłowy format dokumentu.'))
     if form.is_valid():
         title = form.cleaned_data['title']
         item = Document(owner=workspace_owner(request), workplace=request.workplace, title=title)
@@ -101,7 +102,7 @@ def create(request):
                                  'editor_url': editor_url})
         return _form_success(request, editor_url)
     return _modal(request, {**_context(request), 'form': form, 'office_create': True,
-                           'form_title': 'Nowy dokument', 'submit_label': 'Utwórz i otwórz'})
+                           'form_title': t('Nowy dokument'), 'submit_label': t('Utwórz i otwórz')})
 
 
 @login_required
@@ -134,6 +135,18 @@ def board_frame(request, pk):
     config = {'scene': json.loads(item.content or json.dumps(EMPTY_SCENE)), 'revision': item.revision,
               'saveUrl': _url(request, f'{pk}/board/save/'), 'name': item.title}
     config['readOnly'] = read_only(request)
+    config['messages'] = {
+        'opened': t('Tablica otwarta'),
+        'dirty': t('Niezapisane zmiany'),
+        'saved': t('Wszystkie zmiany zapisane'),
+        'saving': t('Zapisywanie tablicy…'),
+        'expired': t('Sesja wygasła. Pozostaw edytor otwarty i zaloguj się ponownie w nowej karcie.'),
+        'failed': t('Zapis nie powiódł się. Pozostaw edytor otwarty i spróbuj ponownie.'),
+        'pending': t('Nowsze zmiany oczekują na zapis'),
+        'offline': t('Nie udało się zapisać tablicy. Sprawdź połączenie.'),
+        'conflict': t('Zapis wstrzymany z powodu konfliktu. Pozostaw edytor otwarty i sprawdź aktualną wersję w nowej karcie.'),
+        'savedAt': t('Zapisano w Ancore {time}'),
+    }
     response = django_render(request, 'documents/office/board_frame.html', {'board_config': config})
     # Images are data URLs; application assets/fonts and saves stay on this origin.
     response['Content-Security-Policy'] = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
@@ -167,16 +180,16 @@ def save_board(request, pk):
     item = _item(request, pk, kind=Document.Kind.BOARD)
     try:
         if len(request.body) > BOARD_LIMIT + 10000:
-            raise ValidationError('Tablica może mieć maksymalnie 10 MB.')
+            raise ValidationError(t('Tablica może mieć maksymalnie 10 MB.'))
         data = json.loads(request.body)
         revision = data['revision']
         scene = clean_scene(json.dumps(data['scene'], ensure_ascii=False))
     except (ValidationError, ValueError, KeyError, TypeError, RecursionError) as error:
-        return _private(JsonResponse({'error': error.messages[0] if isinstance(error, ValidationError) else 'Nieprawidłowe dane tablicy.'}, status=400))
+        return _private(JsonResponse({'error': error.messages[0] if isinstance(error, ValidationError) else t('Nieprawidłowe dane tablicy.')}, status=400))
     with transaction.atomic():
         item = get_object_or_404(Document.objects.select_for_update(), pk=item.pk, owner=workspace_owner(request), workplace=request.workplace, deleted_at__isnull=True)
         if item.revision != revision:
-            return _private(JsonResponse({'error': 'Tablica zmieniła się w innym oknie. Pobierz swoją kopię przed ponownym otwarciem.'}, status=409))
+            return _private(JsonResponse({'error': t('Tablica zmieniła się w innym oknie. Pobierz swoją kopię przed ponownym otwarciem.')}, status=409))
         item.content, item.file_size = scene, len(scene.encode())
         item.revision += 1
         item.save(update_fields=['content', 'file_size', 'revision', 'updated_at'])
@@ -190,15 +203,15 @@ def save_office(request, pk, drive=False):
     if drive:
         drive_views._require_library_write(request, item.library_id)
     if not item.office_type or not service.configured():
-        return JsonResponse({'error': 'Edytor jest niedostępny.'}, status=503)
+        return JsonResponse({'error': t('Edytor jest niedostępny.')}, status=503)
     if request.headers.get('X-Office-Key') != service.document_key(item):
-        return JsonResponse({'error': 'Plik został podmieniony lub sesja zakończona. Pobierz swoje zmiany z menu Plik edytora i otwórz aktualną wersję.'}, status=409)
+        return JsonResponse({'error': t('Plik został podmieniony lub sesja zakończona. Pobierz swoje zmiany z menu Plik edytora i otwórz aktualną wersję.')}, status=409)
     try:
         result = service.force_save(item)
     except (URLError, OSError, ValueError):
-        return JsonResponse({'error': 'Nie udało się połączyć z edytorem. Spróbuj ponownie.'}, status=503)
+        return JsonResponse({'error': t('Nie udało się połączyć z edytorem. Spróbuj ponownie.')}, status=503)
     if result not in (0, 4):
-        return JsonResponse({'error': 'Zapis jeszcze nie jest dostępny. Poczekaj na uruchomienie edytora.'}, status=409)
+        return JsonResponse({'error': t('Zapis jeszcze nie jest dostępny. Poczekaj na uruchomienie edytora.')}, status=409)
     return _private(JsonResponse({'pending': result == 0, 'revision': item.revision}))
 
 
@@ -315,7 +328,7 @@ def upgrade_text(request, pk):
     except Exception:
         item.file.storage.delete(item.file.name)
         raise
-    messages.success(request, 'Utworzono kopię DOCX z treścią i formatowaniem dokumentu.')
+    messages.success(request, t('Utworzono kopię DOCX z treścią i formatowaniem dokumentu.'))
     return redirect(_url(request, f'{item.pk}/editor/'))
 
 
@@ -332,7 +345,7 @@ def convert(request, pk, drive=False):
         extension, content = service.convert_file(source, actor=request.user)
         service.validate_ooxml(BytesIO(content), extension)
     except (URLError, OSError, ValueError, KeyError, ValidationError):
-        messages.error(request, 'Nie udało się przygotować kopii w edytorze. Sprawdź połączenie i spróbuj ponownie.')
+        messages.error(request, t('Nie udało się przygotować kopii w edytorze. Sprawdź połączenie i spróbuj ponownie.'))
         return redirect(_suite_url(request, f'{pk}/preview/', drive))
     model = DriveDocument if drive else Document
     extra = {'library': source.library, 'folder': source.folder, 'description': source.description} if drive else {'kind': Document.Kind.FILE}
@@ -346,5 +359,5 @@ def convert(request, pk, drive=False):
     except Exception:
         item.file.storage.delete(item.file.name)
         raise
-    messages.success(request, 'Utworzono kopię do edycji. Oryginalny plik zachowano.')
+    messages.success(request, t('Utworzono kopię do edycji. Oryginalny plik zachowano.'))
     return redirect(_suite_url(request, f'{item.pk}/editor/', drive))

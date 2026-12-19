@@ -1,5 +1,5 @@
-{% if library_view == 'trash' or office_view == 'trash' %}
-<a class="tasks-tag-topbar-button tasks-tag-topbar-button--secondary" href="{{ folder_url }}"><i data-icon="arrow-left" aria-hidden="true"></i><span>Wróć</span></a>
+{% load ancore_i18n %}{% if library_view == 'trash' or office_view == 'trash' %}
+<a class="tasks-tag-topbar-button tasks-tag-topbar-button--secondary" href="{{ folder_url }}"><i data-icon="arrow-left" aria-hidden="true"></i><span>{% t 'Wróć' %}</span></a>
 {% else %}
-<a class="tasks-tag-topbar-button tasks-tag-topbar-button--secondary" href="{{ trash_view_url }}"><i data-icon="trash-2" aria-hidden="true"></i><span>Kosz</span></a>
+<a class="tasks-tag-topbar-button tasks-tag-topbar-button--secondary" href="{{ trash_view_url }}"><i data-icon="trash-2" aria-hidden="true"></i><span>{% t 'Kosz' %}</span></a>
 {% endif %}

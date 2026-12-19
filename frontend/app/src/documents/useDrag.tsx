@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { type DragEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RowIcon } from './Icons';
@@ -66,7 +67,7 @@ export function useDrag(
     const value = element.dataset.docTarget!;
     if (!external(event) && (value === drag.current?.target || value === drag.current?.location))
       return null;
-    return { value, label: element.dataset.docLabel || 'Dokumenty' };
+    return { value, label: element.dataset.docLabel || t('Dokumenty') };
   }
   return {
     dragged: source?.id || null,
@@ -120,8 +121,8 @@ export function useDrag(
         if (!source)
           setMessage(
             next
-              ? `Upuść, aby przesłać pliki do: ${next.label}`
-              : 'Upuść na folder lub wybrany dysk.',
+              ? t('Upuść, aby przesłać pliki do: {label}', { label: next.label })
+              : t('Upuść na folder lub wybrany dysk.'),
           );
       },
       onDragLeave(event: DragEvent) {
@@ -163,7 +164,9 @@ export function useDrag(
           finish();
           if (directories || !files.length) {
             window.showNotification?.(
-              'Przeciągnij pojedyncze pliki. Przesyłanie folderów z komputera nie jest obsługiwane.',
+              t(
+                'Przeciągnij pojedyncze pliki. Przesyłanie folderów z komputera nie jest obsługiwane.',
+              ),
               'error',
             );
             return;
@@ -190,7 +193,7 @@ export function useDrag(
           !/^(?:folders\/\d+|[0-9a-f-]{36})\/move\/$/.test(value.url.slice(data.base_url.length))
         ) {
           window.showNotification?.(
-            'Przenoś elementy w obrębie tego samego modułu i Workspace.',
+            t('Przenoś elementy w obrębie tego samego modułu i Workspace.'),
             'error',
           );
           finish();
@@ -260,10 +263,10 @@ export function useDrag(
                   </div>
                   <span className="documents-drag-preview__hint">
                     {moving
-                      ? 'Przenoszenie…'
+                      ? t('Przenoszenie…')
                       : target
-                        ? `Przenieś do: ${target.label}`
-                        : 'Wybierz folder docelowy'}
+                        ? t('Przenieś do: {label}', { label: target.label })
+                        : t('Wybierz folder docelowy')}
                   </span>
                 </div>
               </div>,

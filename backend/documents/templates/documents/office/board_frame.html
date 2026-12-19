@@ -1,7 +1,7 @@
-{% load static frontend %}<!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tablica | Ancore</title>
+{% load ancore_i18n static frontend %}<!doctype html>
+<html lang="{{ request.LANGUAGE_CODE|default:'pl' }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{% t 'Tablica | Ancore' %}</title>
 <link rel="stylesheet" href="{% versioned_css 'base/variables.css' %}">
 <link rel="stylesheet" href="{% versioned_css 'base/fonts.css' %}">
 <link rel="stylesheet" href="{% static 'vendor/board/board.css' %}?v=20261217-marathon-icons">
-<script type="module" src="{% static 'vendor/board/board.js' %}?v=20261217-marathon-icons"></script>
-</head><body><div id="board-root" data-assets="{% static 'vendor/board/' %}" data-icon-sprite="{% static 'img/marathon/icons.svg' %}"><p>Ładowanie tablicy…</p></div>{% csrf_token %}{{ board_config|json_script:'board-config' }}</body></html>
+<script type="module" src="{% static 'vendor/board/board.js' %}?v=20261219-i18n"></script>
+</head><body><div id="board-root" data-error="{% t 'Nie udało się załadować tablicy. Odśwież stronę.' %}" data-assets="{% static 'vendor/board/' %}" data-icon-sprite="{% static 'img/marathon/icons.svg' %}"><p>{% t 'Ładowanie tablicy…' %}</p></div>{% csrf_token %}{{ board_config|json_script:'board-config' }}</body></html>

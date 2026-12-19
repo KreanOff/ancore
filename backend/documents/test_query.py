@@ -1,6 +1,7 @@
 from datetime import timedelta
 from urllib.parse import parse_qs, urlsplit
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
@@ -45,6 +46,19 @@ class DocumentQueryTests(TestCase):
         response = self.client.get(self.base, {'view': 'all', **params})
         self.assertEqual(response.status_code, 200)
         return [row['item'].pk for row in response.context['rows']]
+
+    def test_localised_drive_filters_keep_values_and_names(self):
+        self.alpha.name = 'Dokumenty'
+        self.alpha.save(update_fields=['name'])
+        for language, drive, name in (('en', 'Drives', 'Drive name'), ('pl', 'Dyski', 'Nazwa dysku')):
+            with self.subTest(language=language):
+                self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = language
+                endpoint = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/')
+                page = self.client.get(endpoint, {'url': self.base + '?name=Dokumenty'}).json()
+                self.assertEqual(page['title'], drive)
+                self.assertEqual(page['data']['sort_fields'][0]['label'], name)
+                self.assertEqual(page['data']['filter_params']['name'], 'Dokumenty')
+                self.assertEqual([row['name'] for row in page['data']['rows']], ['Dokumenty'])
 
     def test_text_conditions_combine_with_search_and_find_nested_documents(self):
         self.assertEqual(self.rows(library=self.alpha.pk, name='UMOWA'), [self.a.pk])

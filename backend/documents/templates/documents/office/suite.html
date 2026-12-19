@@ -1,6 +1,6 @@
 {% extends 'core/base.html' %}
-{% load static %}
-{% block title %}{{ document.display_name }} | {% if drive_editor %}Dysk{% else %}Dokumenty{% endif %} | ancore{% endblock %}
+{% load ancore_i18n static %}
+{% block title %}{{ document.display_name }} | {% if drive_editor %}{% t 'Dysk' %}{% else %}{% t 'Dokumenty' %}{% endif %} | ancore{% endblock %}
 {% block html_class %}office-editor-window{% endblock %}
 {% block app_navigation %}{% endblock %}
 {% block page_container_class %}full-width{% endblock %}
@@ -9,33 +9,33 @@
 {% endblock %}
 {% block content %}
 <div class="documents-page office-suite" data-app-full-navigation data-office-suite data-kind="{{ document.kind }}" data-state-url="{{ documents_url }}{{ document.pk }}/state/" data-save-url="{{ documents_url }}{{ document.pk }}/save/" data-revision="{{ document.revision }}" data-save-receipt="{{ office_save_receipt }}" data-back-url="{{ folder_url }}">
-    <header class="tasks-topbar tasks-topbar--project-directory app-page-header tasks-topbar--directory documents-topbar office-suite-topbar" aria-label="Pasek dokumentu">
+    <header class="tasks-topbar tasks-topbar--project-directory app-page-header tasks-topbar--directory documents-topbar office-suite-topbar" aria-label="{% t 'Pasek dokumentu' %}">
         <div class="tasks-titlebar-left tasks-project-breadcrumb">
-            <a class="tasks-issue-close" href="{{ folder_url }}" aria-label="{% if drive_editor %}Wróć do dysku{% else %}Wróć do dokumentów{% endif %}" title="{% if drive_editor %}Wróć do dysku{% else %}Wróć do dokumentów{% endif %}"><i data-icon="arrow-left" aria-hidden="true"></i></a>
-            <h1 class="tasks-topbar-title office-suite-title"{% if not office_read_only %} data-suite-title data-rename-url="{{ documents_url }}{{ document.pk }}/rename/" data-page-title-suffix=" | {% if drive_editor %}Dysk{% else %}Dokumenty{% endif %} | ancore"{% endif %}>
+            <a class="tasks-issue-close" href="{{ folder_url }}" aria-label="{% if drive_editor %}{% t 'Wróć do dysku' %}{% else %}{% t 'Wróć do dokumentów' %}{% endif %}" title="{% if drive_editor %}{% t 'Wróć do dysku' %}{% else %}{% t 'Wróć do dokumentów' %}{% endif %}"><i data-icon="arrow-left" aria-hidden="true"></i></a>
+            <h1 class="tasks-topbar-title office-suite-title"{% if not office_read_only %} data-suite-title data-rename-url="{{ documents_url }}{{ document.pk }}/rename/" data-page-title-suffix=" | {% if drive_editor %}{% t 'Dysk' %}{% else %}{% t 'Dokumenty' %}{% endif %} | ancore"{% endif %}>
                 {% if office_read_only %}<span class="office-suite-title-text" title="{{ document.display_name }}">{% include 'core/includes/file_name.html' with name=document.display_name only %}</span>{% else %}
-                <button type="button" class="office-suite-title-button" data-suite-title-button title="Zmień nazwę: {{ document.display_name }}" aria-label="Zmień nazwę: {{ document.display_name }}">{% include 'core/includes/file_name.html' with name=document.display_name only %}</button>
-                <input id="suite-title-input" class="form-input office-suite-title-input" data-suite-title-input type="text" value="{{ document.title }}" maxlength="255" aria-label="Nazwa pliku" aria-describedby="suite-title-hint suite-title-error" autocomplete="off" hidden>
+                <button type="button" class="office-suite-title-button" data-suite-title-button title="{% t 'Zmień nazwę:' %} {{ document.display_name }}" aria-label="{% t 'Zmień nazwę:' %} {{ document.display_name }}">{% include 'core/includes/file_name.html' with name=document.display_name only %}</button>
+                <input id="suite-title-input" class="form-input office-suite-title-input" data-suite-title-input type="text" value="{{ document.title }}" maxlength="255" aria-label="{% t 'Nazwa pliku' %}" aria-describedby="suite-title-hint suite-title-error" autocomplete="off" hidden>
                 {% endif %}
             </h1>
         </div>
     </header>
-    {% if not office_read_only %}<span id="suite-title-hint" class="u-sr-only">Enter zapisuje nazwę, Escape anuluje. Kliknięcie poza polem także zapisuje zmianę.</span>
-    <span class="u-sr-only" role="status" aria-live="polite" aria-atomic="true" data-suite-title-status data-state="saved">Nazwa zapisana</span>
+    {% if not office_read_only %}<span id="suite-title-hint" class="u-sr-only">{% t 'Enter zapisuje nazwę, Escape anuluje. Kliknięcie poza polem także zapisuje zmianę.' %}</span>
+    <span class="u-sr-only" role="status" aria-live="polite" aria-atomic="true" data-suite-title-status data-state="saved">{% t 'Nazwa zapisana' %}</span>
     <div id="suite-title-error" class="office-suite-error tasks-modal__errors" role="alert" data-suite-title-error hidden></div>{% endif %}
-    <span class="u-sr-only" role="status" aria-live="polite" aria-atomic="true" data-suite-status>Otwieranie edytora…</span>
+    <span class="u-sr-only" role="status" aria-live="polite" aria-atomic="true" data-suite-status>{% t 'Otwieranie edytora…' %}</span>
     <div class="office-suite-error tasks-modal__errors" role="alert" data-suite-error hidden>
         <span data-suite-error-message></span>
-        <button class="btn btn-secondary btn-sm app-action-pill app-action-primary" type="button" data-suite-retry hidden>Ponów zapis</button>
+        <button class="btn btn-secondary btn-sm app-action-pill app-action-primary" type="button" data-suite-retry hidden>{% t 'Ponów zapis' %}</button>
     </div>
     {% csrf_token %}
     {% if document.kind == 'board' %}
-        <iframe class="office-suite-frame" src="{{ documents_url }}{{ document.pk }}/board/" title="Edytor tablicy" data-board-frame allow="clipboard-read; clipboard-write"></iframe>
+        <iframe class="office-suite-frame" src="{{ documents_url }}{{ document.pk }}/board/" title="{% t 'Edytor tablicy' %}" data-board-frame allow="clipboard-read; clipboard-write"></iframe>
     {% elif editor_config %}
         {{ editor_config|json_script:'office-editor-config' }}
         <div class="office-suite-frame"><div id="office-doc-editor" data-api-url="{{ api_url }}"></div></div>
     {% else %}
-        <div class="documents-empty office-suite-unavailable"><div><i data-icon="file-text" aria-hidden="true"></i><h3>Edytor biurowy jest niedostępny</h3><p>Połączenie z serwerem edycji wymaga konfiguracji przez administratora Ancore.</p><p>Dokument jest zapisany. Możesz go pobrać lub wrócić do katalogu.</p><a class="btn btn-secondary" href="{{ documents_url }}{{ document.pk }}/download/" download>Pobierz</a><a class="btn btn-secondary" href="{{ folder_url }}">{% if drive_editor %}Wróć do dysku{% else %}Wróć do dokumentów{% endif %}</a></div></div>
+        <div class="documents-empty office-suite-unavailable"><div><i data-icon="file-text" aria-hidden="true"></i><h3>{% t 'Edytor biurowy jest niedostępny' %}</h3><p>{% t 'Połączenie z serwerem edycji wymaga konfiguracji przez administratora Ancore.' %}</p><p>{% t 'Dokument jest zapisany. Możesz go pobrać lub wrócić do katalogu.' %}</p><a class="btn btn-secondary" href="{{ documents_url }}{{ document.pk }}/download/" download>{% t 'Pobierz' %}</a><a class="btn btn-secondary" href="{{ folder_url }}">{% if drive_editor %}{% t 'Wróć do dysku' %}{% else %}{% t 'Wróć do dokumentów' %}{% endif %}</a></div></div>
     {% endif %}
 </div>
 {% endblock %}

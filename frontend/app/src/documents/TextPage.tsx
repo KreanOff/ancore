@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { PageHeader } from '../shared/PageHeader';
 import { setPageLocation } from '../shared/page';
 import { type FormEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -18,14 +19,14 @@ interface TextData {
   upgrade_url: string;
 }
 const commands = [
-  ['bold', 'Pogrubienie', 'format-bold'],
-  ['italic', 'Kursywa', 'format-italic'],
-  ['underline', 'Podkreślenie', 'format-underlined'],
-  ['insertUnorderedList', 'Lista punktowana', 'format-list-bulleted'],
-  ['insertOrderedList', 'Lista numerowana', 'list-ordered'],
-  ['removeFormat', 'Usuń formatowanie', 'format-clear'],
-  ['undo', 'Cofnij', 'undo'],
-  ['redo', 'Ponów', 'redo'],
+  ['bold', t('Pogrubienie'), 'format-bold'],
+  ['italic', t('Kursywa'), 'format-italic'],
+  ['underline', t('Podkreślenie'), 'format-underlined'],
+  ['insertUnorderedList', t('Lista punktowana'), 'format-list-bulleted'],
+  ['insertOrderedList', t('Lista numerowana'), 'list-ordered'],
+  ['removeFormat', t('Usuń formatowanie'), 'format-clear'],
+  ['undo', t('Cofnij'), 'undo'],
+  ['redo', t('Ponów'), 'redo'],
 ];
 export default function TextPage({ initial, csrfToken }: PageProps) {
   const data = initial.data as TextData,
@@ -42,10 +43,10 @@ export default function TextPage({ initial, csrfToken }: PageProps) {
     ),
     [status, setStatus] = useState(
       readOnly
-        ? 'Dostęp tylko do odczytu'
+        ? t('Dostęp tylko do odczytu')
         : data.is_new
-          ? 'Niezapisany dokument'
-          : `Zapisano ${data.document?.datetime}`,
+          ? t('Niezapisany dokument')
+          : t('Zapisano {datetime}', { datetime: data.document?.datetime }),
     ),
     [words, setWords] = useState(0),
     [block, setBlock] = useState('p'),
@@ -67,7 +68,7 @@ export default function TextPage({ initial, csrfToken }: PageProps) {
     setDirty(changed);
     const text = editor.current?.innerText.trim() || '';
     setWords(text ? text.split(/\s+/u).length : 0);
-    if (changed && !sending.current) setStatus('Niezapisane zmiany');
+    if (changed && !sending.current) setStatus(t('Niezapisane zmiany'));
   }
   useLayoutEffect(() => {
     editor.current!.replaceChildren(safeFragment(String(field('content')?.value || '')));
@@ -130,7 +131,7 @@ export default function TextPage({ initial, csrfToken }: PageProps) {
     sending.current = true;
     setPending(true);
     setError('');
-    setStatus('Zapisywanie…');
+    setStatus(t('Zapisywanie…'));
     try {
       const result = await pageRequest<{
         url: string;
@@ -144,8 +145,8 @@ export default function TextPage({ initial, csrfToken }: PageProps) {
       setNew(false);
       saved.current = sent;
       setPageLocation(result.url);
-      document.title = `${result.title} | Dokumenty | ancore`;
-      setStatus(`Zapisano o ${result.saved_at}`);
+      document.title = t('{title} | Dokumenty | ancore', { title: result.title });
+      setStatus(t('Zapisano o {time}', { time: result.saved_at }));
     } catch (e) {
       if (life.current.signal.aborted) return;
       let message = errorMessage(e);
@@ -158,7 +159,7 @@ export default function TextPage({ initial, csrfToken }: PageProps) {
             .join(' ') || message;
       }
       setError(message);
-      setStatus('Nie zapisano zmian');
+      setStatus(t('Nie zapisano zmian'));
     } finally {
       sending.current = false;
       setPending(false);
@@ -183,11 +184,19 @@ export default function TextPage({ initial, csrfToken }: PageProps) {
         className="documents-topbar"
         heading={
           <>
-            <a className="tasks-issue-close" href={data.back_url} aria-label="Wróć do dokumentów">
+            <a
+              className="tasks-issue-close"
+              href={data.back_url}
+              aria-label={t('Wróć do dokumentów')}
+            >
               <Icon name="arrow-left" />
             </a>
             <h1 className="tasks-topbar-title">
-              {readOnly ? 'Podgląd dokumentu' : isNew ? 'Nowy dokument' : 'Edytuj dokument'}
+              {readOnly
+                ? t('Podgląd dokumentu')
+                : isNew
+                  ? t('Nowy dokument')
+                  : t('Edytuj dokument')}
             </h1>
           </>
         }
@@ -205,11 +214,11 @@ export default function TextPage({ initial, csrfToken }: PageProps) {
                 onClick={(event) => {
                   if (dirty || pending) {
                     event.preventDefault();
-                    setError('Zapisz zmiany przed pobraniem dokumentu.');
+                    setError(t('Zapisz zmiany przed pobraniem dokumentu.'));
                   }
                 }}
               >
-                Pobierz DOCX
+                {t('Pobierz DOCX')}
               </a>
             ) : null}
             {!readOnly ? (
@@ -218,7 +227,7 @@ export default function TextPage({ initial, csrfToken }: PageProps) {
                 className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill"
                 disabled={pending}
               >
-                Zapisz
+                {t('Zapisz')}
               </button>
             ) : null}
           </>
@@ -226,14 +235,14 @@ export default function TextPage({ initial, csrfToken }: PageProps) {
       />
       {!isNew && !readOnly ? (
         <div className="documents-results-hint">
-          Ten dokument korzysta z edytora tekstu Ancore.{' '}
+          {t('Ten dokument korzysta z edytora tekstu Ancore.')}{' '}
           <button
             type="button"
             className="btn btn-secondary btn-sm app-action-pill app-action-primary"
             disabled={pending}
             onClick={() => {
               if (dirty) {
-                setError('Zapisz zmiany przed utworzeniem kopii dokumentu.');
+                setError(t('Zapisz zmiany przed utworzeniem kopii dokumentu.'));
                 return;
               }
               const copy = document.createElement('form');
@@ -251,14 +260,14 @@ export default function TextPage({ initial, csrfToken }: PageProps) {
               copy.remove();
             }}
           >
-            Utwórz kopię w pełnym edytorze DOCX
+            {t('Utwórz kopię w pełnym edytorze DOCX')}
           </button>
         </div>
       ) : null}
       <div className="office-editor-scroll">
         <div className="office-editor-metadata">
           <div className="documents-field">
-            <label htmlFor="office-text-title">Nazwa dokumentu</label>
+            <label htmlFor="office-text-title">{t('Nazwa dokumentu')}</label>
             <input
               id="office-text-title"
               name="title"
@@ -282,17 +291,21 @@ export default function TextPage({ initial, csrfToken }: PageProps) {
         ) : null}
         <div className="office-paper">
           {!readOnly ? (
-            <div className="office-formatbar" role="toolbar" aria-label="Formatowanie dokumentu">
+            <div
+              className="office-formatbar"
+              role="toolbar"
+              aria-label={t('Formatowanie dokumentu')}
+            >
               <Select
-                label="Styl akapitu"
+                label={t('Styl akapitu')}
                 hideLabel
                 value={block}
                 options={[
-                  ['p', 'Zwykły tekst'],
-                  ['h1', 'Nagłówek 1'],
-                  ['h2', 'Nagłówek 2'],
-                  ['h3', 'Nagłówek 3'],
-                  ['blockquote', 'Cytat'],
+                  ['p', t('Zwykły tekst')],
+                  ['h1', t('Nagłówek 1')],
+                  ['h2', t('Nagłówek 2')],
+                  ['h3', t('Nagłówek 3')],
+                  ['blockquote', t('Cytat')],
                 ]}
                 onChange={(value) => command('formatBlock', value)}
               />
@@ -325,8 +338,8 @@ export default function TextPage({ initial, csrfToken }: PageProps) {
             role="textbox"
             aria-multiline="true"
             aria-readonly={readOnly || undefined}
-            aria-label="Treść dokumentu"
-            data-placeholder="Zacznij pisać…"
+            aria-label={t('Treść dokumentu')}
+            data-placeholder={t('Zacznij pisać…')}
             onInput={update}
             onPaste={(event) => {
               if (readOnly) return;
@@ -338,8 +351,10 @@ export default function TextPage({ initial, csrfToken }: PageProps) {
             onDragOver={(event) => event.preventDefault()}
           />
           <footer className="office-paper-footer">
-            <span>Liczba słów: {words}</span>
-            <span>{readOnly ? 'Dostęp tylko do odczytu' : 'Zapisz: Ctrl+S / ⌘S'}</span>
+            <span>
+              {t('Liczba słów:')} {words}
+            </span>
+            <span>{readOnly ? t('Dostęp tylko do odczytu') : t('Zapisz: Ctrl+S / ⌘S')}</span>
           </footer>
         </div>
       </div>

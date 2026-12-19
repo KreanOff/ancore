@@ -5,48 +5,50 @@ from django.db.models import F, Q
 from django.db.models.functions import Lower
 from django.utils import timezone
 
+from core.i18n import lazy_t, t
+
 
 TEXT_OPERATORS = (
-    {'value': 'contains', 'label': 'zawiera'},
-    {'value': 'not_contains', 'label': 'nie zawiera'},
-    {'value': 'is_empty', 'label': 'jest puste'},
-    {'value': 'is_not_empty', 'label': 'nie jest puste'},
+    {'value': 'contains', 'label': lazy_t('zawiera')},
+    {'value': 'not_contains', 'label': lazy_t('nie zawiera')},
+    {'value': 'is_empty', 'label': lazy_t('jest puste')},
+    {'value': 'is_not_empty', 'label': lazy_t('nie jest puste')},
 )
 DATE_OPTIONS = (
-    {'value': 'today', 'label': 'Dzisiaj'},
-    {'value': '7', 'label': 'Ostatnie 7 dni'},
-    {'value': '30', 'label': 'Ostatnie 30 dni'},
+    {'value': 'today', 'label': lazy_t('Dzisiaj')},
+    {'value': '7', 'label': lazy_t('Ostatnie 7 dni')},
+    {'value': '30', 'label': lazy_t('Ostatnie 30 dni')},
 )
 PRESENCE_OPTIONS = (
-    {'value': 'yes', 'label': 'Zawiera'},
-    {'value': 'no', 'label': 'Nie zawiera'},
+    {'value': 'yes', 'label': lazy_t('Zawiera')},
+    {'value': 'no', 'label': lazy_t('Nie zawiera')},
 )
 SIZE_OPTIONS = (
-    {'value': 'small', 'label': 'Poniżej 1 MB'},
-    {'value': 'medium', 'label': 'Od 1 do 5 MB'},
-    {'value': 'large', 'label': 'Powyżej 5 MB'},
+    {'value': 'small', 'label': lazy_t('Poniżej 1 MB')},
+    {'value': 'medium', 'label': lazy_t('Od 1 do 5 MB')},
+    {'value': 'large', 'label': lazy_t('Powyżej 5 MB')},
 )
 FILTER_PARAMETERS = (
     'name', 'name_op', 'filename', 'filename_op', 'description', 'description_op',
     'document_library', 'file_type', 'starred', 'modified', 'size', 'documents', 'folders',
 )
 LIBRARY_SORT_FIELDS = (
-    {'value': 'name', 'label': 'Nazwa dysku', 'icon': 'hard-drive', 'lookup': 'name', 'text': True},
-    {'value': 'description', 'label': 'Opis', 'icon': 'align-left', 'lookup': 'description', 'text': True},
-    {'value': 'documents', 'label': 'Liczba plików', 'icon': 'files', 'lookup': 'document_count'},
-    {'value': 'folders', 'label': 'Liczba folderów', 'icon': 'folders', 'lookup': 'folder_count'},
-    {'value': 'updated', 'label': 'Zmodyfikowano', 'icon': 'clock-3', 'lookup': 'updated_at'},
-    {'value': 'created', 'label': 'Data utworzenia', 'icon': 'calendar-plus-2', 'lookup': 'created_at'},
+    {'value': 'name', 'label': lazy_t('Nazwa dysku'), 'icon': 'hard-drive', 'lookup': 'name', 'text': True},
+    {'value': 'description', 'label': lazy_t('Opis'), 'icon': 'align-left', 'lookup': 'description', 'text': True},
+    {'value': 'documents', 'label': lazy_t('Liczba plików'), 'icon': 'files', 'lookup': 'document_count'},
+    {'value': 'folders', 'label': lazy_t('Liczba folderów'), 'icon': 'folders', 'lookup': 'folder_count'},
+    {'value': 'updated', 'label': lazy_t('Zmodyfikowano'), 'icon': 'clock-3', 'lookup': 'updated_at'},
+    {'value': 'created', 'label': lazy_t('Data utworzenia'), 'icon': 'calendar-plus-2', 'lookup': 'created_at'},
 )
 DOCUMENT_SORT_FIELDS = (
-    {'value': 'name', 'label': 'Nazwa pliku', 'icon': 'file-text', 'lookup': 'title', 'text': True},
-    {'value': 'filename', 'label': 'Oryginalna nazwa pliku', 'icon': 'file', 'lookup': 'filename', 'text': True},
-    {'value': 'description', 'label': 'Opis', 'icon': 'align-left', 'lookup': 'description', 'text': True},
-    {'value': 'library', 'label': 'Dysk', 'icon': 'hard-drive', 'lookup': 'library__name', 'text': True},
+    {'value': 'name', 'label': lazy_t('Nazwa pliku'), 'icon': 'file-text', 'lookup': 'title', 'text': True},
+    {'value': 'filename', 'label': lazy_t('Oryginalna nazwa pliku'), 'icon': 'file', 'lookup': 'filename', 'text': True},
+    {'value': 'description', 'label': lazy_t('Opis'), 'icon': 'align-left', 'lookup': 'description', 'text': True},
+    {'value': 'library', 'label': lazy_t('Dysk'), 'icon': 'hard-drive', 'lookup': 'library__name', 'text': True},
     {'value': 'folder', 'label': 'Folder', 'icon': 'folder', 'lookup': 'folder__name', 'text': True},
-    {'value': 'size', 'label': 'Rozmiar', 'icon': 'hard-drive', 'lookup': 'file_size'},
-    {'value': 'updated', 'label': 'Zmodyfikowano', 'icon': 'clock-3', 'lookup': 'updated_at'},
-    {'value': 'created', 'label': 'Data dodania', 'icon': 'calendar-plus-2', 'lookup': 'created_at'},
+    {'value': 'size', 'label': lazy_t('Rozmiar'), 'icon': 'hard-drive', 'lookup': 'file_size'},
+    {'value': 'updated', 'label': lazy_t('Zmodyfikowano'), 'icon': 'clock-3', 'lookup': 'updated_at'},
+    {'value': 'created', 'label': lazy_t('Data dodania'), 'icon': 'calendar-plus-2', 'lookup': 'created_at'},
 )
 
 
@@ -86,9 +88,9 @@ def query_context(params, fields, sort_fields, default_sort):
     sort = sort if sort in allowed_sorts else default_sort
     field, _, direction = sort.rpartition('_')
     label = next(item['label'] for item in sort_fields if item['value'] == field)
-    suffix = ('A–Z' if direction == 'asc' else 'Z–A') if field in {'name', 'filename', 'description', 'library', 'folder'} else ('rosnąco' if direction == 'asc' else 'malejąco')
+    suffix = ('A–Z' if direction == 'asc' else 'Z–A') if field in {'name', 'filename', 'description', 'library', 'folder'} else (t('rosnąco') if direction == 'asc' else t('malejąco'))
     if field == 'name':
-        label = 'Nazwa'
+        label = t('Nazwa')
     inputs = {}
     for item in fields:
         inputs[item['param']] = item['value']

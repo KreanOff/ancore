@@ -1,5 +1,5 @@
-<li>
-    <a class="documents-card office-create-card" href="{% if action_url %}{{ action_url }}{% else %}{{ create_url }}?type={{ type }}{% endif %}" data-document-modal aria-haspopup="dialog" aria-label="{% if not action_url %}Utwórz plik: {% endif %}{{ label }}">
+{% load ancore_i18n %}<li>
+    <a class="documents-card office-create-card" href="{% if action_url %}{{ action_url }}{% else %}{{ create_url }}?type={{ type }}{% endif %}" data-document-modal aria-haspopup="dialog" aria-label="{% if not action_url %}{% t 'Utwórz plik:' %} {% endif %}{{ label }}">
         {% if icon %}
             <i data-icon="{{ icon }}" aria-hidden="true"></i>
         {% else %}

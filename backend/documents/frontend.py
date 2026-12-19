@@ -2,6 +2,7 @@
 from django.template.defaultfilters import date, filesizeformat
 from django.utils import timezone
 
+from core.i18n import t
 from core.frontend import form_payload
 
 
@@ -62,7 +63,7 @@ def modal_payload(context):
             'return_url': context['folder_url'], 'form': schema,
             'preview': context.get('preview'), 'content_url': context.get('content_url', ''),
             'document': document,
-            'location': ' / '.join(filter(None, [getattr(context.get('current_library'), 'name', ''), getattr(context.get('current_folder'), 'name', '')])) or ('Dokumenty' if context.get('upload_form') else ''),
+            'location': ' / '.join(filter(None, [getattr(context.get('current_library'), 'name', ''), getattr(context.get('current_folder'), 'name', '')])) or (t('Dokumenty') if context.get('upload_form') else ''),
             'upload': bool(context.get('upload_form')), 'office_upload': bool(context.get('office_upload')),
             'create_editor': bool(context.get('office_create')), 'template_create': bool(context.get('template_create')),
             'has_templates': context.get('has_templates', True), 'max_size': filesizeformat(context.get('max_upload_size', 0)),
@@ -78,7 +79,7 @@ def form_page(request, context):
 
 def library_settings_page(request, context):
     form = context['form']
-    title = f'Ustawienia dysku · {context["library"].name}'
+    title = t('Ustawienia dysku · {name}', name=context['library'].name)
     return {'type': 'drive-settings', 'title': title, 'data': {
         'title': title, 'form': form_payload(form), 'default_color': form.default_color,
         'action': context['action'], 'return_url': context['settings_parent_url'],
@@ -137,7 +138,7 @@ def directory_page(request, context):
     }
     title = context['view_title']
     if space and context['library_view'] != 'trash':
-        title = f'Dokumenty · {space.name}'
+        title = t('Dokumenty · {name}', name=space.name)
     current_library = context.get('current_library')
     current_folder = context.get('current_folder')
     space_data = {}
@@ -178,7 +179,7 @@ def directory_page(request, context):
 
 def text_page(request, context):
     item = context['document']
-    return {'type': 'office-text', 'title': ('Nowy dokument' if context['is_new'] else item.title) + ' | Dokumenty', 'data': {
+    return {'type': 'office-text', 'title': (t('Nowy dokument') if context['is_new'] else item.title) + ' | ' + t('Dokumenty'), 'data': {
         'form': form_payload(context['form']), 'is_new': context['is_new'], 'back_url': context['folder_url'],
         'action': request.get_full_path(), 'document': None if context['is_new'] else file_payload(item, context['documents_url']),
         'upgrade_url': f'{context["documents_url"]}{item.pk}/upgrade/' if not context['is_new'] else '',
@@ -189,7 +190,7 @@ def suite_page(request, context):
     item = context['document']
     base = context['documents_url']
     editable = not context.get('office_read_only')
-    return {'type': 'office-suite', 'title': item.display_name + (' | Dysk' if context['drive_editor'] else ' | Dokumenty'), 'data': {
+    return {'type': 'office-suite', 'title': item.display_name + (' | ' + t('Dysk') if context['drive_editor'] else ' | ' + t('Dokumenty')), 'data': {
         'document': file_payload(item, base) | {'title': item.title}, 'drive': context['drive_editor'], 'back_url': context['folder_url'],
         'revision': item.revision, 'save_receipt': context['office_save_receipt'],
         'rename_url': f'{base}{item.pk}/rename/' if editable else '',

@@ -9,6 +9,7 @@ from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 from django.utils import timezone
 
+from core.i18n import lazy_t, t
 from core.catalog_keys import MAX_KEY_LENGTH, available_catalog_key, catalog_name_length
 from core.file_icons import file_icon_variant
 from core.file_storage import private_storage
@@ -38,15 +39,15 @@ def _file_display_name(title, suffix):
 
 class DocumentLibrary(models.Model):
     class Visibility(models.TextChoices):
-        PRIVATE = 'private', 'Prywatny — wybrane osoby'
-        WORKSPACE = 'workspace', 'Cały Workspace'
+        PRIVATE = 'private', lazy_t('Prywatny — wybrane osoby')
+        WORKSPACE = 'workspace', lazy_t('Cały Workspace')
 
-    name = models.CharField('Nazwa biblioteki', max_length=120)
-    key = models.CharField('Klucz', max_length=MAX_KEY_LENGTH)
-    color = models.CharField('Kolor ikony', max_length=7, default=DEFAULT_ICON_COLOR, validators=[icon_color_validator])
-    description = models.TextField('Opis', blank=True, max_length=2000)
+    name = models.CharField(lazy_t('Nazwa biblioteki'), max_length=120)
+    key = models.CharField(lazy_t('Klucz'), max_length=MAX_KEY_LENGTH)
+    color = models.CharField(lazy_t('Kolor ikony'), max_length=7, default=DEFAULT_ICON_COLOR, validators=[icon_color_validator])
+    description = models.TextField(lazy_t('Opis'), blank=True, max_length=2000)
     photo = models.FileField(
-        'Zdjęcie biblioteki', blank=True, storage=document_storage,
+        lazy_t('Zdjęcie biblioteki'), blank=True, storage=document_storage,
         upload_to=library_photo_upload_path,
         validators=[FileExtensionValidator(['jpg', 'jpeg', 'png', 'webp'])],
     )
@@ -56,7 +57,7 @@ class DocumentLibrary(models.Model):
                                  related_name='drive', editable=False)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                    related_name='created_document_libraries')
-    visibility = models.CharField('Widoczność', max_length=9, choices=Visibility.choices, default=Visibility.WORKSPACE)
+    visibility = models.CharField(lazy_t('Widoczność'), max_length=9, choices=Visibility.choices, default=Visibility.WORKSPACE)
     shared_with = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name='shared_document_libraries',
                                          through='DocumentLibraryMembership')
     created_at = models.DateTimeField(auto_now_add=True)
@@ -80,7 +81,7 @@ class DocumentLibrary(models.Model):
             Workplace.objects.using(database).select_for_update().get(pk=self.workplace_id)
             self.key = self.available_key(self.name, database, minimum_name_length=catalog_name_length(self.name) >= 2)
             if self.key is None:
-                message = 'Brak wolnego klucza dysku dla tej nazwy. Wpisz dłuższą nazwę.'
+                message = t('Brak wolnego klucza dysku dla tej nazwy. Wpisz dłuższą nazwę.')
                 raise ValidationError({'__all__': message} if self.space_id else message)
             return super().save(*args, **kwargs)
 
@@ -96,8 +97,8 @@ class DocumentLibrary(models.Model):
 class DocumentLibraryMembership(models.Model):
     class Role(models.TextChoices):
         ADMIN = 'admin', 'Administrator'
-        MEMBER = 'member', 'Członek'
-        OBSERVER = 'observer', 'Obserwator'
+        MEMBER = 'member', lazy_t('Członek')
+        OBSERVER = 'observer', lazy_t('Obserwator')
 
     documentlibrary = models.ForeignKey(DocumentLibrary, on_delete=models.CASCADE, related_name='memberships')
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='document_library_memberships')
@@ -142,7 +143,7 @@ def sync_space_drive(sender, instance, created, raw, using, update_fields, **kwa
                 if 2 <= catalog_name_length(drive.name) <= len(drive.key):
                     drive.key = drive.available_key(drive.name, using)
                     if drive.key is None:
-                        raise ValidationError({'__all__': 'Brak wolnego klucza dysku dla tej nazwy. Wpisz dłuższą nazwę.'})
+                        raise ValidationError({'__all__': t('Brak wolnego klucza dysku dla tej nazwy. Wpisz dłuższą nazwę.')})
                 drive.save(using=using, update_fields=['name', 'key'])
 
 
@@ -154,8 +155,8 @@ def delete_library_photo(sender, instance, using, **kwargs):
 
 
 class Folder(models.Model):
-    name = models.CharField('Nazwa folderu', max_length=120)
-    color = models.CharField('Kolor ikony', max_length=7, default='#ffd855', validators=[icon_color_validator])
+    name = models.CharField(lazy_t('Nazwa folderu'), max_length=120)
+    color = models.CharField(lazy_t('Kolor ikony'), max_length=7, default='#ffd855', validators=[icon_color_validator])
     library = models.ForeignKey(DocumentLibrary, on_delete=models.RESTRICT, related_name='folders')
     parent = models.ForeignKey('self', on_delete=models.RESTRICT, null=True, blank=True, related_name='children')
     workplace = models.ForeignKey('workplaces.Workplace', on_delete=models.CASCADE, related_name='document_folders')
@@ -176,9 +177,9 @@ class Folder(models.Model):
 
 class Document(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    title = models.CharField('Nazwa dokumentu', max_length=255)
+    title = models.CharField(lazy_t('Nazwa dokumentu'), max_length=255)
     library = models.ForeignKey(DocumentLibrary, on_delete=models.RESTRICT, related_name='documents')
-    description = models.TextField('Opis', blank=True, max_length=5000)
+    description = models.TextField(lazy_t('Opis'), blank=True, max_length=5000)
     file = models.FileField(storage=document_storage, upload_to=document_upload_path, max_length=400)
     filename = models.CharField(max_length=255)
     file_size = models.PositiveBigIntegerField(default=0)
@@ -189,7 +190,7 @@ class Document(models.Model):
     workplace = models.ForeignKey('workplaces.Workplace', on_delete=models.CASCADE, related_name='documents')
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='documents')
     # Legacy relation retained for existing data; not used by Drive or Documents.
-    tags = models.ManyToManyField('tasks.TaskTag', blank=True, related_name='documents', verbose_name='Tagi')
+    tags = models.ManyToManyField('tasks.TaskTag', blank=True, related_name='documents', verbose_name=lazy_t('Tagi'))
     favorited_by = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='favorite_drive_documents', blank=True)
     deleted_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -239,8 +240,8 @@ def delete_drive_document_file(sender, instance, using, **kwargs):
 
 class WorkspaceDocumentFolder(models.Model):
     """Folders of the Dokumenty module, independent from drives."""
-    name = models.CharField('Nazwa folderu', max_length=120)
-    color = models.CharField('Kolor ikony', max_length=7, default='#ffd855', validators=[icon_color_validator])
+    name = models.CharField(lazy_t('Nazwa folderu'), max_length=120)
+    color = models.CharField(lazy_t('Kolor ikony'), max_length=7, default='#ffd855', validators=[icon_color_validator])
     parent = models.ForeignKey('self', on_delete=models.RESTRICT, null=True, blank=True, related_name='children')
     workplace = models.ForeignKey('workplaces.Workplace', on_delete=models.CASCADE, related_name='office_folders')
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='office_folders')
@@ -260,15 +261,15 @@ class WorkspaceDocumentFolder(models.Model):
 
 class WorkspaceDocument(models.Model):
     class Kind(models.TextChoices):
-        TEXT = 'text', 'Dokument Ancore'
-        FILE = 'file', 'Przesłany dokument'
-        BOARD = 'board', 'Tablica'
+        TEXT = 'text', lazy_t('Dokument Ancore')
+        FILE = 'file', lazy_t('Przesłany dokument')
+        BOARD = 'board', lazy_t('Tablica')
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    title = models.CharField('Nazwa dokumentu', max_length=255)
+    title = models.CharField(lazy_t('Nazwa dokumentu'), max_length=255)
     kind = models.CharField(max_length=8, choices=Kind.choices, default=Kind.TEXT)
-    content = models.TextField('Treść', blank=True)
-    is_template = models.BooleanField('Używaj jako szablonu', default=False)
+    content = models.TextField(lazy_t('Treść'), blank=True)
+    is_template = models.BooleanField(lazy_t('Używaj jako szablonu'), default=False)
     is_pdf_form = models.BooleanField(default=False, editable=False)
     revision = models.PositiveIntegerField(default=1)
     office_key = models.UUIDField(default=uuid.uuid4, editable=False)
@@ -280,7 +281,7 @@ class WorkspaceDocument(models.Model):
     workplace = models.ForeignKey('workplaces.Workplace', on_delete=models.CASCADE, related_name='office_documents')
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='office_documents')
     # Legacy relation retained for existing data; not used by Drive or Documents.
-    tags = models.ManyToManyField('tasks.TaskTag', blank=True, related_name='office_documents', verbose_name='Tagi')
+    tags = models.ManyToManyField('tasks.TaskTag', blank=True, related_name='office_documents', verbose_name=lazy_t('Tagi'))
     favorited_by = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='favorite_workspace_documents', blank=True)
     deleted_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

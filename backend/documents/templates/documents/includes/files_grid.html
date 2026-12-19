@@ -1,5 +1,5 @@
-<div class="documents-grid-scroll">
-    <ul class="documents-grid" aria-label="Pliki i foldery — kafelki"{% if library_view == 'trash' %} data-document-selection{% endif %}>
+{% load ancore_i18n %}<div class="documents-grid-scroll">
+    <ul class="documents-grid" aria-label="{% t 'Pliki i foldery — kafelki' %}"{% if library_view == 'trash' %} data-document-selection{% endif %}>
         {% for row in rows %}{% with item=row.item %}
         <li class="documents-card{% if row.kind == 'folder' %} documents-card--folder{% endif %}" {% include 'documents/includes/drag_attributes.html' %}>
             {% if library_view == 'trash' %}<label class="documents-card-entry">{% include 'documents/includes/trash_checkbox.html' %}{% else %}<a class="documents-card-entry" href="{{ row.url }}" {% if item.office_type %}target="_blank" rel="noopener"{% elif row.kind == 'document' %}data-document-modal{% endif %} title="{% if row.kind == 'folder' %}{{ item.name }}{% else %}{{ item.display_name }}{% endif %}">{% endif %}
@@ -13,7 +13,7 @@
                 <p class="documents-card-location"><a href="{{ documents_url }}?library={{ item.library_id }}">{{ item.library.name }}</a></p>
             {% endif %}
             <div class="documents-card-footer">
-                <span class="documents-card-date" title="{% if row.kind == 'folder' %}Utworzono{% elif library_view == 'trash' %}Usunięto{% else %}Zmodyfikowano{% endif %}">{% if row.kind == 'folder' %}{{ item.created_at|date:'d.m.Y' }}{% elif library_view == 'trash' %}Usunięto {{ item.deleted_at|date:'d.m.Y' }}{% else %}{{ item.updated_at|date:'d.m.Y' }}{% endif %}</span>
+                <span class="documents-card-date" title="{% if row.kind == 'folder' %}{% t 'Utworzono' %}{% elif library_view == 'trash' %}{% t 'Usunięto' %}{% else %}{% t 'Zmodyfikowano' %}{% endif %}">{% if row.kind == 'folder' %}{{ item.created_at|date:'d.m.Y' }}{% elif library_view == 'trash' %}{% t 'Usunięto' %} {{ item.deleted_at|date:'d.m.Y' }}{% else %}{{ item.updated_at|date:'d.m.Y' }}{% endif %}</span>
 
             </div>
         </li>

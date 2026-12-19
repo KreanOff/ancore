@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { SettingsTitle } from '../shared/SettingsForm';
 import { useCallback, useEffect, useState } from 'react';
 import { EmbeddedForm, type FormDialogData } from '../forms/FormDialog';
@@ -18,7 +19,7 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
 
   useDirtyGuard(status.dirty, status.pending);
   useEffect(() => {
-    document.title = `Ustawienia dysku · ${name} | ancore`;
+    document.title = t('Ustawienia dysku · {name} | ancore', { name });
   }, [name]);
   const onStateChange = useCallback((dirty: boolean, pending: boolean) => {
     setStatus({ dirty, pending });
@@ -30,13 +31,13 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
       className="tasks-page work-page space-settings-page drive-settings-page"
       data-react-screen="drive-settings"
     >
-      <PageHeader heading={<SettingsTitle context="Ustawienia dysku" name={name} />} />
+      <PageHeader heading={<SettingsTitle context={t('Ustawienia dysku')} name={name} />} />
       {saved ? (
         <p className="space-settings-message" role="status">
-          Zapisano dysk.
+          {t('Zapisano dysk.')}
         </p>
       ) : null}
-      <section className="space-settings-panel" aria-label="Ustawienia">
+      <section className="space-settings-panel" aria-label={t('Ustawienia')}>
         <EmbeddedForm
           data={data}
           api={initial.api_url}

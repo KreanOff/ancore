@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
+from core.i18n import lazy_t, t
 from core.api import api_error
 from core.list_window import LIST_BATCH_SIZE, window_page, window_payload
 from django.db import IntegrityError, transaction
@@ -41,10 +42,10 @@ from .query import (
 
 
 DOCUMENT_VIEW_OPTIONS = (
-    {'value': 'all', 'label': 'Wszystkie pliki', 'icon': 'files'},
-    {'value': 'recent', 'label': 'Ostatnio zmienione', 'icon': 'clock-3'},
-    {'value': 'starred', 'label': 'Oznaczone gwiazdką', 'icon': 'star'},
-    {'value': 'trash', 'label': 'Kosz', 'icon': 'trash-2'},
+    {'value': 'all', 'label': lazy_t('Wszystkie pliki'), 'icon': 'files'},
+    {'value': 'recent', 'label': lazy_t('Ostatnio zmienione'), 'icon': 'clock-3'},
+    {'value': 'starred', 'label': lazy_t('Oznaczone gwiazdką'), 'icon': 'star'},
+    {'value': 'trash', 'label': lazy_t('Kosz'), 'icon': 'trash-2'},
 )
 
 
@@ -92,7 +93,7 @@ def can_write_library(request, library):
 
 def _require_library_write(request, library_id):
     if not _libraries(request, writable=True).filter(pk=library_id).exists():
-        raise PermissionDenied('Masz dostęp tylko do odczytu tego dysku.')
+        raise PermissionDenied(t('Masz dostęp tylko do odczytu tego dysku.'))
 
 
 def _by_id(queryset, value):
@@ -209,7 +210,7 @@ def _display_context(request, scope, *, space=None):
             {'value': value, 'label': label, 'icon': icon, 'active': display == value,
              'url': (_space_directory_url(request, space, **{**params, 'display': value}) if space else
                      _url(request, **{**params, 'display': value}))}
-            for value, label, icon in [('list', 'Lista', 'list'), ('grid', 'Kafelki', 'layout-grid')]
+            for value, label, icon in [('list', t('Lista'), 'list'), ('grid', t('Kafelki'), 'layout-grid')]
         ],
     }
 
@@ -223,9 +224,9 @@ def _pagination(request, total, *, base=None):
 
 def _library_index_query(request):
     fields = [
-        text_field(request.GET, 'name', 'Nazwa dysku', 'hard-drive', 'name'),
-        text_field(request.GET, 'description', 'Opis', 'align-left', 'description'),
-        choice_field(request.GET, 'modified', 'Zmodyfikowano', 'calendar-clock', DATE_OPTIONS),
+        text_field(request.GET, 'name', t('Nazwa dysku'), 'hard-drive', 'name'),
+        text_field(request.GET, 'description', t('Opis'), 'align-left', 'description'),
+        choice_field(request.GET, 'modified', t('Zmodyfikowano'), 'calendar-clock', DATE_OPTIONS),
     ]
     sort_fields = [field for field in LIBRARY_SORT_FIELDS if field['value'] in {'name', 'description', 'updated'}]
     return {**query_context(request.GET, fields, sort_fields, 'name_asc'), 'query': request.GET.get('q', '').strip()[:120]}
@@ -299,7 +300,7 @@ def _library_index(request, form_context=None):
             elif not item.space_id and item.pk in writable_ids:
                 item.settings_url = library_settings_url(request, item.pk)
     context.update({
-        'is_library_index': True, 'view_title': 'Dyski', 'document_form': form_context,
+        'is_library_index': True, 'view_title': t('Dyski'), 'document_form': form_context,
         'libraries': items, 'page': page,
         'directory_url': _url(request, **sidebar_parameters), 'sidebar_parameters': sidebar_parameters,
         'library_action_query': urlencode({'from_catalog': '1', **parameters}),
@@ -347,24 +348,24 @@ def _library_page(request, form_context=None, *, space_header=None):
     if not current_library and request.GET.get('document_library'):
         selected_library = _by_id(_libraries(request), request.GET['document_library'])
     fields = [
-        text_field(request.GET, 'name', 'Nazwa pliku', 'file-text', 'title'),
-        text_field(request.GET, 'filename', 'Oryginalna nazwa pliku', 'file', 'filename'),
-        text_field(request.GET, 'description', 'Opis', 'align-left', 'description'),
-        choice_field(request.GET, 'file_type', 'Typ pliku', 'file-type', (
+        text_field(request.GET, 'name', t('Nazwa pliku'), 'file-text', 'title'),
+        text_field(request.GET, 'filename', t('Oryginalna nazwa pliku'), 'file', 'filename'),
+        text_field(request.GET, 'description', t('Opis'), 'align-left', 'description'),
+        choice_field(request.GET, 'file_type', t('Typ pliku'), 'file-type', (
             {'value': extension, 'label': extension[1:].upper()} for extension in sorted(ATTACHMENT_ALLOWED_EXTENSIONS)
         ), searchable=True),
-        choice_field(request.GET, 'size', 'Rozmiar', 'hard-drive', SIZE_OPTIONS),
-        choice_field(request.GET, 'starred', 'Gwiazdka', 'star', (
-            {'value': 'yes', 'label': 'Oznaczone gwiazdką'}, {'value': 'no', 'label': 'Bez gwiazdki'},
+        choice_field(request.GET, 'size', t('Rozmiar'), 'hard-drive', SIZE_OPTIONS),
+        choice_field(request.GET, 'starred', t('Gwiazdka'), 'star', (
+            {'value': 'yes', 'label': t('Oznaczone gwiazdką')}, {'value': 'no', 'label': t('Bez gwiazdki')},
         )),
-        choice_field(request.GET, 'modified', 'Usunięto' if current_view == 'trash' else 'Zmodyfikowano', 'clock-3', DATE_OPTIONS),
+        choice_field(request.GET, 'modified', t('Usunięto') if current_view == 'trash' else t('Zmodyfikowano'), 'clock-3', DATE_OPTIONS),
     ]
     if not current_library:
-        fields.insert(3, choice_field(request.GET, 'document_library', 'Dysk', 'hard-drive', (
+        fields.insert(3, choice_field(request.GET, 'document_library', t('Dysk'), 'hard-drive', (
             {'value': str(item.pk), 'label': item.name} for item in _libraries(request)
         ), searchable=True))
     sort_fields = tuple(
-        {**field, 'label': 'Usunięto', 'lookup': 'deleted_at'}
+        {**field, 'label': t('Usunięto'), 'lookup': 'deleted_at'}
         if current_view == 'trash' and field['value'] == 'updated' else field
         for field in DOCUMENT_SORT_FIELDS
     )
@@ -452,7 +453,7 @@ def _library_page(request, form_context=None, *, space_header=None):
     view_url = context['folder_url'] if space else _url(request, library=library_id, view=current_view, folder=folder.pk if folder else None)
     if current_view == 'trash':
         view_url = context['trash_view_url']
-        view_title = f'Kosz · {current_library.name if current_library else "Dysk"}'
+        view_title = t('Kosz · {name}', name=current_library.name if current_library else t('Dysk'))
     elif current_library:
         view_title = folder.name if folder and not searching and current_view == 'all' else current_library.name
     context.update({
@@ -493,12 +494,12 @@ def _library_settings_links(request, library, url, filters):
 
     sharing_query = encode_sharing_settings_query(filters)
     links = [
-        {'key': 'main', 'label': 'Ustawienia', 'icon': 'settings', 'url': url},
-        {'key': 'members', 'label': 'Udostępnienia', 'icon': 'users', 'external': True,
+        {'key': 'main', 'label': t('Ustawienia'), 'icon': 'settings', 'url': url},
+        {'key': 'members', 'label': t('Udostępnienia'), 'icon': 'users', 'external': True,
          'url': sharing_url(request.workplace, 'documents', library.pk, settings_query=sharing_query)},
     ]
     if can_manage_library_sharing(request, library):
-        links.append({'key': 'links', 'label': 'Linki do dołączenia', 'icon': 'link', 'external': True,
+        links.append({'key': 'links', 'label': t('Linki do dołączenia'), 'icon': 'link', 'external': True,
                       'url': sharing_url(request.workplace, 'documents', library.pk, 'links', settings_query=sharing_query)})
     return links
 
@@ -521,7 +522,7 @@ def _library_settings_page(request, library, form):
 def _editable_library(request, pk):
     library = _by_id(_libraries(request), pk)
     if library.space_id:
-        raise PermissionDenied('Dysk przestrzeni jest zarządzany przez przestrzeń.')
+        raise PermissionDenied(t('Dysk przestrzeni jest zarządzany przez przestrzeń.'))
     _require_library_write(request, library.pk)
     return library
 
@@ -572,9 +573,9 @@ def _save_library(request, instance=None, *, from_settings=False):
         except IntegrityError as error:
             constraint = getattr(getattr(error.__cause__, 'diag', None), 'constraint_name', None)
             if constraint == 'documents_library_workspace_key':
-                form.add_error('key', 'Ten klucz został właśnie zajęty. Wybierz inny.')
+                form.add_error('key', t('Ten klucz został właśnie zajęty. Wybierz inny.'))
             elif constraint == 'documents_unique_library_name':
-                form.add_error('name', 'Dysk o tej nazwie już istnieje w tym Workspace.')
+                form.add_error('name', t('Dysk o tej nazwie już istnieje w tym Workspace.'))
             else:
                 raise
         else:
@@ -587,9 +588,9 @@ def _save_library(request, instance=None, *, from_settings=False):
                                              separate_sharing=True)
                     return JsonResponse({'url': url, 'form': form_payload(saved_form),
                                          'settings_links': _library_settings_links(request, item, url, filters)})
-                messages.success(request, 'Zapisano dysk.')
+                messages.success(request, t('Zapisano dysk.'))
                 return redirect(url)
-            messages.success(request, 'Zapisano dysk.' if instance else 'Utworzono dysk.')
+            messages.success(request, t('Zapisano dysk.') if instance else t('Utworzono dysk.'))
             return _form_success(request, catalog_url or _url(request, library=item.pk))
     if from_settings:
         # ModelForm validation may update the in-memory instance even when the save fails.
@@ -600,8 +601,8 @@ def _save_library(request, instance=None, *, from_settings=False):
     if catalog_url:
         context['folder_url'] = catalog_url
     context.update({'form': form,
-                    'form_title': 'Ustawienia dysku' if instance else 'Nowy dysk',
-                    'submit_label': 'Zapisz dysk' if instance else 'Utwórz dysk'})
+                    'form_title': t('Ustawienia dysku') if instance else t('Nowy dysk'),
+                    'submit_label': t('Zapisz dysk') if instance else t('Utwórz dysk')})
     return _render_form(request, context)
 
 
@@ -648,7 +649,7 @@ def library_photo(request, pk):
 def library_delete(request, pk):
     item = get_object_or_404(_libraries(request), pk=pk)
     if item.space_id:
-        raise PermissionDenied('Dysk przestrzeni jest zarządzany przez przestrzeń.')
+        raise PermissionDenied(t('Dysk przestrzeni jest zarządzany przez przestrzeń.'))
     _require_library_write(request, item.pk)
     if request.GET.get('return_to') == 'settings':
         return_url = library_settings_url(request, **library_settings_filters(request))
@@ -657,12 +658,12 @@ def library_delete(request, pk):
     try:
         item.delete()
     except RestrictedError:
-        message = 'Można usunąć tylko pusty dysk. Zawiera on foldery lub pliki, również w koszu.'
+        message = t('Można usunąć tylko pusty dysk. Zawiera on foldery lub pliki, również w koszu.')
         if return_url and getattr(request, '_react_api', False):
             return api_error(message, 409)
         messages.error(request, message)
     else:
-        messages.success(request, 'Usunięto pusty dysk.')
+        messages.success(request, t('Usunięto pusty dysk.'))
     return redirect(return_url or _url(request))
 
 
@@ -687,10 +688,10 @@ def upload(request):
             for storage, name in saved_files:
                 storage.delete(name)
             raise
-        messages.success(request, f'Przesłano pliki: {len(saved_files)}.')
+        messages.success(request, t('Przesłano pliki: {count}.', count=len(saved_files)))
         return _form_success(request, _return_directory(request, current_library, folder=folder.pk if folder else None))
     context = _context(request, current_library, folder)
-    context.update({'form': form, 'form_title': 'Prześlij pliki', 'submit_label': 'Prześlij pliki',
+    context.update({'form': form, 'form_title': t('Prześlij pliki'), 'submit_label': t('Prześlij pliki'),
                     'upload_form': True, 'max_upload_size': settings.MAX_ATTACHMENT_SIZE})
     return _render_form(request, context)
 
@@ -709,12 +710,12 @@ def _save_folder(request, folder=None):
             with transaction.atomic():
                 item.save()
         except IntegrityError:
-            form.add_error('name', 'Folder o tej nazwie już istnieje w tym miejscu.')
+            form.add_error('name', t('Folder o tej nazwie już istnieje w tym miejscu.'))
         else:
-            messages.success(request, 'Zapisano folder.' if folder else 'Utworzono folder.')
+            messages.success(request, t('Zapisano folder.') if folder else t('Utworzono folder.'))
             return _form_success(request, _return_directory(request, current_library, folder=parent.pk if parent else None))
     context = _context(request, current_library, parent)
-    context.update({'form': form, 'form_title': 'Edytuj folder' if folder else 'Nowy folder', 'submit_label': 'Zapisz folder'})
+    context.update({'form': form, 'form_title': t('Edytuj folder') if folder else t('Nowy folder'), 'submit_label': t('Zapisz folder')})
     return _render_form(request, context)
 
 
@@ -742,9 +743,9 @@ def folder_delete(request, pk):
     try:
         folder.delete()
     except RestrictedError:
-        messages.error(request, 'Folder zawiera podfoldery lub pliki (również w koszu). Najpierw je przenieś.')
+        messages.error(request, t('Folder zawiera podfoldery lub pliki (również w koszu). Najpierw je przenieś.'))
     else:
-        messages.success(request, 'Usunięto pusty folder.')
+        messages.success(request, t('Usunięto pusty folder.'))
     if 'view' in request.POST:
         # A filtered catalog can show the folder currently open in its breadcrumbs.
         return_folder = None
@@ -773,7 +774,7 @@ def folder_download(request, pk):
             _documents(request).filter(library_id=folder.library_id, deleted_at__isnull=True),
         )
     except OSError:
-        raise Http404('Nie można pobrać folderu. Jeden z plików nie jest dostępny.')
+        raise Http404(t('Nie można pobrać folderu. Jeden z plików nie jest dostępny.'))
     response = FileResponse(archive, as_attachment=True, filename=filename, content_type='application/zip')
     response['Cache-Control'] = 'private, no-store'
     response['X-Content-Type-Options'] = 'nosniff'
@@ -794,10 +795,10 @@ def detail(request, pk):
             for field in ('title', 'description', 'folder'):
                 setattr(locked, field, form.cleaned_data[field])
             locked.save(update_fields=['title', 'description', 'folder', 'updated_at'])
-        messages.success(request, 'Zapisano plik.')
+        messages.success(request, t('Zapisano plik.'))
         return _form_success(request, _return_directory(request, document.library, folder=form.instance.folder_id))
     context = _context(request, document.library, document.folder)
-    context.update({'form': form, 'document': document, 'form_title': document.display_name, 'submit_label': 'Zapisz zmiany'})
+    context.update({'form': form, 'document': document, 'form_title': document.display_name, 'submit_label': t('Zapisz zmiany')})
     return _render_form(request, context)
 
 
@@ -829,13 +830,13 @@ def preview_content(request, pk):
     try:
         file = document.file.open('rb')
     except OSError:
-        raise Http404('Plik nie jest dostępny.')
+        raise Http404(t('Plik nie jest dostępny.'))
     try:
         validate_inline(file, document.filename)
         response = FileResponse(file, as_attachment=False, filename=document.filename, content_type=kind[1])
     except (OSError, ValueError):
         file.close()
-        raise Http404('Plik nie jest dostępny.')
+        raise Http404(t('Plik nie jest dostępny.'))
     response['Cache-Control'] = 'private, no-store'
     response['X-Content-Type-Options'] = 'nosniff'
     response['Content-Security-Policy'] = "sandbox; default-src 'none'; frame-ancestors 'self'"
@@ -849,7 +850,7 @@ def download(request, pk):
     try:
         response = attachment_download_response(document)
     except FileNotFoundError:
-        raise Http404('Plik nie jest dostępny.')
+        raise Http404(t('Plik nie jest dostępny.'))
     response['Cache-Control'] = 'private, no-store'
     return response
 
@@ -885,7 +886,7 @@ def trash(request, pk):
         _require_library_write(request, document.library_id)
         document.deleted_at, document.office_key = timezone.now(), uuid.uuid4()
         document.save(update_fields=['deleted_at', 'office_key'])
-    messages.success(request, 'Plik przeniesiono do kosza. Możesz go przywrócić.')
+    messages.success(request, t('Plik przeniesiono do kosza. Możesz go przywrócić.'))
     return _return_to_library(request, document)
 
 
@@ -898,5 +899,5 @@ def restore(request, pk):
         _require_library_write(request, document.library_id)
         document.deleted_at, document.office_key = None, uuid.uuid4()
         document.save(update_fields=['deleted_at', 'office_key'])
-    messages.success(request, 'Przywrócono plik do jego folderu.')
+    messages.success(request, t('Przywrócono plik do jego folderu.'))
     return _return_to_library(request, document)

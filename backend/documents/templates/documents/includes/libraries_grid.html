@@ -1,14 +1,14 @@
-<div class="documents-grid-scroll">
+{% load ancore_i18n %}<div class="documents-grid-scroll">
     {% if libraries %}
-    <ul class="documents-grid documents-grid--libraries" aria-label="Dyski — kafelki">
+    <ul class="documents-grid documents-grid--libraries" aria-label="{% t 'Dyski — kafelki' %}">
         {% for item in libraries %}
         <li class="documents-card documents-card--library" data-document-drop="library:{{ item.pk }}" data-document-label="{{ item.name }}">
-            <a class="documents-card-entry" href="{{ documents_url }}?library={{ item.pk }}" title="Otwórz dysk: {{ item.name }}">
+            <a class="documents-card-entry" href="{{ documents_url }}?library={{ item.pk }}" title="{% t 'Otwórz dysk:' %} {{ item.name }}">
                 <span class="documents-card-preview">{% include 'documents/includes/library_avatar.html' with library=item %}</span>
                 <span class="documents-card-title">{{ item.name }}</span>
             </a>
             <div class="documents-card-footer">
-                <span class="documents-card-date" title="Zmodyfikowano">{{ item.updated_at|date:'d.m.Y' }}</span>
+                <span class="documents-card-date" title="{% t 'Zmodyfikowano' %}">{{ item.updated_at|date:'d.m.Y' }}</span>
 
             </div>
         </li>

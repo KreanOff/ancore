@@ -11,6 +11,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 import zlib
 
+from core.i18n import lazy_t, t
 from core.upload_validation import _validate_attachment_signature
 
 
@@ -27,8 +28,8 @@ ENTRY_LIMIT = 2000
 ROW_LIMIT = 200
 COLUMN_LIMIT = 30
 SHEET_LIMIT = 10
-UNSUPPORTED = 'Podgląd tego formatu nie jest jeszcze dostępny. Pobierz plik, aby otworzyć go w odpowiednim programie.'
-INVALID = 'Nie udało się odczytać podglądu. Plik może być uszkodzony, zaszyfrowany lub zbyt złożony. Możesz go pobrać.'
+UNSUPPORTED = lazy_t('Podgląd tego formatu nie jest jeszcze dostępny. Pobierz plik, aby otworzyć go w odpowiednim programie.')
+INVALID = lazy_t('Nie udało się odczytać podglądu. Plik może być uszkodzony, zaszyfrowany lub zbyt złożony. Możesz go pobrać.')
 
 
 def inline_type(document):
@@ -105,7 +106,7 @@ def _docx(file):
                 break
         text = '\n\n'.join(paragraphs)
         return {'kind': 'text', 'text': text[:TEXT_LIMIT], 'truncated': len(text) > TEXT_LIMIT,
-                'note': 'Uproszczony podgląd tekstu DOCX, bez układu stron, obrazów i formatowania.'}
+                'note': t('Uproszczony podgląd tekstu DOCX, bez układu stron, obrazów i formatowania.')}
 
 
 def _xlsx(file):
@@ -177,9 +178,9 @@ def _xlsx(file):
                 rows.append({'number': row.get('r', str(len(rows) + 1)), 'cells': cells})
             for row in rows:
                 row['cells'] = [row['cells'].get(column, '') for column in range(width)]
-            sheets.append({'name': sheet.get('name', 'Arkusz'), 'rows': rows})
+            sheets.append({'name': sheet.get('name', t('Arkusz')), 'rows': rows})
         return {'kind': 'sheets', 'sheets': sheets, 'truncated': truncated,
-                'note': 'Uproszczony podgląd XLSX: zapisane wartości, bez formatowania i przeliczania formuł. Daty mogą być pokazane jako liczby.'}
+                'note': t('Uproszczony podgląd XLSX: zapisane wartości, bez formatowania i przeliczania formuł. Daty mogą być pokazane jako liczby.')}
 
 
 class _CsvPreviewBoundary(Exception):
@@ -215,7 +216,7 @@ def _text(file, extension):
             pass
     truncated |= len(rows) > ROW_LIMIT or any(len(row) > COLUMN_LIMIT for row in rows)
     return {'kind': 'sheets', 'truncated': truncated, 'sheets': [{
-        'name': 'Zawartość CSV', 'rows': [
+        'name': t('Zawartość CSV'), 'rows': [
             {'number': index, 'cells': row[:COLUMN_LIMIT]} for index, row in enumerate(rows[:ROW_LIMIT], 1)
         ],
     }]}
@@ -233,13 +234,13 @@ def _archive(file, extension):
             for item in islice(archive, ROW_LIMIT + 1):
                 entries.append({'name': item.name, 'size': item.size, 'folder': item.isdir()})
     return {'kind': 'archive', 'entries': entries[:ROW_LIMIT], 'truncated': len(entries) > ROW_LIMIT,
-            'note': 'Lista zawartości archiwum. Pliki wewnątrz archiwum nie są rozpakowywane.'}
+            'note': t('Lista zawartości archiwum. Pliki wewnątrz archiwum nie są rozpakowywane.')}
 
 
 def build_preview(document):
     extension = PurePosixPath(document.filename).suffix.lower()
     if not document.file:
-        return {'kind': 'unavailable', 'message': 'Plik nie jest dostępny.'}
+        return {'kind': 'unavailable', 'message': t('Plik nie jest dostępny.')}
     try:
         with document.file.open('rb') as file:
             if extension in INLINE_TYPES:
@@ -255,7 +256,7 @@ def build_preview(document):
                 return _archive(file, extension)
             return {'kind': 'unsupported', 'message': UNSUPPORTED}
     except OSError:
-        return {'kind': 'unavailable', 'message': 'Plik nie jest dostępny. Nie udało się go odczytać.'}
+        return {'kind': 'unavailable', 'message': t('Plik nie jest dostępny. Nie udało się go odczytać.')}
     except (ValueError, KeyError, RuntimeError, EOFError, NotImplementedError, csv.Error,
             ET.ParseError, zipfile.BadZipFile, tarfile.TarError, zlib.error):
         return {'kind': 'error', 'message': INVALID}
