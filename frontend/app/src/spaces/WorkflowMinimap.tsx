@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { statusColorStyle } from '../shared/status-color';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Icon } from '../shared/Icon';
@@ -58,7 +59,8 @@ export default function WorkflowMinimap({
       return target && target !== node ? [{ source: node, target }] : [];
     }),
   );
-  const zoomLabel = camera.zoom < MIN_ZOOM ? 'Mniej niż 1%' : `${Math.round(camera.zoom * 100)}%`;
+  const zoomLabel =
+    camera.zoom < MIN_ZOOM ? t('Mniej niż 1%') : `${Math.round(camera.zoom * 100)}%`;
 
   function center() {
     return screenToWorld({ x: viewportSize.width / 2, y: viewportSize.height / 2 }, camera);
@@ -83,12 +85,14 @@ export default function WorkflowMinimap({
   }, []);
 
   return (
-    <div className="work-flow-minimap" role="group" aria-label="Minimapa procesu">
+    <div className="work-flow-minimap" role="group" aria-label={t('Minimapa procesu')}>
       <button
         type="button"
         className={`work-flow-minimap-map${dragging ? ' is-dragging' : ''}`}
-        aria-label="Przesuń widok na minimapie"
-        title="Kliknij lub przeciągnij, aby przesunąć widok. Strzałki przesuwają, Enter dopasowuje mapę."
+        aria-label={t('Przesuń widok na minimapie')}
+        title={t(
+          'Kliknij lub przeciągnij, aby przesunąć widok. Strzałki przesuwają, Enter dopasowuje mapę.',
+        )}
         onPointerDown={(event) => {
           if (event.button !== 0 || drag.current) return;
           event.preventDefault();
@@ -192,13 +196,13 @@ export default function WorkflowMinimap({
           <rect className="work-flow-minimap-view" {...visible} />
         </svg>
       </button>
-      <div className="work-flow-minimap-zoom" role="group" aria-label="Skala mapy">
+      <div className="work-flow-minimap-zoom" role="group" aria-label={t('Skala mapy')}>
         <button
           type="button"
           className="tasks-filter-button work-flow-icon-button"
           disabled={dragging || camera.zoom <= MIN_ZOOM}
-          aria-label="Pomniejsz mapę"
-          title="Pomniejsz mapę"
+          aria-label={t('Pomniejsz mapę')}
+          title={t('Pomniejsz mapę')}
           onClick={() => onZoom(camera.zoom * 0.8)}
         >
           <Icon name="minus" />
@@ -210,7 +214,7 @@ export default function WorkflowMinimap({
           step="any"
           value={camera.zoom * 100}
           disabled={dragging}
-          aria-label="Powiększenie mapy"
+          aria-label={t('Powiększenie mapy')}
           aria-valuetext={zoomLabel}
           title={zoomLabel}
           onChange={(event) => onZoom(Number(event.target.value) / 100)}
@@ -219,8 +223,8 @@ export default function WorkflowMinimap({
           type="button"
           className="tasks-filter-button work-flow-icon-button"
           disabled={dragging || camera.zoom >= MAX_ZOOM}
-          aria-label="Powiększ mapę"
-          title="Powiększ mapę"
+          aria-label={t('Powiększ mapę')}
+          title={t('Powiększ mapę')}
           onClick={() => onZoom(camera.zoom * 1.25)}
         >
           <Icon name="plus" />

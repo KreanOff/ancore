@@ -1,6 +1,7 @@
+{% load ancore_i18n %}
 {% for space in results %}
 <a class="sidebar-workspace-option sidebar-space-picker__result" href="{{ space.url }}" title="{{ space.name }} · {{ space.key }}">
     {% include 'spaces/avatar.html' %}<span>{{ space.name }}</span>
 </a>
 {% endfor %}
-{% if has_more %}<p class="sidebar-workspace-search__empty">Więcej wyników znajdziesz w katalogu przestrzeni.</p>{% endif %}
+{% if has_more %}<p class="sidebar-workspace-search__empty">{% t 'Więcej wyników znajdziesz w katalogu przestrzeni.' %}</p>{% endif %}

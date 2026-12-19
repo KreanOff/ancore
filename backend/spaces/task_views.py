@@ -2,6 +2,7 @@
 from django.contrib.auth.decorators import login_required
 import json
 from datetime import datetime, timedelta
+from core.i18n import lazy_t, t
 from core.list_window import directory_query_choices, window_page, window_url
 from django.db.models import F, Q, Sum, Value
 from django.db.models.functions import Concat
@@ -11,7 +12,7 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from core.frontend import render
 from django.template.loader import render_to_string
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.utils.formats import date_format
 from django.views.decorators.http import require_GET, require_http_methods
 
@@ -34,9 +35,9 @@ from .workflow import assert_snapshot
 
 
 ATTACHMENT_VARIANTS = {ext: file_icon_variant(ext) for ext in sorted(ATTACHMENT_ALLOWED_EXTENSIONS)}
-TASK_TABS = [('main', 'Główna', 'file-text'), ('subtasks', 'Podzadania', 'list-checks'),
-             ('work-log', 'Dziennik pracy', 'clock'), ('members', 'Udostępnienia', 'users'),
-             ('history', 'Historia', 'rotate-ccw')]
+TASK_TABS = [('main', lazy_t('Główna'), 'file-text'), ('subtasks', lazy_t('Podzadania'), 'list-checks'),
+             ('work-log', lazy_t('Dziennik pracy'), 'clock'), ('members', lazy_t('Udostępnienia'), 'users'),
+             ('history', lazy_t('Historia'), 'rotate-ccw')]
 
 
 def return_url(request, space):
@@ -70,6 +71,7 @@ def _positive_id(value):
     return int(value)
 
 
+@translation.override('pl')
 def property_snapshot(task, item):
     def datetime_label(value):
         return date_format(timezone.localtime(value), 'd.m.Y H:i') if value else '—'
@@ -93,10 +95,10 @@ def merge_edit_fields(posted, current_form):
     try:
         fields = json.loads(posted['autosave_fields'])
     except (ValueError, TypeError):
-        raise ValidationError('Nieprawidłowe pola zapisu zadania.')
+        raise ValidationError(t('Nieprawidłowe pola zapisu zadania.'))
     allowed = current_form.fields
     if not isinstance(fields, list) or any(not isinstance(name, str) or name not in allowed for name in fields):
-        raise ValidationError('Nieprawidłowe pola zapisu zadania.')
+        raise ValidationError(t('Nieprawidłowe pola zapisu zadania.'))
     for name, field in current_form.fields.items():
         if name not in fields:
             value = current_form.initial.get(name, field.initial)
@@ -141,7 +143,7 @@ def task_edit_response(request, item, form, error=''):
     return render(request, 'spaces/task_edit.html', {
         'form': form,
         'space': item.space,
-        'edit_title': f'Edytuj zadanie {item.key}',
+        'edit_title': t('Edytuj zadanie {key}', key=item.key),
         'action': request.get_full_path(),
         'return_url': task_edit_return_url(request, item.task),
         'error': error,
@@ -159,17 +161,17 @@ def work_log_context(request, task):
     authors = list(entries.order_by('author__first_name', 'author__last_name', 'author_id').values_list(
         'author_id', 'author__first_name', 'author__last_name', 'author__username',
     ).distinct())
-    author_options = [('', 'Wszyscy autorzy')]
+    author_options = [('', t('Wszyscy autorzy'))]
     author_options.extend(
-        (str(pk), f'{first} {last}'.strip() or username) if pk else ('deleted', 'Usunięte konto')
+        (str(pk), f'{first} {last}'.strip() or username) if pk else ('deleted', t('Usunięte konto'))
         for pk, first, last, username in authors
     )
     author = params.get('work_log_author', '')
     author = author if author in dict(author_options) else ''
     sorts = {
-        'latest': ('Najnowsze', ('-started_at', '-pk')),
-        'oldest': ('Najstarsze', ('started_at', 'pk')),
-        'longest': ('Najdłuższe', ((F('ended_at') - F('started_at')).desc(), '-pk')),
+        'latest': (t('Najnowsze'), ('-started_at', '-pk')),
+        'oldest': (t('Najstarsze'), ('started_at', 'pk')),
+        'longest': (t('Najdłuższe'), ((F('ended_at') - F('started_at')).desc(), '-pk')),
     }
     sort = params.get('work_log_sort', '')
     sort = sort if sort in sorts else 'latest'
@@ -205,14 +207,14 @@ def work_log_context(request, task):
         options[key] = value
         return request.path + '?' + options.urlencode()
 
-    return {'work_log_page': page, 'work_log_total_minutes': total, 'work_log_total_label': f'{total // 60} godz. {total % 60:02d} min',
+    return {'work_log_page': page, 'work_log_total_minutes': total, 'work_log_total_label': t('{hours} godz. {minutes} min', hours=total // 60, minutes=format(total % 60, '02d')),
             'work_log_query': query, 'work_log_search_url': request.path,
             'work_log_search_params': [(key, value) for key, values in toolbar_params.lists() for value in values],
             'work_log_toolbar': {
-                'filter': {'label': 'Filtruj wpisy według autora', 'field': 'Autor', 'active': bool(author), 'choices': directory_query_choices(
+                'filter': {'label': t('Filtruj wpisy według autora'), 'field': t('Autor'), 'active': bool(author), 'choices': directory_query_choices(
                     author_options, author, lambda value: option_url('work_log_author', value),
                 )},
-                'sort': {'label': 'Sortowanie wpisów', 'current': sort_label, 'choices': directory_query_choices(
+                'sort': {'label': t('Sortowanie wpisów'), 'current': sort_label, 'choices': directory_query_choices(
                     [(key, choice[0]) for key, choice in sorts.items()], sort, lambda value: option_url('work_log_sort', value),
                 )},
             },
@@ -243,7 +245,7 @@ def edit_page(request, space_pk, key):
             posted, changed_fields = task_edit_post_data(request, current_form)
             form = TaskEditForm(posted, request=request, space=space, item=item, changed_fields=changed_fields)
             if not form.is_valid():
-                raise ValidationError('Popraw oznaczone pola.')
+                raise ValidationError(t('Popraw oznaczone pola.'))
             data = form.cleaned_data
             old = property_snapshot(task, item)
             old_relations_dates = (task.assignee_id, task.due_at, task.reminder_at)
@@ -304,7 +306,7 @@ def detail(request, space_pk, key):
         from .views import decorate_items
         from .workflow import block_responsible_people
         require_editable(SpaceTask.objects.filter(pk=task.pk), request.user)
-        return JsonResponse({'type': 'space-block', 'title': f'Blokada {item.key}', 'data': {
+        return JsonResponse({'type': 'space-block', 'title': t('Blokada {key}', key=item.key), 'data': {
             'item': item_payload(decorate_items(request, [item])[0]), 'can_edit': True,
             'block_responsible_options': [{'id': person.pk, 'label': person.get_full_name() or person.email}
                                           for person in block_responsible_people(task)],
@@ -352,7 +354,7 @@ def detail(request, space_pk, key):
                     validate_comment_attachments(files)
                     text = raw_text.replace('\r\n', '\n').strip()
                     if not text and not files:
-                        raise ValidationError('Wpisz treść komentarza lub dodaj plik.' if action == 'comment' else 'Dodaj załącznik.')
+                        raise ValidationError(t('Wpisz treść komentarza lub dodaj plik.') if action == 'comment' else t('Dodaj załącznik.'))
                     activity = record(item, request.user, 'commented' if action == 'comment' else 'attachments_added', text or 'dodał załączniki', comment_mention_metadata(task, raw_text, request.POST.get('activity_mentions')) if action == 'comment' else {})
                     if action == 'comment':
                         activity.kind = 'comment'
@@ -371,7 +373,7 @@ def detail(request, space_pk, key):
                         posted['subtask-visibility'] = 'public'
                     subtask_form = SubtaskForm(posted, request=request, space=space, prefix='subtask')
                     if not subtask_form.is_valid():
-                        raise ValidationError('Popraw dane podzadania.')
+                        raise ValidationError(t('Popraw dane podzadania.'))
                     data = subtask_form.cleaned_data
                     status_key = data['status']
                     status = next(status for status in space.statuses if status['key'] == status_key)
@@ -418,7 +420,7 @@ def detail(request, space_pk, key):
                                    {'work_log_id': entry.pk, 'minutes': entry.duration_minutes})
                             for entry in entries
                         ]
-                        message = 'Usunięto wpis.' if len(entries) == 1 else 'Usunięto zaznaczone wpisy.'
+                        message = t('Usunięto wpis.') if len(entries) == 1 else t('Usunięto zaznaczone wpisy.')
                     else:
                         entry = (
                             get_object_or_404(task.work_logs.select_for_update(), pk=posted_id(request, 'work_log_id'))
@@ -427,8 +429,8 @@ def detail(request, space_pk, key):
                         log_form = WorkLogForm(request.POST, instance=entry, prefix='worklog' if action != 'work-log' else None)
                         if not log_form.is_valid():
                             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                                return JsonResponse({'status': 'error', 'message': 'Sprawdź dane wpisu.', 'form_html': render_to_string('tasks/includes/work_log_fields.html', {'work_log_form': log_form}, request=request)}, status=400)
-                            raise ValidationError('Popraw dane dziennika pracy.')
+                                return JsonResponse({'status': 'error', 'message': t('Sprawdź dane wpisu.'), 'form_html': render_to_string('tasks/includes/work_log_fields.html', {'work_log_form': log_form}, request=request)}, status=400)
+                            raise ValidationError(t('Popraw dane dziennika pracy.'))
                         entry = log_form.save(commit=False)
                         if not entry.pk:
                             entry.task, entry.author = task, request.user
@@ -440,7 +442,7 @@ def detail(request, space_pk, key):
                         )
                         activities = [record(item, request.user, activity_action, f'{description} ({minutes} min)',
                                              {'work_log_id': entry.pk, 'minutes': minutes})]
-                        message = 'Zapisano wpis.'
+                        message = t('Zapisano wpis.')
                     if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                         return JsonResponse({'status': 'success', 'message': message,
                             'work_log_html': render_to_string('tasks/includes/work_log_list.html', {'can_edit_task': True, **work_log_context(request, task)}, request=request),
@@ -482,7 +484,7 @@ def detail(request, space_pk, key):
         params['tab'] = value
         tabs.append({'key': value, 'label': label, 'icon': icon, 'url': request.path + '?' + params.urlencode()})
     custom_fields = []
-    for field in space.configuration.settings.get('fields', []):
+    for field in space.display_options('fields'):
         value = item.custom_values.get(field['key'])
         custom_fields.append({'name': 'custom_' + field['key'], 'label': field['label'],
                               'value': '' if value is None else str(value)})
@@ -510,10 +512,10 @@ def detail(request, space_pk, key):
     _, *children = decorate_items(request, [item, *context['subtasks']])
     for child in children:
         child.url = task_url(request, child.task)
-        child.status_label = next((status['label'] for status in space.statuses if status['key'] == child.status), child.status)
-    context['subtask_status_groups'] = [{'status': status['category'], 'appearance': status, 'label': status['label'], 'tasks': [child for child in children if child.status == status['key']]} for status in space.statuses]
+        child.status_label = next((status['label'] for status in space.display_statuses if status['key'] == child.status), child.status)
+    context['subtask_status_groups'] = [{'status': status['category'], 'appearance': status, 'label': status['label'], 'tasks': [child for child in children if child.status == status['key']]} for status in space.display_statuses]
     context['subtask_count'] = len(children)
-    context.update(mention_people=mention_choices(task), comment_placeholder='Napisz komentarz; wpisz @ i imię osoby...', comment_image_limit=MAX_COMMENT_ATTACHMENTS,
+    context.update(mention_people=mention_choices(task), comment_placeholder=t('Napisz komentarz; wpisz @ i imię osoby...'), comment_image_limit=MAX_COMMENT_ATTACHMENTS,
                    comment_image_max_size=attachment_max_size(), comment_attachment_accept=','.join(ATTACHMENT_VARIANTS),
                    attachment_variants=ATTACHMENT_VARIANTS,
                    comment_draft=request.POST.get('message') or request.POST.get('activity_comment', ''))
@@ -531,11 +533,11 @@ def members(request, space_pk, key):
     form = MemberForm(request.POST if request.method == 'POST' else None, request=request)
     form.fields['person'].queryset = task_people(task).exclude(pk=task.private_owner_id)
     from django import forms
-    form.fields['visibility'] = forms.ChoiceField(label='Widoczność', choices=SpaceTask._meta.get_field('visibility').choices, initial=task.visibility)
+    form.fields['visibility'] = forms.ChoiceField(label=t('Widoczność'), choices=SpaceTask._meta.get_field('visibility').choices, initial=task.visibility)
     form.fields['person'].required = False
     if task.visibility == 'private' and task.private_owner_id != request.user.pk:
         form.fields['visibility'].disabled = True
-        form.fields['role'].choices = [('member', 'Członek'), ('observer', 'Obserwator')]
+        form.fields['role'].choices = [('member', t('Członek')), ('observer', t('Obserwator'))]
     form.style()
     url = task_url(request, task)
     if request.method == 'POST' and form.is_valid():
@@ -549,15 +551,15 @@ def members(request, space_pk, key):
                 raise PermissionDenied
             person = form.cleaned_data.get('person')
             if person and not task_people(task).filter(pk=person.pk).exists():
-                form.add_error('person', 'Ta osoba nie ma już dostępu do przestrzeni lub rodzica zadania.')
-                return dialog_response(request, form, 'Dostęp do zadania', url)
+                form.add_error('person', t('Ta osoba nie ma już dostępu do przestrzeni lub rodzica zadania.'))
+                return dialog_response(request, form, t('Dostęp do zadania'), url)
             membership = get_object_or_404(task.memberships, pk=posted_id(request, 'remove_member')) if request.POST.get('remove_member') else None
             if membership and membership.user_id == task.private_owner_id:
                 raise PermissionDenied
             next_owner_id = (task.private_owner_id or request.user.pk) if form.cleaned_data['visibility'] == 'private' else None
             if person and person.pk == next_owner_id:
-                form.add_error('person', 'Właściciel zadania ma dostęp bez osobnego członkostwa.')
-                return dialog_response(request, form, 'Dostęp do zadania', url)
+                form.add_error('person', t('Właściciel zadania ma dostęp bez osobnego członkostwa.'))
+                return dialog_response(request, form, t('Dostęp do zadania'), url)
             existing = task.memberships.filter(user=form.cleaned_data.get('person')).first()
             if task.visibility == 'private' and task.private_owner_id != request.user.pk and (membership or existing) and (membership or existing).role == 'admin':
                 raise PermissionDenied
@@ -572,7 +574,7 @@ def members(request, space_pk, key):
                 SpaceTaskMembership.objects.update_or_create(task=task, user=form.cleaned_data['person'], defaults={'role': form.cleaned_data['role']})
             record(item, request.user, 'updated', 'zmienił dostęp do zadania')
         return dialog_response(request, form, '', url, saved=True)
-    return dialog_response(request, form, 'Dostęp do zadania', url)
+    return dialog_response(request, form, t('Dostęp do zadania'), url)
 
 
 @login_required

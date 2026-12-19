@@ -1,90 +1,90 @@
-{% load account_avatar space_ui %}
-<aside class="tasks-issue-sidebar" aria-label="Szczegóły zadania">
+{% load ancore_i18n account_avatar space_ui %}
+<aside class="tasks-issue-sidebar" aria-label="{% t 'Szczegóły zadania' %}">
     <div class="tasks-issue-field task-workflow-field">
-        <span class="tasks-issue-field-label" id="task-workflow-label">Etap zadania</span>
-        <span class="tasks-issue-value task-workflow__current" aria-label="Bieżący etap: {{ item.status_label }}">
+        <span class="tasks-issue-field-label" id="task-workflow-label">{% t 'Etap zadania' %}</span>
+        <span class="tasks-issue-value task-workflow__current" aria-label="{% t 'Bieżący etap:' %} {{ item.status_label }}">
             <span class="tasks-status-badge" style="{{ item.status_color|status_style }}" title="{{ item.status_label }}"><i data-icon="{{ item.status_icon }}" aria-hidden="true"></i><span>{{ item.status_label }}</span></span>
         </span>
     </div>
     {% if can_edit_task %}
-    <section class="tasks-issue-side-section task-workflow-actions" aria-label="Zmiana etapu zadania">
+    <section class="tasks-issue-side-section task-workflow-actions" aria-label="{% t 'Zmiana etapu zadania' %}">
         {% if item.transitions %}
-        <form method="post" class="task-workflow__transitions" aria-label="Dostępne przejścia">
+        <form method="post" class="task-workflow__transitions" aria-label="{% t 'Dostępne przejścia' %}">
             {% csrf_token %}
             <input type="hidden" name="action" value="status">
             <input type="hidden" name="source_status" value="{{ item.status }}">
             <input type="hidden" name="source_in_backlog" value="{{ item.in_backlog|yesno:'true,false' }}">
             {% for status in item.transitions %}
-            <button type="submit" name="status" value="{{ status.key }}" class="tasks-tag-topbar-button task-workflow__transition tasks-status-badge" style="{{ status|status_style }}" aria-label="Przejdź do: {{ status.label }}" title="{{ status.policy|default:status.label }}">
+            <button type="submit" name="status" value="{{ status.key }}" class="tasks-tag-topbar-button task-workflow__transition tasks-status-badge" style="{{ status|status_style }}" aria-label="{% t 'Przejdź do:' %} {{ status.label }}" title="{{ status.policy|default:status.label }}">
                 <i data-icon="{{ status.icon }}" aria-hidden="true"></i><span>{{ status.label }}</span>
             </button>
             {% endfor %}
         </form>
         {% else %}
-        <p class="task-workflow__hint">Brak dalszych przejść.</p>
+        <p class="task-workflow__hint">{% t 'Brak dalszych przejść.' %}</p>
         {% endif %}
     </section>
     {% endif %}
-    <section class="tasks-issue-side-section" aria-label="Właściwości zadania">
-        <h2>Właściwości zadania</h2>
+    <section class="tasks-issue-side-section" aria-label="{% t 'Właściwości zadania' %}">
+        <h2>{% t 'Właściwości zadania' %}</h2>
         <div class="tasks-issue-field">
-            <span class="tasks-issue-field-label">Priorytet</span>
+            <span class="tasks-issue-field-label">{% t 'Priorytet' %}</span>
             <span class="tasks-issue-value"><span class="tasks-row-priority priority-{{ task.priority }}" aria-hidden="true">{% include 'core/includes/priority_icon.html' with priority=task.priority only %}</span>{{ task.get_priority_display }}</span>
         </div>
         <div class="tasks-issue-field">
-            <span class="tasks-issue-field-label">Przypisane do</span>
+            <span class="tasks-issue-field-label">{% t 'Przypisane do' %}</span>
             <span class="tasks-issue-value tasks-issue-person">
                 {% if task.assignee %}{% user_avatar task.assignee as assignee_avatar %}{% include 'accounts/includes/user_avatar.html' with avatar=assignee_avatar avatar_class='tasks-issue-mini-avatar' only %}{{ task.assignee.get_full_name|default:task.assignee.email|default:task.assignee.username }}
-                {% else %}<i data-icon="user-round" aria-hidden="true"></i>Brak osoby{% endif %}
+                {% else %}<i data-icon="user-round" aria-hidden="true"></i>{% t 'Brak osoby' %}{% endif %}
             </span>
         </div>
         <div class="tasks-issue-field">
-            <span class="tasks-issue-field-label">Typ zgłoszenia</span>
+            <span class="tasks-issue-field-label">{% t 'Typ zgłoszenia' %}</span>
             <span class="tasks-issue-value">{% include 'spaces/issue_type.html' %}</span>
         </div>
-        <div class="tasks-issue-field"><span class="tasks-issue-field-label">Kategoria</span><span class="tasks-issue-value">{{ task.get_task_type_display }}</span></div>
-        <div class="tasks-issue-field"><span class="tasks-issue-field-label">Grupa</span><span class="tasks-issue-value">{{ task.get_task_group_display|default:'Brak grupy' }}</span></div>
+        <div class="tasks-issue-field"><span class="tasks-issue-field-label">{% t 'Kategoria' %}</span><span class="tasks-issue-value">{{ task.get_task_type_display }}</span></div>
+        <div class="tasks-issue-field"><span class="tasks-issue-field-label">{% t 'Grupa' %}</span><span class="tasks-issue-value">{% t 'Brak grupy' as default_text %}{{ task.get_task_group_display|default:default_text }}</span></div>
         <div class="tasks-issue-field">
-            <span class="tasks-issue-field-label">Tagi</span>
+            <span class="tasks-issue-field-label">{% t 'Tagi' %}</span>
             <span class="tasks-issue-value">
                 {% if task_tags %}<span class="work-task-tags">{% for tag in task_tags %}<span>{{ tag }}</span>{% endfor %}</span>
-                {% else %}<i data-icon="tag" aria-hidden="true"></i>Brak tagów{% endif %}
+                {% else %}<i data-icon="tag" aria-hidden="true"></i>{% t 'Brak tagów' %}{% endif %}
             </span>
         </div>
     </section>
-    {% if task_planning_fields %}<section class="tasks-issue-side-section" aria-label="Pola dodatkowe">
-        <h2>Pola dodatkowe</h2>
+    {% if task_planning_fields %}<section class="tasks-issue-side-section" aria-label="{% t 'Pola dodatkowe' %}">
+        <h2>{% t 'Pola dodatkowe' %}</h2>
         {% for field in task_planning_fields %}
         <div class="tasks-issue-field"><span class="tasks-issue-field-label">{{ field.label }}</span><span class="tasks-issue-value">{{ field.value|default:'—' }}</span></div>
         {% endfor %}
     </section>{% endif %}
-    <section class="tasks-issue-side-section" aria-label="Terminy zadania">
-        <h2>Terminy</h2>
+    <section class="tasks-issue-side-section" aria-label="{% t 'Terminy zadania' %}">
+        <h2>{% t 'Terminy' %}</h2>
         <div class="tasks-issue-field">
-            <span class="tasks-issue-field-label">Data rozpoczęcia</span>
-            <span class="tasks-issue-value">{% if item.start_at %}<time datetime="{{ item.start_at|date:'c' }}">{{ item.start_at|date:'d.m.Y, H:i' }}</time>{% else %}Brak daty{% endif %}</span>
+            <span class="tasks-issue-field-label">{% t 'Data rozpoczęcia' %}</span>
+            <span class="tasks-issue-value">{% if item.start_at %}<time datetime="{{ item.start_at|date:'c' }}">{{ item.start_at|date:'d.m.Y, H:i' }}</time>{% else %}{% t 'Brak daty' %}{% endif %}</span>
         </div>
         <div class="tasks-issue-field">
-            <span class="tasks-issue-field-label">Termin zakończenia</span>
-            <span class="tasks-issue-value">{% if task.due_at %}<time datetime="{{ task.due_at|date:'c' }}">{{ task.due_at|date:'d.m.Y, H:i' }}</time>{% else %}Brak terminu{% endif %}</span>
+            <span class="tasks-issue-field-label">{% t 'Termin zakończenia' %}</span>
+            <span class="tasks-issue-value">{% if task.due_at %}<time datetime="{{ task.due_at|date:'c' }}">{{ task.due_at|date:'d.m.Y, H:i' }}</time>{% else %}{% t 'Brak terminu' %}{% endif %}</span>
         </div>
         <div class="tasks-issue-field">
-            <span class="tasks-issue-field-label">Przypomnienie</span>
-            <span class="tasks-issue-value">{% if task.reminder_at %}<time datetime="{{ task.reminder_at|date:'c' }}">{{ task.reminder_at|date:'d.m.Y, H:i' }}</time>{% else %}Brak przypomnienia{% endif %}</span>
+            <span class="tasks-issue-field-label">{% t 'Przypomnienie' %}</span>
+            <span class="tasks-issue-value">{% if task.reminder_at %}<time datetime="{{ task.reminder_at|date:'c' }}">{{ task.reminder_at|date:'d.m.Y, H:i' }}</time>{% else %}{% t 'Brak przypomnienia' %}{% endif %}</span>
         </div>
     </section>
-    <section class="tasks-issue-side-section" aria-label="Informacje o zadaniu">
-        <h2>Informacje</h2>
+    <section class="tasks-issue-side-section" aria-label="{% t 'Informacje o zadaniu' %}">
+        <h2>{% t 'Informacje' %}</h2>
         <div class="tasks-issue-field">
-            <span class="tasks-issue-field-label">Widoczność</span>
+            <span class="tasks-issue-field-label">{% t 'Widoczność' %}</span>
             <span class="tasks-issue-value">
-                {% if task.visibility == 'private' %}<i data-icon="lock" aria-hidden="true"></i>Prywatne — wybrane osoby
-                {% else %}<i data-icon="users" aria-hidden="true"></i>Publiczne — dostęp odziedziczony{% endif %}
+                {% if task.visibility == 'private' %}<i data-icon="lock" aria-hidden="true"></i>{% t 'Prywatne — wybrane osoby' %}
+                {% else %}<i data-icon="users" aria-hidden="true"></i>{% t 'Publiczne — dostęp odziedziczony' %}{% endif %}
             </span>
         </div>
-        <div class="tasks-issue-field"><span class="tasks-issue-field-label">ID zadania</span><span class="tasks-issue-value tasks-issue-code"><span class="tasks-issue-code__value">{{ item.key }}</span><span class="tasks-issue-code__actions"><button type="button" class="tasks-issue-code__button" data-space-task-copy="{{ item.key }}" aria-label="Kopiuj ID zadania" title="Kopiuj ID zadania"><i data-icon="copy" aria-hidden="true"></i></button></span></span></div>
-        <div class="tasks-issue-field"><span class="tasks-issue-field-label">Utworzył</span><span class="tasks-issue-value tasks-issue-person">{% if task.created_by %}{% user_avatar task.created_by as creator_avatar %}{% include 'accounts/includes/user_avatar.html' with avatar=creator_avatar avatar_class='tasks-issue-mini-avatar' only %}{{ task.created_by.get_full_name|default:task.created_by.email|default:task.created_by.username }}{% else %}System{% endif %}</span></div>
-        <div class="tasks-issue-field"><span class="tasks-issue-field-label">Utworzono</span><span class="tasks-issue-value"><time datetime="{{ task.created_at|date:'c' }}">{{ task.created_at|date:'d.m.Y, H:i' }}</time></span></div>
-        <div class="tasks-issue-field"><span class="tasks-issue-field-label">Zamknięto</span><span class="tasks-issue-value">{% if task.completion_date %}<time datetime="{{ task.completion_date|date:'c' }}">{{ task.completion_date|date:'d.m.Y, H:i' }}</time>{% else %}Nie zamknięto{% endif %}</span></div>
+        <div class="tasks-issue-field"><span class="tasks-issue-field-label">{% t 'ID zadania' %}</span><span class="tasks-issue-value tasks-issue-code"><span class="tasks-issue-code__value">{{ item.key }}</span><span class="tasks-issue-code__actions"><button type="button" class="tasks-issue-code__button" data-space-task-copy="{{ item.key }}" aria-label="{% t 'Kopiuj ID zadania' %}" title="{% t 'Kopiuj ID zadania' %}"><i data-icon="copy" aria-hidden="true"></i></button></span></span></div>
+        <div class="tasks-issue-field"><span class="tasks-issue-field-label">{% t 'Utworzył' %}</span><span class="tasks-issue-value tasks-issue-person">{% if task.created_by %}{% user_avatar task.created_by as creator_avatar %}{% include 'accounts/includes/user_avatar.html' with avatar=creator_avatar avatar_class='tasks-issue-mini-avatar' only %}{{ task.created_by.get_full_name|default:task.created_by.email|default:task.created_by.username }}{% else %}System{% endif %}</span></div>
+        <div class="tasks-issue-field"><span class="tasks-issue-field-label">{% t 'Utworzono' %}</span><span class="tasks-issue-value"><time datetime="{{ task.created_at|date:'c' }}">{{ task.created_at|date:'d.m.Y, H:i' }}</time></span></div>
+        <div class="tasks-issue-field"><span class="tasks-issue-field-label">{% t 'Zamknięto' %}</span><span class="tasks-issue-value">{% if task.completion_date %}<time datetime="{{ task.completion_date|date:'c' }}">{{ task.completion_date|date:'d.m.Y, H:i' }}</time>{% else %}{% t 'Nie zamknięto' %}{% endif %}</span></div>
     </section>
 </aside>

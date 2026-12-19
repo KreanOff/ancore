@@ -1,11 +1,15 @@
 from copy import deepcopy
+from functools import lru_cache
 import re
 
+from django.utils.translation import get_language
+
 from core.catalog_keys import available_catalog_key
+from core.i18n import lazy_t, t
 
 
-KINDS = [('software', 'Programistyczna'), ('business', 'Biznesowa'), ('service', 'Obsługowa')]
-MANAGEMENT = [('team', 'Zarządzana przez zespół'), ('company', 'Zarządzana przez organizację')]
+KINDS = [('software', lazy_t('Programistyczna')), ('business', lazy_t('Biznesowa')), ('service', lazy_t('Obsługowa'))]
+MANAGEMENT = [('team', lazy_t('Zarządzana przez zespół')), ('company', lazy_t('Zarządzana przez organizację'))]
 TASK_CATEGORY_CHOICES = [('general', 'Ogólne'), ('call', 'Telefon'), ('email', 'E-mail'), ('meeting', 'Spotkanie'), ('offer', 'Oferta'), ('invoice', 'Faktura'), ('complaint', 'Reklamacja'), ('onboarding', 'Onboarding'), ('internal', 'Wewnętrzne')]
 
 
@@ -15,9 +19,13 @@ def classification_options(settings, section):
     return settings.get(section, fallback)
 
 
-def classification_label(settings, section, key):
-    fallback = dict(TASK_CATEGORY_CHOICES).get(key, key) if section == 'categories' else key or 'Brak grupy'
-    return next((row['label'] for row in classification_options(settings, section) if row['key'] == key), fallback)
+def classification_label(settings, section, key, *, template=None):
+    rows = display_options(settings, section, template)
+    if section == 'categories':
+        fallback = dict(TASK_CATEGORY_CHOICES).get(key, key)
+    else:
+        fallback = key or (t('Brak grupy') if template else 'Brak grupy')
+    return next((row['label'] for row in rows if row['key'] == key), fallback)
 
 
 def classification_key(rows, role):
@@ -26,12 +34,12 @@ def classification_key(rows, role):
 
 
 TEMPLATES = {
-    'kanban': {'label': 'Kanban', 'kind': 'software', 'description': 'Ciągły przepływ pracy na tablicy i w backlogu.'},
-    'scrum': {'label': 'Scrum', 'kind': 'software', 'description': 'Backlog, sprinty, epiki i estymacje.'},
-    'tasks': {'label': 'Zarządzanie zadaniami', 'kind': 'business', 'description': 'Lista, tablica i terminy pracy zespołu.'},
-    'marketing': {'label': 'Marketing', 'kind': 'business', 'description': 'Planowanie kampanii i przygotowanie materiałów.'},
-    'recruitment': {'label': 'Rekrutacja', 'kind': 'business', 'description': 'Zgłoszenia, rozmowy i decyzje rekrutacyjne.'},
-    'service': {'label': 'Obsługa zgłoszeń', 'kind': 'service', 'description': 'Kolejka zgłoszeń i śledzenie ich rozwiązania.'},
+    'kanban': {'label': 'Kanban', 'kind': 'software', 'description': lazy_t('Ciągły przepływ pracy na tablicy i w backlogu.')},
+    'scrum': {'label': 'Scrum', 'kind': 'software', 'description': lazy_t('Backlog, sprinty, epiki i estymacje.')},
+    'tasks': {'label': lazy_t('Zarządzanie zadaniami'), 'kind': 'business', 'description': lazy_t('Lista, tablica i terminy pracy zespołu.')},
+    'marketing': {'label': 'Marketing', 'kind': 'business', 'description': lazy_t('Planowanie kampanii i przygotowanie materiałów.')},
+    'recruitment': {'label': lazy_t('Rekrutacja'), 'kind': 'business', 'description': lazy_t('Zgłoszenia, rozmowy i decyzje rekrutacyjne.')},
+    'service': {'label': lazy_t('Obsługa zgłoszeń'), 'kind': 'service', 'description': lazy_t('Kolejka zgłoszeń i śledzenie ich rozwiązania.')},
 }
 
 ISSUE_TYPES = [
@@ -46,22 +54,22 @@ ISSUE_TYPE_ICONS = {
     'interview': 'messages-square', 'request': 'ticket', 'incident': 'siren',
 }
 ISSUE_TYPE_ICON_CHOICES = [
-    ('square-check', 'Zadanie'), ('circle-alert', 'Błąd'), ('book-open', 'Historyjka'),
-    ('zap', 'Epik'), ('megaphone', 'Kampania'), ('file-text', 'Materiał'),
-    ('user-round', 'Osoba'), ('messages-square', 'Rozmowa'), ('ticket', 'Zgłoszenie'),
-    ('siren', 'Incydent'), ('shapes', 'Kształty'), ('lightbulb', 'Pomysł'),
-    ('target', 'Cel'), ('rocket', 'Wdrożenie'), ('wrench', 'Usprawnienie'),
-    ('flask-conical', 'Eksperyment'), ('shield-check', 'Bezpieczeństwo'),
-    ('list-checks', 'Lista kontrolna'), ('calendar', 'Wydarzenie'),
-    ('flag', 'Kamień milowy'), ('briefcase', 'Sprawa'), ('palette', 'Projekt graficzny'),
-    ('chart-column', 'Raport'), ('settings', 'Konfiguracja'),
-    ('bell', 'Powiadomienie'), ('bookmark', 'Zakładka'), ('building', 'Biuro'), ('calculator', 'Obliczenia'),
-    ('chart-no-axes-combined', 'Analiza'), ('database', 'Baza danych'), ('file-image', 'Grafika'),
-    ('file-spreadsheet', 'Arkusz'), ('folder', 'Folder'), ('globe', 'Strona internetowa'),
-    ('graduation-cap', 'Szkolenie'), ('laptop', 'Sprzęt IT'), ('leaf', 'Środowisko'), ('mail', 'E-mail'),
-    ('map-pin', 'Lokalizacja'), ('newspaper', 'Publikacja'), ('package', 'Paczka'), ('paperclip', 'Załącznik'),
-    ('phone', 'Telefon'), ('puzzle', 'Integracja'), ('receipt', 'Faktura'), ('shopping-cart', 'Zakupy'),
-    ('store', 'Sklep'), ('truck', 'Dostawa'), ('wallet', 'Budżet'), ('wifi', 'Łączność'),
+    ('square-check', lazy_t('Zadanie')), ('circle-alert', lazy_t('Błąd')), ('book-open', lazy_t('Historyjka')),
+    ('zap', lazy_t('Epik')), ('megaphone', lazy_t('Kampania')), ('file-text', lazy_t('Materiał')),
+    ('user-round', lazy_t('Osoba')), ('messages-square', lazy_t('Rozmowa')), ('ticket', lazy_t('Zgłoszenie')),
+    ('siren', lazy_t('Incydent')), ('shapes', lazy_t('Kształty')), ('lightbulb', lazy_t('Pomysł')),
+    ('target', lazy_t('Cel')), ('rocket', lazy_t('Wdrożenie')), ('wrench', lazy_t('Usprawnienie')),
+    ('flask-conical', lazy_t('Eksperyment')), ('shield-check', lazy_t('Bezpieczeństwo')),
+    ('list-checks', lazy_t('Lista kontrolna')), ('calendar', lazy_t('Wydarzenie')),
+    ('flag', lazy_t('Kamień milowy')), ('briefcase', lazy_t('Sprawa')), ('palette', lazy_t('Projekt graficzny')),
+    ('chart-column', lazy_t('Raport')), ('settings', lazy_t('Konfiguracja')),
+    ('bell', lazy_t('Powiadomienie')), ('bookmark', lazy_t('Zakładka')), ('building', lazy_t('Biuro')), ('calculator', lazy_t('Obliczenia')),
+    ('chart-no-axes-combined', lazy_t('Analiza')), ('database', lazy_t('Baza danych')), ('file-image', lazy_t('Grafika')),
+    ('file-spreadsheet', lazy_t('Arkusz')), ('folder', 'Folder'), ('globe', lazy_t('Strona internetowa')),
+    ('graduation-cap', lazy_t('Szkolenie')), ('laptop', lazy_t('Sprzęt IT')), ('leaf', lazy_t('Środowisko')), ('mail', 'E-mail'),
+    ('map-pin', lazy_t('Lokalizacja')), ('newspaper', lazy_t('Publikacja')), ('package', lazy_t('Paczka')), ('paperclip', lazy_t('Załącznik')),
+    ('phone', lazy_t('Telefon')), ('puzzle', lazy_t('Integracja')), ('receipt', lazy_t('Faktura')), ('shopping-cart', lazy_t('Zakupy')),
+    ('store', lazy_t('Sklep')), ('truck', lazy_t('Dostawa')), ('wallet', lazy_t('Budżet')), ('wifi', lazy_t('Łączność')),
 ]
 ISSUE_TYPE_ICON_VALUES = frozenset(icon for icon, _ in ISSUE_TYPE_ICON_CHOICES)
 
@@ -73,37 +81,37 @@ def issue_type_icon(key, configured_icon=None):
     return ISSUE_TYPE_ICONS.get(key, 'shapes') if isinstance(key, str) else 'shapes'
 
 
-FLOW_STAGES = [('queue', 'Kolejka'), ('active', 'Praca w toku'), ('done', 'Zakończone')]
+FLOW_STAGES = [('queue', lazy_t('Kolejka')), ('active', lazy_t('Praca w toku')), ('done', lazy_t('Zakończone'))]
 STATUS_ICONS = {
     'new': 'circle-dashed', 'in_progress': 'clock', 'resolved': 'circle-check',
     'closed': 'circle-x', 'reopened': 'circle-minus',
 }
 STATUS_ICON_CHOICES = [
-    ('circle-dashed', 'Nowe'), ('layout-list', 'W kolejce'),
-    ('circle-dot', 'Gotowe do rozpoczęcia'), ('calendar-clock', 'Zaplanowane'),
-    ('clock', 'W toku'), ('loader-circle', 'W realizacji'),
-    ('hourglass', 'Oczekiwanie'), ('circle-minus', 'Wstrzymane'),
-    ('ban', 'Zablokowane'), ('clock-alert', 'Opóźnione'),
-    ('eye', 'Do sprawdzenia'), ('refresh-cw', 'Do poprawy'),
-    ('circle-check', 'Zakończone'), ('circle-x', 'Zamknięte'),
-    ('rotate-ccw', 'Ponownie otwarte'), ('archive', 'Zarchiwizowane'),
-    ('activity', 'Aktywne'), ('timer', 'Pomiar czasu'),
-    ('calendar-day', 'Na dziś'), ('calendar-range', 'Plan tygodnia'),
-    ('arrow-right', 'Przekazane'), ('send', 'Wysłane'),
-    ('download', 'Odebrane'), ('cloud-upload', 'Przesłane'),
-    ('scan-search', 'W weryfikacji'), ('eye-off', 'Ukryte'),
-    ('circle-help', 'Wymaga wyjaśnienia'), ('info', 'Do wiadomości'),
-    ('triangle-alert', 'Wymaga uwagi'), ('shield-alert', 'Ryzyko'),
-    ('lock', 'Dostęp ograniczony'), ('lock-open', 'Odblokowane'),
-    ('user-round-check', 'Przypisane'), ('user-round-alert', 'Wymaga reakcji'),
-    ('users', 'Do uzgodnienia'), ('notebook-pen', 'W opracowaniu'),
-    ('pencil', 'Do edycji'), ('sticky-note', 'Do uzupełnienia'),
-    ('filter', 'Do selekcji'), ('layers', 'Podzielone na części'),
-    ('network', 'Zależności'), ('workflow', 'W obiegu'),
-    ('route', 'W drodze'), ('milestone', 'Punkt kontrolny'),
-    ('construction', 'W budowie'), ('gauge', 'Monitorowanie'),
-    ('star', 'Priorytet'), ('pin', 'Przypięte'),
-    ('award', 'Wyróżnione'), ('trophy', 'Sukces'),
+    ('circle-dashed', lazy_t('Nowe')), ('layout-list', lazy_t('W kolejce')),
+    ('circle-dot', lazy_t('Gotowe do rozpoczęcia')), ('calendar-clock', lazy_t('Zaplanowane')),
+    ('clock', lazy_t('W toku')), ('loader-circle', lazy_t('W realizacji')),
+    ('hourglass', lazy_t('Oczekiwanie')), ('circle-minus', lazy_t('Wstrzymane')),
+    ('ban', lazy_t('Zablokowane')), ('clock-alert', lazy_t('Opóźnione')),
+    ('eye', lazy_t('Do sprawdzenia')), ('refresh-cw', lazy_t('Do poprawy')),
+    ('circle-check', lazy_t('Zakończone')), ('circle-x', lazy_t('Zamknięte')),
+    ('rotate-ccw', lazy_t('Ponownie otwarte')), ('archive', lazy_t('Zarchiwizowane')),
+    ('activity', lazy_t('Aktywne')), ('timer', lazy_t('Pomiar czasu')),
+    ('calendar-day', lazy_t('Na dziś')), ('calendar-range', lazy_t('Plan tygodnia')),
+    ('arrow-right', lazy_t('Przekazane')), ('send', lazy_t('Wysłane')),
+    ('download', lazy_t('Odebrane')), ('cloud-upload', lazy_t('Przesłane')),
+    ('scan-search', lazy_t('W weryfikacji')), ('eye-off', lazy_t('Ukryte')),
+    ('circle-help', lazy_t('Wymaga wyjaśnienia')), ('info', lazy_t('Do wiadomości')),
+    ('triangle-alert', lazy_t('Wymaga uwagi')), ('shield-alert', lazy_t('Ryzyko')),
+    ('lock', lazy_t('Dostęp ograniczony')), ('lock-open', lazy_t('Odblokowane')),
+    ('user-round-check', lazy_t('Przypisane')), ('user-round-alert', lazy_t('Wymaga reakcji')),
+    ('users', lazy_t('Do uzgodnienia')), ('notebook-pen', lazy_t('W opracowaniu')),
+    ('pencil', lazy_t('Do edycji')), ('sticky-note', lazy_t('Do uzupełnienia')),
+    ('filter', lazy_t('Do selekcji')), ('layers', lazy_t('Podzielone na części')),
+    ('network', lazy_t('Zależności')), ('workflow', lazy_t('W obiegu')),
+    ('route', lazy_t('W drodze')), ('milestone', lazy_t('Punkt kontrolny')),
+    ('construction', lazy_t('W budowie')), ('gauge', lazy_t('Monitorowanie')),
+    ('star', lazy_t('Priorytet')), ('pin', lazy_t('Przypięte')),
+    ('award', lazy_t('Wyróżnione')), ('trophy', lazy_t('Sukces')),
 ]
 STATUS_ICON_VALUES = frozenset(icon for icon, _ in STATUS_ICON_CHOICES)
 
@@ -194,3 +202,28 @@ def template_settings(template='tasks'):
             for row in rows:
                 row['transitions'] = [keys[target] for target in row['transitions']]
     return settings
+
+
+@lru_cache(maxsize=len(TEMPLATES))
+def _default_labels(template):
+    # Older spaces use semantic keys, new ones use generated catalog keys.
+    # Cache only the immutable source data, never a request's translations.
+    return frozenset(
+        (section, row['key'], row['label'])
+        for config in (template_definitions(template), template_settings(template))
+        for section, rows in config.items()
+        for row in rows
+    )
+
+
+def display_options(settings, section, template):
+    """Translate untouched defaults without changing editable configuration."""
+    rows = classification_options(settings, section)
+    if get_language() != 'en' or not rows or template not in TEMPLATES:
+        return rows
+    defaults = _default_labels(template)
+    return [
+        {**row, 'label': t(row['label'])}
+        if (section, row['key'], row['label']) in defaults else row
+        for row in rows
+    ]

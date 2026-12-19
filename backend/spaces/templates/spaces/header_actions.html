@@ -1,16 +1,17 @@
+{% load ancore_i18n %}
 <div class="documents-item-actions" data-row-actions>
-    <button type="button" class="tasks-icon-button documents-icon-button" data-row-actions-toggle popovertarget="space-header-actions-{{ space.pk }}" aria-controls="space-header-actions-{{ space.pk }}" aria-expanded="false" aria-haspopup="menu" aria-label="Opcje przestrzeni: {{ space.name }}"><i data-icon="ellipsis" aria-hidden="true"></i></button>
-    <div id="space-header-actions-{{ space.pk }}" class="tasks-section-menu documents-item-menu" popover="auto" role="group" aria-label="Opcje przestrzeni: {{ space.name }}" data-row-actions-panel>
+    <button type="button" class="tasks-icon-button documents-icon-button" data-row-actions-toggle popovertarget="space-header-actions-{{ space.pk }}" aria-controls="space-header-actions-{{ space.pk }}" aria-expanded="false" aria-haspopup="menu" aria-label="{% t 'Opcje przestrzeni:' %} {{ space.name }}"><i data-icon="ellipsis" aria-hidden="true"></i></button>
+    <div id="space-header-actions-{{ space.pk }}" class="tasks-section-menu documents-item-menu" popover="auto" role="group" aria-label="{% t 'Opcje przestrzeni:' %} {{ space.name }}" data-row-actions-panel>
         <div class="documents-menu-actions">
             <form method="post" action="{{ space.favorite_url }}">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
                 <button type="submit" class="tasks-project-menu-button tasks-favorite-toggle" aria-pressed="{{ space.favorite|yesno:'true,false' }}">
                     <i data-icon="{% if space.favorite %}star-filled{% else %}star{% endif %}" aria-hidden="true"></i>
-                    <span>{% if space.favorite %}Usuń z oznaczonych gwiazdką{% else %}Dodaj do oznaczonych gwiazdką{% endif %}</span>
+                    <span>{% if space.favorite %}{% t 'Usuń z oznaczonych gwiazdką' %}{% else %}{% t 'Dodaj do oznaczonych gwiazdką' %}{% endif %}</span>
                 </button>
             </form>
-            <a href="{{ space.settings_url }}" class="tasks-project-menu-button"><i data-icon="settings" aria-hidden="true"></i><span>Ustawienia przestrzeni</span></a>
+            <a href="{{ space.settings_url }}" class="tasks-project-menu-button"><i data-icon="settings" aria-hidden="true"></i><span>{% t 'Ustawienia przestrzeni' %}</span></a>
             {% if menu_actions_template %}{% include menu_actions_template %}{% endif %}
         </div>
     </div>

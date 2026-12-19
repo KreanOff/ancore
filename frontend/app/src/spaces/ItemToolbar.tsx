@@ -1,3 +1,4 @@
+import { locale, t } from '../shared/i18n';
 import { liveSearch } from '../shared/liveSearch';
 import { issueTypeBadgeStyle } from '../shared/issue-type-color';
 import { statusColorStyle } from '../shared/status-color';
@@ -8,11 +9,16 @@ import { Icon } from '../shared/Icon';
 import type { DetailData } from './types';
 
 const FILTERS = [
-  { key: 'work_type', label: 'Typ zgłoszenia', icon: 'shapes', search: 'Szukaj typu zgłoszenia' },
-  { key: 'assignee', label: 'Wykonawca', icon: 'user-round', search: 'Szukaj wykonawcy' },
-  { key: 'status', label: 'Status', icon: 'list', search: 'Szukaj statusu' },
-  { key: 'priority', label: 'Priorytet', icon: 'flag', search: 'Szukaj priorytetu' },
-  { key: 'blocked', label: 'Blokada', icon: 'circle-alert', search: 'Szukaj opcji blokady' },
+  {
+    key: 'work_type',
+    label: t('Typ zgłoszenia'),
+    icon: 'shapes',
+    search: t('Szukaj typu zgłoszenia'),
+  },
+  { key: 'assignee', label: t('Wykonawca'), icon: 'user-round', search: t('Szukaj wykonawcy') },
+  { key: 'status', label: 'Status', icon: 'list', search: t('Szukaj statusu') },
+  { key: 'priority', label: t('Priorytet'), icon: 'flag', search: t('Szukaj priorytetu') },
+  { key: 'blocked', label: t('Blokada'), icon: 'circle-alert', search: t('Szukaj opcji blokady') },
 ] as const;
 type FilterKey = (typeof FILTERS)[number]['key'];
 const FILTER_KEYS = [...FILTERS.map(({ key }) => key), 'summary'] as const;
@@ -23,7 +29,7 @@ export type FilterUrlChange = (
   operation?: 'filter' | 'sort' | 'search',
 ) => Promise<void>;
 const matches = (text: string, query: string) =>
-  text.toLocaleLowerCase('pl').includes(query.trim().toLocaleLowerCase('pl'));
+  text.toLocaleLowerCase(locale).includes(query.trim().toLocaleLowerCase(locale));
 
 export function itemFilterValues(data: Pick<DetailData, 'filters' | 'filter_values'>, key: string) {
   const legacy = data.filters[key];
@@ -59,7 +65,7 @@ export function ItemToolbar({
   url,
   children,
   actions,
-  searchLabel = 'Szukaj zadań',
+  searchLabel = t('Szukaj zadań'),
   selectionCount,
   onClearSelection,
   singleSelectionOnly,
@@ -86,7 +92,7 @@ export function ItemToolbar({
   return (
     <ViewToolbar
       className="work-item-toolbar app-toolbar--embedded"
-      listType="Zadania"
+      listType={t('Zadania')}
       listCount={data.item_count}
       selectionCount={selectionCount}
       onClearSelection={onClearSelection}
@@ -132,8 +138,8 @@ export function ItemToolbar({
 }
 
 const SORT_DIRECTIONS = [
-  { value: 'asc', label: 'Rosnąco', icon: 'arrow-up-narrow-wide' },
-  { value: 'desc', label: 'Malejąco', icon: 'arrow-down-wide-narrow' },
+  { value: 'asc', label: t('Rosnąco'), icon: 'arrow-up-narrow-wide' },
+  { value: 'desc', label: t('Malejąco'), icon: 'arrow-down-wide-narrow' },
 ] as const;
 
 export function ItemSorting({
@@ -155,7 +161,10 @@ export function ItemSorting({
   const field = visibleValue.slice(0, separator);
   const direction = visibleValue.slice(separator + 1);
   const label = sort.fields.find((option) => option.value === field)?.label ?? sort.label;
-  const sortLabel = `Sortowanie: ${label}, ${direction === 'asc' ? 'rosnąco' : 'malejąco'}`;
+  const sortLabel = t('Sortowanie: {label}, {value}', {
+    label,
+    value: direction === 'asc' ? t('rosnąco') : t('malejąco'),
+  });
   const fields = sort.fields.filter((option) => matches(option.label, query));
   const search = useRef<HTMLInputElement>(null);
   const fieldList = useRef<HTMLDivElement>(null);
@@ -196,8 +205,8 @@ export function ItemSorting({
           <input
             ref={search}
             type="search"
-            placeholder="Szukaj pola"
-            aria-label="Szukaj pola sortowania"
+            placeholder={t('Szukaj pola')}
+            aria-label={t('Szukaj pola sortowania')}
             autoComplete="off"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -206,7 +215,7 @@ export function ItemSorting({
         <div
           className="tasks-project-filter-field-list"
           role="radiogroup"
-          aria-label="Pole sortowania"
+          aria-label={t('Pole sortowania')}
           ref={fieldList}
         >
           {fields.map((option) => (
@@ -238,7 +247,7 @@ export function ItemSorting({
           ))}
           {!fields.length ? (
             <p className="tasks-project-filter-menu-empty" role="status">
-              Brak pasujących pól
+              {t('Brak pasujących pól')}
             </p>
           ) : null}
         </div>
@@ -253,7 +262,7 @@ export function ItemSorting({
             ref={back}
             type="button"
             className="tasks-project-query-panel__back space-task-query__back"
-            aria-label="Wróć do pól sortowania"
+            aria-label={t('Wróć do pól sortowania')}
             onClick={() => {
               setShowDirections(false);
               requestAnimationFrame(() => {
@@ -265,12 +274,12 @@ export function ItemSorting({
           >
             <Icon name="arrow-left" />
           </button>
-          <strong>Kierunek sortowania</strong>
+          <strong>{t('Kierunek sortowania')}</strong>
         </header>
         <div
           className="tasks-project-filter-choice-list"
           role="radiogroup"
-          aria-label="Kierunek sortowania"
+          aria-label={t('Kierunek sortowania')}
           ref={directionList}
         >
           {SORT_DIRECTIONS.map((option) => (
@@ -300,7 +309,7 @@ export function ItemSorting({
             if (active) applySort('');
           }}
         >
-          Domyślnie
+          {t('Domyślnie')}
         </button>
       </footer>
     </ToolbarSort>
@@ -323,11 +332,13 @@ export function ItemSummaryFilter({
       <button
         type="button"
         className="tasks-filter-button"
-        aria-label={`Usuń filtr: ${data.summary_filter_label}`}
+        aria-label={t('Usuń filtr: {summary_filter_label}', {
+          summary_filter_label: data.summary_filter_label,
+        })}
         onClick={() => void onFilterUrlChange(itemQueryUrl(url, { summary: '' }))}
       >
         <Icon name="x" />
-        Usuń filtr
+        {t('Usuń filtr')}
       </button>
     </div>
   );
@@ -401,9 +412,9 @@ export function ItemFiltering({
 
   return (
     <ToolbarFilter
-      label="Filtrowanie zadań"
+      label={t('Filtrowanie zadań')}
       activeCount={active}
-      triggerProps={{ title: 'Filtruj zadania' }}
+      triggerProps={{ title: t('Filtruj zadania') }}
       layer
       className="tasks-project-filter-builder"
       menuClass="tasks-project-query-panel tasks-project-filter-panel space-task-query space-task-filter"
@@ -413,14 +424,14 @@ export function ItemFiltering({
       }}
     >
       <>
-        <div className="space-task-query__fields" role="group" aria-label="Pola filtrów">
+        <div className="space-task-query__fields" role="group" aria-label={t('Pola filtrów')}>
           <div className="tasks-project-filter-field-list" ref={fieldsRef}>
             {availableFilters.map((option) => (
               <button
                 key={option.key}
                 type="button"
                 data-filter-field={option.key}
-                aria-label={`Filtr: ${option.label}`}
+                aria-label={t('Filtr: {label}', { label: option.label })}
                 aria-pressed={field?.key === option.key}
                 aria-controls={optionsId}
                 onClick={() => {
@@ -443,7 +454,9 @@ export function ItemFiltering({
             {selected('summary').length ? (
               <button
                 type="button"
-                aria-label={`Usuń filtr: ${data.summary_filter_label}`}
+                aria-label={t('Usuń filtr: {summary_filter_label}', {
+                  summary_filter_label: data.summary_filter_label,
+                })}
                 onClick={() => {
                   applyFilters({ summary: [] });
                   requestAnimationFrame(() => clearRef.current?.focus({ preventScroll: true }));
@@ -453,14 +466,14 @@ export function ItemFiltering({
                   <Icon name="chart-no-axes-combined" />
                 </span>
                 <span>
-                  <strong>Podsumowanie</strong>
+                  <strong>{t('Podsumowanie')}</strong>
                 </span>
                 <Icon name="x" />
               </button>
             ) : null}
             {!availableFilters.length && !selected('summary').length ? (
               <p className="tasks-project-filter-menu-empty" role="status">
-                Brak dostępnych pól
+                {t('Brak dostępnych pól')}
               </p>
             ) : null}
           </div>
@@ -476,7 +489,7 @@ export function ItemFiltering({
                 <button
                   type="button"
                   className="tasks-project-query-panel__back space-task-query__back"
-                  aria-label="Wróć do pól filtrów"
+                  aria-label={t('Wróć do pól filtrów')}
                   onClick={() => {
                     setPanelField({ key: field.key, showOptions: false });
                     setOptionQuery('');
@@ -542,7 +555,7 @@ export function ItemFiltering({
                 })}
                 {!options.length ? (
                   <p className="tasks-project-filter-menu-empty" role="status">
-                    Brak pasujących opcji
+                    {t('Brak pasujących opcji')}
                   </p>
                 ) : null}
               </div>
@@ -559,7 +572,7 @@ export function ItemFiltering({
               if (active) applyFilters(Object.fromEntries(FILTER_KEYS.map((key) => [key, []])));
             }}
           >
-            Wyczyść wszystkie filtry
+            {t('Wyczyść wszystkie filtry')}
           </button>
         </footer>
       </>

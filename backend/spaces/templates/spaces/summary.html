@@ -1,8 +1,9 @@
+{% load ancore_i18n %}
 <div class="work-overview work-summary">
     <div class="work-summary-dashboard">
         {% include 'spaces/item_toolbar.html' with filters_only=True extra_class='work-summary-toolbar' item_count=summary.total %}
         {% if summary.dashboard.widgets %}
-        <div class="work-summary-canvas" style="--summary-row-height: 48px; --summary-grid-gap: 12px" aria-label="Gadżety pulpitu przestrzeni">
+        <div class="work-summary-canvas" style="--summary-row-height: 48px; --summary-grid-gap: 12px" aria-label="{% t 'Gadżety pulpitu przestrzeni' %}">
             {% for widget in summary.dashboard.widgets|dictsort:'x'|dictsort:'y' %}
             <section data-summary-widget="{{ widget.id }}" class="work-summary-widget{% if widget.id == 'completed' or widget.id == 'updated' or widget.id == 'created' or widget.id == 'due' %} is-metric{% endif %}" style="grid-column: {{ widget.x|add:1 }} / span {{ widget.w }}; grid-row: {{ widget.y|add:1 }} / span {{ widget.h }}">
                 <div class="work-summary-widget-body">{% include 'spaces/summary_widget.html' %}</div>
@@ -12,7 +13,7 @@
         {% else %}
         <div class="tasks-empty-state tasks-empty-state--illustrated" role="status">
             <span class="tasks-empty-state__illustration tasks-empty-state__illustration--work" aria-hidden="true"></span>
-            <div class="tasks-empty-state__copy"><h2>Ten pulpit jest pusty.</h2><p>{% if frontend_bootstrap.read_only %}W tym widoku nie dodano jeszcze gadżetów.{% else %}Otwórz edycję pulpitu i wybierz gadżety, które chcesz tutaj wyświetlać.{% endif %}</p></div>
+            <div class="tasks-empty-state__copy"><h2>{% t 'Ten pulpit jest pusty.' %}</h2><p>{% if frontend_bootstrap.read_only %}{% t 'W tym widoku nie dodano jeszcze gadżetów.' %}{% else %}{% t 'Otwórz edycję pulpitu i wybierz gadżety, które chcesz tutaj wyświetlać.' %}{% endif %}</p></div>
         </div>
         {% endif %}
     </div>

@@ -11,6 +11,7 @@ from django.utils.dateparse import parse_datetime
 from django.utils.formats import date_format
 from django.views.decorators.http import require_POST
 
+from core.i18n import t
 from workplaces.models import Workplace
 from .access import require_editable
 from .models import Space, SpaceTask, WorkItem
@@ -25,21 +26,21 @@ def local_end(task):
 def posted_date(data, name):
     value = data.get(name)
     if value is None or not isinstance(value, str):
-        raise ValidationError('Prześlij komplet dat zadania i ich poprzednich wartości.')
+        raise ValidationError(t('Prześlij komplet dat zadania i ich poprzednich wartości.'))
     if not value:
         return None
     try:
         result = date.fromisoformat(value)
     except (TypeError, ValueError):
-        raise ValidationError('Podaj prawidłową datę w formacie RRRR-MM-DD.')
+        raise ValidationError(t('Podaj prawidłową datę w formacie RRRR-MM-DD.'))
     if result.isoformat() != value:
-        raise ValidationError('Podaj prawidłową datę w formacie RRRR-MM-DD.')
+        raise ValidationError(t('Podaj prawidłową datę w formacie RRRR-MM-DD.'))
     return result
 
 
 def posted_source(data, name):
     if name not in data:
-        raise ValidationError('Prześlij poprzednią datę i godzinę zadania.')
+        raise ValidationError(t('Prześlij poprzednią datę i godzinę zadania.'))
     value = data[name]
     if not value:
         return None
@@ -49,7 +50,7 @@ def posted_source(data, name):
             raise ValueError
         parsed.astimezone(datetime_timezone.utc)
     except (TypeError, ValueError, OverflowError):
-        raise ValidationError('Nieprawidłowa poprzednia data zadania. Odśwież oś czasu.')
+        raise ValidationError(t('Nieprawidłowa poprzednia data zadania. Odśwież oś czasu.'))
     return parsed
 
 
@@ -62,7 +63,7 @@ def serialized_precision(value):
 def posted_datetime(data, name, previous):
     value = data.get(name)
     if value is None or not isinstance(value, str):
-        raise ValidationError('Prześlij komplet dat i godzin zadania.')
+        raise ValidationError(t('Prześlij komplet dat i godzin zadania.'))
     # The dialog displays minutes. Do not erase seconds on an untouched field.
     if previous and value == timezone.localtime(previous).strftime('%Y-%m-%dT%H:%M'):
         return previous
@@ -103,7 +104,7 @@ def update_dates(request, space_pk, key):
             get_object_or_404(visible_items(request), pk=item.pk, space=space)
             if (serialized_precision(source_start) != serialized_precision(item.start_at)
                     or serialized_precision(source_due) != serialized_precision(task.due_at)):
-                return error_response('Daty zadania zostały zmienione. Odśwież oś czasu i spróbuj ponownie.', 409)
+                return error_response(t('Daty zadania zostały zmienione. Odśwież oś czasu i spróbuj ponownie.'), 409)
             if explicit_times:
                 start_at = posted_datetime(request.POST, 'start_at', item.start_at)
                 due_at = posted_datetime(request.POST, 'due_at', task.due_at)

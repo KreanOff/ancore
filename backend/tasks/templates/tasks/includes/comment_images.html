@@ -1,13 +1,14 @@
+{% load ancore_i18n %}
 {% if item.images.all %}
-<div class="tasks-comment-images" aria-label="Załączniki w wiadomości">
+<div class="tasks-comment-images" aria-label="{% t 'Załączniki w wiadomości' %}">
     {% for image in item.images.all %}
     {% if image.is_image %}
-    <a class="tasks-comment-image" href="{{ image.get_url }}" target="_blank" rel="noopener" title="Otwórz zdjęcie: {{ image.filename }}">
+    <a class="tasks-comment-image" href="{{ image.get_url }}" target="_blank" rel="noopener" title="{% t 'Otwórz zdjęcie:' %} {{ image.filename }}">
         <img src="{{ image.get_url }}" alt="" loading="lazy">
         <span class="tasks-attachment-name">{% include 'core/includes/file_name.html' with name=image.filename only %}</span>
     </a>
     {% else %}
-    <a class="tasks-attachment-card tasks-comment-file is-link" href="{{ image.get_url }}" download="{{ image.filename }}" title="Pobierz plik: {{ image.filename }}">
+    <a class="tasks-attachment-card tasks-comment-file is-link" href="{{ image.get_url }}" download="{{ image.filename }}" title="{% t 'Pobierz plik:' %} {{ image.filename }}">
         <span class="tasks-attachment-info">
             {% include 'core/includes/attachment_icon.html' with file=image size='lg' only %}
             <span class="tasks-attachment-details">

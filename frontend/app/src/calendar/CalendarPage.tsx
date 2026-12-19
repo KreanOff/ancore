@@ -1,3 +1,4 @@
+import { t, locale } from '../shared/i18n';
 import { Toolbar } from '../shared/DirectoryToolbar';
 import { PageHeader } from '../shared/PageHeader';
 import {
@@ -100,8 +101,8 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
         (event) =>
           !query ||
           `${event.title} ${event.description}`
-            .toLocaleLowerCase('pl')
-            .includes(query.toLocaleLowerCase('pl')),
+            .toLocaleLowerCase(locale)
+            .includes(query.toLocaleLowerCase(locale)),
       ),
     [events, query],
   );
@@ -182,12 +183,12 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
     view === 'year'
       ? String(anchor.getFullYear())
       : view === 'month'
-        ? anchor.toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' })
+        ? anchor.toLocaleDateString(locale, { month: 'long', year: 'numeric' })
         : view === 'day'
           ? `${formatDate(anchor, true)} ${anchor.getFullYear()}`
           : `${formatDate(range.start)} – ${formatDate(addDays(range.end, -1))} ${anchor.getFullYear()}`;
   function eventButton(event: CalendarEvent, className = '', style?: CSSProperties) {
-    const at = event.all_day ? 'Cały dzień' : time(eventDate(event));
+    const at = event.all_day ? t('Cały dzień') : time(eventDate(event));
     const label = `${event.title} · ${formatDate(eventDate(event))} · ${at}`;
     const separator = event.source === 'tasks' ? event.title.indexOf(' · ') : -1;
     return (
@@ -234,7 +235,7 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
           <div
             className="calendar-days"
             role="grid"
-            aria-label="Widok miesięczny"
+            aria-label={t('Widok miesięczny')}
             style={{ '--calendar-weeks': weeks.length } as CSSProperties}
           >
             {weeks.map((week) => (
@@ -247,7 +248,10 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
                       role="gridcell"
                       {...rovingTarget('date', isSelected(date))}
                       data-calendar-date={dateKey(date)}
-                      aria-label={`${formatDate(date, true)}, liczba pozycji ${items.length}`}
+                      aria-label={t('{date}, liczba pozycji {count}', {
+                        date: formatDate(date, true),
+                        count: items.length,
+                      })}
                       aria-selected={isSelected(date)}
                       className={`calendar-day ${date.getMonth() !== anchor.getMonth() ? 'calendar-day--other' : ''} ${dateKey(date) === today ? 'calendar-day--today' : ''} ${isSelected(date) ? 'calendar-day--selected' : ''}`}
                       onClick={() => chooseDate(date)}
@@ -264,7 +268,7 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
                           type="button"
                           className="calendar-day-add"
                           tabIndex={isSelected(date) ? 0 : -1}
-                          aria-label={`Dodaj wydarzenie: ${formatDate(date)}`}
+                          aria-label={t('Dodaj wydarzenie: {date}', { date: formatDate(date) })}
                           disabled={initial.read_only}
                           onClick={(event) => {
                             event.stopPropagation();
@@ -291,7 +295,7 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
                               chooseDate(date, 'day');
                             }}
                           >
-                            +{items.length - 3} więcej
+                            +{items.length - 3} {t('więcej')}
                           </button>
                         ) : null}
                       </div>
@@ -312,7 +316,7 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
               <button
                 type="button"
                 className="tasks-icon-button"
-                aria-label={`Dodaj wydarzenie: ${formatDate(selected)}`}
+                aria-label={t('Dodaj wydarzenie: {date}', { date: formatDate(selected) })}
                 disabled={initial.read_only}
                 onClick={() => newEvent(selected)}
               >
@@ -324,8 +328,8 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
             ) : !error && !loading ? (
               <p>
                 {query
-                  ? 'Brak pasujących pozycji w tym dniu.'
-                  : 'Brak wydarzeń i terminów w tym dniu.'}
+                  ? t('Brak pasujących pozycji w tym dniu.')
+                  : t('Brak wydarzeń i terminów w tym dniu.')}
               </p>
             ) : null}
           </section>
@@ -340,14 +344,14 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
     return (
       <div
         className={`calendar-view calendar-view--${view} is-active`}
-        aria-label={view === 'week' ? 'Widok tygodniowy' : 'Widok dzienny'}
+        aria-label={view === 'week' ? t('Widok tygodniowy') : t('Widok dzienny')}
       >
         <div
           className="calendar-time-frame"
           style={{ '--calendar-columns': dates.length } as CSSProperties}
         >
           <div className="calendar-time-header">
-            <span className="calendar-time-zone">Godz.</span>
+            <span className="calendar-time-zone">{t('Godz.')}</span>
             {dates.map((date) => (
               <button
                 type="button"
@@ -358,12 +362,12 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
                 aria-current={dateKey(date) === today ? 'date' : undefined}
                 onClick={() => chooseDate(date, 'day')}
               >
-                {date.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric' })}
+                {date.toLocaleDateString(locale, { weekday: 'long', day: 'numeric' })}
               </button>
             ))}
           </div>
           <div className="calendar-time-allday">
-            <span className="calendar-time-zone">Cały dzień</span>
+            <span className="calendar-time-zone">{t('Cały dzień')}</span>
             {dates.map((date) => (
               <div key={dateKey(date)} className="calendar-time-allday-cell">
                 {onDay(date)
@@ -374,7 +378,7 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
                   className="calendar-allday-add"
                   {...rovingTarget('all-day', isSelected(date))}
                   onKeyDown={(event) => moveFocus(event, date, 'all-day')}
-                  aria-label={`Dodaj całodzienne wydarzenie: ${formatDate(date)}`}
+                  aria-label={t('Dodaj całodzienne wydarzenie: {date}', { date: formatDate(date) })}
                   disabled={initial.read_only}
                   onClick={() => newEvent(date, true)}
                 >
@@ -409,7 +413,10 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
                       className="calendar-time-slot"
                       {...rovingTarget('hour', isSelected(date) && selectedHour === hour)}
                       onKeyDown={(event) => moveFocus(event, date, 'hour', hour)}
-                      aria-label={`Dodaj wydarzenie: ${formatDate(date)}, ${hour}:00`}
+                      aria-label={t('Dodaj wydarzenie: {date}, {hour}:00', {
+                        date: formatDate(date),
+                        hour,
+                      })}
                       disabled={initial.read_only}
                       onClick={() => {
                         const preset = new Date(date);
@@ -438,7 +445,7 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
                       style={{
                         top: `${((clock.getHours() * 60 + clock.getMinutes()) / 1440) * 100}%`,
                       }}
-                      aria-label={`Teraz ${String(clock.getHours()).padStart(2, '0')}:${String(clock.getMinutes()).padStart(2, '0')}`}
+                      aria-label={t('Teraz {time}', { time: time(clock) })}
                     />
                   ) : null}
                 </div>
@@ -453,12 +460,12 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
     <div className="calendar-page tasks-page tasks-list-page" data-react-screen="calendar">
       <section
         className="tasks-workspace calendar-workspace"
-        aria-label="Kalendarz"
+        aria-label={t('Kalendarz')}
         aria-busy={loading}
       >
         <PageHeader
           className="calendar-topbar"
-          heading={<h1 className="tasks-topbar-title">Kalendarz</h1>}
+          heading={<h1 className="tasks-topbar-title">{t('Kalendarz')}</h1>}
           actions={
             <button
               type="button"
@@ -468,20 +475,20 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
               onClick={() => newEvent()}
             >
               <Icon name="plus" />
-              <span>Nowe wydarzenie</span>
+              <span>{t('Nowe wydarzenie')}</span>
             </button>
           }
         />
         <Toolbar
           className="calendar-filterbar"
-          listType="Pozycje"
+          listType={t('Pozycje')}
           listCount={loading || error ? undefined : visible.length}
           filters={
             <>
               <button
                 type="button"
                 className="tasks-icon-button"
-                aria-label="Poprzedni okres"
+                aria-label={t('Poprzedni okres')}
                 onClick={() => step(-1)}
               >
                 <Icon name="chevron-left" />
@@ -495,12 +502,12 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
                   setSelected(now);
                 }}
               >
-                Dzisiaj
+                {t('Dzisiaj')}
               </button>
               <button
                 type="button"
                 className="tasks-icon-button"
-                aria-label="Następny okres"
+                aria-label={t('Następny okres')}
                 onClick={() => step(1)}
               >
                 <Icon name="chevron-right" />
@@ -508,7 +515,7 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
               <span className="calendar-period-label" aria-live="polite">
                 {period}
               </span>
-              {loading ? <span className="work-caption">Wczytywanie…</span> : null}
+              {loading ? <span className="work-caption">{t('Wczytywanie…')}</span> : null}
             </>
           }
           search={
@@ -518,8 +525,8 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Szukaj w tym widoku"
-                aria-label="Szukaj wydarzeń i zadań w wybranym okresie"
+                placeholder={t('Szukaj w tym widoku')}
+                aria-label={t('Szukaj wydarzeń i zadań w wybranym okresie')}
               />
             </label>
           }
@@ -527,7 +534,7 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
             <div
               className="tasks-segments app-toolbar__segments"
               role="group"
-              aria-label="Widok kalendarza"
+              aria-label={t('Widok kalendarza')}
             >
               {views.map(([key, label]) => (
                 <button
@@ -554,7 +561,7 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
               className="tasks-filter-button"
               onClick={() => setRevision((value) => value + 1)}
             >
-              Spróbuj ponownie
+              {t('Spróbuj ponownie')}
             </button>
           </div>
         ) : null}
@@ -578,7 +585,7 @@ export default function CalendarPage({ initial, csrfToken }: PageProps) {
                             onKeyDown={(event) => moveFocus(event, first, 'month')}
                             onClick={() => chooseDate(first, 'month')}
                           >
-                            {first.toLocaleDateString('pl-PL', { month: 'long' })}
+                            {first.toLocaleDateString(locale, { month: 'long' })}
                           </button>
                           <div className="calendar-year-weekdays">
                             {weekdays.map((label) => (

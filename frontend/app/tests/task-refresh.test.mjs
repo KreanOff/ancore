@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 import { transform } from 'esbuild';
 import ts from 'typescript';
+import { t } from '../src/shared/i18n.ts';
 
 // Run the source callbacks with their component state and HTTP boundaries controlled.
 async function callbacks(file, names) {
@@ -46,6 +47,7 @@ const childCallbacks = await callbacks('tasks/TaskPage.tsx', [
 function execute(code, context) {
   const module = { exports: {} };
   vm.runInNewContext(code, {
+    t,
     module,
     exports: module.exports,
     FormData,

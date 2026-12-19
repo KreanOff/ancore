@@ -1,3 +1,4 @@
+import { locale, t } from '../shared/i18n';
 import { statusColorStyle } from '../shared/status-color';
 import { ViewToolbar } from './ViewToolbar';
 import { type CSSProperties, type MouseEvent, useEffect, useId, useRef, useState } from 'react';
@@ -96,14 +97,14 @@ export interface ReportsData {
 }
 
 const PERIODS: [string, string][] = [
-  ['2', 'Ostatnie 2 dni'],
-  ['7', 'Ostatnie 7 dni'],
-  ['14', 'Ostatnie 14 dni'],
-  ['30', 'Ostatnie 30 dni'],
-  ['90', 'Ostatnie 90 dni'],
+  ['2', t('Ostatnie 2 dni')],
+  ['7', t('Ostatnie 7 dni')],
+  ['14', t('Ostatnie 14 dni')],
+  ['30', t('Ostatnie 30 dni')],
+  ['90', t('Ostatnie 90 dni')],
 ];
-const number = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1 });
-const dayLabel = new Intl.DateTimeFormat('pl-PL', {
+const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+const dayLabel = new Intl.DateTimeFormat(locale, {
   day: 'numeric',
   month: 'short',
   timeZone: 'Europe/Warsaw',
@@ -182,9 +183,10 @@ function TrendChart({ report }: { report: ReportsData }) {
     <section className="work-panel work-reports-trend" aria-labelledby={`${id}-title`}>
       <div className="work-reports-panel-heading">
         <div>
-          <h3 id={`${id}-title`}>Tworzenie i kończenie zadań</h3>
+          <h3 id={`${id}-title`}>{t('Tworzenie i kończenie zadań')}</h3>
           <p className="work-caption">
-            {shortDate(report.period.start_on)} – {shortDate(report.period.end_on)} · dziennie
+            {shortDate(report.period.start_on)} – {shortDate(report.period.end_on)}{' '}
+            {t('· dziennie')}
           </p>
         </div>
         <button
@@ -194,20 +196,20 @@ function TrendChart({ report }: { report: ReportsData }) {
           onClick={() => setTable(!table)}
         >
           <Icon name={table ? 'chart-no-axes-combined' : 'rows-3'} />
-          {table ? 'Wykres' : 'Tabela'}
+          {table ? t('Wykres') : t('Tabela')}
         </button>
       </div>
       <div className="work-reports-activity">
         <div>
-          <span>Utworzone</span>
+          <span>{t('Utworzone')}</span>
           <strong>{format(report.activity.created)}</strong>
         </div>
         <div>
-          <span>Zakończone</span>
+          <span>{t('Zakończone')}</span>
           <strong>{format(report.activity.completed)}</strong>
         </div>
         <div>
-          <span>Zarejestrowany czas</span>
+          <span>{t('Zarejestrowany czas')}</span>
           <strong>{report.activity.logged_label}</strong>
         </div>
       </div>
@@ -216,34 +218,36 @@ function TrendChart({ report }: { report: ReportsData }) {
           className="work-reports-table-wrap work-reports-trend-table"
           tabIndex={0}
           role="region"
-          aria-label="Dzienna aktywność — tabela"
+          aria-label={t('Dzienna aktywność — tabela')}
         >
           <table className="work-reports-table app-data-table app-data-table--native">
-            <caption className="u-sr-only">Dzienna aktywność: {report.period.label}</caption>
+            <caption className="u-sr-only">
+              {t('Dzienna aktywność:')} {report.period.label}
+            </caption>
             <thead>
               <tr>
                 <th scope="col">
                   <span className="app-table-heading">
                     <Icon name="calendar-days" />
-                    Data
+                    {t('Data')}
                   </span>
                 </th>
                 <th scope="col">
                   <span className="app-table-heading">
                     <Icon name="plus" />
-                    Utworzone
+                    {t('Utworzone')}
                   </span>
                 </th>
                 <th scope="col">
                   <span className="app-table-heading">
                     <Icon name="check" />
-                    Zakończone
+                    {t('Zakończone')}
                   </span>
                 </th>
                 <th scope="col">
                   <span className="app-table-heading">
                     <Icon name="clock" />
-                    Czas (min)
+                    {t('Czas (min)')}
                   </span>
                 </th>
               </tr>
@@ -268,11 +272,13 @@ function TrendChart({ report }: { report: ReportsData }) {
             aria-labelledby={`${id}-chart-title ${id}-chart-description`}
           >
             <title id={`${id}-chart-title`}>
-              Utworzone i zakończone zadania w wybranym okresie
+              {t('Utworzone i zakończone zadania w wybranym okresie')}
             </title>
             <desc id={`${id}-chart-description`}>
-              {report.activity.created} utworzonych i {report.activity.completed} zakończonych.
-              Dokładne wartości dzienne są dostępne po wybraniu przycisku Tabela.
+              {report.activity.created} {t('utworzonych i')} {report.activity.completed}{' '}
+              {t(
+                'zakończonych. Dokładne wartości dzienne są dostępne po wybraniu przycisku Tabela.',
+              )}
             </desc>
             {[0, 1, 2, 3, 4].map((tick) => (
               <g key={tick}>
@@ -314,8 +320,8 @@ function TrendChart({ report }: { report: ReportsData }) {
                     className={`work-reports-point work-reports-point--${key}`}
                   >
                     <title>
-                      {dateLabel(point.date)}: {key === 'created' ? 'utworzone' : 'zakończone'} —{' '}
-                      {point[key]}
+                      {dateLabel(point.date)}:{' '}
+                      {key === 'created' ? t('utworzone') : t('zakończone')} — {point[key]}
                     </title>
                   </circle>
                 ) : null,
@@ -324,7 +330,7 @@ function TrendChart({ report }: { report: ReportsData }) {
           </svg>
           {!active ? (
             <p className="work-reports-chart-empty">
-              Brak utworzonych i zakończonych zadań w tym okresie.
+              {t('Brak utworzonych i zakończonych zadań w tym okresie.')}
             </p>
           ) : null}
         </div>
@@ -332,16 +338,17 @@ function TrendChart({ report }: { report: ReportsData }) {
       <div className="work-reports-chart-legend">
         <span>
           <i className="work-reports-swatch work-reports-swatch--created" aria-hidden="true" />
-          Utworzone
+          {t('Utworzone')}
         </span>
         <span>
           <i className="work-reports-swatch work-reports-swatch--completed" aria-hidden="true" />
-          Zakończone
+          {t('Zakończone')}
         </span>
       </div>
       <p className="work-caption work-reports-method">
-        Zakończenia według ostatniej daty ukończenia zadań, które nadal są zakończone. Ponowne
-        otwarcie zadania zmienia ten wynik.
+        {t(
+          'Zakończenia według ostatniej daty ukończenia zadań, które nadal są zakończone. Ponowne otwarcie zadania zmienia ten wynik.',
+        )}
       </p>
     </section>
   );
@@ -385,10 +392,13 @@ export default function ReportsView({
   const catalog = report?.catalog;
   function confirmRemoval(row: ReportRow) {
     window.showConfirmModal({
-      title: 'Usuń raport',
-      messageText: `Usunąć raport „${row.name}” wraz z historią pomiarów? Zadania pozostaną bez zmian.`,
-      confirmText: 'Usuń raport',
-      cancelText: 'Anuluj',
+      title: t('Usuń raport'),
+      messageText: t(
+        'Usunąć raport „{name}” wraz z historią pomiarów? Zadania pozostaną bez zmian.',
+        { name: row.name },
+      ),
+      confirmText: t('Usuń raport'),
+      cancelText: t('Anuluj'),
       onConfirm: () => void remove(row),
     });
   }
@@ -405,9 +415,9 @@ export default function ReportsView({
         controller.signal,
         new FormData(),
       );
-      if (!result.deleted) throw new Error('Nie udało się usunąć raportu.');
+      if (!result.deleted) throw new Error(t('Nie udało się usunąć raportu.'));
       if (mounted.current) {
-        window.showNotification?.('Raport został usunięty.', 'success');
+        window.showNotification?.(t('Raport został usunięty.'), 'success');
         await reload();
       }
     } catch (exception) {
@@ -430,7 +440,7 @@ export default function ReportsView({
     setNotice('');
     try {
       const refreshed = await refresh();
-      if (refreshed !== false && mounted.current) setNotice('Raport został odświeżony.');
+      if (refreshed !== false && mounted.current) setNotice(t('Raport został odświeżony.'));
     } catch (exception) {
       if (mounted.current) setError(errorMessage(exception));
     } finally {
@@ -450,7 +460,7 @@ export default function ReportsView({
     <div className="work-reports" aria-busy={locked}>
       <ViewToolbar
         className="app-toolbar--embedded"
-        listType="Raporty"
+        listType={t('Raporty')}
         listCount={catalog?.window.count}
         actions={
           <>
@@ -461,7 +471,7 @@ export default function ReportsView({
               onClick={() => void reload()}
             >
               <Icon name="refresh-cw" />
-              {busy ? 'Odświeżanie…' : 'Odśwież'}
+              {busy ? t('Odświeżanie…') : t('Odśwież')}
             </button>
             {catalog?.create_url ? (
               <button
@@ -472,7 +482,7 @@ export default function ReportsView({
                 onClick={(event) => setDialog({ report: null, trigger: event.currentTarget })}
               >
                 <Icon name="plus" />
-                Utwórz raport
+                {t('Utwórz raport')}
               </button>
             ) : null}
           </>
@@ -484,7 +494,7 @@ export default function ReportsView({
             <fieldset disabled={busy} className="work-view-toolbar-fields">
               <Select
                 hideLabel
-                label="Okres aktywności"
+                label={t('Okres aktywności')}
                 name="report_period"
                 value={report.filters.report_period}
                 options={PERIODS}
@@ -502,13 +512,13 @@ export default function ReportsView({
               ) : null}
             </fieldset>
             {activeFilters.length ? (
-              <div className="app-toolbar__summary" aria-label="Aktywne filtry">
+              <div className="app-toolbar__summary" aria-label={t('Aktywne filtry')}>
                 {activeFilters.map(([key, values]) => (
                   <span key={key}>
                     {key === 'summary'
                       ? data.summary_filter_label
                       : key === 'q'
-                        ? `Szukaj: ${values[0]}`
+                        ? t('Szukaj: {value}', { value: values[0] })
                         : values
                             .map(
                               (value) =>
@@ -528,7 +538,7 @@ export default function ReportsView({
                 onClick={(event) => followFilter(event, report.reset_url)}
               >
                 <Icon name="x" />
-                Wyczyść filtry
+                {t('Wyczyść filtry')}
               </a>
             ) : null}
           </>
@@ -544,7 +554,7 @@ export default function ReportsView({
               onClick={() => void reload()}
               disabled={busy}
             >
-              Spróbuj ponownie
+              {t('Spróbuj ponownie')}
             </button>
           ) : null}
         </div>
@@ -563,7 +573,9 @@ export default function ReportsView({
           onEdit={(row, trigger) => setDialog({ report: row, trigger })}
         />
       ) : (
-        <p role="alert">Nie udało się wczytać raportów. Odśwież dane, aby spróbować ponownie.</p>
+        <p role="alert">
+          {t('Nie udało się wczytać raportów. Odśwież dane, aby spróbować ponownie.')}
+        </p>
       )}
       {dialog && catalog ? (
         <ReportDialog
@@ -575,7 +587,7 @@ export default function ReportsView({
           onClose={() => setDialog(null)}
           onSaved={() => {
             setDialog(null);
-            window.showNotification?.('Raport został zapisany.', 'success');
+            window.showNotification?.(t('Raport został zapisany.'), 'success');
             void reload();
           }}
         />
@@ -583,38 +595,41 @@ export default function ReportsView({
       {report && !snapshot?.total ? (
         <p className="work-caption work-report-info">
           {hasFilters || report.filter_error
-            ? 'Brak zadań dla wybranych filtrów. Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.'
+            ? t(
+                'Brak zadań dla wybranych filtrów. Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.',
+              )
             : catalog?.create_url
-              ? 'W tej przestrzeni nie ma jeszcze zadań. Możesz już przygotować własny raport.'
-              : 'W tej przestrzeni nie ma jeszcze zadań.'}
+              ? t('W tej przestrzeni nie ma jeszcze zadań. Możesz już przygotować własny raport.')
+              : t('W tej przestrzeni nie ma jeszcze zadań.')}
         </p>
       ) : null}
       {report && snapshot?.total ? (
         <details className="work-report-details">
           <summary>
             <Icon name="chart-no-axes-combined" />
-            Wykresy i szczegóły · Zadania ({format(snapshot.total)})
+            {t('Wykresy i szczegóły · Zadania (')}
+            {format(snapshot.total)})
           </summary>
           <div className="work-reports-section-heading">
-            <h3>Stan bieżący</h3>
-            <span className="work-caption">Niezależnie od okresu aktywności</span>
+            <h3>{t('Stan bieżący')}</h3>
+            <span className="work-caption">{t('Niezależnie od okresu aktywności')}</span>
           </div>
           <div className="work-reports-kpis">
             <div className="work-panel work-reports-kpi">
               <span>
                 <Icon name="list-checks" />
-                Wszystkie zadania
+                {t('Wszystkie zadania')}
               </span>
               <strong>{format(snapshot.total)}</strong>
               <small>
-                {format(snapshot.points)} pkt · {format(snapshot.unestimated)} otwartych bez
-                estymacji
+                {format(snapshot.points)} {t('pkt ·')} {format(snapshot.unestimated)}{' '}
+                {t('otwartych bez estymacji')}
               </small>
             </div>
             <div className="work-panel work-reports-kpi">
               <span>
                 <Icon name="circle-check" />
-                Zakończone
+                {t('Zakończone')}
               </span>
               <strong>
                 {format(snapshot.completed)}
@@ -623,26 +638,30 @@ export default function ReportsView({
               <Meter
                 value={snapshot.completed}
                 max={snapshot.total}
-                label="Udział zakończonych zadań"
+                label={t('Udział zakończonych zadań')}
               />
             </div>
             <div className="work-panel work-reports-kpi">
               <span>
                 <Icon name="clock" />
-                Otwarte zadania
+                {t('Otwarte zadania')}
               </span>
               <strong>{format(snapshot.open)}</strong>
-              <small>{format(snapshot.unassigned)} bez wykonawcy</small>
+              <small>
+                {format(snapshot.unassigned)} {t('bez wykonawcy')}
+              </small>
             </div>
             <div
               className={`work-panel work-reports-kpi ${snapshot.overdue ? 'work-reports-kpi--attention' : ''}`}
             >
               <span>
                 <Icon name="calendar-clock" />
-                Po terminie
+                {t('Po terminie')}
               </span>
               <strong>{format(snapshot.overdue)}</strong>
-              <small>{format(snapshot.due_soon)} z terminem w ciągu 7 dni</small>
+              <small>
+                {format(snapshot.due_soon)} {t('z terminem w ciągu 7 dni')}
+              </small>
             </div>
           </div>
           <div className="work-reports-main-grid">
@@ -653,8 +672,10 @@ export default function ReportsView({
             >
               <div className="work-reports-panel-heading">
                 <div>
-                  <h3 id="report-status-title">Rozkład statusów</h3>
-                  <p className="work-caption">Stan bieżący · {format(snapshot.total)} zadań</p>
+                  <h3 id="report-status-title">{t('Rozkład statusów')}</h3>
+                  <p className="work-caption">
+                    {t('Stan bieżący ·')} {format(snapshot.total)} {t('zadań')}
+                  </p>
                 </div>
                 <Icon name="chart-no-axes-combined" />
               </div>
@@ -666,7 +687,10 @@ export default function ReportsView({
                     key={status.key}
                     href={status.url}
                     onClick={(event) => followFilter(event, status.url)}
-                    aria-label={`Filtruj raport: ${status.label}, ${status.count} zadań`}
+                    aria-label={t('Filtruj raport: {label}, {count} zadań', {
+                      label: status.label,
+                      count: status.count,
+                    })}
                   >
                     <span className="work-reports-bar-label">
                       <i aria-hidden="true" />
@@ -681,7 +705,7 @@ export default function ReportsView({
                 ))}
               </div>
               <p className="work-caption work-reports-method">
-                Wybierz status, aby zawęzić raport.
+                {t('Wybierz status, aby zawęzić raport.')}
               </p>
             </section>
           </div>
@@ -691,16 +715,18 @@ export default function ReportsView({
           >
             <div className="work-reports-panel-heading">
               <div>
-                <h3 id="report-workload-title">Obciążenie zespołu</h3>
-                <p className="work-caption">Zadania według aktualnego wykonawcy</p>
+                <h3 id="report-workload-title">{t('Obciążenie zespołu')}</h3>
+                <p className="work-caption">{t('Zadania według aktualnego wykonawcy')}</p>
               </div>
-              <span className="work-reports-badge">{format(snapshot.open)} otwartych</span>
+              <span className="work-reports-badge">
+                {format(snapshot.open)} {t('otwartych')}
+              </span>
             </div>
             <div
               className="work-reports-table-wrap"
               tabIndex={0}
               role="region"
-              aria-label="Obciążenie zespołu — tabela"
+              aria-label={t('Obciążenie zespołu — tabela')}
             >
               <table className="work-reports-table app-data-table app-data-table--native">
                 <thead>
@@ -708,37 +734,37 @@ export default function ReportsView({
                     <th scope="col">
                       <span className="app-table-heading">
                         <Icon name="user-round" />
-                        Wykonawca
+                        {t('Wykonawca')}
                       </span>
                     </th>
                     <th scope="col">
                       <span className="app-table-heading">
                         <Icon name="circle-dot" />
-                        Otwarte
+                        {t('Otwarte')}
                       </span>
                     </th>
                     <th scope="col">
                       <span className="app-table-heading">
                         <Icon name="check" />
-                        Zakończone
+                        {t('Zakończone')}
                       </span>
                     </th>
                     <th scope="col">
                       <span className="app-table-heading">
                         <Icon name="triangle-alert" />
-                        Po terminie
+                        {t('Po terminie')}
                       </span>
                     </th>
                     <th scope="col">
                       <span className="app-table-heading">
                         <Icon name="hash" />
-                        Punkty
+                        {t('Punkty')}
                       </span>
                     </th>
                     <th scope="col">
                       <span className="app-table-heading">
                         <Icon name="clock" />
-                        Czas w okresie
+                        {t('Czas w okresie')}
                       </span>
                     </th>
                   </tr>
@@ -751,7 +777,7 @@ export default function ReportsView({
                           href={person.url}
                           onClick={(event) => followFilter(event, person.url)}
                           className="work-reports-person"
-                          aria-label={`Filtruj raport: ${person.label}`}
+                          aria-label={t('Filtruj raport: {label}', { label: person.label })}
                         >
                           <Avatar data={person.avatar || {}} className="tasks-issue-mini-avatar" />
                           <span>{person.label}</span>
@@ -762,7 +788,7 @@ export default function ReportsView({
                           <Meter
                             value={person.open}
                             max={snapshot.open}
-                            label={`Otwarte zadania: ${person.label}`}
+                            label={t('Otwarte zadania: {label}', { label: person.label })}
                           />
                           <span>{format(person.open)}</span>
                         </div>
@@ -783,16 +809,17 @@ export default function ReportsView({
               </table>
             </div>
             <p className="work-caption work-reports-method">
-              Punkty obejmują otwarte zadania. Czas obejmuje wybrany okres w zadaniach przypisanych
-              danej osobie, niezależnie od autora wpisu.
+              {t(
+                'Punkty obejmują otwarte zadania. Czas obejmuje wybrany okres w zadaniach przypisanych danej osobie, niezależnie od autora wpisu.',
+              )}
             </p>
           </section>
           <div className="work-reports-secondary-grid">
             <section className="work-panel" aria-labelledby="report-overdue-title">
               <div className="work-reports-panel-heading">
                 <div>
-                  <h3 id="report-overdue-title">Zadania po terminie</h3>
-                  <p className="work-caption">Otwarte · od najstarszego terminu</p>
+                  <h3 id="report-overdue-title">{t('Zadania po terminie')}</h3>
+                  <p className="work-caption">{t('Otwarte · od najstarszego terminu')}</p>
                 </div>
                 <span className="work-reports-badge">{format(report.overdue.total)}</span>
               </div>
@@ -805,13 +832,15 @@ export default function ReportsView({
                         <span>{task.title}</span>
                       </div>
                       <div className="work-reports-task-meta">
-                        <span>{task.assignee || 'Nie przypisano'}</span>
+                        <span>{task.assignee || t('Nie przypisano')}</span>
                         <span>{task.priority_label}</span>
                         <time dateTime={task.due_at}>{dateLabel(task.due_at)}</time>
                         <span className="work-reports-badge">
                           {task.days_overdue
-                            ? `${task.days_overdue} dni opóźnienia`
-                            : 'Termin minął dzisiaj'}
+                            ? t('{days_overdue} dni opóźnienia', {
+                                days_overdue: task.days_overdue,
+                              })
+                            : t('Termin minął dzisiaj')}
                         </span>
                       </div>
                     </a>
@@ -820,24 +849,30 @@ export default function ReportsView({
               ) : (
                 <div className="work-reports-inline-empty">
                   <Icon name="circle-check" />
-                  <p>Brak zaległych zadań w tym zakresie.</p>
+                  <p>{t('Brak zaległych zadań w tym zakresie.')}</p>
                   <span className="work-caption">
-                    Wszystkie otwarte zadania mieszczą się w terminie lub nie mają ustalonej daty.
+                    {t(
+                      'Wszystkie otwarte zadania mieszczą się w terminie lub nie mają ustalonej daty.',
+                    )}
                   </span>
                 </div>
               )}
               {report.overdue.total > report.overdue.items.length ? (
                 <p className="work-caption">
-                  Pokazano {report.overdue.items.length} z {report.overdue.total} zadań. Pełną listę
-                  pobierzesz w formacie Excel lub CSV.
+                  {t(
+                    'Pokazano {shown} z {total} zadań. Pełną listę pobierzesz w formacie Excel lub CSV.',
+                    { shown: report.overdue.items.length, total: report.overdue.total },
+                  )}
                 </p>
               ) : null}
             </section>
             <section className="work-panel" aria-labelledby="report-priority-title">
               <div className="work-reports-panel-heading">
                 <div>
-                  <h3 id="report-priority-title">Priorytety otwartej pracy</h3>
-                  <p className="work-caption">Stan bieżący · {format(snapshot.open)} zadań</p>
+                  <h3 id="report-priority-title">{t('Priorytety otwartej pracy')}</h3>
+                  <p className="work-caption">
+                    {t('Stan bieżący ·')} {format(snapshot.open)} {t('zadań')}
+                  </p>
                 </div>
                 <Icon name="flag" />
               </div>
@@ -849,7 +884,10 @@ export default function ReportsView({
                       key={priority.key}
                       href={priority.url}
                       onClick={(event) => followFilter(event, priority.url)}
-                      aria-label={`Filtruj raport: priorytet ${priority.label}, ${priority.count} otwartych zadań`}
+                      aria-label={t('Filtruj raport: priorytet {label}, {count} otwartych zadań', {
+                        label: priority.label,
+                        count: priority.count,
+                      })}
                     >
                       <span className="work-reports-bar-label">{priority.label}</span>
                       <span className="work-reports-bar-count">
@@ -859,7 +897,7 @@ export default function ReportsView({
                       <Meter
                         value={priority.count}
                         max={snapshot.open}
-                        label={`Priorytet ${priority.label}`}
+                        label={t('Priorytet {label}', { label: priority.label })}
                       />
                     </a>
                   ))}
@@ -867,7 +905,7 @@ export default function ReportsView({
               ) : (
                 <div className="work-reports-inline-empty">
                   <Icon name="circle-check" />
-                  <p>Wszystkie zadania są zakończone.</p>
+                  <p>{t('Wszystkie zadania są zakończone.')}</p>
                 </div>
               )}
             </section>
@@ -876,8 +914,8 @@ export default function ReportsView({
             <section className="work-panel" aria-labelledby="report-sprints-title">
               <div className="work-reports-panel-heading">
                 <div>
-                  <h3 id="report-sprints-title">Bieżące zadania sprintów</h3>
-                  <p className="work-caption">Bieżący skład i status zadań w sprintach</p>
+                  <h3 id="report-sprints-title">{t('Bieżące zadania sprintów')}</h3>
+                  <p className="work-caption">{t('Bieżący skład i status zadań w sprintach')}</p>
                 </div>
                 <span className="work-reports-badge">{report.sprints.length}</span>
               </div>
@@ -889,7 +927,7 @@ export default function ReportsView({
                       key={sprint.id}
                       href={sprint.url}
                       onClick={(event) => followFilter(event, sprint.url)}
-                      aria-label={`Filtruj raport: ${sprint.name}`}
+                      aria-label={t('Filtruj raport: {name}', { name: sprint.name })}
                     >
                       <div className="work-reports-sprint-heading">
                         <h4>{sprint.name}</h4>
@@ -902,25 +940,27 @@ export default function ReportsView({
                       <p className="work-caption">
                         {sprint.start_on || sprint.end_on
                           ? `${shortDate(sprint.start_on)} – ${shortDate(sprint.end_on)}`
-                          : 'Termin nie został ustalony'}
+                          : t('Termin nie został ustalony')}
                       </p>
                       <div className="work-reports-sprint-values">
                         <span>
-                          {format(sprint.completed)} / {format(sprint.total)} zadań
+                          {format(sprint.completed)} / {format(sprint.total)} {t('zadań')}
                         </span>
                         <strong>{percent(sprint.completion_percent)}</strong>
                       </div>
                       <Meter
                         value={sprint.completed}
                         max={sprint.total}
-                        label={`Ukończenie sprintu ${sprint.name}`}
+                        label={t('Ukończenie sprintu {name}', { name: sprint.name })}
                       />
                       <div className="work-reports-sprint-values work-caption">
                         <span>
-                          {format(sprint.completed_points)} / {format(sprint.points)} pkt
-                          zakończonych
+                          {format(sprint.completed_points)} / {format(sprint.points)}{' '}
+                          {t('pkt zakończonych')}
                         </span>
-                        <span>{format(sprint.open)} otwartych</span>
+                        <span>
+                          {format(sprint.open)} {t('otwartych')}
+                        </span>
                       </div>
                     </a>
                   ))}
@@ -928,9 +968,9 @@ export default function ReportsView({
               ) : (
                 <div className="work-reports-inline-empty">
                   <Icon name="layers" />
-                  <p>Brak sprintów w tym zakresie.</p>
+                  <p>{t('Brak sprintów w tym zakresie.')}</p>
                   <a href={data.space.url + '?view=backlog'} className="tasks-filter-button">
-                    Otwórz backlog
+                    {t('Otwórz backlog')}
                   </a>
                 </div>
               )}
@@ -938,22 +978,20 @@ export default function ReportsView({
           ) : null}
           <footer className="work-reports-footer">
             <span className="work-caption">
-              Aktualizacja: {dateLabel(report.generated_at, true)} · strefa Europe/Warsaw
+              {t('Aktualizacja:')} {dateLabel(report.generated_at, true)}
+              {t(' · strefa Europe/Warsaw')}
             </span>
             <details>
-              <summary>Jak czytać raport?</summary>
+              <summary>{t('Jak czytać raport?')}</summary>
               <p>
-                Stan bieżący, obciążenie, priorytety i sprinty obejmują wszystkie zadania pasujące
-                do filtrów, niezależnie od okresu. Okres ogranicza daty utworzenia, ostatniego
-                zakończenia i czas pracy. Wpisy czasu przecinające granice okresu są przycięte do
-                tego okresu i bieżącej chwili. Dane obejmują zadania i podzadania, do których masz
-                dostęp.
+                {t(
+                  'Stan bieżący, obciążenie, priorytety i sprinty obejmują wszystkie zadania pasujące do filtrów, niezależnie od okresu. Okres ogranicza daty utworzenia, ostatniego zakończenia i czas pracy. Wpisy czasu przecinające granice okresu są przycięte do tego okresu i bieżącej chwili. Dane obejmują zadania i podzadania, do których masz dostęp.',
+                )}
               </p>
               <p>
-                Realizacja sprintu pokazuje jego aktualną zawartość. Zadania przeniesione do innego
-                sprintu lub backlogu nie są uwzględniane. Nie jest historycznym pomiarem prędkości
-                ani wykresem spalania. Zmiany przypisania, sprintu, statusu i uprawnień mogą
-                zmieniać wcześniejsze wyniki.
+                {t(
+                  'Realizacja sprintu pokazuje jego aktualną zawartość. Zadania przeniesione do innego sprintu lub backlogu nie są uwzględniane. Nie jest historycznym pomiarem prędkości ani wykresem spalania. Zmiany przypisania, sprintu, statusu i uprawnień mogą zmieniać wcześniejsze wyniki.',
+                )}
               </p>
             </details>
           </footer>

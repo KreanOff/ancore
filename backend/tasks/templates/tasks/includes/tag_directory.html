@@ -1,29 +1,30 @@
+{% load ancore_i18n %}
 <div class="tasks-table-wrap tasks-board tasks-directory-board tasks-directory-sheet tasks-tag-sheet tasks-spreadsheet-sheet tasks-directory-menu-sheet app-data-table{% if not tags %} tasks-tag-board--empty{% endif %}">
             <section class="tasks-issue-group tasks-directory-group" data-section-status="">
                 <div class="tasks-directory-header tasks-directory-sheet__header tasks-tag-sheet__header app-table-header" role="row">
                     <span class="tasks-directory-header-select tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="select">
-                        <input type="checkbox" id="select-all-checkbox" class="tasks-row-checkbox tasks-select-all-checkbox tasks-directory-select-all" aria-label="Zaznacz wszystkie tagi" title="Zaznacz wszystkie tagi" data-select-all-checkbox data-select-all-target="tags">
+                        <input type="checkbox" id="select-all-checkbox" class="tasks-row-checkbox tasks-select-all-checkbox tasks-directory-select-all" aria-label="{% t 'Zaznacz wszystkie tagi' %}" title="{% t 'Zaznacz wszystkie tagi' %}" data-select-all-checkbox data-select-all-target="tags">
                     </span>
-                    <span class="tasks-directory-header-name tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="tag_name">NAZWA TAGU<i data-icon="tag" aria-hidden="true"></i></span>
-                    <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="tag_code">KLUCZ TAGU<i data-icon="hash" aria-hidden="true"></i></span>
-                    <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="tag_type">TYP<i data-icon="shapes" aria-hidden="true"></i></span>
-                    <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="tag_visual">KOLOR / IKONA<i data-icon="palette" aria-hidden="true"></i></span>
-                    <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="priority">PRIORYTET<i data-icon="flag" aria-hidden="true"></i></span>
-                    <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="scope">ZAKRES<i data-icon="target" aria-hidden="true"></i></span>
-                    <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="owner">WŁAŚCICIEL<i data-icon="user-round" aria-hidden="true"></i></span>
-                    <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="status">STATUS<i data-icon="circle-dot" aria-hidden="true"></i></span>
-                    <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="description">OPIS<i data-icon="align-left" aria-hidden="true"></i></span>
-                    <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="usage_notes">UŻYCIE<i data-icon="notebook-pen" aria-hidden="true"></i></span>
-                    <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="automation">AUTOMATYKA<i data-icon="workflow" aria-hidden="true"></i></span>
-                    <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="related_tags">POWIĄZANE<i data-icon="tags" aria-hidden="true"></i></span>
-                    <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="task_count">ZADANIA<i data-icon="list-checks" aria-hidden="true"></i></span>
-                    <span class="tasks-directory-header-date tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="created_at">DATA UTWORZENIA<i data-icon="calendar-days" aria-hidden="true"></i></span>
+                    <span class="tasks-directory-header-name tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="tag_name">{% t 'NAZWA TAGU' %}<i data-icon="tag" aria-hidden="true"></i></span>
+                    <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="tag_code">{% t 'KLUCZ TAGU' %}<i data-icon="hash" aria-hidden="true"></i></span>
+                    <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="tag_type">{% t 'TYP' %}<i data-icon="shapes" aria-hidden="true"></i></span>
+                    <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="tag_visual">{% t 'KOLOR / IKONA' %}<i data-icon="palette" aria-hidden="true"></i></span>
+                    <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="priority">{% t 'PRIORYTET' %}<i data-icon="flag" aria-hidden="true"></i></span>
+                    <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="scope">{% t 'ZAKRES' %}<i data-icon="target" aria-hidden="true"></i></span>
+                    <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="owner">{% t 'WŁAŚCICIEL' %}<i data-icon="user-round" aria-hidden="true"></i></span>
+                    <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="status">{% t 'STATUS' %}<i data-icon="circle-dot" aria-hidden="true"></i></span>
+                    <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="description">{% t 'OPIS' %}<i data-icon="align-left" aria-hidden="true"></i></span>
+                    <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="usage_notes">{% t 'UŻYCIE' %}<i data-icon="notebook-pen" aria-hidden="true"></i></span>
+                    <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="automation">{% t 'AUTOMATYKA' %}<i data-icon="workflow" aria-hidden="true"></i></span>
+                    <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="related_tags">{% t 'POWIĄZANE' %}<i data-icon="tags" aria-hidden="true"></i></span>
+                    <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="task_count">{% t 'ZADANIA' %}<i data-icon="list-checks" aria-hidden="true"></i></span>
+                    <span class="tasks-directory-header-date tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="created_at">{% t 'DATA UTWORZENIA' %}<i data-icon="calendar-days" aria-hidden="true"></i></span>
                     <span class="tasks-directory-spacer-cell tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="spacer" aria-hidden="true"></span>
                 </div>
-                <div class="tasks-issue-list tasks-section-list tasks-directory-list tasks-tag-list" aria-label="Lista tagów">
+                <div class="tasks-issue-list tasks-section-list tasks-directory-list tasks-tag-list" aria-label="{% t 'Lista tagów' %}">
                 {% for tag in tags %}
                 <article class="tasks-issue-row tasks-section-row tasks-all-groups-row tasks-directory-row tasks-directory-sheet__row tasks-tag-sheet__row app-table-row" data-search-primary="{{ tag.name|default:''|striptags }} {{ tag.description|default:''|striptags }} {{ tag.get_category_display }} {{ tag.get_scope_display }} {{ tag.owner_label|default:''|striptags }} {{ tag.get_status_display }}" data-search-index="{{ tag.name|default:''|striptags }} {{ tag.description|default:''|striptags }} {{ tag.code|default:'' }} {{ tag.get_category_display }} {{ tag.get_priority_display }} {{ tag.get_scope_display }} {{ tag.owner_label|default:''|striptags }} {{ tag.get_status_display }} {{ tag.usage_notes|default:''|striptags }} {{ tag.automation_rules|default:''|striptags }} {{ tag.related_tags_label }}">
-                    <input type="checkbox" class="tasks-row-checkbox tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="select" aria-label="Zaznacz tag {{ tag.name }}" data-tag-id="{{ tag.id }}" data-tag-name="{{ tag.name|escape }}" data-tag-code="{{ tag.code }}" data-tag-description="{{ tag.description|default:''|escape }}" data-tag-category="{{ tag.category }}" data-tag-color="{{ tag.color|default:'#64748b' }}" data-tag-icon="{{ tag.icon|default:'tag' }}" data-tag-priority="{{ tag.priority|default:'none' }}" data-tag-scope="{{ tag.scope|default:'tasks' }}" data-tag-owner-label="{{ tag.owner_label|default:''|escape }}" data-tag-status="{{ tag.status|default:'active' }}" data-tag-usage-notes="{{ tag.usage_notes|default:''|escape }}" data-tag-automation-rules="{{ tag.automation_rules|default:''|escape }}" data-tag-related-tags="{{ tag.related_tag_ids }}">
+                    <input type="checkbox" class="tasks-row-checkbox tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="select" aria-label="{% t 'Zaznacz tag' %} {{ tag.name }}" data-tag-id="{{ tag.id }}" data-tag-name="{{ tag.name|escape }}" data-tag-code="{{ tag.code }}" data-tag-description="{{ tag.description|default:''|escape }}" data-tag-category="{{ tag.category }}" data-tag-color="{{ tag.color|default:'#64748b' }}" data-tag-icon="{{ tag.icon|default:'tag' }}" data-tag-priority="{{ tag.priority|default:'none' }}" data-tag-scope="{{ tag.scope|default:'tasks' }}" data-tag-owner-label="{{ tag.owner_label|default:''|escape }}" data-tag-status="{{ tag.status|default:'active' }}" data-tag-usage-notes="{{ tag.usage_notes|default:''|escape }}" data-tag-automation-rules="{{ tag.automation_rules|default:''|escape }}" data-tag-related-tags="{{ tag.related_tag_ids }}">
                     <span class="tasks-directory-name tasks-row-title tasks-section-row-title tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="tag_name" title="{{ tag.name }}">
                         <span>{{ tag.name }}</span>
                     </span>
@@ -48,28 +49,28 @@
                     <span class="tasks-tag-sheet__meta tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="scope">
                         <span class="tasks-project-value-badge tasks-project-value-badge--tag-scope-{{ tag.scope }}">{{ tag.get_scope_display }}</span>
                     </span>
-                    <span class="tasks-tag-sheet__meta tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="owner">{% if tag.owner_label %}{{ tag.owner_label }}{% else %}<span class="tasks-project-sheet__muted">Brak właściciela</span>{% endif %}</span>
+                    <span class="tasks-tag-sheet__meta tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="owner">{% if tag.owner_label %}{{ tag.owner_label }}{% else %}<span class="tasks-project-sheet__muted">{% t 'Brak właściciela' %}</span>{% endif %}</span>
                     <span class="tasks-tag-sheet__meta tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="status">
                         <span class="tasks-project-value-badge tasks-project-value-badge--tag-status-{{ tag.status }}">{{ tag.get_status_display }}</span>
                     </span>
-                    <span class="tasks-section-row-description tasks-tag-sheet__description tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="description">{{ tag.description|default:"Brak opisu" }}</span>
-                    <span class="tasks-tag-sheet__description tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="usage_notes">{{ tag.usage_notes|default:"Brak opisu użycia" }}</span>
-                    <span class="tasks-tag-sheet__description tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="automation">{{ tag.automation_rules|default:"Brak reguł" }}</span>
+                    <span class="tasks-section-row-description tasks-tag-sheet__description tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="description">{% t 'Brak opisu' as default_text %}{{ tag.description|default:default_text }}</span>
+                    <span class="tasks-tag-sheet__description tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="usage_notes">{% t 'Brak opisu użycia' as default_text %}{{ tag.usage_notes|default:default_text }}</span>
+                    <span class="tasks-tag-sheet__description tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="automation">{% t 'Brak reguł' as default_text %}{{ tag.automation_rules|default:default_text }}</span>
                     <span class="tasks-tag-sheet__description tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="related_tags">{{ tag.related_tags_label }}</span>
-                    <span class="tasks-row-time tasks-tag-sheet__count tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="task_count">{{ tag.total_tasks }} zadań</span>
-                    <span class="tasks-row-date tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="created_at" title="Data utworzenia">{{ tag.created_at|date:"d.m.Y H:i" }}</span>
+                    <span class="tasks-row-time tasks-tag-sheet__count tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="task_count">{{ tag.total_tasks }} {% t 'zadań' %}</span>
+                    <span class="tasks-row-date tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="created_at" title="{% t 'Data utworzenia' %}">{{ tag.created_at|date:"d.m.Y H:i" }}</span>
                     <span class="tasks-directory-spacer-cell tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="spacer" aria-hidden="true"></span>
                 </article>
                 {% empty %}
                 {% if tag_query or tag_priority_filter or tag_status_filter or tag_category_filter or tag_scope_filter or tag_owner_filter %}
-                    {% include 'tasks/includes/detail_empty_state.html' with text_only=True extra_class='tasks-empty-state--centered tasks-tag-empty-state' title='Nie znaleziono tagów.' description='Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.' only %}
+                    {% include 'tasks/includes/detail_empty_state.html' with text_only=True extra_class='tasks-empty-state--centered tasks-tag-empty-state' title='Nie znaleziono tagów.'|t description='Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.'|t only %}
                 {% elif can_edit_tags and not frontend_bootstrap.read_only %}
-                    {% include 'tasks/includes/detail_empty_state.html' with illustration='tasks' extra_class='tasks-empty-state--centered tasks-tag-empty-state' title='Nie ma jeszcze tagów.' description='Utwórz pierwszy tag, aby łatwiej porządkować zadania.' only %}
+                    {% include 'tasks/includes/detail_empty_state.html' with illustration='tasks' extra_class='tasks-empty-state--centered tasks-tag-empty-state' title='Nie ma jeszcze tagów.'|t description='Utwórz pierwszy tag, aby łatwiej porządkować zadania.'|t only %}
                 {% else %}
-                    {% include 'tasks/includes/detail_empty_state.html' with illustration='tasks' extra_class='tasks-empty-state--centered tasks-tag-empty-state' title='Nie ma jeszcze tagów.' description='Tutaj pojawią się tagi dostępne w tej przestrzeni.' only %}
+                    {% include 'tasks/includes/detail_empty_state.html' with illustration='tasks' extra_class='tasks-empty-state--centered tasks-tag-empty-state' title='Nie ma jeszcze tagów.'|t description='Tutaj pojawią się tagi dostępne w tej przestrzeni.'|t only %}
                 {% endif %}
                 {% endfor %}
                 </div>
             </section>
-            {% include 'spaces/load_more.html' with more_url=tag_window.more_url loaded_count=tag_window.loaded_count count=tag_window.total_tags label='Tagi' complete_label='Wszystkie tagi' only %}
+            {% include 'spaces/load_more.html' with more_url=tag_window.more_url loaded_count=tag_window.loaded_count count=tag_window.total_tags label='Tagi'|t complete_label='Wszystkie tagi'|t only %}
         </div>

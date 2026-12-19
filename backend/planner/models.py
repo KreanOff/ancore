@@ -2,10 +2,12 @@ from django.conf import settings
 from django.core.validators import RegexValidator
 from django.db import models
 
+from core.i18n import lazy_t
+
 
 event_color_validator = RegexValidator(
     regex=r'\A(?:#[0-9a-fA-F]{6}|red|blue|green|amber|slate)\Z',
-    message='Podaj kolor w formacie #RRGGBB.',
+    message=lazy_t('Podaj kolor w formacie #RRGGBB.'),
 )
 
 

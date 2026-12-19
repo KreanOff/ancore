@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { issueTypeIconStyle } from '../shared/issue-type-color';
 import { type CSSProperties, type ReactNode, useState } from 'react';
 import { Avatar } from '../shared/Avatar';
@@ -37,13 +38,13 @@ export function SummaryDistribution({
             <div
               className="work-summary-display-mode"
               role="group"
-              aria-label={`Sposób prezentacji: ${title}`}
+              aria-label={t('Sposób prezentacji: {title}', { title })}
             >
               <button
                 type="button"
                 className={mode === 'percent' ? 'is-active' : ''}
                 aria-pressed={mode === 'percent'}
-                aria-label="Pokaż procenty"
+                aria-label={t('Pokaż procenty')}
                 onClick={() => setMode('percent')}
               >
                 %
@@ -52,21 +53,21 @@ export function SummaryDistribution({
                 type="button"
                 className={mode === 'count' ? 'is-active' : ''}
                 aria-pressed={mode === 'count'}
-                aria-label="Pokaż liczbę zadań"
+                aria-label={t('Pokaż liczbę zadań')}
                 onClick={() => setMode('count')}
               >
-                Liczba
+                {t('Liczba')}
               </button>
             </div>
             <Dropdown
-              label={`Sortowanie: ${title}`}
+              label={t('Sortowanie: {title}', { title })}
               className="work-summary-sort"
               triggerClassName={`tasks-filter-button work-summary-sort-trigger ${sort === 'count' ? 'is-active' : ''}`}
               searchable={false}
               trigger={
                 <>
                   <Icon name="arrow-down-wide-narrow" />
-                  <span>Sortowanie</span>
+                  <span>{t('Sortowanie')}</span>
                   <Icon name="chevron-down" />
                 </>
               }
@@ -74,8 +75,8 @@ export function SummaryDistribution({
               {(close) => (
                 <>
                   {[
-                    { value: 'default', label: 'Kolejność domyślna' },
-                    { value: 'count', label: 'Najwięcej zadań' },
+                    { value: 'default', label: t('Kolejność domyślna') },
+                    { value: 'count', label: t('Najwięcej zadań') },
                   ].map((option) => (
                     <button
                       key={option.value}
@@ -102,14 +103,14 @@ export function SummaryDistribution({
       {people && !rows.length ? (
         <div className="work-summary-empty">
           <Icon name="users" />
-          <p>Brak otwartych zadań</p>
-          <span className="work-caption">Przypisane zadania pokażą obciążenie zespołu.</span>
+          <p>{t('Brak otwartych zadań')}</p>
+          <span className="work-caption">{t('Przypisane zadania pokażą obciążenie zespołu.')}</span>
         </div>
       ) : (
         <>
           <div className="work-summary-distribution-heading" aria-hidden="true">
-            <span>{people ? 'Osoba przypisana' : 'Typ'}</span>
-            <span>{people ? 'Rozkład prac' : 'Rozkład'}</span>
+            <span>{people ? t('Osoba przypisana') : t('Typ')}</span>
+            <span>{people ? t('Rozkład prac') : t('Rozkład')}</span>
           </div>
           <ul
             className={`work-summary-bars work-summary-bars--distribution work-summary-bars--${people ? 'people' : 'types'}`}
@@ -117,10 +118,20 @@ export function SummaryDistribution({
             {visibleRows.map((row) => {
               const share = total ? Math.min(100, Math.max(0, (row.count * 100) / total)) : 0;
               const percent = row.count && total ? `${row.percent || '<1'}%` : '0%';
-              const details = `${row.label}: ${row.count} z ${total} ${people ? 'otwartych ' : ''}zadań · ${percent}`;
+              const details = t('{label}: {count} z {total} {value}zadań · {percent}', {
+                label: row.label,
+                count: row.count,
+                total,
+                value: people ? t('otwartych ') : '',
+                percent,
+              });
               return (
                 <li key={row.url}>
-                  <a href={row.url} title={details} aria-label={`${details}. Wyświetl zadania.`}>
+                  <a
+                    href={row.url}
+                    title={details}
+                    aria-label={t('{details}. Wyświetl zadania.', { details })}
+                  >
                     <span
                       className="work-summary-label"
                       title={row.label}

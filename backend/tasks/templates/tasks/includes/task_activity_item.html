@@ -1,4 +1,4 @@
-{% load account_avatar %}
+{% load ancore_i18n account_avatar %}
 
 <article class="tasks-issue-feed-item {% if item.kind == 'comment' %}tasks-issue-feed-item--comment{% endif %}" data-activity-kind="{% if item.kind == 'comment' %}comment{% else %}history{% endif %}">
     {% user_avatar item.actor as actor_avatar %}
@@ -15,11 +15,11 @@
         {% else %}
         <p>
             <strong>{{ actor_label }}</strong>
-            {{ item.message }}
+            {{ item.display_message }}
             <time>{{ item.created_at|date:"d.m, H:i" }}</time>
         </p>
         {% if item.metadata.changes %}
-        {% for change in item.metadata.changes %}
+        {% for change in item.display_changes %}
         <p class="tasks-issue-feed-note tasks-issue-change-line">
             {{ change.field|capfirst }}:
             {% if change.from_label %}<strong>{{ change.from_label }}</strong> → {% endif %}<strong>{{ change.to_label }}</strong>
@@ -32,11 +32,11 @@
         {% elif item.metadata.old_status_label or item.metadata.new_status_label %}
         <p class="tasks-issue-feed-note tasks-issue-change-line"><strong>{{ item.metadata.old_status_label }}</strong> → <strong>{{ item.metadata.new_status_label }}</strong></p>
         {% elif item.metadata.fields %}
-        <p class="tasks-issue-feed-note">Zmienione pola: <strong>{{ item.metadata.fields|join:", " }}</strong></p>
+        <p class="tasks-issue-feed-note">{% t 'Zmienione pola:' %} <strong>{{ item.metadata.fields|join:", " }}</strong></p>
         {% elif item.action == 'created' and item.metadata.title %}
-        <p class="tasks-issue-feed-note tasks-issue-change-line">Tytuł: <strong>{{ item.metadata.title }}</strong></p>
+        <p class="tasks-issue-feed-note tasks-issue-change-line">{% t 'Tytuł:' %} <strong>{{ item.metadata.title }}</strong></p>
         {% elif item.metadata.count %}
-        <p class="tasks-issue-feed-note">Liczba: <strong>{{ item.metadata.count }}</strong></p>
+        <p class="tasks-issue-feed-note">{% t 'Liczba:' %} <strong>{{ item.metadata.count }}</strong></p>
         {% elif item.metadata.subtask_title %}
         <p class="tasks-issue-feed-note"><strong>{{ item.metadata.subtask_title }}</strong></p>
         {% endif %}

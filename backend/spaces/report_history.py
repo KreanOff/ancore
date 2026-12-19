@@ -8,6 +8,7 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.utils.text import slugify
 
+from core.i18n import t
 from core.api import api_error
 from core.list_window import window_page, window_payload
 from .models import SpaceReport
@@ -25,20 +26,20 @@ def _dates(request, now):
     try:
         start, end = [date.fromisoformat(request.GET.get(key, '')) for key in ('date_from', 'date_to')]
     except ValueError:
-        raise ValueError('Podaj datę początkową i końcową.') from None
+        raise ValueError(t('Podaj datę początkową i końcową.')) from None
     if start > end:
-        raise ValueError('Data początkowa nie może być późniejsza niż końcowa.')
+        raise ValueError(t('Data początkowa nie może być późniejsza niż końcowa.'))
     if end > timezone.localdate(now):
-        raise ValueError('Wybierz daty do dzisiaj włącznie.')
+        raise ValueError(t('Wybierz daty do dzisiaj włącznie.'))
     if (end - start).days >= 366:
-        raise ValueError('Wybierz okres do 366 dni.')
+        raise ValueError(t('Wybierz okres do 366 dni.'))
     return start, end
 
 
 def _series(report, snapshots, selected, periodic):
     labels = dict(metric_choices())
     if not periodic:
-        labels.update({'created': 'Utworzone w danym dniu', 'recently_completed': 'Zakończone w danym dniu'})
+        labels.update({'created': t('Utworzone w danym dniu'), 'recently_completed': t('Zakończone w danym dniu')})
     options = {key: labels[key] for key in report.metrics}
     for row in report.statistics:
         options[statistic_key(row)] = row['label']
@@ -48,7 +49,7 @@ def _series(report, snapshots, selected, periodic):
         for row in snapshot.values:
             key = row['key']
             if key not in options and (only is None or only == key):
-                options[key] = f"{labels.get(key, row['label'])} · archiwalna ({snapshot.day:%d.%m.%Y})"
+                options[key] = t('{name} · archiwalna ({day})', name=labels.get(key, row['label']), day=format(snapshot.day, '%d.%m.%Y'))
 
     for snapshot in reversed(snapshots):
         add_archived(snapshot)
@@ -109,7 +110,7 @@ def report_history(request, space):
     series = _series(report, snapshots, selected, periodic)
     selected = selected or next(iter(series), '')
     if selected not in series:
-        return api_error('Wybrana statystyka jest niedostępna w tym okresie.', 400)
+        return api_error(t('Wybrana statystyka jest niedostępna w tym okresie.'), 400)
     if periodic or recent:
         points = list(_period_points(snapshots, selected))
     else:
@@ -120,8 +121,8 @@ def report_history(request, space):
     if output in {'history_csv', 'history_xlsx'}:
         name = slugify(report.name) or str(report.pk)
         filename = f'historia-{name}-{report.pk}-{start}-{end}'
-        dates = ['Od', 'Do'] if periodic else ['Data']
-        columns = [*dates, 'Czas pomiaru', 'Statystyka', 'Wartość']
+        dates = [t('Od'), t('Do')] if periodic else [t('Data')]
+        columns = [*dates, t('Czas pomiaru'), t('Statystyka'), t('Wartość')]
         rows = ([*([p['period_start']] if periodic else []), p['date'], p['captured_at'], series[selected], p['value']]
                 for p in points)
         if output == 'history_xlsx':

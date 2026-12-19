@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { FormFields, type FormSchema } from '../forms/FormDialog';
 import { Modal } from '../shared/Modal';
@@ -59,10 +60,10 @@ export default function SchemaDialog({
       request?.abort();
       setCandidates([]);
       if (input.value.trim().length < 2) {
-        setSearchStatus('Wpisz co najmniej 2 znaki.');
+        setSearchStatus(t('Wpisz co najmniej 2 znaki.'));
         return;
       }
-      setSearchStatus('Szukanie…');
+      setSearchStatus(t('Szukanie…'));
       timer = setTimeout(async () => {
         request = new AbortController();
         const signal = AbortSignal.any([request.signal, life.current.signal]);
@@ -80,9 +81,9 @@ export default function SchemaDialog({
           setSearchStatus(
             result.results.length
               ? result.has_more
-                ? 'Doprecyzuj wyszukiwanie, aby zobaczyć pozostałe osoby.'
+                ? t('Doprecyzuj wyszukiwanie, aby zobaczyć pozostałe osoby.')
                 : ''
-              : 'Brak pasujących osób.',
+              : t('Brak pasujących osób.'),
           );
         } catch (exception) {
           if (!signal.aborted) setSearchStatus(errorMessage(exception));
@@ -118,7 +119,9 @@ export default function SchemaDialog({
       if (life.current.signal.aborted) return;
       if (committed.current) {
         setError(
-          `Zapisano zmiany, ale nie udało się odświeżyć zadania. ${errorMessage(exception)}`,
+          t('Zapisano zmiany, ale nie udało się odświeżyć zadania. {value}', {
+            value: errorMessage(exception),
+          }),
         );
         return;
       }
@@ -187,7 +190,7 @@ export default function SchemaDialog({
                 <div
                   className="workplace-invite__results"
                   role="listbox"
-                  aria-label="Osoby, którym możesz udostępnić zadanie"
+                  aria-label={t('Osoby, którym możesz udostępnić zadanie')}
                   hidden={!candidates.length}
                 >
                   {candidates.map((person) => (
@@ -201,7 +204,7 @@ export default function SchemaDialog({
                         const input = form.current!.elements.namedItem('email') as HTMLInputElement;
                         input.value = person.email;
                         setCandidates([]);
-                        setSearchStatus(`Wybrano: ${person.name}`);
+                        setSearchStatus(t('Wybrano: {name}', { name: person.name }));
                         setDirty(true);
                       }}
                     >
@@ -232,20 +235,20 @@ export default function SchemaDialog({
               if (modal) window.AncoreTaskModals?.close(modal);
             }}
           >
-            {saved ? 'Zamknij' : 'Anuluj'}
+            {saved ? t('Zamknij') : t('Anuluj')}
           </button>
           <button type="submit" className="tasks-modal__submit" disabled={pending}>
             {pending
               ? saved
-                ? 'Odświeżanie…'
-                : 'Zapisywanie…'
+                ? t('Odświeżanie…')
+                : t('Zapisywanie…')
               : saved
-                ? 'Odśwież zadanie'
+                ? t('Odśwież zadanie')
                 : dialog.kind === 'subtask'
-                  ? 'Dodaj podzadanie'
+                  ? t('Dodaj podzadanie')
                   : dialog.kind === 'share'
-                    ? 'Udostępnij'
-                    : 'Zapisz'}
+                    ? t('Udostępnij')
+                    : t('Zapisz')}
           </button>
         </footer>
       </form>

@@ -5,12 +5,13 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, router, transaction
 from django.db.models import Q
 from django.utils import timezone
+from core.i18n import lazy_t, t
 from core import banners
 from core.catalog_keys import available_catalog_key
 from core.comment_images import comment_image_storage, AttachmentPresentation
 from workplaces.services import scoped_workplace_app_path
 
-from .defaults import KINDS, MANAGEMENT, TEMPLATES, TASK_CATEGORY_CHOICES, classification_key, classification_label, classification_options, configuration_name_color, issue_type_icon, template_settings
+from .defaults import KINDS, MANAGEMENT, TEMPLATES, TASK_CATEGORY_CHOICES, classification_key, classification_label, classification_options, configuration_name_color, display_options, issue_type_icon, template_settings
 from .avatars import avatar_upload_path
 from .identifiers import LEGACY_SPACE_KEY_MAX_LENGTH, SLUG_MAX_LENGTH, unique_space_slug
 
@@ -31,7 +32,7 @@ class Space(banners.BannerPresentation, models.Model):
     description = models.TextField(blank=True)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='owned_spaces')
     responsible_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='responsible_spaces')
-    visibility = models.CharField(max_length=7, choices=[('public', 'Publiczna'), ('private', 'Prywatna')], default='public')
+    visibility = models.CharField(max_length=7, choices=[('public', lazy_t('Publiczna')), ('private', lazy_t('Prywatna'))], default='public')
     private_owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='private_spaces')
     favorited_by = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='favorite_spaces', blank=True)
     workplace = models.ForeignKey('workplaces.Workplace', on_delete=models.CASCADE)
@@ -99,12 +100,12 @@ class Space(banners.BannerPresentation, models.Model):
             return
         suggestion = available_catalog_key(self.name, occupied, fallback='S')
         if self.key:
-            message = 'Ten klucz jest już używany w tym Workspace.'
+            message = t('Ten klucz jest już używany w tym Workspace.')
             if suggestion:
-                message += f' Wolna propozycja: {suggestion}.'
+                message += t(' Wolna propozycja: {suggestion}.', suggestion=suggestion)
             raise ValidationError({'key': message})
         if not suggestion:
-            raise ValidationError({'key': 'Brak wolnego klucza. Wpisz inny klucz lub zmień nazwę.'})
+            raise ValidationError({'key': t('Brak wolnego klucza. Wpisz inny klucz lub zmień nazwę.')})
         self.key = suggestion
 
     def __str__(self):
@@ -113,6 +114,13 @@ class Space(banners.BannerPresentation, models.Model):
     @property
     def statuses(self):
         return self.configuration.settings['statuses']
+
+    def display_options(self, section):
+        return display_options(self.configuration.settings, section, self.template)
+
+    @property
+    def display_statuses(self):
+        return self.display_options('statuses')
 
 
 class SpaceKeyAlias(models.Model):
@@ -133,7 +141,7 @@ class SpaceKeyAlias(models.Model):
 class SpaceMembership(models.Model):
     space = models.ForeignKey(Space, on_delete=models.CASCADE, related_name='memberships')
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
-    role = models.CharField(max_length=20, choices=[('admin', 'Administrator'), ('member', 'Członek'), ('observer', 'Obserwator')], default='member')
+    role = models.CharField(max_length=20, choices=[('admin', 'Administrator'), ('member', lazy_t('Członek')), ('observer', lazy_t('Obserwator'))], default='member')
     created_at = models.DateTimeField(blank=True, default=timezone.now, null=True)
 
     class Meta:
@@ -156,15 +164,15 @@ class SpaceReport(models.Model):
     """Personal report definition. Results are recomputed from visible tasks."""
 
     class Period(models.TextChoices):
-        DAY = 'day', 'Dzień'
-        TWO_DAYS = '2d', '2 dni'
-        THREE_DAYS = '3d', '3 dni'
-        SEVEN_DAYS = '7d', '7 dni'
-        FOURTEEN_DAYS = '14d', '14 dni'
-        THIRTY_DAYS = '30d', '30 dni'
-        WEEK = 'week', 'Tydzień kalendarzowy'
-        MONTH = 'month', 'Miesiąc kalendarzowy'
-        QUARTER = 'quarter', 'Kwartał'
+        DAY = 'day', lazy_t('Dzień')
+        TWO_DAYS = '2d', lazy_t('2 dni')
+        THREE_DAYS = '3d', lazy_t('3 dni')
+        SEVEN_DAYS = '7d', lazy_t('7 dni')
+        FOURTEEN_DAYS = '14d', lazy_t('14 dni')
+        THIRTY_DAYS = '30d', lazy_t('30 dni')
+        WEEK = 'week', lazy_t('Tydzień kalendarzowy')
+        MONTH = 'month', lazy_t('Miesiąc kalendarzowy')
+        QUARTER = 'quarter', lazy_t('Kwartał')
 
     space = models.ForeignKey(Space, on_delete=models.CASCADE, related_name='saved_reports')
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='space_reports')
@@ -196,8 +204,8 @@ class SpaceReportSnapshot(models.Model):
 
 class SpaceTask(models.Model):
     """Task content owned by a space, without a legacy project or group."""
-    PRIORITY_CHOICES = [('none', 'Brak priorytetu'), ('low', 'Niski'), ('medium', 'Średni'), ('high', 'Wysoki'), ('urgent', 'Pilny')]
-    STATUS_CHOICES = [('new', 'Nowe'), ('in_progress', 'Realizowane'), ('resolved', 'Rozwiązane'), ('closed', 'Zamknięte'), ('reopened', 'Ponownie otwarte')]
+    PRIORITY_CHOICES = [('none', lazy_t('Brak priorytetu')), ('low', lazy_t('Niski')), ('medium', lazy_t('Średni')), ('high', lazy_t('Wysoki')), ('urgent', lazy_t('Pilny'))]
+    STATUS_CHOICES = [('new', lazy_t('Nowe')), ('in_progress', lazy_t('Realizowane')), ('resolved', lazy_t('Rozwiązane')), ('closed', lazy_t('Zamknięte')), ('reopened', lazy_t('Ponownie otwarte'))]
     TASK_TYPE_CHOICES = TASK_CATEGORY_CHOICES
     task_type = models.CharField(max_length=20, default='general')
     task_group = models.CharField(max_length=40, blank=True, default='')
@@ -221,17 +229,19 @@ class SpaceTask(models.Model):
     parent = models.ForeignKey('self', on_delete=models.CASCADE, null=True, blank=True, related_name='subtasks')
     tags = models.ManyToManyField('tasks.TaskTag', related_name='space_tasks', blank=True)
     favorited_by = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='favorite_space_tasks', blank=True)
-    visibility = models.CharField(max_length=7, choices=[('public', 'Przestrzeń'), ('private', 'Wybrane osoby')], default='public')
+    visibility = models.CharField(max_length=7, choices=[('public', lazy_t('Przestrzeń')), ('private', lazy_t('Wybrane osoby'))], default='public')
     private_owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='private_space_tasks')
 
     def __str__(self):
         return self.title
 
-    def get_task_type_display(self):
-        return classification_label(self.space.configuration.settings, 'categories', self.task_type)
+    def get_task_type_display(self, *, localized=True):
+        return classification_label(self.space.configuration.settings, 'categories', self.task_type,
+                                    template=self.space.template if localized else None)
 
-    def get_task_group_display(self):
-        return classification_label(self.space.configuration.settings, 'groups', self.task_group)
+    def get_task_group_display(self, *, localized=True):
+        return classification_label(self.space.configuration.settings, 'groups', self.task_group,
+                                    template=self.space.template if localized else None)
 
     def save(self, *args, **kwargs):
         if self._state.adding:
@@ -255,16 +265,16 @@ class SpaceTask(models.Model):
             if self.pk:
                 original = type(self).objects.filter(pk=self.pk).values('space_id', 'parent_id').first()
                 if original and original['space_id'] != self.space_id:
-                    raise ValidationError('Zadanie musi pozostać w swojej przestrzeni.')
+                    raise ValidationError(t('Zadanie musi pozostać w swojej przestrzeni.'))
                 if original and original['parent_id'] != self.parent_id:
-                    raise ValidationError('Nie można zmienić zadania nadrzędnego po nadaniu klucza.')
+                    raise ValidationError(t('Nie można zmienić zadania nadrzędnego po nadaniu klucza.'))
             if self.parent_id and not type(self).objects.filter(pk=self.parent_id, space_id=self.space_id).exists():
-                raise ValidationError('Podzadanie musi należeć do przestrzeni rodzica.')
+                raise ValidationError(t('Podzadanie musi należeć do przestrzeni rodzica.'))
             parent_id = self.parent_id
             visited = {self.pk} if self.pk else set()
             while parent_id:
                 if parent_id in visited:
-                    raise ValidationError('Zadania nie mogą tworzyć cyklu podzadań.')
+                    raise ValidationError(t('Zadania nie mogą tworzyć cyklu podzadań.'))
                 visited.add(parent_id)
                 parent_id = type(self).objects.filter(pk=parent_id).values_list('parent_id', flat=True).first()
             super().save(*args, **kwargs)
@@ -287,7 +297,7 @@ class SpaceTaskMembership(models.Model):
 class SpaceTaskActivity(models.Model):
     task = models.ForeignKey(SpaceTask, on_delete=models.CASCADE, related_name='activities')
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
-    kind = models.CharField(max_length=12, choices=[('system', 'Historia'), ('comment', 'Komentarz')], default='system')
+    kind = models.CharField(max_length=12, choices=[('system', lazy_t('Historia')), ('comment', lazy_t('Komentarz'))], default='system')
     action = models.CharField(max_length=32, default='updated')
     message = models.TextField(blank=True)
     metadata = models.JSONField(default=dict, blank=True)
@@ -296,8 +306,35 @@ class SpaceTaskActivity(models.Model):
     class Meta:
         ordering = ['created_at', 'pk']
 
+    @property
+    def display_message(self):
+        # History stores system messages in Polish. Comments are always verbatim.
+        if self.kind != 'system':
+            return self.message
+        if self.action.startswith('work_log_'):
+            description, _, duration = self.message.partition(' (')
+            if duration:
+                return f'{t(description)} ({duration}'
+        if self.action == 'updated' and self.message.startswith('przeniósł zadanie do sprintu „') and self.message.endswith('”'):
+            name = self.message.removeprefix('przeniósł zadanie do sprintu „')[:-1]
+            return t('przeniósł zadanie do sprintu „{name}”', name=name)
+        return t(self.message)
+
+    @property
+    def display_changes(self):
+        # Only priority and visibility use fixed choices. Other values can be
+        # names, descriptions, people or labels configured by the workspace.
+        for change in (self.metadata or {}).get('changes', []):
+            field = change['field']
+            row = {**change, 'field': t(field)}
+            if field in ('priorytet', 'widoczność'):
+                for key in ('from_label', 'to_label'):
+                    if change.get(key):
+                        row[key] = t(change[key])
+            yield row
+
     def get_action_display(self):
-        return {'created': 'Utworzono zadanie', 'updated': 'Zaktualizowano zadanie', 'status_changed': 'Zmieniono status', 'commented': 'Dodano komentarz'}.get(self.action, self.message)
+        return {'created': t('Utworzono zadanie'), 'updated': t('Zaktualizowano zadanie'), 'status_changed': t('Zmieniono status'), 'commented': t('Dodano komentarz')}.get(self.action, self.display_message)
 
 
 class SpaceTaskFile(AttachmentPresentation, models.Model):
@@ -326,9 +363,9 @@ class SpaceTaskReminder(models.Model):
 class SpaceTaskWorkLog(models.Model):
     task = models.ForeignKey(SpaceTask, on_delete=models.CASCADE, related_name='work_logs')
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
-    started_at = models.DateTimeField('Data i godzina rozpoczęcia')
-    ended_at = models.DateTimeField('Data i godzina zakończenia')
-    description = models.TextField('Opis', max_length=4000)
+    started_at = models.DateTimeField(lazy_t('Data i godzina rozpoczęcia'))
+    ended_at = models.DateTimeField(lazy_t('Data i godzina zakończenia'))
+    description = models.TextField(lazy_t('Opis'), max_length=4000)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -348,7 +385,7 @@ class Sprint(models.Model):
     goal = models.TextField(blank=True)
     start_on = models.DateField()
     end_on = models.DateField()
-    state = models.CharField(max_length=10, choices=[('planned', 'Planowany'), ('active', 'Aktywny'), ('closed', 'Zakończony')], default='planned')
+    state = models.CharField(max_length=10, choices=[('planned', lazy_t('Planowany')), ('active', lazy_t('Aktywny')), ('closed', lazy_t('Zakończony'))], default='planned')
     completed_at = models.DateTimeField(null=True, blank=True)
     result = models.JSONField(default=dict, blank=True)
 
@@ -391,7 +428,7 @@ class WorkItem(models.Model):
             if self.space_id:
                 self.space = Space.objects.select_for_update(of=('self',)).select_related('configuration').get(pk=self.space_id)
             if self.task_id and not SpaceTask.objects.filter(pk=self.task_id, space_id=self.space_id).exists():
-                raise ValidationError('Planowanie musi należeć do przestrzeni zadania.')
+                raise ValidationError(t('Planowanie musi należeć do przestrzeni zadania.'))
             original = type(self).objects.filter(pk=self.pk).values(
                 'space_id', 'task_id', 'key', 'legacy_key', 'number', 'status', 'in_backlog',
                 'status_entered_at', 'flow_started_at', 'flow_finished_at').first() if self.pk else None
@@ -399,7 +436,7 @@ class WorkItem(models.Model):
                 original[name] != getattr(self, name)
                 for name in ('space_id', 'task_id', 'key', 'legacy_key', 'number')
             ):
-                raise ValidationError('Klucz i przestrzeń zadania są stałe.')
+                raise ValidationError(t('Klucz i przestrzeń zadania są stałe.'))
             if self.space_id and self.task_id:
                 if original:
                     # update_fields writes only the named values. A stale rank
@@ -415,9 +452,12 @@ class WorkItem(models.Model):
                     kwargs['update_fields'] = set(kwargs['update_fields']) | {'status_entered_at', 'flow_started_at', 'flow_finished_at'}
             return super().save(*args, **kwargs)
 
-    def get_work_type_display(self):
-        settings = self.space.configuration.settings if self.space_id else template_settings()
-        return next((row['label'] for row in settings['types'] if row['key'] == self.work_type), self.work_type)
+    def get_work_type_display(self, *, localized=True):
+        if self.space_id:
+            types = self.space.display_options('types') if localized else self.space.configuration.settings['types']
+        else:
+            types = template_settings()['types']
+        return next((row['label'] for row in types if row['key'] == self.work_type), self.work_type)
 
     @property
     def type_color(self):

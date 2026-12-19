@@ -1,18 +1,19 @@
+{% load ancore_i18n %}
 {% if can_manage_team and project.visibility == 'private' %}
 <div class="tasks-modal tasks-form-modal app-modal-panel app-modal-panel--compact{% if share_form.errors %} is-open{% endif %}" id="{{ team_kind }}-share-modal" role="dialog" aria-modal="true" aria-labelledby="{{ team_kind }}-team-invite-title" aria-describedby="{{ team_kind }}-team-invite-description" aria-hidden="{% if share_form.errors %}false{% else %}true{% endif %}" data-project-team-modal>
     <div class="tasks-modal__dialog"><form method="post" action="{{ team_url }}" class="tasks-modal__form" data-project-team-form>
         {% csrf_token %}<input type="hidden" name="action" value="share">
-        <header class="tasks-modal__header"><h2 id="{{ team_kind }}-team-invite-title">Udostępnij · {{ team_name }}</h2><button type="button" class="tasks-modal__close" data-close-modal aria-label="Zamknij"></button></header>
+        <header class="tasks-modal__header"><h2 id="{{ team_kind }}-team-invite-title">{% t 'Udostępnij · {name}' name=team_name %}</h2><button type="button" class="tasks-modal__close" data-close-modal aria-label="{% t 'Zamknij' %}"></button></header>
         <div class="tasks-modal__body"><div class="tasks-modal__errors" role="alert" data-project-team-errors hidden></div>
-            <p id="{{ team_kind }}-team-invite-description" class="workplace-team__hint">Wybrana osoba od razu uzyska dostęp do {% if team_app == "kanban" %}{% if team_kind == "section" %}tej tablicy{% else %}tej przestrzeni{% endif %}{% elif team_kind == "task" %}tego zadania{% elif team_kind == "section" %}tej grupy{% else %}tego projektu{% endif %} z wybraną rolą. {% if team_app == "kanban" and team_kind == "section" %}Wybierasz członków Workspace mających dostęp do przestrzeni.{% elif team_kind == "task" %}{% if team_app == "spaces" %}Wybierasz członków Workspace mających dostęp do przestrzeni i zadania nadrzędnego.{% else %}Wybierasz członków Workspace mających dostęp do grupy i zadania nadrzędnego.{% endif %}{% elif team_kind == "section" %}Wybierasz członków Workspace mających dostęp do projektu.{% else %}Wybierasz wyłącznie członków bieżącego Workspace.{% endif %}</p>
+            <p id="{{ team_kind }}-team-invite-description" class="workplace-team__hint">{% t 'Wybrana osoba od razu uzyska dostęp do' %} {% if team_app == "kanban" %}{% if team_kind == "section" %}{% t 'tej tablicy' %}{% else %}{% t 'tej przestrzeni' %}{% endif %}{% elif team_kind == "task" %}{% t 'tego zadania' %}{% elif team_kind == "section" %}{% t 'tej grupy' %}{% else %}{% t 'tego projektu' %}{% endif %} {% t 'z wybraną rolą.' %} {% if team_app == "kanban" and team_kind == "section" %}{% t 'Wybierasz członków Workspace mających dostęp do przestrzeni.' %}{% elif team_kind == "task" %}{% if team_app == "spaces" %}{% t 'Wybierasz członków Workspace mających dostęp do przestrzeni i zadania nadrzędnego.' %}{% else %}{% t 'Wybierasz członków Workspace mających dostęp do grupy i zadania nadrzędnego.' %}{% endif %}{% elif team_kind == "section" %}{% t 'Wybierasz członków Workspace mających dostęp do projektu.' %}{% else %}{% t 'Wybierasz wyłącznie członków bieżącego Workspace.' %}{% endif %}</p>
             {% if share_form.non_field_errors %}<div class="tasks-modal__errors" role="alert">{% for error in share_form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
             <div class="workplace-invite__fields">
             {% for field in share_form %}
-            <div class="tasks-form-field"{% if field.name == 'email' %} data-team-invite-picker data-sharing-picker data-selected-label="Udostępniasz" data-candidates-url="{{ team_url }}candidates/"{% endif %}>
+            <div class="tasks-form-field"{% if field.name == 'email' %} data-team-invite-picker data-sharing-picker data-selected-label="{% t 'Udostępniasz' %}" data-candidates-url="{{ team_url }}candidates/"{% endif %}>
                 <div class="app-field-label"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{% if field.help_text %}{% include 'core/includes/field_help.html' with text=field.help_text label=field.label id=field.auto_id|add:'_helptext' only %}{% endif %}</div>{{ field }}
                 {% if field.name == 'email' %}
-                <p id="{{ team_kind }}-team-invite-search-status" class="workplace-invite__status" role="status" aria-live="polite">Wpisz co najmniej 2 znaki, aby wyszukać osobę.</p>
-                <div id="{{ team_kind }}-team-invite-results" class="workplace-invite__results" role="listbox" aria-label="Osoby, którym możesz udostępnić" hidden></div>
+                <p id="{{ team_kind }}-team-invite-search-status" class="workplace-invite__status" role="status" aria-live="polite">{% t 'Wpisz co najmniej 2 znaki, aby wyszukać osobę.' %}</p>
+                <div id="{{ team_kind }}-team-invite-results" class="workplace-invite__results" role="listbox" aria-label="{% t 'Osoby, którym możesz udostępnić' %}" hidden></div>
                 <div class="workplace-invite__selected" data-team-invite-selected hidden></div>
                 {% endif %}
                 {% if field.errors %}<div class="tasks-modal__errors" role="alert">{% for error in field.errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
@@ -20,18 +21,18 @@
             {% endfor %}
             </div>
         </div>
-        <footer class="tasks-modal__footer"><button type="button" class="btn btn-secondary app-action-pill" data-close-modal>Anuluj</button><button type="submit" class="tasks-modal__submit">Udostępnij</button></footer>
+        <footer class="tasks-modal__footer"><button type="button" class="btn btn-secondary app-action-pill" data-close-modal>{% t 'Anuluj' %}</button><button type="submit" class="tasks-modal__submit">{% t 'Udostępnij' %}</button></footer>
     </form></div>
 </div>
 <div class="tasks-modal tasks-form-modal app-modal-panel app-modal-panel--compact" id="{{ team_kind }}-role-modal" role="dialog" aria-modal="true" aria-labelledby="{{ team_kind }}-team-role-title" aria-hidden="true" data-project-team-modal>
     <div class="tasks-modal__dialog"><form method="post" class="tasks-modal__form" data-project-team-form>
         {% csrf_token %}<input type="hidden" name="action" value="role"><input type="hidden" name="member_id">
-        <header class="tasks-modal__header"><h2 id="{{ team_kind }}-team-role-title">Zmień rolę</h2><button type="button" class="tasks-modal__close" data-close-modal aria-label="Zamknij"></button></header>
+        <header class="tasks-modal__header"><h2 id="{{ team_kind }}-team-role-title">{% t 'Zmień rolę' %}</h2><button type="button" class="tasks-modal__close" data-close-modal aria-label="{% t 'Zamknij' %}"></button></header>
         <div class="tasks-modal__body">
             <div class="tasks-modal__errors" role="alert" data-project-team-errors hidden></div>
             <p class="workplace-team__hint" data-team-role-person></p>
             <div class="tasks-form-field">
-                <label for="{{ team_kind }}-team-member-role">Rola</label>
+                <label for="{{ team_kind }}-team-member-role">{% t 'Rola' %}</label>
                 <select id="{{ team_kind }}-team-member-role" name="role" class="form-select">
                     {% for value, label in share_form.role.field.choices %}
                     <option value="{{ value }}" data-ancore-option-icon="{% if value == 'admin' %}shield-check{% elif value == 'observer' %}eye{% else %}user-round{% endif %}">{{ label }}</option>
@@ -39,7 +40,7 @@
                 </select>
             </div>
         </div>
-        <footer class="tasks-modal__footer"><button type="button" class="btn btn-secondary app-action-pill" data-close-modal>Anuluj</button><button type="submit" class="tasks-modal__submit">Zapisz rolę</button></footer>
+        <footer class="tasks-modal__footer"><button type="button" class="btn btn-secondary app-action-pill" data-close-modal>{% t 'Anuluj' %}</button><button type="submit" class="tasks-modal__submit">{% t 'Zapisz rolę' %}</button></footer>
     </form></div>
 </div>
 {% endif %}

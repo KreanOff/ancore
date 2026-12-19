@@ -1,4 +1,5 @@
 {% extends 'spaces/detail.html' %}
+{% load ancore_i18n %}
 {% block work_actions %}
 {% include 'spaces/header_actions.html' %}
 {% endblock %}
@@ -13,10 +14,10 @@
     <input type="hidden" name="sort" value="{{ tag_sort_param }}" data-project-sort-input>
 </form>
 <div class="tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--switch-on-selection work-view-toolbar" data-tag-list-toolbar>
-    {% include 'core/includes/toolbar_list_count.html' with list_type='Tagi' list_count=tag_window.total_tags selectable=True only %}
+    {% include 'core/includes/toolbar_list_count.html' with list_type='Tagi'|t list_count=tag_window.total_tags selectable=True only %}
     <div class="app-toolbar__controls tasks-filterbar-left work-view-toolbar-controls">
-        {% include 'tasks/includes/directory_filter_aggregate.html' with toolbar_label='Filtruj' has_active_filters=tag_status_filter|default:tag_priority_filter|default:tag_category_filter|default:tag_scope_filter|default:tag_owner_filter only %}
-        {% include 'tasks/includes/tag_sort.html' with toolbar_label='Sortuj' %}
+        {% include 'tasks/includes/directory_filter_aggregate.html' with toolbar_label='Filtruj'|t has_active_filters=tag_status_filter|default:tag_priority_filter|default:tag_category_filter|default:tag_scope_filter|default:tag_owner_filter only %}
+        {% include 'tasks/includes/tag_sort.html' with toolbar_label='Sortuj'|t %}
         {% include 'tasks/includes/tag_filters.html' %}
     </div>
     <div class="tasks-filterbar-right app-toolbar__search">
@@ -25,20 +26,20 @@
             <div class="app-toolbar__search-body">
                 <div class="tasks-search-field work-view-toolbar-search" role="search">
                     <i data-icon="search" aria-hidden="true"></i>
-                    <input id="filter-search" type="search" name="q" form="projects-search-form" value="{{ tag_query }}" placeholder="Szukaj tagów" aria-label="Szukaj tagów" autocomplete="off">
-                    <button type="submit" hidden form="projects-search-form">Szukaj</button>
+                    <input id="filter-search" type="search" name="q" form="projects-search-form" value="{{ tag_query }}" placeholder="{% t 'Szukaj tagów' %}" aria-label="{% t 'Szukaj tagów' %}" autocomplete="off">
+                    <button type="submit" hidden form="projects-search-form">{% t 'Szukaj' %}</button>
                 </div>
             </div>
         </details>
     </div>
     {% if can_edit_tags %}
     <div class="app-toolbar__actions" data-toolbar-normal-actions>
-        <button type="button" class="tasks-filter-button app-action-pill app-action-primary" data-open-tag aria-haspopup="dialog" aria-controls="tag-modal"><i data-icon="plus" aria-hidden="true"></i>Utwórz tag</button>
+        <button type="button" class="tasks-filter-button app-action-pill app-action-primary" data-open-tag aria-haspopup="dialog" aria-controls="tag-modal"><i data-icon="plus" aria-hidden="true"></i>{% t 'Utwórz tag' %}</button>
     </div>
     {% endif %}
     <div class="app-toolbar__actions" data-toolbar-selection-actions>
-        <button type="button" class="tasks-filter-button"{% if can_edit_tags %} id="edit-selected-tag-menu-btn"{% endif %} disabled><i data-icon="pencil" aria-hidden="true"></i>Edytuj</button>
-        <button type="button" class="tasks-filter-button"{% if can_edit_tags %} id="delete-selected-tag-menu-btn"{% endif %} disabled><i data-icon="trash-2" aria-hidden="true"></i>Usuń</button>
+        <button type="button" class="tasks-filter-button"{% if can_edit_tags %} id="edit-selected-tag-menu-btn"{% endif %} disabled><i data-icon="pencil" aria-hidden="true"></i>{% t 'Edytuj' %}</button>
+        <button type="button" class="tasks-filter-button"{% if can_edit_tags %} id="delete-selected-tag-menu-btn"{% endif %} disabled><i data-icon="trash-2" aria-hidden="true"></i>{% t 'Usuń' %}</button>
     </div>
 </div>
 {% endblock %}

@@ -1,3 +1,4 @@
+{% load ancore_i18n %}
 <form method="post" action="{{ modal.action }}" enctype="multipart/form-data" class="tasks-modal__form" data-space-settings-form>
     {% csrf_token %}
     <div class="tasks-modal__body app-settings-body">
@@ -7,18 +8,18 @@
             {% if modal.form.inline_avatar %}
                 {% include 'core/includes/settings_banner.html' with form=modal.form only %}
                 <section class="app-settings-section">
-                    <h2 class="app-settings-heading">Dane podstawowe</h2>
+                    <h2 class="app-settings-heading">{% t 'Dane podstawowe' %}</h2>
                     <div class="app-settings-identity">
                         <div class="app-settings-visual">
                             <div class="profile-photo-control">
                                 {% include 'spaces/avatar.html' with avatar_class='profile-page-avatar' %}
-                                <a href="{{ space_url }}avatar/" class="profile-photo-button">Zmień</a>
+                                <a href="{{ space_url }}avatar/" class="profile-photo-button">{% t 'Zmień' %}</a>
                             </div>
                         </div>
                         <div class="app-form-layout">
                             {% include 'core/includes/settings_fields.html' with form=modal.form only %}
                             <details class="app-form-wide"{% if modal.form.avatar.errors or modal.form.avatar_photo.errors or modal.form.avatar_photo_crop.errors %} open{% endif %}>
-                                <summary class="btn btn-secondary">Wybierz awatar</summary>
+                                <summary class="btn btn-secondary">{% t 'Wybierz awatar' %}</summary>
                                 {% include 'spaces/avatar_picker.html' %}
                                 {{ modal.form.avatar_photo_crop }}{{ modal.form.avatar_photo_remove }}
                             </details>
@@ -26,7 +27,7 @@
                     </div>
                 </section>
                 <section class="app-settings-section">
-                    <h2 class="app-settings-heading">Konfiguracja przestrzeni</h2>
+                    <h2 class="app-settings-heading">{% t 'Konfiguracja przestrzeni' %}</h2>
                     <div class="app-form-layout">
                         {% include 'core/includes/modal_form_field.html' with field=modal.form.kind only %}
                         {% include 'core/includes/modal_form_field.html' with field=modal.form.template only %}

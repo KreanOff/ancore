@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Icon } from '../shared/Icon';
 import { Modal } from '../shared/Modal';
@@ -47,7 +48,9 @@ export default function NotesDialog({
     setRefreshFailed(!!refreshUrl.current);
     setError(
       refreshUrl.current
-        ? `Zapisano zmiany, ale nie udało się odświeżyć notatek. ${errorMessage(exception)}`
+        ? t('Zapisano zmiany, ale nie udało się odświeżyć notatek. {value}', {
+            value: errorMessage(exception),
+          })
         : errorMessage(exception),
     );
   }
@@ -102,10 +105,10 @@ export default function NotesDialog({
   function stopEdit() {
     if (edited && draft !== edited.message)
       window.showConfirmModal({
-        title: 'Niezapisane zmiany',
-        message: 'Anulować edycję notatki?',
-        confirmText: 'Anuluj edycję',
-        cancelText: 'Wróć do edycji',
+        title: t('Niezapisane zmiany'),
+        message: t('Anulować edycję notatki?'),
+        confirmText: t('Anuluj edycję'),
+        cancelText: t('Wróć do edycji'),
         confirmClass: 'btn-danger app-action-pill',
         onConfirm: () => {
           if (!life.current.signal.aborted) setEditing(null);
@@ -115,7 +118,7 @@ export default function NotesDialog({
   }
   return (
     <Modal
-      title="Notatki tagu"
+      title={t('Notatki tagu')}
       className="tasks-project-modal tasks-project-notes-modal"
       onClose={close}
       pending={busy}
@@ -136,7 +139,7 @@ export default function NotesDialog({
                 disabled={busy}
                 onClick={() => void retryRefresh()}
               >
-                Odśwież notatki
+                {t('Odśwież notatki')}
               </button>
             ) : null}
           </div>
@@ -144,14 +147,14 @@ export default function NotesDialog({
         {canEdit ? (
           <form className="tasks-project-notes-compose" onSubmit={submit}>
             <div className="tasks-form-field">
-              <label htmlFor="react-tag-note-message">Nowa notatka</label>
+              <label htmlFor="react-tag-note-message">{t('Nowa notatka')}</label>
               <textarea
                 id="react-tag-note-message"
                 className="tasks-project-notes-compose__input"
                 rows={3}
                 value={message}
                 onChange={(event) => setMessage(event.target.value)}
-                placeholder="Dodaj notatkę..."
+                placeholder={t('Dodaj notatkę...')}
                 required
                 disabled={busy || refreshFailed}
               />
@@ -163,7 +166,7 @@ export default function NotesDialog({
                 disabled={busy || refreshFailed}
               >
                 <Icon name="plus" />
-                <span>Dodaj notatkę</span>
+                <span>{t('Dodaj notatkę')}</span>
               </button>
             </div>
           </form>
@@ -184,7 +187,7 @@ export default function NotesDialog({
                     <time dateTime={note.created_at}>{dateLabel(note.created_at, true)}</time>
                     {note.edited_at ? (
                       <span className="tasks-project-note__edited">
-                        | Edytowano:{' '}
+                        {t('| Edytowano:')}{' '}
                         <time dateTime={note.edited_at}>{dateLabel(note.edited_at, true)}</time>
                       </span>
                     ) : null}
@@ -194,7 +197,7 @@ export default function NotesDialog({
                       <button
                         type="button"
                         className="tasks-project-note__icon-button"
-                        aria-label="Edytuj notatkę"
+                        aria-label={t('Edytuj notatkę')}
                         disabled={busy || refreshFailed || editing !== null}
                         onClick={() => {
                           setEditing(note.id);
@@ -206,14 +209,14 @@ export default function NotesDialog({
                       <button
                         type="button"
                         className="tasks-project-note__icon-button"
-                        aria-label="Usuń notatkę"
+                        aria-label={t('Usuń notatkę')}
                         disabled={busy || refreshFailed}
                         onClick={() =>
                           window.showConfirmModal({
-                            title: 'Usuń notatkę',
-                            message: 'Usunąć notatkę?',
-                            confirmText: 'Usuń',
-                            cancelText: 'Anuluj',
+                            title: t('Usuń notatkę'),
+                            message: t('Usunąć notatkę?'),
+                            confirmText: t('Usuń'),
+                            cancelText: t('Anuluj'),
                             confirmClass: 'btn-danger',
                             onConfirm: () => {
                               if (!life.current.signal.aborted)
@@ -237,7 +240,7 @@ export default function NotesDialog({
                       }}
                     >
                       <label className="u-sr-only" htmlFor={`tag-note-edit-${note.id}`}>
-                        Treść notatki
+                        {t('Treść notatki')}
                       </label>
                       <textarea
                         id={`tag-note-edit-${note.id}`}
@@ -255,14 +258,14 @@ export default function NotesDialog({
                           disabled={busy || refreshFailed}
                           onClick={stopEdit}
                         >
-                          Anuluj
+                          {t('Anuluj')}
                         </button>
                         <button
                           className="tasks-project-note__primary"
                           type="submit"
                           disabled={busy || refreshFailed}
                         >
-                          Zapisz zmiany
+                          {t('Zapisz zmiany')}
                         </button>
                       </div>
                     </form>
@@ -275,7 +278,7 @@ export default function NotesDialog({
             {!tag.notes.length ? (
               <div className="tasks-project-notes-empty" role="status">
                 <Icon name="file-text" />
-                <p>Brak notatek.</p>
+                <p>{t('Brak notatek.')}</p>
               </div>
             ) : null}
           </section>
@@ -290,7 +293,7 @@ export default function NotesDialog({
             if (modal) window.AncoreTaskModals?.close(modal);
           }}
         >
-          Zamknij
+          {t('Zamknij')}
         </button>
       </footer>
     </Modal>

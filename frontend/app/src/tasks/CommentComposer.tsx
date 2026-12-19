@@ -1,3 +1,4 @@
+import { locale, t } from '../shared/i18n';
 import { type ClipboardEvent, type DragEvent, useEffect, useRef, useState } from 'react';
 import { Icon } from '../shared/Icon';
 import { useDirtyGuard } from '../shared/useDirtyGuard';
@@ -34,8 +35,8 @@ export default function CommentComposer({
     ? data.mentions
         .filter((person) =>
           (person.label + ' ' + person.email + ' ' + person.username)
-            .toLocaleLowerCase('pl')
-            .includes(query.value.toLocaleLowerCase('pl')),
+            .toLocaleLowerCase(locale)
+            .includes(query.value.toLocaleLowerCase(locale)),
         )
         .slice(0, 8)
     : [];
@@ -98,11 +99,15 @@ export default function CommentComposer({
     if (pending) return;
     setError('');
     if (files.length + selected.length > data.attachment_limit) {
-      setError(`Możesz dodać maksymalnie ${data.attachment_limit} plików.`);
+      setError(
+        t('Możesz dodać maksymalnie {attachment_limit} plików.', {
+          attachment_limit: data.attachment_limit,
+        }),
+      );
       return;
     }
     if (selected.some((file) => file.size > data.attachment_max_size)) {
-      setError('Jeden z plików przekracza dopuszczalny rozmiar.');
+      setError(t('Jeden z plików przekracza dopuszczalny rozmiar.'));
       return;
     }
     setFiles((current) => [...current, ...selected]);
@@ -145,14 +150,14 @@ export default function CommentComposer({
       <div className="tasks-mention-composer">
         <textarea
           ref={input}
-          aria-label="Treść komentarza"
+          aria-label={t('Treść komentarza')}
           aria-autocomplete="list"
           aria-expanded={!!suggestions.length}
           aria-controls="react-mention-suggestions"
           aria-activedescendant={suggestions.length ? `react-mention-${active}` : undefined}
           className="tasks-issue-comment-input"
           rows={3}
-          placeholder="Napisz komentarz; wpisz @ i imię osoby..."
+          placeholder={t('Napisz komentarz; wpisz @ i imię osoby...')}
           value={text}
           onChange={(event) => changed(event.target.value, event.target.selectionStart)}
           onPaste={paste}
@@ -181,7 +186,7 @@ export default function CommentComposer({
             id="react-mention-suggestions"
             className="tasks-filter-menu tasks-mention-menu"
             role="listbox"
-            aria-label="Osoby z Workspace"
+            aria-label={t('Osoby z Workspace')}
           >
             {suggestions.map((person, index) => (
               <button
@@ -204,7 +209,7 @@ export default function CommentComposer({
       {files.length ? (
         <div
           className="tasks-comment-images tasks-comment-images--pending"
-          aria-label="Pliki do wysłania"
+          aria-label={t('Pliki do wysłania')}
         >
           {files.map((file, index) => (
             <span
@@ -215,7 +220,7 @@ export default function CommentComposer({
               <button
                 type="button"
                 className="tasks-delete-attach-btn"
-                aria-label={`Usuń plik ${file.name} z komentarza`}
+                aria-label={t('Usuń plik {name} z komentarza', { name: file.name })}
                 disabled={pending}
                 onClick={() =>
                   setFiles((current) => current.filter((_, position) => position !== index))
@@ -252,16 +257,18 @@ export default function CommentComposer({
           onClick={() => picker.current?.click()}
         >
           <Icon name="paperclip" />
-          <span>Dodaj pliki</span>
+          <span>{t('Dodaj pliki')}</span>
         </button>
         <span className="u-sr-only">
-          Możesz też wkleić zdjęcie ze schowka lub przeciągnąć pliki do pola komentarza. Maksymalnie{' '}
-          {data.attachment_limit} plików.
+          {t(
+            'Możesz też wkleić zdjęcie ze schowka lub przeciągnąć pliki do pola komentarza. Maksymalnie',
+          )}{' '}
+          {data.attachment_limit} {t('plików.')}
         </span>
         <button
           type="button"
           className="tasks-issue-send"
-          aria-label="Wyślij komentarz"
+          aria-label={t('Wyślij komentarz')}
           disabled={pending}
           onClick={() => void submit()}
         >

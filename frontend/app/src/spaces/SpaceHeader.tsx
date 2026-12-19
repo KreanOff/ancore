@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Dropdown } from '../shared/Dropdown';
 import { Icon } from '../shared/Icon';
@@ -35,7 +36,7 @@ function SpaceActions({ space, menuActions }: { space: ActionSpace; menuActions?
   }, [id]);
   return (
     <Dropdown
-      label={`Opcje przestrzeni: ${space.name}`}
+      label={t('Opcje przestrzeni: {name}', { name: space.name })}
       className="documents-item-actions"
       triggerClassName="tasks-icon-button documents-icon-button"
       menuClass="tasks-section-menu documents-item-menu"
@@ -60,12 +61,12 @@ function SpaceActions({ space, menuActions }: { space: ActionSpace; menuActions?
           >
             <Icon name={favorite ? 'star-filled' : 'star'} />
             <span>
-              {favorite ? 'Usuń z oznaczonych gwiazdką' : 'Dodaj do oznaczonych gwiazdką'}
+              {favorite ? t('Usuń z oznaczonych gwiazdką') : t('Dodaj do oznaczonych gwiazdką')}
             </span>
           </button>
           <a className="tasks-project-menu-button" href={space.settings_url} onClick={close}>
             <Icon name="settings" />
-            <span>Ustawienia przestrzeni</span>
+            <span>{t('Ustawienia przestrzeni')}</span>
           </a>
           {menuActions?.(close)}
         </div>
@@ -107,7 +108,7 @@ export function SpaceHeader({
                 preset={space.banner_preset}
                 crop={space.banner_crop}
               />
-              Przestrzenie
+              {t('Przestrzenie')}
               {space.key && <span>{space.key}</span>}
             </div>
           )}
@@ -127,7 +128,7 @@ export function SpaceHeader({
       navigation={
         navigationContent ??
         (navigation ? (
-          <PageTabs className="work-tabs--views" label="Widoki przestrzeni">
+          <PageTabs className="work-tabs--views" label={t('Widoki przestrzeni')}>
             {navigation.map((nav) => (
               <a
                 key={nav.key}

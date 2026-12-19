@@ -1,6 +1,7 @@
 """Persist card placement inside the caller's visible, filtered board."""
 from django.core.exceptions import ValidationError
 
+from core.i18n import t
 from .backlog import free_rank, posted_number, redistribute_ranks
 from .models import WorkItem
 from .services import record, set_status, transition_allowed
@@ -11,19 +12,19 @@ def move_board_item(request, space, item, scope):
     snapshot = (posted_number(request, 'space'), request.POST.get('source_status'),
                 posted_number(request, 'source_sprint', optional=True), posted_number(request, 'source_rank'))
     if snapshot != (space.pk, item.status, item.sprint_id, item.rank):
-        raise ValidationError('Zadanie zmieniło położenie. Odśwież tablicę i spróbuj ponownie.')
+        raise ValidationError(t('Zadanie zmieniło położenie. Odśwież tablicę i spróbuj ponownie.'))
     target = request.POST.get('status')
     if target not in {status['key'] for status in space.statuses} or not transition_allowed(item, target):
-        raise ValidationError('To przejście statusu nie jest dozwolone w tej przestrzeni.')
+        raise ValidationError(t('To przejście statusu nie jest dozwolone w tej przestrzeni.'))
     rows = list(scope.order_by('rank', 'pk'))
     if not any(row.pk == item.pk for row in rows):
-        raise ValidationError('Zadanie nie jest już widoczne na tablicy. Odśwież listę.')
+        raise ValidationError(t('Zadanie nie jest już widoczne na tablicy. Odśwież listę.'))
     target_rows = [row for row in rows if row.status == target and row.pk != item.pk]
     original_rows = [row.pk for row in rows if row.status == target]
     direction = request.POST.get('direction', '')
     if direction:
         if direction not in {'up', 'down'} or target != item.status:
-            raise ValidationError('Nieprawidłowa zmiana kolejności zadania.')
+            raise ValidationError(t('Nieprawidłowa zmiana kolejności zadania.'))
         index = original_rows.index(item.pk)
         insertion = index + (-1 if direction == 'up' else 1)
         if not 0 <= insertion <= len(target_rows):
@@ -35,14 +36,14 @@ def move_board_item(request, space, item, scope):
         after = posted_number(request, 'after', optional=True)
         positions = {row.pk: index for index, row in enumerate(target_rows)}
         if before is not None and before not in positions:
-            raise ValidationError('Miejsce upuszczenia jest już niedostępne. Odśwież tablicę.')
+            raise ValidationError(t('Miejsce upuszczenia jest już niedostępne. Odśwież tablicę.'))
         insertion = positions[before] if before is not None else len(target_rows)
         expected_after = target_rows[insertion - 1].pk if insertion else None
         anchors = (target_rows[insertion] if before is not None else None,
                    target_rows[insertion - 1] if insertion else None)
         ranks = tuple(posted_number(request, name, optional=True) for name in ('before_rank', 'after_rank'))
         if after != expected_after or ranks != tuple(row.rank if row else None for row in anchors):
-            raise ValidationError('Kolejność zadań zmieniła się. Odśwież tablicę i spróbuj ponownie.')
+            raise ValidationError(t('Kolejność zadań zmieniła się. Odśwież tablicę i spróbuj ponownie.'))
     new_rows = [row.pk for row in target_rows]
     new_rows.insert(insertion, item.pk)
     if item.status == target and original_rows == new_rows:

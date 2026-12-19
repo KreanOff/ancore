@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { type FormSchema } from '../forms/FormDialog';
@@ -57,17 +58,17 @@ interface EditorState extends ConfigurationEditor {
   adding: boolean;
 }
 const nouns = {
-  types: 'typ zgłoszenia',
-  statuses: 'etap',
-  fields: 'pole dodatkowe',
-  categories: 'kategorię',
-  groups: 'grupę',
+  types: t('typ zgłoszenia'),
+  statuses: t('etap'),
+  fields: t('pole dodatkowe'),
+  categories: t('kategorię'),
+  groups: t('grupę'),
 };
 const pluralNouns = {
-  types: 'typy zgłoszeń',
-  statuses: 'etapy',
-  categories: 'kategorie',
-  groups: 'grupy',
+  types: t('typy zgłoszeń'),
+  statuses: t('etapy'),
+  categories: t('kategorie'),
+  groups: t('grupy'),
 };
 function createEditor(data: ConfigurationData, selection: ConfigurationEditor): EditorState | null {
   if (selection.section === 'fields') return null;
@@ -128,7 +129,7 @@ export function ConfigurationForm({
   const [error, setError] = useState('');
   const [refreshError, setRefreshError] = useState('');
   const [conflict, setConflict] = useState(() =>
-    data.errors.some((message) => message.includes('Konfiguracja zmieniła się')),
+    data.errors.some((message) => message.includes(t('Konfiguracja zmieniła się'))),
   );
   const [committed, setCommitted] = useState(false);
   const [life] = useState(() => new AbortController());
@@ -205,11 +206,12 @@ export function ConfigurationForm({
         csrfToken,
         life.signal,
       );
-      if (clean.type !== 'space-configuration') throw new Error('Nieprawidłowa odpowiedź serwera.');
+      if (clean.type !== 'space-configuration')
+        throw new Error(t('Nieprawidłowa odpowiedź serwera.'));
       if (!life.signal.aborted) acceptClean(clean.data as ConfigurationData);
     } catch (exception) {
       if (!life.signal.aborted)
-        setError('Nie udało się odrzucić zmian i odświeżyć listy. ' + errorMessage(exception));
+        setError(t('Nie udało się odrzucić zmian i odświeżyć listy. ') + errorMessage(exception));
     } finally {
       sending.current = false;
       if (!life.signal.aborted) setPending(false);
@@ -235,7 +237,7 @@ export function ConfigurationForm({
     } catch (exception) {
       if (!life.signal.aborted)
         setRefreshError(
-          'Zmiany zapisano, ale nie udało się odświeżyć listy. ' + errorMessage(exception),
+          t('Zmiany zapisano, ale nie udało się odświeżyć listy. ') + errorMessage(exception),
         );
     } finally {
       sending.current = false;
@@ -341,7 +343,7 @@ export function ConfigurationForm({
             ) ?? -1;
           const stale =
             exception.status === 409 ||
-            corrected.errors.some((message) => message.includes('Konfiguracja zmieniła się'));
+            corrected.errors.some((message) => message.includes(t('Konfiguracja zmieniła się')));
           explained = corrected.errors.length > 0 || !!group?.errors.length || index >= 0;
           flushSync(() => {
             setData(corrected);
@@ -373,7 +375,7 @@ export function ConfigurationForm({
   }
   const group = data.sets.find((group) => group.key === section);
   const title = editor
-    ? `${editor.remove ? 'Usuń' : editor.adding ? 'Dodaj' : 'Edytuj'} ${nouns[editor.section]}`
+    ? `${editor.remove ? t('Usuń') : editor.adding ? t('Dodaj') : t('Edytuj')} ${nouns[editor.section]}`
     : '';
   const errors = [...new Set([error, ...data.errors, ...(group?.errors || [])].filter(Boolean))];
   return (
@@ -388,7 +390,7 @@ export function ConfigurationForm({
               disabled={pending}
               onClick={() => void refresh()}
             >
-              Spróbuj ponownie
+              {t('Spróbuj ponownie')}
             </button>
           </div>
         ) : null}
@@ -401,8 +403,10 @@ export function ConfigurationForm({
         {conflict && !commitOnSubmit ? (
           <p className="tasks-modal__errors" role="alert">
             {section === 'statuses' && workflowView === 'states'
-              ? 'Przejdź do zakładki „Mapa” i wybierz „Anuluj”, aby odrzucić szkic i pobrać aktualną konfigurację.'
-              : 'Wybierz „Anuluj”, aby odrzucić szkic i pobrać aktualną konfigurację.'}
+              ? t(
+                  'Przejdź do zakładki „Mapa” i wybierz „Anuluj”, aby odrzucić szkic i pobrać aktualną konfigurację.',
+                )
+              : t('Wybierz „Anuluj”, aby odrzucić szkic i pobrać aktualną konfigurację.')}
           </p>
         ) : null}
         {conflict && commitOnSubmit && !editor && !removal ? (
@@ -412,12 +416,12 @@ export function ConfigurationForm({
             disabled={pending}
             onClick={() => void cancel()}
           >
-            Wczytaj aktualną konfigurację
+            {t('Wczytaj aktualną konfigurację')}
           </button>
         ) : null}
         {section === 'statuses' && workflowView === 'states' && dirty && !conflict ? (
           <p className="workplace-team__hint" role="status">
-            Niezapisane zmiany. Zapisz lub odrzuć je w zakładce „Mapa”.
+            {t('Niezapisane zmiany. Zapisz lub odrzuć je w zakładce „Mapa”.')}
           </p>
         ) : null}
         {group ? (
@@ -450,14 +454,14 @@ export function ConfigurationForm({
                   actions={{
                     dirty,
                     statusText: refreshError
-                      ? 'Zmiany zapisano — odśwież widok'
+                      ? t('Zmiany zapisano — odśwież widok')
                       : committed
-                        ? 'Zmiany zapisano — odświeżanie…'
+                        ? t('Zmiany zapisano — odświeżanie…')
                         : pending
-                          ? 'Zapisywanie…'
+                          ? t('Zapisywanie…')
                           : dirty
-                            ? 'Niezapisane zmiany'
-                            : 'Wszystkie zmiany zapisane',
+                            ? t('Niezapisane zmiany')
+                            : t('Wszystkie zmiany zapisane'),
                     saveDisabled: conflict,
                     cancelDisabled: blocked,
                     onSave: () => void save(),
@@ -529,19 +533,19 @@ export function ConfigurationForm({
                   disabled={pending}
                   onClick={() => void cancel()}
                 >
-                  Wczytaj aktualną konfigurację
+                  {t('Wczytaj aktualną konfigurację')}
                 </button>
               ) : null}
               {editor.remove ? (
                 <p>
-                  Usunąć pozycję „
+                  {t('Usunąć pozycję „')}
                   {
                     editor.schema.fields.find((field) => configurationFieldName(field) === 'label')
                       ?.value
                   }
                   ”?
                   {data.shared
-                    ? ' Zmiana obejmie wszystkie przestrzenie korzystające z tej konfiguracji.'
+                    ? t(' Zmiana obejmie wszystkie przestrzenie korzystające z tej konfiguracji.')
                     : ''}
                 </p>
               ) : (
@@ -583,7 +587,7 @@ export function ConfigurationForm({
                   if (modal) window.AncoreTaskModals?.close(modal);
                 }}
               >
-                Anuluj
+                {t('Anuluj')}
               </button>
               <button
                 type="submit"
@@ -591,14 +595,14 @@ export function ConfigurationForm({
                 disabled={pending || (commitOnSubmit && conflict)}
               >
                 {pending
-                  ? 'Zapisywanie…'
+                  ? t('Zapisywanie…')
                   : editor.remove
-                    ? 'Usuń'
+                    ? t('Usuń')
                     : editor.adding
-                      ? 'Dodaj'
+                      ? t('Dodaj')
                       : commitOnSubmit
-                        ? 'Zapisz'
-                        : 'Zastosuj'}
+                        ? t('Zapisz')
+                        : t('Zastosuj')}
               </button>
             </footer>
           </form>
@@ -606,7 +610,7 @@ export function ConfigurationForm({
       ) : null}
       {removal ? (
         <Modal
-          title={`Usuń ${pluralNouns[section]}`}
+          title={t('Usuń {value}', { value: pluralNouns[section] })}
           size="compact"
           className="app-confirmation-modal"
           hostId={hostId}
@@ -621,10 +625,10 @@ export function ConfigurationForm({
         >
           <div className="tasks-modal__body">
             <p>
-              Czy usunąć zaznaczone {pluralNouns[section]} ({removal.indices.length})?
+              {t('Czy usunąć zaznaczone')} {pluralNouns[section]} ({removal.indices.length})?
             </p>
             {data.shared ? (
-              <p>Zmiana obejmie wszystkie przestrzenie korzystające z tej konfiguracji.</p>
+              <p>{t('Zmiana obejmie wszystkie przestrzenie korzystające z tej konfiguracji.')}</p>
             ) : null}
             {errors.map((message, index) => (
               <p className="tasks-modal__errors" role="alert" key={index}>
@@ -638,7 +642,7 @@ export function ConfigurationForm({
                 disabled={pending}
                 onClick={() => void cancel()}
               >
-                Wczytaj aktualną konfigurację
+                {t('Wczytaj aktualną konfigurację')}
               </button>
             ) : null}
           </div>
@@ -653,7 +657,7 @@ export function ConfigurationForm({
                 setError('');
               }}
             >
-              Anuluj
+              {t('Anuluj')}
             </button>
             <button
               type="button"
@@ -667,7 +671,7 @@ export function ConfigurationForm({
                 }
               }}
             >
-              {pending ? 'Usuwanie…' : 'Usuń'}
+              {pending ? t('Usuwanie…') : t('Usuń')}
             </button>
           </footer>
         </Modal>

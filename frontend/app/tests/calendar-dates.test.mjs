@@ -109,3 +109,22 @@ test('all-day rendering uses calendar dates independently of the browser timezon
   }
   process.env.TZ = 'Europe/Warsaw';
 });
+
+test('English calendar labels keep the same dates, week boundaries and input values', () => {
+  const localized = { exports: {} };
+  vm.runInNewContext(bundle.outputFiles[0].text, {
+    module: localized,
+    exports: localized.exports,
+    Date,
+    document: { documentElement: { lang: 'en' } },
+    window: { AncoreMessages: { Dzień: 'Day', Tydzień: 'Week', Miesiąc: 'Month', Rok: 'Year' } },
+  });
+  const calendar = localized.exports;
+  const date = at('2026-10-25T12:00:00+01:00');
+  assert.equal(calendar.views.map(([, label]) => label).join(' '), 'Day Week Month Year');
+  assert.equal(calendar.weekdays.join(' '), 'Mon Tue Wed Thu Fri Sat Sun');
+  assert.equal(module.exports.weekdays.join(' '), 'Pon Wto Śro Czw Pią Sob Nie');
+  assert.match(calendar.formatDate(date, true), /Sunday.*25 October/);
+  assert.equal(calendar.localInput(date), module.exports.localInput(date));
+  assert.equal(calendar.bounds(date, 'week').start.getTime(), bounds(date, 'week').start.getTime());
+});

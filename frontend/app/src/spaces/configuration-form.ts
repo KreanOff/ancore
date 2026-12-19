@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import type { Field, FormSchema } from '../forms/FormDialog';
 import type { ConfigurationData, ConfigurationEditor } from './ConfigurationPage';
 
@@ -35,10 +36,10 @@ export function configurationSubmission(
   values.set('configuration_index', String(editor.index));
   if (editor.remove) values.set('configuration_remove', '1');
   const row = data.sets.find((group) => group.key === editor.section)?.forms[editor.index];
-  if (!row) throw new Error('Pozycja konfiguracji jest niedostępna. Odśwież stronę.');
+  if (!row) throw new Error(t('Pozycja konfiguracji jest niedostępna. Odśwież stronę.'));
   if (editor.remove) {
     const deletion = row.fields.find((field) => configurationFieldName(field) === 'DELETE');
-    if (!deletion) throw new Error('Nie można usunąć tej pozycji.');
+    if (!deletion) throw new Error(t('Nie można usunąć tej pozycji.'));
     values.set(deletion.name, 'on');
   } else {
     for (const field of row.fields) {
@@ -119,24 +120,24 @@ export function configurationStage(
   draft: FormData,
 ): ConfigurationData {
   if (!data.sets.find((group) => group.key === editor.section)?.forms[editor.index])
-    throw new Error('Pozycja konfiguracji jest niedostępna. Odśwież stronę.');
+    throw new Error(t('Pozycja konfiguracji jest niedostępna. Odśwież stronę.'));
   const row = data.sets.find((group) => group.key === editor.section)!.forms[editor.index];
   const keyField = row.fields.find((field) => configurationFieldName(field) === 'key');
   const previousKey = String(keyField?.value || '');
   const input = keyField ? String(draft.get(keyField.name) || '').trim() : '';
   const key = previousKey === input ? input : input.toUpperCase();
   if (configurationTakenKeys(data, editor).includes(key.toUpperCase()))
-    throw new Error('Ten klucz jest już używany w tej sekcji.');
+    throw new Error(t('Ten klucz jest już używany w tej sekcji.'));
   const label = row.fields.find((field) => configurationFieldName(field) === 'label');
   const name = label ? String(draft.get(label.name) || '').trim() : '';
   const length = Array.from(name.normalize('NFC')).length;
   if (key !== previousKey || name !== label?.value || !key) {
-    if (length < 2) throw new Error('Nazwa musi mieć co najmniej 2 znaki.');
-    if (!key) throw new Error('Brak wolnego klucza o tej długości. Wpisz dłuższą nazwę.');
+    if (length < 2) throw new Error(t('Nazwa musi mieć co najmniej 2 znaki.'));
+    if (!key) throw new Error(t('Brak wolnego klucza o tej długości. Wpisz dłuższą nazwę.'));
     if (key !== previousKey && !/^[A-Z]{1,5}$/.test(key))
-      throw new Error('Wpisz od 1 do 5 wielkich liter A–Z.');
+      throw new Error(t('Wpisz od 1 do 5 wielkich liter A–Z.'));
     if (/^[A-Z]{1,5}$/.test(key) && key.length >= length)
-      throw new Error('Klucz musi być krótszy od nazwy.');
+      throw new Error(t('Klucz musi być krótszy od nazwy.'));
   }
   const knownType = data.sets
     .find((group) => group.key === 'types')
@@ -234,7 +235,7 @@ export function configurationRemove(
         !group.forms[index]?.fields.some((field) => configurationFieldName(field) === 'DELETE'),
     )
   )
-    throw new Error('Nie można usunąć tej pozycji.');
+    throw new Error(t('Nie można usunąć tej pozycji.'));
   const removed = new Set(indices);
   return withStatusChoices({
     ...data,
@@ -266,7 +267,7 @@ export function configurationRemove(
 
 export function configurationAdd(data: ConfigurationData, section: ConfigurationEditor['section']) {
   const group = data.sets.find((group) => group.key === section);
-  if (!group) throw new Error('Sekcja konfiguracji jest niedostępna.');
+  if (!group) throw new Error(t('Sekcja konfiguracji jest niedostępna.'));
   const active = group.forms.filter(
     (schema) =>
       configurationHasRow(schema) &&
@@ -277,7 +278,7 @@ export function configurationAdd(data: ConfigurationData, section: Configuration
       ?.value || 30,
   );
   if (active.length >= maximum)
-    throw new Error(`Możesz dodać maksymalnie ${maximum} pozycji w tej sekcji.`);
+    throw new Error(t('Możesz dodać maksymalnie {maximum} pozycji w tej sekcji.', { maximum }));
   const empty = group.forms.findIndex((schema) => !configurationHasRow(schema));
   if (empty >= 0) return { data, index: empty };
   const initialCount = Number(
@@ -290,7 +291,7 @@ export function configurationAdd(data: ConfigurationData, section: Configuration
       schema.fields.some((field) => configurationFieldName(field) === 'DELETE' && field.checked),
   );
   const template = group.forms[group.forms.length - 1];
-  if (!template) throw new Error('Brak formularza dodawania. Odśwież stronę.');
+  if (!template) throw new Error(t('Brak formularza dodawania. Odśwież stronę.'));
   const index = reusable >= 0 ? reusable : group.forms.length;
   const prefix = `${section}-${index}-`;
   const blank: FormSchema = {

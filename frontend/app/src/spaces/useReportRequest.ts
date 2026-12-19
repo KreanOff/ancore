@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { errorMessage } from '../shared/api';
 import { pageRequest } from '../shared/page';
@@ -23,7 +24,7 @@ export function useReportRequest<T>(
     setError('');
     try {
       const result = await pageRequest<T>(api, url, csrfToken, controller.signal);
-      if (!isValid(result)) throw new Error('Nie udało się odczytać danych raportu.');
+      if (!isValid(result)) throw new Error(t('Nie udało się odczytać danych raportu.'));
       if (!controller.signal.aborted) setData(result);
     } catch (exception) {
       if (!controller.signal.aborted) setError(errorMessage(exception));

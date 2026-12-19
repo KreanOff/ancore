@@ -1,7 +1,8 @@
+{% load ancore_i18n %}
 <div class="work-context work-space-context" data-space-banner="{{ space.template }}"{% if space.name|length > 22 %} data-long-title="true"{% endif %}>
     {% include 'core/includes/page_banner.html' with url=space.banner_url preset=space.banner_choice crop=space.banner_crop only %}
-    Przestrzenie{% if space.key %}<span>{{ space.key }}</span>{% endif %}
+    {% t 'Przestrzenie' %}{% if space.key %}<span>{{ space.key }}</span>{% endif %}
 </div>
-{% if can_manage %}<a class="space-avatar-trigger" href="{{ space_url }}avatar/" data-work-open aria-haspopup="dialog" aria-label="Zmień awatar przestrzeni {{ space.name }}" title="Zmień awatar">{% include 'spaces/avatar.html' with avatar_class='space-avatar--heading' %}</a>
+{% if can_manage %}<a class="space-avatar-trigger" href="{{ space_url }}avatar/" data-work-open aria-haspopup="dialog" aria-label="{% t 'Zmień awatar przestrzeni' %} {{ space.name }}" title="{% t 'Zmień awatar' %}">{% include 'spaces/avatar.html' with avatar_class='space-avatar--heading' %}</a>
 {% else %}{% include 'spaces/avatar.html' with avatar_class='space-avatar--heading' %}{% endif %}
 <h1 class="tasks-topbar-title work-space-title">{{ space.name }}</h1>

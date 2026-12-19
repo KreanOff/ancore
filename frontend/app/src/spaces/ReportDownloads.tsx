@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 
 export type ReportFiles = { xlsx_url: string; export_url: string };
@@ -20,8 +21,8 @@ export function ReportDownloads({
       }
       href={busy ? undefined : files.xlsx_url}
       aria-disabled={busy}
-      aria-label={`Pobierz Excel – ${name}`}
-      title="Pobierz arkusz Excel (.xlsx)"
+      aria-label={t('Pobierz Excel – {name}', { name })}
+      title={t('Pobierz arkusz Excel (.xlsx)')}
       download
     >
       <Icon name="download" />
@@ -33,8 +34,8 @@ export function ReportDownloads({
       className={dialog ? 'tasks-filter-button app-action-pill' : 'tasks-filter-button'}
       href={busy ? undefined : files.export_url}
       aria-disabled={busy}
-      aria-label={`Pobierz CSV – ${name}`}
-      title="Pobierz plik CSV"
+      aria-label={t('Pobierz CSV – {name}', { name })}
+      title={t('Pobierz plik CSV')}
       download
     >
       CSV

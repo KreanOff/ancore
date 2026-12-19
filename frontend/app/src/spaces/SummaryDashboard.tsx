@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { ViewToolbar } from './ViewToolbar';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { DashboardCanvas } from '../shared/DashboardCanvas';
@@ -10,16 +11,16 @@ import { useDirtyGuard } from '../shared/useDirtyGuard';
 import { addWidget, layoutsEqual, type SummaryWidget } from './summaryLayout';
 
 const widgetDescriptions: Record<string, string> = {
-  completed: 'Liczba zadań zakończonych w ostatnich 7 dniach.',
-  updated: 'Liczba zadań zaktualizowanych w ostatnich 7 dniach.',
-  created: 'Liczba zadań utworzonych w ostatnich 7 dniach.',
-  due: 'Zadania z terminem przypadającym w najbliższych 7 dniach.',
-  statuses: 'Podział otwartych i niedawno zakończonych zadań według statusu.',
-  activity: 'Najnowsze zmiany w zadaniach tej Przestrzeni.',
-  priorities: 'Liczba otwartych zadań według priorytetu.',
-  types: 'Udział poszczególnych typów zgłoszeń w zadaniach Przestrzeni.',
-  workload: 'Rozkład otwartych zadań według wykonawcy.',
-  epics: 'Postęp zadań należących do epików.',
+  completed: t('Liczba zadań zakończonych w ostatnich 7 dniach.'),
+  updated: t('Liczba zadań zaktualizowanych w ostatnich 7 dniach.'),
+  created: t('Liczba zadań utworzonych w ostatnich 7 dniach.'),
+  due: t('Zadania z terminem przypadającym w najbliższych 7 dniach.'),
+  statuses: t('Podział otwartych i niedawno zakończonych zadań według statusu.'),
+  activity: t('Najnowsze zmiany w zadaniach tej Przestrzeni.'),
+  priorities: t('Liczba otwartych zadań według priorytetu.'),
+  types: t('Udział poszczególnych typów zgłoszeń w zadaniach Przestrzeni.'),
+  workload: t('Rozkład otwartych zadań według wykonawcy.'),
+  epics: t('Postęp zadań należących do epików.'),
 };
 const metricIds = new Set(['completed', 'updated', 'created', 'due']);
 
@@ -81,7 +82,7 @@ export default function SummaryDashboard({
   function beginEditing() {
     setEditing(true);
     setError('');
-    setNotice('Włączono edycję pulpitu.');
+    setNotice(t('Włączono edycję pulpitu.'));
     requestAnimationFrame(() => addButton.current?.focus());
   }
   function finishEditing() {
@@ -92,7 +93,7 @@ export default function SummaryDashboard({
   function cancel() {
     setDraft(saved.widgets);
     setError('');
-    setNotice('Anulowano zmiany układu.');
+    setNotice(t('Anulowano zmiany układu.'));
     finishEditing();
   }
   async function save() {
@@ -115,7 +116,7 @@ export default function SummaryDashboard({
       if (!life.current.signal.aborted) {
         setSaved(result.dashboard);
         setDraft(result.dashboard.widgets);
-        setNotice('Układ pulpitu zapisany.');
+        setNotice(t('Układ pulpitu zapisany.'));
         finishEditing();
       }
     } catch (exception) {
@@ -133,7 +134,7 @@ export default function SummaryDashboard({
     try {
       await refresh();
       if (!life.current.signal.aborted) {
-        setNotice('Pulpit odświeżony.');
+        setNotice(t('Pulpit odświeżony.'));
         finishEditing();
       }
     } catch (exception) {
@@ -147,7 +148,7 @@ export default function SummaryDashboard({
     <div className={`work-summary-dashboard ${editing ? 'is-editing' : ''}`} aria-busy={busy}>
       <ViewToolbar
         className="work-summary-toolbar app-toolbar--embedded"
-        listType="Zadania"
+        listType={t('Zadania')}
         listCount={taskCount}
         actions={
           editing ? (
@@ -158,7 +159,7 @@ export default function SummaryDashboard({
                 disabled={busy}
                 onClick={cancel}
               >
-                Anuluj
+                {t('Anuluj')}
               </button>
               <button
                 type="button"
@@ -167,7 +168,7 @@ export default function SummaryDashboard({
                 onClick={() => void save()}
               >
                 <Icon name="check" />
-                {busy ? 'Zapisywanie…' : 'Zapisz'}
+                {busy ? t('Zapisywanie…') : t('Zapisz')}
               </button>
             </>
           ) : (
@@ -181,7 +182,7 @@ export default function SummaryDashboard({
                   onClick={beginEditing}
                 >
                   <Icon name="pencil" />
-                  Edytuj pulpit
+                  {t('Edytuj pulpit')}
                 </button>
               ) : null}
               {createAction}
@@ -199,7 +200,7 @@ export default function SummaryDashboard({
             onClick={() => setCatalog(true)}
           >
             <Icon name="plus" />
-            Dodaj widżet
+            {t('Dodaj widżet')}
           </button>
         ) : (
           filters
@@ -208,13 +209,14 @@ export default function SummaryDashboard({
       {editing ? (
         <p className="work-caption work-summary-edit-hint">
           <span className="work-summary-edit-hint-desktop">
-            Przeciągnij kafelek za uchwyt, a jego rozmiar zmień w prawym dolnym rogu. Możesz też
-            użyć strzałek na uchwytach.
+            {t(
+              'Przeciągnij kafelek za uchwyt, a jego rozmiar zmień w prawym dolnym rogu. Możesz też użyć strzałek na uchwytach.',
+            )}
           </span>
           <span className="work-summary-edit-hint-mobile">
-            Dodawaj gadżety i zapisuj zmiany układu.
+            {t('Dodawaj gadżety i zapisuj zmiany układu.')}
           </span>
-          {dirty ? ' Niezapisane zmiany.' : null}
+          {dirty ? t(' Niezapisane zmiany.') : null}
         </p>
       ) : null}
       {error ? (
@@ -227,16 +229,16 @@ export default function SummaryDashboard({
             onClick={() => {
               if (dirty)
                 window.showConfirmModal({
-                  title: 'Odśwież pulpit',
-                  message: 'Odrzucić niezapisany układ i wczytać aktualną wersję?',
-                  confirmText: 'Odrzuć i odśwież',
-                  cancelText: 'Wróć do edycji',
+                  title: t('Odśwież pulpit'),
+                  message: t('Odrzucić niezapisany układ i wczytać aktualną wersję?'),
+                  confirmText: t('Odrzuć i odśwież'),
+                  cancelText: t('Wróć do edycji'),
                   onConfirm: () => void reload(),
                 });
               else void reload();
             }}
           >
-            Wczytaj aktualny układ
+            {t('Wczytaj aktualny układ')}
           </button>
         </div>
       ) : null}
@@ -255,15 +257,15 @@ export default function SummaryDashboard({
           onChange={setDraft}
           renderWidget={renderWidget}
           onNotice={setNotice}
-          ariaLabel="Gadżety pulpitu przestrzeni"
+          ariaLabel={t('Gadżety pulpitu przestrzeni')}
         />
       ) : (
         <EmptyState
-          title="Ten pulpit jest pusty."
+          title={t('Ten pulpit jest pusty.')}
           description={
             readOnly
-              ? 'W tym widoku nie dodano jeszcze gadżetów.'
-              : 'Otwórz edycję pulpitu i wybierz gadżety, które chcesz tutaj wyświetlać.'
+              ? t('W tym widoku nie dodano jeszcze gadżetów.')
+              : t('Otwórz edycję pulpitu i wybierz gadżety, które chcesz tutaj wyświetlać.')
           }
           illustration="work"
         />
@@ -277,7 +279,7 @@ export default function SummaryDashboard({
             preview: renderWidget(item.id),
             previewWidth: metricIds.has(item.id) ? 320 : 560,
             previewHeight: metricIds.has(item.id) ? 140 : 420,
-            previewCaption: 'Podgląd bieżących danych',
+            previewCaption: t('Podgląd bieżących danych'),
             added: draft.some((widget) => widget.id === item.id),
           }))}
           disabled={busy}
@@ -285,7 +287,7 @@ export default function SummaryDashboard({
             const item = saved.catalog.find((entry) => entry.id === id);
             if (!item || busy || draft.some((widget) => widget.id === id)) return;
             setDraft((current) => addWidget(current, { id, w: item.default_w, h: item.default_h }));
-            setNotice(`Dodano gadżet: ${item.label}.`);
+            setNotice(t('Dodano gadżet: {label}.', { label: item.label }));
           }}
           onClose={() => setCatalog(false)}
         />

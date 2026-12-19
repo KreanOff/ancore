@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { ToolbarSelectionActions } from '../shared/DirectoryToolbar';
 import { type DragEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Avatar } from '../shared/Avatar';
@@ -47,7 +48,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     [dragged, setDragged] = useState<Item | null>(null);
   const motion = useItemMotion(data, () => {
     setDragged(null);
-    setNotice('Anulowano przeciąganie zadania.');
+    setNotice(t('Anulowano przeciąganie zadania.'));
   });
   const life = useRef(new AbortController()),
     queryRequest = useRef<{
@@ -184,8 +185,8 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
         target,
         controller.signal,
         sorting
-          ? 'Odpowiedź nie zawiera zadań tej Przestrzeni. Spróbuj ponownie.'
-          : 'Nie udało się wczytać wyników filtrowania. Spróbuj ponownie.',
+          ? t('Odpowiedź nie zawiera zadań tej Przestrzeni. Spróbuj ponownie.')
+          : t('Nie udało się wczytać wyników filtrowania. Spróbuj ponownie.'),
       );
       if (controller.signal.aborted || life.current.signal.aborted) return;
       if (target !== currentUrl.current) {
@@ -202,17 +203,19 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
       setSelected(new Set());
       setDestination('');
       setListError(null);
-      setNotice(sorting ? 'Zaktualizowano kolejność zadań.' : 'Zaktualizowano wyniki filtrowania.');
+      setNotice(
+        sorting ? t('Zaktualizowano kolejność zadań.') : t('Zaktualizowano wyniki filtrowania.'),
+      );
     } catch (exception) {
       if (!controller.signal.aborted && !life.current.signal.aborted) {
         const reason =
           exception instanceof Error && exception.name === 'TimeoutError'
-            ? 'Serwer nie odpowiedział na czas. Spróbuj ponownie.'
+            ? t('Serwer nie odpowiedział na czas. Spróbuj ponownie.')
             : errorMessage(exception);
         setQueryError({
           target,
           operation,
-          message: sorting ? `Nie udało się posortować zadań. ${reason}` : reason,
+          message: sorting ? t('Nie udało się posortować zadań. {reason}', { reason }) : reason,
         });
       }
     } finally {
@@ -245,7 +248,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
       setBusy(true);
       try {
         const refreshed = await refreshCurrentResults(
-          'Nie udało się odświeżyć tablicy. Spróbuj ponownie.',
+          t('Nie udało się odświeżyć tablicy. Spróbuj ponownie.'),
         );
         if (refreshed) setError('');
       } catch (exception) {
@@ -295,7 +298,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
       const next = await readResults(
         column.more_url,
         request.signal,
-        'Nie udało się wczytać zadań. Spróbuj ponownie.',
+        t('Nie udało się wczytać zadań. Spróbuj ponownie.'),
       );
       if (request.signal.aborted || life.current.signal.aborted) return;
       listScroll.current = motion.root.current?.scrollTop ?? null;
@@ -321,7 +324,11 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
                     : undefined;
                 })();
       setNotice(
-        `${column.label}: wczytano ${group?.loaded_count ?? 0} z ${group?.count ?? 0} zadań.`,
+        t('{label}: wczytano {value} z {value2} zadań.', {
+          label: column.label,
+          value: group?.loaded_count ?? 0,
+          value2: group?.count ?? 0,
+        }),
       );
     } catch (exception) {
       if (!request.signal.aborted && !life.current.signal.aborted)
@@ -329,7 +336,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
           key: column.key,
           message:
             exception instanceof Error && exception.name === 'TimeoutError'
-              ? 'Serwer nie odpowiedział na czas. Spróbuj ponownie.'
+              ? t('Serwer nie odpowiedział na czas. Spróbuj ponownie.')
               : errorMessage(exception),
         });
     } finally {
@@ -351,7 +358,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     setError('');
     try {
       const page = await pageRequest<Page>(initial.api_url, url, csrfToken, life.current.signal);
-      if (page.type !== 'form') throw new Error('Nie udało się otworzyć formularza.');
+      if (page.type !== 'form') throw new Error(t('Nie udało się otworzyć formularza.'));
       if (!queryRequest.current) setModal(page.data as FormDialogData);
     } catch (exception) {
       if (!life.current.signal.aborted) setError(errorMessage(exception));
@@ -373,7 +380,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     pending.current = true;
     setBusy(true);
     setError('');
-    setNotice(optimistic ? 'Zapisuję położenie zadania.' : '');
+    setNotice(optimistic ? t('Zapisuję położenie zadania.') : '');
     const form = values instanceof FormData ? values : new FormData();
     if (!(values instanceof FormData))
       Object.entries(values).forEach(([key, value]) => form.set(key, value));
@@ -398,7 +405,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
       setData(page.data as DetailData);
       setListError(null);
       setSelected(new Set());
-      setNotice(keyboardMove?.notice ?? 'Zmiany zostały zapisane.');
+      setNotice(keyboardMove?.notice ?? t('Zmiany zostały zapisane.'));
     } catch (exception) {
       if (!life.current.signal.aborted) {
         if (optimistic && !saved) {
@@ -443,7 +450,9 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     }
     if (!motion.start(event)) return;
     setDragged(item);
-    setNotice(`Przenoszenie ${item.key}. Wybierz miejsce docelowe. Escape anuluje.`);
+    setNotice(
+      t('Przenoszenie {key}. Wybierz miejsce docelowe. Escape anuluje.', { key: item.key }),
+    );
     event.dataTransfer.effectAllowed = 'move';
     event.dataTransfer.setData('text/plain', item.key);
   }
@@ -467,10 +476,10 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
           : data.sprints.find((sprint) => sprint.id === group)?.more_url);
       setNotice(
         index < 0
-          ? 'To pierwsze zadanie w grupie.'
+          ? t('To pierwsze zadanie w grupie.')
           : more
-            ? 'Aby przesunąć zadanie niżej, wybierz „Pokaż więcej”.'
-            : 'To ostatnie zadanie w grupie.',
+            ? t('Aby przesunąć zadanie niżej, wybierz „Pokaż więcej”.')
+            : t('To ostatnie zadanie w grupie.'),
       );
       return;
     }
@@ -484,7 +493,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     if (before?.id === dragged.id) {
       motion.clearDrag();
       setDragged(null);
-      setNotice('Położenie zadania nie zmieniło się.');
+      setNotice(t('Położenie zadania nie zmieniło się.'));
       return;
     }
     const target = motion.target();
@@ -509,7 +518,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     ) {
       motion.clearDrag();
       setDragged(null);
-      setNotice('Położenie zadania nie zmieniło się.');
+      setNotice(t('Położenie zadania nie zmieniło się.'));
       return;
     }
     moveItem(dragged, group, rows, index);
@@ -583,7 +592,13 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
         : { ...snapshot, action: 'plan', sprint: String(group ?? '') },
       optimistic,
       link
-        ? { link, notice: `Zadanie ${source.key} jest na pozycji ${index + 1} w grupie.` }
+        ? {
+            link,
+            notice: t('Zadanie {key} jest na pozycji {value} w grupie.', {
+              key: source.key,
+              value: index + 1,
+            }),
+          }
         : undefined,
     );
   }
@@ -605,10 +620,10 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
 
   function confirmDelete(item: Item) {
     window.showConfirmModal({
-      title: 'Usuń zadanie',
-      messageText: `Usunąć zadanie „${item.title}” razem z jego podzadaniami?`,
-      confirmText: 'Usuń zadanie',
-      cancelText: 'Anuluj',
+      title: t('Usuń zadanie'),
+      messageText: t('Usunąć zadanie „{title}” razem z jego podzadaniami?', { title: item.title }),
+      confirmText: t('Usuń zadanie'),
+      cancelText: t('Anuluj'),
       onConfirm: () => void act(item.url, { action: 'delete' }),
     });
   }
@@ -634,13 +649,17 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     return (
       <>
         <span className="work-planning-summary">
-          <span>{sprint.planning.points} pkt</span>
+          <span>
+            {sprint.planning.points} {t('pkt')}
+          </span>
           {sprint.planning.unestimated ? (
-            <span>{sprint.planning.unestimated} bez estymacji</span>
+            <span>
+              {sprint.planning.unestimated} {t('bez estymacji')}
+            </span>
           ) : null}
           {sprint.finished_count ? (
             <span>
-              {sprint.finished_count}/{sprint.visible_count} ukończonych
+              {sprint.finished_count}/{sprint.visible_count} {t('ukończonych')}
             </span>
           ) : null}
         </span>
@@ -653,7 +672,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
               type="button"
               className="tasks-icon-button"
               disabled={busy}
-              aria-label={`Edytuj sprint ${sprint.name}`}
+              aria-label={t('Edytuj sprint {name}', { name: sprint.name })}
               onClick={() => void openForm(sprint.edit_url)}
             >
               <Icon name="pencil" />
@@ -664,14 +683,14 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
               disabled={busy || (sprint.state === 'planned' && !!data.active_sprint)}
               title={
                 sprint.state === 'planned' && data.active_sprint
-                  ? 'Najpierw zakończ aktywny sprint'
+                  ? t('Najpierw zakończ aktywny sprint')
                   : undefined
               }
               onClick={() =>
                 void openForm(sprint.state === 'planned' ? sprint.start_url : sprint.complete_url)
               }
             >
-              {sprint.state === 'planned' ? 'Rozpocznij sprint' : 'Zakończ sprint'}
+              {sprint.state === 'planned' ? t('Rozpocznij sprint') : t('Zakończ sprint')}
             </button>
           </>
         ) : null}
@@ -692,8 +711,8 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
         error={listError?.key === column.key ? listError.message : undefined}
         onLoad={() => void loadMore(column)}
         label={column.label}
-        loadingLabel="Wczytywanie zadań"
-        completeLabel="Wszystkie zadania"
+        loadingLabel={t('Wczytywanie zadań')}
+        completeLabel={t('Wszystkie zadania')}
         announceCount={false}
       />
     );
@@ -721,8 +740,14 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
               <span className="work-planning-summary">
                 {data.space.template === 'scrum' ? (
                   <>
-                    <span>{totals.points} pkt</span>
-                    {totals.unestimated ? <span>{totals.unestimated} bez estymacji</span> : null}
+                    <span>
+                      {totals.points} {t('pkt')}
+                    </span>
+                    {totals.unestimated ? (
+                      <span>
+                        {totals.unestimated} {t('bez estymacji')}
+                      </span>
+                    ) : null}
                   </>
                 ) : null}
               </span>
@@ -734,7 +759,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
                   onClick={() => void openForm(data.sprint_create_url)}
                 >
                   <Icon name="plus" />
-                  Utwórz sprint
+                  {t('Utwórz sprint')}
                 </button>
               ) : null}
             </>
@@ -748,16 +773,16 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
           ) : (
             <div className="tasks-empty-section" role="status">
               {filtered
-                ? 'Brak zadań pasujących do filtrów.'
+                ? t('Brak zadań pasujących do filtrów.')
                 : sprint
                   ? sprint.finished_count
-                    ? 'Wszystkie zadania w tym sprincie są ukończone.'
+                    ? t('Wszystkie zadania w tym sprincie są ukończone.')
                     : data.can_edit
-                      ? 'Przeciągnij zadania lub zaznacz je i wybierz ten sprint.'
-                      : 'Brak zadań do zaplanowania w tym sprincie.'
+                      ? t('Przeciągnij zadania lub zaznacz je i wybierz ten sprint.')
+                      : t('Brak zadań do zaplanowania w tym sprincie.')
                   : data.can_edit
-                    ? 'Backlog jest pusty. Dodaj zadanie, aby zaplanować kolejne prace.'
-                    : 'Backlog jest pusty.'}
+                    ? t('Backlog jest pusty. Dodaj zadanie, aby zaplanować kolejne prace.')
+                    : t('Backlog jest pusty.')}
             </div>
           )}
           {data.can_edit ? (
@@ -768,7 +793,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
               onClick={() => void openForm(sprint?.create_item_url || data.backlog_create_url)}
             >
               <Icon name="plus" />
-              {sprint ? 'Utwórz zadanie w sprincie' : 'Utwórz zadanie w backlogu'}
+              {sprint ? t('Utwórz zadanie w sprincie') : t('Utwórz zadanie w backlogu')}
             </button>
           ) : null}
         </div>
@@ -801,7 +826,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
       onClick={() => void openForm(data.create_item_url)}
     >
       <Icon name="plus" />
-      Utwórz zadanie
+      {t('Utwórz zadanie')}
     </button>
   ) : null;
   return (
@@ -817,7 +842,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
                 <button
                   type="button"
                   className="space-avatar-trigger"
-                  aria-label={`Zmień awatar przestrzeni ${data.space.name}`}
+                  aria-label={t('Zmień awatar przestrzeni {name}', { name: data.space.name })}
                   disabled={busy}
                   onClick={() => void navigate(data.space.url + 'avatar/')}
                 >
@@ -838,7 +863,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
               className="tasks-filter-button"
               onClick={() => navigate(currentUrl.current)}
             >
-              Odśwież widok
+              {t('Odśwież widok')}
             </button>
           </div>
         ) : null}
@@ -850,7 +875,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
               className="tasks-filter-button"
               onClick={() => void updateItemQuery(queryError.target, queryError.operation)}
             >
-              {queryError.operation === 'sort' ? 'Ponów sortowanie' : 'Ponów filtrowanie'}
+              {queryError.operation === 'sort' ? t('Ponów sortowanie') : t('Ponów filtrowanie')}
             </button>
           </div>
         ) : null}
@@ -859,7 +884,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
         </span>
         {actionProps.onReorder ? (
           <span className="u-sr-only" id="work-reorder-help">
-            Alt ze strzałką w górę lub w dół przesuwa zadanie o jedno miejsce w grupie.
+            {t('Alt ze strzałką w górę lub w dół przesuwa zadanie o jedno miejsce w grupie.')}
           </span>
         ) : null}
         <div
@@ -890,7 +915,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
                   >
                     <Select
                       hideLabel
-                      label="Miejsce docelowe zaznaczonych zadań"
+                      label={t('Miejsce docelowe zaznaczonych zadań')}
                       value={destination}
                       options={
                         data.space.template === 'scrum'
@@ -908,14 +933,14 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
                             ]
                           : [
                               ['', 'Backlog'],
-                              ['board', 'Tablica'],
+                              ['board', t('Tablica')],
                             ]
                       }
                       onChange={setDestination}
                     />
                     <button type="submit" className="tasks-filter-button" disabled={busy}>
                       <Icon name="arrow-right" />
-                      Przenieś zaznaczone
+                      {t('Przenieś zaznaczone')}
                     </button>
                   </form>
                 ) : null
@@ -962,7 +987,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
               readOnly={!!initial.read_only}
               refresh={async () => {
                 await refreshCurrentResults(
-                  'Nie udało się odświeżyć podsumowania. Spróbuj ponownie.',
+                  t('Nie udało się odświeżyć podsumowania. Spróbuj ponownie.'),
                 );
               }}
             />
@@ -992,11 +1017,11 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
                 <EmptyState
                   showIllustration={!filtered}
                   illustration="tasks"
-                  title={filtered ? 'Nie znaleziono zadań.' : 'Nie ma jeszcze zadań.'}
+                  title={filtered ? t('Nie znaleziono zadań.') : t('Nie ma jeszcze zadań.')}
                   description={
                     filtered
-                      ? 'Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.'
-                      : 'Nowe zadania pojawią się tutaj po ich utworzeniu.'
+                      ? t('Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.')
+                      : t('Nowe zadania pojawią się tutaj po ich utworzeniu.')
                   }
                 />
               )}
@@ -1007,11 +1032,11 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
               {data.space.template === 'scrum' && !data.active_sprint ? (
                 <div className="work-panel-heading">
                   <p>
-                    Brak aktywnego sprintu.
-                    {data.can_manage ? ' Przygotuj i rozpocznij sprint w backlogu.' : null}
+                    {t('Brak aktywnego sprintu.')}
+                    {data.can_manage ? t(' Przygotuj i rozpocznij sprint w backlogu.') : null}
                   </p>
                   <a className="btn btn-secondary" href={data.space.url + '?view=backlog'}>
-                    Otwórz backlog
+                    {t('Otwórz backlog')}
                   </a>
                 </div>
               ) : null}
@@ -1043,17 +1068,19 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
                             aria-disabled={busy || wipReached(column)}
                             title={
                               wipReached(column)
-                                ? 'Limit pracy w toku dla tego etapu został osiągnięty.'
+                                ? t('Limit pracy w toku dla tego etapu został osiągnięty.')
                                 : undefined
                             }
-                            aria-label={`Utwórz zadanie w statusie ${column.label}`}
+                            aria-label={t('Utwórz zadanie w statusie {label}', {
+                              label: column.label,
+                            })}
                             aria-haspopup="dialog"
                             onClick={() => {
                               if (!wipReached(column)) void openForm(column.create_item_url!);
                             }}
                           >
                             <Icon name="plus" />
-                            Utwórz zadanie
+                            {t('Utwórz zadanie')}
                           </button>
                         ) : null}
                       </div>
@@ -1061,7 +1088,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
                         <div className="work-board-policy">
                           {column.policy ? (
                             <details className="work-board-policy-details">
-                              <summary>Zasady etapu</summary>
+                              <summary>{t('Zasady etapu')}</summary>
                               <p>{column.policy}</p>
                             </details>
                           ) : null}
@@ -1114,7 +1141,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
               lockResults={lockResults}
               moreControl={(locked) =>
                 data.timeline
-                  ? moreControl({ ...data.timeline, key: 'timeline', label: 'Oś czasu' }, locked)
+                  ? moreControl({ ...data.timeline, key: 'timeline', label: t('Oś czasu') }, locked)
                   : null
               }
               onUpdate={(item) =>
@@ -1134,7 +1161,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
               filterLoading={queryLoading}
               onFilterUrlChange={updateItemQuery}
               refresh={() =>
-                refreshCurrentResults('Nie udało się odświeżyć raportu. Spróbuj ponownie.')
+                refreshCurrentResults(t('Nie udało się odświeżyć raportu. Spróbuj ponownie.'))
               }
             />
           ) : null}

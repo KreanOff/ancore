@@ -1,12 +1,13 @@
+{% load ancore_i18n %}
 {{ modal.form.kind }}{{ modal.form.template }}
 <section class="work-template-picker resources-form-wide" data-space-template-picker{% if modal.form.selected_template %} hidden{% endif %} aria-labelledby="space-template-heading">
-    <p class="work-template-step"><span aria-hidden="true"></span>Krok 1 z 2 · Szablon przestrzeni</p>
-    <h3 id="space-template-heading" tabindex="-1">Wybierz szablon przestrzeni</h3>
-    <p class="work-template-intro">W następnym kroku uzupełnisz nazwę i pozostałe dane.</p>
+    <p class="work-template-step"><span aria-hidden="true"></span>{% t 'Krok 1 z 2 · Szablon przestrzeni' %}</p>
+    <h3 id="space-template-heading" tabindex="-1">{% t 'Wybierz szablon przestrzeni' %}</h3>
+    <p class="work-template-intro">{% t 'W następnym kroku uzupełnisz nazwę i pozostałe dane.' %}</p>
     {% if modal.form.template.errors %}<div class="tasks-modal__errors" role="alert">{{ modal.form.template.errors }}</div>{% endif %}
     <div class="work-template-grid">
         {% for template in modal.form.template_options %}
-        <button type="button" class="work-space-card work-template-card" data-space-template="{{ template.key }}" data-space-kind="{{ template.kind }}" aria-label="Wybierz szablon: {{ template.label }}" aria-describedby="space-template-description-{{ template.key }}" aria-pressed="{% if modal.form.selected_template.key == template.key %}true{% else %}false{% endif %}">
+        <button type="button" class="work-space-card work-template-card" data-space-template="{{ template.key }}" data-space-kind="{{ template.kind }}" aria-label="{% t 'Wybierz szablon:' %} {{ template.label }}" aria-describedby="space-template-description-{{ template.key }}" aria-pressed="{% if modal.form.selected_template.key == template.key %}true{% else %}false{% endif %}">
             <img class="work-template-art" src="{{ template.image }}" width="360" height="200" alt="" aria-hidden="true">
             <span class="work-template-copy">
                 <span class="work-caption">{{ template.kind_label }}</span>
@@ -19,17 +20,17 @@
     </div>
 </section>
 <section class="work-space-details resources-form-wide" data-space-details{% if not modal.form.selected_template %} hidden{% endif %} aria-labelledby="space-details-heading">
-    <p class="work-template-step"><span aria-hidden="true"></span>Krok 2 z 2 · Dane przestrzeni</p>
-    <h3 id="space-details-heading">Skonfiguruj swoją przestrzeń</h3>
+    <p class="work-template-step"><span aria-hidden="true"></span>{% t 'Krok 2 z 2 · Dane przestrzeni' %}</p>
+    <h3 id="space-details-heading">{% t 'Skonfiguruj swoją przestrzeń' %}</h3>
     <div class="work-template-summary">
         <img{% if modal.form.selected_template %} src="{{ modal.form.selected_template.image }}"{% endif %} width="108" height="60" alt="" data-space-selected-art{% if not modal.form.selected_template %} hidden{% endif %}>
-        <div><span class="work-caption">Wybrany szablon</span><span class="work-card-title" data-space-selected-label>{{ modal.form.selected_template.label }}</span><span class="work-caption" data-space-selected-kind>{{ modal.form.selected_template.kind_label }}</span></div>
-        <button type="button" class="btn btn-secondary app-action-pill" data-space-change-template>Zmień szablon</button>
+        <div><span class="work-caption">{% t 'Wybrany szablon' %}</span><span class="work-card-title" data-space-selected-label>{{ modal.form.selected_template.label }}</span><span class="work-caption" data-space-selected-kind>{{ modal.form.selected_template.kind_label }}</span></div>
+        <button type="button" class="btn btn-secondary app-action-pill" data-space-change-template>{% t 'Zmień szablon' %}</button>
     </div>
     {% if modal.form.kind.errors %}<div class="tasks-modal__errors" role="alert">{{ modal.form.kind.errors }}</div>{% endif %}
     {% if modal.form.template.errors %}<div class="tasks-modal__errors" role="alert">{{ modal.form.template.errors }}</div>{% endif %}
     <fieldset class="documents-form resources-form tasks-project-heading-fields work-space-fields app-form-layout" data-space-fields{% if not modal.form.selected_template %} disabled{% endif %}>
-        <legend class="u-sr-only">Dane nowej przestrzeni</legend>
+        <legend class="u-sr-only">{% t 'Dane nowej przestrzeni' %}</legend>
         {% include 'core/includes/modal_form_fields.html' with form=modal.form visible_only=True only %}
     </fieldset>
 </section>

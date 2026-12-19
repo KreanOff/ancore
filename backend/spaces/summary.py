@@ -10,6 +10,7 @@ from django.db.models import Count, Q
 from django.db.models.expressions import RawSQL
 from django.utils import timezone
 
+from core.i18n import lazy_t, t
 from accounts.avatar import account_avatar
 from .models import SpaceTask, SpaceTaskActivity
 from .defaults import classification_key, configuration_name_color, issue_type_icon
@@ -19,12 +20,12 @@ from .services import app_url, space_url, task_url
 
 
 SUMMARY_SCOPES = {
-    'completed': 'Zakończone w ostatnich 7 dniach',
-    'updated': 'Zaktualizowane w ostatnich 7 dniach',
-    'created': 'Utworzone w ostatnich 7 dniach',
-    'due': 'Z terminem w najbliższych 7 dniach',
-    'recent': 'Otwarte i zakończone w ostatnich 14 dniach',
-    'open': 'Otwarte zadania',
+    'completed': lazy_t('Zakończone w ostatnich 7 dniach'),
+    'updated': lazy_t('Zaktualizowane w ostatnich 7 dniach'),
+    'created': lazy_t('Utworzone w ostatnich 7 dniach'),
+    'due': lazy_t('Z terminem w najbliższych 7 dniach'),
+    'recent': lazy_t('Otwarte i zakończone w ostatnich 14 dniach'),
+    'open': lazy_t('Otwarte zadania'),
 }
 
 
@@ -98,10 +99,10 @@ def space_summary(request, space, items, now=None):
 
     metrics = []
     for key, label, icon in (
-        ('completed', 'Zakończone', 'circle-check'),
-        ('updated', 'Zaktualizowane', 'refresh-cw'),
-        ('created', 'Utworzone', 'plus'),
-        ('due', 'Zbliżające się terminy', 'calendar-days'),
+        ('completed', t('Zakończone'), 'circle-check'),
+        ('updated', t('Zaktualizowane'), 'refresh-cw'),
+        ('created', t('Utworzone'), 'plus'),
+        ('due', t('Zbliżające się terminy'), 'calendar-days'),
     ):
         metrics.append({'key': key, 'label': label, 'icon': icon, 'count': summary_scope(items, key, now).count(), 'url': list_url(summary=key)})
 
@@ -109,7 +110,7 @@ def space_summary(request, space, items, now=None):
     counts = dict(current.order_by().values_list('status').annotate(count=Count('pk')))
     status_total = sum(counts.values())
     statuses, offset = [], 0
-    for status in space.statuses:
+    for status in space.display_statuses:
         count = counts.get(status['key'], 0)
         percent = count * 100 / status_total if status_total else 0
         statuses.append({**status, 'count': count, 'percent': round(percent),
@@ -134,14 +135,14 @@ def space_summary(request, space, items, now=None):
     types = [{**row, 'icon': issue_type_icon(row['key'], row.get('icon')), 'color': configuration_name_color('types', row), 'count': type_counts.get(row['key'], 0),
               'percent': round(type_counts.get(row['key'], 0) * 100 / total) if total else 0,
               'url': list_url(work_type=row['key'])}
-             for row in space.configuration.settings['types']]
+             for row in space.display_options('types')]
 
     workload_counts = list(open_items.order_by().values('task__assignee_id').annotate(count=Count('pk')).order_by('-count', 'task__assignee_id'))
     people = get_user_model().objects.in_bulk([row['task__assignee_id'] for row in workload_counts if row['task__assignee_id']])
     workload = []
     for row in workload_counts:
         user = people.get(row['task__assignee_id'])
-        workload.append({'label': (user.get_full_name() or user.email) if user else 'Nieprzypisane',
+        workload.append({'label': (user.get_full_name() or user.email) if user else t('Nieprzypisane'),
                          'avatar': account_avatar(user) if user else None, 'count': row['count'],
                          'percent': round(row['count'] * 100 / open_total) if open_total else 0,
                          'url': list_url(summary='open', assignee=user.pk if user else 'unassigned')})

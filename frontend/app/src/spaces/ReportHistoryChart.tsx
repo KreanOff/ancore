@@ -1,3 +1,4 @@
+import { locale, t } from '../shared/i18n';
 import { type PointerEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { dateLabel } from './types';
 
@@ -9,8 +10,8 @@ export type HistoryPoint = {
   captured_at: string | null;
 };
 
-const number = new Intl.NumberFormat('pl-PL');
-const shortDate = new Intl.DateTimeFormat('pl-PL', {
+const number = new Intl.NumberFormat(locale);
+const shortDate = new Intl.DateTimeFormat(locale, {
   day: 'numeric',
   month: 'short',
   timeZone: 'Europe/Warsaw',
@@ -96,10 +97,10 @@ export default function ReportHistoryChart({
   if (latest < 0)
     return (
       <div ref={host} className="work-caption">
-        Brak pomiarów w tym okresie.
+        {t('Brak pomiarów w tym okresie.')}
       </div>
     );
-  const reading = `${dateLabel(current.date)} · ${current.value === null ? 'Brak pomiaru' : number.format(current.value)}`;
+  const reading = `${dateLabel(current.date)} · ${current.value === null ? t('Brak pomiaru') : number.format(current.value)}`;
 
   function select(index: number) {
     setSelected(points[Math.max(0, Math.min(last, index))].date);
@@ -122,7 +123,7 @@ export default function ReportHistoryChart({
       ref={host}
       role="slider"
       tabIndex={0}
-      aria-label={`Wykres zmian — ${label}`}
+      aria-label={t('Wykres zmian — {label}', { label })}
       aria-valuemin={1}
       aria-valuemax={points.length}
       aria-valuenow={index + 1}

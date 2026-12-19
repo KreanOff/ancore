@@ -1,6 +1,7 @@
 from django import forms
 from django.utils import timezone
 
+from core.i18n import lazy_t, t
 from .models import CalendarEvent, event_color_validator
 
 _INPUT_ATTRS = {'class': 'form-input'}
@@ -14,7 +15,7 @@ _DATETIME_FORMATS = [
 
 class CalendarEventForm(forms.ModelForm):
     color = forms.CharField(
-        label='Kolor', max_length=7, required=False, validators=[event_color_validator],
+        label=lazy_t('Kolor'), max_length=7, required=False, validators=[event_color_validator],
         widget=forms.TextInput(attrs={
             **_INPUT_ATTRS, 'placeholder': CalendarEvent.DEFAULT_COLOR,
             'autocomplete': 'off', 'spellcheck': 'false',
@@ -25,11 +26,11 @@ class CalendarEventForm(forms.ModelForm):
         model = CalendarEvent
         fields = ['title', 'description', 'start', 'end', 'all_day', 'color']
         widgets = {
-            'title': forms.TextInput(attrs={**_INPUT_ATTRS, 'placeholder': 'Tytuł wydarzenia'}),
+            'title': forms.TextInput(attrs={**_INPUT_ATTRS, 'placeholder': lazy_t('Tytuł wydarzenia')}),
             'description': forms.Textarea(attrs={
                 **_INPUT_ATTRS,
                 'rows': 3,
-                'placeholder': 'Opis (opcjonalnie)',
+                'placeholder': lazy_t('Opis (opcjonalnie)'),
             }),
             'start': forms.DateTimeInput(
                 format='%Y-%m-%dT%H:%M',
@@ -52,7 +53,7 @@ class CalendarEventForm(forms.ModelForm):
         start = cleaned.get('start')
         end = cleaned.get('end')
         if start and end and end < start:
-            raise forms.ValidationError('Data zakończenia nie może być wcześniejsza niż data rozpoczęcia.')
+            raise forms.ValidationError(t('Data zakończenia nie może być wcześniejsza niż data rozpoczęcia.'))
         return cleaned
 
     def clean_color(self):

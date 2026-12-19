@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { statusColorStyle } from '../shared/status-color';
 import { type CSSProperties, type ReactNode, useState } from 'react';
 import { Avatar } from '../shared/Avatar';
@@ -22,17 +23,17 @@ function StatusChart({ data: s }: { data: Data }) {
   return (
     <section
       className="work-panel work-summary-panel work-summary-panel--status"
-      aria-label="Przegląd statusów"
+      aria-label={t('Przegląd statusów')}
       data-summary-reveal
     >
       <header className="work-panel-heading">
-        <h2>Przegląd statusów</h2>
+        <h2>{t('Przegląd statusów')}</h2>
         <a className="work-summary-link" href={s.list_url}>
-          Wyświetl zadania
+          {t('Wyświetl zadania')}
           <Icon name="arrow-up-right" />
         </a>
       </header>
-      <p className="work-caption">Otwarte zadania i zakończone w ostatnich 14 dniach.</p>
+      <p className="work-caption">{t('Otwarte zadania i zakończone w ostatnich 14 dniach.')}</p>
       <div
         className={`work-summary-status ${active ? 'has-active-status' : ''}`}
         onPointerLeave={() => setHovered(null)}
@@ -65,9 +66,9 @@ function StatusChart({ data: s }: { data: Data }) {
           </div>
           <div className="work-summary-donut-total" aria-hidden="true">
             <strong>{active?.count ?? s.status_total}</strong>
-            <span className="work-summary-donut-label">{active?.label ?? 'zadań'}</span>
+            <span className="work-summary-donut-label">{active?.label ?? t('zadań')}</span>
             <span className="work-summary-donut-share">
-              {active ? share(active.count, s.status_total) : 'Łącznie'}
+              {active ? share(active.count, s.status_total) : t('Łącznie')}
             </span>
           </div>
         </div>
@@ -77,7 +78,15 @@ function StatusChart({ data: s }: { data: Data }) {
               <a
                 href={status.url}
                 className={active?.key === status.key ? 'is-active' : ''}
-                aria-label={`${status.label}: ${status.count} z ${s.status_total} zadań, ${share(status.count, s.status_total)}. Wyświetl zadania.`}
+                aria-label={t(
+                  '{label}: {count} z {status_total} zadań, {value}. Wyświetl zadania.',
+                  {
+                    label: status.label,
+                    count: status.count,
+                    status_total: s.status_total,
+                    value: share(status.count, s.status_total),
+                  },
+                )}
                 onPointerEnter={() => setHovered(status.key)}
                 onPointerLeave={() => setHovered(null)}
                 onFocus={() => setFocused(status.key)}
@@ -103,11 +112,11 @@ function StatusChart({ data: s }: { data: Data }) {
       </div>
       {!s.total ? (
         <p className="work-caption work-summary-note">
-          Utwórz pierwsze zadanie, aby zobaczyć postęp pracy.
+          {t('Utwórz pierwsze zadanie, aby zobaczyć postęp pracy.')}
         </p>
       ) : !s.status_total ? (
         <p className="work-caption work-summary-note">
-          Brak otwartych ani niedawno zakończonych zadań.
+          {t('Brak otwartych ani niedawno zakończonych zadań.')}
         </p>
       ) : null}
     </section>
@@ -121,16 +130,16 @@ function PriorityChart({ data: s }: { data: Data }) {
   return (
     <section
       className="work-panel work-summary-panel"
-      aria-label="Podział priorytetów"
+      aria-label={t('Podział priorytetów')}
       data-summary-reveal
     >
       <header className="work-panel-heading">
-        <h2>Podział priorytetów</h2>
+        <h2>{t('Podział priorytetów')}</h2>
       </header>
-      <p className="work-caption">Priorytety otwartych zadań.</p>
+      <p className="work-caption">{t('Priorytety otwartych zadań.')}</p>
       <div
         className={`work-summary-priority-chart ${active ? 'has-active-priority' : ''}`}
-        aria-label="Liczba otwartych zadań według priorytetu"
+        aria-label={t('Liczba otwartych zadań według priorytetu')}
       >
         <div className="work-summary-priority-axis" aria-hidden="true">
           <span>{s.priority_axis.max}</span>
@@ -143,7 +152,15 @@ function PriorityChart({ data: s }: { data: Data }) {
               key={priority.key}
               href={priority.url}
               className={`work-summary-priority ${active?.key === priority.key ? 'is-active' : ''}`}
-              aria-label={`${priority.label}: ${priority.count} z ${s.open_total} otwartych zadań, ${share(priority.count, s.open_total)}. Wyświetl zadania.`}
+              aria-label={t(
+                '{label}: {count} z {open_total} otwartych zadań, {value}. Wyświetl zadania.',
+                {
+                  label: priority.label,
+                  count: priority.count,
+                  open_total: s.open_total,
+                  value: share(priority.count, s.open_total),
+                },
+              )}
               onPointerEnter={() => setHovered(priority.key)}
               onPointerLeave={() => setHovered(null)}
               onFocus={() => setFocused(priority.key)}
@@ -165,13 +182,15 @@ function PriorityChart({ data: s }: { data: Data }) {
               </span>
               <span className="work-summary-priority-label">
                 <Priority value={priority.key} label={priority.label} />
-                <span>{priority.key === 'none' ? 'Brak' : priority.label}</span>
+                <span>{priority.key === 'none' ? t('Brak') : priority.label}</span>
               </span>
             </a>
           ))}
         </div>
       </div>
-      {!s.open_total && <p className="work-caption work-summary-note">Brak otwartych zadań.</p>}
+      {!s.open_total && (
+        <p className="work-caption work-summary-note">{t('Brak otwartych zadań.')}</p>
+      )}
     </section>
   );
 }
@@ -220,7 +239,11 @@ export default function Summary({
           className="work-panel work-summary-metric"
           data-summary-reveal
           href={metric.url}
-          aria-label={`${metric.label}: ${metric.count}. ${metric.key === 'due' ? 'Najbliższe' : 'Ostatnie'} 7 dni. Wyświetl zadania.`}
+          aria-label={t('{label}: {count}. {period}. Wyświetl zadania.', {
+            label: metric.label,
+            count: metric.count,
+            period: metric.key === 'due' ? t('Najbliższe 7 dni') : t('Ostatnie 7 dni'),
+          })}
         >
           <span className="work-summary-metric-label">
             <Icon name={metric.icon} />
@@ -229,12 +252,12 @@ export default function Summary({
           <span className="work-summary-metric-value">
             <strong>{metric.count}</strong>
             <span className="work-summary-metric-action" aria-hidden="true">
-              <span>Wyświetl zadania</span>
+              <span>{t('Wyświetl zadania')}</span>
               <Icon name="arrow-up-right" />
             </span>
           </span>
           <span className="work-caption">
-            {metric.key === 'due' ? 'Najbliższe' : 'Ostatnie'} 7 dni
+            {metric.key === 'due' ? t('Najbliższe 7 dni') : t('Ostatnie 7 dni')}
           </span>
         </a>
       );
@@ -243,7 +266,7 @@ export default function Summary({
         return <StatusChart data={s} />;
       case 'activity':
         return panel(
-          'Ostatnia aktywność',
+          t('Ostatnia aktywność'),
           <ol className="work-summary-activity">
             {s.activities.length ? (
               s.activities.map((activity, index) => (
@@ -273,27 +296,27 @@ export default function Summary({
             ) : (
               <li className="work-summary-empty">
                 <Icon name="history" />
-                <p>Brak aktywności</p>
-                <span className="work-caption">Zmiany w zadaniach pojawią się tutaj.</span>
+                <p>{t('Brak aktywności')}</p>
+                <span className="work-caption">{t('Zmiany w zadaniach pojawią się tutaj.')}</span>
               </li>
             )}
           </ol>,
           '',
-          'Najnowsze zmiany w zadaniach tej przestrzeni.',
+          t('Najnowsze zmiany w zadaniach tej przestrzeni.'),
         );
       case 'priorities':
         return <PriorityChart data={s} />;
       case 'types':
         return (
           <SummaryDistribution
-            title="Typy zgłoszeń"
+            title={t('Typy zgłoszeń')}
             rows={s.types}
             total={s.total}
             description={
               <>
-                Podział wszystkich dostępnych zadań w przestrzeni.{' '}
+                {t('Podział wszystkich dostępnych zadań w przestrzeni.')}{' '}
                 <a className="work-summary-link" href={s.list_url}>
-                  Wyświetl wszystkie zadania
+                  {t('Wyświetl wszystkie zadania')}
                 </a>
               </>
             }
@@ -302,16 +325,16 @@ export default function Summary({
       case 'workload':
         return (
           <SummaryDistribution
-            title="Obciążenie zespołu"
+            title={t('Obciążenie zespołu')}
             rows={s.workload}
             total={s.open_total}
             people
             className={software ? '' : 'work-summary-workload'}
             description={
               <>
-                Rozkład {s.open_total} otwartych zadań według wykonawcy.{' '}
+                {t('Rozkład')} {s.open_total} {t('otwartych zadań według wykonawcy.')}{' '}
                 <a className="work-summary-link" href={s.list_url}>
-                  Zmień przypisanie zadań
+                  {t('Zmień przypisanie zadań')}
                 </a>
               </>
             }
@@ -320,7 +343,7 @@ export default function Summary({
       case 'epics':
         return software
           ? panel(
-              'Postęp epików',
+              t('Postęp epików'),
               <ul className="work-summary-epics">
                 {s.epics.length ? (
                   s.epics.map((epic) => (
@@ -334,7 +357,11 @@ export default function Summary({
                         <progress
                           value={epic.closed}
                           max={epic.total || 1}
-                          aria-label={`${epic.title}: ${epic.closed} z ${epic.total} zadań zakończonych`}
+                          aria-label={t('{title}: {closed} z {total} zadań zakończonych', {
+                            title: epic.title,
+                            closed: epic.closed,
+                            total: epic.total,
+                          })}
                         >
                           {epic.percent}%
                         </progress>
@@ -347,15 +374,15 @@ export default function Summary({
                 ) : (
                   <li className="work-summary-empty">
                     <Icon name="zap" />
-                    <p>Brak epików</p>
+                    <p>{t('Brak epików')}</p>
                     <span className="work-caption">
-                      Połącz zadania w epiki, aby śledzić większe cele.
+                      {t('Połącz zadania w epiki, aby śledzić większe cele.')}
                     </span>
                   </li>
                 )}
               </ul>,
               '',
-              'Zakończone zadania w większych obszarach pracy.',
+              t('Zakończone zadania w większych obszarach pracy.'),
             )
           : null;
       default:

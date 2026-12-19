@@ -1,3 +1,4 @@
+import { locale, t } from '../shared/i18n';
 import { type FormEvent, useMemo, useState } from 'react';
 import { LoadMore } from '../shared/LoadMore';
 import { Modal } from '../shared/Modal';
@@ -21,23 +22,23 @@ type HistoryData = ReportFiles & {
 };
 
 const periods: [string, string][] = [
-  ['2', 'Ostatnie 2 dni'],
-  ['7', 'Ostatnie 7 dni'],
-  ['14', 'Ostatnie 14 dni'],
-  ['30', 'Ostatnie 30 dni'],
-  ['90', 'Ostatnie 90 dni'],
-  ['custom', 'Własny zakres'],
+  ['2', t('Ostatnie 2 dni')],
+  ['7', t('Ostatnie 7 dni')],
+  ['14', t('Ostatnie 14 dni')],
+  ['30', t('Ostatnie 30 dni')],
+  ['90', t('Ostatnie 90 dni')],
+  ['custom', t('Własny zakres')],
 ];
-const signed = new Intl.NumberFormat('pl-PL', {
+const signed = new Intl.NumberFormat(locale, {
   signDisplay: 'exceptZero',
   maximumFractionDigits: 1,
 });
-const number = new Intl.NumberFormat('pl-PL');
+const number = new Intl.NumberFormat(locale);
 
 function HistoryResults({ data }: { data: HistoryData }) {
   const percent = data.statistic === 'completion_percent';
   const format = (value: number) => number.format(value) + (percent ? '%' : '');
-  const change = (value: number) => signed.format(value) + (percent ? ' p.p.' : '');
+  const change = (value: number) => signed.format(value) + (percent ? t(' p.p.') : '');
   const readings = data.points.flatMap((point, index) => {
     if (point.value === null) return [];
     const previous = data.points[index - 1];
@@ -55,7 +56,7 @@ function HistoryResults({ data }: { data: HistoryData }) {
   if (!readings.length)
     return (
       <p className="work-caption" role="status">
-        Brak pomiarów tej statystyki w wybranym okresie. Wybierz inny zakres lub statystykę.
+        {t('Brak pomiarów tej statystyki w wybranym okresie. Wybierz inny zakres lub statystykę.')}
       </p>
     );
   const label = data.series.find(([key]) => key === data.statistic)![1];
@@ -65,25 +66,27 @@ function HistoryResults({ data }: { data: HistoryData }) {
     <>
       {readings.length === 1 ? (
         <p role="status">
-          {dateLabel(first.date)} · <strong>{format(first.value)}</strong>. W tym okresie jest jeden
-          pomiar. Zmianę zobaczysz po drugim pomiarze.
+          {dateLabel(first.date)} · <strong>{format(first.value)}</strong>
+          {t('. W tym okresie jest jeden pomiar. Zmianę zobaczysz po drugim pomiarze.')}
         </p>
       ) : (
         <div className="work-reports-activity work-report-history-summary" role="status">
           <div>
             <span>
-              Pierwszy pomiar<time dateTime={first.date}>{dateLabel(first.date)}</time>
+              {t('Pierwszy pomiar')}
+              <time dateTime={first.date}>{dateLabel(first.date)}</time>
             </span>
             <strong>{format(first.value)}</strong>
           </div>
           <div>
             <span>
-              Ostatni pomiar<time dateTime={last.date}>{dateLabel(last.date)}</time>
+              {t('Ostatni pomiar')}
+              <time dateTime={last.date}>{dateLabel(last.date)}</time>
             </span>
             <strong>{format(last.value)}</strong>
           </div>
           <div>
-            <span>Zmiana w okresie</span>
+            <span>{t('Zmiana w okresie')}</span>
             <strong>
               {first.collection_period === last.collection_period
                 ? change(last.value - first.value)
@@ -96,23 +99,23 @@ function HistoryResults({ data }: { data: HistoryData }) {
       <div
         className="work-report-preview-scroll"
         role="region"
-        aria-label={data.periodic ? 'Wyniki raportów' : 'Pomiary dzienne'}
+        aria-label={data.periodic ? t('Wyniki raportów') : t('Pomiary dzienne')}
         tabIndex={0}
       >
         <table className="app-data-table app-data-table--native" aria-label={label}>
           <thead>
             <tr>
-              <th scope="col">{data.periodic ? 'Okres raportu' : 'Data pomiaru'}</th>
-              <th scope="col">Wartość</th>
+              <th scope="col">{data.periodic ? t('Okres raportu') : t('Data pomiaru')}</th>
+              <th scope="col">{t('Wartość')}</th>
               <th
                 scope="col"
                 title={
                   data.periodic
-                    ? 'Zmiana względem poprzedniego raportu'
-                    : 'Zmiana względem poprzedniego dnia'
+                    ? t('Zmiana względem poprzedniego raportu')
+                    : t('Zmiana względem poprzedniego dnia')
                 }
               >
-                {data.periodic ? 'Zmiana' : 'Zmiana dzienna'}
+                {data.periodic ? t('Zmiana') : t('Zmiana dzienna')}
               </th>
             </tr>
           </thead>
@@ -163,7 +166,7 @@ export default function ReportHistory({
   );
   const ranges = useMemo<[string, string][]>(
     () => [
-      ['recent', row.retention_count ? 'Zachowane raporty' : 'Ostatnie 20 raportów'],
+      ['recent', row.retention_count ? t('Zachowane raporty') : t('Ostatnie 20 raportów')],
       ...periods,
     ],
     [row.retention_count],
@@ -191,7 +194,7 @@ export default function ReportHistory({
   }
   return (
     <Modal
-      title={`Historia · ${row.name}`}
+      title={t('Historia · {name}', { name: row.name })}
       className="work-modal work-report-preview"
       returnFocus={returnFocus}
       onClose={onClose}
@@ -202,7 +205,7 @@ export default function ReportHistory({
             <>
               <div className="app-form-layout">
                 <Select
-                  label="Statystyka"
+                  label={t('Statystyka')}
                   options={data.series}
                   value={data.statistic}
                   onChange={(statistic) =>
@@ -214,7 +217,7 @@ export default function ReportHistory({
                   }
                 />
                 <Select
-                  label="Okres"
+                  label={t('Okres')}
                   options={ranges}
                   value={period}
                   onChange={(value) => {
@@ -226,7 +229,7 @@ export default function ReportHistory({
               {period === 'custom' ? (
                 <form className="work-report-history-range" onSubmit={applyDates}>
                   <label className="documents-field">
-                    Od
+                    {t('Od')}
                     <input
                       type="date"
                       name="date_from"
@@ -237,7 +240,7 @@ export default function ReportHistory({
                     />
                   </label>
                   <label className="documents-field">
-                    Do
+                    {t('Do')}
                     <input
                       type="date"
                       name="date_to"
@@ -252,14 +255,14 @@ export default function ReportHistory({
                     className="tasks-filter-button app-action-pill"
                     disabled={loading}
                   >
-                    Zastosuj
+                    {t('Zastosuj')}
                   </button>
                 </form>
               ) : null}
               <p className="work-caption">
-                {row.scope} · {dateLabel(data.start)} – {dateLabel(data.end)} · Wszystkie dostępne
-                zadania w przestrzeni, bez filtrów.
-                {data.end === data.today ? ' Bieżący wynik aktualizuje się co godzinę.' : ''}
+                {row.scope} · {dateLabel(data.start)} – {dateLabel(data.end)}{' '}
+                {t('· Wszystkie dostępne zadania w przestrzeni, bez filtrów.')}
+                {data.end === data.today ? t(' Bieżący wynik aktualizuje się co godzinę.') : ''}
               </p>
             </>
           ) : null}
@@ -267,17 +270,17 @@ export default function ReportHistory({
             <div className="work-reports-error tasks-modal__errors" role="alert">
               {error}
               <button type="button" className="tasks-filter-button" onClick={() => void load()}>
-                Spróbuj ponownie
+                {t('Spróbuj ponownie')}
               </button>
             </div>
           ) : null}
-          {!data && loading ? <p role="status">Wczytywanie historii…</p> : null}
+          {!data && loading ? <p role="status">{t('Wczytywanie historii…')}</p> : null}
           {data ? (
             <>
               <HistoryResults data={data} />
               <LoadMore
-                label="Pomiary"
-                completeLabel="Wszystkie pomiary"
+                label={t('Pomiary')}
+                completeLabel={t('Wszystkie pomiary')}
                 loaded={data.window.end}
                 total={data.window.count}
                 hasMore={!!data.window.next_url}
@@ -290,10 +293,14 @@ export default function ReportHistory({
       </div>
       <footer className="tasks-modal__footer">
         <button type="button" className="btn btn-secondary app-action-pill" data-close-modal>
-          Zamknij
+          {t('Zamknij')}
         </button>
         {data?.window.count && !loading && !error ? (
-          <ReportDownloads files={data} name={`Historia raportu „${row.name}”`} dialog />
+          <ReportDownloads
+            files={data}
+            name={t('Historia raportu „{name}”', { name: row.name })}
+            dialog
+          />
         ) : null}
       </footer>
     </Modal>

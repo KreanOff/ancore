@@ -9,6 +9,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
+from core.i18n import lazy_t, t
 from core.banners import banner_response, banner_transaction
 from core.list_window import window_page
 from django.db import IntegrityError, transaction
@@ -64,10 +65,10 @@ def base_context(request):
 
 CONFIGURATION_SECTIONS = ('types', 'categories', 'groups', 'statuses')
 DIRECTORY_SORTS = {
-    'name_asc': ('Nazwa A–Z', 'name'),
-    'name_desc': ('Nazwa Z–A', '-name'),
-    'key_asc': ('Klucz A–Z', 'key'),
-    'key_desc': ('Klucz Z–A', '-key'),
+    'name_asc': (lazy_t('Nazwa A–Z'), 'name'),
+    'name_desc': (lazy_t('Nazwa Z–A'), '-name'),
+    'key_asc': (lazy_t('Klucz A–Z'), 'key'),
+    'key_desc': (lazy_t('Klucz Z–A'), '-key'),
 }
 
 
@@ -76,15 +77,15 @@ def settings_context(request, space, tab='main'):
     from .space_team import can_manage_space_sharing, sharing_settings_query
 
     base = space_settings_url(request, space)
-    sections = [('main', 'Ustawienia', 'settings'), ('members', 'Udostępnienia', 'users')]
+    sections = [('main', t('Ustawienia'), 'settings'), ('members', t('Udostępnienia'), 'users')]
     query = sharing_settings_query(request)
     sharing = {'members': sharing_url(request.workplace, 'spaces', space.pk, settings_query=query)}
     if can_manage_space_sharing(request, space):
-        sections.append(('links', 'Linki do dołączenia', 'link'))
+        sections.append(('links', t('Linki do dołączenia'), 'link'))
         sharing['links'] = sharing_url(request.workplace, 'spaces', space.pk, 'links', settings_query=query)
     if not read_only(request) and manage_configuration(request, space):
-        sections.extend([('types', 'Typy zgłoszeń', 'layers'), ('categories', 'Kategorie', 'list'),
-                         ('groups', 'Grupy', 'folder'), ('statuses', 'Proces pracy', 'workflow')])
+        sections.extend([('types', t('Typy zgłoszeń'), 'layers'), ('categories', t('Kategorie'), 'list'),
+                         ('groups', t('Grupy'), 'folder'), ('statuses', t('Proces pracy'), 'workflow')])
     return {'space': space, 'space_url': space_url(request, space), 'space_settings_url': base,
             'sidebar_mode': 'space-settings', 'settings_category': 'spaces',
             'settings_parent_url': space_settings_url(request),
@@ -114,25 +115,25 @@ def decorate_items(request, items):
             item.action_url += '?' + request.GET.urlencode()
             item.edit_url += '?' + request.GET.urlencode()
         item.editable = item.task_id in editable_ids and item.space_id is not None
-        settings = item.space.configuration.settings if item.space_id else template_settings()
-        status = next((s for s in settings['statuses'] if s['key'] == item.status), {'category': item.task.status, 'label': item.task.get_status_display()})
+        statuses = item.space.display_statuses if item.space_id else template_settings()['statuses']
+        status = next((s for s in statuses if s['key'] == item.status), {'category': item.task.status, 'label': item.task.get_status_display()})
         item.status_label = status['label']
         item.status_color = configuration_name_color('statuses', status)
         item.status_icon = status_icon(status)
         item.type_label = item.get_work_type_display()
         item.transitions = [
             {**status_appearance(stage), 'icon': status_icon(stage)}
-            for stage in settings['statuses']
+            for stage in statuses
             if stage['key'] != item.status and item.space_id and transition_allowed(item, stage['key'])
         ]
-        item.status_order = next((n for n, s in enumerate(settings['statuses']) if s['key'] == item.status), 0)
+        item.status_order = next((n for n, s in enumerate(statuses) if s['key'] == item.status), 0)
         item.tags_count = counts[item.task_id]['tags_total']
         item.attachments_count = counts[item.task_id]['attachments_total']
     return result
 
 
 def issue_type_options(request, space=None):
-    configurations = [space.configuration.settings] if space else [
+    configurations = [{'types': space.display_options('types')}] if space else [
         template_settings(),
         *visible_spaces(request).values_list('configuration__settings', flat=True),
     ]
@@ -283,21 +284,21 @@ def space_header_context(request, space, view):
     space.favorite_url = base + 'favorite/'
     space.settings_url = space_settings_url(request, space)
     navigation = [
-        ('overview', 'Podsumowanie', 'layout-dashboard'),
-        ('list', 'Lista zadań', 'list-checks'),
-        ('board', 'Aktywny sprint' if space.template == 'scrum' else 'Tablica', 'kanban'),
+        ('overview', t('Podsumowanie'), 'layout-dashboard'),
+        ('list', t('Lista zadań'), 'list-checks'),
+        ('board', t('Aktywny sprint') if space.template == 'scrum' else t('Tablica'), 'kanban'),
     ]
     if space.template in {'kanban', 'scrum'}:
         navigation.insert(1, ('backlog', 'Backlog', 'layers'))
     if space.kind == 'service':
-        navigation[1] = ('list', 'Kolejka zgłoszeń', 'list-checks')
+        navigation[1] = ('list', t('Kolejka zgłoszeń'), 'list-checks')
     navigation += [
-        ('timeline', 'Oś czasu', 'calendar-range'),
-        ('reports', 'Raporty', 'chart-no-axes-combined'),
-        ('tags', 'Tagi', 'tag'),
+        ('timeline', t('Oś czasu'), 'calendar-range'),
+        ('reports', t('Raporty'), 'chart-no-axes-combined'),
+        ('tags', t('Tagi'), 'tag'),
     ]
     if module_enabled(request.workplace, 'documents'):
-        navigation.append(('documents', 'Dokumenty', 'files'))
+        navigation.append(('documents', t('Dokumenty'), 'files'))
     return {
         'space': space, 'space_url': base, 'view': view,
         'navigation': [{'key': key, 'label': label, 'icon': icon,
@@ -397,7 +398,7 @@ def detail_context(request, space, view):
             item.timeline_width = str(round(max((item.timeline_end - item.timeline_start).days + 1, 1) / duration * 100, 2))
     from .workflow import board_wip
     wip = board_wip(space, request.user) if view == 'board' else {}
-    columns = [{**s, **wip.get(s['key'], {}), 'items': [i for i in rows if i.status == s['key']], 'count': column_counts.get(s['key'], 0)} for s in space.statuses]
+    columns = [{**s, **wip.get(s['key'], {}), 'items': [i for i in rows if i.status == s['key']], 'count': column_counts.get(s['key'], 0)} for s in space.display_statuses]
     can_edit = editable_to(Space.objects.filter(pk=space.pk), request.user).exists()
     if view == 'board':
         for column in columns:
@@ -453,7 +454,7 @@ def detail_context(request, space, view):
             'timeline': timeline,
             'page': page, 'items': rows, 'columns': columns, 'stats': stats,
             'item_count': sum(column_counts.values()),
-            'status_counts': [{**status, 'count': counts.get(status['key'], 0)} for status in space.statuses],
+            'status_counts': [{**status, 'count': counts.get(status['key'], 0)} for status in space.display_statuses],
             'active_sprint': active_sprint, 'sprints': sprints, 'backlog_items': [item for item in rows if not item.sprint_id],
             'can_configure': manage_configuration(request, space),
             'can_edit': can_edit,
@@ -641,7 +642,7 @@ def edit(request, pk=None, management=False):
                         drive = DocumentLibrary.objects.get(space=space, workplace=request.workplace, owner_id=space.user_id)
                         drive.key = data['drive_key'] or drive.available_key(space.name, drive._state.db)
                         if not drive.key:
-                            raise ValidationError({'drive_key': 'Brak wolnego klucza o tej długości. Wpisz dłuższą nazwę.'})
+                            raise ValidationError({'drive_key': t('Brak wolnego klucza o tej długości. Wpisz dłuższą nazwę.')})
                         drive.save(update_fields=['key'])
                     if visibility_changed:
                         space.private_owner = request.user if space.visibility == 'private' else None
@@ -668,12 +669,12 @@ def edit(request, pk=None, management=False):
                 raise
             constraint = getattr(getattr(error.__cause__, 'diag', None), 'constraint_name', None)
             field = 'drive_key' if constraint == 'documents_library_workspace_key' and 'drive_key' in form.fields else 'key'
-            form.add_error(field, 'Ten klucz został właśnie zajęty. Wybierz inny.')
+            form.add_error(field, t('Ten klucz został właśnie zajęty. Wybierz inny.'))
         else:
             if pk and getattr(request, '_react_api', False):
                 return JsonResponse({'redirect': url, 'form': form_payload(SpaceForm(request=request, space=space))})
             return dialog_response(request, form, '', url, saved=True)
-    return dialog_response(request, form, 'Ustawienia przestrzeni' if pk else 'Utwórz przestrzeń', url,
+    return dialog_response(request, form, t('Ustawienia przestrzeni') if pk else t('Utwórz przestrzeń'), url,
                            directory=(pk is None or from_directory) and not from_settings,
                            settings_space=space if pk and not directory_entry else None)
 
@@ -682,7 +683,7 @@ def edit(request, pk=None, management=False):
 @require_http_methods(['GET', 'POST'])
 def delete(request, pk):
     if read_only(request):
-        raise PermissionDenied('Gość ma dostęp tylko do odczytu.')
+        raise PermissionDenied(t('Gość ma dostęp tylko do odczytu.'))
     space = space_object(request, pk)
     if not manage_space(request, space):
         raise PermissionDenied
@@ -698,16 +699,16 @@ def delete(request, pk):
             if read_only(request) or not manage_space(request, space):
                 raise PermissionDenied
             if space.name != form.cleaned_data['name']:
-                form.add_error('name', 'Nazwa przestrzeni zmieniła się. Odśwież formularz.')
+                form.add_error('name', t('Nazwa przestrzeni zmieniła się. Odśwież formularz.'))
             else:
                 try:
                     space.delete()
                 except RestrictedError:
-                    form.add_error(None, 'Dysk przestrzeni zawiera foldery lub pliki, również w koszu. Przenieś je przed usunięciem przestrzeni.')
+                    form.add_error(None, t('Dysk przestrzeni zawiera foldery lub pliki, również w koszu. Przenieś je przed usunięciem przestrzeni.'))
                 else:
-                    messages.success(request, 'Przestrzeń została usunięta.')
+                    messages.success(request, t('Przestrzeń została usunięta.'))
                     return dialog_response(request, form, '', return_url, saved=True)
-    return dialog_response(request, form, 'Usuń przestrzeń', return_url, directory=from_directory)
+    return dialog_response(request, form, t('Usuń przestrzeń'), return_url, directory=from_directory)
 
 
 @login_required
@@ -738,7 +739,7 @@ def avatar_edit(request, pk):
             raise
         if not form.errors:
             return dialog_response(request, form, '', url, saved=True)
-    return dialog_response(request, form, 'Wybierz awatar', url, settings_space=space, settings_tab='avatar')
+    return dialog_response(request, form, t('Wybierz awatar'), url, settings_space=space, settings_tab='avatar')
 
 
 @login_required
@@ -799,7 +800,7 @@ def item_edit(request, pk=None, space_pk=None, key=None):
     form_options = {'initial_status': request.GET.get('initial_status', '')} if not item and in_board else {}
     form_class = SubtaskForm if item and item.task.parent_id else ItemForm
     form = form_class(request.POST if request.method == 'POST' else None, request=request, space=space, item=item, **form_options)
-    form.submit_label = 'Zapisz zmiany' if item else 'Utwórz zadanie'
+    form.submit_label = t('Zapisz zmiany') if item else t('Utwórz zadanie')
     in_planning = request.GET.get('view') == 'backlog' and space.template in {'scrum', 'kanban'}
     if not item and (in_planning or in_board):
         form.initial['in_backlog'] = in_planning
@@ -832,7 +833,7 @@ def item_edit(request, pk=None, space_pk=None, key=None):
                 form_class = SubtaskForm if item and item.task.parent_id else ItemForm
                 form = form_class(request.POST, request=request, space=space, item=item, **form_options)
                 if not form.is_valid():
-                    return dialog_response(request, form, f'Edytuj {item.key}' if item else 'Utwórz zadanie', url, **background)
+                    return dialog_response(request, form, t('Edytuj {key}', key=item.key) if item else t('Utwórz zadanie'), url, **background)
                 data = form.cleaned_data
                 from .workflow import assert_snapshot, flow_snapshot
                 if item:
@@ -849,7 +850,8 @@ def item_edit(request, pk=None, space_pk=None, key=None):
                 if item and 'status' in data:
                     set_status(request, item, data['status'], in_backlog=data.get('in_backlog'))
                     task.refresh_from_db()
-                classification_before = {'kategoria zadania': task.get_task_type_display(), 'grupa': task.get_task_group_display()}
+                classification_before = {'kategoria zadania': task.get_task_type_display(localized=False),
+                                         'grupa': task.get_task_group_display(localized=False)}
                 for name in ('title', 'description', 'priority', 'assignee', 'due_at', 'task_type', 'task_group', 'reminder_at'):
                     if name in data:
                         setattr(task, name, data[name])
@@ -860,7 +862,7 @@ def item_edit(request, pk=None, space_pk=None, key=None):
                 item = WorkItem.objects.select_for_update().get(task=task)
                 if initial_status:
                     item.status = initial_status['key']
-                old_type, old_type_label = item.work_type, item.get_work_type_display()
+                old_type, old_type_label = item.work_type, item.get_work_type_display(localized=False)
                 for name in ('work_type', 'sprint', 'epic', 'points', 'start_at', 'in_backlog'):
                     if name in data:
                         setattr(item, name, data[name])
@@ -870,9 +872,10 @@ def item_edit(request, pk=None, space_pk=None, key=None):
                 if old_flow is not None:
                     metadata = {'fields': ['typ zgłoszenia'], 'changes': [{
                         'field': 'typ zgłoszenia', 'from_label': old_type_label,
-                        'to_label': item.get_work_type_display(),
+                        'to_label': item.get_work_type_display(localized=False),
                     }]} if old_type != item.work_type else {}
-                    classification_after = {'kategoria zadania': task.get_task_type_display(), 'grupa': task.get_task_group_display()}
+                    classification_after = {'kategoria zadania': task.get_task_type_display(localized=False),
+                                            'grupa': task.get_task_group_display(localized=False)}
                     changes = [{'field': name, 'from_label': value, 'to_label': classification_after[name]}
                                for name, value in classification_before.items() if value != classification_after[name]]
                     if changes:
@@ -882,9 +885,9 @@ def item_edit(request, pk=None, space_pk=None, key=None):
                     record(item, request.user, 'updated', 'zaktualizował zadanie w przestrzeni', metadata)
         except ValidationError as error:
             form.add_error(None, error)
-            return dialog_response(request, form, f'Edytuj {item.key}' if item else 'Utwórz zadanie', url, **background)
+            return dialog_response(request, form, t('Edytuj {key}', key=item.key) if item else t('Utwórz zadanie'), url, **background)
         return dialog_response(request, form, '', url, saved=True)
-    return dialog_response(request, form, f'Edytuj {item.key}' if item else 'Utwórz zadanie', url, **background)
+    return dialog_response(request, form, t('Edytuj {key}', key=item.key) if item else t('Utwórz zadanie'), url, **background)
 
 
 @login_required
@@ -928,7 +931,7 @@ def item_action(request, pk=None, space_pk=None, key=None):
             if action in {'status', 'backlog', 'board'}:
                 assert_snapshot(item, request.POST)
             if action in {'position', 'plan', 'up', 'down'} and not item_sort(request)['manual']:
-                raise ValidationError('Wybierz rosnącą kolejność ręczną, aby przestawiać zadania.')
+                raise ValidationError(t('Wybierz rosnącą kolejność ręczną, aby przestawiać zadania.'))
             if action == 'status':
                 set_status(request, item, request.POST.get('status'))
             elif action == 'position':
@@ -958,19 +961,19 @@ def item_action(request, pk=None, space_pk=None, key=None):
                 ordered = list(backlog_window(request, candidates.order_by('rank', 'pk')))
                 index = next((i for i, row in enumerate(ordered) if row.pk == item.pk), None)
                 if index is None:
-                    raise ValidationError('Zadanie nie jest już widoczne w tym backlogu. Odśwież listę.')
+                    raise ValidationError(t('Zadanie nie jest już widoczne w tym backlogu. Odśwież listę.'))
                 target = index + (-1 if action == 'up' else 1)
                 if 0 <= target < len(ordered):
                     other = ordered[target]
                     if not editable_to(SpaceTask.objects.filter(pk=other.task_id), request.user).exists():
                         raise PermissionDenied
                     if item.rank == other.rank:
-                        raise ValidationError('Zadania mają tę samą kolejność. Przenieś zadanie do innego sprintu i wróć do planowania.')
+                        raise ValidationError(t('Zadania mają tę samą kolejność. Przenieś zadanie do innego sprintu i wróć do planowania.'))
                     item.rank, other.rank = other.rank, item.rank
                     WorkItem.objects.bulk_update([item, other], ['rank'])
                     record(item, request.user, 'updated', 'zmienił kolejność zadania')
             else:
-                return HttpResponseBadRequest('Nieprawidłowa operacja.')
+                return HttpResponseBadRequest(t('Nieprawidłowa operacja.'))
     except ValidationError as error:
         if getattr(request, '_react_api', False) or request.headers.get('X-Work-Action') == 'true':
             return JsonResponse({'error': ' '.join(error.messages)}, status=400)
@@ -1007,8 +1010,8 @@ def sprint_create(request, pk):
                 raise PermissionDenied
             Sprint.objects.create(space=space, **form.cleaned_data)
         return dialog_response(request, form, '', url, saved=True)
-    form.submit_label = 'Utwórz sprint'
-    return dialog_response(request, form, 'Utwórz sprint', url, background_space=space)
+    form.submit_label = t('Utwórz sprint')
+    return dialog_response(request, form, t('Utwórz sprint'), url, background_space=space)
 
 
 @login_required
@@ -1018,14 +1021,14 @@ def sprint_plan(request, pk, sprint_pk, operation='edit'):
     if space.template != 'scrum' or not manage_space(request, space):
         raise PermissionDenied
     sprint = get_object_or_404(space.sprints.exclude(state='closed'), pk=sprint_pk)
-    title = {'edit': 'Edytuj sprint', 'start': 'Rozpocznij sprint', 'complete': 'Zakończ sprint'}[operation]
+    title = {'edit': t('Edytuj sprint'), 'start': t('Rozpocznij sprint'), 'complete': t('Zakończ sprint')}[operation]
     def build_form(current):
         data = request.POST if request.method == 'POST' else None
         if operation == 'complete':
             form = SprintCloseForm(data, space=space, sprint=current)
         else:
             form = SprintForm(data, initial={name: getattr(current, name) for name in ('name', 'goal', 'start_on', 'end_on')})
-            form.submit_label = 'Rozpocznij sprint' if operation == 'start' else 'Zapisz'
+            form.submit_label = t('Rozpocznij sprint') if operation == 'start' else t('Zapisz')
         form.planning_summary = planning_totals(visible_items(request).filter(space=space, sprint=current))
         form.sprint_name = current.name
         return form
@@ -1043,7 +1046,7 @@ def sprint_plan(request, pk, sprint_pk, operation='edit'):
                 sprint = get_object_or_404(space.sprints.select_for_update(), pk=sprint.pk)
                 form = build_form(sprint)
                 if sprint.state == 'closed':
-                    raise ValidationError('Sprint został już zakończony. Odśwież backlog.')
+                    raise ValidationError(t('Sprint został już zakończony. Odśwież backlog.'))
                 if form.is_valid():
                     if operation == 'complete':
                         update_sprint(request, sprint, 'close', form.cleaned_data['destination'])
@@ -1080,7 +1083,7 @@ def members(request, pk):
     form = MemberForm(request.POST if request.method == 'POST' else None, request=request)
     owner = space.private_owner_id == request.user.pk
     if not owner:
-        form.fields['role'].choices = [('member', 'Członek'), ('observer', 'Obserwator')]
+        form.fields['role'].choices = [('member', t('Członek')), ('observer', t('Obserwator'))]
     url = space_settings_url(request, space, 'members')
     if request.method == 'POST' and form.is_valid():
         from workplaces.models import Workplace
@@ -1094,16 +1097,16 @@ def members(request, pk):
             person = form.cleaned_data['person']
             previous = space.memberships.filter(user=person).first()
             if person.pk == space.private_owner_id or (not owner and (role == 'admin' or (previous and previous.role == 'admin'))):
-                form.add_error('person', 'Nie możesz zmienić roli tej osoby.')
+                form.add_error('person', t('Nie możesz zmienić roli tej osoby.'))
             elif not workplace_people(request.workplace).filter(pk=person.pk).exists():
-                form.add_error('person', 'Ta osoba nie należy już do Workspace.')
+                form.add_error('person', t('Ta osoba nie należy już do Workspace.'))
             else:
                 SpaceMembership.objects.update_or_create(space=space, user=person, defaults={'role': role})
                 if previous and previous.role != 'observer' and role == 'observer':
                     from documents.sharing import invalidate_space_drive_office_sessions
                     invalidate_space_drive_office_sessions(space)
                 return dialog_response(request, form, '', url, saved=True)
-    return dialog_response(request, form, 'Udostępnij przestrzeń / zmień rolę', url, settings_space=space, settings_tab='members')
+    return dialog_response(request, form, t('Udostępnij przestrzeń / zmień rolę'), url, settings_space=space, settings_tab='members')
 
 
 @login_required
@@ -1189,25 +1192,25 @@ def _configuration(request, space, *, requested_section):
         try:
             index = int(editor_index)
         except (TypeError, ValueError):
-            raise Http404('Nie znaleziono pozycji konfiguracji.')
+            raise Http404(t('Nie znaleziono pozycji konfiguracji.'))
         selected_set = next(formset for formset in sets if formset.prefix == section)
         count = len(classification_initial.get(section, config.settings.get(section, []))) if removing else len(selected_set.forms)
         if not 0 <= index < count:
-            raise Http404('Nie znaleziono pozycji konfiguracji.')
+            raise Http404(t('Nie znaleziono pozycji konfiguracji.'))
         editor = {'section': section, 'index': index, 'remove': removing}
     errors = []
     if request.method == 'POST' and all([formset.is_valid() for formset in sets]):
         settings = {formset.prefix: [{k: v for k, v in form.cleaned_data.items() if k != 'DELETE'} for form in formset if form.cleaned_data and not form.cleaned_data.get('DELETE')] for formset in sets}
         keys = {row['key'] for row in settings['statuses']}
         if {row['flow_stage'] for row in settings['statuses']} != {'queue', 'active', 'done'}:
-            errors.append('Proces pracy wymaga co najmniej jednej kolejki, etapu pracy w toku i zakończenia.')
+            errors.append(t('Proces pracy wymaga co najmniej jednej kolejki, etapu pracy w toku i zakończenia.'))
         if not settings['types']:
-            errors.append('Przestrzeń musi mieć co najmniej jeden typ zgłoszenia.')
+            errors.append(t('Przestrzeń musi mieć co najmniej jeden typ zgłoszenia.'))
         if not settings['categories']:
-            errors.append('Przestrzeń musi mieć co najmniej jedną kategorię.')
+            errors.append(t('Przestrzeń musi mieć co najmniej jedną kategorię.'))
         for row in settings['statuses']:
             if any(key not in keys for key in row['transitions']):
-                errors.append('Usuń przejścia prowadzące do usuniętego statusu.')
+                errors.append(t('Usuń przejścia prowadzące do usuniętego statusu.'))
         with transaction.atomic():
             # Match task writes: Workspace -> every affected Space -> configuration.
             # Shared configurations also govern spaces outside the editor's ACL.
@@ -1219,28 +1222,28 @@ def _configuration(request, space, *, requested_section):
             config = SpaceConfiguration.objects.select_for_update().get(pk=config.pk)
             current_revision = hashlib.sha256(json.dumps(config.settings, sort_keys=True).encode()).hexdigest()
             if request.POST.get('revision') != current_revision:
-                errors.append('Konfiguracja zmieniła się od otwarcia formularza. Odśwież stronę przed zapisem.')
+                errors.append(t('Konfiguracja zmieniła się od otwarcia formularza. Odśwież stronę przed zapisem.'))
             items = WorkItem.objects.filter(space__configuration=config)
             old_categories = {s['key']: s['category'] for s in config.settings['statuses']}
             old_stages = {s['key']: status_flow_stage(s) for s in config.settings['statuses']}
             used = set(items.values_list('status', flat=True))
             if not used.issubset(keys):
-                errors.append('Nie można usunąć statusu używanego przez zadania.')
+                errors.append(t('Nie można usunąć statusu używanego przez zadania.'))
             if any(row['key'] in used and old_categories.get(row['key']) != row['category'] for row in settings['statuses']):
-                errors.append('Najpierw przenieś zadania przed zmianą stanu ich statusu.')
+                errors.append(t('Najpierw przenieś zadania przed zmianą stanu ich statusu.'))
             if any(row['key'] in used and old_stages.get(row['key']) != row['flow_stage'] for row in settings['statuses']):
-                errors.append('Najpierw przenieś zadania przed zmianą etapu przepływu ich statusu.')
+                errors.append(t('Najpierw przenieś zadania przed zmianą etapu przepływu ich statusu.'))
             if items.exclude(work_type__in=[row['key'] for row in settings['types']]).exists():
-                errors.append('Nie można usunąć typu używanego przez zadania.')
+                errors.append(t('Nie można usunąć typu używanego przez zadania.'))
             tasks = SpaceTask.objects.filter(space__configuration=config)
             if tasks.exclude(task_type__in=[row['key'] for row in settings['categories']]).exists():
-                errors.append('Nie można usunąć kategorii używanej przez zadania.')
+                errors.append(t('Nie można usunąć kategorii używanej przez zadania.'))
             if tasks.exclude(task_group='').exclude(task_group__in=[row['key'] for row in settings['groups']]).exists():
-                errors.append('Nie można usunąć grupy używanej przez zadania.')
+                errors.append(t('Nie można usunąć grupy używanej przez zadania.'))
             if not errors:
                 config.settings = {**config.settings, **settings}
                 config.save(update_fields=['settings'])
-                messages.success(request, 'Konfiguracja została zapisana.')
+                messages.success(request, t('Konfiguracja została zapisana.'))
                 if editor:
                     view_query = workflow_query if section == 'statuses' else ''
                     return redirect(space_settings_url(request, space, section) + f'{view_query}#{section}')
@@ -1265,11 +1268,11 @@ def _configuration(request, space, *, requested_section):
             editor = {'section': section, 'index': 0, 'remove': False}
 
     labels = {
-        'statuses': ('Proces pracy', 'Dodaj stan', 'Edytuj etap', 'Usuń etap', 'Brak stanów.'),
-        'types': ('Typy zgłoszeń', 'Dodaj typ zgłoszenia', 'Edytuj typ zgłoszenia', 'Usuń typ zgłoszenia', 'Brak typów zgłoszeń.'),
-        'fields': ('Pola dodatkowe', 'Dodaj pole dodatkowe', 'Edytuj pole dodatkowe', 'Usuń pole dodatkowe', 'Brak pól dodatkowych.'),
-        'categories': ('Kategorie', 'Dodaj kategorię', 'Edytuj kategorię', 'Usuń kategorię', 'Brak kategorii.'),
-        'groups': ('Grupy', 'Dodaj grupę', 'Edytuj grupę', 'Usuń grupę', 'Brak grup.'),
+        'statuses': (t('Proces pracy'), t('Dodaj stan'), t('Edytuj etap'), t('Usuń etap'), t('Brak stanów.')),
+        'types': (t('Typy zgłoszeń'), t('Dodaj typ zgłoszenia'), t('Edytuj typ zgłoszenia'), t('Usuń typ zgłoszenia'), t('Brak typów zgłoszeń.')),
+        'fields': (t('Pola dodatkowe'), t('Dodaj pole dodatkowe'), t('Edytuj pole dodatkowe'), t('Usuń pole dodatkowe'), t('Brak pól dodatkowych.')),
+        'categories': (t('Kategorie'), t('Dodaj kategorię'), t('Edytuj kategorię'), t('Usuń kategorię'), t('Brak kategorii.')),
+        'groups': (t('Grupy'), t('Dodaj grupę'), t('Edytuj grupę'), t('Usuń grupę'), t('Brak grup.')),
     }
     icons = {'key': 'hash', 'label': 'align-left', 'icon': 'shapes', 'description': 'align-left',
              'category': 'list-checks', 'transitions': 'workflow', 'flow_stage': 'workflow',
@@ -1296,16 +1299,16 @@ def _configuration(request, space, *, requested_section):
                 value = status_flow_stage(saved) if name == 'flow_stage' else saved.get(name)
                 field = empty_form.fields[name]
                 if name == 'required':
-                    value = 'Tak' if value else 'Nie'
+                    value = t('Tak') if value else t('Nie')
                 elif name == 'transitions':
                     choices = dict(field.choices)
-                    value = ', '.join(choices.get(item, item) for item in (value or []))
+                    value = ', '.join(str(choices.get(item, item)) for item in (value or []))
                 elif hasattr(field, 'choices'):
                     value = dict(field.choices).get(value, value)
                 cell = {'key': name, 'value': value or '—'}
                 if key in {'types', 'statuses'} and name == 'label':
                     icon = issue_type_icon(saved['key'], saved.get('icon')) if key == 'types' else status_icon(saved)
-                    cell.update(icon=icon, icon_label=dict(empty_form.fields['icon'].choices).get(icon, 'Domyślna dla etapu'))
+                    cell.update(icon=icon, icon_label=dict(empty_form.fields['icon'].choices).get(icon, t('Domyślna dla etapu')))
                 cells.append(cell)
             rows.append({'index': index, 'label': saved.get('label', saved.get('key', '')),
                          'color': configuration_name_color(key, saved),
@@ -1337,7 +1340,7 @@ def _configuration(request, space, *, requested_section):
         _, add_label, edit_label, remove_label, _ = labels[editor['section']]
         editor_title = remove_label if editor['remove'] else (edit_label if editor['index'] < len(editor_group['rows']) else add_label)
         if editor['section'] == 'statuses' and not editor['remove'] and editor['index'] >= len(editor_group['rows']):
-            editor_title = 'Dodaj etap'
+            editor_title = t('Dodaj etap')
     configuration_url = space_url(request, space, f'configuration/?section={section}')
     if section == 'statuses':
         configuration_url += workflow_query
@@ -1350,7 +1353,7 @@ def _configuration(request, space, *, requested_section):
         'workflow_tabs': [
             {'key': key, 'label': label, 'icon': icon,
              'url': space_settings_url(request, space, 'statuses') + f'&workflow_view={key}'}
-            for key, label, icon in [('states', 'Stany', 'list-checks'), ('map', 'Mapa', 'workflow')]
+            for key, label, icon in [('states', t('Stany'), 'list-checks'), ('map', t('Mapa'), 'workflow')]
         ],
         'sets': groups, 'editor': editor, 'editor_form': editor_form, 'editor_fields': editor_fields,
         'editor_title': editor_title, 'editor_type_icon': editor_type_icon, 'editor_icon_subject': editor_icon_subject,

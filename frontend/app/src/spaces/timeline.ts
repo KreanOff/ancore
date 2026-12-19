@@ -1,3 +1,4 @@
+import { locale, t } from '../shared/i18n';
 export type TimelineScale = 'weeks' | 'months' | 'quarters';
 
 /** Task dates include both their first and last day. */
@@ -26,9 +27,9 @@ const DAY_MS = 86400000;
 export const MIN_DAY = -719162; // 0001-01-01, matching Django's date range.
 export const MAX_DAY = 2932896; // 9999-12-31.
 export const timelineScales: { value: TimelineScale; label: string; dayWidth: number }[] = [
-  { value: 'weeks', label: 'Tygodnie', dayWidth: 36 },
-  { value: 'months', label: 'Miesiące', dayWidth: 12 },
-  { value: 'quarters', label: 'Kwartały', dayWidth: 4 },
+  { value: 'weeks', label: t('Tygodnie'), dayWidth: 36 },
+  { value: 'months', label: t('Miesiące'), dayWidth: 12 },
+  { value: 'quarters', label: t('Kwartały'), dayWidth: 4 },
 ];
 
 const date = (day: number) => new Date(day * DAY_MS);
@@ -46,12 +47,12 @@ export function parseDay(value: string | null | undefined): number | null {
 
 export function dayKey(day: number): string {
   if (!Number.isInteger(day) || day < MIN_DAY || day > MAX_DAY)
-    throw new RangeError('Data jest poza obsługiwanym zakresem.');
+    throw new RangeError(t('Data jest poza obsługiwanym zakresem.'));
   return date(day).toISOString().slice(0, 10);
 }
 
 export function dayLabel(day: number): string {
-  return date(day).toLocaleDateString('pl-PL', {
+  return date(day).toLocaleDateString(locale, {
     timeZone: 'UTC',
     day: '2-digit',
     month: '2-digit',
@@ -170,7 +171,7 @@ function segments(
       label = String(current.getUTCDate());
     } else if (unit === 'week') {
       end = weekStart(cursor) + 7;
-      label = current.toLocaleDateString('pl-PL', {
+      label = current.toLocaleDateString(locale, {
         timeZone: 'UTC',
         day: 'numeric',
         month: 'short',
@@ -180,10 +181,12 @@ function segments(
       label = String(current.getUTCFullYear());
     } else if (unit === 'quarter') {
       end = quarterStart(cursor, 1);
-      label = `${['I', 'II', 'III', 'IV'][Math.floor(current.getUTCMonth() / 3)]} kwartał`;
+      label = t('{value} kwartał', {
+        value: ['I', 'II', 'III', 'IV'][Math.floor(current.getUTCMonth() / 3)],
+      });
     } else {
       end = monthStart(cursor, 1);
-      label = current.toLocaleDateString('pl-PL', {
+      label = current.toLocaleDateString(locale, {
         timeZone: 'UTC',
         month: 'long',
         year: 'numeric',

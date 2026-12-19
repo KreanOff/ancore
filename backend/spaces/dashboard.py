@@ -7,6 +7,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_POST
 
+from core.i18n import lazy_t, t
 from .models import Space, SpaceDashboardLayout
 from .services import space_url, visible_spaces
 
@@ -15,18 +16,18 @@ COLUMNS = 12
 MAX_ROWS = 200
 MAX_HEIGHT = 16
 METRICS = (
-    ('completed', 'Zakończone', 'circle-check'),
-    ('updated', 'Zaktualizowane', 'refresh-cw'),
-    ('created', 'Utworzone', 'plus'),
-    ('due', 'Zbliżające się terminy', 'calendar-days'),
+    ('completed', lazy_t('Zakończone'), 'circle-check'),
+    ('updated', lazy_t('Zaktualizowane'), 'refresh-cw'),
+    ('created', lazy_t('Utworzone'), 'plus'),
+    ('due', lazy_t('Zbliżające się terminy'), 'calendar-days'),
 )
 PANELS = (
-    ('statuses', 'Przegląd statusów', 'circle-dot'),
-    ('activity', 'Ostatnia aktywność', 'activity'),
-    ('priorities', 'Podział priorytetów', 'chart-column'),
-    ('types', 'Typy zgłoszeń', 'layers'),
-    ('workload', 'Obciążenie zespołu', 'users'),
-    ('epics', 'Postęp epików', 'zap'),
+    ('statuses', lazy_t('Przegląd statusów'), 'circle-dot'),
+    ('activity', lazy_t('Ostatnia aktywność'), 'activity'),
+    ('priorities', lazy_t('Podział priorytetów'), 'chart-column'),
+    ('types', lazy_t('Typy zgłoszeń'), 'layers'),
+    ('workload', lazy_t('Obciążenie zespołu'), 'users'),
+    ('epics', lazy_t('Postęp epików'), 'zap'),
 )
 
 
@@ -107,13 +108,13 @@ def save_layout(request, pk):
             raise ValueError
         widgets = validate_widgets(space, payload['widgets'])
     except (ValueError, KeyError, TypeError, UnicodeDecodeError):
-        return JsonResponse({'error': 'Nieprawidłowy układ pulpitu.'}, status=400)
+        return JsonResponse({'error': t('Nieprawidłowy układ pulpitu.')}, status=400)
     # Lock the parent too, so two first saves cannot both create revision one.
     Space.objects.select_for_update().get(pk=space.pk)
     get_object_or_404(visible_spaces(request), pk=space.pk)
     layout = SpaceDashboardLayout.objects.select_for_update().filter(space=space, user=request.user).first()
     if payload['revision'] != (layout.revision if layout else 0):
-        return JsonResponse({'error': 'Pulpit zmieniono w innym oknie. Odśwież stronę przed kolejną zmianą.'}, status=409)
+        return JsonResponse({'error': t('Pulpit zmieniono w innym oknie. Odśwież stronę przed kolejną zmianą.')}, status=409)
     if layout is None:
         layout = SpaceDashboardLayout(space=space, user=request.user)
     layout.widgets = widgets

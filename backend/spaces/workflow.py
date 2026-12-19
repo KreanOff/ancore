@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.db.models import Count, Q
 from django.utils import timezone
 
+from core.i18n import t
 from .defaults import status_flow_stage
 
 
@@ -15,7 +16,7 @@ def initial_status(space, category='new', key=None):
     if key is not None:
         selected = next((row for row in statuses if row['key'] == key), None)
         if selected is None:
-            raise ValidationError('Wybrany status jest już niedostępny. Odśwież formularz.')
+            raise ValidationError(t('Wybrany status jest już niedostępny. Odśwież formularz.'))
         return selected
     queue = next((row for row in statuses if status_flow_stage(row) == 'queue'), statuses[0])
     if category == 'new':
@@ -26,13 +27,13 @@ def initial_status(space, category='new', key=None):
 def assert_snapshot(item, data, *, blocked=False):
     """Optional fields keep old callers compatible; current clients send all."""
     if 'source_status' in data and data['source_status'] != item.status:
-        raise ValidationError('Zadanie zmieniło status. Odśwież widok i spróbuj ponownie.', code='conflict')
+        raise ValidationError(t('Zadanie zmieniło status. Odśwież widok i spróbuj ponownie.'), code='conflict')
     if 'source_in_backlog' in data:
         value = data['source_in_backlog']
         if value not in {'true', 'false'} or (value == 'true') != item.in_backlog:
-            raise ValidationError('Zadanie zmieniło miejsce planowania. Odśwież widok i spróbuj ponownie.', code='conflict')
+            raise ValidationError(t('Zadanie zmieniło miejsce planowania. Odśwież widok i spróbuj ponownie.'), code='conflict')
     if blocked and 'source_blocked_revision' in data and str(item.task.blocked_revision) != data['source_blocked_revision']:
-        raise ValidationError('Blokada zadania zmieniła się. Odśwież widok i spróbuj ponownie.', code='conflict')
+        raise ValidationError(t('Blokada zadania zmieniła się. Odśwież widok i spróbuj ponownie.'), code='conflict')
 
 
 def validate_placement(item, previous=None):
@@ -41,13 +42,13 @@ def validate_placement(item, previous=None):
     definitions = {row['key']: row for row in item.space.statuses}
     target = definitions.get(item.status)
     if target is None:
-        raise ValidationError('Wybrany status jest już niedostępny. Odśwież formularz.')
+        raise ValidationError(t('Wybrany status jest już niedostępny. Odśwież formularz.'))
     if previous and previous['status'] != item.status:
         current = definitions.get(previous['status'])
         if current is None or item.status not in current.get('transitions', []):
-            raise ValidationError('To przejście statusu nie jest dozwolone w tej przestrzeni.')
+            raise ValidationError(t('To przejście statusu nie jest dozwolone w tej przestrzeni.'))
     if item.in_backlog and target['category'] == 'closed':
-        raise ValidationError('Zakończonego zadania nie można umieścić w backlogu. Najpierw otwórz je ponownie.')
+        raise ValidationError(t('Zakończonego zadania nie można umieścić w backlogu. Najpierw otwórz je ponownie.'))
     limit = target.get('wip_limit')
     if item.in_backlog or status_flow_stage(target) != 'active' or not limit:
         return
@@ -57,7 +58,7 @@ def validate_placement(item, previous=None):
     occupied = WorkItem.objects.filter(space_id=item.space_id, status=item.status, in_backlog=False).exclude(
         pk=item.pk).exclude(task__status='closed').count()
     if occupied >= limit:
-        raise ValidationError('Nie można przyjąć zadania do tej kolumny: osiągnięto limit WIP. Zakończ lub przenieś bieżącą pracę.', code='wip_limit')
+        raise ValidationError(t('Nie można przyjąć zadania do tej kolumny: osiągnięto limit WIP. Zakończ lub przenieś bieżącą pracę.'), code='wip_limit')
 
 
 def update_flow_times(item, previous=None):
@@ -126,15 +127,15 @@ def set_block(request, item, *, clear=False):
     else:
         reason = request.POST.get('blocked_reason', '').strip()
         if not reason or len(reason) > 2000:
-            raise ValidationError('Podaj powód blokady (od 1 do 2000 znaków).')
+            raise ValidationError(t('Podaj powód blokady (od 1 do 2000 znaków).'))
         people = block_responsible_people(task)
         raw = request.POST.get('blocked_responsible', '')
         if raw:
             if not raw.isascii() or not raw.isdecimal() or len(raw) > 18:
-                raise ValidationError('Wybierz dostępną osobę odpowiedzialną za usunięcie blokady.')
+                raise ValidationError(t('Wybierz dostępną osobę odpowiedzialną za usunięcie blokady.'))
             responsible = people.filter(pk=int(raw)).first()
             if responsible is None:
-                raise ValidationError('Wybierz dostępną osobę odpowiedzialną za usunięcie blokady.')
+                raise ValidationError(t('Wybierz dostępną osobę odpowiedzialną za usunięcie blokady.'))
         else:
             responsible = people.filter(pk=task.assignee_id).first() if task.assignee_id else None
         if task.blocked_at and task.blocked_reason == reason and task.blocked_responsible_id == getattr(responsible, 'pk', None):

@@ -1,2 +1,3 @@
-<span class="work-planning-summary">{% if space.template == 'scrum' %}<span title="Suma estymacji dostępnych zadań po filtrach">{{ backlog_totals.points }} pkt</span>{% if backlog_totals.unestimated %}<span>{{ backlog_totals.unestimated }} bez estymacji</span>{% endif %}{% endif %}</span>
-{% if space.template == 'scrum' and can_manage %}<a class="tasks-filter-button work-backlog-sprint-create" href="{{ sprint_create_url }}" data-work-open aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i>Utwórz sprint</a>{% endif %}
+{% load ancore_i18n %}
+<span class="work-planning-summary">{% if space.template == 'scrum' %}<span title="{% t 'Suma estymacji dostępnych zadań po filtrach' %}">{{ backlog_totals.points }} {% t 'pkt' %}</span>{% if backlog_totals.unestimated %}<span>{{ backlog_totals.unestimated }} {% t 'bez estymacji' %}</span>{% endif %}{% endif %}</span>
+{% if space.template == 'scrum' and can_manage %}<a class="tasks-filter-button work-backlog-sprint-create" href="{{ sprint_create_url }}" data-work-open aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i>{% t 'Utwórz sprint' %}</a>{% endif %}

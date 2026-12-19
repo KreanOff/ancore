@@ -1,3 +1,4 @@
+{% load ancore_i18n %}
 <section class="tasks-project-notes-thread" data-tag-notes-thread data-tag-id="{{ tag.id }}" hidden>
     {% for note in tag.tag_notes.all %}
     <article class="tasks-project-note {% if note.author_id == request.user.id %}tasks-project-note--owned{% endif %}" data-tag-note-item data-tag-note-id="{{ note.id }}">
@@ -9,12 +10,12 @@
                 <strong>{{ note.author.get_full_name|default:note.author.username|default:"System" }}</strong>
                 <time datetime="{{ note.created_at|date:'c' }}">{{ note.created_at|date:"d.m.Y, H:i" }}</time>
                 {% if note.edited_at %}
-                <span class="tasks-project-note__edited">| Edytowano: <time datetime="{{ note.edited_at|date:'c' }}">{{ note.edited_at|date:"d.m.Y, H:i" }}</time></span>
+                <span class="tasks-project-note__edited">{% t '| Edytowano:' %} <time datetime="{{ note.edited_at|date:'c' }}">{{ note.edited_at|date:"d.m.Y, H:i" }}</time></span>
                 {% endif %}
             </div>
             {% if note.author_id == request.user.id and can_edit_tags or note.author_id == request.user.id and not space %}
             <div class="tasks-project-note__actions">
-                <button type="button" class="tasks-project-note__icon-button" title="Edytuj notatkę" aria-label="Edytuj notatkę" data-tag-note-edit-toggle>
+                <button type="button" class="tasks-project-note__icon-button" title="{% t 'Edytuj notatkę' %}" aria-label="{% t 'Edytuj notatkę' %}" data-tag-note-edit-toggle>
                     <i data-icon="pencil" aria-hidden="true"></i>
                 </button>
                 <form method="post" class="tasks-project-note__delete-form" data-tag-note-delete-form>
@@ -23,7 +24,7 @@
                     <input type="hidden" name="next" value="{{ request.get_full_path }}">
                     <input type="hidden" name="tag_id" value="{{ tag.id }}">
                     <input type="hidden" name="note_id" value="{{ note.id }}">
-                    <button type="submit" class="tasks-project-note__icon-button" title="Usuń notatkę" aria-label="Usuń notatkę">
+                    <button type="submit" class="tasks-project-note__icon-button" title="{% t 'Usuń notatkę' %}" aria-label="{% t 'Usuń notatkę' %}">
                         <i data-icon="trash-2" aria-hidden="true"></i>
                     </button>
                 </form>
@@ -39,17 +40,17 @@
                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
                 <input type="hidden" name="tag_id" value="{{ tag.id }}">
                 <input type="hidden" name="note_id" value="{{ note.id }}">
-                <label class="u-sr-only" for="tag-note-edit-{{ note.id }}">Treść notatki</label>
+                <label class="u-sr-only" for="tag-note-edit-{{ note.id }}">{% t 'Treść notatki' %}</label>
                 <textarea id="tag-note-edit-{{ note.id }}" name="message" class="tasks-project-note__edit-input" rows="3" data-tag-note-edit-input>{{ note.message }}</textarea>
                 <div class="tasks-project-note__edit-actions">
-                    <button type="button" class="tasks-project-note__secondary" data-tag-note-edit-cancel>Anuluj</button>
-                    <button type="submit" class="tasks-project-note__primary">Zapisz</button>
+                    <button type="button" class="tasks-project-note__secondary" data-tag-note-edit-cancel>{% t 'Anuluj' %}</button>
+                    <button type="submit" class="tasks-project-note__primary">{% t 'Zapisz' %}</button>
                 </div>
             </form>
             {% endif %}
         </div>
     </article>
     {% empty %}
-    <p class="tasks-project-notes-empty" data-tag-notes-empty>Brak notatek. Napisz pierwszą.</p>
+    <p class="tasks-project-notes-empty" data-tag-notes-empty>{% t 'Brak notatek. Napisz pierwszą.' %}</p>
     {% endfor %}
 </section>

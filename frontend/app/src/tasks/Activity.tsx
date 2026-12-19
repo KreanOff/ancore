@@ -1,3 +1,4 @@
+import { locale, t } from '../shared/i18n';
 import { FileIcon } from '../documents/Icons';
 import { Avatar } from '../shared/Avatar';
 import { FileName } from '../shared/FileName';
@@ -58,7 +59,7 @@ export function ActivityItem({ item }: { item: Activity }) {
           <strong>{item.actor}</strong>
           {item.kind !== 'comment' ? ' ' + item.message + ' ' : ' '}
           <time dateTime={item.created_at}>
-            {new Date(item.created_at).toLocaleString('pl-PL', {
+            {new Date(item.created_at).toLocaleString(locale, {
               timeZone: 'Europe/Warsaw',
               day: '2-digit',
               month: '2-digit',
@@ -73,7 +74,7 @@ export function ActivityItem({ item }: { item: Activity }) {
               {item.message}
             </div>
             {item.files.length ? (
-              <div className="tasks-comment-images" aria-label="Załączniki w wiadomości">
+              <div className="tasks-comment-images" aria-label={t('Załączniki w wiadomości')}>
                 {item.files.map((file) =>
                   file.image ? (
                     <a
@@ -82,7 +83,7 @@ export function ActivityItem({ item }: { item: Activity }) {
                       href={file.url}
                       target="_blank"
                       rel="noopener"
-                      title={`Otwórz zdjęcie: ${file.name}`}
+                      title={t('Otwórz zdjęcie: {name}', { name: file.name })}
                     >
                       <img src={file.url} alt="" loading="lazy" />
                       <span className="tasks-attachment-name">
@@ -133,15 +134,15 @@ export function ActivityItem({ item }: { item: Activity }) {
           </p>
         ) : m.fields ? (
           <p className="tasks-issue-feed-note">
-            Zmienione pola: <strong>{m.fields.join(', ')}</strong>
+            {t('Zmienione pola:')} <strong>{m.fields.join(', ')}</strong>
           </p>
         ) : item.action === 'created' && m.title ? (
           <p className="tasks-issue-feed-note">
-            Tytuł: <strong>{m.title}</strong>
+            {t('Tytuł:')} <strong>{m.title}</strong>
           </p>
         ) : m.count ? (
           <p className="tasks-issue-feed-note">
-            Liczba: <strong>{m.count}</strong>
+            {t('Liczba:')} <strong>{m.count}</strong>
           </p>
         ) : m.subtask_title ? (
           <p className="tasks-issue-feed-note">
@@ -162,7 +163,7 @@ export function Attachments({
   remove: (file: FileData) => void;
 }) {
   return files.length ? (
-    <section className="tasks-issue-attachments" aria-label="Załączniki">
+    <section className="tasks-issue-attachments" aria-label={t('Załączniki')}>
       <div className="tasks-attachments-grid">
         {files.map((file) => (
           <div className="tasks-attachment-card" key={file.id}>
@@ -183,7 +184,7 @@ export function Attachments({
               <button
                 type="button"
                 className="tasks-delete-attach-btn"
-                aria-label={`Usuń załącznik ${file.name}`}
+                aria-label={t('Usuń załącznik {name}', { name: file.name })}
                 onClick={() => remove(file)}
               >
                 <Icon name="trash-2" />

@@ -1,3 +1,4 @@
+import { locale, t } from '../shared/i18n';
 import { useState } from 'react';
 import { Icon } from '../shared/Icon';
 import { LoadMore } from '../shared/LoadMore';
@@ -44,15 +45,15 @@ interface Preview {
 }
 
 const headings = [
-  ['file-text', 'Raport'],
-  ['list-checks', 'Zawartość'],
-  ['calendar-days', 'Zakres'],
-  ['download', 'Pobieranie'],
+  ['file-text', t('Raport')],
+  ['list-checks', t('Zawartość')],
+  ['calendar-days', t('Zakres')],
+  ['download', t('Pobieranie')],
 ];
 
 function displayCell(report: string, index: number, value: string | number | null) {
   if (value == null || value === '') return '—';
-  if (typeof value === 'number') return value.toLocaleString('pl-PL');
+  if (typeof value === 'number') return value.toLocaleString(locale);
   if ((report === 'tasks' || report === 'overdue') && index >= 7) return dateLabel(value, true);
   if ((report === 'activity' && index === 0) || (report === 'sprints' && [2, 3].includes(index)))
     return dateLabel(value);
@@ -91,7 +92,7 @@ function ReportPreview({
             <div
               className="work-report-preview-scroll"
               role="region"
-              aria-label="Podgląd raportu"
+              aria-label={t('Podgląd raportu')}
               tabIndex={0}
             >
               <table className="app-data-table app-data-table--native" aria-label={preview.name}>
@@ -116,7 +117,7 @@ function ReportPreview({
               </table>
             </div>
             {!preview.rows.length ? (
-              <p className="work-caption">Brak danych dla wybranego zakresu.</p>
+              <p className="work-caption">{t('Brak danych dla wybranego zakresu.')}</p>
             ) : null}
             <LoadMore
               loaded={preview.window.end}
@@ -124,7 +125,7 @@ function ReportPreview({
               hasMore={!!preview.window.next_url}
               loading={loading}
               error={error}
-              label="Wiersze raportu"
+              label={t('Wiersze raportu')}
               onLoad={() => void load(preview.window.next_url)}
             />
           </>
@@ -136,16 +137,16 @@ function ReportPreview({
               className="tasks-filter-button"
               onClick={() => void load(row.preview_url)}
             >
-              Spróbuj ponownie
+              {t('Spróbuj ponownie')}
             </button>
           </div>
         ) : (
-          <p role="status">Wczytywanie raportu…</p>
+          <p role="status">{t('Wczytywanie raportu…')}</p>
         )}
       </div>
       <footer className="tasks-modal__footer">
         <button type="button" className="btn btn-secondary app-action-pill" data-close-modal>
-          Zamknij
+          {t('Zamknij')}
         </button>
         {preview ? <ReportDownloads files={row} name={row.name} dialog /> : null}
       </footer>
@@ -190,10 +191,13 @@ export function ReportCatalog({
         <div
           className="work-report-scroll"
           role="region"
-          aria-label="Raporty przestrzeni"
+          aria-label={t('Raporty przestrzeni')}
           tabIndex={0}
         >
-          <table className="app-data-table app-data-table--native" aria-label="Raporty przestrzeni">
+          <table
+            className="app-data-table app-data-table--native"
+            aria-label={t('Raporty przestrzeni')}
+          >
             <thead>
               <tr>
                 {headings.map(([icon, text]) => (
@@ -215,7 +219,7 @@ export function ReportCatalog({
                         type="button"
                         className="work-report-open"
                         aria-haspopup="dialog"
-                        title={`Podgląd raportu „${row.name}”`}
+                        title={t('Podgląd raportu „{name}”', { name: row.name })}
                         disabled={busy}
                         onClick={(event) => setPreview({ row, trigger: event.currentTarget })}
                       >
@@ -232,14 +236,14 @@ export function ReportCatalog({
                           type="button"
                           className="tasks-filter-button"
                           disabled={busy}
-                          aria-label={`Historia raportu „${row.name}”`}
+                          aria-label={t('Historia raportu „{name}”', { name: row.name })}
                           aria-haspopup="dialog"
                           onClick={(event) =>
                             setPreview({ row, trigger: event.currentTarget, history: true })
                           }
                         >
                           <Icon name="history" />
-                          Historia
+                          {t('Historia')}
                         </button>
                       ) : null}
                       {row.edit_url ? (
@@ -247,8 +251,8 @@ export function ReportCatalog({
                           type="button"
                           className="tasks-icon-button"
                           disabled={busy}
-                          title="Edytuj raport"
-                          aria-label={`Edytuj raport „${row.name}”`}
+                          title={t('Edytuj raport')}
+                          aria-label={t('Edytuj raport „{name}”', { name: row.name })}
                           aria-haspopup="dialog"
                           onClick={(event) => onEdit(row, event.currentTarget)}
                         >
@@ -260,8 +264,8 @@ export function ReportCatalog({
                           type="button"
                           className="tasks-icon-button"
                           disabled={busy}
-                          title="Usuń raport"
-                          aria-label={`Usuń raport „${row.name}”`}
+                          title={t('Usuń raport')}
+                          aria-label={t('Usuń raport „{name}”', { name: row.name })}
                           aria-haspopup="dialog"
                           onClick={() => onRemove(row)}
                         >
@@ -291,8 +295,8 @@ export function ReportCatalog({
           loading={loading}
           disabled={busy}
           onLoad={() => void more()}
-          label="Raporty"
-          completeLabel="Wszystkie raporty"
+          label={t('Raporty')}
+          completeLabel={t('Wszystkie raporty')}
         />
       </div>
       {preview ? (

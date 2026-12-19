@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { TaskMetadata } from '../shared/TaskMetadata';
 import { issueTypeBadgeStyle, issueTypeIconStyle } from '../shared/issue-type-color';
 import { statusColorStyle } from '../shared/status-color';
@@ -13,7 +14,7 @@ export function ItemType({ item }: { item: Item }) {
     <span
       className="tasks-issue-type"
       style={issueTypeBadgeStyle(item.type_color)}
-      title={`Typ zgłoszenia: ${item.type_label}`}
+      title={t('Typ zgłoszenia: {type_label}', { type_label: item.type_label })}
     >
       <Icon name={item.type_icon} style={issueTypeIconStyle(item.type_color)} />
       <span>{item.type_label}</span>
@@ -34,14 +35,18 @@ function Planning({
       {scrum ? (
         <span
           className="work-item-points"
-          title={item.points === null ? 'Brak estymacji' : `Estymacja: ${item.points} pkt`}
+          title={
+            item.points === null
+              ? t('Brak estymacji')
+              : t('Estymacja: {points} pkt', { points: item.points })
+          }
         >
           {item.points ?? '—'}
         </span>
       ) : null}
       <span
         className={`work-backlog-assignee${showAssigneeName ? ' work-backlog-assignee--named' : ''}`}
-        title={item.assignee?.label || 'Brak wykonawcy'}
+        title={item.assignee?.label || t('Brak wykonawcy')}
       >
         {item.assignee ? (
           <Avatar data={item.assignee.avatar} className="tasks-issue-mini-avatar" />
@@ -49,7 +54,7 @@ function Planning({
           <Icon name="user" />
         )}
         {showAssigneeName ? (
-          <span className="work-assignee-name">{item.assignee?.label || 'Nie przypisano'}</span>
+          <span className="work-assignee-name">{item.assignee?.label || t('Nie przypisano')}</span>
         ) : null}
       </span>
     </>
@@ -67,7 +72,9 @@ function itemLink(item: Item, onReorder: ActionsProps['onReorder'], title?: stri
   if (!onReorder || !item.editable) return link;
   return {
     ...link,
-    title: `${title ?? item.title}\nAlt + ↑ lub ↓ przesuwa zadanie o jedno miejsce.`,
+    title: t('{title}\nAlt + ↑ lub ↓ przesuwa zadanie o jedno miejsce.', {
+      title: title ?? item.title,
+    }),
     'aria-keyshortcuts': 'Alt+ArrowUp Alt+ArrowDown',
     'aria-describedby': 'work-reorder-help',
     onKeyDown(event: KeyboardEvent<HTMLAnchorElement>) {
@@ -113,8 +120,8 @@ function ItemIdentity({
             {showBlockIcon && item.blocked ? (
               <span
                 className="work-blocked-indicator"
-                title={`Zablokowane: ${item.blocked.reason}`}
-                aria-label={`Zablokowane: ${item.blocked.reason}`}
+                title={t('Zablokowane: {reason}', { reason: item.blocked.reason })}
+                aria-label={t('Zablokowane: {reason}', { reason: item.blocked.reason })}
               >
                 <Icon name="circle-alert" />
               </span>
@@ -166,7 +173,7 @@ export function ItemRow(props: RowProps) {
       <input
         type="checkbox"
         className="tasks-row-checkbox"
-        aria-label={`Zaznacz ${item.key} · ${item.title}`}
+        aria-label={t('Zaznacz {key} · {title}', { key: item.key, title: item.title })}
         checked={selected}
         disabled={planning && !item.editable}
         onChange={(event) => select(event.target.checked)}
@@ -210,20 +217,22 @@ export function ItemCard(
       <div className="work-sprint-card-details">
         <TaskMetadata item={item} />
       </div>
-      <div className="work-sprint-card-meta" aria-label="Metadane zadania">
+      <div className="work-sprint-card-meta" aria-label={t('Metadane zadania')}>
         <ItemType item={item} />
         <Planning item={item} scrum={scrum} showAssigneeName />
       </div>
       {item.blocked ? (
-        <div className="work-card-blocked" aria-label="Blokada zadania">
+        <div className="work-card-blocked" aria-label={t('Blokada zadania')}>
           <span>
-            <Icon name="circle-alert" /> Zablokowane · {flowAge(item.blocked.at)}
+            <Icon name="circle-alert" /> {t('Zablokowane ·')} {flowAge(item.blocked.at)}
           </span>
           <span className="work-card-blocked-reason" title={item.blocked.reason}>
             {item.blocked.reason}
           </span>
           {item.blocked.responsible ? (
-            <span>Odpowiedzialny: {item.blocked.responsible.label}</span>
+            <span>
+              {t('Odpowiedzialny:')} {item.blocked.responsible.label}
+            </span>
           ) : null}
         </div>
       ) : null}

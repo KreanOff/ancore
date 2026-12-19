@@ -1,3 +1,4 @@
+import { t, locale } from '../shared/i18n';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { ColorControl } from '../shared/ColorControl';
 import { Modal } from '../shared/Modal';
@@ -94,7 +95,7 @@ export function EventEditor({
         controller.current.signal,
         data,
       );
-      onSaved('Wydarzenie zapisane.', result.event);
+      onSaved(t('Wydarzenie zapisane.'), result.event);
     } catch (exception) {
       if (controller.current.signal.aborted) return;
       if (exception instanceof PageError && exception.data.errors)
@@ -108,10 +109,10 @@ export function EventEditor({
   function remove() {
     if (!event || sending.current) return;
     window.showConfirmModal({
-      title: 'Usuń wydarzenie',
-      message: window.escapeHtmlForModal(`Usunąć wydarzenie „${event.title}”?`),
-      confirmText: 'Usuń',
-      cancelText: 'Anuluj',
+      title: t('Usuń wydarzenie'),
+      message: window.escapeHtmlForModal(t('Usunąć wydarzenie „{name}”?', { name: event.title })),
+      confirmText: t('Usuń'),
+      cancelText: t('Anuluj'),
       onConfirm: async () => {
         if (controller.current.signal.aborted || sending.current) return;
         sending.current = true;
@@ -125,7 +126,7 @@ export function EventEditor({
             controller.current.signal,
             new FormData(),
           );
-          onSaved('Wydarzenie usunięte.');
+          onSaved(t('Wydarzenie usunięte.'));
         } catch (exception) {
           if (!controller.current.signal.aborted) setError(errorMessage(exception));
         } finally {
@@ -143,18 +144,18 @@ export function EventEditor({
     ) : null;
   if (readOnly)
     return (
-      <Modal title="Wydarzenie" onClose={onClose}>
+      <Modal title={t('Wydarzenie')} onClose={onClose}>
         <div className="tasks-modal__body">
           <h3>{event?.title}</h3>
           <p>{event?.description}</p>
-          <p>{event ? eventDate(event).toLocaleString('pl-PL') : ''}</p>
-          <p>Gość ma dostęp tylko do odczytu.</p>
+          <p>{event ? eventDate(event).toLocaleString(locale) : ''}</p>
+          <p>{t('Gość ma dostęp tylko do odczytu.')}</p>
         </div>
       </Modal>
     );
   return (
     <Modal
-      title={event ? 'Edytuj wydarzenie' : 'Nowe wydarzenie'}
+      title={event ? t('Edytuj wydarzenie') : t('Nowe wydarzenie')}
       className="calendar-modal"
       dirty={dirty}
       pending={pending}
@@ -183,7 +184,7 @@ export function EventEditor({
           <div className="app-form-heading">
             <div className="calendar-dialog-field app-form-field">
               <label className="form-label" htmlFor="react-event-title">
-                Tytuł
+                {t('Tytuł')}
               </label>
               <input
                 id="react-event-title"
@@ -192,7 +193,7 @@ export function EventEditor({
                 defaultValue={event?.title || ''}
                 required
                 maxLength={255}
-                placeholder="Tytuł wydarzenia"
+                placeholder={t('Tytuł wydarzenia')}
                 disabled={pending}
                 aria-invalid={!!errors.title?.length}
                 aria-describedby={errors.title?.length ? 'react-event-title-error' : undefined}
@@ -202,7 +203,7 @@ export function EventEditor({
           </div>
           <div className="calendar-dialog-field app-form-field app-form-description">
             <label className="form-label" htmlFor="react-event-description">
-              Opis
+              {t('Opis')}
             </label>
             <textarea
               id="react-event-description"
@@ -210,7 +211,7 @@ export function EventEditor({
               className="tasks-inline-input calendar-dialog-desc"
               defaultValue={event?.description || ''}
               disabled={pending}
-              placeholder="Opis (opcjonalnie)"
+              placeholder={t('Opis (opcjonalnie)')}
               aria-invalid={!!errors.description?.length}
               aria-describedby={
                 errors.description?.length ? 'react-event-description-error' : undefined
@@ -220,8 +221,8 @@ export function EventEditor({
           </div>
           {(
             [
-              ['start', 'Rozpoczęcie', event?.start || start],
-              ['end', 'Zakończenie', event?.end || end],
+              ['start', t('Rozpoczęcie'), event?.start || start],
+              ['end', t('Zakończenie'), event?.end || end],
             ] as const
           ).map(([name, label, value]) => (
             <div className="calendar-dialog-field app-form-field" key={name}>
@@ -254,18 +255,18 @@ export function EventEditor({
                 aria-describedby={errors.all_day?.length ? 'react-event-all_day-error' : undefined}
                 onChange={(e) => allDay(e.target.checked)}
               />
-              Cały dzień
+              {t('Cały dzień')}
             </label>
             {fieldErrors('all_day')}
           </div>
           <div className="calendar-dialog-field app-form-field app-form-wide documents-field">
             <label className="form-label" htmlFor="react-event-color">
-              Kolor
+              {t('Kolor')}
             </label>
             <ColorControl
               id="react-event-color"
               name="color"
-              label="Wybierz kolor wydarzenia"
+              label={t('Wybierz kolor wydarzenia')}
               value={color}
               color={calendarColor(color)}
               placeholder={DEFAULT_EVENT_COLOR}
@@ -282,7 +283,7 @@ export function EventEditor({
                 className={`calendar-event calendar-event--${calendarColorClass(color)} calendar-color-preview`}
                 style={calendarColorStyle(color)}
               >
-                Podgląd
+                {t('Podgląd')}
               </span>
             </ColorControl>
             {fieldErrors('color')}
@@ -298,15 +299,15 @@ export function EventEditor({
               window.AncoreTaskModals?.close(form.current.closest('.tasks-modal') as HTMLElement)
             }
           >
-            Anuluj
+            {t('Anuluj')}
           </button>
           {event ? (
             <button type="button" className="btn btn-danger" disabled={pending} onClick={remove}>
-              Usuń wydarzenie
+              {t('Usuń wydarzenie')}
             </button>
           ) : null}
           <button type="submit" className="tasks-modal__submit" disabled={pending}>
-            {pending ? 'Zapisywanie…' : 'Zapisz'}
+            {pending ? t('Zapisywanie…') : t('Zapisz')}
           </button>
         </footer>
       </form>

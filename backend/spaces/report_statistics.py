@@ -4,9 +4,9 @@ from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.db.models import Count, F, Q
 
+from core.i18n import lazy_t, t
 from tasks.tagging import tags_in_scope
 from workplaces.services import workspace_owner
-from .defaults import classification_options
 from .models import SpaceTask
 from .services import visible_items
 from .summary import materialized_summary_items
@@ -20,12 +20,12 @@ _FIELDS = {
     'group': 'task__task_group',
 }
 _CONDITIONS = (
-    ('blocked', 'Otwarte z blokadą'),
-    ('overdue', 'Otwarte po terminie'),
-    ('due_soon', 'Otwarte z terminem w ciągu 7 dni'),
-    ('no_due', 'Otwarte bez terminu'),
-    ('subtask', 'Podzadania'),
-    ('parentless', 'Zadania główne'),
+    ('blocked', lazy_t('Otwarte z blokadą')),
+    ('overdue', lazy_t('Otwarte po terminie')),
+    ('due_soon', lazy_t('Otwarte z terminem w ciągu 7 dni')),
+    ('no_due', lazy_t('Otwarte bez terminu')),
+    ('subtask', lazy_t('Podzadania')),
+    ('parentless', lazy_t('Zadania główne')),
 )
 
 
@@ -36,24 +36,23 @@ def statistic_choices(request, space, *, assignee_options=None):
         assignee_options = get_user_model().objects.filter(
             pk__in=items.order_by().values('task__assignee_id'),
         ).order_by('first_name', 'last_name', 'pk')
-    people = [('unassigned', 'Nieprzypisane'), (request.user.pk, 'Przypisane do mnie')]
+    people = [('unassigned', t('Nieprzypisane')), (request.user.pk, t('Przypisane do mnie'))]
     people.extend((user.pk, user.get_full_name() or user.email or user.username)
                   for user in assignee_options if user.pk != request.user.pk)
     tags = tags_in_scope(workspace_owner(request), request.workplace, space)
-    settings = space.configuration.settings
 
     def dictionary(section):
-        return [(row['key'], row['label']) for row in classification_options(settings, section)]
+        return [(row['key'], row['label']) for row in space.display_options(section)]
 
     fields = [
         ('status', 'Status', dictionary('statuses')),
-        ('priority', 'Priorytet', SpaceTask.PRIORITY_CHOICES),
-        ('work_type', 'Typ zgłoszenia', dictionary('types')),
-        ('assignee', 'Wykonawca', people),
-        ('condition', 'Warunek', _CONDITIONS),
+        ('priority', t('Priorytet'), SpaceTask.PRIORITY_CHOICES),
+        ('work_type', t('Typ zgłoszenia'), dictionary('types')),
+        ('assignee', t('Wykonawca'), people),
+        ('condition', t('Warunek'), _CONDITIONS),
         ('tag', 'Tag', list(tags.values_list('pk', 'name'))),
-        ('category', 'Kategoria', dictionary('categories')),
-        ('group', 'Grupa', dictionary('groups')),
+        ('category', t('Kategoria'), dictionary('categories')),
+        ('group', t('Grupa'), dictionary('groups')),
     ]
     return [
         {'value': field, 'label': label, 'options': [{'value': str(key), 'label': name} for key, name in options]}

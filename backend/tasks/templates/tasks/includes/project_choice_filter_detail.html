@@ -1,6 +1,7 @@
+{% load ancore_i18n %}
 <section class="tasks-project-filter-detail" data-project-filter-detail="{{ field }}" hidden>
     <header class="tasks-project-query-panel__header space-task-query__options-header">
-        <button type="button" class="tasks-project-query-panel__back space-task-query__back" aria-label="Wróć do listy pól" data-project-filter-back>
+        <button type="button" class="tasks-project-query-panel__back space-task-query__back" aria-label="{% t 'Wróć do listy pól' %}" data-project-filter-back>
             <i data-icon="arrow-left" aria-hidden="true"></i>
         </button>
         <strong>{{ label }}</strong>
@@ -9,12 +10,12 @@
         {% if searchable %}
         <label class="tasks-project-query-search space-task-query__search">
             <i data-icon="search" aria-hidden="true"></i>
-            <input type="search" placeholder="Szukaj wartości" aria-label="Szukaj wartości" autocomplete="off" data-project-choice-filter-search>
+            <input type="search" placeholder="{% t 'Szukaj wartości' %}" aria-label="{% t 'Szukaj wartości' %}" autocomplete="off" data-project-choice-filter-search>
         </label>
         {% endif %}
         <div class="tasks-project-filter-choice-list" role="radiogroup" aria-label="{{ label }}">
             <button type="button" class="tasks-project-filter-choice{% if not current %} is-active{% endif %}" role="radio" aria-checked="{% if not current %}true{% else %}false{% endif %}" data-project-choice-filter-option data-project-choice-filter-param="{{ field }}" data-project-choice-filter-value="">
-                <span class="space-task-query__indicator" aria-hidden="true"></span><span>Dowolna wartość</span>
+                <span class="space-task-query__indicator" aria-hidden="true"></span><span>{% t 'Dowolna wartość' %}</span>
             </button>
             {% for option in options %}
             <button type="button" class="tasks-project-filter-choice{% if current == option.value %} is-active{% endif %}" role="radio" aria-checked="{% if current == option.value %}true{% else %}false{% endif %}" data-project-choice-filter-option data-project-choice-filter-param="{{ field }}" data-project-choice-filter-value="{{ option.value }}" data-project-choice-filter-search-text="{{ option.label|lower }}">
@@ -22,6 +23,6 @@
             </button>
             {% endfor %}
         </div>
-        <span class="tasks-project-filter-menu-empty" data-project-choice-filter-empty hidden>Brak pasujących wartości</span>
+        <span class="tasks-project-filter-menu-empty" data-project-choice-filter-empty hidden>{% t 'Brak pasujących wartości' %}</span>
     </div>
 </section>

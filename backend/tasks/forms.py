@@ -1,12 +1,13 @@
 """Forms for tags in the current Space domain."""
 from django import forms
 
+from core.i18n import lazy_t, t
 from core.catalog_keys import CatalogKeyField, clean_catalog_key
 from .models import TaskTag
 
 
 class TaskTagForm(forms.ModelForm):
-    code = CatalogKeyField(label='Klucz tagu', fallback='T', name_field='name')
+    code = CatalogKeyField(label=lazy_t('Klucz tagu'), fallback='T', name_field='name')
 
     def __init__(self, *args, **kwargs):
         user = kwargs.pop('user', None)
@@ -28,7 +29,7 @@ class TaskTagForm(forms.ModelForm):
                 related_queryset = related_queryset.exclude(pk=self.instance.pk)
         self.fields['related_tags'].queryset = related_queryset.order_by('name', 'id')
         self.fields['related_tags'].required = False
-        self.fields['related_tags'].label = 'Powiązane tagi'
+        self.fields['related_tags'].label = t('Powiązane tagi')
         for field_name in ('category', 'color', 'icon', 'priority', 'scope', 'status'):
             self.fields[field_name].required = False
 
@@ -50,23 +51,23 @@ class TaskTagForm(forms.ModelForm):
             'related_tags',
         ]
         labels = {
-            'category': 'Typ tagu',
-            'color': 'Kolor',
-            'icon': 'Ikona',
-            'priority': 'Priorytet',
-            'scope': 'Zakres',
-            'owner_label': 'Właściciel / dział',
+            'category': lazy_t('Typ tagu'),
+            'color': lazy_t('Kolor'),
+            'icon': lazy_t('Ikona'),
+            'priority': lazy_t('Priorytet'),
+            'scope': lazy_t('Zakres'),
+            'owner_label': lazy_t('Właściciel / dział'),
             'status': 'Status',
-            'usage_notes': 'Opis użycia',
-            'automation_rules': 'Reguły automatyczne',
+            'usage_notes': lazy_t('Opis użycia'),
+            'automation_rules': lazy_t('Reguły automatyczne'),
         }
         widgets = {
             'name': forms.TextInput(attrs={
-                'placeholder': 'Nazwa tagu',
+                'placeholder': lazy_t('Nazwa tagu'),
                 'class': 'tasks-inline-input',
             }),
             'description': forms.Textarea(attrs={
-                'placeholder': 'Dodaj opis...',
+                'placeholder': lazy_t('Dodaj opis...'),
                 'rows': 3,
                 'class': 'tasks-inline-input tasks-modal-textarea',
             }),
@@ -87,19 +88,19 @@ class TaskTagForm(forms.ModelForm):
                 'class': 'tasks-inline-select',
             }),
             'owner_label': forms.TextInput(attrs={
-                'placeholder': 'np. IT, sprzedaż, administracja',
+                'placeholder': lazy_t('np. IT, sprzedaż, administracja'),
                 'class': 'tasks-inline-input',
             }),
             'status': forms.Select(attrs={
                 'class': 'tasks-inline-select',
             }),
             'usage_notes': forms.Textarea(attrs={
-                'placeholder': 'Kiedy używać tego tagu...',
+                'placeholder': lazy_t('Kiedy używać tego tagu...'),
                 'rows': 3,
                 'class': 'tasks-inline-input tasks-modal-textarea',
             }),
             'automation_rules': forms.Textarea(attrs={
-                'placeholder': 'np. dodaj, gdy termin jest dzisiaj',
+                'placeholder': lazy_t('np. dodaj, gdy termin jest dzisiaj'),
                 'rows': 3,
                 'class': 'tasks-inline-input tasks-modal-textarea',
             }),
@@ -107,7 +108,7 @@ class TaskTagForm(forms.ModelForm):
                 'class': 'tasks-inline-select',
                 'size': 4,
                 'data-ancore-custom-select-search': 'true',
-                'data-ancore-custom-select-search-placeholder': 'Szukaj tagów',
+                'data-ancore-custom-select-search-placeholder': lazy_t('Szukaj tagów'),
             }),
         }
 
@@ -123,7 +124,7 @@ class TaskTagForm(forms.ModelForm):
         from .tagging import tags_in_scope
         name = (self.cleaned_data.get('name') or '').strip()
         if tags_in_scope(self.instance.user, self.instance.workplace, self.instance.space).filter(name__iexact=name).exclude(pk=self.instance.pk).exists():
-            raise forms.ValidationError('Taki tag już istnieje.')
+            raise forms.ValidationError(t('Taki tag już istnieje.'))
         return name
 
     def clean_color(self):
@@ -133,7 +134,7 @@ class TaskTagForm(forms.ModelForm):
         value = value.lower()
         hex_value = value[1:]
         if len(hex_value) != 6 or any(character not in '0123456789abcdef' for character in hex_value):
-            raise forms.ValidationError('Podaj kolor w formacie #RRGGBB.')
+            raise forms.ValidationError(t('Podaj kolor w formacie #RRGGBB.'))
         return value
 
     def clean_icon(self):

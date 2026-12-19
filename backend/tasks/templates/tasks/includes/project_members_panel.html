@@ -1,31 +1,32 @@
-<div class="workplace-edit-modal__team-toolbar tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--embedded app-toolbar--switch-on-selection" role="group" aria-label="Narzędzia udostępniania zadania">
+{% load ancore_i18n %}
+<div class="workplace-edit-modal__team-toolbar tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--embedded app-toolbar--switch-on-selection" role="group" aria-label="{% t 'Narzędzia udostępniania zadania' %}">
     {% if can_manage_team and project.visibility == 'private' %}
-    {% include 'core/includes/toolbar_list_count.html' with list_type='Członkowie' list_count=members|length selectable=True only %}
+    {% include 'core/includes/toolbar_list_count.html' with list_type='Członkowie'|t list_count=members|length selectable=True only %}
     {% else %}
-    {% include 'core/includes/toolbar_list_count.html' with list_type='Członkowie' list_count=members|length only %}
+    {% include 'core/includes/toolbar_list_count.html' with list_type='Członkowie'|t list_count=members|length only %}
     {% endif %}
     <div class="app-toolbar__controls tasks-filterbar-left">
         <details class="tasks-project-filter-builder tasks-directory-filter-aggregate" data-task-team-filter>
-            <summary class="tasks-filter-button tasks-project-query-trigger space-task-query-trigger--compact" title="Filtruj członków według roli" aria-label="Filtruj członków według roli"><i data-icon="list-filter" aria-hidden="true"></i><span>Filtruj</span><span class="tasks-project-query-count" aria-label="Aktywne filtry: 1" hidden>1</span><i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
+            <summary class="tasks-filter-button tasks-project-query-trigger space-task-query-trigger--compact" title="{% t 'Filtruj członków według roli' %}" aria-label="{% t 'Filtruj członków według roli' %}"><i data-icon="list-filter" aria-hidden="true"></i><span>{% t 'Filtruj' %}</span><span class="tasks-project-query-count" aria-label="{% t 'Aktywne filtry: 1' %}" hidden>1</span><i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
             <div class="tasks-project-query-panel tasks-directory-filter-aggregate__panel space-task-query space-task-filter">
-                {% include 'core/includes/toolbar_query_single_field.html' with label='Rola członka' icon='users' only %}
+                {% include 'core/includes/toolbar_query_single_field.html' with label='Rola członka'|t icon='users' only %}
                 <div class="space-task-query__options" data-space-query-show-options>
-                    <div class="tasks-project-filter-choice-list" role="group" aria-label="Rola członka">
-                        <button type="button" class="tasks-project-filter-choice toolbar-query-choice-button is-active" data-task-team-role-filter="" aria-pressed="true"><span class="space-task-query__indicator" aria-hidden="true"></span><span>Wszystkie role</span></button>
+                    <div class="tasks-project-filter-choice-list" role="group" aria-label="{% t 'Rola członka' %}">
+                        <button type="button" class="tasks-project-filter-choice toolbar-query-choice-button is-active" data-task-team-role-filter="" aria-pressed="true"><span class="space-task-query__indicator" aria-hidden="true"></span><span>{% t 'Wszystkie role' %}</span></button>
                         {% for role in member_role_options %}<button type="button" class="tasks-project-filter-choice toolbar-query-choice-button" data-task-team-role-filter="{{ role }}" aria-pressed="false"><span class="space-task-query__indicator" aria-hidden="true"></span><span>{{ role }}</span></button>{% endfor %}
                     </div>
                 </div>
             </div>
         </details>
         <details class="tasks-project-sort-builder tasks-directory-filter-aggregate">
-            <summary class="tasks-filter-button tasks-project-query-trigger space-task-query-trigger--compact" title="Sortowanie członków" aria-label="Sortowanie członków"><i data-icon="arrow-up-down" aria-hidden="true"></i><span>Sortuj</span><span class="tasks-project-sort-current" data-task-team-sort-label>Domyślnie</span><span class="tasks-project-query-count" aria-label="Aktywne sortowanie" hidden>1</span><i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
+            <summary class="tasks-filter-button tasks-project-query-trigger space-task-query-trigger--compact" title="{% t 'Sortowanie członków' %}" aria-label="{% t 'Sortowanie członków' %}"><i data-icon="arrow-up-down" aria-hidden="true"></i><span>{% t 'Sortuj' %}</span><span class="tasks-project-sort-current" data-task-team-sort-label>{% t 'Domyślnie' %}</span><span class="tasks-project-query-count" aria-label="{% t 'Aktywne sortowanie' %}" hidden>1</span><i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
             <div class="tasks-project-query-panel tasks-directory-filter-aggregate__panel space-task-query space-task-sort">
-                {% include 'core/includes/toolbar_query_single_field.html' with label='Kolejność' icon='arrow-up-down' only %}
+                {% include 'core/includes/toolbar_query_single_field.html' with label='Kolejność'|t icon='arrow-up-down' only %}
                 <div class="space-task-query__options" data-space-query-show-options>
-                    <div class="tasks-project-filter-choice-list" role="group" aria-label="Sortowanie członków">
-                        <button type="button" class="tasks-project-filter-choice toolbar-query-choice-button is-active" data-task-team-sort="" aria-pressed="true"><span class="space-task-query__indicator" aria-hidden="true"></span><span>Domyślnie</span></button>
-                        <button type="button" class="tasks-project-filter-choice toolbar-query-choice-button" data-task-team-sort="asc" aria-pressed="false"><span class="space-task-query__indicator" aria-hidden="true"></span><span>Nazwa A–Z</span></button>
-                        <button type="button" class="tasks-project-filter-choice toolbar-query-choice-button" data-task-team-sort="desc" aria-pressed="false"><span class="space-task-query__indicator" aria-hidden="true"></span><span>Nazwa Z–A</span></button>
+                    <div class="tasks-project-filter-choice-list" role="group" aria-label="{% t 'Sortowanie członków' %}">
+                        <button type="button" class="tasks-project-filter-choice toolbar-query-choice-button is-active" data-task-team-sort="" aria-pressed="true"><span class="space-task-query__indicator" aria-hidden="true"></span><span>{% t 'Domyślnie' %}</span></button>
+                        <button type="button" class="tasks-project-filter-choice toolbar-query-choice-button" data-task-team-sort="asc" aria-pressed="false"><span class="space-task-query__indicator" aria-hidden="true"></span><span>{% t 'Nazwa A–Z' %}</span></button>
+                        <button type="button" class="tasks-project-filter-choice toolbar-query-choice-button" data-task-team-sort="desc" aria-pressed="false"><span class="space-task-query__indicator" aria-hidden="true"></span><span>{% t 'Nazwa Z–A' %}</span></button>
                     </div>
                 </div>
             </div>
@@ -33,15 +34,15 @@
     </div>
     <div class="app-toolbar__search tasks-filterbar-right"><details class="app-toolbar__search-disclosure">
         {% include 'core/includes/toolbar_search_toggle.html' %}
-        <div class="app-toolbar__search-body"><label class="tasks-search-field"><i data-icon="search" aria-hidden="true"></i><input type="search" data-task-team-search aria-label="Szukaj członków" placeholder="Szukaj członków" autocomplete="off"></label></div>
+        <div class="app-toolbar__search-body"><label class="tasks-search-field"><i data-icon="search" aria-hidden="true"></i><input type="search" data-task-team-search aria-label="{% t 'Szukaj członków' %}" placeholder="{% t 'Szukaj członków' %}" autocomplete="off"></label></div>
     </details></div>
     {% if can_manage_team and project.visibility == 'private' %}<div class="app-toolbar__actions" data-toolbar-normal-actions>
-        <button type="button" class="tasks-filter-button app-action-pill app-action-primary" data-project-share-open aria-haspopup="dialog" aria-controls="{{ team_kind }}-share-modal"><i data-icon="plus" aria-hidden="true"></i><span>Udostępnij</span></button>
+        <button type="button" class="tasks-filter-button app-action-pill app-action-primary" data-project-share-open aria-haspopup="dialog" aria-controls="{{ team_kind }}-share-modal"><i data-icon="plus" aria-hidden="true"></i><span>{% t 'Udostępnij' %}</span></button>
     </div><div class="app-toolbar__actions" data-task-team-selection-actions data-toolbar-selection-actions>
-        <button type="button" class="tasks-filter-button" data-task-team-edit-role aria-haspopup="dialog" aria-controls="{{ team_kind }}-role-modal" disabled><i data-icon="pencil" aria-hidden="true"></i>Edytuj</button>
-        <button type="button" class="tasks-filter-button" data-task-team-remove-selected aria-haspopup="dialog"><i data-icon="trash-2" aria-hidden="true"></i>Usuń</button>
+        <button type="button" class="tasks-filter-button" data-task-team-edit-role aria-haspopup="dialog" aria-controls="{{ team_kind }}-role-modal" disabled><i data-icon="pencil" aria-hidden="true"></i>{% t 'Edytuj' %}</button>
+        <button type="button" class="tasks-filter-button" data-task-team-remove-selected aria-haspopup="dialog"><i data-icon="trash-2" aria-hidden="true"></i>{% t 'Usuń' %}</button>
     </div>{% endif %}
 </div>
-{% if project.visibility == 'public' %}<p class="workplace-team__hint">Zadanie publiczne dziedziczy dostęp z przestrzeni i zadania nadrzędnego. Aby udostępniać wybranym osobom, ustaw widoczność „Prywatne” w edycji zadania.</p>{% endif %}
+{% if project.visibility == 'public' %}<p class="workplace-team__hint">{% t 'Zadanie publiczne dziedziczy dostęp z przestrzeni i zadania nadrzędnego. Aby udostępniać wybranym osobom, ustaw widoczność „Prywatne” w edycji zadania.' %}</p>{% endif %}
 {% include 'workplaces/includes/members_table.html' with project_team=True %}
-{% if members %}<div data-task-team-empty hidden>{% include 'tasks/includes/detail_empty_state.html' with text_only=True title='Brak pasujących członków.' description='Zmień lub wyczyść filtry i wyszukiwanie.' only %}</div>{% endif %}
+{% if members %}<div data-task-team-empty hidden>{% include 'tasks/includes/detail_empty_state.html' with text_only=True title='Brak pasujących członków.'|t description='Zmień lub wyczyść filtry i wyszukiwanie.'|t only %}</div>{% endif %}

@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { Modal } from '../shared/Modal';
 import { Select } from '../shared/Select';
@@ -38,7 +39,7 @@ export function BlockDialog({
   const life = useRef(new AbortController());
   useEffect(() => () => life.current.abort(), []);
   const options: [string, string][] = [
-    ['', 'Wykonawca zadania (jeśli ma dostęp)'],
+    ['', t('Wykonawca zadania (jeśli ma dostęp)')],
     ...data.block_responsible_options.map(({ id, label }): [string, string] => [String(id), label]),
   ];
   async function save(action: 'block' | 'unblock') {
@@ -67,7 +68,7 @@ export function BlockDialog({
     } catch (exception) {
       if (!life.current.signal.aborted)
         setError(
-          (saved.current ? 'Zmiana została zapisana. Odśwież widok, aby ją zobaczyć. ' : '') +
+          (saved.current ? t('Zmiana została zapisana. Odśwież widok, aby ją zobaczyć. ') : '') +
             errorMessage(exception),
         );
     } finally {
@@ -77,7 +78,7 @@ export function BlockDialog({
   }
   return (
     <Modal
-      title={`Blokada zadania ${item.key}`}
+      title={t('Blokada zadania {key}', { key: item.key })}
       size="compact"
       className="work-modal work-block-dialog"
       pending={busy || committed}
@@ -100,7 +101,7 @@ export function BlockDialog({
           ) : null}
           <fieldset className="work-block-fields" disabled={busy || committed}>
             <label className="documents-field tasks-form-field">
-              Powód blokady
+              {t('Powód blokady')}
               <textarea
                 className="form-input"
                 value={reason}
@@ -111,14 +112,14 @@ export function BlockDialog({
               />
             </label>
             <Select
-              label="Osoba odpowiedzialna za usunięcie blokady"
+              label={t('Osoba odpowiedzialna za usunięcie blokady')}
               name="blocked_responsible"
               value={responsible}
               options={options}
               onChange={setResponsible}
             />
             <p className="work-caption">
-              Blokada pozostawia zadanie w obecnym etapie i w limicie pracy w toku.
+              {t('Blokada pozostawia zadanie w obecnym etapie i w limicie pracy w toku.')}
             </p>
           </fieldset>
         </div>
@@ -132,7 +133,7 @@ export function BlockDialog({
               if (element) window.AncoreTaskModals?.close(element);
             }}
           >
-            Anuluj
+            {t('Anuluj')}
           </button>
           {item.blocked && !committed ? (
             <button
@@ -141,7 +142,7 @@ export function BlockDialog({
               disabled={busy}
               onClick={() => void save('unblock')}
             >
-              Usuń blokadę
+              {t('Usuń blokadę')}
             </button>
           ) : null}
           <button
@@ -150,12 +151,12 @@ export function BlockDialog({
             disabled={busy || (!committed && !reason.trim())}
           >
             {busy
-              ? 'Zapisywanie…'
+              ? t('Zapisywanie…')
               : committed
-                ? 'Odśwież widok'
+                ? t('Odśwież widok')
                 : item.blocked
-                  ? 'Zapisz blokadę'
-                  : 'Zablokuj zadanie'}
+                  ? t('Zapisz blokadę')
+                  : t('Zablokuj zadanie')}
           </button>
         </footer>
       </form>

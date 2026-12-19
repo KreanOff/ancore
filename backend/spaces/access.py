@@ -4,6 +4,7 @@ from django.db import connections
 from django.db.models import F, Func, JSONField, Q
 from django.db.models.expressions import RawSQL
 
+from core.i18n import t
 from workplaces.models import WorkplaceMembership
 from workplaces.services import workplaces_for_user
 from .models import Space, SpaceTask
@@ -62,7 +63,7 @@ def editable_to(queryset, viewer):
 
 def require_editable(queryset, viewer):
     if queryset.exclude(pk__in=editable_to(queryset.model.objects.all(), viewer)).exists():
-        raise PermissionDenied('Masz dostęp tylko do odczytu tego zadania lub przestrzeni.')
+        raise PermissionDenied(t('Masz dostęp tylko do odczytu tego zadania lub przestrzeni.'))
 
 
 def task_people(task):

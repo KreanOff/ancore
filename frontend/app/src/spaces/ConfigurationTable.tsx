@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { ToolbarSelectionActions } from '../shared/DirectoryToolbar';
 import { useState, type CSSProperties } from 'react';
 import { LocalDirectoryTable } from '../shared/LocalDirectoryTable';
@@ -23,34 +24,34 @@ const columnIcons: Record<string, string> = {
 };
 const labels = {
   types: {
-    add: 'Dodaj typ',
-    empty: 'Brak typów zgłoszeń.',
-    description: 'Typy pozwalają odróżniać zgłoszenia o różnym przeznaczeniu.',
+    add: t('Dodaj typ'),
+    empty: t('Brak typów zgłoszeń.'),
+    description: t('Typy pozwalają odróżniać zgłoszenia o różnym przeznaczeniu.'),
   },
   statuses: {
-    add: 'Dodaj stan',
-    empty: 'Brak stanów.',
-    description: 'Stany pokazują, na jakim etapie znajduje się zadanie.',
+    add: t('Dodaj stan'),
+    empty: t('Brak stanów.'),
+    description: t('Stany pokazują, na jakim etapie znajduje się zadanie.'),
   },
   fields: {
-    add: 'Dodaj pole',
-    empty: 'Brak pól dodatkowych.',
-    description: 'Pola dodatkowe pozwalają zapisywać informacje potrzebne w tej przestrzeni.',
+    add: t('Dodaj pole'),
+    empty: t('Brak pól dodatkowych.'),
+    description: t('Pola dodatkowe pozwalają zapisywać informacje potrzebne w tej przestrzeni.'),
   },
   categories: {
-    add: 'Dodaj kategorię',
-    empty: 'Brak kategorii.',
-    description: 'Kategorie porządkują zadania według ich tematu.',
+    add: t('Dodaj kategorię'),
+    empty: t('Brak kategorii.'),
+    description: t('Kategorie porządkują zadania według ich tematu.'),
   },
   groups: {
-    add: 'Dodaj grupę',
-    empty: 'Brak grup.',
-    description: 'Grupy pomagają powiązać zadania ze wspólnym obszarem pracy.',
+    add: t('Dodaj grupę'),
+    empty: t('Brak grup.'),
+    description: t('Grupy pomagają powiązać zadania ze wspólnym obszarem pracy.'),
   },
 };
 
 function displayValue(field: Field) {
-  if (field.type === 'checkbox') return field.checked ? 'Tak' : 'Nie';
+  if (field.type === 'checkbox') return field.checked ? t('Tak') : t('Nie');
   const values = Array.isArray(field.value) ? field.value : [field.value];
   return (
     values
@@ -119,7 +120,7 @@ export default function ConfigurationTable({
           onClick={actions.onSave}
         >
           <Icon name="check" />
-          {pending ? 'Zapisywanie…' : 'Zapisz'}
+          {pending ? t('Zapisywanie…') : t('Zapisz')}
         </button>
         <button
           type="button"
@@ -131,7 +132,7 @@ export default function ConfigurationTable({
             actions.onCancel();
           }}
         >
-          Anuluj
+          {t('Anuluj')}
         </button>
       </div>
     ) : null;
@@ -141,17 +142,17 @@ export default function ConfigurationTable({
       <LocalDirectoryTable
         segment={`space-settings-${group.key}`}
         label={group.title}
-        listType={group.key === 'statuses' ? 'Stany' : group.title}
+        listType={group.key === 'statuses' ? t('Stany') : group.title}
         searchLabel={
           group.key === 'types'
-            ? 'Szukaj typów zgłoszeń'
+            ? t('Szukaj typów zgłoszeń')
             : group.key === 'statuses'
-              ? 'Szukaj stanów'
+              ? t('Szukaj stanów')
               : group.key === 'categories'
-                ? 'Szukaj kategorii'
+                ? t('Szukaj kategorii')
                 : group.key === 'groups'
-                  ? 'Szukaj grup'
-                  : 'Szukaj pól'
+                  ? t('Szukaj grup')
+                  : t('Szukaj pól')
         }
         emptyLabel={copy.empty}
         emptyDescription={copy.description}
@@ -174,9 +175,9 @@ export default function ConfigurationTable({
             key,
             label:
               group.key === 'fields' && key === 'key'
-                ? 'Klucz pola'
+                ? t('Klucz pola')
                 : group.key === 'fields' && key === 'label'
-                  ? 'Nazwa pola'
+                  ? t('Nazwa pola')
                   : field.label,
             icon: columnIcons[key] || 'list-ordered',
             width: widths[key] || 180,
@@ -210,7 +211,7 @@ export default function ConfigurationTable({
                     type="button"
                     className="work-configuration-name"
                     disabled={pending}
-                    aria-label={`Edytuj: ${name}`}
+                    aria-label={t('Edytuj: {name}', { name })}
                     aria-haspopup="dialog"
                     onClick={() => onEdit(index)}
                   >
@@ -265,7 +266,7 @@ export default function ConfigurationTable({
                     }}
                   >
                     <Icon name={direction === -1 ? 'arrow-left' : 'arrow-right'} />
-                    {direction === -1 ? 'W lewo' : 'W prawo'}
+                    {direction === -1 ? t('W lewo') : t('W prawo')}
                   </button>
                 ))
               : null}

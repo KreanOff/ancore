@@ -13,6 +13,7 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
+from core.i18n import lazy_t, t
 from accounts.avatar import account_avatar
 from workplaces.models import Workplace
 from workplaces.policy import read_only
@@ -23,33 +24,33 @@ from .services import manage_configuration, manage_space, space_settings_filters
 
 
 class ShareForm(forms.Form):
-    email = forms.EmailField(label='Konto Ancore', widget=forms.TextInput(attrs={
+    email = forms.EmailField(label=lazy_t('Konto Ancore'), widget=forms.TextInput(attrs={
         'class': 'form-input', 'autocomplete': 'off', 'spellcheck': 'false',
-        'placeholder': 'Wpisz imię, nazwisko, ID Ancore lub e-mail',
+        'placeholder': lazy_t('Wpisz imię, nazwisko, ID Ancore lub e-mail'),
         'data-team-invite-search': '', 'role': 'combobox', 'aria-autocomplete': 'list',
         'aria-expanded': 'false', 'aria-controls': 'team-invite-results',
         'aria-describedby': 'team-invite-search-status',
     }))
-    role = forms.ChoiceField(label='Rola', choices=SpaceMembership._meta.get_field('role').choices,
+    role = forms.ChoiceField(label=lazy_t('Rola'), choices=SpaceMembership._meta.get_field('role').choices,
                              widget=TeamRoleSelect(attrs={'class': 'form-select'}))
 
     def __init__(self, *args, space, actor, **kwargs):
         super().__init__(*args, **kwargs)
         self.space = space
         self.fields['role'].choices = list(SpaceMembership._meta.get_field('role').choices)
-        self.fields['role'].help_text = 'Obserwator może tylko przeglądać przestrzeń i jej zawartość.'
+        self.fields['role'].help_text = t('Obserwator może tylko przeglądać przestrzeń i jej zawartość.')
         if space.visibility == 'private' and actor.pk != space.private_owner_id:
-            self.fields['role'].choices = [('member', 'Członek'), ('observer', 'Obserwator')]
+            self.fields['role'].choices = [('member', t('Członek')), ('observer', t('Obserwator'))]
 
     def clean_email(self):
         if self.space.visibility != 'private':
-            raise forms.ValidationError('Przestrzeń publiczna jest dostępna dla całego Workspace. Najpierw zapisz widoczność „Prywatna”.')
+            raise forms.ValidationError(t('Przestrzeń publiczna jest dostępna dla całego Workspace. Najpierw zapisz widoczność „Prywatna”.'))
         people = workplace_people(self.space.workplace).filter(email__iexact=self.cleaned_data['email'])
         if people.count() != 1:
-            raise forms.ValidationError('Wybierz aktywnego członka bieżącego Workspace.')
+            raise forms.ValidationError(t('Wybierz aktywnego członka bieżącego Workspace.'))
         self.recipient = people.get()
         if self.recipient.pk == self.space.private_owner_id or self.space.memberships.filter(user=self.recipient).exists():
-            raise forms.ValidationError('Ta osoba ma już dostęp do przestrzeni.')
+            raise forms.ValidationError(t('Ta osoba ma już dostęp do przestrzeni.'))
         return self.recipient.email
 
 
@@ -71,19 +72,19 @@ def sharing_target(request, space):
     settings_items = []
     if not read_only(request) and manage_configuration(request, space):
         sections = (
-            ('types', 'Typy zgłoszeń', 'layers'), ('categories', 'Kategorie', 'list'),
-            ('groups', 'Grupy', 'folder'), ('statuses', 'Proces pracy', 'workflow'),
+            ('types', t('Typy zgłoszeń'), 'layers'), ('categories', t('Kategorie'), 'list'),
+            ('groups', t('Grupy'), 'folder'), ('statuses', t('Proces pracy'), 'workflow'),
         )
         settings_items = [{'key': key, 'label': label, 'url': space_settings_url(request, space, key), 'icon': icon}
                           for key, label, icon in sections]
     return SharingTarget(
-        object=space, name=space.name, label='Przestrzeń', settings_url=settings_url,
+        object=space, name=space.name, label=t('Przestrzeń'), settings_url=settings_url,
         destination_url=space_url(request, space), back_url=space_settings_url(request),
         owner=space.private_owner or space.user, memberships=None if inherited else space.memberships,
         can_manage=can_manage_space_sharing(request, space),
         can_view=visible_spaces(request).filter(pk=space.pk).exists(),
         inherited=inherited, settings_items=settings_items, settings_query=sharing_settings_query(request),
-        notice='Przestrzeń publiczna dziedziczy dostęp z Workspace.' if inherited else '',
+        notice=t('Przestrzeń publiczna dziedziczy dostęp z Workspace.') if inherited else '',
         write_revoked=lambda: invalidate_space_drive_office_sessions(space),
     )
 
@@ -99,12 +100,12 @@ def team_context(request, space):
             member.can_change = manager and (owner or member.role in {'member', 'observer'})
         if space.private_owner_id:
             members.insert(0, SimpleNamespace(user=space.private_owner, user_id=space.private_owner_id,
-                pk='owner', role='owner', get_role_display='Właściciel', created_at=space.created_at, can_change=False))
+                pk='owner', role='owner', get_role_display=t('Właściciel'), created_at=space.created_at, can_change=False))
     else:
         members = [SimpleNamespace(user=person, user_id=person.pk,
                    pk='owner' if person.pk == space.user_id else person.pk,
                    role='owner' if person.pk == space.user_id else 'member', can_change=False,
-                   get_role_display='Właściciel' if person.pk == space.user_id else 'Dostęp z Workspace',
+                   get_role_display=t('Właściciel') if person.pk == space.user_id else t('Dostęp z Workspace'),
                    created_at=space.created_at if person.pk == space.user_id else None) for person in people]
         members.sort(key=lambda member: member.role != 'owner')
     return {'members': members, 'can_manage_team': manager and space.visibility == 'private',
@@ -134,7 +135,7 @@ def payload(request, space):
             'id': 'owner', 'user_id': person.pk,
             'name': person.get_full_name() or person.email or person.username,
             'email': person.email, 'avatar': account_avatar(person),
-            'role': 'owner', 'role_label': 'Właściciel',
+            'role': 'owner', 'role_label': t('Właściciel'),
             'created_at': space.created_at, 'can_change': False,
         }
     return result
@@ -144,12 +145,12 @@ def apply_access_draft(request, space):
     """Validate the whole draft before writing under the Workspace/Space locks."""
     revision = request.POST.get('revision', '')
     if len(revision) != 64 or any(character not in '0123456789abcdef' for character in revision):
-        return JsonResponse({'error': 'Nieprawidłowa wersja ustawień dostępu.'}, status=400)
+        return JsonResponse({'error': t('Nieprawidłowa wersja ustawień dostępu.')}, status=400)
     if revision != access_revision(space):
-        return JsonResponse({'error': 'Przestrzeń zmieniono w innym oknie. Odśwież dane przed zapisaniem dostępu.'}, status=409)
+        return JsonResponse({'error': t('Przestrzeń zmieniono w innym oknie. Odśwież dane przed zapisaniem dostępu.')}, status=409)
     visibility = request.POST.get('visibility')
     if visibility not in {'private', 'public'}:
-        return JsonResponse({'error': 'Wybierz prawidłową widoczność przestrzeni.'}, status=400)
+        return JsonResponse({'error': t('Wybierz prawidłową widoczność przestrzeni.')}, status=400)
     owner_id = space.private_owner_id if space.visibility == 'private' else request.user.pk
     if space.visibility == 'private' and request.user.pk != owner_id and visibility != 'private':
         raise PermissionDenied
@@ -168,15 +169,15 @@ def apply_access_draft(request, space):
                 raise ValueError
             desired[user_id] = role
     except (TypeError, ValueError):
-        return JsonResponse({'error': 'Nieprawidłowa lista osób lub ról. Właściciel przestrzeni pozostaje bez zmian.'}, status=400)
+        return JsonResponse({'error': t('Nieprawidłowa lista osób lub ról. Właściciel przestrzeni pozostaje bez zmian.')}, status=400)
     if visibility == 'public' and desired:
-        return JsonResponse({'error': 'Przestrzeń publiczna korzysta z dostępu całego Workspace.'}, status=400)
+        return JsonResponse({'error': t('Przestrzeń publiczna korzysta z dostępu całego Workspace.')}, status=400)
 
     current = {member.user_id: member for member in space.memberships.all()}
     admins = {user_id for user_id, member in current.items() if member.role == 'admin' and user_id != owner_id}
     active_ids = set(workplace_people(space.workplace).filter(pk__in=set(desired) | admins).values_list('pk', flat=True))
     if not set(desired).issubset(active_ids):
-        return JsonResponse({'error': 'Wybierz wyłącznie aktywnych członków bieżącego Workspace.'}, status=400)
+        return JsonResponse({'error': t('Wybierz wyłącznie aktywnych członków bieżącego Workspace.')}, status=400)
     preserved = {owner_id}
     if space.visibility == 'private' and request.user.pk != owner_id:
         if any(desired.get(user_id) != 'admin' for user_id in admins & active_ids):
@@ -267,7 +268,7 @@ def team(request, pk):
                 from documents.sharing import invalidate_space_drive_office_sessions
                 invalidate_space_drive_office_sessions(space)
         else:
-            return JsonResponse({'error': 'Nieprawidłowa operacja.'}, status=400)
+            return JsonResponse({'error': t('Nieprawidłowa operacja.')}, status=400)
         return JsonResponse({'ok': True, **payload(request, space)})
 
 

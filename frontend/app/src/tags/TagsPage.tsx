@@ -1,3 +1,4 @@
+import { locale, t } from '../shared/i18n';
 import {
   type CSSProperties,
   type ReactNode,
@@ -34,21 +35,21 @@ import { usePageActions } from '../shared/usePageActions';
 import type { Tag, TagsData } from './types';
 
 const columns = [
-  { key: 'select', label: 'Zaznaczenie', icon: '', width: 40 },
-  { key: 'tag_name', label: 'Nazwa tagu', icon: 'tag', width: 192 },
-  { key: 'tag_code', label: 'Klucz tagu', icon: 'hash', width: 132 },
-  { key: 'tag_type', label: 'Typ', icon: 'shapes', width: 112 },
-  { key: 'tag_visual', label: 'Kolor / ikona', icon: 'palette', width: 156 },
-  { key: 'priority', label: 'Priorytet', icon: 'flag', width: 140 },
-  { key: 'scope', label: 'Zakres', icon: 'target', width: 124 },
-  { key: 'owner', label: 'Właściciel', icon: 'user-round', width: 160 },
+  { key: 'select', label: t('Zaznaczenie'), icon: '', width: 40 },
+  { key: 'tag_name', label: t('Nazwa tagu'), icon: 'tag', width: 192 },
+  { key: 'tag_code', label: t('Klucz tagu'), icon: 'hash', width: 132 },
+  { key: 'tag_type', label: t('Typ'), icon: 'shapes', width: 112 },
+  { key: 'tag_visual', label: t('Kolor / ikona'), icon: 'palette', width: 156 },
+  { key: 'priority', label: t('Priorytet'), icon: 'flag', width: 140 },
+  { key: 'scope', label: t('Zakres'), icon: 'target', width: 124 },
+  { key: 'owner', label: t('Właściciel'), icon: 'user-round', width: 160 },
   { key: 'status', label: 'Status', icon: 'circle-dot', width: 124 },
-  { key: 'description', label: 'Opis', icon: 'align-left', width: 180, grow: true },
-  { key: 'usage_notes', label: 'Użycie', icon: 'notebook-pen', width: 160 },
-  { key: 'automation', label: 'Automatyka', icon: 'workflow', width: 160 },
-  { key: 'related_tags', label: 'Powiązane', icon: 'tags', width: 152 },
-  { key: 'task_count', label: 'Zadania', icon: 'list-checks', width: 112 },
-  { key: 'created_at', label: 'Data utworzenia', icon: 'calendar-days', width: 176 },
+  { key: 'description', label: t('Opis'), icon: 'align-left', width: 180, grow: true },
+  { key: 'usage_notes', label: t('Użycie'), icon: 'notebook-pen', width: 160 },
+  { key: 'automation', label: t('Automatyka'), icon: 'workflow', width: 160 },
+  { key: 'related_tags', label: t('Powiązane'), icon: 'tags', width: 152 },
+  { key: 'task_count', label: t('Zadania'), icon: 'list-checks', width: 112 },
+  { key: 'created_at', label: t('Data utworzenia'), icon: 'calendar-days', width: 176 },
 ];
 // Retain the key used before the row actions and trailing spacer were removed.
 const widthStorageColumns = [
@@ -61,10 +62,10 @@ const widthStorageColumns = [
 ];
 const filters = [
   ['status', 'statuses', 'Status', 'circle-dot'],
-  ['category', 'categories', 'Typ', 'layers-3'],
-  ['scope', 'scopes', 'Zakres', 'target'],
-  ['owner', 'owners', 'Właściciel', 'circle-user-round'],
-  ['priority', 'priorities', 'Priorytet', 'chart-no-axes-column-increasing'],
+  ['category', 'categories', t('Typ'), 'layers-3'],
+  ['scope', 'scopes', t('Zakres'), 'target'],
+  ['owner', 'owners', t('Właściciel'), 'circle-user-round'],
+  ['priority', 'priorities', t('Priorytet'), 'chart-no-axes-column-increasing'],
 ] as const;
 export default function TagsPage(props: PageProps) {
   const { initial, csrfToken } = props;
@@ -142,7 +143,7 @@ export default function TagsPage(props: PageProps) {
       if (controller.signal.aborted || life.current.signal.aborted) return;
       const next = page.data as TagsData;
       if (page.type !== 'space-tags' || next.space.id !== data.space.id)
-        throw new Error('Nie udało się wczytać tagów. Spróbuj ponownie.');
+        throw new Error(t('Nie udało się wczytać tagów. Spróbuj ponownie.'));
       if (table.current)
         scroll.current = { top: table.current.scrollTop, left: table.current.scrollLeft };
       currentUrl.current = target;
@@ -152,12 +153,17 @@ export default function TagsPage(props: PageProps) {
       setSelected((current) =>
         more ? new Set([...current].filter((id) => visible.has(id))) : new Set(),
       );
-      setNotice(`Wczytano ${next.window.loaded_count} z ${next.window.total_tags} tagów.`);
+      setNotice(
+        t('Wczytano {loaded_count} z {total_tags} tagów.', {
+          loaded_count: next.window.loaded_count,
+          total_tags: next.window.total_tags,
+        }),
+      );
     } catch (exception) {
       if (!controller.signal.aborted && !life.current.signal.aborted)
         (more ? setListError : setQueryError)(
           exception instanceof Error && exception.name === 'TimeoutError'
-            ? 'Serwer nie odpowiedział na czas. Spróbuj ponownie.'
+            ? t('Serwer nie odpowiedział na czas. Spróbuj ponownie.')
             : errorMessage(exception),
         );
     } finally {
@@ -177,7 +183,7 @@ export default function TagsPage(props: PageProps) {
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const form = {
       ...data.form,
-      submit_label: tag ? 'Zapisz zmiany' : 'Utwórz tag',
+      submit_label: tag ? t('Zapisz zmiany') : t('Utwórz tag'),
       fields: data.form.fields.map((field) => ({
         ...field,
         errors: [],
@@ -191,7 +197,7 @@ export default function TagsPage(props: PageProps) {
       })),
     };
     setModal({
-      title: tag ? 'Edytuj tag' : 'Utwórz tag',
+      title: tag ? t('Edytuj tag') : t('Utwórz tag'),
       action: currentUrl.current,
       return_url: currentUrl.current,
       values: { action: tag ? 'edit_tag' : 'create_tag', tag_id: tag ? String(tag.id) : '' },
@@ -206,7 +212,7 @@ export default function TagsPage(props: PageProps) {
           type="checkbox"
           className="tasks-row-checkbox tasks-directory-sheet__cell tasks-tag-sheet__cell"
           data-column="select"
-          aria-label={`Zaznacz tag ${tag.name}`}
+          aria-label={t('Zaznacz tag {name}', { name: tag.name })}
           checked={selected.has(tag.id)}
           onChange={(event) =>
             setSelected((current) => {
@@ -263,30 +269,32 @@ export default function TagsPage(props: PageProps) {
       );
     if (key === 'owner')
       return (
-        tag.owner_label || <span className="tasks-project-sheet__muted">Brak właściciela</span>
+        tag.owner_label || (
+          <span className="tasks-project-sheet__muted">{t('Brak właściciela')}</span>
+        )
       );
-    if (key === 'description') return tag.description || 'Brak opisu';
-    if (key === 'usage_notes') return tag.usage_notes || 'Brak opisu użycia';
-    if (key === 'automation') return tag.automation_rules || 'Brak reguł';
+    if (key === 'description') return tag.description || t('Brak opisu');
+    if (key === 'usage_notes') return tag.usage_notes || t('Brak opisu użycia');
+    if (key === 'automation') return tag.automation_rules || t('Brak reguł');
     if (key === 'related_tags') return tag.related_label;
-    if (key === 'task_count') return `${tag.task_count} zadań`;
+    if (key === 'task_count') return t('{task_count} zadań', { task_count: tag.task_count });
     if (key === 'created_at') return dateLabel(tag.created_at, true);
     return null;
   }
   const activeFilters = Object.values(data.filters).filter(Boolean).length;
   const [field, optionKey, fieldLabel] = filters.find(([key]) => key === filterField) ?? filters[0];
-  const filterOptions = [{ value: '', label: 'Wszystko' }, ...data.filter_options[optionKey]];
+  const filterOptions = [{ value: '', label: t('Wszystko') }, ...data.filter_options[optionKey]];
   const selectedTag =
     selected.size === 1 ? data.tags.find((tag) => selected.has(tag.id)) : undefined;
   function removeTags() {
     if (!data.can_edit || busy || selected.size === 0) return;
     window.showConfirmModal({
-      title: selectedTag ? 'Usuń tag' : 'Usuń tagi',
+      title: selectedTag ? t('Usuń tag') : t('Usuń tagi'),
       messageText: selectedTag
-        ? `Usunąć tag „${selectedTag.name}”? Zostanie odpięty od zadań.`
-        : `Usunąć zaznaczone tagi (${selected.size})? Zostaną odpięte od zadań.`,
-      confirmText: selectedTag ? 'Usuń tag' : 'Usuń tagi',
-      cancelText: 'Anuluj',
+        ? t('Usunąć tag „{name}”? Zostanie odpięty od zadań.', { name: selectedTag.name })
+        : t('Usunąć zaznaczone tagi ({size})? Zostaną odpięte od zadań.', { size: selected.size }),
+      confirmText: selectedTag ? t('Usuń tag') : t('Usuń tagi'),
+      cancelText: t('Anuluj'),
       onConfirm: () =>
         void actions.act(currentUrl.current, {
           action: 'delete_tag',
@@ -310,7 +318,7 @@ export default function TagsPage(props: PageProps) {
         />
         <Toolbar
           className="work-view-toolbar"
-          listType="Tagi"
+          listType={t('Tagi')}
           listCount={data.window.total_tags}
           selectionCount={selected.size}
           onClearSelection={() => setSelected(new Set())}
@@ -325,7 +333,7 @@ export default function TagsPage(props: PageProps) {
                 onClick={() => edit()}
               >
                 <Icon name="plus" />
-                Utwórz tag
+                {t('Utwórz tag')}
               </button>
             ) : null
           }
@@ -352,8 +360,8 @@ export default function TagsPage(props: PageProps) {
                 type="search"
                 value={query}
                 maxLength={120}
-                placeholder="Szukaj tagów"
-                aria-label="Szukaj tagów"
+                placeholder={t('Szukaj tagów')}
+                aria-label={t('Szukaj tagów')}
                 autoComplete="off"
                 onChange={(event) => {
                   const value = event.target.value;
@@ -367,7 +375,7 @@ export default function TagsPage(props: PageProps) {
           filters={
             <>
               <ToolbarFilterPanel
-                label="Filtrowanie tagów"
+                label={t('Filtrowanie tagów')}
                 activeCount={activeFilters}
                 fields={filters.map(([key, , label, icon]) => ({ key, label, icon }))}
                 field={field}
@@ -380,7 +388,7 @@ export default function TagsPage(props: PageProps) {
                     disabled={!activeFilters}
                     onClick={() => change(Object.fromEntries(filters.map(([key]) => [key, ''])))}
                   >
-                    Wyczyść wszystkie filtry
+                    {t('Wyczyść wszystkie filtry')}
                   </ToolbarQueryClear>
                 }
               >
@@ -395,7 +403,7 @@ export default function TagsPage(props: PageProps) {
                 />
               </ToolbarFilterPanel>
               <ToolbarChoiceSort
-                label="Sortowanie tagów"
+                label={t('Sortowanie tagów')}
                 value={pendingSort ?? data.sort}
                 options={data.sort_options}
                 defaultValue="name_asc"
@@ -422,7 +430,7 @@ export default function TagsPage(props: PageProps) {
             <section
               className="tasks-issue-group tasks-directory-group"
               role="table"
-              aria-label="Lista tagów"
+              aria-label={t('Lista tagów')}
             >
               {data.tags.length ? (
                 <div
@@ -441,7 +449,7 @@ export default function TagsPage(props: PageProps) {
                           ref={all}
                           type="checkbox"
                           className="tasks-row-checkbox"
-                          aria-label="Zaznacz wszystkie tagi"
+                          aria-label={t('Zaznacz wszystkie tagi')}
                           checked={selected.size === data.tags.length}
                           onChange={(event) =>
                             setSelected(
@@ -453,7 +461,7 @@ export default function TagsPage(props: PageProps) {
                         />
                       ) : (
                         <>
-                          {column.label.toLocaleUpperCase('pl')}
+                          {column.label.toLocaleUpperCase(locale)}
                           <Icon name={column.icon} />
                           <Resize
                             column={column}
@@ -500,15 +508,15 @@ export default function TagsPage(props: PageProps) {
                     illustration="tasks"
                     title={
                       data.query || activeFilters
-                        ? 'Nie znaleziono tagów.'
-                        : 'Nie ma jeszcze tagów.'
+                        ? t('Nie znaleziono tagów.')
+                        : t('Nie ma jeszcze tagów.')
                     }
                     description={
                       data.query || activeFilters
-                        ? 'Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.'
+                        ? t('Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.')
                         : data.can_edit
-                          ? 'Utwórz pierwszy tag, aby łatwiej porządkować zadania.'
-                          : 'Tutaj pojawią się tagi dostępne w tej przestrzeni.'
+                          ? t('Utwórz pierwszy tag, aby łatwiej porządkować zadania.')
+                          : t('Tutaj pojawią się tagi dostępne w tej przestrzeni.')
                     }
                   />
                 ) : null}
@@ -521,9 +529,9 @@ export default function TagsPage(props: PageProps) {
               loading={loading}
               error={listError}
               onLoad={() => void loadTags(data.window.more_url, true)}
-              label="Tagi"
-              loadingLabel="Wczytywanie tagów"
-              completeLabel="Wszystkie tagi"
+              label={t('Tagi')}
+              loadingLabel={t('Wczytywanie tagów')}
+              completeLabel={t('Wszystkie tagi')}
               announceCount={false}
             />
           </div>

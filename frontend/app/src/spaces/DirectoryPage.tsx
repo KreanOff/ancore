@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { liveSearch } from '../shared/liveSearch';
 import { LoadMore } from '../shared/LoadMore';
 import { EmptyState } from '../shared/EmptyState';
@@ -83,7 +84,7 @@ export default function DirectoryPage(props: PageProps) {
     setError('');
     try {
       const result = await pageRequest<Page>(initial.api_url, url, csrfToken, life.current.signal);
-      if (result.type !== 'form') throw new Error('Nie udało się otworzyć formularza.');
+      if (result.type !== 'form') throw new Error(t('Nie udało się otworzyć formularza.'));
       if (!life.current.signal.aborted) setModal(result.data as FormDialogData);
     } catch (exception) {
       if (!life.current.signal.aborted) setError(errorMessage(exception));
@@ -116,14 +117,14 @@ export default function DirectoryPage(props: PageProps) {
   const editUrl = selectedSpace?.directory_edit_url;
   const deleteUrl = selectedSpace?.directory_delete_url;
   const headings = [
-    ['select', 'Zaznaczenie', ''],
-    ['key', 'KLUCZ', 'hash'],
-    ['name', 'PRZESTRZEŃ', 'layers'],
-    ['visibility', 'WIDOCZNOŚĆ', 'lock'],
-    ['kind', 'RODZAJ', 'shapes'],
-    ['template', 'SZABLON', 'layout-dashboard'],
-    ['description', 'OPIS', 'align-left'],
-    ['tasks_count', 'ZADANIA', 'list-checks'],
+    ['select', t('Zaznaczenie'), ''],
+    ['key', t('KLUCZ'), 'hash'],
+    ['name', t('PRZESTRZEŃ'), 'layers'],
+    ['visibility', t('WIDOCZNOŚĆ'), 'lock'],
+    ['kind', t('RODZAJ'), 'shapes'],
+    ['template', t('SZABLON'), 'layout-dashboard'],
+    ['description', t('OPIS'), 'align-left'],
+    ['tasks_count', t('ZADANIA'), 'list-checks'],
   ];
   const widths = [40, 96, 224, 136, 144, 184, 180, 112];
   const columns = headings.map(([key, label], index) => ({
@@ -145,7 +146,7 @@ export default function DirectoryPage(props: PageProps) {
         <DirectoryToolbar
           method="get"
           action={data.base_url}
-          listType="Przestrzenie"
+          listType={t('Przestrzenie')}
           listCount={data.pagination.count}
           selectionCount={selection.count}
           onClearSelection={() => selection.toggleAll(false)}
@@ -164,14 +165,14 @@ export default function DirectoryPage(props: PageProps) {
               onClick={() => void openForm(data.create_url)}
             >
               <Icon name="plus" />
-              Utwórz przestrzeń
+              {t('Utwórz przestrzeń')}
             </button>
           }
           filters={
             <ToolbarQueryOptions
               filter={{
-                label: 'Filtrowanie przestrzeni',
-                field: 'Rodzaj przestrzeni',
+                label: t('Filtrowanie przestrzeni'),
+                field: t('Rodzaj przestrzeni'),
                 active: Boolean(data.kind),
                 choices: choices(
                   'kind',
@@ -179,7 +180,7 @@ export default function DirectoryPage(props: PageProps) {
                 ),
               }}
               sort={{
-                label: 'Sortowanie przestrzeni',
+                label: t('Sortowanie przestrzeni'),
                 current: data.sort_label,
                 choices: choices('sort', data.sort_options),
               }}
@@ -211,8 +212,8 @@ export default function DirectoryPage(props: PageProps) {
                 key={initial.url}
                 autoComplete="off"
                 defaultValue={data.query}
-                placeholder="Szukaj przestrzeni"
-                aria-label="Szukaj przestrzeni"
+                placeholder={t('Szukaj przestrzeni')}
+                aria-label={t('Szukaj przestrzeni')}
                 maxLength={120}
               />
             </label>
@@ -237,7 +238,7 @@ export default function DirectoryPage(props: PageProps) {
               <section
                 className="tasks-directory-group"
                 role="table"
-                aria-label="Lista przestrzeni"
+                aria-label={t('Lista przestrzeni')}
               >
                 <div className="app-table-header tasks-directory-header" role="row">
                   {headings.map(([key, label, icon], index) => (
@@ -252,7 +253,7 @@ export default function DirectoryPage(props: PageProps) {
                           ref={selection.allRef}
                           type="checkbox"
                           className="tasks-row-checkbox"
-                          aria-label="Zaznacz wszystkie wczytane przestrzenie"
+                          aria-label={t('Zaznacz wszystkie wczytane przestrzenie')}
                           checked={selection.allChecked}
                           onChange={(event) => selection.toggleAll(event.target.checked)}
                         />
@@ -285,7 +286,7 @@ export default function DirectoryPage(props: PageProps) {
                         <input
                           type="checkbox"
                           className="tasks-row-checkbox"
-                          aria-label={`Zaznacz przestrzeń ${space.name}`}
+                          aria-label={t('Zaznacz przestrzeń {name}', { name: space.name })}
                           checked={selection.selected.has(space.id)}
                           onChange={(event) => selection.toggle(space.id, event.target.checked)}
                         />
@@ -339,7 +340,7 @@ export default function DirectoryPage(props: PageProps) {
                         role="cell"
                         title={space.description}
                       >
-                        {space.description || 'Brak opisu'}
+                        {space.description || t('Brak opisu')}
                       </span>
                       <span
                         className="tasks-directory-sheet__cell tasks-project-sheet__count"
@@ -359,21 +360,21 @@ export default function DirectoryPage(props: PageProps) {
                 src={data.illustration}
                 title={
                   filtered
-                    ? 'Brak pasujących przestrzeni'
+                    ? t('Brak pasujących przestrzeni')
                     : data.tab === 'favorites'
-                      ? 'Brak ulubionych przestrzeni'
+                      ? t('Brak ulubionych przestrzeni')
                       : data.tab === 'private'
-                        ? 'Brak prywatnych przestrzeni'
-                        : 'Brak przestrzeni'
+                        ? t('Brak prywatnych przestrzeni')
+                        : t('Brak przestrzeni')
                 }
                 description={
                   filtered
-                    ? 'Zmień wyszukiwanie lub filtry.'
+                    ? t('Zmień wyszukiwanie lub filtry.')
                     : data.tab === 'favorites'
-                      ? 'Oznacz przestrzeń gwiazdką, aby pojawiła się na tej liście.'
+                      ? t('Oznacz przestrzeń gwiazdką, aby pojawiła się na tej liście.')
                       : data.create_url
-                        ? 'Utwórz przestrzeń i wybierz sposób pracy swojego zespołu.'
-                        : 'Tutaj pojawią się przestrzenie, do których uzyskasz dostęp.'
+                        ? t('Utwórz przestrzeń i wybierz sposób pracy swojego zespołu.')
+                        : t('Tutaj pojawią się przestrzenie, do których uzyskasz dostęp.')
                 }
               />
             )}
@@ -408,8 +409,8 @@ export default function DirectoryPage(props: PageProps) {
   );
 }
 const KINDS: [string, string][] = [
-  ['', 'Wszystkie rodzaje'],
-  ['software', 'Programistyczne'],
-  ['business', 'Biznesowe'],
-  ['service', 'Obsługowe'],
+  ['', t('Wszystkie rodzaje')],
+  ['software', t('Programistyczne')],
+  ['business', t('Biznesowe')],
+  ['service', t('Obsługowe')],
 ];

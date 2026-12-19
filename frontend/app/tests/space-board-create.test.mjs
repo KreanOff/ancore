@@ -6,6 +6,7 @@ import vm from 'node:vm';
 import { build, transform } from 'esbuild';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
+import { t } from '../src/shared/i18n.ts';
 
 // Exercise the production board render and callbacks with only hooks and HTTP controlled.
 const source = ts.createSourceFile(
@@ -47,7 +48,7 @@ vm.runInNewContext(
       format: 'cjs',
     })
   ).code,
-  { module: kanbanModule, exports: kanbanModule.exports },
+  { module: kanbanModule, exports: kanbanModule.exports, require: () => ({ t }) },
 );
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -116,6 +117,7 @@ function harness(data = board()) {
     refIndex = 0;
   const module = { exports: {} };
   vm.runInNewContext(code, {
+    t,
     module,
     exports: module.exports,
     require,

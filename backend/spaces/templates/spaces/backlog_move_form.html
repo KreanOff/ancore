@@ -1,3 +1,4 @@
+{% load ancore_i18n %}
 <form method="post" action="{{ item.action_url }}" data-work-action>
     {% csrf_token %}
     <input type="hidden" name="action" value="plan">
@@ -8,5 +9,5 @@
     <input type="hidden" name="sprint" value="{{ destination.pk|default:'' }}">
     <input type="hidden" name="before" value="">
     <input type="hidden" name="after" value="{{ last_item.pk|default:'' }}">
-    <button class="tasks-project-menu-button" type="submit"><i data-icon="arrow-right" aria-hidden="true"></i><span>{% if destination %}Przenieś do sprintu: {{ destination.name }}{% else %}Przenieś do backlogu{% endif %}</span></button>
+    <button class="tasks-project-menu-button" type="submit"><i data-icon="arrow-right" aria-hidden="true"></i><span>{% if destination %}{% t 'Przenieś do sprintu:' %} {{ destination.name }}{% else %}{% t 'Przenieś do backlogu' %}{% endif %}</span></button>
 </form>

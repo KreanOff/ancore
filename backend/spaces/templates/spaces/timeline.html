@@ -1,25 +1,26 @@
-<section class="work-panel work-timeline-results" aria-label="Oś czasu">
+{% load ancore_i18n %}
+<section class="work-panel work-timeline-results" aria-label="{% t 'Oś czasu' %}">
     {% if items %}
     <div class="table-container">
         <table class="data-table app-data-table app-data-table--native">
-            <thead><tr><th scope="col"><span class="app-table-heading"><i data-icon="list-checks" aria-hidden="true"></i>Zadania</span></th><th scope="col"><span class="app-table-heading"><i data-icon="user-round" aria-hidden="true"></i>Wykonawca</span></th><th scope="col"><span class="app-table-heading"><i data-icon="calendar-days" aria-hidden="true"></i>Rozpoczęcie</span></th><th scope="col"><span class="app-table-heading"><i data-icon="calendar-clock" aria-hidden="true"></i>Termin</span></th><th scope="col" class="app-table-control"><span class="u-sr-only">Działania</span></th></tr></thead>
+            <thead><tr><th scope="col"><span class="app-table-heading"><i data-icon="list-checks" aria-hidden="true"></i>{% t 'Zadania' %}</span></th><th scope="col"><span class="app-table-heading"><i data-icon="user-round" aria-hidden="true"></i>{% t 'Wykonawca' %}</span></th><th scope="col"><span class="app-table-heading"><i data-icon="calendar-days" aria-hidden="true"></i>{% t 'Rozpoczęcie' %}</span></th><th scope="col"><span class="app-table-heading"><i data-icon="calendar-clock" aria-hidden="true"></i>{% t 'Termin' %}</span></th><th scope="col" class="app-table-control"><span class="u-sr-only">{% t 'Działania' %}</span></th></tr></thead>
             <tbody>{% for item in items %}<tr>
                 <td><a href="{{ item.url }}">{{ item.key }} · {{ item.task.title }}</a></td>
-                <td>{% if item.task.assignee %}{{ item.task.assignee.get_full_name|default:item.task.assignee.email }}{% else %}Nieprzypisane{% endif %}</td>
-                <td>{{ item.start_at|date:'d.m.Y H:i'|default:'Nie ustawiono' }}</td>
-                <td>{{ item.task.due_at|date:'d.m.Y H:i'|default:'Nie ustawiono' }}</td>
-                <td class="app-table-control">{% if item.editable %}<a class="tasks-project-sheet__edit-button" href="{{ item.edit_url }}" data-work-open aria-label="Zmień daty {{ item.key }}"><i data-icon="pencil" aria-hidden="true"></i></a>{% endif %}</td>
+                <td>{% if item.task.assignee %}{{ item.task.assignee.get_full_name|default:item.task.assignee.email }}{% else %}{% t 'Nieprzypisane' %}{% endif %}</td>
+                <td>{% t 'Nie ustawiono' as default_text %}{{ item.start_at|date:'d.m.Y H:i'|default:default_text }}</td>
+                <td>{% t 'Nie ustawiono' as default_text %}{{ item.task.due_at|date:'d.m.Y H:i'|default:default_text }}</td>
+                <td class="app-table-control">{% if item.editable %}<a class="tasks-project-sheet__edit-button" href="{{ item.edit_url }}" data-work-open aria-label="{% t 'Zmień daty' %} {{ item.key }}"><i data-icon="pencil" aria-hidden="true"></i></a>{% endif %}</td>
             </tr>{% endfor %}</tbody>
         </table>
     </div>
-    {% include 'spaces/load_more.html' with more_url=timeline.more_url loaded_count=timeline.loaded_count count=timeline.count label='Oś czasu' only %}
+    {% include 'spaces/load_more.html' with more_url=timeline.more_url loaded_count=timeline.loaded_count count=timeline.count label='Oś czasu'|t only %}
     {% else %}
     {% if query or item_filter_count %}
-        {% include 'tasks/includes/detail_empty_state.html' with text_only=True title='Brak zadań na osi czasu' description='Zmień kryteria wyszukiwania lub filtry, aby zobaczyć zadania.' only %}
+        {% include 'tasks/includes/detail_empty_state.html' with text_only=True title='Brak zadań na osi czasu'|t description='Zmień kryteria wyszukiwania lub filtry, aby zobaczyć zadania.'|t only %}
     {% elif can_edit and not frontend_bootstrap.read_only %}
-        {% include 'tasks/includes/detail_empty_state.html' with illustration='work' title='Brak zadań na osi czasu' description='Zadania tej przestrzeni pojawią się tutaj. Terminy możesz ustawić bezpośrednio na osi czasu.' only %}
+        {% include 'tasks/includes/detail_empty_state.html' with illustration='work' title='Brak zadań na osi czasu'|t description='Zadania tej przestrzeni pojawią się tutaj. Terminy możesz ustawić bezpośrednio na osi czasu.'|t only %}
     {% else %}
-        {% include 'tasks/includes/detail_empty_state.html' with illustration='work' title='Brak zadań na osi czasu' description='Tutaj pojawią się zadania tej przestrzeni.' only %}
+        {% include 'tasks/includes/detail_empty_state.html' with illustration='work' title='Brak zadań na osi czasu'|t description='Tutaj pojawią się zadania tej przestrzeni.'|t only %}
     {% endif %}
     {% endif %}
 </section>

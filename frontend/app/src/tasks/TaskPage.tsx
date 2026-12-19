@@ -1,3 +1,4 @@
+import { locale, t } from '../shared/i18n';
 import { TaskMetadata } from '../shared/TaskMetadata';
 import {
   ToolbarSelectionActions,
@@ -41,15 +42,15 @@ import { TaskWorkflowActions, TaskWorkflowStatus } from './TaskWorkflow';
 import type { Log, Member, TaskData, Team } from './types';
 
 const subtaskSortOptions = [
-  { value: 'default', label: 'Domyślnie', icon: 'arrow-up-down' },
-  { value: 'asc', label: 'Tytuł A–Z', icon: 'arrow-up-narrow-wide' },
-  { value: 'desc', label: 'Tytuł Z–A', icon: 'arrow-down-wide-narrow' },
+  { value: 'default', label: t('Domyślnie'), icon: 'arrow-up-down' },
+  { value: 'asc', label: t('Tytuł A–Z'), icon: 'arrow-up-narrow-wide' },
+  { value: 'desc', label: t('Tytuł Z–A'), icon: 'arrow-down-wide-narrow' },
 ] as const;
 
 const memberSortOptions = [
-  { value: 'default', label: 'Domyślnie', icon: 'list-ordered' },
-  { value: 'asc', label: 'Nazwa A–Z', icon: 'arrow-up-narrow-wide' },
-  { value: 'desc', label: 'Nazwa Z–A', icon: 'arrow-down-wide-narrow' },
+  { value: 'default', label: t('Domyślnie'), icon: 'list-ordered' },
+  { value: 'asc', label: t('Nazwa A–Z'), icon: 'arrow-up-narrow-wide' },
+  { value: 'desc', label: t('Nazwa Z–A'), icon: 'arrow-down-wide-narrow' },
 ] as const;
 
 function Property({ label, children }: { label: string; children: ReactNode }) {
@@ -146,7 +147,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
       if (controller.signal.aborted || life.current.signal.aborted) return;
       const source = page.data as TaskData;
       if (page.type !== initial.type || source?.item?.id !== data.item.id || !source.work_log)
-        throw new Error('Nie udało się odczytać dziennika pracy.');
+        throw new Error(t('Nie udało się odczytać dziennika pracy.'));
       if (actionPending.current || latest.current.work_log !== previous) return;
       const next = source.work_log;
       workLogURL.current = nextTarget;
@@ -187,7 +188,11 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
   function refreshError(exception: unknown) {
     if (life.current.signal.aborted) return;
     setRefreshFailed(true);
-    setError(`Zapisano zmiany, ale nie udało się odświeżyć zadania. ${errorMessage(exception)}`);
+    setError(
+      t('Zapisano zmiany, ale nie udało się odświeżyć zadania. {value}', {
+        value: errorMessage(exception),
+      }),
+    );
   }
   async function retryRefresh() {
     if (actionPending.current) return;
@@ -285,7 +290,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
       title,
       message: window.escapeHtmlForModal(message),
       confirmText,
-      cancelText: 'Anuluj',
+      cancelText: t('Anuluj'),
       onConfirm: action,
     });
   }
@@ -307,11 +312,11 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
         csrfToken,
         life.current.signal,
       );
-      if (page.type !== 'form') throw new Error('Nie udało się otworzyć edycji podzadania.');
+      if (page.type !== 'form') throw new Error(t('Nie udało się otworzyć edycji podzadania.'));
       const editor = page.data as FormDialogData;
       setChildEditor({
         ...editor,
-        title: `Edytuj podzadanie ${item.key}`,
+        title: t('Edytuj podzadanie {key}', { key: item.key }),
       });
     } catch (exception) {
       if (!life.current.signal.aborted) setError(errorMessage(exception));
@@ -328,7 +333,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
     openDialog(
       {
         kind: 'log',
-        title: entry ? 'Edytuj wpis czasu' : 'Dodaj czas',
+        title: entry ? t('Edytuj wpis czasu') : t('Dodaj czas'),
         schema: data.log_form,
         action: entry ? 'edit_work_log' : 'add_work_log',
         values: entry?.form_values,
@@ -351,11 +356,12 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
       return next;
     });
   }
-  const childSearch = childQuery.trim().toLocaleLowerCase('pl');
+  const childSearch = childQuery.trim().toLocaleLowerCase(locale);
   const shownChildren = data.children.filter(
     (child) =>
       (!childStatus || child.status === childStatus) &&
-      (!childSearch || `${child.key} ${child.title}`.toLocaleLowerCase('pl').includes(childSearch)),
+      (!childSearch ||
+        `${child.key} ${child.title}`.toLocaleLowerCase(locale).includes(childSearch)),
   );
   const selectedChildren = data.can_edit
     ? shownChildren.filter((child) => child.editable && selected.has(child.task_id))
@@ -364,14 +370,18 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
   const hasSubtaskSelection = selectedChildren.length > 0;
   function removeChildren() {
     if (!hasSubtaskSelection) return;
-    confirm('Usuń podzadania', `Usunąć zaznaczone podzadania (${selectedChildren.length})?`, () => {
-      const values = new FormData();
-      values.set('action', 'delete_subtasks');
-      selectedChildren.forEach((child) => values.append('subtask_ids', String(child.task_id)));
-      void act(values).then((ok) => {
-        if (ok) setSelected(new Set());
-      });
-    });
+    confirm(
+      t('Usuń podzadania'),
+      t('Usunąć zaznaczone podzadania ({length})?', { length: selectedChildren.length }),
+      () => {
+        const values = new FormData();
+        values.set('action', 'delete_subtasks');
+        selectedChildren.forEach((child) => values.append('subtask_ids', String(child.task_id)));
+        void act(values).then((ok) => {
+          if (ok) setSelected(new Set());
+        });
+      },
+    );
   }
   const logFiltered = !!(data.work_log.query || data.work_log.toolbar?.filter.active);
   const selectedLogs = data.can_edit
@@ -382,27 +392,31 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
   const logToEdit = selectedLogs.length === 1 ? selectedLogs[0] : null;
   function removeLogs() {
     if (!hasLogSelection) return;
-    confirm('Usuń wpisy czasu', `Usunąć zaznaczone wpisy (${selectedLogs.length})?`, () => {
-      void act(
-        { action: 'delete_work_log', work_log_ids: selectedLogs.map(({ id }) => id).join(',') },
-        workLogURL.current,
-      ).then((ok) => {
-        if (ok) setLogSelected(new Set());
-      });
-    });
+    confirm(
+      t('Usuń wpisy czasu'),
+      t('Usunąć zaznaczone wpisy ({length})?', { length: selectedLogs.length }),
+      () => {
+        void act(
+          { action: 'delete_work_log', work_log_ids: selectedLogs.map(({ id }) => id).join(',') },
+          workLogURL.current,
+        ).then((ok) => {
+          if (ok) setLogSelected(new Set());
+        });
+      },
+    );
   }
   const canManageSharing = data.visibility === 'private' && data.team.can_manage;
-  const memberSearch = memberQuery.trim().toLocaleLowerCase('pl');
+  const memberSearch = memberQuery.trim().toLocaleLowerCase(locale);
   const memberRoles = [...new Set(data.team.members.map(({ role_label }) => role_label))];
   const shownMembers = data.team.members.filter(
     (member) =>
       (!memberRole || member.role_label === memberRole) &&
       (!memberSearch ||
-        `${member.name} ${member.email}`.toLocaleLowerCase('pl').includes(memberSearch)),
+        `${member.name} ${member.email}`.toLocaleLowerCase(locale).includes(memberSearch)),
   );
   if (memberSort !== 'default')
     shownMembers.sort(
-      (a, b) => a.name.localeCompare(b.name, 'pl') * (memberSort === 'asc' ? 1 : -1),
+      (a, b) => a.name.localeCompare(b.name, locale) * (memberSort === 'asc' ? 1 : -1),
     );
   const selectedMembers = canManageSharing
     ? shownMembers.filter((member) => member.can_change && memberSelected.has(member.id))
@@ -411,10 +425,12 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
   function revokeTaskAccess() {
     if (!selectedMembers.length) return;
     confirm(
-      'Odbierz dostęp do zadania',
+      t('Odbierz dostęp do zadania'),
       selectedMembers.length === 1
-        ? `Odebrać dostęp do zadania osobie „${selectedMembers[0].name}”?`
-        : `Odebrać dostęp do zadania zaznaczonym osobom (${selectedMembers.length})?`,
+        ? t('Odebrać dostęp do zadania osobie „{name}”?', { name: selectedMembers[0].name })
+        : t('Odebrać dostęp do zadania zaznaczonym osobom ({length})?', {
+            length: selectedMembers.length,
+          }),
       () => {
         void act(
           { action: 'remove', member_ids: selectedMembers.map(({ id }) => id).join(',') },
@@ -428,7 +444,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
           });
         });
       },
-      'Odbierz dostęp',
+      t('Odbierz dostęp'),
     );
   }
   async function roleSaved(team: Team) {
@@ -446,7 +462,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
           disabled={busy}
           onClick={() => void retryRefresh()}
         >
-          Odśwież zadanie
+          {t('Odśwież zadanie')}
         </button>
       ) : null}
     </div>
@@ -465,12 +481,12 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                 <a
                   className="tasks-issue-close"
                   href={data.back_url}
-                  aria-label="Wróć do przestrzeni"
-                  title="Wróć do przestrzeni"
+                  aria-label={t('Wróć do przestrzeni')}
+                  title={t('Wróć do przestrzeni')}
                 >
                   <Icon name="arrow-left" />
                 </a>
-                Przestrzenie
+                {t('Przestrzenie')}
                 {data.space?.name && <span>{data.space.name}</span>}
                 <span>{data.item.key}</span>
               </div>
@@ -486,12 +502,12 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                 aria-disabled={busy || undefined}
               >
                 <Icon name="pencil" />
-                <span>Edytuj</span>
+                <span>{t('Edytuj')}</span>
               </a>
             ) : null
           }
           navigation={
-            <PageTabs className="work-tabs--views" role="tablist" label="Widok zadania">
+            <PageTabs className="work-tabs--views" role="tablist" label={t('Widok zadania')}>
               {data.tabs.map((nav, index) => (
                 <button
                   key={nav.key}
@@ -531,12 +547,12 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
               <div className="tasks-issue-primary-body">
                 <section
                   className="tasks-issue-content tasks-issue-overview"
-                  aria-label="Temat i opis zadania"
+                  aria-label={t('Temat i opis zadania')}
                   hidden={tab !== 'main'}
                 >
                   <h2 className="work-task-heading">
                     <Icon name="align-left" />
-                    Opis
+                    {t('Opis')}
                   </h2>
                   {data.description_html ? (
                     // This field contains the server's allowlisted, escaped description markup.
@@ -545,7 +561,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                       dangerouslySetInnerHTML={{ __html: data.description_html }}
                     />
                   ) : (
-                    <p className="tasks-issue-description tasks-issue-muted">Brak opisu</p>
+                    <p className="tasks-issue-description tasks-issue-muted">{t('Brak opisu')}</p>
                   )}
                 </section>
                 <section
@@ -558,7 +574,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                   {data.can_edit || data.files.length > 0 ? (
                     <div className="tasks-issue-tool-row">
                       <h2 className="work-task-heading">
-                        <Icon name="paperclip" /> Załączniki
+                        <Icon name="paperclip" /> {t('Załączniki')}
                         <span className="tasks-rail-count">{data.files.length}</span>
                       </h2>
                       {data.can_edit && (
@@ -569,7 +585,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                           onClick={() => files.current?.click()}
                         >
                           <Icon name="plus" />
-                          <span>Dodaj załącznik</span>
+                          <span>{t('Dodaj załącznik')}</span>
                         </button>
                       )}
                     </div>
@@ -604,7 +620,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                             type="button"
                             className="tasks-delete-attach-btn"
                             disabled={busy}
-                            aria-label={`Usuń oczekujący plik ${file.name}`}
+                            aria-label={t('Usuń oczekujący plik {name}', { name: file.name })}
                             onClick={() => {
                               setUploads((current) =>
                                 current.filter((_, position) => position !== index),
@@ -621,7 +637,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                           className="tasks-filter-button app-action-pill"
                           onClick={() => void uploadAttachments(uploads)}
                         >
-                          Ponów wysyłanie
+                          {t('Ponów wysyłanie')}
                         </button>
                       ) : null}
                     </div>
@@ -631,31 +647,31 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                     editable={data.can_edit && !busy}
                     remove={(file) =>
                       confirm(
-                        'Usuń załącznik',
-                        `Usunąć załącznik „${file.name}”?`,
+                        t('Usuń załącznik'),
+                        t('Usunąć załącznik „{name}”?', { name: file.name }),
                         () => void act({ action: 'delete_file', file_id: String(file.id) }),
                       )
                     }
                   />
-                  <section className="tasks-issue-activity" aria-label="Czat zadania">
+                  <section className="tasks-issue-activity" aria-label={t('Czat zadania')}>
                     <div className="tasks-issue-activity-head">
                       <h2 className="work-task-heading">
                         <Icon name="messages-square" />
-                        Czat
+                        {t('Czat')}
                         <span className="tasks-rail-count">{data.comments.length}</span>
                       </h2>
                     </div>
                     {data.can_edit ? (
                       <CommentComposer data={data} pending={busy} send={(body) => act(body)} />
                     ) : null}
-                    <div className="tasks-issue-feed" tabIndex={0} aria-label="Czat zadania">
+                    <div className="tasks-issue-feed" tabIndex={0} aria-label={t('Czat zadania')}>
                       {data.comments.length ? (
                         data.comments.map((item) => <ActivityItem key={item.id} item={item} />)
                       ) : (
                         <EmptyState
                           illustration="comments"
-                          title="Brak komentarzy w zadaniu."
-                          description="Tutaj pojawią się komentarze dotyczące tego zadania."
+                          title={t('Brak komentarzy w zadaniu.')}
+                          description={t('Tutaj pojawią się komentarze dotyczące tego zadania.')}
                         />
                       )}
                     </div>
@@ -672,19 +688,19 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                   <Toolbar
                     className="tasks-subtasks-toolbar app-toolbar--embedded"
                     role="group"
-                    aria-label="Narzędzia podzadań"
-                    listType="Podzadania"
+                    aria-label={t('Narzędzia podzadań')}
+                    listType={t('Podzadania')}
                     listCount={shownChildren.length}
                     selectionCount={selectedChildren.length}
                     onClearSelection={() => setSelected(new Set())}
                     filters={
                       <>
                         <ToolbarChoiceFilter
-                          label="Filtruj podzadania według statusu"
+                          label={t('Filtruj podzadania według statusu')}
                           field="Status"
                           value={childStatus}
                           options={[
-                            { value: '', label: 'Wszystkie statusy' },
+                            { value: '', label: t('Wszystkie statusy') },
                             ...data.statuses.map(({ key, label }) => ({ value: key, label })),
                           ]}
                           onChange={(value) => {
@@ -693,7 +709,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                           }}
                         />
                         <ToolbarChoiceSort
-                          label="Sortuj podzadania"
+                          label={t('Sortuj podzadania')}
                           value={sort.value}
                           options={subtaskSortOptions}
                           onChange={(value) => {
@@ -711,8 +727,8 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                         <Icon name="search" />
                         <input
                           type="search"
-                          aria-label="Szukaj podzadań"
-                          placeholder="Szukaj podzadań"
+                          aria-label={t('Szukaj podzadań')}
+                          placeholder={t('Szukaj podzadań')}
                           value={childQuery}
                           onChange={(event) => {
                             setChildQuery(event.target.value);
@@ -731,7 +747,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                               childToEdit && void editChild(childToEdit, event.currentTarget),
                           }}
                           remove={{
-                            'aria-label': 'Usuń zaznaczone podzadania',
+                            'aria-label': t('Usuń zaznaczone podzadania'),
                             'aria-haspopup': 'dialog',
                             disabled: busy,
                             onClick: removeChildren,
@@ -749,7 +765,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                           onClick={() =>
                             openDialog({
                               kind: 'subtask',
-                              title: 'Dodaj podzadanie',
+                              title: t('Dodaj podzadanie'),
                               schema: data.subtask_form,
                               action: 'create_subtask_modal',
                               url: initial.url,
@@ -757,7 +773,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                           }
                         >
                           <Icon name="plus" />
-                          Dodaj podzadanie
+                          {t('Dodaj podzadanie')}
                         </button>
                       ) : null
                     }
@@ -780,7 +796,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                                 : [...children].sort(
                                     (a, b) =>
                                       (sort.value === 'asc' ? 1 : -1) *
-                                      a.title.localeCompare(b.title, 'pl', { numeric: true }),
+                                      a.title.localeCompare(b.title, locale, { numeric: true }),
                                   )
                               ).map((item) => (
                                 <article
@@ -790,7 +806,10 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                                   <input
                                     type="checkbox"
                                     className="tasks-row-checkbox"
-                                    aria-label={`Zaznacz ${item.key} · ${item.title}`}
+                                    aria-label={t('Zaznacz {key} · {title}', {
+                                      key: item.key,
+                                      title: item.title,
+                                    })}
                                     checked={
                                       data.can_edit && item.editable && selected.has(item.task_id)
                                     }
@@ -804,7 +823,9 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                                     aria-haspopup={item.editable ? 'dialog' : undefined}
                                     aria-disabled={item.editable && busy ? true : undefined}
                                     title={
-                                      item.editable ? `Edytuj podzadanie ${item.key}` : undefined
+                                      item.editable
+                                        ? t('Edytuj podzadanie {key}', { key: item.key })
+                                        : undefined
                                     }
                                     onClick={(event) => {
                                       event.preventDefault();
@@ -824,7 +845,9 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                                     aria-haspopup={item.editable ? 'dialog' : undefined}
                                     aria-disabled={item.editable && busy ? true : undefined}
                                     title={
-                                      item.editable ? `Edytuj podzadanie ${item.key}` : undefined
+                                      item.editable
+                                        ? t('Edytuj podzadanie {key}', { key: item.key })
+                                        : undefined
                                     }
                                     onClick={(event) => {
                                       event.preventDefault();
@@ -851,12 +874,14 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                       showIllustration={!childStatus && !childSearch}
                       illustration="tasks"
                       title={
-                        childStatus || childSearch ? 'Brak pasujących podzadań.' : 'Brak podzadań.'
+                        childStatus || childSearch
+                          ? t('Brak pasujących podzadań.')
+                          : t('Brak podzadań.')
                       }
                       description={
                         childStatus || childSearch
-                          ? 'Zmień lub wyczyść filtry i wyszukiwanie.'
-                          : 'Podzadania pomagają podzielić pracę na mniejsze kroki.'
+                          ? t('Zmień lub wyczyść filtry i wyszukiwanie.')
+                          : t('Podzadania pomagają podzielić pracę na mniejsze kroki.')
                       }
                     />
                   )}
@@ -872,7 +897,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                   <DirectoryToolbar
                     className="tasks-work-log-summary app-toolbar--embedded"
                     role="group"
-                    aria-label="Narzędzia dziennika pracy"
+                    aria-label={t('Narzędzia dziennika pracy')}
                     method="get"
                     action={data.work_log.search_url}
                     onSubmit={(event) => {
@@ -884,7 +909,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                       ).toString();
                       void navigate(url.pathname + url.search);
                     }}
-                    listType="Wpisy"
+                    listType={t('Wpisy')}
                     listCount={data.work_log.count}
                     selectionCount={selectedLogs.length}
                     onClearSelection={() => setLogSelected(new Set())}
@@ -899,7 +924,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                         ) : null}
                         <div className="app-toolbar__summary">
                           <span>
-                            Łącznie: <strong>{data.work_log.total_minutes} min</strong> (
+                            {t('Łącznie:')} <strong>{data.work_log.total_minutes} min</strong> (
                             {data.work_log.total_label})
                           </span>
                         </div>
@@ -914,13 +939,13 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                           name="work_log_q"
                           maxLength={120}
                           defaultValue={data.work_log.query || ''}
-                          aria-label="Szukaj wpisów czasu"
-                          placeholder="Szukaj wpisów czasu"
+                          aria-label={t('Szukaj wpisów czasu')}
+                          placeholder={t('Szukaj wpisów czasu')}
                         />
                         <button
                           type="submit"
                           className="tasks-filter-button"
-                          aria-label="Szukaj wpisów"
+                          aria-label={t('Szukaj wpisów')}
                         >
                           <Icon name="arrow-right" />
                         </button>
@@ -936,7 +961,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                               logToEdit && openLog(event.currentTarget, logToEdit),
                           }}
                           remove={{
-                            'aria-label': 'Usuń zaznaczone wpisy',
+                            'aria-label': t('Usuń zaznaczone wpisy'),
                             'aria-haspopup': 'dialog',
                             disabled: busy,
                             onClick: removeLogs,
@@ -954,7 +979,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                           onClick={(event) => openLog(event.currentTarget)}
                         >
                           <Icon name="plus" />
-                          Dodaj czas
+                          {t('Dodaj czas')}
                         </button>
                       ) : null
                     }
@@ -970,7 +995,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                       <section
                         className="tasks-directory-group"
                         role="table"
-                        aria-label="Wpisy dziennika pracy"
+                        aria-label={t('Wpisy dziennika pracy')}
                       >
                         <div className="app-table-header tasks-directory-header" role="row">
                           <span
@@ -981,7 +1006,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                             <input
                               type="checkbox"
                               className="tasks-row-checkbox"
-                              aria-label="Zaznacz wszystkie wpisy w widocznej liście"
+                              aria-label={t('Zaznacz wszystkie wpisy w widocznej liście')}
                               checked={allLogsSelected}
                               disabled={busy || !data.can_edit}
                               ref={(input) => {
@@ -999,11 +1024,11 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                           </span>
 
                           {[
-                            ['author', 'Kto dodał czas', 'user-round'],
-                            ['duration', 'Czas (min)', 'clock'],
-                            ['started_at', 'Rozpoczęcie', 'calendar-days'],
-                            ['ended_at', 'Zakończenie', 'calendar-clock'],
-                            ['description', 'Opis', 'align-left'],
+                            ['author', t('Kto dodał czas'), 'user-round'],
+                            ['duration', t('Czas (min)'), 'clock'],
+                            ['started_at', t('Rozpoczęcie'), 'calendar-days'],
+                            ['ended_at', t('Zakończenie'), 'calendar-clock'],
+                            ['description', t('Opis'), 'align-left'],
                           ].map(([key, label, icon]) => (
                             <span
                               key={key}
@@ -1031,7 +1056,10 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                                 <input
                                   type="checkbox"
                                   className="tasks-row-checkbox"
-                                  aria-label={`Zaznacz wpis z ${dateLabel(log.started_at, true)} — ${log.author}`}
+                                  aria-label={t('Zaznacz wpis z {value} — {author}', {
+                                    value: dateLabel(log.started_at, true),
+                                    author: log.author,
+                                  })}
                                   checked={data.can_edit && logSelected.has(log.id)}
                                   disabled={busy || !data.can_edit}
                                   onChange={(event) =>
@@ -1095,14 +1123,16 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                       showIllustration={!logFiltered}
                       illustration="work"
                       title={
-                        logFiltered ? 'Brak pasujących wpisów.' : 'Brak wpisów w dzienniku pracy'
+                        logFiltered
+                          ? t('Brak pasujących wpisów.')
+                          : t('Brak wpisów w dzienniku pracy')
                       }
                       description={
                         logFiltered
-                          ? 'Zmień lub wyczyść filtry i wyszukiwanie.'
+                          ? t('Zmień lub wyczyść filtry i wyszukiwanie.')
                           : data.can_edit
-                            ? 'Dodaj czas, aby zapisać pracę wykonaną nad tym zadaniem.'
-                            : 'Tutaj pojawią się wpisy czasu pracy nad tym zadaniem.'
+                            ? t('Dodaj czas, aby zapisać pracę wykonaną nad tym zadaniem.')
+                            : t('Tutaj pojawią się wpisy czasu pracy nad tym zadaniem.')
                       }
                     />
                   )}
@@ -1114,7 +1144,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                     disabled={busy}
                     error={logError}
                     onLoad={() => void loadWorkLog()}
-                    label="wpisy"
+                    label={t('wpisy')}
                   />
                 </section>
                 <section
@@ -1127,19 +1157,19 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                   <Toolbar
                     className="workplace-edit-modal__team-toolbar app-toolbar--embedded"
                     role="group"
-                    aria-label="Narzędzia udostępniania zadania"
-                    listType="Członkowie"
+                    aria-label={t('Narzędzia udostępniania zadania')}
+                    listType={t('Członkowie')}
                     listCount={shownMembers.length}
                     selectionCount={selectedMembers.length}
                     onClearSelection={() => setMemberSelected(new Set())}
                     filters={
                       <>
                         <ToolbarChoiceFilter
-                          label="Filtruj członków według roli"
-                          field="Rola"
+                          label={t('Filtruj członków według roli')}
+                          field={t('Rola')}
                           value={memberRole}
                           options={[
-                            { value: '', label: 'Wszystkie role' },
+                            { value: '', label: t('Wszystkie role') },
                             ...memberRoles.map((label) => ({ value: label, label })),
                           ]}
                           onChange={(value) => {
@@ -1148,7 +1178,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                           }}
                         />
                         <ToolbarChoiceSort
-                          label="Sortowanie członków"
+                          label={t('Sortowanie członków')}
                           value={memberSort}
                           options={memberSortOptions}
                           onChange={setMemberSort}
@@ -1161,8 +1191,8 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                         <Icon name="search" />
                         <input
                           type="search"
-                          aria-label="Szukaj członków"
-                          placeholder="Szukaj członków"
+                          aria-label={t('Szukaj członków')}
+                          placeholder={t('Szukaj członków')}
                           value={memberQuery}
                           onChange={(event) => {
                             setMemberQuery(event.target.value);
@@ -1202,7 +1232,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                             openDialog(
                               {
                                 kind: 'share',
-                                title: 'Udostępnij zadanie',
+                                title: t('Udostępnij zadanie'),
                                 schema: data.team.share_form,
                                 action: 'share',
                                 url: data.team_url,
@@ -1212,15 +1242,16 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                           }
                         >
                           <Icon name="plus" />
-                          <span>Udostępnij</span>
+                          <span>{t('Udostępnij')}</span>
                         </button>
                       ) : null
                     }
                   />
                   {data.visibility === 'public' ? (
                     <p className="workplace-team__hint">
-                      Zadanie publiczne dziedziczy dostęp z przestrzeni i zadania nadrzędnego. Aby
-                      udostępniać wybranym osobom, ustaw widoczność „Prywatne” w edycji zadania.
+                      {t(
+                        'Zadanie publiczne dziedziczy dostęp z przestrzeni i zadania nadrzędnego. Aby udostępniać wybranym osobom, ustaw widoczność „Prywatne” w edycji zadania.',
+                      )}
                     </p>
                   ) : null}
                   {shownMembers.length ? (
@@ -1235,12 +1266,14 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                       showIllustration={!memberRole && !memberSearch}
                       illustration="people"
                       title={
-                        memberRole || memberSearch ? 'Brak pasujących członków.' : 'Brak członków.'
+                        memberRole || memberSearch
+                          ? t('Brak pasujących członków.')
+                          : t('Brak członków.')
                       }
                       description={
                         memberRole || memberSearch
-                          ? 'Zmień lub wyczyść filtry i wyszukiwanie.'
-                          : 'Tutaj pojawią się osoby, którym przyznano dostęp bezpośrednio.'
+                          ? t('Zmień lub wyczyść filtry i wyszukiwanie.')
+                          : t('Tutaj pojawią się osoby, którym przyznano dostęp bezpośrednio.')
                       }
                     />
                   )}
@@ -1253,11 +1286,13 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                   tabIndex={0}
                   hidden={tab !== 'history'}
                 >
-                  <div className="tasks-issue-feed" tabIndex={0} aria-label="Historia zadania">
+                  <div className="tasks-issue-feed" tabIndex={0} aria-label={t('Historia zadania')}>
                     {data.history.length ? (
                       data.history.map((item) => <ActivityItem key={item.id} item={item} />)
                     ) : (
-                      <p className="tasks-issue-empty-feed">Brak historii zmian w zadaniu.</p>
+                      <p className="tasks-issue-empty-feed">
+                        {t('Brak historii zmian w zadaniu.')}
+                      </p>
                     )}
                   </div>
                 </section>
@@ -1265,7 +1300,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
             </main>
             <RightSidebarContent>
               <div className="work-task-sidebar">
-                <aside className="tasks-issue-sidebar" aria-label="Szczegóły zadania">
+                <aside className="tasks-issue-sidebar" aria-label={t('Szczegóły zadania')}>
                   <div className="work-task-sidebar__feedback">{errorBanner}</div>
                   <TaskWorkflowStatus item={data.item} />
                   {data.can_edit ? (
@@ -1276,13 +1311,16 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                       onTransition={(status) => void changeStatus(status)}
                     />
                   ) : null}
-                  <section className="tasks-issue-side-section" aria-label="Właściwości zadania">
-                    <h2>Właściwości zadania</h2>
-                    <Property label="Priorytet">
+                  <section
+                    className="tasks-issue-side-section"
+                    aria-label={t('Właściwości zadania')}
+                  >
+                    <h2>{t('Właściwości zadania')}</h2>
+                    <Property label={t('Priorytet')}>
                       <Priority value={data.item.priority} label={data.item.priority_label} />
                       <span>{data.item.priority_label}</span>
                     </Property>
-                    <Property label="Przypisane do">
+                    <Property label={t('Przypisane do')}>
                       {data.item.assignee ? (
                         <Avatar
                           data={data.item.assignee.avatar}
@@ -1291,14 +1329,16 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                       ) : (
                         <Icon name="user-round" />
                       )}
-                      <span>{data.item.assignee?.label ?? 'Brak osoby'}</span>
+                      <span>{data.item.assignee?.label ?? t('Brak osoby')}</span>
                     </Property>
-                    <Property label="Typ zgłoszenia">
+                    <Property label={t('Typ zgłoszenia')}>
                       <ItemType item={data.item} />
                     </Property>
-                    <Property label="Kategoria">{data.item.task_type_label || '—'}</Property>
-                    <Property label="Grupa">{data.item.task_group_label || 'Brak grupy'}</Property>
-                    <Property label="Tagi">
+                    <Property label={t('Kategoria')}>{data.item.task_type_label || '—'}</Property>
+                    <Property label={t('Grupa')}>
+                      {data.item.task_group_label || t('Brak grupy')}
+                    </Property>
+                    <Property label={t('Tagi')}>
                       {data.tags.length ? (
                         <span className="work-task-tags">
                           {data.tags.map((tag) => (
@@ -1308,14 +1348,14 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                       ) : (
                         <>
                           <Icon name="tag" />
-                          <span>Brak tagów</span>
+                          <span>{t('Brak tagów')}</span>
                         </>
                       )}
                     </Property>
                   </section>
                   {data.planning_fields.length ? (
-                    <section className="tasks-issue-side-section" aria-label="Pola dodatkowe">
-                      <h2>Pola dodatkowe</h2>
+                    <section className="tasks-issue-side-section" aria-label={t('Pola dodatkowe')}>
+                      <h2>{t('Pola dodatkowe')}</h2>
                       {data.planning_fields.map((field) => (
                         <Property label={field.label} key={field.name}>
                           {field.value || '—'}
@@ -1323,43 +1363,46 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                       ))}
                     </section>
                   ) : null}
-                  <section className="tasks-issue-side-section" aria-label="Terminy zadania">
-                    <h2>Terminy</h2>
-                    <Property label="Data rozpoczęcia">
-                      <DateValue value={data.item.start_at} empty="Brak daty" />
+                  <section className="tasks-issue-side-section" aria-label={t('Terminy zadania')}>
+                    <h2>{t('Terminy')}</h2>
+                    <Property label={t('Data rozpoczęcia')}>
+                      <DateValue value={data.item.start_at} empty={t('Brak daty')} />
                     </Property>
-                    <Property label="Termin zakończenia">
-                      <DateValue value={data.item.due_at} empty="Brak terminu" />
+                    <Property label={t('Termin zakończenia')}>
+                      <DateValue value={data.item.due_at} empty={t('Brak terminu')} />
                     </Property>
-                    <Property label="Przypomnienie">
-                      <DateValue value={data.reminder_at} empty="Brak przypomnienia" />
+                    <Property label={t('Przypomnienie')}>
+                      <DateValue value={data.reminder_at} empty={t('Brak przypomnienia')} />
                     </Property>
                   </section>
-                  <section className="tasks-issue-side-section" aria-label="Informacje o zadaniu">
-                    <h2>Informacje</h2>
-                    <Property label="Widoczność">
+                  <section
+                    className="tasks-issue-side-section"
+                    aria-label={t('Informacje o zadaniu')}
+                  >
+                    <h2>{t('Informacje')}</h2>
+                    <Property label={t('Widoczność')}>
                       <Icon name={data.visibility === 'private' ? 'lock' : 'users'} />
                       <span>
                         {data.visibility === 'private'
-                          ? 'Prywatne — wybrane osoby'
-                          : 'Publiczne — dostęp odziedziczony'}
+                          ? t('Prywatne — wybrane osoby')
+                          : t('Publiczne — dostęp odziedziczony')}
                       </span>
                     </Property>
                     <div className="tasks-issue-field">
-                      <span className="tasks-issue-field-label">ID zadania</span>
+                      <span className="tasks-issue-field-label">{t('ID zadania')}</span>
                       <strong className="tasks-issue-code">
                         <span className="tasks-issue-code__value">{data.item.key}</span>
                         <span className="tasks-issue-code__actions">
                           <button
                             type="button"
                             className="tasks-issue-code__button"
-                            aria-label="Kopiuj ID zadania"
+                            aria-label={t('Kopiuj ID zadania')}
                             onClick={() => {
                               void copyText(data.item.key)
                                 .then(() =>
-                                  window.showNotification?.('Skopiowano ID zadania.', 'success'),
+                                  window.showNotification?.(t('Skopiowano ID zadania.'), 'success'),
                                 )
-                                .catch(() => setError('Nie udało się skopiować ID.'));
+                                .catch(() => setError(t('Nie udało się skopiować ID.')));
                             }}
                           >
                             <Icon name="copy" />
@@ -1368,7 +1411,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                       </strong>
                     </div>
                     <div className="tasks-issue-field">
-                      <span className="tasks-issue-field-label">Utworzył</span>
+                      <span className="tasks-issue-field-label">{t('Utworzył')}</span>
                       <strong className="tasks-issue-person">
                         {data.created_by ? (
                           <>
@@ -1384,13 +1427,13 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                       </strong>
                     </div>
                     <div className="tasks-issue-field">
-                      <span className="tasks-issue-field-label">Utworzono</span>
+                      <span className="tasks-issue-field-label">{t('Utworzono')}</span>
                       <strong>{dateLabel(data.created_at, true)}</strong>
                     </div>
                     <div className="tasks-issue-field">
-                      <span className="tasks-issue-field-label">Zamknięto</span>
+                      <span className="tasks-issue-field-label">{t('Zamknięto')}</span>
                       <strong className="tasks-issue-muted">
-                        {dateLabel(data.completion_date, true) || 'Nie zamknięto'}
+                        {dateLabel(data.completion_date, true) || t('Nie zamknięto')}
                       </strong>
                     </div>
                   </section>

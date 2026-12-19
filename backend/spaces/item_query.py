@@ -2,6 +2,7 @@
 from django.db.models import Case, F, IntegerField, Q, Value, When
 from django.db.models.functions import Lower
 
+from core.i18n import lazy_t
 from .models import SpaceTask
 
 
@@ -63,14 +64,14 @@ def item_filter_parameters(request, *scalar_fields):
 
 
 SORT_FIELDS = [
-    {'value': 'rank', 'label': 'Kolejność ręczna', 'icon': 'list-ordered'},
-    {'value': 'number', 'label': 'Klucz zadania', 'icon': 'hash'},
-    {'value': 'title', 'label': 'Tytuł', 'icon': 'align-left'},
-    {'value': 'priority', 'label': 'Priorytet', 'icon': 'flag'},
-    {'value': 'due', 'label': 'Termin', 'icon': 'calendar-days'},
-    {'value': 'created', 'label': 'Data utworzenia', 'icon': 'clock'},
-    {'value': 'start', 'label': 'Data rozpoczęcia', 'icon': 'calendar-range'},
-    {'value': 'points', 'label': 'Punkty', 'icon': 'target'},
+    {'value': 'rank', 'label': lazy_t('Kolejność ręczna'), 'icon': 'list-ordered'},
+    {'value': 'number', 'label': lazy_t('Klucz zadania'), 'icon': 'hash'},
+    {'value': 'title', 'label': lazy_t('Tytuł'), 'icon': 'align-left'},
+    {'value': 'priority', 'label': lazy_t('Priorytet'), 'icon': 'flag'},
+    {'value': 'due', 'label': lazy_t('Termin'), 'icon': 'calendar-days'},
+    {'value': 'created', 'label': lazy_t('Data utworzenia'), 'icon': 'clock'},
+    {'value': 'start', 'label': lazy_t('Data rozpoczęcia'), 'icon': 'calendar-range'},
+    {'value': 'points', 'label': lazy_t('Punkty'), 'icon': 'target'},
 ]
 
 

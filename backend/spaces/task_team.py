@@ -8,6 +8,7 @@ from django.db.models import Q
 from django.http import Http404, JsonResponse
 from django.template.loader import render_to_string
 from django.views.decorators.http import require_GET, require_http_methods
+from core.i18n import lazy_t, t
 from workplaces.models import Workplace
 from workplaces.team_views import TeamRoleSelect
 from .access import editable_to, task_people
@@ -18,13 +19,13 @@ from .services import space_url, record
 class ShareForm(forms.Form):
     compact = True
 
-    email = forms.EmailField(label='Konto Ancore', widget=forms.TextInput(attrs={
+    email = forms.EmailField(label=lazy_t('Konto Ancore'), widget=forms.TextInput(attrs={
         'class': 'form-input', 'autocomplete': 'off', 'spellcheck': 'false',
-        'placeholder': 'Wpisz imię, nazwisko, ID Ancore lub e-mail',
+        'placeholder': lazy_t('Wpisz imię, nazwisko, ID Ancore lub e-mail'),
         'data-team-invite-search': '', 'role': 'combobox', 'aria-autocomplete': 'list',
         'aria-expanded': 'false',
     }))
-    role = forms.ChoiceField(label='Rola', choices=SpaceTaskMembership._meta.get_field('role').choices,
+    role = forms.ChoiceField(label=lazy_t('Rola'), choices=SpaceTaskMembership._meta.get_field('role').choices,
                              widget=TeamRoleSelect(attrs={'class': 'form-select'}))
 
     def __init__(self, *args, task, actor, **kwargs):
@@ -32,20 +33,20 @@ class ShareForm(forms.Form):
         self.task = task
         self.fields['email'].widget.attrs.update({'id': 'task-team-person-search', 'aria-controls': 'task-team-invite-results', 'aria-describedby': 'task-team-invite-search-status'})
         self.fields['role'].widget.attrs['id'] = 'task-team-invite-role'
-        self.fields['role'].choices = [('member', 'Członek'), ('admin', 'Administrator'), ('observer', 'Obserwator')]
-        self.fields['role'].help_text = 'Obserwator może tylko przeglądać zadanie i jego zawartość.'
+        self.fields['role'].choices = [('member', t('Członek')), ('admin', 'Administrator'), ('observer', t('Obserwator'))]
+        self.fields['role'].help_text = t('Obserwator może tylko przeglądać zadanie i jego zawartość.')
         if task.visibility == 'private' and actor.pk != task.private_owner_id:
-            self.fields['role'].choices = [('member', 'Członek'), ('observer', 'Obserwator')]
+            self.fields['role'].choices = [('member', t('Członek')), ('observer', t('Obserwator'))]
 
     def clean_email(self):
         if self.task.visibility != 'private':
-            raise forms.ValidationError('Zadanie publiczne dziedziczy dostęp. Najpierw zapisz widoczność „Prywatne”.')
+            raise forms.ValidationError(t('Zadanie publiczne dziedziczy dostęp. Najpierw zapisz widoczność „Prywatne”.'))
         people = task_people(self.task).filter(email__iexact=self.cleaned_data['email'])
         if people.count() != 1:
-            raise forms.ValidationError('Wybierz osobę z dostępem do przestrzeni i zadania nadrzędnego.')
+            raise forms.ValidationError(t('Wybierz osobę z dostępem do przestrzeni i zadania nadrzędnego.'))
         self.recipient = people.get()
         if self.recipient.pk == self.task.private_owner_id or self.task.memberships.filter(user=self.recipient).exists():
-            raise forms.ValidationError('Ta osoba ma już dostęp do zadania.')
+            raise forms.ValidationError(t('Ta osoba ma już dostęp do zadania.'))
         return self.recipient.email
 
 
@@ -61,11 +62,11 @@ def team_context(request, task):
         for member in members:
             member.can_change = manager and (owner or member.role in {'member', 'observer'})
         if task.private_owner_id:
-            members.insert(0, SimpleNamespace(user=task.private_owner, user_id=task.private_owner_id, pk='owner', get_role_display='Właściciel', created_at=task.created_at, can_change=False))
+            members.insert(0, SimpleNamespace(user=task.private_owner, user_id=task.private_owner_id, pk='owner', get_role_display=t('Właściciel'), created_at=task.created_at, can_change=False))
     else:
         roles = dict(task.space.memberships.values_list('user_id', 'role'))
         members = [SimpleNamespace(user=person, user_id=person.pk, pk=person.pk, can_change=False,
-                   get_role_display='Właściciel' if person.pk == (task.space.private_owner_id or task.space.user_id) else dict(SpaceTaskMembership._meta.get_field('role').choices).get(roles.get(person.pk), 'Dostęp odziedziczony'),
+                   get_role_display=t('Właściciel') if person.pk == (task.space.private_owner_id or task.space.user_id) else dict(SpaceTaskMembership._meta.get_field('role').choices).get(roles.get(person.pk), t('Dostęp odziedziczony')),
                    created_at=task.created_at if person.pk == task.space.user_id else None) for person in people]
     roles_for_filter = {member.get_role_display() if callable(member.get_role_display) else member.get_role_display
                         for member in members}
@@ -130,7 +131,7 @@ def team(request, space_pk, key):
             else:
                 raise PermissionDenied
         else:
-            return JsonResponse({'error': 'Nieprawidłowa operacja.'}, status=400)
+            return JsonResponse({'error': t('Nieprawidłowa operacja.')}, status=400)
         record(item, request.user, 'updated', 'zmienił dostęp do zadania')
         return JsonResponse({'ok': True, **payload(request, task)})
 

@@ -3,25 +3,26 @@ import unicodedata
 
 from django.db.models import Case, Count, IntegerField, Prefetch, Q, Value, When
 
+from core.i18n import lazy_t, t
 from workplaces.services import workspace_owner
 from .models import TaskTag, TaskTagNote
 
 
 TAG_DEFAULT_SORT = 'name_asc'
 TAG_SORT_OPTIONS = (
-    {'value': 'name_asc', 'label': 'Nazwa A-Z', 'icon': 'arrow-up-a-z', 'direction': 'asc'},
-    {'value': 'name_desc', 'label': 'Nazwa Z-A', 'icon': 'arrow-down-z-a', 'direction': 'desc'},
-    {'value': 'code_asc', 'label': 'Klucz A-Z', 'icon': 'hash', 'direction': 'asc'},
-    {'value': 'code_desc', 'label': 'Klucz Z-A', 'icon': 'hash', 'direction': 'desc'},
-    {'value': 'category_asc', 'label': 'Typ', 'icon': 'list-filter', 'direction': 'asc'},
-    {'value': 'visual_asc', 'label': 'Kolor i ikona', 'icon': 'palette', 'direction': 'asc'},
-    {'value': 'priority_desc', 'label': 'Priorytet', 'icon': 'chart-no-axes-column-increasing', 'direction': 'desc'},
-    {'value': 'scope_asc', 'label': 'Zakres', 'icon': 'target', 'direction': 'asc'},
-    {'value': 'owner_asc', 'label': 'Właściciel', 'icon': 'circle-user-round', 'direction': 'asc'},
+    {'value': 'name_asc', 'label': lazy_t('Nazwa A-Z'), 'icon': 'arrow-up-a-z', 'direction': 'asc'},
+    {'value': 'name_desc', 'label': lazy_t('Nazwa Z-A'), 'icon': 'arrow-down-z-a', 'direction': 'desc'},
+    {'value': 'code_asc', 'label': lazy_t('Klucz A-Z'), 'icon': 'hash', 'direction': 'asc'},
+    {'value': 'code_desc', 'label': lazy_t('Klucz Z-A'), 'icon': 'hash', 'direction': 'desc'},
+    {'value': 'category_asc', 'label': lazy_t('Typ'), 'icon': 'list-filter', 'direction': 'asc'},
+    {'value': 'visual_asc', 'label': lazy_t('Kolor i ikona'), 'icon': 'palette', 'direction': 'asc'},
+    {'value': 'priority_desc', 'label': lazy_t('Priorytet'), 'icon': 'chart-no-axes-column-increasing', 'direction': 'desc'},
+    {'value': 'scope_asc', 'label': lazy_t('Zakres'), 'icon': 'target', 'direction': 'asc'},
+    {'value': 'owner_asc', 'label': lazy_t('Właściciel'), 'icon': 'circle-user-round', 'direction': 'asc'},
     {'value': 'status_asc', 'label': 'Status', 'icon': 'circle-dot', 'direction': 'asc'},
-    {'value': 'related_desc', 'label': 'Najwięcej powiązań', 'icon': 'network', 'direction': 'desc'},
-    {'value': 'task_count_desc', 'label': 'Najwięcej zadań', 'icon': 'list-checks', 'direction': 'desc'},
-    {'value': 'created_desc', 'label': 'Najnowsze', 'icon': 'clock-3', 'direction': 'desc'},
+    {'value': 'related_desc', 'label': lazy_t('Najwięcej powiązań'), 'icon': 'network', 'direction': 'desc'},
+    {'value': 'task_count_desc', 'label': lazy_t('Najwięcej zadań'), 'icon': 'list-checks', 'direction': 'desc'},
+    {'value': 'created_desc', 'label': lazy_t('Najnowsze'), 'icon': 'clock-3', 'direction': 'desc'},
 )
 TAG_SORT_OPTION_MAP = {option['value']: option for option in TAG_SORT_OPTIONS}
 
@@ -133,7 +134,7 @@ def _tag_filter_options(user, workplace=None, space=None):
         .order_by('owner_label')
     ]
     if queryset.filter(owner_label='').exists():
-        owners.insert(0, {'value': 'none', 'label': 'Brak właściciela'})
+        owners.insert(0, {'value': 'none', 'label': t('Brak właściciela')})
 
     return {
         'priorities': _choice_options(TaskTag.PRIORITY_CHOICES),
@@ -223,7 +224,7 @@ def tag_window_for_request(request, space):
     for tag in tags:
         related_tags = list(tag.related_tags.all())
         tag.related_tag_ids = ','.join(str(related_tag.id) for related_tag in related_tags)
-        tag.related_tags_label = ', '.join(related_tag.name for related_tag in related_tags) or 'Brak powiązań'
+        tag.related_tags_label = ', '.join(related_tag.name for related_tag in related_tags) or t('Brak powiązań')
 
     loaded_count = len(tags)
     more_url = ''

@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { EmbeddedForm, type FormDialogData, type FormSchema } from '../forms/FormDialog';
 import { Icon } from '../shared/Icon';
@@ -66,14 +67,18 @@ export default function EditPage({ initial, csrfToken }: PageProps) {
       <PageHeader
         heading={
           <>
-            <a className="tasks-issue-close" href={data.return_url} aria-label="Wróć do zadania">
+            <a
+              className="tasks-issue-close"
+              href={data.return_url}
+              aria-label={t('Wróć do zadania')}
+            >
               <Icon name="arrow-left" />
             </a>
             <h1 className="tasks-topbar-title work-space-title">{data.title}</h1>
           </>
         }
       />
-      <section ref={panel} className="space-settings-panel" aria-label="Dane zadania">
+      <section ref={panel} className="space-settings-panel" aria-label={t('Dane zadania')}>
         <EmbeddedForm
           data={data}
           api={initial.api_url}

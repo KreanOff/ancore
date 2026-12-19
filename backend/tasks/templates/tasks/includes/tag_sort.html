@@ -1,12 +1,13 @@
+{% load ancore_i18n %}
 <div class="tasks-filter-dropdown tasks-sort-dropdown tasks-project-sort-builder" data-project-sort-menu data-project-default-sort="{{ tag_default_sort }}">
-                    <button type="button" class="tasks-filter-button tasks-project-query-trigger tasks-sort-button space-task-query-trigger--compact{% if tag_sort_param %} is-active{% endif %}" aria-label="Sortowanie: {{ tag_sort_label }}" title="Sortowanie: {{ tag_sort_label }}" aria-haspopup="menu" aria-expanded="false" aria-pressed="{% if tag_sort_direction == 'asc' %}true{% else %}false{% endif %}" data-task-sort data-project-sort-toggle data-sort-direction="{{ tag_sort_direction }}">
+                    <button type="button" class="tasks-filter-button tasks-project-query-trigger tasks-sort-button space-task-query-trigger--compact{% if tag_sort_param %} is-active{% endif %}" aria-label="{% t 'Sortowanie:' %} {{ tag_sort_label }}" title="{% t 'Sortowanie:' %} {{ tag_sort_label }}" aria-haspopup="menu" aria-expanded="false" aria-pressed="{% if tag_sort_direction == 'asc' %}true{% else %}false{% endif %}" data-task-sort data-project-sort-toggle data-sort-direction="{{ tag_sort_direction }}">
                         <i data-icon="arrow-up-down" aria-hidden="true" data-task-sort-icon></i>
-                        <span>{{ toolbar_label|default:'Sortuj' }}</span><span class="tasks-project-sort-current">{{ tag_sort_label }}</span>
-                        {% if tag_sort_param %}<span class="tasks-project-query-count" aria-label="Aktywne sortowanie">1</span>{% endif %}
+                        <span>{% t 'Sortuj' as default_text %}{{ toolbar_label|default:default_text }}</span><span class="tasks-project-sort-current">{{ tag_sort_label }}</span>
+                        {% if tag_sort_param %}<span class="tasks-project-query-count" aria-label="{% t 'Aktywne sortowanie' %}">1</span>{% endif %}
                         <i data-icon="chevron-down" aria-hidden="true" class="tasks-project-query-trigger__chevron"></i>
                     </button>
-                    <div class="tasks-filter-menu tasks-project-query-panel space-task-query space-task-sort" role="menu" aria-label="Sortowanie tagów">
-                        {% include 'core/includes/toolbar_query_single_field.html' with label='Kolejność' icon='arrow-up-down' only %}
+                    <div class="tasks-filter-menu tasks-project-query-panel space-task-query space-task-sort" role="menu" aria-label="{% t 'Sortowanie tagów' %}">
+                        {% include 'core/includes/toolbar_query_single_field.html' with label='Kolejność'|t icon='arrow-up-down' only %}
                         <div class="space-task-query__options" data-space-query-show-options>
                             <div class="tasks-project-filter-choice-list">
                                 {% for option in tag_sort_options %}

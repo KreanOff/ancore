@@ -1,3 +1,4 @@
+import { locale, t } from '../shared/i18n';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { type Field } from '../forms/FormDialog';
 import { Dropdown } from '../shared/Dropdown';
@@ -6,7 +7,7 @@ import { Icon } from '../shared/Icon';
 const scalar = (value: Field['value']) => (Array.isArray(value) ? value[0] || '' : value || '');
 const normalize = (value: string) =>
   value
-    .toLocaleLowerCase('pl')
+    .toLocaleLowerCase(locale)
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
     .replace(/ł/g, 'l')
@@ -21,7 +22,7 @@ export default function ConfigurationIcon({
   defaultIcon: string;
   subject?: 'typu' | 'etapu' | 'kategorii' | 'grupy';
 }) {
-  const defaultLabel = `Domyślna dla ${subject}`;
+  const defaultLabel = t('Domyślna dla {subject}', { subject: t(subject) });
   const isStage = subject === 'etapu';
   const [value, setValue] = useState(() => scalar(field.value));
   const [query, setQuery] = useState('');
@@ -87,7 +88,7 @@ export default function ConfigurationIcon({
         readOnly
       />
       <Dropdown
-        label={`Zmień ikonę ${subject}: ${label}`}
+        label={t('Zmień ikonę {subject}: {label}', { subject: t(subject), label })}
         className="emoji-picker work-type-icon-picker"
         menuClass="emoji-picker-menu work-type-icon-menu"
         role="dialog"
@@ -111,7 +112,7 @@ export default function ConfigurationIcon({
             >
               <Icon name={icon} />
             </span>
-            <span className="profile-photo-button">Zmień</span>
+            <span className="profile-photo-button">{t('Zmień')}</span>
           </>
         }
       >
@@ -123,8 +124,8 @@ export default function ConfigurationIcon({
                 ref={search}
                 type="search"
                 className="ancore-custom-select__search-input"
-                aria-label="Szukaj ikon"
-                placeholder="Szukaj ikon…"
+                aria-label={t('Szukaj ikon')}
+                placeholder={t('Szukaj ikon…')}
                 value={query}
                 onChange={(event) => event.stopPropagation()}
                 onInputCapture={(event) => {
@@ -164,7 +165,7 @@ export default function ConfigurationIcon({
                   ))}
                 </div>
               ) : (
-                <p className="emoji-picker-empty">Brak pasujących ikon.</p>
+                <p className="emoji-picker-empty">{t('Brak pasujących ikon.')}</p>
               )}
             </div>
           </>

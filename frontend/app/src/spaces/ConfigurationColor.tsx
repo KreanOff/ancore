@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { useState, type CSSProperties } from 'react';
 import type { Field } from '../forms/FormDialog';
 import { ColorControl } from '../shared/ColorControl';
@@ -21,7 +22,7 @@ export default function ConfigurationColor({ field }: { field: Field }) {
         name={field.name}
         value={value}
         color={color}
-        label="Wybierz kolor nazwy"
+        label={t('Wybierz kolor nazwy')}
         placeholder={field.attrs.placeholder}
         pattern={field.attrs.pattern}
         disabled={field.disabled}
@@ -30,7 +31,7 @@ export default function ConfigurationColor({ field }: { field: Field }) {
         onChange={setValue}
       >
         <span className={configurationBadgeClass} style={{ '--tag-color': color } as CSSProperties}>
-          Podgląd
+          {t('Podgląd')}
         </span>
       </ColorControl>
       {field.errors.length ? (

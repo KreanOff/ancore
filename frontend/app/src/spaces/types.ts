@@ -1,3 +1,4 @@
+import { locale } from '../shared/i18n';
 import type { AvatarData } from '../shared/Avatar';
 import type { PaginationData } from '../shared/Pagination';
 import type { FormDialogData } from '../forms/FormDialog';
@@ -207,7 +208,7 @@ export interface DetailData {
 export function dateLabel(value: string | null, time = false) {
   return value
     ? new Date(value).toLocaleString(
-        'pl-PL',
+        locale,
         time
           ? {
               timeZone: 'Europe/Warsaw',

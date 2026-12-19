@@ -3,6 +3,7 @@ from datetime import UTC, date, datetime, timedelta
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
+from core.i18n import t
 from core.frontend import render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
@@ -107,7 +108,7 @@ def events_list(request):
     start = _parse_range_param(request.GET.get('start'))
     end = _parse_range_param(request.GET.get('end'))
     if not start or not end or start > end or end - start > timedelta(days=370):
-        return JsonResponse({'status': 'error', 'message': 'Podaj prawidłowy zakres dat, nie dłuższy niż rok.'}, status=400)
+        return JsonResponse({'status': 'error', 'message': t('Podaj prawidłowy zakres dat, nie dłuższy niż rok.')}, status=400)
 
     workplace = _active_workplace(request)
     events = _filter_workplace(CalendarEvent.objects.filter(

@@ -7,9 +7,10 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.text import slugify
 
+from core.i18n import lazy_t, t
 from core.list_window import window_page, window_payload
 from workplaces.policy import read_only
-from .models import SpaceReport
+from .models import SpaceReport, SpaceTask
 from .report_periods import period_start
 from .report_statistics import statistic_choices, statistic_counts
 from .reports import (
@@ -21,22 +22,22 @@ from .summary import materialized_summary_items
 
 
 METRICS = (
-    ('total', 'Wszystkie zadania', 'Postęp'),
-    ('open', 'Otwarte zadania', 'Postęp'),
-    ('completed', 'Zakończone zadania', 'Postęp'),
-    ('completion_percent', 'Ukończenie (%)', 'Postęp'),
-    ('overdue', 'Otwarte po terminie', 'Terminy i planowanie'),
-    ('due_soon', 'Otwarte z terminem w ciągu 7 dni', 'Terminy i planowanie'),
-    ('unassigned', 'Otwarte bez wykonawcy', 'Terminy i planowanie'),
-    ('unestimated', 'Otwarte bez estymacji', 'Terminy i planowanie'),
-    ('points', 'Wszystkie punkty', 'Terminy i planowanie'),
-    ('completed_points', 'Ukończone punkty', 'Terminy i planowanie'),
-    ('created', 'Utworzone w okresie', 'Aktywność w okresie'),
-    ('recently_completed', 'Zakończone w okresie', 'Aktywność w okresie'),
-    ('logged_minutes', 'Czas pracy (min)', 'Aktywność w okresie'),
+    ('total', lazy_t('Wszystkie zadania'), lazy_t('Postęp')),
+    ('open', lazy_t('Otwarte zadania'), lazy_t('Postęp')),
+    ('completed', lazy_t('Zakończone zadania'), lazy_t('Postęp')),
+    ('completion_percent', lazy_t('Ukończenie (%)'), lazy_t('Postęp')),
+    ('overdue', lazy_t('Otwarte po terminie'), lazy_t('Terminy i planowanie')),
+    ('due_soon', lazy_t('Otwarte z terminem w ciągu 7 dni'), lazy_t('Terminy i planowanie')),
+    ('unassigned', lazy_t('Otwarte bez wykonawcy'), lazy_t('Terminy i planowanie')),
+    ('unestimated', lazy_t('Otwarte bez estymacji'), lazy_t('Terminy i planowanie')),
+    ('points', lazy_t('Wszystkie punkty'), lazy_t('Terminy i planowanie')),
+    ('completed_points', lazy_t('Ukończone punkty'), lazy_t('Terminy i planowanie')),
+    ('created', lazy_t('Utworzone w okresie'), lazy_t('Aktywność w okresie')),
+    ('recently_completed', lazy_t('Zakończone w okresie'), lazy_t('Aktywność w okresie')),
+    ('logged_minutes', lazy_t('Czas pracy (min)'), lazy_t('Aktywność w okresie')),
 )
 ACTIVITY_KEYS = {'created': 'created', 'recently_completed': 'completed', 'logged_minutes': 'logged_minutes'}
-CURRENT = 'Stan bieżący'
+CURRENT = lazy_t('Stan bieżący')
 
 
 def report_action_url(request, space, report=None, delete=False):
@@ -47,7 +48,7 @@ def report_action_url(request, space, report=None, delete=False):
 
 
 def metric_choices():
-    return [(value, label) for value, label, _ in METRICS]
+    return [(value, str(label)) for value, label, _ in METRICS]
 
 
 def personal_report(request, space, key):
@@ -58,23 +59,23 @@ def personal_report(request, space, key):
 
 def _builtins(space):
     rows = {
-        'tasks': ('Lista zadań', 'Klucze, tytuły, statusy, priorytety, wykonawcy i terminy', 'list-checks'),
-        'progress': ('Postęp prac', 'Otwarte i zakończone zadania, terminy i punkty', 'chart-no-axes-combined'),
-        'activity': ('Dzienna aktywność', 'Utworzone i zakończone zadania oraz czas pracy według dnia', 'calendar-days'),
-        'workload': ('Obciążenie zespołu', 'Zadania, zaległości, otwarte punkty i czas pracy według wykonawcy', 'users'),
-        'overdue': ('Zadania po terminie', 'Wszystkie otwarte zadania z przekroczonym terminem', 'calendar-clock'),
-        'statuses': ('Rozkład statusów', 'Liczba i udział zadań w każdym statusie', 'circle-dot'),
-        'priorities': ('Priorytety', 'Liczba i udział otwartych zadań według priorytetu', 'flag'),
+        'tasks': (t('Lista zadań'), t('Klucze, tytuły, statusy, priorytety, wykonawcy i terminy'), 'list-checks'),
+        'progress': (t('Postęp prac'), t('Otwarte i zakończone zadania, terminy i punkty'), 'chart-no-axes-combined'),
+        'activity': (t('Dzienna aktywność'), t('Utworzone i zakończone zadania oraz czas pracy według dnia'), 'calendar-days'),
+        'workload': (t('Obciążenie zespołu'), t('Zadania, zaległości, otwarte punkty i czas pracy według wykonawcy'), 'users'),
+        'overdue': (t('Zadania po terminie'), t('Wszystkie otwarte zadania z przekroczonym terminem'), 'calendar-clock'),
+        'statuses': (t('Rozkład statusów'), t('Liczba i udział zadań w każdym statusie'), 'circle-dot'),
+        'priorities': (t('Priorytety'), t('Liczba i udział otwartych zadań według priorytetu'), 'flag'),
     }
     if space.template == 'scrum':
-        rows['sprints'] = ('Realizacja sprintów', 'Zadania, punkty i stopień ukończenia każdego sprintu', 'layers')
+        rows['sprints'] = (t('Realizacja sprintów'), t('Zadania, punkty i stopień ukończenia każdego sprintu'), 'layers')
     return rows
 
 
 def _scope(days, activity=False, current=True):
     if not activity:
-        return CURRENT
-    return f'Stan i ostatnie {days} dni' if current else f'Ostatnie {days} dni'
+        return str(CURRENT)
+    return t('Stan i ostatnie {days} dni', days=days) if current else t('Ostatnie {days} dni', days=days)
 
 
 def report_catalog(request, space, days, assignee_options):
@@ -93,7 +94,7 @@ def report_catalog(request, space, days, assignee_options):
         daily = report.collection_period == SpaceReport.Period.DAY
         history = {'view': 'reports', 'report': report.pk, 'report_export': 'history',
                    'report_period': days if daily and not report.retention_count else 'recent'}
-        retention = f'limit {report.retention_count}' if report.retention_count else 'bez limitu'
+        retention = f'limit {report.retention_count}' if report.retention_count else t('bez limitu')
         rows.append({
             'id': str(report.pk), 'name': report.name, 'icon': 'chart-column',
             'description': ', '.join(names), 'metrics': metrics, 'statistics': report.statistics,
@@ -139,41 +140,41 @@ def metric_rows(request, items, now, metrics, statistics, *, days=None):
             scope = period['label']
         else:
             value = snapshot[key]
-            scope = CURRENT
+            scope = str(CURRENT)
         rows.append([labels[key], value, scope])
     counts = statistic_counts(items, statistics, now)
-    rows.extend([row['label'], count, CURRENT] for row, count in zip(statistics, counts, strict=True))
-    return ['Statystyka', 'Wartość', 'Zakres'], rows
+    rows.extend([row['label'], count, str(CURRENT)] for row, count in zip(statistics, counts, strict=True))
+    return [t('Statystyka'), t('Wartość'), t('Zakres')], rows
 
 
 def _group_rows(request, space, items, now, key, sprint_filter):
-    scope = CURRENT
+    scope = str(CURRENT)
     if key in ('activity', 'workload'):
         period, _, trend, logged_by_assignee = report_activity(request, items, now)
     if key == 'activity':
         scope = period['label']
-        columns = ['Data', 'Utworzone', 'Zakończone', 'Czas pracy (min)']
+        columns = [t('Data'), t('Utworzone'), t('Zakończone'), t('Czas pracy (min)')]
         fields = ['date', 'created', 'completed', 'logged_minutes']
         rows = trend
     elif key == 'workload':
-        scope = f"{CURRENT} · czas pracy {period['label']}"
+        scope = t('{CURRENT} · czas pracy {label}', CURRENT=CURRENT, label=period['label'])
         rows = report_workload(request, space, items, now, logged_by_assignee)
-        columns = ['Wykonawca', 'Wszystkie', 'Otwarte', 'Zakończone', 'Po terminie', 'Punkty otwarte',
-                   f"Czas pracy (min) · {period['label']}"]
+        columns = [t('Wykonawca'), t('Wszystkie'), t('Otwarte'), t('Zakończone'), t('Po terminie'), t('Punkty otwarte'),
+                   t('Czas pracy (min) · {label}', label=period['label'])]
         fields = ['label', 'total', 'open', 'completed', 'overdue', 'points', 'logged_minutes']
     elif key == 'sprints':
         _, rows = report_sprints(request, space, items, sprint_filter)
-        columns = ['Sprint', 'Stan', 'Początek', 'Koniec', 'Wszystkie', 'Otwarte', 'Zakończone',
-                   'Punkty', 'Ukończone punkty', 'Ukończenie (%)']
+        columns = ['Sprint', t('Stan'), t('Początek'), t('Koniec'), t('Wszystkie'), t('Otwarte'), t('Zakończone'),
+                   t('Punkty'), t('Ukończone punkty'), t('Ukończenie (%)')]
         fields = ['name', 'state_label', 'start_on', 'end_on', 'total', 'open', 'completed',
                   'points', 'completed_points', 'completion_percent']
     else:
         if key == 'statuses':
             rows = report_statuses(request, space, items)
-            columns = ['Status', 'Zadania', 'Udział (%)']
+            columns = ['Status', t('Zadania'), t('Udział (%)')]
         else:
             rows = report_priorities(request, space, items)
-            columns = ['Priorytet', 'Otwarte', 'Udział (%)']
+            columns = [t('Priorytet'), t('Otwarte'), t('Udział (%)')]
         fields = ['label', 'count', 'percent']
     return columns, [[row[field] for field in fields] for row in rows], scope
 
@@ -190,7 +191,7 @@ def report_output(request, space, items, now):
         name = personal.name
     scoped, sprint_filter, _ = report_scope(request, space, items)
     preview = request.GET.get('report_export') == 'preview'
-    scope = CURRENT
+    scope = str(CURRENT)
     metrics = ()
     if key in ('tasks', 'overdue'):
         if key == 'overdue':
@@ -198,13 +199,15 @@ def report_output(request, space, items, now):
         else:
             scoped = scoped.order_by('number', 'pk')
         scoped = scoped.select_related('task__assignee', 'sprint')
-        statuses = {row['key']: row['label'] for row in space.statuses}
-        columns = TASK_COLUMNS
+        statuses = {row['key']: row['label'] for row in space.display_statuses}
+        columns = [t(label) for label in TASK_COLUMNS]
         if preview:
             page = window_page(scoped, request)
             rows = [task_row(item, statuses) for item in page]
         else:
-            rows = (task_row(item, statuses) for item in scoped.iterator(chunk_size=1000))
+            # Streaming CSV is consumed after the request language is restored.
+            priorities = {key: str(label) for key, label in SpaceTask.PRIORITY_CHOICES}
+            rows = (task_row(item, statuses, priorities) for item in scoped.iterator(chunk_size=1000))
     else:
         scoped = materialized_summary_items(scoped)
         if personal or key == 'progress':

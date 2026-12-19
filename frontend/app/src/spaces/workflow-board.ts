@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import type { ConfigurationData, ConfigurationGroup } from './ConfigurationPage';
 import { configurationFieldName } from './configuration-form';
 import type { Field } from '../forms/FormDialog';
@@ -48,7 +49,7 @@ export function workflowNodes(group: ConfigurationGroup): WorkflowNode[] {
         stage,
         stageLabel:
           fields.flow_stage?.choices?.find((choice) => choice.value === stage)?.label ||
-          { queue: 'Kolejka', active: 'Praca w toku', done: 'Zakończone' }[stage] ||
+          { queue: t('Kolejka'), active: t('Praca w toku'), done: t('Zakończone') }[stage] ||
           stage,
         limit: scalar(fields.wip_limit),
         policy: scalar(fields.policy),
@@ -280,17 +281,17 @@ export function workflowIssues(nodes: WorkflowNode[]): Array<{ key: string; mess
   if (!initial)
     issues.push({
       key: '',
-      message: 'Dodaj etap z grupy „Kolejka”, aby określić początek procesu.',
+      message: t('Dodaj etap z grupy „Kolejka”, aby określić początek procesu.'),
     });
   if (!nodes.some((node) => node.stage === 'active'))
     issues.push({
       key: '',
-      message: 'Dodaj etap z grupy „Praca w toku”, aby określić, gdzie trwa realizacja zadania.',
+      message: t('Dodaj etap z grupy „Praca w toku”, aby określić, gdzie trwa realizacja zadania.'),
     });
   if (!completed.length)
     issues.push({
       key: '',
-      message: 'Dodaj etap z grupy „Zakończone”, aby zadania mogły zakończyć proces.',
+      message: t('Dodaj etap z grupy „Zakończone”, aby zadania mogły zakończyć proces.'),
     });
   if (!nodes.length) return issues;
   const { outgoing, incoming } = workflowGraph(nodes);
@@ -312,11 +313,11 @@ export function workflowIssues(nodes: WorkflowNode[]): Array<{ key: string; mess
   nodes.forEach((node) => {
     let message = '';
     if (!fromStart.has(node.key))
-      message = `Etap „${node.label}” jest nieosiągalny od początku procesu.`;
+      message = t('Etap „{label}” jest nieosiągalny od początku procesu.', { label: node.label });
     else if (node.stage !== 'done' && !outgoing.get(node.key)!.length)
-      message = `Etap „${node.label}” nie ma przejścia dalej.`;
+      message = t('Etap „{label}” nie ma przejścia dalej.', { label: node.label });
     else if (node.stage !== 'done' && completed.length && !toDone.has(node.key))
-      message = `Z etapu „${node.label}” nie można dojść do zakończenia.`;
+      message = t('Z etapu „{label}” nie można dojść do zakończenia.', { label: node.label });
     if (message) issues.push({ key: node.key, message });
   });
   return issues;

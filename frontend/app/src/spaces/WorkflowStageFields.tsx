@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { FieldControl, type Field, type FormSchema } from '../forms/FormDialog';
 import { configurationFieldName } from './configuration-form';
 import ConfigurationIcon from './ConfigurationIcon';
@@ -48,7 +49,7 @@ export default function WorkflowStageFields({ schema }: { schema: FormSchema }) 
                   {(Array.isArray(field.value) ? field.value : []).map((value) => (
                     <input type="hidden" name={field.name} value={value} key={value} />
                   ))}
-                  <p>Przejścia między etapami ustawisz w zakładce „Mapa”.</p>
+                  <p>{t('Przejścia między etapami ustawisz w zakładce „Mapa”.')}</p>
                   {field.errors.map((message) => (
                     <p className="tasks-modal__errors" role="alert" key={message}>
                       {message}

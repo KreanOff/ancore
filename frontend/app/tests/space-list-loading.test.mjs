@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 import { transform } from 'esbuild';
 import ts from 'typescript';
+import { t } from '../src/shared/i18n.ts';
 
 // Exercise production callbacks with only component state and HTTP controlled.
 async function callbacks(file, names) {
@@ -76,6 +77,7 @@ function timelineColumn(snapshot) {
 function execute(code, context) {
   const module = { exports: {} };
   vm.runInNewContext(code, {
+    t,
     module,
     exports: module.exports,
     require,

@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from workplaces.policy import module_enabled, read_only
 from .models import SpaceReport, SpaceReportSnapshot
@@ -34,6 +34,8 @@ def _window(now):
     return local.date(), start.astimezone(UTC)
 
 
+# Store the same metric labels for scheduled and interactive snapshots.
+@translation.override('pl')
 @transaction.atomic
 def capture_report(report_id, now=None, *, replace=False):
     """Serialize workers and edits. Refresh the open period, preserving previous ones."""

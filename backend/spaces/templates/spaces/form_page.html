@@ -1,9 +1,10 @@
 {% extends 'spaces/base.html' %}
-{% block work_title %}{% if modal.space_settings %}Ustawienia przestrzeni · {{ space.name }}{% else %}{{ modal.title }}{% endif %}{% endblock %}
+{% load ancore_i18n %}
+{% block work_title %}{% if modal.space_settings %}{% t 'Ustawienia przestrzeni ·' %} {{ space.name }}{% else %}{{ modal.title }}{% endif %}{% endblock %}
 {% block work_page_class %}{% if modal.space_settings %} space-settings-page{% endif %}{% endblock %}
 {% block work_heading %}
-    {% if modal.space_settings %}{% include 'core/includes/settings_title.html' with label='Ustawienia przestrzeni' name=space.name only %}
+    {% if modal.space_settings %}{% include 'core/includes/settings_title.html' with label='Ustawienia przestrzeni'|t name=space.name only %}
     {% else %}<h1 class="tasks-topbar-title">{{ modal.title }}</h1>{% endif %}
 {% endblock %}
 {% block work_content_class %}{% if modal.space_settings %} space-settings-panel{% endif %}{% endblock %}
-{% block work_content %}{% if modal.space_settings %}{% include 'spaces/settings_form.html' %}{% else %}<a href="{{ modal.return_url }}" class="btn btn-secondary">Wróć</a><noscript><p>Włącz JavaScript, aby korzystać z okna formularza.</p></noscript>{% endif %}{% endblock %}
+{% block work_content %}{% if modal.space_settings %}{% include 'spaces/settings_form.html' %}{% else %}<a href="{{ modal.return_url }}" class="btn btn-secondary">{% t 'Wróć' %}</a><noscript><p>{% t 'Włącz JavaScript, aby korzystać z okna formularza.' %}</p></noscript>{% endif %}{% endblock %}

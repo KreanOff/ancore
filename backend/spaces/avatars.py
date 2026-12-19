@@ -5,6 +5,7 @@ from uuid import uuid4
 from django.db import transaction
 from django.core.exceptions import ValidationError
 
+from core.i18n import t
 from core.avatars import AVATARS, AVATAR_CHOICES, preset_avatar
 from workplaces.services import scoped_workplace_app_path
 
@@ -37,7 +38,7 @@ def save_space_avatar(space, data):
     old_photo, storage = space.avatar_photo.name, space.avatar_photo.storage
     uploaded, choice = data.get('avatar_photo'), data['avatar']
     if choice == 'upload' and not uploaded and not old_photo:
-        raise ValidationError('Obraz został usunięty. Wybierz go ponownie.')
+        raise ValidationError(t('Obraz został usunięty. Wybierz go ponownie.'))
     saved_file = None
     try:
         if uploaded:

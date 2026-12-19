@@ -1,3 +1,4 @@
+{% load ancore_i18n %}
 <div class="tasks-modal__errors" role="alert"{% if not work_log_form.errors %} hidden{% endif %}>
     {% for error in work_log_form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
     {% for field in work_log_form %}{% for error in field.errors %}<p>{{ field.label }}: {{ error }}</p>{% endfor %}{% endfor %}
@@ -8,11 +9,11 @@
 {% endif %}
 {% endfor %}
 <div class="tasks-form-field">
-    <div class="app-field-label"><span id="work-log-duration-label" class="tasks-work-log-duration-label">Czas poświęcony</span>{% include 'core/includes/field_help.html' with text='Wpisz czas poświęcony lub daty rozpoczęcia i zakończenia. Zmiana czasu przelicza rozpoczęcie względem zakończenia (domyślnie teraz). Godziny w strefie Europe/Warsaw.' label='Czas poświęcony' id='work-log-duration-help' only %}</div>
+    <div class="app-field-label"><span id="work-log-duration-label" class="tasks-work-log-duration-label">{% t 'Czas poświęcony' %}</span>{% include 'core/includes/field_help.html' with text='Wpisz czas poświęcony lub daty rozpoczęcia i zakończenia. Zmiana czasu przelicza rozpoczęcie względem zakończenia (domyślnie teraz). Godziny w strefie Europe/Warsaw.'|t label='Czas poświęcony'|t id='work-log-duration-help' only %}</div>
     <div>
         <div class="tasks-issue-time-spent" role="group" aria-labelledby="work-log-duration-label" aria-describedby="work-log-duration-help">
-            <label for="{{ work_log_form.hours.id_for_label }}">{{ work_log_form.hours }}<span>Godziny</span></label>
-            <label for="{{ work_log_form.minutes.id_for_label }}">{{ work_log_form.minutes }}<span>Minuty</span></label>
+            <label for="{{ work_log_form.hours.id_for_label }}">{{ work_log_form.hours }}<span>{% t 'Godziny' %}</span></label>
+            <label for="{{ work_log_form.minutes.id_for_label }}">{{ work_log_form.minutes }}<span>{% t 'Minuty' %}</span></label>
         </div>
     </div>
 </div>

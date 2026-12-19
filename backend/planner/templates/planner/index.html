@@ -1,5 +1,6 @@
 {% extends 'core/base.html' %}
-{% load static %}
+{% load ancore_i18n %}
+{% load static i18n %}
 
 {% block extra_head %}
 <script src="{% static 'js/calendar.js' %}?v=20261201-list-count" defer></script>
@@ -12,41 +13,41 @@
 {% block secondary_menu_panel_attrs %}{% endblock %}
 
 {% block secondary_menu %}
-    <aside class="tasks-tracker-rail calendar-rail" aria-label="Nawigacja kalendarza">
+    <aside class="tasks-tracker-rail calendar-rail" aria-label="{% t 'Nawigacja kalendarza' %}">
         <div class="tasks-rail-header">
-            <h1>Kalendarz</h1>
+            <h1>{% t 'Kalendarz' %}</h1>
         </div>
 
-        <button type="button" class="tasks-new-button calendar-new-button" id="cal-add-event" title="Nowe wydarzenie" aria-haspopup="dialog" aria-controls="event-dialog-overlay">
+        <button type="button" class="tasks-new-button calendar-new-button" id="cal-add-event" title="{% t 'Nowe wydarzenie' %}" aria-haspopup="dialog" aria-controls="event-dialog-overlay">
             <span aria-hidden="true"><i data-icon="plus"></i></span>
-            Nowe wydarzenie
+            {% t 'Nowe wydarzenie' %}
         </button>
 
         <nav class="tasks-rail-nav">
-            <div class="tasks-rail-nav-group calendar-view-switch" role="tablist" aria-label="Widok kalendarza">
+            <div class="tasks-rail-nav-group calendar-view-switch" role="tablist" aria-label="{% t 'Widok kalendarza' %}">
                 <button type="button" class="tasks-rail-link calendar-view-btn" data-view="day" role="tab">
                     <span class="tasks-rail-icon" aria-hidden="true">
                         <i data-icon="calendar-day" data-icon-fallback="calendar" aria-hidden="true"></i>
                     </span>
-                    Dzień
+                    {% t 'Dzień' %}
                 </button>
                 <button type="button" class="tasks-rail-link calendar-view-btn" data-view="week" role="tab">
                     <span class="tasks-rail-icon" aria-hidden="true">
                         <i data-icon="calendar-range" aria-hidden="true"></i>
                     </span>
-                    Tydzień
+                    {% t 'Tydzień' %}
                 </button>
                 <button type="button" class="tasks-rail-link calendar-view-btn is-active" data-view="month" role="tab" aria-selected="true">
                     <span class="tasks-rail-icon" aria-hidden="true">
                         <i data-icon="calendar-days" aria-hidden="true"></i>
                     </span>
-                    Miesiąc
+                    {% t 'Miesiąc' %}
                 </button>
                 <button type="button" class="tasks-rail-link calendar-view-btn" data-view="year" role="tab">
                     <span class="tasks-rail-icon" aria-hidden="true">
                         <i data-icon="calendar-fold" data-icon-fallback="calendar-days" aria-hidden="true"></i>
                     </span>
-                    Rok
+                    {% t 'Rok' %}
                 </button>
             </div>
         </nav>
@@ -55,28 +56,28 @@
 
 {% block content %}
 <div class="calendar-page tasks-page tasks-list-page">
-    <section class="tasks-workspace calendar-workspace" aria-label="Kalendarz">
+    <section class="tasks-workspace calendar-workspace" aria-label="{% t 'Kalendarz' %}">
         <header class="app-page-header-group">
             <div class="tasks-topbar tasks-topbar--directory tasks-topbar--project-directory app-page-header calendar-topbar">
-                <div class="tasks-titlebar-left"><h1 class="tasks-topbar-title">Kalendarz</h1></div>
+                <div class="tasks-titlebar-left"><h1 class="tasks-topbar-title">{% t 'Kalendarz' %}</h1></div>
                 <div class="tasks-titlebar-actions">
-                <button type="button" class="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary" data-calendar-add title="Dodaj wydarzenie" aria-label="Nowe wydarzenie" aria-haspopup="dialog" aria-controls="event-dialog-overlay">
+                <button type="button" class="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill app-action-primary" data-calendar-add title="{% t 'Dodaj wydarzenie' %}" aria-label="{% t 'Nowe wydarzenie' %}" aria-haspopup="dialog" aria-controls="event-dialog-overlay">
                     <span aria-hidden="true"><i data-icon="plus"></i></span>
-                    <span>Nowe wydarzenie</span>
+                    <span>{% t 'Nowe wydarzenie' %}</span>
                 </button>
                 </div>
             </div>
         </header>
         <div class="tasks-filterbar tasks-filterbar--directory calendar-filterbar app-toolbar">
-            <span class="app-toolbar__list-count" id="cal-events-subtitle" role="status" hidden>Pozycje (<span data-toolbar-list-count-value></span>)</span>
+            <span class="app-toolbar__list-count" id="cal-events-subtitle" role="status" hidden>{% t 'Pozycje (' %}<span data-toolbar-list-count-value></span>)</span>
             <div class="tasks-filterbar-left app-toolbar__controls">
-                <button type="button" class="tasks-icon-button" id="cal-prev" aria-label="Poprzedni okres" title="Poprzedni okres">
+                <button type="button" class="tasks-icon-button" id="cal-prev" aria-label="{% t 'Poprzedni okres' %}" title="{% t 'Poprzedni okres' %}">
                     <i data-icon="chevron-left" aria-hidden="true"></i>
                 </button>
-                <button type="button" class="tasks-filter-button calendar-today-button" id="cal-today" aria-label="Dzisiaj" title="Przejdź do dzisiaj">
-                    Dzisiaj
+                <button type="button" class="tasks-filter-button calendar-today-button" id="cal-today" aria-label="{% t 'Dzisiaj' %}" title="{% t 'Przejdź do dzisiaj' %}">
+                    {% t 'Dzisiaj' %}
                 </button>
-                <button type="button" class="tasks-icon-button" id="cal-next" aria-label="Następny okres" title="Następny okres">
+                <button type="button" class="tasks-icon-button" id="cal-next" aria-label="{% t 'Następny okres' %}" title="{% t 'Następny okres' %}">
                     <i data-icon="chevron-right" aria-hidden="true"></i>
                 </button>
                 <span class="calendar-period-label" id="cal-period-label" aria-live="polite"></span>
@@ -87,26 +88,36 @@
                     <div class="app-toolbar__search-body">
                         <label class="tasks-search-field calendar-search">
                             <i data-icon="search" aria-hidden="true"></i>
-                            <input type="search" id="cal-search" placeholder="Szukaj w tym widoku" aria-label="Szukaj wydarzeń, zadań i kart w wybranym okresie" autocomplete="off">
+                            <input type="search" id="cal-search" placeholder="{% t 'Szukaj w tym widoku' %}" aria-label="{% t 'Szukaj wydarzeń, zadań i kart w wybranym okresie' %}" autocomplete="off">
                         </label>
                     </div>
                 </details>
             </div>
             <div class="app-toolbar__actions">
-                <div class="tasks-segments app-toolbar__segments" role="group" aria-label="Widok kalendarza">
-                    <button type="button" class="tasks-filter-button" data-calendar-view-tab data-view="day" aria-pressed="false">Dzień</button>
-                    <button type="button" class="tasks-filter-button" data-calendar-view-tab data-view="week" aria-pressed="false">Tydzień</button>
-                    <button type="button" class="tasks-filter-button is-active" data-calendar-view-tab data-view="month" aria-pressed="true">Miesiąc</button>
-                    <button type="button" class="tasks-filter-button" data-calendar-view-tab data-view="year" aria-pressed="false">Rok</button>
+                <div class="tasks-segments app-toolbar__segments" role="group" aria-label="{% t 'Widok kalendarza' %}">
+                    <button type="button" class="tasks-filter-button" data-calendar-view-tab data-view="day" aria-pressed="false">{% t 'Dzień' %}</button>
+                    <button type="button" class="tasks-filter-button" data-calendar-view-tab data-view="week" aria-pressed="false">{% t 'Tydzień' %}</button>
+                    <button type="button" class="tasks-filter-button is-active" data-calendar-view-tab data-view="month" aria-pressed="true">{% t 'Miesiąc' %}</button>
+                    <button type="button" class="tasks-filter-button" data-calendar-view-tab data-view="year" aria-pressed="false">{% t 'Rok' %}</button>
                 </div>
             </div>
         </div>
 
-        <div class="calendar-status u-hidden" id="cal-status" role="status"><span id="cal-status-text"></span><button type="button" id="cal-retry" class="tasks-filter-button u-hidden">Spróbuj ponownie</button></div>
+        <div class="calendar-status u-hidden" id="cal-status" role="status"><span id="cal-status-text"></span><button type="button" id="cal-retry" class="tasks-filter-button u-hidden">{% t 'Spróbuj ponownie' %}</button></div>
         <div class="tasks-table-wrap calendar-shell">
             <div class="calendar-body">
                 <div class="calendar-main">
                     <div class="calendar-weekdays" id="cal-weekdays-header" aria-hidden="true">
+                        {% get_current_language as language %}
+                        {% if language == 'en' %}
+                        <span>Mon</span>
+                        <span>Tue</span>
+                        <span>Wed</span>
+                        <span>Thu</span>
+                        <span>Fri</span>
+                        <span class="calendar-weekend">Sat</span>
+                        <span class="calendar-weekend">Sun</span>
+                        {% else %}
                         <span>Pon</span>
                         <span>Wto</span>
                         <span>Śro</span>
@@ -114,17 +125,18 @@
                         <span>Pią</span>
                         <span class="calendar-weekend">Sob</span>
                         <span class="calendar-weekend">Nie</span>
+                        {% endif %}
                     </div>
 
                     <div id="calendar-view-month" class="calendar-view calendar-view--month">
-                        <div class="calendar-days" id="calendar-days-month" role="grid" aria-label="Widok miesięczny"></div>
+                        <div class="calendar-days" id="calendar-days-month" role="grid" aria-label="{% t 'Widok miesięczny' %}"></div>
                     </div>
 
-                    <div id="calendar-view-week" class="calendar-view calendar-view--week u-hidden" aria-label="Widok tygodniowy"></div>
+                    <div id="calendar-view-week" class="calendar-view calendar-view--week u-hidden" aria-label="{% t 'Widok tygodniowy' %}"></div>
 
-                    <div id="calendar-view-day" class="calendar-view calendar-view--day u-hidden" aria-label="Widok dzienny"></div>
+                    <div id="calendar-view-day" class="calendar-view calendar-view--day u-hidden" aria-label="{% t 'Widok dzienny' %}"></div>
 
-                    <div id="calendar-view-year" class="calendar-view calendar-view--year u-hidden" aria-label="Widok roczny">
+                    <div id="calendar-view-year" class="calendar-view calendar-view--year u-hidden" aria-label="{% t 'Widok roczny' %}">
                         <div class="calendar-year-grid" id="calendar-year-grid"></div>
                     </div>
                 </div>
@@ -137,15 +149,15 @@
     <div class="tasks-modal__dialog calendar-dialog-panel" role="dialog" aria-modal="true" aria-labelledby="event-dialog-title">
         <form id="event-form" class="tasks-modal__form calendar-dialog-form" novalidate>
             <header class="tasks-modal__header calendar-dialog-header">
-                <button type="button" class="tasks-issue-close cancel-event-btn" title="Zamknij" aria-label="Zamknij">
+                <button type="button" class="tasks-issue-close cancel-event-btn" title="{% t 'Zamknij' %}" aria-label="{% t 'Zamknij' %}">
                     <i data-icon="arrow-left" aria-hidden="true"></i>
                 </button>
                 <span class="tasks-issue-divider" aria-hidden="true"></span>
-                <h2 id="event-dialog-title">Nowe wydarzenie</h2>
+                <h2 id="event-dialog-title">{% t 'Nowe wydarzenie' %}</h2>
                 <div class="calendar-dialog-actions">
-                    <button type="button" class="calendar-delete-button u-hidden" id="event-delete-btn" title="Usuń wydarzenie">
+                    <button type="button" class="calendar-delete-button u-hidden" id="event-delete-btn" title="{% t 'Usuń wydarzenie' %}">
                         {% include 'core/includes/trash_icon.html' %}
-                        Usuń
+                        {% t 'Usuń' %}
                     </button>
                 </div>
             </header>
@@ -153,36 +165,36 @@
             <div class="tasks-modal__body calendar-dialog-body app-form-layout">
                 <input type="hidden" name="event_id" id="event-id">
                 <div class="app-form-heading"><div class="calendar-dialog-field app-form-field">
-                    <label class="form-label" for="event-title">Tytuł</label>
-                    <input type="text" id="event-title" name="title" class="tasks-inline-input" required maxlength="255" placeholder="Tytuł wydarzenia">
+                    <label class="form-label" for="event-title">{% t 'Tytuł' %}</label>
+                    <input type="text" id="event-title" name="title" class="tasks-inline-input" required maxlength="255" placeholder="{% t 'Tytuł wydarzenia' %}">
                 </div></div>
                 <div class="calendar-dialog-field app-form-field app-form-description">
-                    <label class="form-label" for="event-description">Opis</label>
-                    <textarea id="event-description" name="description" class="tasks-inline-input calendar-dialog-desc" placeholder="Opis (opcjonalnie)"></textarea>
+                    <label class="form-label" for="event-description">{% t 'Opis' %}</label>
+                    <textarea id="event-description" name="description" class="tasks-inline-input calendar-dialog-desc" placeholder="{% t 'Opis (opcjonalnie)' %}"></textarea>
                 </div>
                 <div class="calendar-form-row app-form-layout app-form-wide">
                     <div class="calendar-dialog-field app-form-field">
-                        <label class="form-label" for="event-start">Rozpoczęcie</label>
+                        <label class="form-label" for="event-start">{% t 'Rozpoczęcie' %}</label>
                         <input type="datetime-local" id="event-start" name="start" class="tasks-inline-input" required>
                     </div>
                     <div class="calendar-dialog-field app-form-field">
-                        <label class="form-label" for="event-end">Zakończenie</label>
+                        <label class="form-label" for="event-end">{% t 'Zakończenie' %}</label>
                         <input type="datetime-local" id="event-end" name="end" class="tasks-inline-input" required>
                     </div>
                 </div>
                 <div class="calendar-dialog-field calendar-checkbox-field app-form-field">
                     <label class="form-label form-label--checkbox" for="event-all-day">
                         <input type="checkbox" id="event-all-day" name="all_day" class="form-checkbox">
-                        Cały dzień
+                        {% t 'Cały dzień' %}
                     </label>
                 </div>
                 <div class="calendar-dialog-field app-form-field app-form-wide documents-field">
-                    <label class="form-label" for="event-color">Kolor</label>
+                    <label class="form-label" for="event-color">{% t 'Kolor' %}</label>
                     <div class="documents-color-control work-configuration-color">
-                        <input type="color" class="documents-color-input" value="#e04f63" aria-label="Wybierz kolor wydarzenia" aria-describedby="event-color-error" data-calendar-color-picker>
+                        <input type="color" class="documents-color-input" value="#e04f63" aria-label="{% t 'Wybierz kolor wydarzenia' %}" aria-describedby="event-color-error" data-calendar-color-picker>
                         <input type="text" id="event-color" name="color" class="form-input" value="#e04f63" placeholder="#e04f63" maxlength="7" pattern="#[0-9a-fA-F]{6}" aria-describedby="event-color-error">
-                        <button type="button" class="btn btn-secondary btn-sm" data-calendar-color-reset>Domyślny</button>
-                        <span class="calendar-event calendar-color-preview" data-calendar-color-preview>Podgląd</span>
+                        <button type="button" class="btn btn-secondary btn-sm" data-calendar-color-reset>{% t 'Domyślny' %}</button>
+                        <span class="calendar-event calendar-color-preview" data-calendar-color-preview>{% t 'Podgląd' %}</span>
                     </div>
                     <p class="calendar-form-error u-hidden" id="event-color-error" role="alert"></p>
                 </div>
@@ -190,8 +202,8 @@
             </div>
 
             <footer class="tasks-modal__footer calendar-dialog-footer">
-                <button type="button" class="tasks-btn-cancel cancel-event-btn">Anuluj</button>
-                <button type="submit" class="tasks-modal__submit" id="event-save-btn">Zapisz</button>
+                <button type="button" class="tasks-btn-cancel cancel-event-btn">{% t 'Anuluj' %}</button>
+                <button type="submit" class="tasks-modal__submit" id="event-save-btn">{% t 'Zapisz' %}</button>
             </footer>
         </form>
     </div>

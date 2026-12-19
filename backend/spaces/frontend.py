@@ -4,6 +4,7 @@ from django.templatetags.static import static
 from django.utils.html import strip_tags
 from django.utils import timezone
 
+from core.i18n import t
 from core.frontend import form_payload, pagination_payload
 from .avatars import space_avatar
 from .defaults import ISSUE_TYPE_ICONS, classification_label, configuration_name_color, status_appearance, status_icon
@@ -40,7 +41,7 @@ def form_page(request, context):
 
 def directory_page(request, context):
     base = context['spaces_url']
-    return {'type': 'space-directory', 'title': 'Przestrzenie', 'data': {
+    return {'type': 'space-directory', 'title': t('Przestrzenie'), 'data': {
         'results': [space_payload(space) for space in context['page']],
         'base_url': base, 'spaces_url': context['spaces_url'], 'create_url': context['create_url'],
         'query': context['query'], 'tab': context['tab'], 'kind': context.get('kind') or '',
@@ -64,8 +65,10 @@ def item_payload(item):
         'status_icon': item.status_icon,
         'category': task.status, 'status_order': item.status_order, 'transitions': item.transitions,
         'priority': task.priority, 'priority_label': task.get_priority_display(),
-        'task_type': task.task_type, 'task_type_label': classification_label(item.space.configuration.settings, 'categories', task.task_type),
-        'task_group': task.task_group, 'task_group_label': classification_label(item.space.configuration.settings, 'groups', task.task_group),
+        'task_type': task.task_type, 'task_type_label': classification_label(
+            item.space.configuration.settings, 'categories', task.task_type, template=item.space.template),
+        'task_group': task.task_group, 'task_group_label': classification_label(
+            item.space.configuration.settings, 'groups', task.task_group, template=item.space.template),
         'work_type': item.work_type, 'type_label': item.type_label, 'type_icon': item.type_icon, 'type_color': item.type_color,
         'points': item.points, 'in_backlog': item.in_backlog,
         'assignee': {'label': task.assignee.get_full_name() or task.assignee.email, 'avatar': account_avatar(task.assignee)} if task.assignee else None,
@@ -103,7 +106,7 @@ def detail_page(request, context):
     from .item_query import item_sort
     from .space_team import payload as space_team_payload
     space = context['space']
-    statuses = space.statuses
+    statuses = space.display_statuses
     space.url = context['space_url']
     if context['view'] == 'settings':
         space.settings_url = context['space_settings_url']
@@ -134,11 +137,11 @@ def detail_page(request, context):
             for row in statuses
         },
         'filter_options': {
-            'work_type': [['', 'Wszystkie typy']] + [[row['key'], row['label']] for row in context.get('type_options', [])],
-            'assignee': [['', 'Wszyscy wykonawcy'], ['me', 'Przypisane do mnie'], ['unassigned', 'Nieprzypisane']] + [[str(person.pk), person.get_full_name() or person.email] for person in context.get('assignee_options', [])],
-            'status': [['', 'Wszystkie statusy']] + [[row['key'], row['label']] for row in statuses],
-            'priority': [['', 'Wszystkie priorytety']] + [list(row) for row in context.get('priority_options', [])],
-            'blocked': [['', 'Wszystkie zadania'], ['yes', 'Zablokowane'], ['no', 'Bez blokady']],
+            'work_type': [['', t('Wszystkie typy')]] + [[row['key'], row['label']] for row in context.get('type_options', [])],
+            'assignee': [['', t('Wszyscy wykonawcy')], ['me', t('Przypisane do mnie')], ['unassigned', t('Nieprzypisane')]] + [[str(person.pk), person.get_full_name() or person.email] for person in context.get('assignee_options', [])],
+            'status': [['', t('Wszystkie statusy')]] + [[row['key'], row['label']] for row in statuses],
+            'priority': [['', t('Wszystkie priorytety')]] + [list(row) for row in context.get('priority_options', [])],
+            'blocked': [['', t('Wszystkie zadania')], ['yes', t('Zablokowane')], ['no', t('Bez blokady')]],
         },
         'members': [{'id': member.pk, 'name': member.user.get_full_name() or member.user.email,
                      'avatar': account_avatar(member.user), 'role': member.get_role_display(),
@@ -150,7 +153,7 @@ def detail_page(request, context):
         **({'settings_parent_url': context['settings_parent_url'],
             'settings_links': context['space_settings_sidebar']['links']} if context['view'] == 'settings' else {}),
     }
-    return {'type': 'space-detail', 'title': f'Ustawienia przestrzeni · {space.name}' if context['view'] == 'settings' else space.name, 'data': data}
+    return {'type': 'space-detail', 'title': t('Ustawienia przestrzeni · {name}', name=space.name) if context['view'] == 'settings' else space.name, 'data': data}
 
 
 def configuration_page(request, context):
@@ -189,8 +192,10 @@ def file_payload(file):
 def activity_payload(activity):
     from accounts.avatar import account_avatar
     metadata = activity.metadata or {}
+    if activity.kind == 'system' and 'changes' in metadata:
+        metadata = {**metadata, 'changes': list(activity.display_changes)}
     return {'id': activity.pk, 'kind': activity.kind, 'action': activity.action,
-            'message': activity.message, 'created_at': activity.created_at,
+            'message': activity.display_message, 'created_at': activity.created_at,
             'actor': (activity.actor.get_full_name() or activity.actor.username) if activity.actor else 'System',
             'avatar': account_avatar(activity.actor),
             'metadata': {key: metadata[key] for key in ('changes', 'from_label', 'to_label', 'old_status_label', 'new_status_label', 'fields', 'title', 'count', 'subtask_title') if key in metadata},
@@ -216,7 +221,7 @@ def task_page(request, context):
         'back_url': context['back_url'], 'tabs': context['task_tabs'], 'tab': context['task_tab'],
         'edit_url': context['task_edit_url'], 'edit_page_url': context['task_edit_page_url'],
         'member_url': context['member_edit_url'], 'team_url': context['team_url'],
-        'status': item.status, 'statuses': [status_appearance(s) for s in context['space'].statuses],
+        'status': item.status, 'statuses': [status_appearance(s) for s in context['space'].display_statuses],
         'created_at': task.created_at, 'completion_date': task.completion_date,
         'created_by': {'name': task.created_by.get_full_name() or task.created_by.email, 'avatar': account_avatar(task.created_by)} if task.created_by else None,
         'visibility': task.visibility, 'comments': [activity_payload(activity) for activity in context['comments']],
@@ -230,7 +235,7 @@ def task_page(request, context):
             'end': context['work_log_page'].end_index(),
             'query': context['work_log_query'], 'search_url': context['work_log_search_url'],
             'search_params': context['work_log_search_params'], 'toolbar': context['work_log_toolbar'],
-            'results': [{'id': entry.pk, 'author': (entry.author.get_full_name() or entry.author.username) if entry.author else 'Usunięte konto',
+            'results': [{'id': entry.pk, 'author': (entry.author.get_full_name() or entry.author.username) if entry.author else t('Usunięte konto'),
                 'avatar': account_avatar(entry.author), 'duration_minutes': entry.duration_minutes,
                 'started_at': entry.started_at, 'ended_at': entry.ended_at, 'description': entry.description,
                 'form_values': json.loads(entry.form_values)} for entry in context['work_log_page']]},

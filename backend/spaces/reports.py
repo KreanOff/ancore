@@ -14,6 +14,7 @@ from django.db.models.functions import TruncDate
 from django.http import StreamingHttpResponse
 from django.utils import timezone
 
+from core.i18n import t
 from accounts.avatar import account_avatar
 from .item_query import item_filter_parameters
 from .models import SpaceTask, SpaceTaskWorkLog
@@ -33,7 +34,7 @@ def report_scope(request, space, items):
         return items.filter(sprint__isnull=True), value, ''
     if value.isdecimal() and len(value) < 19 and space.sprints.filter(pk=int(value)).exists():
         return items.filter(sprint_id=int(value)), str(int(value)), ''
-    return items.none(), value[:100], 'Wybrany sprint jest niedostępny. Wybierz sprint z listy lub wyczyść filtry.'
+    return items.none(), value[:100], t('Wybrany sprint jest niedostępny. Wybierz sprint z listy lub wyczyść filtry.')
 
 
 def period_window(request, now, *, days=None):
@@ -48,7 +49,7 @@ def period_window(request, now, *, days=None):
 
 def minutes_label(minutes):
     hours, minutes = divmod(int(minutes), 60)
-    return f'{hours} godz. {minutes} min' if hours else f'{minutes} min'
+    return t('{hours} godz. {minutes} min', hours=hours, minutes=minutes) if hours else f'{minutes} min'
 
 
 def percent(value, total):
@@ -113,7 +114,7 @@ def report_activity(request, items, now, *, days=None):
 def report_statuses(request, space, items):
     counts = dict(items.order_by().values('status').annotate(count=Count('pk')).values_list('status', 'count'))
     known = {status['key'] for status in space.statuses}
-    definitions = [*space.statuses, *({'key': key, 'label': key, 'category': 'new', 'color': ''} for key in counts if key not in known)]
+    definitions = [*space.display_statuses, *({'key': key, 'label': key, 'category': 'new', 'color': ''} for key in counts if key not in known)]
     total = sum(counts.values())
     return [{**status, 'color': status.get('color', ''), 'count': counts.get(status['key'], 0),
              'percent': percent(counts.get(status['key'], 0), total),
@@ -124,7 +125,7 @@ def report_priorities(request, space, items):
     closed = Q(task__status='closed')
     priority_counts = dict(items.exclude(closed).order_by().values('task__priority').annotate(count=Count('pk')).values_list('task__priority', 'count'))
     total = sum(priority_counts.values())
-    return [{'key': key, 'label': label, 'count': priority_counts.get(key, 0),
+    return [{'key': key, 'label': str(label), 'count': priority_counts.get(key, 0),
              'percent': percent(priority_counts.get(key, 0), total),
              'url': report_url(request, space, priority=key)} for key, label in reversed(SpaceTask.PRIORITY_CHOICES)]
 
@@ -142,7 +143,7 @@ def report_workload(request, space, items, now, logged_by_assignee):
         pk = row.pop('task__assignee_id')
         person = people.get(pk)
         minutes = logged_by_assignee[pk]
-        workload.append({**row, 'id': pk, 'label': (person.get_full_name() or person.email or person.username) if person else 'Nieprzypisane',
+        workload.append({**row, 'id': pk, 'label': (person.get_full_name() or person.email or person.username) if person else t('Nieprzypisane'),
                          'avatar': account_avatar(person) if person else None, 'open': row['total'] - row['completed'],
                          'logged_minutes': minutes, 'logged_label': minutes_label(minutes),
                          'url': report_url(request, space, assignee=pk if pk else 'unassigned')})
@@ -190,12 +191,12 @@ def space_reports(request, space, items, now=None):
         overdue_rows.append({'id': item.pk, 'key': item.key, 'title': task.title, 'url': task_url(request, task),
                              'due_at': task.due_at.isoformat(), 'days_overdue': (today - timezone.localdate(task.due_at)).days,
                              'priority': task.priority, 'priority_label': task.get_priority_display(),
-                             'assignee': (task.assignee.get_full_name() or task.assignee.email or task.assignee.username) if task.assignee_id else 'Nieprzypisane',
+                             'assignee': (task.assignee.get_full_name() or task.assignee.email or task.assignee.username) if task.assignee_id else t('Nieprzypisane'),
                              'status_label': status_labels.get(item.status, item.status)})
     return {
         'period': period, 'period_options': REPORT_PERIODS,
         'filters': {'report_period': str(period['days']), 'report_sprint': sprint_filter}, 'filter_error': error,
-        'sprint_options': [{'value': 'all', 'label': 'Wszystkie sprinty'}, {'value': 'none', 'label': 'Bez sprintu'}] +
+        'sprint_options': [{'value': 'all', 'label': t('Wszystkie sprinty')}, {'value': 'none', 'label': t('Bez sprintu')}] +
                           [{'value': str(sprint.pk), 'label': f'{sprint.name} · {sprint.get_state_display()}'} for sprint in sprints],
         'snapshot': snapshot, 'activity': activity, 'trend': trend, 'statuses': statuses, 'priorities': priorities,
         'workload': workload, 'sprints': sprint_rows, 'overdue': {'total': snapshot['overdue'], 'items': overdue_rows},
@@ -221,9 +222,10 @@ TASK_COLUMNS = ['Klucz', 'Tytuł', 'Status', 'Priorytet', 'Wykonawca', 'Sprint',
                 'Utworzono', 'Termin', 'Ostatnie zakończenie']
 
 
-def task_row(item, statuses):
+def task_row(item, statuses, priorities=None):
     task = item.task
-    return [item.key, task.title, statuses.get(item.status, item.status), task.get_priority_display(),
+    return [item.key, task.title, statuses.get(item.status, item.status),
+            priorities.get(task.priority, task.priority) if priorities else task.get_priority_display(),
             (task.assignee.get_full_name() or task.assignee.email or task.assignee.username) if task.assignee_id else '',
             item.sprint.name if item.sprint_id else '', item.points,
             timezone.localtime(task.created_at).isoformat(), timezone.localtime(task.due_at).isoformat() if task.due_at else '',

@@ -1,3 +1,4 @@
+{% load ancore_i18n %}
 <div class="tasks-table-wrap tasks-board work-backlog" data-work-backlog data-space-id="{{ space.pk }}">
     <form hidden data-backlog-csrf>{% csrf_token %}</form>
     <span class="u-sr-only" role="status" aria-live="polite" data-backlog-status></span>
@@ -15,9 +16,9 @@
             {% for item in sprint.visible_items %}
             {% include 'spaces/row.html' %}
             {% empty %}
-            <div class="tasks-empty-section" role="status">{% if query or item_filter_count %}Brak zadań pasujących do filtrów.{% elif sprint.finished_count %}Wszystkie zadania w tym sprincie są ukończone.{% elif can_edit and not frontend_bootstrap.read_only %}Przeciągnij zadania lub zaznacz je i wybierz ten sprint.{% else %}Brak zadań do zaplanowania w tym sprincie.{% endif %}</div>
+            <div class="tasks-empty-section" role="status">{% if query or item_filter_count %}{% t 'Brak zadań pasujących do filtrów.' %}{% elif sprint.finished_count %}{% t 'Wszystkie zadania w tym sprincie są ukończone.' %}{% elif can_edit and not frontend_bootstrap.read_only %}{% t 'Przeciągnij zadania lub zaznacz je i wybierz ten sprint.' %}{% else %}{% t 'Brak zadań do zaplanowania w tym sprincie.' %}{% endif %}</div>
             {% endfor %}
-            {% if can_edit %}<a href="{{ sprint.create_item_url }}" class="work-backlog-create tasks-project-menu-button" data-work-open aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i>Utwórz zadanie w sprincie</a>{% endif %}
+            {% if can_edit %}<a href="{{ sprint.create_item_url }}" class="work-backlog-create tasks-project-menu-button" data-work-open aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i>{% t 'Utwórz zadanie w sprincie' %}</a>{% endif %}
         </div>
         {% include 'spaces/load_more.html' with label=sprint.name count=sprint.open_count loaded_count=sprint.loaded_count more_url=sprint.more_url only %}
     </section>
@@ -30,9 +31,9 @@
             {% for item in backlog_items %}
             {% include 'spaces/row.html' %}
             {% empty %}
-            <div class="tasks-empty-section" role="status">{% if query or item_filter_count %}Nie znaleziono zadań do zaplanowania. <a href="{{ space_url }}?view=backlog">Wyczyść filtry</a>.{% else %}Backlog jest pusty.{% if can_edit and not frontend_bootstrap.read_only %} Dodaj zadanie, aby zaplanować kolejne prace.{% endif %}{% endif %}</div>
+            <div class="tasks-empty-section" role="status">{% if query or item_filter_count %}{% t 'Nie znaleziono zadań do zaplanowania.' %} <a href="{{ space_url }}?view=backlog">{% t 'Wyczyść filtry' %}</a>.{% else %}{% t 'Backlog jest pusty.' %}{% if can_edit and not frontend_bootstrap.read_only %} {% t 'Dodaj zadanie, aby zaplanować kolejne prace.' %}{% endif %}{% endif %}</div>
             {% endfor %}
-            {% if can_edit %}<a href="{{ backlog_create_url }}" class="work-backlog-create tasks-project-menu-button" data-work-open aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i>Utwórz zadanie w backlogu</a>{% endif %}
+            {% if can_edit %}<a href="{{ backlog_create_url }}" class="work-backlog-create tasks-project-menu-button" data-work-open aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i>{% t 'Utwórz zadanie w backlogu' %}</a>{% endif %}
         </div>
         {% include 'spaces/load_more.html' with label='Backlog' count=backlog_totals.total loaded_count=backlog_loaded_count more_url=backlog_more_url only %}
     </section>

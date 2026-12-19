@@ -1,3 +1,4 @@
+from core.i18n import t
 from django.db.models.signals import m2m_changed, post_save, post_delete
 from django.dispatch import receiver
 
@@ -58,7 +59,7 @@ def scoped_related_tags(sender, instance, action, pk_set, **kwargs):
     if TaskTag.objects.filter(pk__in=pk_set).exclude(
         user_id=instance.user_id, workplace_id=instance.workplace_id, space_id=instance.space_id,
     ).exists():
-        raise ValidationError('Powiązane tagi muszą należeć do tej samej przestrzeni.')
+        raise ValidationError(t('Powiązane tagi muszą należeć do tej samej przestrzeni.'))
 
 
 @receiver(post_delete, sender='spaces.SpaceTaskFile')
@@ -76,4 +77,4 @@ def scoped_space_task_tags(sender, instance, action, reverse, pk_set, **kwargs):
     from .models import SpaceTask
     invalid = SpaceTask.objects.filter(pk__in=pk_set).exclude(space_id=instance.space_id) if reverse else TaskTag.objects.filter(pk__in=pk_set).exclude(space_id=instance.space_id)
     if invalid.exists():
-        raise ValidationError('Tag musi należeć do przestrzeni zadania.')
+        raise ValidationError(t('Tag musi należeć do przestrzeni zadania.'))

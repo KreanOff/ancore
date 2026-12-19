@@ -2,7 +2,9 @@ import re
 from pathlib import Path
 
 from django.contrib.staticfiles import finders
+from django.template import Context, Template
 from django.test import SimpleTestCase
+from django.utils.translation import override
 
 
 class SharedTaskStyleTests(SimpleTestCase):
@@ -227,8 +229,14 @@ class SharedTaskStyleTests(SimpleTestCase):
         self.assertIsNotNone(header)
         header_html = header.group('body')
         self.assertEqual(re.findall(r'<h1\b[^>]*>(.*?)</h1>', header_html), ['{{ task.title }}'])
-        self.assertIn('href="{{ back_url }}" aria-label="Wróć do przestrzeni"', header_html)
-        self.assertIn('role="tablist" aria-label="Widok zadania"', header_html)
+        fragment = Template('{% load ancore_i18n %}' + header_html)
+        for language, back, tabs in [('pl', 'Wróć do przestrzeni', 'Widok zadania'),
+                                     ('en', 'Back to space', 'Task view')]:
+            with self.subTest(language=language), override(language):
+                rendered = fragment.render(Context({'back_url': '/space/example/', 'task': {'title': 'Zapisz'}}))
+                self.assertIn(f'href="/space/example/" aria-label="{back}"', rendered)
+                self.assertIn(f'role="tablist" aria-label="{tabs}"', rendered)
+                self.assertIn('>Zapisz</h1>', rendered)
         self.assertNotIn('task.section', header_html)
         self.assertNotIn('task.parent.title', header_html)
         self.assertNotIn('tasks-issue-chevron', header_html)

@@ -3,6 +3,7 @@ import json
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Max
 
+from core.i18n import t
 from .access import editable_to
 from .backlog_window import backlog_window
 from .models import SpaceTask
@@ -21,7 +22,7 @@ def append_planned_items(request, space, items, sprint=None, *, board=False, mes
     for item in items:
         maximum += 100
         if maximum > MAX_RANK:
-            raise ValidationError('Brak miejsca na zapis kolejności. Odśwież backlog.')
+            raise ValidationError(t('Brak miejsca na zapis kolejności. Odśwież backlog.'))
         old_sprint, old_rank = item.sprint_id, item.rank
         old_flow = flow_snapshot(item)
         item.sprint, item.in_backlog, item.rank = sprint, sprint is None and not board, maximum
@@ -37,37 +38,37 @@ def append_planned_items(request, space, items, sprint=None, *, board=False, mes
 def bulk_plan_items(request, space, scope):
     """Validate the complete selection before moving anything; caller is atomic."""
     if space.template not in {'scrum', 'kanban'}:
-        raise ValidationError('Ta przestrzeń nie korzysta z backlogu.')
+        raise ValidationError(t('Ta przestrzeń nie korzysta z backlogu.'))
     selected = request.POST.getlist('item_ids')
     if not selected or len(selected) > 100 or any(not value.isascii() or not value.isdecimal() or len(value) > 18 for value in selected):
-        raise ValidationError('Zaznacz od 1 do 100 załadowanych zadań.')
+        raise ValidationError(t('Zaznacz od 1 do 100 załadowanych zadań.'))
     ids = {int(value) for value in selected}
     if len(ids) != len(selected):
-        raise ValidationError('Nieprawidłowe zaznaczenie zadań.')
+        raise ValidationError(t('Nieprawidłowe zaznaczenie zadań.'))
     rows = list(backlog_window(request, order_items(request, scope, 'backlog')))
     items = [item for item in rows if item.pk in ids]
     if len(items) != len(ids):
-        raise ValidationError('Zaznaczone zadania nie są już dostępne w załadowanym backlogu. Odśwież listę.')
+        raise ValidationError(t('Zaznaczone zadania nie są już dostępne w załadowanym backlogu. Odśwież listę.'))
     allowed = set(editable_to(SpaceTask.objects.filter(pk__in=[item.task_id for item in items]), request.user).values_list('pk', flat=True))
     if any(item.task_id not in allowed for item in items):
         raise PermissionDenied
     try:
         positions = json.loads(request.POST.get('positions', ''))
     except (ValueError, TypeError):
-        raise ValidationError('Nieprawidłowe dane planowania. Odśwież backlog.')
+        raise ValidationError(t('Nieprawidłowe dane planowania. Odśwież backlog.'))
     expected = {str(item.pk): [item.sprint_id, item.rank] for item in items}
     if positions != expected:
-        raise ValidationError('Położenie zaznaczonych zadań zmieniło się. Odśwież backlog i spróbuj ponownie.')
+        raise ValidationError(t('Położenie zaznaczonych zadań zmieniło się. Odśwież backlog i spróbuj ponownie.'))
     destination = request.POST.get('destination', '')
     sprint, board = None, destination == 'board'
     if board and space.template != 'kanban':
-        raise ValidationError('W Scrum zadania planuje się w sprintach.')
+        raise ValidationError(t('W Scrum zadania planuje się w sprintach.'))
     if destination != 'board' and destination:
         if space.template != 'scrum' or not destination.isascii() or not destination.isdecimal() or len(destination) > 18:
-            raise ValidationError('Nieprawidłowe miejsce docelowe.')
+            raise ValidationError(t('Nieprawidłowe miejsce docelowe.'))
         sprint = Sprint.objects.select_for_update().filter(space=space, pk=int(destination), state__in=['planned', 'active']).first()
         if sprint is None:
-            raise ValidationError('Sprint jest niedostępny lub został zakończony. Odśwież backlog.')
+            raise ValidationError(t('Sprint jest niedostępny lub został zakończony. Odśwież backlog.'))
     changed = [item for item in items if item.sprint_id != getattr(sprint, 'pk', None) or item.in_backlog != (sprint is None and not board)]
     append_planned_items(request, space, changed, sprint, board=board)
     return len(changed)
@@ -78,7 +79,7 @@ def posted_number(request, name, *, optional=False):
     if optional and value == '':
         return None
     if value is None or not value.isdecimal() or len(value) > 18:
-        raise ValidationError('Nieprawidłowe dane przenoszenia zadania.')
+        raise ValidationError(t('Nieprawidłowe dane przenoszenia zadania.'))
     return int(value)
 
 
@@ -115,7 +116,7 @@ def redistribute_ranks(request, item, target_rows, insertion):
     while len(slots) < len(ordered):
         maximum += 100
         if maximum > MAX_RANK:
-            raise ValidationError('Nie można zmienić kolejności. Odśwież listę i spróbuj ponownie.')
+            raise ValidationError(t('Nie można zmienić kolejności. Odśwież listę i spróbuj ponownie.'))
         slots.append(maximum)
     changed = []
     for row, rank in zip(ordered, slots):
@@ -135,32 +136,32 @@ def redistribute_ranks(request, item, target_rows, insertion):
 def move_backlog_item(request, space, item, scope):
     """Called under the existing owner, Workspace, Space and item write locks."""
     if space.template not in {'scrum', 'kanban'}:
-        raise ValidationError('Ta przestrzeń nie korzysta z backlogu.')
+        raise ValidationError(t('Ta przestrzeń nie korzysta z backlogu.'))
     source = posted_number(request, 'source_sprint', optional=True)
     source_rank = posted_number(request, 'source_rank')
     if (posted_number(request, 'space'), source, source_rank) != (item.space_id, item.sprint_id, item.rank):
-        raise ValidationError('Zadanie zmieniło położenie. Odśwież backlog i spróbuj ponownie.')
+        raise ValidationError(t('Zadanie zmieniło położenie. Odśwież backlog i spróbuj ponownie.'))
     target_id = posted_number(request, 'sprint', optional=True)
     target = None
     if target_id is not None:
         if space.template != 'scrum':
-            raise ValidationError('Sprinty są dostępne wyłącznie w przestrzeni Scrum.')
+            raise ValidationError(t('Sprinty są dostępne wyłącznie w przestrzeni Scrum.'))
         target = Sprint.objects.select_for_update().filter(pk=target_id, space=space, state__in=['planned', 'active']).first()
         if target is None:
-            raise ValidationError('Sprint jest niedostępny lub został zakończony. Odśwież backlog.')
+            raise ValidationError(t('Sprint jest niedostępny lub został zakończony. Odśwież backlog.'))
     before = posted_number(request, 'before', optional=True)
     after = posted_number(request, 'after', optional=True)
     rows = list(backlog_window(request, scope.order_by('rank', 'pk')))
     if not any(row.pk == item.pk for row in rows):
-        raise ValidationError('Zadanie nie jest już widoczne w załadowanym backlogu. Odśwież listę.')
+        raise ValidationError(t('Zadanie nie jest już widoczne w załadowanym backlogu. Odśwież listę.'))
     target_rows = [row for row in rows if row.sprint_id == target_id and row.pk != item.pk]
     positions = {row.pk: index for index, row in enumerate(target_rows)}
     if before is not None and before not in positions:
-        raise ValidationError('Miejsce upuszczenia jest już niedostępne. Odśwież backlog.')
+        raise ValidationError(t('Miejsce upuszczenia jest już niedostępne. Odśwież backlog.'))
     insertion = positions[before] if before is not None else len(target_rows)
     expected_after = target_rows[insertion - 1].pk if insertion else None
     if after != expected_after:
-        raise ValidationError('Kolejność zadań zmieniła się. Odśwież backlog i spróbuj ponownie.')
+        raise ValidationError(t('Kolejność zadań zmieniła się. Odśwież backlog i spróbuj ponownie.'))
     original_rows = [row.pk for row in rows if row.sprint_id == target_id]
     new_rows = [row.pk for row in target_rows]
     new_rows.insert(insertion, item.pk)

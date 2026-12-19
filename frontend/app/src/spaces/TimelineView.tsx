@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { statusColorStyle } from '../shared/status-color';
 import {
   type CSSProperties,
@@ -33,9 +34,9 @@ import {
 } from './timeline';
 
 const SCALES: [TimelineScale, string][] = [
-  ['weeks', 'Tygodnie'],
-  ['months', 'Miesiące'],
-  ['quarters', 'Kwartały'],
+  ['weeks', t('Tygodnie')],
+  ['months', t('Miesiące')],
+  ['quarters', t('Kwartały')],
 ];
 function TimelineCalendarHeader({ window, today }: { window: TimelineWindow; today: number }) {
   const element = useRef<HTMLDivElement>(null);
@@ -85,9 +86,9 @@ function TimelineCalendarHeader({ window, today }: { window: TimelineWindow; tod
         <span
           className="work-timeline-today-label"
           style={{ left: `calc(var(--timeline-meta) + ${todayLeft}px)` }}
-          title={`Dzisiaj: ${dayLabel(today)}`}
+          title={t('Dzisiaj: {value}', { value: dayLabel(today) })}
         >
-          {window.scale === 'weeks' ? new Date(dayKey(today)).getUTCDate() : 'Dziś'}
+          {window.scale === 'weeks' ? new Date(dayKey(today)).getUTCDate() : t('Dziś')}
         </span>
       ) : null}
     </div>
@@ -100,7 +101,7 @@ function itemRange(item: Item): DayRange | null {
   return { start: start ?? end!, end: Math.max(start ?? end!, end ?? start!) };
 }
 function dateSummary(item: Item) {
-  return `${dateLabel(item.start_at, true) || 'Bez początku'} → ${dateLabel(item.due_at, true) || 'Bez terminu'}`;
+  return `${dateLabel(item.start_at, true) || t('Bez początku')} → ${dateLabel(item.due_at, true) || t('Bez terminu')}`;
 }
 function movedDates(item: Item, range: DayRange, mode: 'move' | 'start' | 'end') {
   return [
@@ -195,7 +196,7 @@ export default function Timeline({
         current.element.releasePointerCapture?.(current.pointerId);
         suppressClick.current = true;
         setPreview(null);
-        setNotice('Anulowano zmianę dat.');
+        setNotice(t('Anulowano zmianę dat.'));
       }
     };
     document.addEventListener('keydown', cancel);
@@ -244,7 +245,7 @@ export default function Timeline({
     pending.current = true;
     setSaving(item.id);
     setError('');
-    setNotice(`Zapisuję daty ${item.key}.`);
+    setNotice(t('Zapisuję daty {key}.', { key: item.key }));
     try {
       const result = await request<{
         start_at: string | null;
@@ -265,13 +266,13 @@ export default function Timeline({
       });
       if (life.current.signal.aborted) return false;
       onUpdate({ ...item, ...result });
-      setNotice(`Zapisano daty ${item.key}.`);
+      setNotice(t('Zapisano daty {key}.', { key: item.key }));
       return true;
     } catch (exception) {
       if (!life.current.signal.aborted) {
         const message = errorMessage(exception);
         setError(message);
-        setNotice(`Nie zapisano dat ${item.key}. ${message}`);
+        setNotice(t('Nie zapisano dat {key}. {message}', { key: item.key, message }));
       }
       return false;
     } finally {
@@ -365,18 +366,18 @@ export default function Timeline({
   ) : null;
 
   return (
-    <section className="work-timeline" aria-label="Oś czasu zadań" style={style}>
+    <section className="work-timeline" aria-label={t('Oś czasu zadań')} style={style}>
       <ItemToolbar
         data={data}
         url={url}
         onFilterUrlChange={onFilterUrlChange}
-        searchLabel="Szukaj na osi czasu"
+        searchLabel={t('Szukaj na osi czasu')}
         actions={
           <>
             <div
               className="tasks-segments work-timeline-navigation work-timeline-scales"
               role="group"
-              aria-label="Nawigacja osi czasu"
+              aria-label={t('Nawigacja osi czasu')}
             >
               <button
                 type="button"
@@ -384,7 +385,7 @@ export default function Timeline({
                 disabled={locked}
                 onClick={() => focusDay(todayDay())}
               >
-                Dzisiaj
+                {t('Dzisiaj')}
               </button>
               {SCALES.map(([value, label]) => (
                 <button
@@ -407,22 +408,22 @@ export default function Timeline({
         <div className="tasks-modal__errors work-timeline-error" role="alert">
           {error}
           <button type="button" className="tasks-filter-button" onClick={() => navigate(url)}>
-            Odśwież dane
+            {t('Odśwież dane')}
           </button>
           <button
             type="button"
             className="tasks-filter-button"
             onClick={() => setError('')}
-            aria-label="Zamknij komunikat"
+            aria-label={t('Zamknij komunikat')}
           >
             <Icon name="x" />
           </button>
         </div>
       ) : null}
       <p className="u-sr-only" id="timeline-keyboard-help">
-        Kliknij pasek, aby edytować daty. Przeciągnij pasek, aby przesunąć zadanie, lub jego
-        krawędzie, aby zmienić czas trwania. Strzałki w lewo i w prawo przesuwają pasek o dzień;
-        Shift ze strzałką zmienia koniec. Escape anuluje przeciąganie.
+        {t(
+          'Kliknij pasek, aby edytować daty. Przeciągnij pasek, aby przesunąć zadanie, lub jego krawędzie, aby zmienić czas trwania. Strzałki w lewo i w prawo przesuwają pasek o dzień; Shift ze strzałką zmienia koniec. Escape anuluje przeciąganie.',
+        )}
       </p>
       <span className="u-sr-only" role="status" aria-live="polite">
         {notice}
@@ -432,7 +433,7 @@ export default function Timeline({
           className="work-timeline-viewport work-timeline-results"
           ref={viewport}
           tabIndex={0}
-          aria-label="Tabela zadań i przewijany kalendarz"
+          aria-label={t('Tabela zadań i przewijany kalendarz')}
         >
           <table className={`work-timeline-table work-timeline-table--${scale}`}>
             <colgroup>
@@ -442,7 +443,7 @@ export default function Timeline({
             <thead>
               <tr>
                 <th scope="colgroup" colSpan={2} className="work-timeline-calendar-heading">
-                  <span className="u-sr-only">Zadania i kalendarz</span>
+                  <span className="u-sr-only">{t('Zadania i kalendarz')}</span>
                   <TimelineCalendarHeader window={window} today={today} />
                 </th>
               </tr>
@@ -477,7 +478,7 @@ export default function Timeline({
                             onClick={() => focusDay(range.start)}
                           >
                             <Icon name="arrow-right" />
-                            Pokaż sprint
+                            {t('Pokaż sprint')}
                           </button>
                         )}
                       </div>
@@ -513,7 +514,7 @@ export default function Timeline({
                             <button
                               type="button"
                               className="work-timeline-bar-body"
-                              aria-label={`${item.key}: ${dateSummary(item)}. ${canEdit ? 'Edytuj daty' : item.title}`}
+                              aria-label={`${item.key}: ${dateSummary(item)}. ${canEdit ? t('Edytuj daty') : item.title}`}
                               aria-describedby={canEdit ? 'timeline-keyboard-help' : undefined}
                               title={`${item.key} · ${item.title}\n${dateSummary(item)}`}
                               aria-disabled={locked}
@@ -578,7 +579,7 @@ export default function Timeline({
                             {preview?.id === item.id ? (
                               <span className="work-timeline-drag-label">
                                 {dayLabel(range.start)} – {dayLabel(range.end)} ·{' '}
-                                {range.end - range.start + 1} dni
+                                {range.end - range.start + 1} {t('dni')}
                               </span>
                             ) : null}
                           </div>
@@ -590,7 +591,7 @@ export default function Timeline({
                             onClick={() => edit(item)}
                           >
                             <Icon name="plus" />
-                            {canEdit ? 'Zaplanuj zadanie' : 'Bez dat'}
+                            {canEdit ? t('Zaplanuj zadanie') : t('Bez dat')}
                           </button>
                         ) : (
                           <button
@@ -615,13 +616,15 @@ export default function Timeline({
         <EmptyState
           showIllustration={!hasItemFilters(data)}
           illustration="work"
-          title="Brak zadań na osi czasu"
+          title={t('Brak zadań na osi czasu')}
           description={
             hasItemFilters(data)
-              ? 'Zmień kryteria wyszukiwania lub filtry, aby zobaczyć zadania.'
+              ? t('Zmień kryteria wyszukiwania lub filtry, aby zobaczyć zadania.')
               : data.can_edit
-                ? 'Zadania tej przestrzeni pojawią się tutaj. Terminy możesz ustawić bezpośrednio na osi czasu.'
-                : 'Tutaj pojawią się zadania tej przestrzeni.'
+                ? t(
+                    'Zadania tej przestrzeni pojawią się tutaj. Terminy możesz ustawić bezpośrednio na osi czasu.',
+                  )
+                : t('Tutaj pojawią się zadania tej przestrzeni.')
           }
         />
       )}
@@ -664,7 +667,7 @@ function DatesDialog({
     endDay = parseDay(end.slice(0, 10));
   return (
     <Modal
-      title={`Daty zadania ${item.key}`}
+      title={t('Daty zadania {key}', { key: item.key })}
       size="compact"
       className="work-modal work-timeline-dates-modal"
       pending={pending}
@@ -687,7 +690,7 @@ function DatesDialog({
           ) : null}
           <div className="work-timeline-date-fields">
             <label className="documents-field tasks-form-field">
-              Data rozpoczęcia
+              {t('Data rozpoczęcia')}
               <input
                 type="datetime-local"
                 className="form-input"
@@ -700,7 +703,7 @@ function DatesDialog({
               />
             </label>
             <label className="documents-field tasks-form-field">
-              Termin zakończenia
+              {t('Termin zakończenia')}
               <input
                 type="datetime-local"
                 className="form-input"
@@ -715,13 +718,16 @@ function DatesDialog({
           </div>
           {invalid ? (
             <p id="work-timeline-dates-error" role="alert">
-              Termin zakończenia nie może być wcześniejszy niż początek.
+              {t('Termin zakończenia nie może być wcześniejszy niż początek.')}
             </p>
           ) : (
             <p className="work-caption">
               {startDay !== null && endDay !== null
-                ? `Zakres na osi: ${endDay - startDay + 1} ${endDay === startDay ? 'dzień' : 'dni'} (z dniem rozpoczęcia i zakończenia).`
-                : 'Możesz podać jedną datę lub obie. Brak dat oznacza zadanie niezaplanowane.'}
+                ? t('Zakres na osi: {value} {value1} (z dniem rozpoczęcia i zakończenia).', {
+                    value: endDay - startDay + 1,
+                    value1: endDay === startDay ? t('dzień') : t('dni'),
+                  })
+                : t('Możesz podać jedną datę lub obie. Brak dat oznacza zadanie niezaplanowane.')}
             </p>
           )}
           <button
@@ -733,7 +739,7 @@ function DatesDialog({
               setEnd('');
             }}
           >
-            Usuń daty
+            {t('Usuń daty')}
           </button>
         </div>
         <footer className="tasks-modal__footer">
@@ -746,10 +752,10 @@ function DatesDialog({
               if (element) window.AncoreTaskModals?.close(element);
             }}
           >
-            Anuluj
+            {t('Anuluj')}
           </button>
           <button type="submit" className="tasks-modal__submit" disabled={pending || invalid}>
-            {pending ? 'Zapisywanie…' : 'Zapisz daty'}
+            {pending ? t('Zapisywanie…') : t('Zapisz daty')}
           </button>
         </footer>
       </form>

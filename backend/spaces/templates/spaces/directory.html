@@ -1,26 +1,26 @@
-{% load static %}
+{% load ancore_i18n static %}
 <div class="tasks-table-wrap tasks-board app-data-table tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable tasks-directory-menu-sheet tasks-spreadsheet-sheet work-space-sheet{% if directory_compact %} work-space-sheet--compact{% else %} work-space-sheet--directory{% endif %}{% if hide_selection %} work-space-sheet--unselectable{% endif %}{% if hide_actions %} work-space-sheet--no-actions{% endif %}{% if directory_class %} {{ directory_class }}{% endif %}">
     {% if page %}
-    <section class="tasks-directory-group" role="table" aria-label="Lista przestrzeni">
+    <section class="tasks-directory-group" role="table" aria-label="{% t 'Lista przestrzeni' %}">
         <div class="app-table-header tasks-directory-header" role="row">
             {% if not hide_selection %}<span class="tasks-directory-header-select tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select" role="columnheader">
-                <input type="checkbox" class="tasks-row-checkbox tasks-select-all-checkbox tasks-directory-select-all" aria-label="Zaznacz wszystkie przestrzenie na tej stronie" title="Zaznacz wszystkie przestrzenie na tej stronie" data-select-all-checkbox data-select-all-target="spaces" data-space-selection-all>
+                <input type="checkbox" class="tasks-row-checkbox tasks-select-all-checkbox tasks-directory-select-all" aria-label="{% t 'Zaznacz wszystkie przestrzenie na tej stronie' %}" title="{% t 'Zaznacz wszystkie przestrzenie na tej stronie' %}" data-select-all-checkbox data-select-all-target="spaces" data-space-selection-all>
             </span>{% endif %}
 
-            {% if not directory_compact %}<span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="key" role="columnheader">KLUCZ<i data-icon="hash" aria-hidden="true"></i></span>{% endif %}
-            <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="name" role="columnheader">PRZESTRZEŃ<i data-icon="layers" aria-hidden="true"></i></span>
-            {% if directory_compact %}<span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="key" role="columnheader">KLUCZ<i data-icon="hash" aria-hidden="true"></i></span>{% else %}
-            <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="visibility" role="columnheader">WIDOCZNOŚĆ<i data-icon="lock" aria-hidden="true"></i></span>
-            <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="kind" role="columnheader">RODZAJ<i data-icon="shapes" aria-hidden="true"></i></span>
-            <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="template" role="columnheader">SZABLON<i data-icon="layout-dashboard" aria-hidden="true"></i></span>
+            {% if not directory_compact %}<span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="key" role="columnheader">{% t 'KLUCZ' %}<i data-icon="hash" aria-hidden="true"></i></span>{% endif %}
+            <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="name" role="columnheader">{% t 'PRZESTRZEŃ' %}<i data-icon="layers" aria-hidden="true"></i></span>
+            {% if directory_compact %}<span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="key" role="columnheader">{% t 'KLUCZ' %}<i data-icon="hash" aria-hidden="true"></i></span>{% else %}
+            <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="visibility" role="columnheader">{% t 'WIDOCZNOŚĆ' %}<i data-icon="lock" aria-hidden="true"></i></span>
+            <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="kind" role="columnheader">{% t 'RODZAJ' %}<i data-icon="shapes" aria-hidden="true"></i></span>
+            <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="template" role="columnheader">{% t 'SZABLON' %}<i data-icon="layout-dashboard" aria-hidden="true"></i></span>
             {% endif %}
-            <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="description" role="columnheader">OPIS<i data-icon="align-left" aria-hidden="true"></i></span>
-            {% if not directory_compact %}<span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="tasks_count" role="columnheader">ZADANIA<i data-icon="list-checks" aria-hidden="true"></i></span>{% endif %}
+            <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="description" role="columnheader">{% t 'OPIS' %}<i data-icon="align-left" aria-hidden="true"></i></span>
+            {% if not directory_compact %}<span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="tasks_count" role="columnheader">{% t 'ZADANIA' %}<i data-icon="list-checks" aria-hidden="true"></i></span>{% endif %}
         </div>
         <div class="tasks-issue-list tasks-directory-list" role="rowgroup">
             {% for space in page %}
             <article class="tasks-issue-row app-table-row tasks-directory-row work-space-row" role="row" data-space-directory-row="{{ space.pk }}" data-space-selection-edit-url="{{ space.directory_edit_url }}" data-space-selection-delete-url="{{ space.directory_delete_url }}">
-                {% if not hide_selection %}<span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select" role="cell"><input type="checkbox" class="tasks-row-checkbox" value="{{ space.pk }}" data-space-id="{{ space.pk }}" aria-label="Zaznacz przestrzeń {{ space.name }}"></span>{% endif %}
+                {% if not hide_selection %}<span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select" role="cell"><input type="checkbox" class="tasks-row-checkbox" value="{{ space.pk }}" data-space-id="{{ space.pk }}" aria-label="{% t 'Zaznacz przestrzeń' %} {{ space.name }}"></span>{% endif %}
 
                 {% if not directory_compact %}<span class="tasks-directory-sheet__cell" data-column="key" role="cell" title="{{ space.key }}">{{ space.key }}</span>{% endif %}
                 <span class="tasks-directory-sheet__cell tasks-directory-name" data-column="name" role="cell">{% include 'spaces/avatar.html' %}<a href="{{ space.url }}" title="{{ space.name }}">{{ space.name }}</a></span>
@@ -29,7 +29,7 @@
                 <span class="tasks-directory-sheet__cell" data-column="kind" role="cell" title="{{ space.get_kind_display }}">{{ space.get_kind_display }}</span>
                 <span class="tasks-directory-sheet__cell" data-column="template" role="cell" title="{{ space.get_template_display }}">{{ space.get_template_display }}</span>
                 {% endif %}
-                <span class="tasks-directory-sheet__cell tasks-project-sheet__description" data-column="description" role="cell" title="{{ space.description|striptags }}">{{ space.description|striptags|default:'Brak opisu' }}</span>
+                <span class="tasks-directory-sheet__cell tasks-project-sheet__description" data-column="description" role="cell" title="{{ space.description|striptags }}">{% t 'Brak opisu' as default_text %}{{ space.description|striptags|default:default_text }}</span>
                 {% if not directory_compact %}<span class="tasks-directory-sheet__cell tasks-project-sheet__count" data-column="tasks_count" role="cell">{{ space.item_count }}</span>{% endif %}
             </article>
             {% endfor %}
@@ -40,8 +40,8 @@
     <div class="tasks-empty-state tasks-empty-state--{% if query or kind %}text-only{% else %}illustrated{% endif %} work-space-empty-state" role="status">
         {% if not query and not kind %}<img class="tasks-empty-state__illustration work-space-empty-state__illustration" src="{% static 'img/empty-states/spaces-empty.webp' %}" alt="" width="720" height="540" draggable="false">{% endif %}
         <div class="tasks-empty-state__copy">
-        <h2>{% if query or kind %}Brak pasujących przestrzeni{% elif tab == 'favorites' %}Brak ulubionych przestrzeni{% elif tab == 'private' %}Brak prywatnych przestrzeni{% else %}Brak przestrzeni{% endif %}</h2>
-        <p>{% if query or kind %}Zmień wyszukiwanie lub filtry.{% elif tab == 'favorites' %}Oznacz przestrzeń gwiazdką, aby pojawiła się na tej liście.{% elif create_url and not frontend_bootstrap.read_only %}Utwórz przestrzeń i wybierz sposób pracy swojego zespołu.{% else %}Tutaj pojawią się przestrzenie, do których uzyskasz dostęp.{% endif %}</p>
+        <h2>{% if query or kind %}{% t 'Brak pasujących przestrzeni' %}{% elif tab == 'favorites' %}{% t 'Brak ulubionych przestrzeni' %}{% elif tab == 'private' %}{% t 'Brak prywatnych przestrzeni' %}{% else %}{% t 'Brak przestrzeni' %}{% endif %}</h2>
+        <p>{% if query or kind %}{% t 'Zmień wyszukiwanie lub filtry.' %}{% elif tab == 'favorites' %}{% t 'Oznacz przestrzeń gwiazdką, aby pojawiła się na tej liście.' %}{% elif create_url and not frontend_bootstrap.read_only %}{% t 'Utwórz przestrzeń i wybierz sposób pracy swojego zespołu.' %}{% else %}{% t 'Tutaj pojawią się przestrzenie, do których uzyskasz dostęp.' %}{% endif %}</p>
     </div></div>
     {% endif %}
 </div>

@@ -8,6 +8,7 @@ from django.db.models import F, Q
 from django.utils import timezone
 from django.utils.formats import date_format
 
+from core.i18n import t
 from core.list_window import window_page, window_payload
 from spaces.defaults import configuration_name_color
 from workplaces.policy import module_enabled
@@ -73,18 +74,18 @@ def today_sidebar_payload(request):
     calendar_url = scoped_workplace_app_path(workplace, 'calendar')
     for event in events[:page.limit]:
         begins = timezone.localtime(event.start)
-        time_label = ('Cały dzień' if event.all_day else begins.strftime(
+        time_label = (t('Cały dzień') if event.all_day else begins.strftime(
             '%d.%m, %H:%M' if begins.date() < today else '%H:%M',
         ))
         entries.append(((not event.all_day, event.start.timestamp(), 'events', event.pk), {
             'id': f'events:{event.pk}', 'source': 'events', 'title': event.title,
             'url': calendar_url + '?' + urlencode({'event': event.pk}),
-            'subtitle': 'Kalendarz', 'time_label': time_label, 'starts_at': begins.isoformat(),
+            'subtitle': t('Kalendarz'), 'time_label': time_label, 'starts_at': begins.isoformat(),
             'color': _event_color(event.color),
         }))
     for item in items[:page.limit]:
         due = timezone.localtime(item.task.due_at)
-        status = next((row for row in item.space.statuses if row['key'] == item.status), {
+        status = next((row for row in item.space.display_statuses if row['key'] == item.status), {
             'category': item.task.status, 'label': item.task.get_status_display(),
         })
         entries.append(((True, item.task.due_at.timestamp(), 'tasks', item.task_id), {
@@ -112,7 +113,7 @@ def today_sidebar_payload(request):
         group['entries'].append(entry)
     groups = list(space_groups.values())
     if event_entries:
-        groups.append({'id': 'events', 'label': 'Kalendarz', 'entries': event_entries})
+        groups.append({'id': 'events', 'label': t('Kalendarz'), 'entries': event_entries})
     pagination = window_payload(
         request, page, base=scoped_workplace_app_path(workplace, 'calendar', 'sidebar/'),
         parameters={'sidebar_task_limit': page.limit},

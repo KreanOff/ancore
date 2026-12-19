@@ -1,3 +1,4 @@
+{% load ancore_i18n %}
 <div class="tasks-modal app-modal-panel tasks-project-modal tasks-project-edit-modal {% if tag_modal_open %}is-open{% endif %}" id="tag-modal" role="dialog" aria-modal="true" aria-labelledby="tag-modal-title" aria-hidden="{% if tag_modal_open %}false{% else %}true{% endif %}">
     <div class="tasks-modal__dialog tasks-project-modal__dialog tasks-project-rename-modal__dialog tasks-project-edit-modal__dialog tasks-issue-modal__dialog">
         <form method="post" class="tasks-modal__form tasks-project-modal__form tasks-project-rename-modal__form tasks-project-edit-modal__form tasks-issue-modal__form" id="tag-create-form">
@@ -6,11 +7,11 @@
             <input type="hidden" name="tag_id" value="{{ tag_edit_tag_id }}">
             <header class="tasks-modal__header tasks-project-edit-modal__header tasks-issue-modal__header">
                 <div class="tasks-issue-modal__crumbs">
-                    <button type="button" class="tasks-issue-close" data-close-modal aria-label="Zamknij" title="Zamknij">
+                    <button type="button" class="tasks-issue-close" data-close-modal aria-label="{% t 'Zamknij' %}" title="{% t 'Zamknij' %}">
                         <i data-icon="arrow-left" aria-hidden="true"></i>
                     </button>
                     <span class="tasks-issue-divider" aria-hidden="true"></span>
-                    <strong id="tag-modal-title">{% if tag_edit_mode %}Edytuj tag{% else %}Utwórz tag{% endif %}</strong>
+                    <strong id="tag-modal-title">{% if tag_edit_mode %}{% t 'Edytuj tag' %}{% else %}{% t 'Utwórz tag' %}{% endif %}</strong>
                 </div>
             </header>
 
@@ -32,8 +33,8 @@
             </div>
 
             <footer class="tasks-modal__footer tasks-project-edit-modal__footer tasks-issue-modal__footer">
-                <button type="button" class="btn btn-secondary app-action-pill" data-close-modal>Anuluj</button>
-                <button type="submit" class="tasks-modal__submit" id="tag-create-submit">{% if tag_edit_mode %}Zapisz zmiany{% else %}Utwórz tag{% endif %}</button>
+                <button type="button" class="btn btn-secondary app-action-pill" data-close-modal>{% t 'Anuluj' %}</button>
+                <button type="submit" class="tasks-modal__submit" id="tag-create-submit">{% if tag_edit_mode %}{% t 'Zapisz zmiany' %}{% else %}{% t 'Utwórz tag' %}{% endif %}</button>
             </footer>
         </form>
     </div>

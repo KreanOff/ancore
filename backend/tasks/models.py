@@ -3,49 +3,50 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models, router, transaction
 
+from core.i18n import lazy_t, t
 from core.catalog_keys import available_catalog_key
 from workplaces.models import Workplace
 
 
 class TaskTag(models.Model):
     CATEGORY_CHOICES = [
-        ('general', 'Ogólny'),
-        ('priority', 'Priorytet'),
-        ('area', 'Obszar'),
-        ('client', 'Klient'),
-        ('stage', 'Etap'),
-        ('risk', 'Ryzyko'),
-        ('work_type', 'Typ pracy'),
+        ('general', lazy_t('Ogólny')),
+        ('priority', lazy_t('Priorytet')),
+        ('area', lazy_t('Obszar')),
+        ('client', lazy_t('Klient')),
+        ('stage', lazy_t('Etap')),
+        ('risk', lazy_t('Ryzyko')),
+        ('work_type', lazy_t('Typ pracy')),
     ]
     PRIORITY_CHOICES = [
-        ('none', 'Brak'),
-        ('low', 'Niski'),
-        ('medium', 'Średni'),
-        ('high', 'Wysoki'),
-        ('urgent', 'Krytyczny'),
+        ('none', lazy_t('Brak')),
+        ('low', lazy_t('Niski')),
+        ('medium', lazy_t('Średni')),
+        ('high', lazy_t('Wysoki')),
+        ('urgent', lazy_t('Krytyczny')),
     ]
     SCOPE_CHOICES = [
-        ('tasks', 'Zadania'),
-        ('projects', 'Projekty'),
-        ('clients', 'Klienci'),
-        ('documents', 'Dokumenty'),
-        ('all', 'Wszystko'),
+        ('tasks', lazy_t('Zadania')),
+        ('projects', lazy_t('Projekty')),
+        ('clients', lazy_t('Klienci')),
+        ('documents', lazy_t('Dokumenty')),
+        ('all', lazy_t('Wszystko')),
     ]
     STATUS_CHOICES = [
-        ('active', 'Aktywny'),
-        ('archived', 'Archiwalny'),
+        ('active', lazy_t('Aktywny')),
+        ('archived', lazy_t('Archiwalny')),
     ]
     ICON_CHOICES = [
         ('tag', 'Tag'),
-        ('flag', 'Flaga'),
-        ('alert-triangle', 'Ryzyko'),
-        ('briefcase', 'Praca'),
-        ('building-2', 'Firma'),
-        ('clock', 'Czas'),
-        ('layers', 'Etap'),
-        ('shield-alert', 'Blokada'),
-        ('user-round', 'Osoba'),
-        ('workflow', 'Proces'),
+        ('flag', lazy_t('Flaga')),
+        ('alert-triangle', lazy_t('Ryzyko')),
+        ('briefcase', lazy_t('Praca')),
+        ('building-2', lazy_t('Firma')),
+        ('clock', lazy_t('Czas')),
+        ('layers', lazy_t('Etap')),
+        ('shield-alert', lazy_t('Blokada')),
+        ('user-round', lazy_t('Osoba')),
+        ('workflow', lazy_t('Proces')),
     ]
 
     name = models.CharField(max_length=80)
@@ -89,7 +90,7 @@ class TaskTag(models.Model):
                 siblings = type(self).objects.using(database).filter(workplace_id=self.workplace_id).exclude(pk=self.pk)
                 self.code = available_catalog_key(self.name, siblings.order_by().values_list('code', flat=True), fallback='T')
                 if self.code is None:
-                    raise ValidationError({'code': 'Brak wolnego klucza o tej długości. Wpisz dłuższą nazwę.'})
+                    raise ValidationError({'code': t('Brak wolnego klucza o tej długości. Wpisz dłuższą nazwę.')})
             return super().save(*args, **kwargs)
 
     def __str__(self):

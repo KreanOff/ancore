@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 import { statusColorStyle } from '../shared/status-color';
 import type { Item } from '../spaces/types';
@@ -6,11 +7,11 @@ export function TaskWorkflowStatus({ item }: { item: Item }) {
   return (
     <div className="tasks-issue-field task-workflow-field">
       <span className="tasks-issue-field-label" id="task-workflow-label">
-        Etap zadania
+        {t('Etap zadania')}
       </span>
       <div
         className="tasks-issue-value task-workflow__current"
-        aria-label={`Bieżący etap: ${item.status_label}`}
+        aria-label={t('Bieżący etap: {status_label}', { status_label: item.status_label })}
         aria-live="polite"
       >
         <span
@@ -42,11 +43,15 @@ export function TaskWorkflowActions({
   return (
     <section
       className="tasks-issue-side-section task-workflow-actions"
-      aria-label="Zmiana etapu zadania"
+      aria-label={t('Zmiana etapu zadania')}
       aria-busy={!!requested}
     >
       {transitions.length ? (
-        <div className="task-workflow__transitions" role="group" aria-label="Dostępne przejścia">
+        <div
+          className="task-workflow__transitions"
+          role="group"
+          aria-label={t('Dostępne przejścia')}
+        >
           {transitions.map((status) => (
             <button
               key={status.key}
@@ -54,8 +59,8 @@ export function TaskWorkflowActions({
               className="tasks-tag-topbar-button task-workflow__transition tasks-status-badge"
               style={statusColorStyle(status.color)}
               disabled={disabled}
-              aria-label={`Przejdź do: ${status.label}`}
-              title={status.policy || `Przejdź do: ${status.label}`}
+              aria-label={t('Przejdź do: {label}', { label: status.label })}
+              title={status.policy || t('Przejdź do: {label}', { label: status.label })}
               onClick={() => onTransition(status.key)}
             >
               <Icon name={status.icon} />
@@ -64,11 +69,11 @@ export function TaskWorkflowActions({
           ))}
         </div>
       ) : (
-        <p className="task-workflow__hint">Brak dalszych przejść.</p>
+        <p className="task-workflow__hint">{t('Brak dalszych przejść.')}</p>
       )}
       {requested ? (
         <p className="task-workflow__hint" role="status">
-          Zapisywanie zmiany etapu na {requested.label}
+          {t('Zapisywanie zmiany etapu na')} {requested.label}
         </p>
       ) : null}
     </section>

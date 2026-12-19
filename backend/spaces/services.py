@@ -6,6 +6,7 @@ from django.db.models import Count, Max, Q
 from django.utils import timezone
 from django.http import QueryDict
 
+from core.i18n import t
 from .access import editable_to, visible_to
 from .models import SpaceTask, SpaceTaskActivity
 from workplaces.services import can_manage_team, scoped_workplace_app_path, workplace_settings_url, workspace_owner
@@ -123,13 +124,13 @@ def create_work_item(task):
         try:
             parent_number = WorkItem.objects.values_list('number', flat=True).get(space=space, task_id=task.parent_id)
         except WorkItem.DoesNotExist:
-            raise ValidationError('Zadanie nadrzędne nie ma numeru w tej przestrzeni.') from None
+            raise ValidationError(t('Zadanie nadrzędne nie ma numeru w tej przestrzeni.')) from None
         key = f'{space.key}-{parent_number}-{number}'
     maximum = WorkItem.objects.filter(space=space).aggregate(value=Max('rank'))['value'] or 0
     rank = max(number * 100, maximum + 100)
     from .backlog import MAX_RANK
     if rank > MAX_RANK:
-        raise ValidationError('Brak miejsca na zapis kolejności zadania. Odśwież backlog.')
+        raise ValidationError(t('Brak miejsca na zapis kolejności zadania. Odśwież backlog.'))
     space.next_number += 1
     space.save(update_fields=['next_number'])
     from .workflow import initial_status
@@ -159,7 +160,7 @@ def set_status(request, item, target, *, in_backlog=None):
         item = WorkItem.objects.select_for_update(of=('self',)).select_related('space__configuration').get(pk=item.pk)
         statuses = {s['key']: s for s in item.space.statuses}
         if target not in statuses or not transition_allowed(item, target):
-            raise ValidationError('To przejście statusu nie jest dozwolone w tej przestrzeni.')
+            raise ValidationError(t('To przejście statusu nie jest dozwolone w tej przestrzeni.'))
         if item.status == target and (in_backlog is None or in_backlog == item.in_backlog):
             return
         previous = item.status
@@ -199,28 +200,28 @@ def update_sprint(request, sprint, action, destination=None):
             raise PermissionDenied
         sprint = Sprint.objects.select_for_update().get(pk=sprint.pk, space=space)
         if space.template != 'scrum':
-            raise ValidationError('Sprinty są dostępne wyłącznie w przestrzeni Scrum.')
+            raise ValidationError(t('Sprinty są dostępne wyłącznie w przestrzeni Scrum.'))
         if not manage_space(request, sprint.space):
             raise PermissionDenied
         if action == 'start':
             if sprint.state != 'planned' or Sprint.objects.filter(space=sprint.space, state='active').exists():
-                raise ValidationError('W przestrzeni może trwać jeden sprint. Wybierz sprint planowany.')
+                raise ValidationError(t('W przestrzeni może trwać jeden sprint. Wybierz sprint planowany.'))
             if not sprint.items.exists():
-                raise ValidationError('Dodaj zadania do sprintu przed jego rozpoczęciem.')
+                raise ValidationError(t('Dodaj zadania do sprintu przed jego rozpoczęciem.'))
             sprint.state = 'active'
         elif action == 'close':
             if sprint.state != 'active':
-                raise ValidationError('Możesz zakończyć tylko aktywny sprint.')
+                raise ValidationError(t('Możesz zakończyć tylko aktywny sprint.'))
             items = sprint.items.select_related('task').order_by('rank', 'pk')
             allowed = editable_to(SpaceTask.objects.all(), request.user)
             if items.exclude(task__in=allowed).exists():
-                raise ValidationError('Sprint zawiera zadania, których nie możesz zmieniać.')
+                raise ValidationError(t('Sprint zawiera zadania, których nie możesz zmieniać.'))
             done = list(items.filter(task__status='closed').values('task_id', 'points'))
             target = None
             if destination is not None:
                 target = Sprint.objects.select_for_update().filter(pk=destination.pk, space=space, state='planned').exclude(pk=sprint.pk).first()
                 if target is None:
-                    raise ValidationError('Sprint docelowy jest już niedostępny. Wybierz backlog lub sprint planowany.')
+                    raise ValidationError(t('Sprint docelowy jest już niedostępny. Wybierz backlog lub sprint planowany.'))
             unfinished = list(items.exclude(task__status='closed'))
             sprint.result = {'completed': done, 'total': items.count(), 'finished': len(done),
                              'points': sum(item.points or 0 for item in items),
@@ -231,5 +232,5 @@ def update_sprint(request, sprint, action, destination=None):
             sprint.state = 'closed'
             sprint.completed_at = timezone.now()
         else:
-            raise ValidationError('Nieprawidłowa operacja sprintu.')
+            raise ValidationError(t('Nieprawidłowa operacja sprintu.'))
         sprint.save()

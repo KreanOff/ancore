@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import {
   SettingsTitle,
   SettingsActions,
@@ -33,16 +34,16 @@ function tabFromHash(fallback: Tab): Tab {
   return key === 'main' || key === 'members' || isConfigurationSection(key) ? key : fallback;
 }
 const tabs: { key: Tab; label: string; icon: string }[] = [
-  { key: 'main', label: 'Ustawienia', icon: 'settings' },
-  { key: 'members', label: 'Udostępnienia', icon: 'users' },
-  { key: 'types', label: 'Typy zgłoszeń', icon: 'layers' },
-  { key: 'categories', label: 'Kategorie', icon: 'list' },
-  { key: 'groups', label: 'Grupy', icon: 'folder' },
-  { key: 'statuses', label: 'Proces pracy', icon: 'workflow' },
+  { key: 'main', label: t('Ustawienia'), icon: 'settings' },
+  { key: 'members', label: t('Udostępnienia'), icon: 'users' },
+  { key: 'types', label: t('Typy zgłoszeń'), icon: 'layers' },
+  { key: 'categories', label: t('Kategorie'), icon: 'list' },
+  { key: 'groups', label: t('Grupy'), icon: 'folder' },
+  { key: 'statuses', label: t('Proces pracy'), icon: 'workflow' },
 ];
 const workflowViews = [
-  { key: 'states', label: 'Stany', icon: 'list-checks' },
-  { key: 'map', label: 'Mapa', icon: 'workflow' },
+  { key: 'states', label: t('Stany'), icon: 'list-checks' },
+  { key: 'map', label: t('Mapa'), icon: 'workflow' },
 ] as const;
 
 export default function SettingsPage({
@@ -159,7 +160,9 @@ export default function SettingsPage({
         : false);
   const dirty = Object.values(states).some((s) => s?.dirty);
   const pending = Object.values(states).some((s) => s?.pending);
-  const available = tabs.filter((t) => !isConfigurationSection(t.key) || data?.can_configure);
+  const available = tabs.filter(
+    (entry) => !isConfigurationSection(entry.key) || data?.can_configure,
+  );
   useDirtyGuard(dirty, pending);
   useEffect(() => {
     if (data && isConfigurationSection(tab) && !data.can_configure) {
@@ -257,7 +260,7 @@ export default function SettingsPage({
         const page = await request(detail.configuration_url);
         if (!life.signal.aborted) setConfiguration(page);
       }
-      if (!life.signal.aborted) setNotice('Zmiany zostały zapisane.');
+      if (!life.signal.aborted) setNotice(t('Zmiany zostały zapisane.'));
     } finally {
       if (!life.signal.aborted) {
         setStates((current) =>
@@ -304,11 +307,15 @@ export default function SettingsPage({
     <>
       <div className="tasks-page work-page space-settings-page" data-react-screen="space-settings">
         <SpaceHeader
-          heading={<SettingsTitle context="Ustawienia przestrzeni" name={data?.space.name} />}
+          heading={<SettingsTitle context={t('Ustawienia przestrzeni')} name={data?.space.name} />}
           actions={null}
           navigationContent={
             tab === 'statuses' && data?.can_configure && configuration ? (
-              <PageTabs className="work-tabs--views" role="tablist" label="Widoki procesu pracy">
+              <PageTabs
+                className="work-tabs--views"
+                role="tablist"
+                label={t('Widoki procesu pracy')}
+              >
                 {workflowViews.map((view, index) => (
                   <button
                     key={view.key}
@@ -348,7 +355,7 @@ export default function SettingsPage({
                 else void refresh().catch((e) => setError(errorMessage(e)));
               }}
             >
-              Spróbuj ponownie
+              {t('Spróbuj ponownie')}
             </button>
           </div>
         ) : null}
@@ -359,21 +366,21 @@ export default function SettingsPage({
         ) : null}
         {(!data || loading) && !error ? (
           <p className="space-settings-message" role="status">
-            Wczytywanie ustawień…
+            {t('Wczytywanie ustawień…')}
           </p>
         ) : null}
         {available
-          .filter((t) => !isConfigurationSection(t.key))
-          .map((t) => (
+          .filter((entry) => !isConfigurationSection(entry.key))
+          .map((entry) => (
             <section
-              key={t.key}
-              id={`space-settings-panel-${t.key}`}
-              aria-label={t.label}
-              hidden={tab !== t.key}
+              key={entry.key}
+              id={`space-settings-panel-${entry.key}`}
+              aria-label={entry.label}
+              hidden={tab !== entry.key}
               className="space-settings-panel"
               onSubmitCapture={(event) => {
                 if (
-                  t.key !== 'main' ||
+                  entry.key !== 'main' ||
                   !states.configuration?.dirty ||
                   !data ||
                   !(event.target instanceof HTMLFormElement)
@@ -384,11 +391,13 @@ export default function SettingsPage({
                 event.preventDefault();
                 event.stopPropagation();
                 setNotice(
-                  'Najpierw zapisz lub anuluj zmiany konfiguracji zadań, aby zmienić widoczność przestrzeni.',
+                  t(
+                    'Najpierw zapisz lub anuluj zmiany konfiguracji zadań, aby zmienić widoczność przestrzeni.',
+                  ),
                 );
               }}
             >
-              {t.key === 'main' && data?.can_manage && forms.main ? (
+              {entry.key === 'main' && data?.can_manage && forms.main ? (
                 <EmbeddedForm
                   data={forms.main}
                   api={api}
@@ -400,37 +409,37 @@ export default function SettingsPage({
                   openAvatar={openAvatar}
                 />
               ) : null}
-              {t.key === 'main' && data && !data.can_manage ? (
+              {entry.key === 'main' && data && !data.can_manage ? (
                 <>
                   <SettingsBody>
-                    <SettingsSection title="Dane podstawowe">
+                    <SettingsSection title={t('Dane podstawowe')}>
                       <dl className="app-settings-summary">
                         <div>
-                          <dt>Nazwa przestrzeni</dt>
+                          <dt>{t('Nazwa przestrzeni')}</dt>
                           <dd>{data.space.name}</dd>
                         </div>
                         <div>
-                          <dt>Widoczność</dt>
+                          <dt>{t('Widoczność')}</dt>
                           <dd>
                             {data.space.visibility === 'private'
-                              ? 'Prywatna — wybrane osoby'
-                              : 'Cały Workspace'}
+                              ? t('Prywatna — wybrane osoby')
+                              : t('Cały Workspace')}
                           </dd>
                         </div>
                         <div className="app-form-wide">
-                          <dt>Opis</dt>
+                          <dt>{t('Opis')}</dt>
                           <dd>{data.space.description || '—'}</dd>
                         </div>
                         <div>
-                          <dt>Rodzaj przestrzeni</dt>
+                          <dt>{t('Rodzaj przestrzeni')}</dt>
                           <dd>{data.space.kind_label}</dd>
                         </div>
                         <div>
-                          <dt>Szablon</dt>
+                          <dt>{t('Szablon')}</dt>
                           <dd>{data.space.template_label}</dd>
                         </div>
                         <div>
-                          <dt>Sposób zarządzania</dt>
+                          <dt>{t('Sposób zarządzania')}</dt>
                           <dd>{data.space.management_label}</dd>
                         </div>
                       </dl>
@@ -439,7 +448,7 @@ export default function SettingsPage({
                   <SettingsActions readOnly onCancel={close} />
                 </>
               ) : null}
-              {t.key === 'members' && data ? (
+              {entry.key === 'members' && data ? (
                 <AccessEditor
                   directory
                   team={data.team}

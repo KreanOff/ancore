@@ -1,3 +1,4 @@
+import { t, locale } from '../shared/i18n';
 export type View = 'day' | 'week' | 'month' | 'year';
 export interface CalendarEvent {
   id: number | string;
@@ -11,12 +12,15 @@ export interface CalendarEvent {
   url?: string;
 }
 export const views: [View, string][] = [
-  ['day', 'Dzień'],
-  ['week', 'Tydzień'],
-  ['month', 'Miesiąc'],
-  ['year', 'Rok'],
+  ['day', t('Dzień')],
+  ['week', t('Tydzień')],
+  ['month', t('Miesiąc')],
+  ['year', t('Rok')],
 ];
-export const weekdays = ['Pon', 'Wto', 'Śro', 'Czw', 'Pią', 'Sob', 'Nie'];
+export const weekdays =
+  locale === 'en-GB'
+    ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+    : ['Pon', 'Wto', 'Śro', 'Czw', 'Pią', 'Sob', 'Nie'];
 export const day = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
 export function addDays(date: Date, count: number) {
   const next = new Date(date);
@@ -52,7 +56,9 @@ export function eventDateValue(
   });
   if (Number.isNaN(date.getTime()) || localInput(date) !== value.slice(0, 16) || repeated)
     throw new Error(
-      'Wybierz prawidłową datę i godzinę. Ta godzina nie istnieje lub występuje dwukrotnie po zmianie czasu.',
+      t(
+        'Wybierz prawidłową datę i godzinę. Ta godzina nie istnieje lub występuje dwukrotnie po zmianie czasu.',
+      ),
     );
   return date.toISOString();
 }
@@ -81,13 +87,13 @@ export function periodStep(date: Date, view: View, step: number) {
   return new Date(year, month, Math.min(date.getDate(), new Date(year, month + 1, 0).getDate()));
 }
 export const formatDate = (date: Date, long = false) =>
-  date.toLocaleDateString('pl-PL', {
+  date.toLocaleDateString(locale, {
     day: 'numeric',
     month: 'long',
     ...(long ? { weekday: 'long' } : {}),
   });
 export const time = (date: Date) =>
-  date.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+  date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 export function occurs(event: CalendarEvent, date: Date) {
   const start = eventDate(event),
     end = eventDate(event, 'end'),

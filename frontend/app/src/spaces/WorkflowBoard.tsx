@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n';
 import {
   useId,
   useLayoutEffect,
@@ -120,11 +121,16 @@ export default function WorkflowBoard({
   function addConnection(target: string) {
     if (!source || source.key === target || pending) return;
     if (source.transitions.includes(target)) {
-      setNotice('To przejście już istnieje. Wybierz inny etap.');
+      setNotice(t('To przejście już istnieje. Wybierz inny etap.'));
       return;
     }
     onChange(connectWorkflow(data, source.key, target));
-    setNotice(`Dodano przejście: ${source.label} → ${byKey.get(target)?.label}.`);
+    setNotice(
+      t('Dodano przejście: {label} → {label1}.', {
+        label: source.label,
+        label1: byKey.get(target)?.label,
+      }),
+    );
     finishConnecting();
   }
   function choose(key: string) {
@@ -201,7 +207,7 @@ export default function WorkflowBoard({
     connect('');
     selectEdge(null);
     (redo ? history.onRedo : history.onUndo)();
-    setNotice(redo ? 'Ponowiono zmianę.' : 'Cofnięto zmianę.');
+    setNotice(redo ? t('Ponowiono zmianę.') : t('Cofnięto zmianę.'));
   }
   return (
     <div
@@ -226,7 +232,7 @@ export default function WorkflowBoard({
       }}
     >
       <div className="tasks-filterbar tasks-filterbar--directory workplace-edit-modal__team-toolbar member-access-toolbar work-flow-toolbar app-toolbar app-toolbar--embedded">
-        <ToolbarListCount listType="Etapy" listCount={nodes.length} />
+        <ToolbarListCount listType={t('Etapy')} listCount={nodes.length} />
         <span
           className={`work-flow-save-state app-toolbar__controls${actions.dirty ? ' is-dirty' : ''}`}
           role="status"
@@ -234,14 +240,14 @@ export default function WorkflowBoard({
           {actions.statusText}
         </span>
         <div className="member-access-save-actions app-toolbar__actions">
-          <div className="work-flow-history" role="group" aria-label="Historia zmian procesu">
+          <div className="work-flow-history" role="group" aria-label={t('Historia zmian procesu')}>
             <button
               type="button"
               className="tasks-filter-button work-flow-icon-button"
               disabled={pending || !history.canUndo}
               onClick={() => undo()}
-              title="Cofnij (Ctrl / ⌘ + Z)"
-              aria-label="Cofnij zmianę"
+              title={t('Cofnij (Ctrl / ⌘ + Z)')}
+              aria-label={t('Cofnij zmianę')}
             >
               <Icon name="rotate-ccw" />
             </button>
@@ -250,8 +256,8 @@ export default function WorkflowBoard({
               className="tasks-filter-button work-flow-icon-button"
               disabled={pending || !history.canRedo}
               onClick={() => undo(true)}
-              title="Ponów (Ctrl / ⌘ + Shift + Z)"
-              aria-label="Ponów zmianę"
+              title={t('Ponów (Ctrl / ⌘ + Shift + Z)')}
+              aria-label={t('Ponów zmianę')}
             >
               <span className="work-flow-redo">
                 <Icon name="rotate-ccw" />
@@ -269,7 +275,7 @@ export default function WorkflowBoard({
             }}
           >
             <Icon name="check" />
-            Zapisz
+            {t('Zapisz')}
           </button>
           <button
             type="button"
@@ -281,20 +287,24 @@ export default function WorkflowBoard({
               actions.onCancel();
             }}
           >
-            Anuluj
+            {t('Anuluj')}
           </button>
         </div>
       </div>
       {data.shared ? (
         <p className="work-flow-shared">
           <Icon name="info" />
-          Wspólny proces · zapis zmieni konfigurację w {data.spaces_count} przestrzeniach.
+          {t('Wspólny proces · zapis zmieni konfigurację w {count} przestrzeniach.', {
+            count: data.spaces_count,
+          })}
         </p>
       ) : null}
       <div className="u-sr-only" role="status">
         {notice ||
           (source
-            ? `Łączenie z „${source.label}”. Wybierz etap na mapie. Escape anuluje łączenie.`
+            ? t('Łączenie z „{label}”. Wybierz etap na mapie. Escape anuluje łączenie.', {
+                label: source.label,
+              })
             : '')}
       </div>
       <div className="work-flow-editor">
@@ -308,7 +318,7 @@ export default function WorkflowBoard({
             }}
             ref={viewport}
             role="region"
-            aria-label="Tablica procesu pracy"
+            aria-label={t('Tablica procesu pracy')}
             tabIndex={0}
           >
             {nodes.length ? (
@@ -381,7 +391,7 @@ export default function WorkflowBoard({
                         else nodeButtons.current.delete(node.key);
                       }}
                       className={`work-flow-node${selected === node.key ? ' is-selected' : ''}${source && targets.some((target) => target.key === node.key) ? ' is-target' : ''}${source && source.key !== node.key && !targets.some((target) => target.key === node.key) ? ' is-unavailable' : ''}`}
-                      aria-label={`Etap: ${node.label}`}
+                      aria-label={t('Etap: {label}', { label: node.label })}
                       aria-pressed={selected === node.key}
                       disabled={pending}
                       onClick={() => choose(node.key)}
@@ -429,7 +439,10 @@ export default function WorkflowBoard({
                         onChange(moveWorkflowNode(data, node.key, point));
                         map.reveal(point);
                       }}
-                      title={`${node.label}. Przeciągnij lub użyj Alt + strzałek. Kliknij dwukrotnie lub naciśnij Enter, aby edytować.`}
+                      title={t(
+                        '{label}. Przeciągnij lub użyj Alt + strzałek. Kliknij dwukrotnie lub naciśnij Enter, aby edytować.',
+                        { label: node.label },
+                      )}
                     >
                       <span
                         className={`work-flow-node-label ${configurationBadgeClass}`}
@@ -452,10 +465,13 @@ export default function WorkflowBoard({
                         {node.limit ? ` · Limit: ${node.limit}` : ''}
                       </span>
                       {node.key === initialKey ? (
-                        <span className="work-flow-node-start">Początek procesu</span>
+                        <span className="work-flow-node-start">{t('Początek procesu')}</span>
                       ) : null}
                       {issues.some((issue) => issue.key === node.key) ? (
-                        <span className="work-flow-node-warning" title="Etap wymaga sprawdzenia">
+                        <span
+                          className="work-flow-node-warning"
+                          title={t('Etap wymaga sprawdzenia')}
+                        >
                           <Icon name="alert-triangle" />
                         </span>
                       ) : null}
@@ -465,9 +481,9 @@ export default function WorkflowBoard({
                       className={`work-flow-port app-action-pill${connecting === node.key ? '' : ' app-action-primary'}`}
                       disabled={pending || nodes.length < 2}
                       onClick={() => beginConnection(node.key)}
-                      aria-label={`${connecting === node.key ? 'Anuluj łączenie z' : 'Dodaj przejście z'}: ${node.label}`}
+                      aria-label={`${connecting === node.key ? t('Anuluj łączenie z') : t('Dodaj przejście z')}: ${node.label}`}
                       aria-pressed={connecting === node.key}
-                      title={connecting === node.key ? 'Anuluj łączenie' : 'Dodaj przejście'}
+                      title={connecting === node.key ? t('Anuluj łączenie') : t('Dodaj przejście')}
                     >
                       <Icon name="plus" />
                     </button>
@@ -477,8 +493,8 @@ export default function WorkflowBoard({
             ) : (
               <div className="work-flow-empty">
                 <Icon name="workflow" />
-                <p>Dodaj pierwszy etap procesu</p>
-                <p>Potem połącz etapy w ścieżkę od kolejki do zakończenia.</p>
+                <p>{t('Dodaj pierwszy etap procesu')}</p>
+                <p>{t('Potem połącz etapy w ścieżkę od kolejki do zakończenia.')}</p>
                 <button
                   type="button"
                   className="tasks-tag-topbar-button tasks-tag-topbar-button--row-highlight app-action-pill"
@@ -486,7 +502,7 @@ export default function WorkflowBoard({
                   onClick={addAtCenter}
                 >
                   <Icon name="plus" />
-                  Dodaj pierwszy etap
+                  {t('Dodaj pierwszy etap')}
                 </button>
               </div>
             )}

@@ -1,4 +1,4 @@
-{% load space_ui %}
+{% load ancore_i18n space_ui %}
 <div class="tasks-table-wrap tasks-board work-item-list{% if not items %} tasks-board--empty{% endif %}">
     {% for group in items|status_groups %}
     <section class="tasks-issue-group tasks-status-block">
@@ -9,9 +9,9 @@
     </section>
     {% empty %}
     {% if query or item_filter_count %}
-        {% include 'tasks/includes/detail_empty_state.html' with text_only=True extra_class='tasks-empty-state--centered' title='Nie znaleziono zadań.' description='Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.' only %}
+        {% include 'tasks/includes/detail_empty_state.html' with text_only=True extra_class='tasks-empty-state--centered' title='Nie znaleziono zadań.'|t description='Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.'|t only %}
     {% else %}
-        {% include 'tasks/includes/detail_empty_state.html' with illustration='tasks' extra_class='tasks-empty-state--centered' title='Nie ma jeszcze zadań.' description='Nowe zadania pojawią się tutaj po ich utworzeniu.' only %}
+        {% include 'tasks/includes/detail_empty_state.html' with illustration='tasks' extra_class='tasks-empty-state--centered' title='Nie ma jeszcze zadań.'|t description='Nowe zadania pojawią się tutaj po ich utworzeniu.'|t only %}
     {% endif %}
     {% endfor %}
 </div>

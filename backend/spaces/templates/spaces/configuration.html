@@ -1,11 +1,11 @@
 {% extends 'spaces/base.html' %}
-{% load space_ui %}
-{% block work_title %}Ustawienia przestrzeni · {{ space.name }}{% endblock %}
+{% load ancore_i18n space_ui %}
+{% block work_title %}{% t 'Ustawienia przestrzeni ·' %} {{ space.name }}{% endblock %}
 {% block work_page_class %} space-settings-page{% endblock %}
-{% block work_heading %}{% include 'core/includes/settings_title.html' with label='Ustawienia przestrzeni' name=space.name only %}{% endblock %}
+{% block work_heading %}{% include 'core/includes/settings_title.html' with label='Ustawienia przestrzeni'|t name=space.name only %}{% endblock %}
 {% block work_navigation %}
 {% if configuration_section == 'statuses' %}
-<nav class="notifications-tabs work-tabs app-page-tabs work-tabs--views" aria-label="Widoki procesu pracy">
+<nav class="notifications-tabs work-tabs app-page-tabs work-tabs--views" aria-label="{% t 'Widoki procesu pracy' %}">
     {% for tab in workflow_tabs %}<a href="{{ tab.url }}"{% if workflow_view == tab.key %} aria-current="page"{% endif %}><i data-icon="{{ tab.icon }}" aria-hidden="true"></i>{{ tab.label }}</a>{% endfor %}
 </nav>
 {% endif %}
@@ -18,37 +18,37 @@
     <section class="work-configuration-section" data-configuration-section="{{ group.key }}">
         {% if group.key == 'statuses' and workflow_view != 'states' %}
         <div class="workplace-edit-modal__team-toolbar tasks-filterbar tasks-filterbar--directory app-toolbar member-access-toolbar">
-            {% include 'core/includes/toolbar_list_count.html' with list_type='Etapy' list_count=group.rows|length only %}
+            {% include 'core/includes/toolbar_list_count.html' with list_type='Etapy'|t list_count=group.rows|length only %}
             <div class="app-toolbar__actions member-access-save-actions">
-                <button type="button" class="tasks-filter-button app-action-pill app-action-primary" disabled><i data-icon="check" aria-hidden="true"></i>Zapisz</button>
-                <button type="button" class="tasks-filter-button app-action-pill" disabled>Anuluj</button>
+                <button type="button" class="tasks-filter-button app-action-pill app-action-primary" disabled><i data-icon="check" aria-hidden="true"></i>{% t 'Zapisz' %}</button>
+                <button type="button" class="tasks-filter-button app-action-pill" disabled>{% t 'Anuluj' %}</button>
             </div>
         </div>
-        <div class="work-flow-editor work-flow-native" role="region" aria-label="Proces pracy — etapy">
-            <p class="workplace-team__hint">Etapy i dozwolone przejścia procesu pracy. Otwórz etap, aby zmienić jego ustawienia.</p>
+        <div class="work-flow-editor work-flow-native" role="region" aria-label="{% t 'Proces pracy — etapy' %}">
+            <p class="workplace-team__hint">{% t 'Etapy i dozwolone przejścia procesu pracy. Otwórz etap, aby zmienić jego ustawienia.' %}</p>
             <div class="work-flow-native-nodes">
             {% for row in group.rows %}
                 <article class="work-flow-native-node">
                     <a href="{{ row.edit_url }}" class="work-configuration-name"><span class="tasks-project-value-badge tasks-project-value-badge--with-icon tasks-project-value-badge--tag-visual" style="--tag-color: {{ row.color }}">{% for cell in row.cells %}{% if cell.key == 'label' and cell.icon %}<i data-icon="{{ cell.icon }}" aria-hidden="true"></i>{% endif %}{% endfor %}<span class="work-configuration-badge-label">{{ row.label }}</span></span></a>
-                    {% for cell in row.cells %}{% if cell.key == 'transitions' %}<p><i data-icon="arrow-right" aria-hidden="true"></i>Dalej: {{ cell.value }}</p>{% elif cell.key == 'flow_stage' %}<p>{{ cell.value }}</p>{% endif %}{% endfor %}
+                    {% for cell in row.cells %}{% if cell.key == 'transitions' %}<p><i data-icon="arrow-right" aria-hidden="true"></i>{% t 'Dalej:' %} {{ cell.value }}</p>{% elif cell.key == 'flow_stage' %}<p>{{ cell.value }}</p>{% endif %}{% endfor %}
                 </article>
-            {% empty %}<p>Brak etapów procesu.</p>{% endfor %}
+            {% empty %}<p>{% t 'Brak etapów procesu.' %}</p>{% endfor %}
             </div>
         </div>
         {% else %}
         <div class="workplace-edit-modal__team-toolbar tasks-filterbar tasks-filterbar--directory app-toolbar member-access-toolbar app-toolbar--switch-on-selection" data-space-configuration-toolbar>
-            {% if group.key == 'statuses' %}{% include 'core/includes/toolbar_list_count.html' with list_type='Stany' list_count=group.rows|length selectable=True only %}
+            {% if group.key == 'statuses' %}{% include 'core/includes/toolbar_list_count.html' with list_type='Stany'|t list_count=group.rows|length selectable=True only %}
             {% else %}{% include 'core/includes/toolbar_list_count.html' with list_type=group.title list_count=group.rows|length selectable=True only %}{% endif %}
             <div class="app-toolbar__controls tasks-filterbar-left">
                 <details class="tasks-directory-filter-aggregate tasks-project-filter-builder" data-directory-filter-aggregate data-space-configuration-filter>
-                    <summary class="tasks-filter-button tasks-project-query-trigger space-task-query-trigger--compact" title="Filtruj listę" aria-label="Filtruj listę"><i data-icon="list-filter" aria-hidden="true"></i><span>Filtruj</span><i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
+                    <summary class="tasks-filter-button tasks-project-query-trigger space-task-query-trigger--compact" title="{% t 'Filtruj listę' %}" aria-label="{% t 'Filtruj listę' %}"><i data-icon="list-filter" aria-hidden="true"></i><span>{% t 'Filtruj' %}</span><i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
                     <div class="tasks-project-query-panel tasks-directory-filter-aggregate__panel space-task-query space-task-filter">
                         {% include 'core/includes/toolbar_query_single_field.html' with label=group.title icon='list-filter' only %}
                         <div class="space-task-query__options" data-space-query-show-options>
                             <div class="tasks-project-filter-detail__body">
                                 {% for option in group.filter_options %}
-                                    <select class="tasks-inline-select" data-space-configuration-filter-key="{{ option.key }}" aria-label="Filtr: {{ option.label }}">
-                                        <option value="">{{ option.label }} · Wszystkie</option>
+                                    <select class="tasks-inline-select" data-space-configuration-filter-key="{{ option.key }}" aria-label="{% t 'Filtr:' %} {{ option.label }}">
+                                        <option value="">{{ option.label }} {% t '· Wszystkie' %}</option>
                                         {% for value in option.values %}<option value="{{ value }}">{{ value }}</option>{% endfor %}
                                     </select>
                                 {% endfor %}
@@ -57,15 +57,15 @@
                     </div>
                 </details>
                 <details class="tasks-directory-filter-aggregate tasks-project-sort-builder" data-directory-filter-aggregate data-space-configuration-sort>
-                    <summary class="tasks-filter-button tasks-project-query-trigger space-task-query-trigger--compact" title="Sortowanie listy" aria-label="Sortowanie listy"><i data-icon="arrow-up-down" aria-hidden="true"></i><span>Sortuj</span><span class="tasks-project-sort-current">Domyślnie</span><i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
+                    <summary class="tasks-filter-button tasks-project-query-trigger space-task-query-trigger--compact" title="{% t 'Sortowanie listy' %}" aria-label="{% t 'Sortowanie listy' %}"><i data-icon="arrow-up-down" aria-hidden="true"></i><span>{% t 'Sortuj' %}</span><span class="tasks-project-sort-current">{% t 'Domyślnie' %}</span><i data-icon="chevron-down" class="tasks-project-query-trigger__chevron" aria-hidden="true"></i></summary>
                     <div class="tasks-project-query-panel tasks-directory-filter-aggregate__panel space-task-query space-task-sort">
-                        {% include 'core/includes/toolbar_query_single_field.html' with label='Kolejność' icon='arrow-up-down' only %}
+                        {% include 'core/includes/toolbar_query_single_field.html' with label='Kolejność'|t icon='arrow-up-down' only %}
                         <div class="space-task-query__options" data-space-query-show-options>
-                            <div class="tasks-project-filter-choice-list" role="group" aria-label="Sortowanie listy">
-                                <button type="button" class="tasks-project-filter-choice toolbar-query-choice-button is-active" aria-pressed="true" data-space-configuration-order=""><span class="space-task-query__indicator" aria-hidden="true"></span><span>Domyślnie</span></button>
+                            <div class="tasks-project-filter-choice-list" role="group" aria-label="{% t 'Sortowanie listy' %}">
+                                <button type="button" class="tasks-project-filter-choice toolbar-query-choice-button is-active" aria-pressed="true" data-space-configuration-order=""><span class="space-task-query__indicator" aria-hidden="true"></span><span>{% t 'Domyślnie' %}</span></button>
                                 {% for header in group.headers %}
-                                    <button type="button" class="tasks-project-filter-choice toolbar-query-choice-button" aria-pressed="false" data-space-configuration-order="{{ header.key }}" data-space-configuration-direction="1"><span class="space-task-query__indicator" aria-hidden="true"></span><span>{{ header.label }} · rosnąco</span></button>
-                                    <button type="button" class="tasks-project-filter-choice toolbar-query-choice-button" aria-pressed="false" data-space-configuration-order="{{ header.key }}" data-space-configuration-direction="-1"><span class="space-task-query__indicator" aria-hidden="true"></span><span>{{ header.label }} · malejąco</span></button>
+                                    <button type="button" class="tasks-project-filter-choice toolbar-query-choice-button" aria-pressed="false" data-space-configuration-order="{{ header.key }}" data-space-configuration-direction="1"><span class="space-task-query__indicator" aria-hidden="true"></span><span>{{ header.label }} {% t '· rosnąco' %}</span></button>
+                                    <button type="button" class="tasks-project-filter-choice toolbar-query-choice-button" aria-pressed="false" data-space-configuration-order="{{ header.key }}" data-space-configuration-direction="-1"><span class="space-task-query__indicator" aria-hidden="true"></span><span>{{ header.label }} {% t '· malejąco' %}</span></button>
                                 {% endfor %}
                             </div>
                         </div>
@@ -74,28 +74,28 @@
             </div>
             <div class="tasks-filterbar-right app-toolbar__search"><details class="app-toolbar__search-disclosure">
                 {% include 'core/includes/toolbar_search_toggle.html' %}
-                <div class="app-toolbar__search-body"><label class="tasks-search-field"><i data-icon="search" aria-hidden="true"></i><input type="search" data-space-configuration-search aria-label="Szukaj na liście" placeholder="Szukaj na liście" autocomplete="off"></label></div>
+                <div class="app-toolbar__search-body"><label class="tasks-search-field"><i data-icon="search" aria-hidden="true"></i><input type="search" data-space-configuration-search aria-label="{% t 'Szukaj na liście' %}" placeholder="{% t 'Szukaj na liście' %}" autocomplete="off"></label></div>
             </details></div>
             {% if group.add_url %}<div class="app-toolbar__actions" data-toolbar-normal-actions><a href="{{ group.add_url }}" class="tasks-filter-button app-action-pill app-action-primary"><i data-icon="plus" aria-hidden="true"></i>{{ group.add_label }}</a></div>{% endif %}
             <div class="app-toolbar__actions" data-toolbar-selection-actions>
-                <a class="tasks-filter-button" data-space-selection-edit aria-disabled="true"><i data-icon="pencil" aria-hidden="true"></i>Edytuj</a>
-                <a class="tasks-filter-button" data-space-selection-delete aria-disabled="true"><i data-icon="trash-2" aria-hidden="true"></i>Usuń</a>
+                <a class="tasks-filter-button" data-space-selection-edit aria-disabled="true"><i data-icon="pencil" aria-hidden="true"></i>{% t 'Edytuj' %}</a>
+                <a class="tasks-filter-button" data-space-selection-delete aria-disabled="true"><i data-icon="trash-2" aria-hidden="true"></i>{% t 'Usuń' %}</a>
             </div>
         </div>
-        <div class="tasks-table-wrap tasks-board tasks-directory-board tasks-directory-sheet tasks-tag-sheet tasks-spreadsheet-sheet tasks-project-sheet--selectable tasks-directory-menu-sheet settings-directory-sheet settings-directory-sheet--{{ group.key }} app-data-table{% if not group.rows %} tasks-tag-board--empty{% endif %}" role="region" aria-label="{{ group.title }} — tabela" tabindex="0">
+        <div class="tasks-table-wrap tasks-board tasks-directory-board tasks-directory-sheet tasks-tag-sheet tasks-spreadsheet-sheet tasks-project-sheet--selectable tasks-directory-menu-sheet settings-directory-sheet settings-directory-sheet--{{ group.key }} app-data-table{% if not group.rows %} tasks-tag-board--empty{% endif %}" role="region" aria-label="{{ group.title }} {% t '— tabela' %}" tabindex="0">
             <section class="tasks-directory-group" role="table" aria-label="{{ group.title }}">
                 <div class="tasks-directory-header tasks-directory-sheet__header tasks-tag-sheet__header app-table-header" role="row">
-                    <span class="tasks-directory-header-select tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="select" role="columnheader"><input type="checkbox" class="tasks-row-checkbox" aria-label="Zaznacz wszystkie pozycje" data-space-selection-all></span>
+                    <span class="tasks-directory-header-select tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="select" role="columnheader"><input type="checkbox" class="tasks-row-checkbox" aria-label="{% t 'Zaznacz wszystkie pozycje' %}" data-space-selection-all></span>
                     {% for header in group.headers %}<span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="{{ header.key }}" role="columnheader"><i data-icon="{{ header.icon }}" aria-hidden="true"></i>{{ header.label }}</span>{% endfor %}
                 </div>
                 <div class="tasks-issue-list tasks-directory-list" role="rowgroup" data-space-configuration-rows>
                     {% for row in group.rows %}
                     <div class="tasks-issue-row tasks-directory-row tasks-directory-sheet__row tasks-tag-sheet__row app-table-row" role="row" data-space-selection-edit-url="{{ row.edit_url }}" data-space-selection-delete-url="{{ row.remove_url }}">
-                        <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="select" role="cell"><input type="checkbox" class="tasks-row-checkbox" aria-label="Zaznacz: {{ row.label }}"></span>
+                        <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell" data-column="select" role="cell"><input type="checkbox" class="tasks-row-checkbox" aria-label="{% t 'Zaznacz:' %} {{ row.label }}"></span>
                         {% for cell in row.cells %}
                         <span class="tasks-directory-sheet__cell tasks-tag-sheet__cell{% if cell.key == 'label' %} tasks-directory-name{% endif %}" data-column="{{ cell.key }}" role="cell" title="{{ cell.value }}">
                             {% if cell.key == 'label' %}
-                            <a href="{{ row.edit_url }}" class="work-configuration-name" aria-label="Edytuj: {{ row.label }}">
+                            <a href="{{ row.edit_url }}" class="work-configuration-name" aria-label="{% t 'Edytuj:' %} {{ row.label }}">
                                 {% if group.key == 'categories' or group.key == 'groups' %}{{ cell.value }}{% else %}
                                 <span {% if group.key == 'types' %}class="tasks-issue-type" style="{{ row.color|type_badge_style }}"{% elif group.key == 'statuses' %}class="tasks-status-badge" style="{{ row.color|status_style }}"{% else %}class="tasks-project-value-badge tasks-project-value-badge--with-icon tasks-project-value-badge--tag-visual" style="--tag-color: {{ row.color }}"{% endif %}>
                                     {% if cell.icon %}<i data-icon="{{ cell.icon }}" aria-hidden="true"></i>{% endif %}<span class="work-configuration-badge-label">{{ cell.value }}</span>
@@ -111,19 +111,19 @@
                         <span class="tasks-empty-state__illustration tasks-empty-state__illustration--tasks" aria-hidden="true"></span>
                         <div class="tasks-empty-state__copy">
                             <h2>{{ group.empty_label }}</h2>
-                            <p>{% if group.key == 'types' %}Typy pozwalają odróżniać zgłoszenia o różnym przeznaczeniu.{% elif group.key == 'statuses' %}Stany pokazują, na jakim etapie znajduje się zadanie.{% elif group.key == 'fields' %}Pola dodatkowe pozwalają zapisywać informacje potrzebne w tej przestrzeni.{% elif group.key == 'categories' %}Kategorie porządkują zadania według ich tematu.{% else %}Grupy pomagają powiązać zadania ze wspólnym obszarem pracy.{% endif %}</p>
+                            <p>{% if group.key == 'types' %}{% t 'Typy pozwalają odróżniać zgłoszenia o różnym przeznaczeniu.' %}{% elif group.key == 'statuses' %}{% t 'Stany pokazują, na jakim etapie znajduje się zadanie.' %}{% elif group.key == 'fields' %}{% t 'Pola dodatkowe pozwalają zapisywać informacje potrzebne w tej przestrzeni.' %}{% elif group.key == 'categories' %}{% t 'Kategorie porządkują zadania według ich tematu.' %}{% else %}{% t 'Grupy pomagają powiązać zadania ze wspólnym obszarem pracy.' %}{% endif %}</p>
                         </div>
                     </div>
                     {% endfor %}
                 </div>
-                <div data-space-configuration-empty hidden>{% include 'tasks/includes/detail_empty_state.html' with text_only=True title='Brak pasujących wyników.' description='Zmień lub wyczyść filtry i wyszukiwanie.' only %}</div>
+                <div data-space-configuration-empty hidden>{% include 'tasks/includes/detail_empty_state.html' with text_only=True title='Brak pasujących wyników.'|t description='Zmień lub wyczyść filtry i wyszukiwanie.'|t only %}</div>
             </section>
         </div>
         {% endif %}
         {% if group.rows %}
         <details class="space-settings-table-fallback">
             <summary class="btn btn-secondary">{{ group.remove_label }}</summary>
-            {% for row in group.rows %}<a href="{{ row.remove_url }}" class="btn btn-secondary">Usuń: {{ row.label }}</a>{% endfor %}
+            {% for row in group.rows %}<a href="{{ row.remove_url }}" class="btn btn-secondary">{% t 'Usuń:' %} {{ row.label }}</a>{% endfor %}
         </details>
         {% endif %}
     </section>
@@ -152,19 +152,19 @@
                     {% endif %}
                 {% endfor %}
             {% endfor %}
-            <header class="tasks-modal__header"><h2 id="configuration-editor-title">{{ editor_title }}</h2><a href="{{ configuration_return_url }}#{{ editor.section }}" class="tasks-modal__close" aria-label="Zamknij"></a></header>
+            <header class="tasks-modal__header"><h2 id="configuration-editor-title">{{ editor_title }}</h2><a href="{{ configuration_return_url }}#{{ editor.section }}" class="tasks-modal__close" aria-label="{% t 'Zamknij' %}"></a></header>
             <div class="tasks-modal__body{% if not editor.remove and editor.section == 'types' or not editor.remove and editor.section == 'statuses' %} profile-edit-body space-settings-main app-form-avatar-layout work-type-form{% else %} documents-form resources-form app-form-layout{% endif %}">
                 {% for error in errors %}<p class="tasks-modal__errors app-form-wide" role="alert">{{ error }}</p>{% endfor %}
                 {% for group in sets %}
                     {% if group.formset.non_form_errors %}<div class="tasks-modal__errors app-form-wide" role="alert">{{ group.formset.non_form_errors }}</div>{% endif %}
                     {% for form in group.formset %}{% if form.non_field_errors %}<div class="tasks-modal__errors app-form-wide" role="alert">{{ form.non_field_errors }}</div>{% endif %}{% endfor %}
                 {% endfor %}
-                {% if editor.remove %}<p class="app-form-wide">Czy na pewno chcesz usunąć „{{ editor_form.label.value }}”?</p>
+                {% if editor.remove %}<p class="app-form-wide">{% t 'Czy na pewno chcesz usunąć „' %}{{ editor_form.label.value }}”?</p>
                 {% elif editor.section == 'types' or editor.section == 'statuses' %}
                 <div class="profile-photo-control work-type-icon-control">
-                    <span class="tasks-issue-type profile-page-avatar work-type-icon-preview" role="img" aria-label="Ikona {{ editor_icon_subject }}"><i data-icon="{{ editor_type_icon }}" aria-hidden="true"></i></span>
+                    <span class="tasks-issue-type profile-page-avatar work-type-icon-preview" role="img" aria-label="{% t 'Ikona' %} {{ editor_icon_subject }}"><i data-icon="{{ editor_type_icon }}" aria-hidden="true"></i></span>
                     <details class="work-type-icon-native"{% if editor_form.icon.errors %} open{% endif %}>
-                        <summary class="profile-photo-button" aria-label="Zmień ikonę {{ editor_icon_subject }}">Zmień</summary>
+                        <summary class="profile-photo-button" aria-label="{% t 'Zmień ikonę' %} {{ editor_icon_subject }}">{% t 'Zmień' %}</summary>
                         <div class="work-type-icon-options documents-form resources-form">{% include 'core/includes/modal_form_field.html' with field=editor_form.icon only %}</div>
                     </details>
                 </div>
@@ -180,7 +180,7 @@
                         <div class="app-form-wide">{% include 'core/includes/modal_form_field.html' with field=editor_form.color only %}</div>
                         {% if editor.section == 'statuses' %}
                         {% include 'core/includes/modal_form_field.html' with field=editor_form.wip_limit only %}
-                        <p class="app-form-wide">Przejścia między etapami ustawisz w zakładce „Mapa”.</p>
+                        <p class="app-form-wide">{% t 'Przejścia między etapami ustawisz w zakładce „Mapa”.' %}</p>
                         {% endif %}
                     </div>
                 </div>
@@ -190,7 +190,7 @@
                 {% include 'core/includes/modal_form_field.html' with field=editor_form.key only %}
                 {% else %}{% for field in editor_fields %}{% include 'core/includes/modal_form_field.html' with field=field only %}{% endfor %}{% endif %}
             </div>
-            <footer class="tasks-modal__footer"><a href="{{ configuration_return_url }}#{{ editor.section }}" class="btn btn-secondary app-action-pill">Anuluj</a><button type="submit" class="tasks-modal__submit">{% if editor.remove %}Usuń{% else %}Zapisz{% endif %}</button></footer>
+            <footer class="tasks-modal__footer"><a href="{{ configuration_return_url }}#{{ editor.section }}" class="btn btn-secondary app-action-pill">{% t 'Anuluj' %}</a><button type="submit" class="tasks-modal__submit">{% if editor.remove %}{% t 'Usuń' %}{% else %}{% t 'Zapisz' %}{% endif %}</button></footer>
         </form>
     </div>
 </div>

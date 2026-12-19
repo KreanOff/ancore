@@ -1,4 +1,5 @@
 """Space-scoped tag directory; all mutations still use tasks.tagging.tag_action."""
+from core.i18n import t
 from core.frontend import form_payload
 from django.db.models import Prefetch, prefetch_related_objects
 from tasks.models import TaskTagNote
@@ -8,12 +9,12 @@ from .frontend import space_payload
 def tag_form_payload(form, editing=False):
     schema = form_payload(form)
     schema['layout'] = 'tag'
-    schema['submit_label'] = 'Zapisz zmiany' if editing else 'Utwórz tag'
+    schema['submit_label'] = t('Zapisz zmiany') if editing else t('Utwórz tag')
     for field in schema['fields']:
         if field['name'] == 'name':
-            field['label'] = 'Nazwa tagu'
+            field['label'] = t('Nazwa tagu')
         elif field['name'] == 'description':
-            field['label'] = 'Opis'
+            field['label'] = t('Opis')
     return schema
 
 
@@ -27,10 +28,10 @@ def tags_page(request, context):
         tag._react_related = [related for related in tag.related_tags.all()
                               if (related.space_id, related.user_id, related.workplace_id) ==
                               (space.pk, space.user_id, request.workplace.pk)]
-    return {'type': 'space-tags', 'title': f'{space.name} · Tagi', 'data': {
+    return {'type': 'space-tags', 'title': t('{name} · Tagi', name=space.name), 'data': {
         'space': space_payload(space), 'navigation': context['navigation'], 'can_edit': context['can_edit_tags'],
         'form': tag_form_payload(context['tag_form']) if context['can_edit_tags'] else None,
-        'modal': {'title': 'Edytuj tag' if context.get('tag_edit_mode') else 'Utwórz tag',
+        'modal': {'title': t('Edytuj tag') if context.get('tag_edit_mode') else t('Utwórz tag'),
                   'action': request.get_full_path(), 'return_url': request.get_full_path(),
                   'values': {'action': 'edit_tag' if context.get('tag_edit_mode') else 'create_tag',
                              'tag_id': str(context.get('tag_edit_tag_id', ''))},
@@ -41,7 +42,7 @@ def tags_page(request, context):
                 'owner_label', 'status', 'usage_notes', 'automation_rules', 'created_at')},
             'labels': {key: getattr(tag, f'get_{key}_display')() for key in ('category', 'icon', 'priority', 'scope', 'status')},
             'related_tags': [str(related.pk) for related in tag._react_related],
-            'related_label': ', '.join(related.name for related in tag._react_related) or 'Brak powiązań',
+            'related_label': ', '.join(related.name for related in tag._react_related) or t('Brak powiązań'),
             'task_count': tag.total_tasks,
             'notes': [{'id': note.pk, 'message': note.message, 'created_at': note.created_at, 'edited_at': note.edited_at,
                        'author': (note.author.get_full_name() or note.author.username) if note.author else 'System',

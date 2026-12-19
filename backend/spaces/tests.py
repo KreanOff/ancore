@@ -276,7 +276,7 @@ class SpaceTests(TestCase):
                 path = f'img/space-templates/{key}.webp'
                 self.assertIsNotNone(finders.find(path))
                 self.assertIn(f'src="{static(path)}"', html)
-                self.assertIn(template['description'], html)
+                self.assertIn(str(template['description']), html)
             self.assertIn('data-space-fields disabled', html)
             self.assertIn('data-space-create hidden', html)
         response = self.client.get(self.space_url('edit/'), HTTP_X_WORK_MODAL='true')
