@@ -1,0 +1,89 @@
+/* Keyboard navigation must bring the focused row above the sticky controls. */
+:is(.tasks-directory-board, .documents-table-scroll, .documents-grid-scroll,
+    .today-sidebar__list, .notifications-panel__content, .workplace-invite-links__scroll,
+    .global-search-results, .dashboard-main):has(> .app-pagination),
+:is(.work-content, .tasks-issue-primary-body, .work-report-preview .tasks-modal__body):has(.app-pagination) {
+    scroll-padding-bottom: calc(var(--page-header-tab-height) + 1px);
+}
+
+/* Keep short final pages bottom-aligned without squeezing rows on longer pages. */
+:is(.tasks-directory-board, .documents-table-scroll, .documents-grid-scroll,
+    .today-sidebar__list, .notifications-panel__content, .workplace-invite-links__scroll):has(> .app-pagination) {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0;
+    & > * { flex-shrink: 0; }
+}
+
+/* Anchor within the nearest list so independent tables and dialogs keep their own controls. */
+.app-pagination {
+    container: pagination / inline-size;
+    position: sticky;
+    bottom: 0;
+    left: 0;
+    z-index: 4;
+    margin-top: auto;
+    flex: none;
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    background: var(--chrome-bg);
+    border-top: 1px solid var(--border-color);
+    overflow-anchor: none;
+}
+
+/* Match PageTabs, keeping the page controls centered as a group. */
+.app-pagination__bar, .app-pagination__links, .app-pagination__numbers {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: center;
+    gap: var(--page-header-tab-gap);
+}
+.app-pagination__bar {
+    --app-text-color: var(--text-secondary);
+    padding-inline: var(--app-page-padding-x);
+    font: var(--page-header-tab-weight) var(--page-header-tab-font-size)/1.45 var(--font-family-ui);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.app-pagination__compact { display: none; }
+.app-pagination .app-pagination__links :is(.tasks-project-pagination__button, .app-pagination__compact) {
+    width: auto;
+    min-width: 24px;
+    height: var(--page-header-tab-height);
+    padding: 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    font: inherit;
+    text-decoration: none;
+}
+.app-pagination .tasks-project-pagination__button :is(svg, [data-icon]) {
+    width: 18px;
+    height: 18px;
+}
+.app-pagination .tasks-project-pagination__button[aria-disabled="true"]:not([aria-current]) {
+    opacity: .5;
+    cursor: default;
+}
+.app-pagination .tasks-project-pagination__button:hover:not(:disabled, [aria-disabled="true"], [aria-current]) {
+    border-bottom-color: var(--system-interaction);
+}
+.app-pagination .app-pagination__links :is([aria-current="page"], .app-pagination__compact) {
+    --app-text-color: var(--system-accent);
+    border-bottom-color: var(--system-accent);
+    font-weight: var(--page-header-tab-active-weight);
+    cursor: default;
+}
+.app-pagination[aria-busy="true"] { cursor: progress; }
+@container pagination (max-width: 600px) {
+    .app-pagination__range, .app-pagination__numbers { display: none; }
+    .app-pagination__compact { display: inline-grid; place-items: center; }
+}
+@media (pointer: coarse) {
+    /* Let a full row of seven page numbers shrink to fit narrow tablet panels. */
+    .app-pagination .app-pagination__links .tasks-project-pagination__button { width: 40px; }
+}

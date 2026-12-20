@@ -99,11 +99,10 @@ body:has([data-app-topbar]) .page-container.full-width {
 
 .notifications-tabs.work-tabs.app-page-tabs > :is(a, button) {
     --app-text-color: var(--text-secondary);
-    min-height: 46px;
 }
 .notifications-tabs.work-tabs.app-page-tabs > :is([aria-current="page"], [aria-selected="true"], [aria-pressed="true"]) {
     --app-text-color: var(--system-accent);
-    font-weight: 650 !important;
+    font-weight: var(--page-header-tab-active-weight) !important;
 }
 @media (max-width: 767px) {
     :root {
@@ -372,8 +371,6 @@ body .sidebar-edge-toggle:is(:focus-visible, :hover) {
 body .sidebar-edge-toggle:is(:focus-visible, :hover)::after { background: var(--system-accent); }
 
 @media (max-width: 767px) {
-    .notifications-tabs.work-tabs.app-page-tabs { gap: 16px; }
-    .notifications-tabs.work-tabs.app-page-tabs > :is(a, button) { font-size: 14px; }
     .tasks-empty-state.tasks-empty-state--illustrated .tasks-empty-state__illustration { width: min(230px, 90%); }
 }
 @media (forced-colors: active) {

@@ -1,6 +1,6 @@
 import { t } from './shared/i18n';
 import { lazy, Suspense, useEffect } from 'react';
-import type { PageProps } from './shared/page';
+import { setPageLocation, type PageProps } from './shared/page';
 const loaders: Record<string, () => Promise<{ default: React.ComponentType<PageProps> }>> = {
   calendar: () => import('./calendar/CalendarPage'),
   'for-you': () => import('./dashboard/ForYouPage'),
@@ -41,6 +41,13 @@ export default function PageApp(props: PageProps) {
   useEffect(() => {
     document.title = `${props.initial.title} | ancore`;
   }, [props.initial.title]);
+  useEffect(() => {
+    if (!props.initial.corrected_page) return;
+    const target = new URL(props.initial.url, location.origin);
+    if (target.pathname !== location.pathname) return;
+    target.hash = location.hash;
+    if (target.href !== location.href) setPageLocation(target);
+  }, [props.initial]);
   const Component = components[props.initial.type];
   if (!Component) throw new Error(t('Nieobsługiwany ekran aplikacji.'));
   return (

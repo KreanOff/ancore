@@ -40,7 +40,7 @@ body .app-toolbar + .calendar-status.u-hidden + .calendar-shell { padding-top: 0
 
 /* Keep spacing between content sections, without adding a second gap below the toolbar. */
 body .work-page :is(.work-content--items, .work-timeline, .work-reports):has(> .app-toolbar) { row-gap: 0; }
-body .work-page :is(.work-content--items, .work-timeline, .work-reports):has(> .app-toolbar) > :not(.app-toolbar, [hidden], .u-sr-only, script) ~ :not(.app-toolbar, [hidden], .u-sr-only, script) {
+body .work-page :is(.work-content--items, .work-timeline, .work-reports):has(> .app-toolbar) > :not(.app-toolbar, [hidden], .u-sr-only, script) ~ :not(.app-toolbar, .app-pagination, [hidden], .u-sr-only, script) {
     margin-top: var(--work-content-gap, var(--app-toolbar-gap));
 }
 

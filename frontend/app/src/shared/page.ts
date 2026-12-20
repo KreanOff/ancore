@@ -7,6 +7,7 @@ export interface Page {
   data: unknown;
   styles?: string[];
   read_only?: boolean;
+  corrected_page?: boolean;
 }
 export interface PageProps {
   initial: Page;

@@ -1,6 +1,6 @@
 /* Main Style Entry Point */
 @import 'base/fonts.css?v=20261216-funnel';
-@import 'base/variables.css?v=20261218-banner-220';
+@import 'base/variables.css?v=20261219-tabs';
 @import 'base/reset.css?v=20261216-marathon-controls';
 @import 'layout/sidebar.css?v=20261216-topnav';
 @import 'layout/main.css?v=20261218-avatars';
@@ -13,7 +13,7 @@
 @import 'components/dialogs.css?v=20261216-marathon-controls';
 @import 'components/modals.css?v=20261216-marathon-controls';
 @import 'components/tables.css?v=20261216-marathon-controls';
-@import 'components/tasks.css?v=20261218-avatars';
+@import 'components/tasks.css?v=20261219-pagination';
 @import 'components/shared-controls.css?v=20261218-avatar-radius';
 @import 'components/notifications.css?v=20261216-marathon-controls';
 @import 'components/attachments.css?v=20261216-marathon-controls';
@@ -30,10 +30,11 @@
 @import 'components/emoji-picker.css?v=20261216-marathon-controls';
 @import 'components/global-search.css?v=20261218-avatar-radius';
 @import 'components/notifications-panel.css?v=20261219-inbox';
-@import 'components/page-header.css?v=20261219-banner';
+@import 'components/page-header.css?v=20261219-tabs';
 @import 'components/data-table.css?v=20261217-list-background';
-@import 'components/load-more.css?v=20261216-marathon-controls';
-@import 'components/app-toolbar.css?v=20261217-search';
+@import 'components/load-more.css?v=20261219-board';
+@import 'components/pagination.css?v=20261219-tabs';
+@import 'components/app-toolbar.css?v=20261219-pagination';
 @import 'components/settings-form.css?v=20261218-banner-frame';
 @import 'layout/panels.css?v=20261219-panel-toggle';
 @import 'layout/top-navigation.css?v=20261219-logo-full';

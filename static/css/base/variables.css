@@ -97,7 +97,11 @@
     --page-title-font-size: 28px;
     --page-title-font-weight: 800;
     --page-header-row-height: 68px;
+    --page-header-tab-height: 46px;
+    --page-header-tab-gap: 22px;
     --page-header-tab-font-size: 15px;
+    --page-header-tab-weight: 530;
+    --page-header-tab-active-weight: 650;
     --app-toolbar-control-height: var(--action-height);
     --app-toolbar-query-trigger-width: 112px;
     --app-toolbar-search-height: var(--app-toolbar-control-height);
@@ -180,6 +184,8 @@
 @media (max-width: 767px) {
     :root {
         --app-page-padding-x: 8px;
+        --page-header-tab-gap: 16px;
+        --page-header-tab-font-size: 14px;
         --action-height: 38px;
         --action-padding: 11px;
         --action-gap: 7px;

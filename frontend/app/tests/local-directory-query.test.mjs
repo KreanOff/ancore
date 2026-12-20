@@ -32,7 +32,7 @@ function nodes(element) {
   return [element, ...nodes(element.props?.children)];
 }
 
-function table() {
+function table(items = rows) {
   const module = { exports: {} };
   const state = [];
   let cursor = 0;
@@ -78,7 +78,7 @@ function table() {
       const tree = nodes(
         module.exports.LocalDirectoryTable({
           columns,
-          rows,
+          rows: items,
           label: 'Członkowie',
           segment: 'members-test',
           searchLabel: 'Szukaj osób',
@@ -95,6 +95,7 @@ function table() {
       const controls = nodes(toolbar.props.filters);
       const panel = controls.find((node) => node.type === 'ToolbarFilterPanel');
       return {
+        pagination: tree.find((node) => node.type?.name === 'Pagination').props,
         filter: panel.props,
         values: controls.find((node) => node.type === 'ToolbarQueryValues').props,
         clear: panel.props.footer.props,
@@ -150,4 +151,44 @@ test('sorting remains local and keeps selected rows through sort and reset', () 
   view = app.render();
   assert.deepEqual(view.names, ['Alicja', 'Bartek', 'Celina', 'Daniel']);
   assert.equal(view.sort.active, false);
+});
+
+test('local edits keep the complete draft but show and select only the current page', () => {
+  const app = table(
+    Array.from({ length: 55 }, (_, index) => ({
+      ...rows[0],
+      id: index,
+      label: 'Osoba ' + index,
+      values: { ...rows[0].values, name: String(index) },
+    })),
+  );
+  const first = app.render();
+  assert.equal(first.names.length, 50);
+  first.pagination.onChange(first.pagination.data.next);
+  const second = app.render();
+  assert.equal(second.names.length, 5);
+  assert.equal(second.names[0], 'Osoba 50');
+  assert.deepEqual(app.selected, []);
+  second.sort.onChange('name', 'desc');
+  assert.equal(app.render().pagination.data.page, 1);
+  assert.equal(app.render().names[0], 'Osoba 54');
+});
+
+test('long local directories expose the first, adjacent and final pages with accurate ranges', () => {
+  const app = table(
+    Array.from({ length: 453 }, (_, id) => ({ ...rows[0], id, label: String(id) })),
+  );
+  app.render().pagination.onChange('5');
+  const middle = app.render().pagination.data;
+  assert.deepEqual(
+    Array.from(middle.pages, ({ label }) => label),
+    ['1', '…', '4', '5', '6', '…', '10'],
+  );
+  assert.equal(middle.pages.find((entry) => entry.current).label, '5');
+  assert.deepEqual([middle.start, middle.end, middle.count], [201, 250, 453]);
+  app.render().pagination.onChange(middle.pages.at(-1).url);
+  const last = app.render();
+  assert.deepEqual(last.names, ['450', '451', '452']);
+  assert.equal(last.pagination.data.next, '');
+  assert.equal(last.pagination.data.previous, '9');
 });

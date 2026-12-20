@@ -1,3 +1,4 @@
+import { Pagination, paginationData, PAGE_SIZE } from './Pagination';
 import { t, locale } from './i18n';
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { EmptyState } from './EmptyState';
@@ -67,10 +68,12 @@ export function LocalDirectoryTable<K extends string | number>({
   selectionActions?: ReactNode;
   children?: ReactNode;
 }) {
+  const [page, setPage] = useState(1);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('');
   const [filters, setFilters] = useState<Record<string, string[]>>({});
   const [filterKey, setFilterKey] = useState('');
+  const resultsRef = useRef<HTMLDivElement>(null);
   const all = useRef<HTMLInputElement>(null);
   const tableColumns = [selectionColumn, ...columns];
   const sizing = useTableWidths(tableColumns, segment);
@@ -80,7 +83,7 @@ export function LocalDirectoryTable<K extends string | number>({
   const filterField = filterFields.find(({ key }) => key === filterKey) ?? defaultField;
   const selectedValues = filterField ? (filters[filterField.key] ?? []) : [];
   const filtered = !!query || activeFields.length > 0;
-  const visible = rows.filter(
+  const matches = rows.filter(
     (row) =>
       (!query ||
         normalize(Object.values(row.values).join(' ')).includes(normalize(query.trim()))) &&
@@ -88,7 +91,7 @@ export function LocalDirectoryTable<K extends string | number>({
   );
   const [sortKey, direction] = sort.split(':');
   if (sortKey)
-    visible.sort(
+    matches.sort(
       (left, right) =>
         (left.sortValues?.[sortKey] ?? left.values[sortKey] ?? '').localeCompare(
           right.sortValues?.[sortKey] ?? right.values[sortKey] ?? '',
@@ -98,6 +101,12 @@ export function LocalDirectoryTable<K extends string | number>({
           },
         ) * (direction === 'desc' ? -1 : 1),
     );
+  const pagination = paginationData(matches.length, page, String);
+  const visible = matches.slice((pagination.page - 1) * PAGE_SIZE, pagination.end);
+  useLayoutEffect(() => {
+    if (resultsRef.current) resultsRef.current.scrollTop = 0;
+    if (page !== pagination.page) setPage(pagination.page);
+  }, [page, pagination.page]);
   const selectedCount = visible.filter((row) => selected.has(row.id)).length;
   useLayoutEffect(() => {
     if (all.current)
@@ -106,6 +115,7 @@ export function LocalDirectoryTable<K extends string | number>({
       onSelect(new Set(visible.filter((row) => selected.has(row.id)).map((row) => row.id)));
   }, [selectedCount, visible.length, selected, busy, onSelect]);
   function toggleFilter(key: string, value: string) {
+    setPage(1);
     setFilters((current) => {
       const selectedForField = current[key] || [];
       const next = new Set(selectedForField);
@@ -120,7 +130,7 @@ export function LocalDirectoryTable<K extends string | number>({
       <Toolbar
         className="work-view-toolbar settings-directory-toolbar app-toolbar--embedded"
         listType={listType}
-        listCount={visible.length}
+        listCount={matches.length}
         selectionCount={selectedCount}
         actions={actions ?? children}
         selectionActions={selectionActions}
@@ -138,6 +148,7 @@ export function LocalDirectoryTable<K extends string | number>({
               aria-label={searchLabel}
               autoComplete="off"
               onChange={(event) => {
+                setPage(1);
                 setQuery(event.target.value);
                 onSelect(new Set());
               }}
@@ -161,6 +172,7 @@ export function LocalDirectoryTable<K extends string | number>({
                 <ToolbarQueryClear
                   disabled={!activeFields.length}
                   onClick={() => {
+                    setPage(1);
                     setFilters({});
                     onSelect(new Set());
                   }}
@@ -196,15 +208,20 @@ export function LocalDirectoryTable<K extends string | number>({
               direction={direction === 'desc' ? 'desc' : 'asc'}
               active={!!sortKey}
               onChange={(field, order) => {
+                setPage(1);
                 if (field) setSort(`${field}:${order}`);
               }}
-              onReset={() => setSort('')}
+              onReset={() => {
+                setPage(1);
+                setSort('');
+              }}
             />
           </>
         }
       />
       <div
         className={`tasks-table-wrap tasks-board tasks-directory-board tasks-directory-sheet tasks-tag-sheet tasks-spreadsheet-sheet tasks-directory-menu-sheet settings-directory-sheet app-data-table${visible.length ? '' : ' tasks-tag-board--empty'}`}
+        ref={resultsRef}
         style={sizing.style}
         role="region"
         aria-label={`${label} — tabela`}
@@ -328,6 +345,15 @@ export function LocalDirectoryTable<K extends string | number>({
             ) : null}
           </div>
         </section>
+        <Pagination
+          data={pagination}
+          disabled={busy}
+          label={label}
+          onChange={(target) => {
+            setPage(Number(target));
+            onSelect(new Set());
+          }}
+        />
       </div>
     </>
   );
