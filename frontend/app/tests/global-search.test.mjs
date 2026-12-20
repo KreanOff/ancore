@@ -462,6 +462,25 @@ test('the selected result type survives another query and a response without tha
     assert.equal(app.filter('office-documents').props['aria-pressed'], false);
     app.filter('office-documents').props.onClick();
     app.render();
+    await app.advance(180);
+    assert.match(
+      new URL(app.requests[2].url, 'http://localhost').searchParams.get('url'),
+      /group=office-documents/,
+    );
+    await app.respond(
+      2,
+      payload(['DOC-1'], {
+        query: 'dokument',
+        groups: [
+          {
+            key: 'office-documents',
+            label: 'Dokumenty',
+            icon: 'file-text',
+            results: [result('DOC-1')],
+          },
+        ],
+      }),
+    );
     assert.equal(app.links()[0].element.props.href, result('DOC-1').url);
   } finally {
     app.destroy();
@@ -498,7 +517,7 @@ test('a changed query aborts its request and an older response cannot replace ne
     const original = app.requests[0];
     assert.equal(
       new URL(original.url, 'http://localhost').searchParams.get('url'),
-      base + 'global-search/?q=stare',
+      base + 'global-search/?q=stare&group=all',
     );
     assert.equal(original.credentials, 'same-origin');
     assert.equal(original.headers['X-CSRFToken'], 'search-csrf');

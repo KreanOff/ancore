@@ -1,3 +1,4 @@
+import type { PaginationData } from '../shared/Pagination';
 import type { RowIconData } from '../documents/Icons';
 import type { AvatarData } from '../shared/Avatar';
 import type { ShellData, ToastMessage } from './navigation-types';
@@ -18,7 +19,8 @@ export interface SearchPayload {
   query: string;
   recent?: boolean;
   total: number;
-  truncated?: boolean;
+  pagination?: PaginationData;
+  counts?: Record<string, number>;
   groups: {
     key: string;
     label: string;

@@ -31,7 +31,7 @@ from .notification_service import change_notification_state, notification_filter
 
 
 GLOBAL_SEARCH_QUERY_LIMIT = 120
-GLOBAL_SEARCH_GROUP_LIMIT = 20
+GLOBAL_SEARCH_GROUP_LIMIT = PAGE_SIZE
 GLOBAL_SEARCH_RECENT_LIMIT = 8
 
 SETTINGS_SORTS = {
@@ -128,17 +128,53 @@ def _global_search_result(title, type_label, url, icon, meta='', eyebrow='', *, 
 
 
 def _global_search_group(key, label, icon, queryset, serializer, *, prepare=None):
-    rows = list(queryset[:GLOBAL_SEARCH_GROUP_LIMIT + 1])
-    results = rows[:GLOBAL_SEARCH_GROUP_LIMIT]
-    if prepare and results:
-        prepare(results)
-    return {
-        'key': key,
-        'label': label,
-        'icon': icon,
-        'results': [serializer(row) for row in results],
-        'has_more': len(rows) > GLOBAL_SEARCH_GROUP_LIMIT,
-    }
+    return {'key': key, 'label': label, 'icon': icon, 'source': queryset,
+            'serialize': serializer, 'prepare': prepare}
+
+
+def _search_page(request, groups):
+    from workplaces.policy import module_enabled, module_for_path
+
+    modules = {'space_tasks': 'spaces', 'tags': 'spaces', 'office-documents': 'office',
+               'document-libraries': 'documents', 'document-folders': 'documents'}
+    selected = request.GET.get('group', 'all')
+    available = []
+    counts = {}
+    for group in groups:
+        key = group['key']
+        if not module_enabled(request.workplace, modules.get(key, key)):
+            continue
+        if key == 'navigation':
+            group['source'] = [row for row in group['results']
+                               if module_enabled(request.workplace, module_for_path(row['url']))]
+            count = len(group['source'])
+        else:
+            count = group['source'].count()
+        if count:
+            counts[key] = count
+            if selected in ('all', key):
+                available.append(group)
+
+    # Concatenate in group order, slicing only sources that overlap this page.
+    page = window_page(range(sum(counts[group['key']] for group in available)), request)
+    first, end = max(page.start_index() - 1, 0), page.end_index()
+    result = []
+    offset = 0
+    for group in available:
+        key = group['key']
+        count = counts[key]
+        start, stop = max(first - offset, 0), min(end - offset, count)
+        offset += count
+        if stop <= start:
+            continue
+        rows = list(group['source'][start:stop])
+        if group.get('prepare'):
+            group['prepare'](rows)
+        result.append({'key': key, 'label': group['label'], 'icon': group['icon'],
+                       'results': rows if key == 'navigation' else [group['serialize'](row) for row in rows],
+                       'has_more': stop < count, 'count': count})
+    return {'groups': result, 'counts': counts, 'total': sum(counts.values()),
+            'truncated': page.has_next(), 'pagination': window_payload(request, page)}
 
 
 def _ranked_search_queryset(queryset, field_name, query, *, key_fields=()):
@@ -387,15 +423,14 @@ def global_search(request):
             prepare=prepare_folders,
         ),
     ))
-    from workplaces.policy import module_enabled, module_for_path
-    for group in groups:
-        group['results'] = [item for item in group['results'] if module_enabled(workplace, module_for_path(item['url']))]
-    groups = [group for group in groups if group['results']]
+    page_data = _search_page(request, groups)
+    if not getattr(request, '_react_api', False):
+        page_data['pagination_html'] = render_to_string(
+            'core/includes/pagination.html', {'pagination': page_data['pagination']},
+        )
     response = JsonResponse({
         'query': query,
-        'groups': groups,
-        'total': sum(len(group['results']) for group in groups),
-        'truncated': any(group['has_more'] for group in groups),
+        **page_data,
         'workspace': workplace.name if workplace is not None else '',
     })
     response['Cache-Control'] = 'no-store'

@@ -1,3 +1,4 @@
+import { Pagination } from '../shared/Pagination';
 import { t, locale } from '../shared/i18n';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
@@ -44,6 +45,7 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
     [query, setQuery] = useState('');
   const [payload, setPayload] = useState<SearchPayload | null>(null),
     [group, setGroup] = useState('all');
+  const [pageUrl, setPageUrl] = useState('');
   const [loading, setLoading] = useState(false),
     [failed, setFailed] = useState(false),
     [retry, setRetry] = useState(0);
@@ -99,7 +101,10 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
         try {
           const data = await pageRequest<SearchPayload>(
             config.api_url,
-            config.search_url + '?' + new URLSearchParams(text ? { q: text } : { recent: '1' }),
+            pageUrl ||
+              config.search_url +
+                '?' +
+                new URLSearchParams(text ? { q: text, group } : { recent: '1' }),
             token,
             controller.signal,
           );
@@ -114,19 +119,20 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
           }
         }
       },
-      text ? 180 : 0,
+      text && !pageUrl ? 180 : 0,
     );
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [open, query, retry, config.api_url, config.search_url, token]);
+  }, [open, query, group, pageUrl, retry, config.api_url, config.search_url, token]);
   useEffect(() => {
     const dismiss = () => close();
     const reset = () => {
       close();
       setQuery('');
       setPayload(null);
+      setPageUrl('');
       setGroup('all');
     };
     const outside = (event: Event) => {
@@ -193,13 +199,9 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
     (item) => currentPayload?.recent || group === 'all' || group === item.key,
   );
   const filters = searchFilters.filter(
-    (item, index) =>
-      index < 5 ||
-      item.key === group ||
-      currentPayload?.groups.some((result) => result.key === item.key),
+    (item, index) => index < 5 || item.key === group || !!currentPayload?.counts?.[item.key],
   );
-  const count = groups.reduce((sum, item) => sum + item.results.length, 0),
-    truncated = groups.some((item) => item.has_more);
+  const count = currentPayload?.pagination?.count ?? currentPayload?.total ?? 0;
   const status = loading
     ? t('Wyszukiwanie…')
     : failed
@@ -209,7 +211,7 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
         : currentPayload?.recent
           ? t('Ostatnio oglądane: {count}.', { count })
           : currentPayload
-            ? t('Wyniki: {count}', { count: String(count) + (truncated ? '+' : '') })
+            ? t('Wyniki: {count}', { count })
             : t('Wyszukaj w bieżącym Workspace');
   function select(index: number) {
     const links = results.current?.querySelectorAll<HTMLAnchorElement>('.global-search-result');
@@ -315,6 +317,7 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
             setActive(-1);
             setFailed(false);
             setLoading(event.target.value.trim().length !== 1);
+            setPageUrl('');
             if (!event.target.value.trim()) setGroup('all');
             setOpen(true);
           }}
@@ -345,13 +348,10 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
           <div className="global-search-quick-toolbar">
             <div className="global-search-filters" role="group" aria-label={t('Typ wyników')}>
               {filters.map((item) => {
-                const resultGroup = currentPayload?.groups.find(
-                  (result) => result.key === item.key,
-                );
                 const filterCount =
-                  item.key === 'all' ? currentPayload?.total : resultGroup?.results.length || 0;
-                const hasMore =
-                  item.key === 'all' ? currentPayload?.truncated : resultGroup?.has_more;
+                  item.key === 'all'
+                    ? currentPayload?.total
+                    : currentPayload?.counts?.[item.key] || 0;
                 return (
                   <button
                     type="button"
@@ -359,6 +359,7 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
                     className="tasks-filter-button"
                     aria-pressed={group === item.key}
                     onClick={() => {
+                      setPageUrl('');
                       setGroup(item.key);
                       setActive(-1);
                       results.current?.scrollTo({ top: 0 });
@@ -366,10 +367,7 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
                   >
                     {item.label}
                     {currentPayload && !loading ? (
-                      <span className="global-search-filter-count">
-                        {filterCount}
-                        {hasMore ? '+' : ''}
-                      </span>
+                      <span className="global-search-filter-count">{filterCount}</span>
                     ) : null}
                   </button>
                 );
@@ -414,6 +412,7 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
                     type="button"
                     className="global-search-state__retry"
                     onClick={() => {
+                      setPageUrl('');
                       setGroup('all');
                       setActive(-1);
                       focus();
@@ -435,8 +434,7 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
                         <span>{item.label}</span>
                       </h3>
                       <span className="global-search-group__count">
-                        {item.results.length}
-                        {item.has_more ? '+' : ''}
+                        {currentPayload?.counts?.[item.key] ?? item.results.length}
                       </span>
                     </header>
                   ) : null}
@@ -504,11 +502,14 @@ export default function Search({ config, token }: { config: PanelsConfig; token:
                   </div>
                 </section>
               ))}
-              {truncated ? (
-                <p className="global-search-results__limit-note">
-                  {t('Pokazujemy najtrafniejsze wyniki. Doprecyzuj frazę, aby zawęzić listę.')}
-                </p>
-              ) : null}
+              <Pagination
+                data={currentPayload?.pagination}
+                onChange={(url) => {
+                  setPageUrl(url);
+                  focus();
+                  results.current?.scrollTo({ top: 0 });
+                }}
+              />
             </>
           )}
         </div>

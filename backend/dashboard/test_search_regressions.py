@@ -143,17 +143,20 @@ class GlobalSearchRegressionTests(TestCase):
             payload = self.search('Limit probe').json()
         self.assertTrue(payload['truncated'])
         expected_groups = ('space_tasks', 'spaces', 'document-libraries')
-        self.assertCountEqual([group['key'] for group in payload['groups']], expected_groups)
-        self.assertEqual(payload['total'], len(expected_groups) * GLOBAL_SEARCH_GROUP_LIMIT)
-        for key in expected_groups:
-            group = next(group for group in payload['groups'] if group['key'] == key)
-            self.assertEqual(len(group['results']), GLOBAL_SEARCH_GROUP_LIMIT)
-            self.assertTrue(group['has_more'])
-        tasks = next(group for group in payload['groups'] if group['key'] == 'space_tasks')
+        self.assertCountEqual(payload['counts'], expected_groups)
+        self.assertEqual(payload['total'], 3 * (GLOBAL_SEARCH_GROUP_LIMIT + 3) + 1)
+        self.assertEqual(len(payload['groups']), 1)
+        tasks = payload['groups'][0]
+        self.assertEqual(tasks['key'], 'space_tasks')
         self.assertEqual(tasks['results'][0]['title'], newest.title)
-        for table in ['spaces_workitem', 'spaces_space', 'documents_documentlibrary']:
-            bounded = [q['sql'] for q in queries if f'FROM "{table}"' in q['sql'] and f'LIMIT {GLOBAL_SEARCH_GROUP_LIMIT + 1}' in q['sql']]
-            self.assertTrue(bounded, table)
+        self.assertEqual(len(tasks['results']), GLOBAL_SEARCH_GROUP_LIMIT)
+        self.assertTrue(any(f'LIMIT {GLOBAL_SEARCH_GROUP_LIMIT}' in q['sql'] for q in queries))
+        self.assertIn('aria-current="page"', payload['pagination_html'])
+        second = self.client.get(payload['pagination']['next']).json()
+        self.assertEqual([len(g['results']) for g in second['groups']], [4, 46])
+        spaces = self.client.get(reverse('global_search'), {'q': 'Limit probe', 'group': 'spaces', 'page': 2}).json()
+        self.assertEqual(len(spaces['groups'][0]['results']), 3)
+        self.assertEqual(spaces['pagination']['count'], 53)
 
     def test_exact_task_key_precedes_newer_matches_beyond_limit_in_base_and_scoped_search(self):
         target = make_task(user=self.owner, workplace=self.team, space=self.space, title='Original key target')
@@ -180,7 +183,7 @@ class GlobalSearchRegressionTests(TestCase):
                 self.assertTrue(all(f'/workplaces/{self.team.slug}/' in url for url in urls))
                 self.assertFalse(any(f'/space/{task.space.slug}/' in url for task in (hidden, foreign) for url in urls))
                 self.assertTrue(any(
-                    'FROM "spaces_workitem"' in query['sql'] and f'LIMIT {GLOBAL_SEARCH_GROUP_LIMIT + 1}' in query['sql']
+                    'FROM "spaces_workitem"' in query['sql'] and f'LIMIT {GLOBAL_SEARCH_GROUP_LIMIT}' in query['sql']
                     for query in queries
                 ))
 

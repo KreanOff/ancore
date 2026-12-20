@@ -145,8 +145,7 @@
             all.textContent = 'Szukaj we wszystkich typach';
             all.addEventListener('click', function () {
                 selectedGroup = 'all';
-                renderFilters(currentPayload);
-                if (currentPayload) renderSearchResults(currentPayload);
+                runSearch(input.value.trim());
                 focusInput();
             });
             emptyState.appendChild(all);
@@ -262,7 +261,7 @@
         if (toolbar.hidden) return;
         const groups = payload?.groups || [];
         const fragment = document.createDocumentFragment();
-        searchFilters.filter((group, index) => index < 5 || group.key === selectedGroup || groups.some(result => result.key === group.key)).forEach(group => {
+        searchFilters.filter((group, index) => index < 5 || group.key === selectedGroup || payload?.counts?.[group.key] || groups.some(result => result.key === group.key)).forEach(group => {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'tasks-filter-button';
@@ -273,9 +272,8 @@
                 const resultGroup = groups.find(result => result.key === group.key);
                 const count = document.createElement('span');
                 count.className = 'global-search-filter-count';
-                const total = group.key === 'all' ? payload.total : resultGroup?.results.length || 0;
-                const hasMore = group.key === 'all' ? payload.truncated : resultGroup?.has_more;
-                count.textContent = `${total}${hasMore ? '+' : ''}`;
+                const total = group.key === 'all' ? payload.total : payload.counts?.[group.key] ?? resultGroup?.results.length ?? 0;
+                count.textContent = String(total);
                 button.appendChild(count);
             }
             fragment.appendChild(button);
@@ -308,7 +306,7 @@
                 heading.appendChild(label);
                 const count = document.createElement('span');
                 count.className = 'global-search-group__count';
-                count.textContent = group.has_more ? `${group.results.length}+` : String(group.results.length);
+                count.textContent = String(group.count ?? group.results.length);
                 header.append(heading, count);
                 section.appendChild(header);
             }
@@ -323,23 +321,19 @@
             fragment.appendChild(section);
         });
 
-        const truncated = groups.some(group => group.has_more);
-        if (truncated) {
-            const note = document.createElement('p');
-            note.className = 'global-search-results__limit-note';
-            note.textContent = 'Pokazujemy najtrafniejsze wyniki. Doprecyzuj frazę, aby zawęzić listę.';
-            fragment.appendChild(note);
+        if (payload.pagination_html) {
+            const template = document.createElement('template');
+            template.innerHTML = payload.pagination_html;
+            fragment.appendChild(template.content);
         }
-
         results.replaceChildren(fragment);
+        results.scrollTop = 0;
         activeResultIndex = -1;
-        status.textContent = payload.recent ? `Ostatnio oglądane: ${total}.` : truncated
-            ? `Pokazano ${total} wyników. Doprecyzuj frazę, aby zawęzić listę.`
-            : `Znaleziono ${total} wyników.`;
+        status.textContent = payload.recent ? `Ostatnio oglądane: ${total}.` : `Znaleziono ${payload.pagination?.count ?? total} wyników.`;
         renderIcons(results);
     }
 
-    async function runSearch(query) {
+    async function runSearch(query, page = 1) {
         window.clearTimeout(debounceTimer);
         requestController?.abort();
 
@@ -361,6 +355,10 @@
             const url = new URL(searchUrl, window.location.origin);
             url.searchParams.set('q', query);
             if (!query) url.searchParams.set('recent', '1');
+            else {
+                url.searchParams.set('group', selectedGroup);
+                url.searchParams.set('page', String(page));
+            }
             const response = await fetch(url, {
                 credentials: 'same-origin',
                 headers: { 'X-Requested-With': 'XMLHttpRequest' },
@@ -484,6 +482,12 @@
         }
     });
     results.addEventListener('click', function (event) {
+        const link = event.target.closest('.app-pagination a');
+        if (link) {
+            event.preventDefault();
+            runSearch(input.value.trim(), Number(new URL(link.href).searchParams.get('page')));
+            return;
+        }
         if (event.target.closest('[data-global-search-result]')) setOpen(false, { restoreFocus: false });
     });
     window.addEventListener('ancore:notifications-open', function () {
@@ -546,7 +550,7 @@
             item.setAttribute('aria-pressed', String(item === button));
         });
         resetActiveResult();
-        if (currentPayload) renderSearchResults(currentPayload);
+        runSearch(input.value.trim());
         results.scrollTop = 0;
     });
     document.addEventListener('pointerdown', function (event) {
