@@ -222,6 +222,10 @@
         observer.observe(document.body, { childList: true, subtree: true });
         resizeObserver.observe(anchor);
         resizeObserver.observe(menu);
+        // The Space banner moves both header and list actions without resizing the trigger.
+        const header = anchor.closest('.tasks-workspace, .documents-page')
+            ?.querySelector(':scope > .work-space-header:has(.work-space-context)');
+        if (header) resizeObserver.observe(header);
         if (active?.menu === menu) search?.input.focus({ preventScroll: true });
     }
 

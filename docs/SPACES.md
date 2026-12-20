@@ -547,6 +547,11 @@ awatarów, nie pobiera plików poza kontrolowanym endpointem.
 
 ## Banery przestrzeni
 
+Gdy przewijasz dłuższą listę w dół, baner zwija się do paska z awatarem,
+nazwą Przestrzeni i menu. Nadal możesz przełączać zakładki. Wróć na początek,
+aby znów zobaczyć cały baner. Na Tablicy baner wraca, gdy wszystkie kolumny
+są przewinięte do góry.
+
 Szablon określa domyślną [panoramę nagłówka](../static/img/banners/README.md).
 Osoba z prawem do zmiany ustawień Przestrzeni może w sekcji „Baner” wybrać
 jedną z 50 grafik ze wspólnej galerii Przestrzeni i Pulpitów, wgrać własną

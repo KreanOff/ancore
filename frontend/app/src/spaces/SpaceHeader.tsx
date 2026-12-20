@@ -1,9 +1,10 @@
 import { t } from '../shared/i18n';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Dropdown } from '../shared/Dropdown';
 import { Icon } from '../shared/Icon';
 import { PageHeader, PageHeaderBanner } from '../shared/PageHeader';
 import { PageTabs } from '../shared/PageTabs';
+import { watchSpaceBanner } from './bannerScroll';
 import type { Space } from './DirectoryPage';
 
 type ActionSpace = Pick<
@@ -92,13 +93,21 @@ export function SpaceHeader({
   navigationContent?: ReactNode;
   currentView?: string;
 }) {
+  const context = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(false);
+  useLayoutEffect(() => {
+    const titlebar = context.current?.closest<HTMLElement>('.app-page-header');
+    if (titlebar) return watchSpaceBanner(titlebar, setCompact);
+  }, [space?.id, currentView]);
+
   return (
     <PageHeader
-      groupClassName="work-space-header"
+      groupClassName={`work-space-header${compact ? ' work-space-header--compact' : ''}`}
       heading={
         <>
           {space && (
             <div
+              ref={context}
               className="work-context work-space-context"
               data-space-banner={space.template}
               data-long-title={space.name.length > 22 || undefined}

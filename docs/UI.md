@@ -631,11 +631,22 @@ i tło przycisków zapewniają kontrast.
 
 Na ekranie „Dla ciebie”, na otwartym Pulpicie i w Przestrzeni baner zaczyna się
 przy górnej krawędzi [nagłówka](../static/css/components/page-header.css), bez
-dodatkowego odstępu pod nawigacją. Wysokość obrazu wynika z pełnej szerokości
+dodatkowego odstępu pod nawigacją. Wysokość rozwiniętego obrazu wynika z pełnej szerokości
 nagłówka i proporcji kadru, także na niskich ekranach. [Wspólny styl Marathon](../static/css/theme/marathon.css)
 ustala położenie podpisu, tytułu i menu działań. Przestrzeń zachowuje awatar i klucz.
 Nazwy Pulpitów i Przestrzeni dłuższe niż 22 znaki korzystają z mniejszego kroju.
 Zawinięcie tytułu może wydłużyć nagłówek w dół bez przesuwania obrazu.
+
+W otwartej Przestrzeni [SpaceHeader](../frontend/app/src/spaces/SpaceHeader.tsx)
+[śledzi przewijanie treści zakładki](../frontend/app/src/spaces/bannerScroll.ts).
+Po przewinięciu o 32 px w dół baner zwija się do wiersza z awatarem, nazwą
+i menu. Zakładki pozostają widoczne. Powrót na początek przywraca pełny baner.
+Na Tablicy wszystkie przewinięte kolumny muszą wrócić na początek.
+Przewijanie w poziomie oraz wewnątrz menu i okien nie zmienia nagłówka.
+Podczas animacji [otwarte menu](../static/js/dropdown-layer.js) podąża za przyciskiem.
+Jeśli po zwinięciu lista przestałaby się przewijać, baner pozostaje rozwinięty.
+[Styl Przestrzeni](../static/css/theme/marathon-spaces.css) uwzględnia
+systemowe ograniczenie animacji.
 
 Profil, Workspace, Przestrzeń i Pulpit otwierają [BannerPicker](../frontend/app/src/shared/BannerPicker.tsx)
 w `shared/Modal`. U góry znajduje się pole przesyłania pliku i podgląd banera.

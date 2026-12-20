@@ -325,6 +325,18 @@ test('ordinary dropdowns continue tracking their trigger on mutations and resize
   assert.equal(app.closed, 0);
 });
 
+test('a space dropdown follows its trigger while the banner changes height', () => {
+  const app = harness();
+  const header = {};
+  const page = { querySelector: () => header };
+  app.anchor.closest = (selector) => (selector.includes('.tasks-workspace') ? page : null);
+  app.open();
+  app.anchor.rect.top = 70;
+  app.resize(header);
+  app.flush();
+  assert.deepEqual(position(app), { left: 300, top: 98 });
+});
+
 test('fixed configuration panels remain open when editing moves the trigger beyond its scroll container', () => {
   for (const fixed of [true, false]) {
     const app = harness({ fixed });

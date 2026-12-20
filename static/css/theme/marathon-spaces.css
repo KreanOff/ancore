@@ -70,14 +70,21 @@
     text-transform: none;
     letter-spacing: -.025em;
 }
+.work-space-header:has(.work-space-context) {
+    --heading-avatar-size: clamp(32px, 4.2cqi, 52px);
+}
 .work-space-header .work-space-context ~ .space-avatar-trigger,
 .work-space-header:has(.work-space-context) .profile-avatar.space-avatar--heading {
-    --heading-avatar-size: clamp(32px, 4.2cqi, 52px);
     flex-basis: var(--heading-avatar-size);
     width: var(--heading-avatar-size);
     height: var(--heading-avatar-size);
 }
-.work-space-context { --space-banner: url("../../img/banners/tasks.webp"); }
+.work-space-context {
+    --space-banner: url("../../img/banners/tasks.webp");
+    z-index: -1;
+    max-height: 1.3em;
+}
+.work-space-context .app-page-banner { max-height: 100%; }
 .work-space-context[data-space-banner="kanban"] { --space-banner: url("../../img/banners/kanban.webp"); }
 .work-space-context[data-space-banner="scrum"] { --space-banner: url("../../img/banners/scrum.webp"); }
 .work-space-context[data-space-banner="marketing"] { --space-banner: url("../../img/banners/marketing.webp"); }
@@ -85,6 +92,43 @@
 .work-space-context[data-space-banner="service"] { --space-banner: url("../../img/banners/service.webp"); }
 .work-space-context .app-page-banner:is(:empty, :has(> img[hidden])) {
     background: var(--space-banner) center / cover no-repeat;
+}
+
+/* Keep the title, actions and view tabs available while scrolling. */
+.work-space-header.work-space-header--compact { --heading-avatar-size: 32px; }
+.work-space-header--compact .tasks-topbar.app-page-header {
+    min-height: var(--page-header-tab-height);
+    padding-block: 3px;
+    background: var(--chrome-bg);
+}
+.work-space-header--compact .app-page-header .tasks-titlebar-left {
+    max-width: 100%;
+    gap: 0 10px;
+    text-shadow: none;
+}
+.work-space-header--compact .work-space-context {
+    max-height: 0;
+    opacity: 0;
+    visibility: hidden;
+}
+.work-space-header--compact .app-page-header .work-space-context ~ .work-space-title {
+    font-size: clamp(18px, 3cqi, 22px);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+}
+.work-space-header--compact .app-page-header .tasks-titlebar-actions { align-self: center; }
+@media (prefers-reduced-motion: no-preference) {
+    .work-space-header .app-page-header:has(.work-space-context) {
+        transition: min-height 180ms ease, padding-block 180ms ease;
+    }
+    .work-space-context {
+        transition: max-height 180ms ease, opacity 150ms ease, visibility 180ms;
+    }
+    .work-space-header .work-space-context ~ .work-space-title { transition: font-size 180ms ease; }
+    .work-space-header:has(.work-space-context) :is(.space-avatar-trigger, .space-avatar--heading) {
+        transition: width 180ms ease, height 180ms ease, flex-basis 180ms ease;
+    }
 }
 @container work-header (max-width: 550px) {
     .work-space-header .tasks-topbar.app-page-header:has(.work-task-context) {
