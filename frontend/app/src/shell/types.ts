@@ -70,7 +70,7 @@ export interface Inbox extends Summary {
   workspace_unread_count: number;
   deletable_count: number;
   snapshot: string;
-  next_cursor: string;
+  page: number;
   filters: { view: string; workspace: string };
   workplaces: { id: string; name: string; avatar: AvatarData }[];
 }

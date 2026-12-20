@@ -293,10 +293,10 @@ class NotificationCenterTests(TestCase):
         self.assertTrue(NotificationState.objects.get(user=self.member, space_reminder=reminder).is_read)
 
     def test_bulk_read_handles_more_than_one_page(self):
-        SpaceTaskActivity.objects.bulk_create([SpaceTaskActivity(task=self.task, actor=self.owner, kind='comment', action='commented', message=f'Komentarz {i}') for i in range(30)])
+        SpaceTaskActivity.objects.bulk_create([SpaceTaskActivity(task=self.task, actor=self.owner, kind='comment', action='commented', message=f'Komentarz {i}') for i in range(60)])
         payload = self.feed(view='unread').json()
         self.assertEqual(payload['count'], DASHBOARD_NOTIFICATION_LIMIT)
-        self.assertEqual(payload['total'], 31)
+        self.assertEqual(payload['total'], 61)
         self.assertEqual(self.act('read_all', snapshot=payload['snapshot']).status_code, 200)
         self.assertEqual(self.summary()['unread_count'], 0)
 
@@ -311,7 +311,7 @@ class NotificationCenterTests(TestCase):
         self.assertTrue(NotificationState.objects.get(user=self.member, space_activity=self.activity).is_archived)
 
     def test_cursor_pagination_is_stable_with_equal_timestamps_and_new_arrivals(self):
-        SpaceTaskActivity.objects.bulk_create([SpaceTaskActivity(task=self.task, actor=self.owner, kind='comment', action='commented', message=f'Komentarz {i}') for i in range(25)])
+        SpaceTaskActivity.objects.bulk_create([SpaceTaskActivity(task=self.task, actor=self.owner, kind='comment', action='commented', message=f'Komentarz {i}') for i in range(55)])
         SpaceTaskActivity.objects.bulk_create([SpaceTaskActivity(task=self.task, actor=self.owner, kind='system', message=f'Historia {i}') for i in range(30)])
         moment = timezone.now() - timedelta(days=1)
         SpaceTaskActivity.objects.filter(task=self.task).update(created_at=moment)
@@ -319,12 +319,17 @@ class NotificationCenterTests(TestCase):
         first = notification_page(self.member, filters)
         new = SpaceTaskActivity.objects.create(task=self.task, actor=self.owner, kind='comment', action='commented', message='Po otwarciu')
         seen = [item['key'] for item in first['dashboard_notifications']]
+        last = self.feed(cursor=first['snapshot'], page=2).json()
+        self.assertEqual((last['page'], last['count'], last['total']), (2, 6, 56))
+        self.assertNotIn('Po otwarciu', last['html'])
+        self.assertIn('aria-current="page"', last['html'])
+        self.assertIn('51–56 z 56', last['html'])
         cursor = first['next_cursor']
         while cursor:
             page = notification_page(self.member, filters, cursor)
             seen.extend(item['key'] for item in page['dashboard_notifications'])
             cursor = page['next_cursor']
-        self.assertEqual(len(seen), 26)
+        self.assertEqual(len(seen), 56)
         self.assertEqual(len(seen), len(set(seen)))
         self.assertNotIn(f'spaces:{new.pk}', seen)
         self.assertEqual(self.feed(cursor='bad').status_code, 400)
@@ -335,7 +340,7 @@ class NotificationCenterTests(TestCase):
         comments = [self.activity]
         comments += SpaceTaskActivity.objects.bulk_create([
             SpaceTaskActivity(task=self.task, actor=self.owner, kind='comment', message=f'Komentarz {index}')
-            for index in range(15)
+            for index in range(DASHBOARD_NOTIFICATION_LIMIT // 2)
         ])
         reminders = []
         for index, comment in enumerate(comments):
@@ -348,6 +353,9 @@ class NotificationCenterTests(TestCase):
                     for key in (f'space-reminders:{pk}', f'spaces:{pk}')]
         filters = {'view': 'all', 'workspace': str(self.workspace.pk)}
         page = notification_page(self.member, filters)
+        self.assertTrue(page['next_cursor'])
+        second = notification_page(self.member, filters, page['snapshot'], number=2)
+        self.assertEqual([item['key'] for item in second['dashboard_notifications']], expected[DASHBOARD_NOTIFICATION_LIMIT:])
         newer = SpaceTaskActivity.objects.create(task=self.task, actor=self.owner, kind='comment', message='Po otwarciu')
         seen = []
         while True:

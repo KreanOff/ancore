@@ -28,7 +28,7 @@ def notification_payload(user, context):
         'workspace_unread_count': context['workspace_unread_count'],
         'filtered_unread_count': context['filtered_unread_count'],
         'deletable_count': context['deletable_count'],
-        'snapshot': context['snapshot'], 'next_cursor': context['next_cursor'],
+        'page': context['page'], 'snapshot': context['snapshot'], 'next_cursor': context['next_cursor'],
         'filters': context['notification_filters'],
         'workplaces': [{'id': str(workplace.pk), 'name': workplace.name, 'avatar': workplace_avatar(workplace)}
                        for workplace in workplaces_for_user(user)],

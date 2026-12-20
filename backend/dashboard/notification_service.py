@@ -4,13 +4,14 @@ from itertools import islice
 
 from django.core import signing
 from django.db import transaction
-from django.db.models import BooleanField, Case, OuterRef, Q, Subquery, Value, When
+from django.db.models import BooleanField, Case, F, OuterRef, Q, Subquery, Value, When
 from django.db.models.functions import Coalesce
 from django.http import Http404
 from django.utils import timezone
 from django.utils.formats import date_format
 
 from core.i18n import t
+from core.list_window import PAGE_SIZE, page_number
 from accounts.avatar import account_avatar
 from workplaces.services import scoped_workplace_app_path, workplaces_for_user
 from .models import NotificationState
@@ -18,7 +19,7 @@ from .reminders import space_reminders_for_user
 from spaces.models import SpaceTaskActivity
 from spaces.access import visible_to as space_visible_to
 
-DASHBOARD_NOTIFICATION_LIMIT = 20
+DASHBOARD_NOTIFICATION_LIMIT = PAGE_SIZE
 SOURCES = {'spaces': 'space_activity', 'space-reminders': 'space_reminder'}
 VIEWS = {'all', 'unread', 'reminders', 'mentions', 'following', 'archived'}
 SIGNING_SALT = 'dashboard.notifications.v1'
@@ -199,7 +200,7 @@ def _serialize(source, row, today):
     }
 
 
-def notification_page(user, filters, cursor=''):
+def notification_page(user, filters, cursor='', *, number=1):
     sources = notification_sources(user, filters['workspace'])
     data = {'user': user.pk, 'asof': timezone.now().isoformat(), 'filters': filters}
     anchor = None
@@ -210,7 +211,7 @@ def notification_page(user, filters, cursor=''):
         data['asof'] = decoded['asof'].isoformat()
         anchor = decoded.get('anchor')
     asof = datetime.fromisoformat(data['asof'])
-    candidates = []
+    sources_by_name = {}
     total = unread = deletable = 0
     for source, queryset in filtered_sources(user, filters, asof, sources=sources):
         count = queryset.count()
@@ -230,8 +231,19 @@ def notification_page(user, filters, cursor=''):
         relations = [
             'task__space__workplace', 'task__work_item',
         ] + (['actor'] if source == 'spaces' else [])
-        rows = queryset.select_related(*relations).order_by('-created_at', '-pk')[:DASHBOARD_NOTIFICATION_LIMIT + 1]
-        candidates.extend((source, row) for row in rows)
+        sources_by_name[source] = queryset.select_related(*relations)
+    # Keep the signed time boundary while allowing direct navigation to any page.
+    # Older cursor clients already provide an anchor instead of an offset.
+    number = 1 if anchor else page_number(number, max(1, (total + PAGE_SIZE - 1) // PAGE_SIZE))
+    offset = (number - 1) * PAGE_SIZE
+    keys = [queryset.order_by().values(_stamp=F('created_at'), _key=F('pk'), _kind=Value(source))
+            for source, queryset in sources_by_name.items()]
+    combined = keys[0].union(*keys[1:], all=True).order_by('-_stamp', '-_key', '_kind')
+    ids = {source: [] for source in sources_by_name}
+    for key in combined[offset:offset + PAGE_SIZE + 1]:
+        ids[key['_kind']].append(key['_key'])
+    candidates = [(source, row) for source, queryset in sources_by_name.items()
+                  for row in queryset.filter(pk__in=ids[source])]
     candidates.sort(key=lambda pair: _sort_key(*pair))
     visible = candidates[:DASHBOARD_NOTIFICATION_LIMIT]
     snapshot = signing.dumps(data, salt=SIGNING_SALT, compress=True)
@@ -245,7 +257,7 @@ def notification_page(user, filters, cursor=''):
         'dashboard_notifications': [_serialize(source, row, today) for source, row in visible],
         'dashboard_notification_count': total, 'filtered_unread_count': unread,
         'deletable_count': deletable, 'notification_filters': filters,
-        'snapshot': snapshot, 'next_cursor': next_cursor,
+        'snapshot': snapshot, 'next_cursor': next_cursor, 'page': number,
     }
     if filters['workspace']:
         # The tab counts all active unread items in this workspace, not just the current view.

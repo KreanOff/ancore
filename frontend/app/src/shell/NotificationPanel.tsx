@@ -4,12 +4,12 @@ import { errorMessage } from '../shared/api';
 import { Toolbar } from '../shared/DirectoryToolbar';
 import { Icon } from '../shared/Icon';
 import { t } from '../shared/i18n';
-import { LoadMore } from '../shared/LoadMore';
+import { Pagination, paginationData } from '../shared/Pagination';
 import { Modal } from '../shared/Modal';
 import { navigate, pageRequest } from '../shared/page';
 import { PageTabs } from '../shared/PageTabs';
 import NotificationRow from './NotificationRow';
-import { appendPage, updateItem, type ItemAction } from './notificationState';
+import { replacePage, updateItem, type ItemAction } from './notificationState';
 import { LoadingRows, PanelState } from './States';
 import WorkspaceSelect from './WorkspaceSelect';
 import type { Inbox, NotificationItem, PanelsConfig, Summary } from './types';
@@ -83,7 +83,7 @@ export default function NotificationPanel({
       mutation.current?.abort();
     };
   }, []);
-  async function load({ append = false, quiet = false } = {}): Promise<boolean> {
+  async function load({ page = 0, quiet = false } = {}): Promise<boolean> {
     read.current?.abort();
     const controller = new AbortController();
     read.current = controller;
@@ -92,9 +92,12 @@ export default function NotificationPanel({
     setLoadFailed(false);
     setStatus(t('Pobieranie powiadomień…'));
     const scroll = content.current?.scrollTop || 0;
-    if (!append && !quiet) setPayload(null);
+    if (!page && !quiet) setPayload(null);
     const params = new URLSearchParams({ view, workspace });
-    if (append && payload?.next_cursor) params.set('cursor', payload.next_cursor);
+    if (page && payload) {
+      params.set('cursor', payload.snapshot);
+      params.set('page', String(page));
+    }
     try {
       const data = await pageRequest<Inbox>(
         config.api_url,
@@ -105,12 +108,12 @@ export default function NotificationPanel({
       if (controller.signal.aborted || !alive.current) return false;
       updateSummary(data);
       setWorkplaces(data.workplaces);
-      setPayload((previous) => (append && previous ? appendPage(previous, data) : data));
+      setPayload((previous) => (page && previous ? replacePage(previous, data) : data));
       setStatus(t('Nieprzeczytane: {count}.', { count: data.filtered_unread_count }));
       requestAnimationFrame(() => {
         if (!alive.current || controller.signal.aborted) return;
-        if (content.current) content.current.scrollTop = quiet || append ? scroll : 0;
-        const key = append && data.items[0]?.key;
+        if (content.current) content.current.scrollTop = quiet ? scroll : 0;
+        const key = page && !quiet && data.items[0]?.key;
         if (key) {
           const row = [
             ...(content.current?.querySelectorAll<HTMLElement>('[data-notification-key]') || []),
@@ -124,7 +127,7 @@ export default function NotificationPanel({
     } catch (e) {
       if (controller.signal.aborted || !alive.current) return false;
       setError(errorMessage(e));
-      setLoadFailed(!quiet && !append);
+      setLoadFailed(!quiet && !page);
       setStatus(t('Nie udało się pobrać powiadomień.'));
       return false;
     } finally {
@@ -168,6 +171,8 @@ export default function NotificationPanel({
         const index = payload.items.findIndex((item) => item.key === key);
         const next = updateItem(payload, key, kind, result);
         setPayload(next);
+        if (next.total !== payload.total && !(await load({ page: payload.page, quiet: true })))
+          return;
         requestAnimationFrame(() => {
           if (!alive.current || controller.signal.aborted) return;
           const rows = content.current?.querySelectorAll<HTMLElement>('[data-notification-key]');
@@ -178,7 +183,7 @@ export default function NotificationPanel({
               : '.notification-card__link';
           const target =
             row?.querySelector<HTMLElement>(selector) ||
-            content.current?.querySelector<HTMLElement>('.app-load-more button') ||
+            content.current?.querySelector<HTMLElement>('.app-pagination button:not(:disabled)') ||
             content.current;
           target?.focus({ preventScroll: true });
         });
@@ -359,7 +364,7 @@ export default function NotificationPanel({
             </PanelState>
           ) : !payload ? (
             <LoadingRows />
-          ) : !payload.items.length && !payload.next_cursor ? (
+          ) : !payload.items.length ? (
             <div className="notifications-panel__empty">
               <PanelState
                 icon={view === 'archived' ? 'archive' : 'bell-off'}
@@ -388,13 +393,11 @@ export default function NotificationPanel({
             </div>
           )}
           {payload ? (
-            <LoadMore
-              loaded={payload.items.length}
-              total={payload.total}
-              hasMore={!!payload.next_cursor}
+            <Pagination
+              data={paginationData(payload.total, payload.page, String)}
               loading={loading}
               disabled={mutating}
-              onLoad={() => void load({ append: true })}
+              onChange={(target) => void load({ page: Number(target) })}
               label={t('Powiadomienia')}
             />
           ) : null}

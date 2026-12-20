@@ -3,19 +3,15 @@ import type { Inbox, Summary } from './types';
 export type ItemAction = 'read' | 'unread' | 'archive' | 'restore' | 'delete';
 
 // A later page has a live summary, but it cannot contain arrivals after the snapshot.
-export function appendPage(inbox: Inbox, page: Inbox): Inbox {
-  const items = [...inbox.items, ...page.items];
+export function replacePage(inbox: Inbox, page: Inbox): Inbox {
   return {
     ...page,
-    items,
-    count: items.length,
     revision: inbox.revision,
     unread_count: inbox.unread_count,
   };
 }
 
-// The cursor points after a timestamp and key, even if a row leaves this view.
-// Keep the loaded pages and signed bulk-action snapshot until an explicit refresh.
+// Keep the signed bulk-action snapshot until an explicit refresh.
 export function updateItem(inbox: Inbox, key: string, action: ItemAction, summary: Summary): Inbox {
   const item = inbox.items.find((row) => row.key === key);
   if (!item) return inbox;

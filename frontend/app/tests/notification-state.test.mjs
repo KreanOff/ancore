@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { appendPage, updateItem } from '../src/shell/notificationState.ts';
+import { replacePage, updateItem } from '../src/shell/notificationState.ts';
 
 function inbox(view = 'all') {
   return {
@@ -20,15 +20,16 @@ function inbox(view = 'all') {
 
 test('read and unread preserve older rows, current workspace, and signed bulk scope', () => {
   const first = inbox();
-  const second = appendPage(first, {
+  const second = replacePage(first, {
     ...first,
     next_cursor: '',
+    count: 4,
     items: first.items.slice(0, 4).map((_, i) => ({ key: 'spaces:' + (22 - i), is_read: false })),
   });
   const key = second.items.at(-1).key;
   const read = updateItem(second, key, 'read', { unread_count: 29, revision: first.revision });
   assert.equal(read.items.at(-1).is_read, true);
-  assert.equal(read.items.length, 24);
+  assert.equal(read.items.length, 4);
   assert.equal(read.filtered_unread_count, 23);
   assert.equal(read.workspace_unread_count, 23);
   assert.equal(read.snapshot, first.snapshot);
@@ -78,10 +79,10 @@ test('archiving marks an entry read and restoring or deleting it leaves other co
   }
 });
 
-test('appending or reading an older entry cannot acknowledge newer arrivals', () => {
+test('switching pages or reading an older entry cannot acknowledge newer arrivals', () => {
   const first = inbox();
   const live = { revision: [null, 43], unread_count: 31 };
-  const page = appendPage(first, {
+  const page = replacePage(first, {
     ...first,
     ...live,
     items: [{ key: 'spaces:22', is_read: false }],

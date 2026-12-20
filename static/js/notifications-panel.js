@@ -66,14 +66,12 @@
         const unreadCount = root.querySelector('[data-notifications-unread-count]');
         const workspace = root.querySelector('[data-notification-workspace]');
         const error = root.querySelector('[data-notification-error]');
-        const more = root.querySelector('[data-notification-more]');
-        const pagination = root.querySelector('[data-notification-pagination]');
         const readAll = root.querySelector('[data-notification-read-all]');
         const deleteAll = root.querySelector('[data-notification-delete-all]');
         let request = null;
         let mutating = false;
         let deletable = 0;
-        let cursor = root.dataset.nextCursor || '';
+        let currentPage = 1;
         let snapshot = root.dataset.snapshot || '';
         let view = root.querySelector('[data-notification-filter][aria-pressed="true"]')?.dataset.notificationFilter || 'all';
         const controller = {
@@ -89,7 +87,7 @@
             status.textContent = message;
         }
 
-        async function load({ append = false, quiet = false, focusKey = '' } = {}) {
+        async function load({ page = 0, quiet = false, focusKey = '' } = {}) {
             request?.abort();
             request = new AbortController();
             const activeRequest = request;
@@ -99,22 +97,23 @@
             content.setAttribute('aria-busy', 'true');
             readAll.disabled = true;
             deleteAll.disabled = true;
-            more.disabled = true;
             const scrollTop = content.scrollTop;
             const focusIndex = focusKey
                 ? Array.from(results.querySelectorAll('[data-notification-item]')).findIndex(item => item.dataset.notificationKey === focusKey)
                 : -1;
-            if (!append && !quiet) {
+            if (!page && !quiet) {
                 listCount.parentElement.hidden = true;
                 unreadCount.hidden = true;
                 results.innerHTML = '<div class="global-search-loading" aria-hidden="true">' + '<span class="global-search-loading__row"><span></span><span></span></span>'.repeat(5) + '</div>';
-                pagination.hidden = true;
             }
             status.textContent = 'Pobieranie powiadomień…';
             const url = new URL(root.dataset.notificationsUrl, location.href);
             url.searchParams.set('view', view);
             url.searchParams.set('workspace', workspace.value);
-            if (append && cursor) url.searchParams.set('cursor', cursor);
+            if (page) {
+                url.searchParams.set('page', String(page));
+                url.searchParams.set('cursor', snapshot);
+            }
             try {
                 const response = await fetch(url, {
                     credentials: 'same-origin', cache: 'no-store', signal: activeRequest.signal,
@@ -126,22 +125,9 @@
                 updateSummary(payload);
                 if (workspace.value) unreadCount.textContent = String(payload.workspace_unread_count);
                 unreadCount.hidden = false;
-                if (append) {
-                    const template = document.createElement('template');
-                    template.innerHTML = payload.html;
-                    const list = content.querySelector('[data-notification-list]');
-                    const incoming = template.content.querySelector('[data-notification-list]');
-                    const lastGroup = Array.from(list.querySelectorAll('.notifications-group-label')).pop();
-                    const firstGroup = incoming.querySelector('.notifications-group-label');
-                    if (lastGroup?.textContent === firstGroup?.textContent) firstGroup?.remove();
-                    const firstNew = incoming.querySelector('[data-notification-open]');
-                    list.append(...incoming.childNodes);
-                    firstNew?.focus({ preventScroll: true });
-                } else {
-                    results.innerHTML = payload.html;
-                    content.scrollTop = quiet ? scrollTop : 0;
-                }
-                cursor = payload.next_cursor;
+                results.innerHTML = payload.html;
+                content.scrollTop = quiet ? scrollTop : 0;
+                currentPage = payload.page;
                 snapshot = payload.snapshot;
                 controller.loaded = true;
                 deletable = payload.deletable_count;
@@ -150,9 +136,6 @@
                     ? 'Wszystkie powiadomienia w tym widoku są przeczytane'
                     : 'Oznacz wszystkie powiadomienia z wybranego filtra jako przeczytane, również starsze';
                 deleteAll.disabled = deletable === 0;
-                pagination.hidden = !cursor && payload.total <= 20;
-                root.querySelector('[data-notification-more-label]').textContent = cursor ? 'Pokaż więcej' : 'Wszystkie wyniki';
-                root.querySelector('[data-notification-progress]').textContent = `(${content.querySelectorAll('[data-notification-item]').length} / ${payload.total})`;
                 root.querySelector('[data-notification-new-items]').hidden = true;
                 listCount.textContent = payload.total;
                 listCount.parentElement.hidden = false;
@@ -168,7 +151,7 @@
                 return true;
             } catch (failure) {
                 if ((failure.name === 'AbortError' && !timedOut) || request !== activeRequest) return;
-                if (!quiet && !append) results.innerHTML = '<div class="global-search-state notifications-panel__state"><span class="global-search-state__icon"><i data-icon="wifi-off" aria-hidden="true"></i></span><h3>Nie udało się pobrać powiadomień</h3><p>Sprawdź połączenie i spróbuj ponownie.</p><button type="button" class="global-search-state__retry" data-notification-refresh>Spróbuj ponownie</button></div>';
+                if (!quiet && !page) results.innerHTML = '<div class="global-search-state notifications-panel__state"><span class="global-search-state__icon"><i data-icon="wifi-off" aria-hidden="true"></i></span><h3>Nie udało się pobrać powiadomień</h3><p>Sprawdź połączenie i spróbuj ponownie.</p><button type="button" class="global-search-state__retry" data-notification-refresh>Spróbuj ponownie</button></div>';
                 else reportError('Nie udało się odświeżyć listy. Użyj przycisku odświeżania, aby spróbować ponownie.');
                 status.textContent = 'Nie udało się pobrać powiadomień.';
                 icons(content);
@@ -176,7 +159,6 @@
                 clearTimeout(timeout);
                 if (request === activeRequest) {
                     content.setAttribute('aria-busy', 'false');
-                    more.disabled = !cursor;
                 }
             }
         }
@@ -210,7 +192,7 @@
                     if (window.AncoreApp?.canNavigatePartially(link.href)) window.AncoreApp.navigate(link.href);
                     else window.location.assign(link.href);
                 } else {
-                    const refreshed = await load({ quiet: true, focusKey: key });
+                    const refreshed = await load({ quiet: true, focusKey: key, page: key ? currentPage : 0 });
                     const message = {
                         archive: 'Powiadomienie przeniesione do archiwum.',
                         restore: 'Powiadomienie przywrócone.',
@@ -246,6 +228,14 @@
         }
 
         root.addEventListener('click', event => {
+            const pageLink = event.target.closest('.app-pagination a');
+            if (pageLink) {
+                event.preventDefault();
+                if (!mutating && content.getAttribute('aria-busy') !== 'true') {
+                    load({ page: Number(new URL(pageLink.href).searchParams.get('page')) });
+                }
+                return;
+            }
             if (mutating) return;
             const filter = event.target.closest('[data-notification-filter]');
             if (filter) {
@@ -253,7 +243,6 @@
                 root.querySelectorAll('[data-notification-filter]').forEach(button => button.setAttribute('aria-pressed', String(button === filter)));
                 load();
             } else if (event.target.closest('[data-notification-refresh], [data-notification-new-items]')) load();
-            else if (event.target.closest('[data-notification-more]')) load({ append: true });
             else if (event.target.closest('[data-notification-read-all]')) mutate('read_all');
             else if (event.target.closest('[data-notification-delete-all]')) confirmDelete('delete_all');
             else if (event.target.closest('[data-notification-action]')) {

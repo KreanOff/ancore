@@ -630,7 +630,7 @@ def notifications(request):
         response['Cache-Control'] = 'no-store'
         return response
     try:
-        context = notification_page(request.user, notification_filters(request.user, request.GET), request.GET.get('cursor', ''))
+        context = notification_page(request.user, notification_filters(request.user, request.GET), request.GET.get('cursor', ''), number=request.GET.get('page'))
     except ValueError as error:
         return JsonResponse({'error': str(error)}, status=400)
     context.update(summary)
@@ -640,6 +640,8 @@ def notifications(request):
         response = JsonResponse({**summary, **notification_payload(request.user, context)})
         response['Cache-Control'] = 'no-store'
         return response
+    page = window_page(range(context['dashboard_notification_count']), request, parameters={'page': context['page']})
+    context['notification_pagination'] = window_payload(request, page, parameters=context['notification_filters'])
     response = JsonResponse({
         **summary,
         'count': len(context['dashboard_notifications']),
@@ -648,7 +650,7 @@ def notifications(request):
         'filtered_unread_count': context['filtered_unread_count'],
         'deletable_count': context['deletable_count'],
         'snapshot': context['snapshot'],
-        'next_cursor': context['next_cursor'],
+        'next_cursor': context['next_cursor'], 'page': context['page'],
         'html': render_to_string(
             'dashboard/includes/notification_list.html',
             context,
