@@ -85,7 +85,7 @@
             const url = new URL(desiredUrl || location.href);
             url.searchParams.delete('page');
             url.searchParams.delete('timeline_limit');
-            [...url.searchParams.keys()].filter(key => key.startsWith('list_limit_') || key.startsWith('backlog_limit_'))
+            [...url.searchParams.keys()].filter(key => /^(?:list_limit_|backlog_limit_|board_limit_|backlog_page_)/.test(key))
                 .forEach(key => url.searchParams.delete(key));
             change(url.searchParams);
             desiredUrl = url;

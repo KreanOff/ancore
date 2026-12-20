@@ -421,7 +421,7 @@
 .work-page--management .tasks-filterbar-left { flex-wrap: wrap; }
 .work-item-list { flex: none; }
 .tasks-tag-sheet > :is(.work-list-more, .work-list-more-error) { position: sticky; left: 0; flex-shrink: 0; width: 100%; box-sizing: border-box; }
-:is(.work-item-list, .work-backlog) .is-collapsed > :is(.app-load-more, .work-list-more, .work-list-more-error) { display: none; }
+.work-backlog .is-collapsed > .app-pagination { display: none; }
 .work-item-toolbar { flex-shrink: 0; }
 .work-item-toolbar .ancore-custom-select { width: auto; min-width: 140px; max-width: 190px; }
 .work-item-toolbar .tasks-project-pagination__pages { flex-shrink: 0; }
@@ -541,6 +541,14 @@
 .work-block-fallback > summary { cursor: pointer; }
 .work-block-fallback form { display: grid; gap: 8px; padding-top: 8px; }
 .work-backlog { flex: none; }
+/* The work-content scroller pins each footer within its own sprint. */
+.work-backlog:has(.app-pagination) { overflow: visible; }
+.work-backlog-group:has(> .app-pagination) {
+    display: flex;
+    flex-direction: column;
+    overflow: clip;
+}
+.work-backlog-group:last-child:has(> .app-pagination) { flex-grow: 1; }
 .work-backlog-group > .tasks-issue-group-header { height: auto; min-height: 40px; flex-wrap: wrap; padding-block: 4px; }
 .work-backlog-group > .tasks-issue-group-header > :is(.tasks-icon-button, .tasks-filter-button) { height: 28px; min-height: 28px; border-color: transparent; border-radius: var(--dropdown-menu-item-radius); background: transparent; box-shadow: none; font-size: var(--font-size-sm); white-space: nowrap; }
 .work-backlog-group > .tasks-issue-group-header > .tasks-icon-button { width: 28px; padding: 0; }
@@ -597,6 +605,28 @@
 .work-panel .work-item-list { padding: 0; }
 .work-content--tasks > .work-panel-heading { padding: 12px 16px 0; flex-wrap: wrap; }
 .work-page .work-content.work-content--items { display: flex; flex-direction: column; gap: 8px; padding: 5px var(--work-space-inline-padding, var(--app-page-padding-x)); }
+/* Let short result sets fill the pane, including the first server render. */
+.work-page .work-content.work-content--items:has(
+    > .work-item-list + .app-pagination,
+    > .work-backlog .app-pagination,
+    > :is(.work-timeline, .work-timeline-results) > .app-pagination,
+    > .work-reports > .work-report-catalog > .app-pagination
+) {
+    padding-bottom: 0;
+}
+.work-content--items > .app-pagination,
+.work-content--items > .work-timeline > .app-pagination {
+    width: auto;
+    margin-inline: calc(-1 * var(--work-space-inline-padding, var(--app-page-padding-x)));
+}
+.work-backlog:has(.app-pagination),
+.work-timeline-results.work-panel:has(> .app-pagination),
+.work-reports:has(> .work-report-catalog > .app-pagination),
+.work-report-catalog:has(> .app-pagination) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+}
 /* Space-specific fields; the shared app-toolbar owns control geometry. */
 .work-view-toolbar-fields { display: flex; align-items: center; flex-wrap: wrap; gap: var(--app-toolbar-gap); min-width: 0; max-width: 100%; margin: 0; padding: 0; border: 0; }
 .work-view-toolbar-fields > .documents-field, .work-view-toolbar-field { display: block; width: 190px; min-width: 0; max-width: 100%; margin: 0; }
@@ -1048,7 +1078,6 @@
 .work-timeline-scales .tasks-filter-button:disabled { background: transparent; opacity: .55; cursor: default; }
 .work-timeline-scales .tasks-filter-button[aria-pressed=true] { background: var(--primary-button-bg); }
 .work-timeline-viewport { overflow: auto; min-height: 0; flex: 0 1 auto; border: 1px solid var(--border-color); border-radius: var(--dropdown-control-radius); background: var(--card-bg); position: relative; isolation: isolate; overscroll-behavior: contain; }
-.work-timeline-viewport > :is(.app-load-more, .work-list-more, .work-list-more-error) { position: sticky; left: 0; }
 .work-timeline-table { --timeline-meta: 560px; --timeline-panel-inset: 5px; --timeline-panel-padding: 10px; border-spacing: 0; border-collapse: separate; table-layout: fixed; width: calc(var(--timeline-meta) + var(--timeline-width)); font-size: var(--font-size-sm, 13px); }
 .work-timeline-work-col { width: var(--timeline-meta); }
 .work-timeline-table th, .work-timeline-table td { box-sizing: border-box; padding: 0; text-align: left; height: var(--timeline-row-height); border-bottom: 1px solid var(--border-color); }

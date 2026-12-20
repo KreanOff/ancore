@@ -1,3 +1,4 @@
+import { PAGE_SIZE } from './Pagination';
 import { t } from './i18n';
 export interface LoadMoreProps {
   loaded: number;
@@ -26,7 +27,7 @@ export function LoadMore({
   completeLabel = t('Wszystkie wyniki'),
   announceCount = true,
 }: LoadMoreProps) {
-  if (!hasMore && total <= 20 && !loading && !error) return null;
+  if (!hasMore && total <= PAGE_SIZE && !loading && !error) return null;
   const locked = loading || disabled || !hasMore;
   const text = loading ? t('Wczytywanie…') : hasMore ? t('Pokaż więcej') : completeLabel;
   return (

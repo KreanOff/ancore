@@ -13,7 +13,7 @@
             </tr>{% endfor %}</tbody>
         </table>
     </div>
-    {% include 'spaces/load_more.html' with more_url=timeline.more_url loaded_count=timeline.loaded_count count=timeline.count label='Oś czasu'|t only %}
+    {% include 'core/includes/pagination.html' with page=page label='Oś czasu'|t %}
     {% else %}
     {% if query or item_filter_count %}
         {% include 'tasks/includes/detail_empty_state.html' with text_only=True title='Brak zadań na osi czasu'|t description='Zmień kryteria wyszukiwania lub filtry, aby zobaczyć zadania.'|t only %}

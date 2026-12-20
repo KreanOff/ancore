@@ -1,8 +1,17 @@
 """Explicit fixtures for the independent Space domain."""
 from uuid import uuid4
 
+from django.db import connection
+
 from .defaults import template_definitions
 from .models import Space, SpaceConfiguration, SpaceTask
+
+
+def analyze_task_fixture():
+    """Autovacuum cannot see the uncommitted tasks after earlier TestCase rollbacks."""
+    if connection.vendor == 'postgresql':
+        with connection.cursor() as cursor:
+            cursor.execute('ANALYZE spaces_spacetask, spaces_workitem')
 
 
 def make_space(**values):

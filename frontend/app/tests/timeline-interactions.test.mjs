@@ -204,7 +204,7 @@ function harness(initialItem = item()) {
     csrfToken: 'timeline-csrf',
     busy: false,
     lockResults: () => () => {},
-    moreControl: () => null,
+    pageControl: () => null,
     onUpdate: (next) => updates.push(next),
     onFilterUrlChange: (url, operation) => navigation.push({ url, operation }),
   };
@@ -299,11 +299,12 @@ test('keyboard scheduling sends only date fields and source snapshot to the dire
   app.destroy();
 });
 
-test('loading more preserves the calendar viewport and uses the shared control below its rows', () => {
+test('paging preserves the horizontal calendar position and keeps navigation outside its scrolling table', () => {
   const app = harness();
-  const control = { type: 'button', props: { children: 'Pokaż więcej' } };
-  let tree = app.render({ moreControl: () => control });
-  assert.ok(nodes(byClass(tree, 'work-timeline-viewport')).includes(control));
+  const control = { type: 'button', props: { children: 'Następna strona' } };
+  let tree = app.render({ pageControl: () => control });
+  assert.ok(nodes(tree).includes(control));
+  assert.ok(!nodes(byClass(tree, 'work-timeline-viewport')).includes(control));
   app.viewport.scrollLeft = 700;
   tree = app.render({ data: { ...app.props.data, items: [item(), item({ id: 8 })] } });
   assert.equal(app.viewport.scrollLeft, 700);
@@ -334,28 +335,28 @@ test('pending guard blocks two callbacks before rerender and unlocks after the r
   const app = harness(),
     gate = deferred();
   app.context.wait = gate.promise;
-  let moreLocked;
+  let pageLocked;
   const bar = byClass(
     app.render({
-      moreControl: (locked) => {
-        moreLocked = locked;
+      pageControl: (locked) => {
+        pageLocked = locked;
         return null;
       },
     }),
     'work-timeline-bar-body',
   );
-  assert.equal(moreLocked, false);
+  assert.equal(pageLocked, false);
   bar.props.onKeyDown(keyboard());
   bar.props.onKeyDown(keyboard());
   assert.equal(app.requests.length, 1);
   assert.equal(byClass(app.render(), 'work-timeline-bar-body').props['aria-disabled'], true);
-  assert.equal(moreLocked, true);
+  assert.equal(pageLocked, true);
   assert.match(text(app.render()), /Zapisuję daty PRO-7/);
   gate.resolve();
   await settle();
   assert.equal(app.updates.length, 1);
   assert.equal(byClass(app.render(), 'work-timeline-bar-body').props['aria-disabled'], false);
-  assert.equal(moreLocked, false);
+  assert.equal(pageLocked, false);
   app.destroy();
 });
 

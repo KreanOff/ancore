@@ -236,7 +236,7 @@ export function useItemMotion(data: DetailData, onCancel: () => void) {
       else
         list.insertBefore(
           current.marker,
-          before || list.querySelector('.work-backlog-create, .work-board-create'),
+          before || list.querySelector('.app-load-more, .work-backlog-create, .work-board-create'),
         );
     } else current.marker.remove();
     animateLayout();

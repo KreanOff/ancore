@@ -72,5 +72,5 @@
                 {% endfor %}
                 </div>
             </section>
-            {% include 'spaces/load_more.html' with more_url=tag_window.more_url loaded_count=tag_window.loaded_count count=tag_window.total_tags label='Tagi'|t complete_label='Wszystkie tagi'|t only %}
+            {% include 'core/includes/pagination.html' with pagination=tag_window.pagination label='Tagi'|t only %}
         </div>

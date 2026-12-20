@@ -1,4 +1,4 @@
-"""Filtering, sorting and incremental loading of the Space tag directory."""
+"""Filtering, sorting and pagination of the Space tag directory."""
 import unicodedata
 
 from django.db.models import Case, Count, IntegerField, Prefetch, Q, Value, When
@@ -191,7 +191,7 @@ def _tag_sort_queryset(queryset, sort_value):
 
 
 def tag_window_for_request(request, space):
-    from spaces.list_window import LIST_BATCH_SIZE, group_limit
+    from core.list_window import window_page, window_payload
     from spaces.services import space_url, visible_items
 
     workplace = getattr(request, 'workplace', None)
@@ -215,26 +215,12 @@ def tag_window_for_request(request, space):
     )
     queryset = queryset.annotate(total_tasks=Count('space_tasks', filter=Q(space_tasks__pk__in=visible_items(request).filter(task__parent__isnull=True).values('task_id')), distinct=True))
     queryset = _tag_sort_queryset(queryset, sort)
-    total_tags = queryset.count()
-    limit = group_limit(request, 'tags_limit', total_tags)
-
-    tags = list(
-        queryset.prefetch_related('related_tags')[:limit]
-    )
+    page = window_page(queryset.prefetch_related('related_tags'), request, limit_parameter='tags_limit')
+    tags = list(page)
     for tag in tags:
         related_tags = list(tag.related_tags.all())
         tag.related_tag_ids = ','.join(str(related_tag.id) for related_tag in related_tags)
         tag.related_tags_label = ', '.join(related_tag.name for related_tag in related_tags) or t('Brak powiązań')
-
-    loaded_count = len(tags)
-    more_url = ''
-    if loaded_count < total_tags:
-        params = request.GET.copy()
-        params.pop('page', None)
-        params.pop('page_size', None)
-        params['view'] = 'tags'
-        params['tags_limit'] = min(loaded_count + LIST_BATCH_SIZE, total_tags)
-        more_url = space_url(request, space) + '?' + params.urlencode()
 
     return {
         'tags': tags,
@@ -249,7 +235,6 @@ def tag_window_for_request(request, space):
         'sort_label': TAG_SORT_OPTION_MAP[sort]['label'],
         'sort_direction': TAG_SORT_OPTION_MAP[sort]['direction'],
         'filters': _tag_filter_options(workspace_owner(request), workplace=workplace, space=space),
-        'total_tags': total_tags,
-        'loaded_count': loaded_count,
-        'more_url': more_url,
+        'total_tags': page.paginator.count,
+        'pagination': window_payload(request, page, space_url(request, space), extra={'view': 'tags'}),
     }

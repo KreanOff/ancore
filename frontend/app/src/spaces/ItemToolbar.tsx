@@ -45,7 +45,7 @@ function itemQueryUrl(url: string, values: Record<string, string | readonly stri
   next.searchParams.delete('page');
   next.searchParams.delete('timeline_limit');
   [...next.searchParams.keys()]
-    .filter((key) => key.startsWith('list_limit_') || key.startsWith('backlog_limit_'))
+    .filter((key) => /^(?:list_limit_|backlog_limit_|board_limit_|backlog_page_)/.test(key))
     .forEach((key) => next.searchParams.delete(key));
   for (const [key, value] of Object.entries(values)) {
     if (typeof value === 'string' && value) {

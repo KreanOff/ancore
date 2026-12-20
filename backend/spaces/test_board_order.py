@@ -230,12 +230,21 @@ class BoardOrderTests(TestCase):
         original = self.order()
         outside = WorkItem.objects.get(pk=original[-1])
         previous = WorkItem.objects.get(pk=original[-2])
-        self.assertEqual(self.move(outside, before=self.first, query='?page=1').status_code, 200)
+        self.assertEqual(self.move(outside, before=self.first, query='?page=1').status_code, 400)
+        self.assertEqual(self.move(outside, before=self.first, query='?board_limit_new=150').status_code, 200)
         self.assertEqual(self.order(), [outside.pk, *original[:-1]])
-        self.assertEqual(self.move(outside, after=previous, query='?page=2').status_code, 200)
+        self.assertEqual(self.move(outside, after=previous, query='?board_limit_new=150').status_code, 200)
         self.assertEqual(self.order(), original)
-        self.assertEqual(self.move(self.first, after=outside, query='?page=2').status_code, 200)
+        self.assertEqual(self.move(self.first, after=outside, query='?board_limit_new=150').status_code, 200)
         self.assertEqual(self.order(), [*original[1:], self.first.pk])
+
+    def test_drop_after_last_loaded_card_keeps_the_hidden_tail(self):
+        for number in range(50):
+            self.create_item(f'Extra {number}')
+        original = self.order()
+        anchor = WorkItem.objects.get(pk=original[49])
+        self.assertEqual(self.move(self.first, after=anchor).status_code, 200)
+        self.assertEqual(self.order(), [*original[1:50], self.first.pk, *original[50:]])
 
     def test_kanban_reorders_and_never_moves_backlog_items(self):
         self.space.template = 'kanban'

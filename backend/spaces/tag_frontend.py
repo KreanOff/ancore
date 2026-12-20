@@ -51,6 +51,5 @@ def tags_page(request, context):
         } for tag in tags],
         'query': window['query'], 'filters': {key: window[key] for key in ('priority', 'status', 'category', 'scope', 'owner')},
         'filter_options': window['filters'], 'sort': window['sort'], 'sort_options': context['tag_sort_options'],
-        'window': {key: value for key, value in window.items() if key in {
-            'total_tags', 'loaded_count', 'more_url'}},
+        'window': window['pagination'],
     }}

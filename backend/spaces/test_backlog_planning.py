@@ -108,15 +108,16 @@ class BacklogPlanningTests(TestCase):
         session['active_workplace_id'] = other_workspace.pk; session.save()
         self.assertEqual(self.client.post(f'/space/{self.space.slug}/backlog/plan/', {'item_ids': [self.first.pk]}).status_code, 404)
 
-    def test_selection_outside_loaded_group_cannot_be_used_until_expanded(self):
+    def test_bulk_selection_must_be_on_the_current_page(self):
         for number in range(100):
             SpaceTask.objects.create(space=self.space, created_by=self.owner, title=f'Extra {number}')
         last = WorkItem.objects.filter(space=self.space).last()
         self.assertEqual(self.bulk([self.first, last], self.planned.pk, query='page=1').status_code, 400)
-        response = self.bulk([self.first, last], self.planned.pk, query='page=2&backlog_limit_backlog=103')
+        self.assertEqual(self.bulk([self.first, last], self.planned.pk, query='backlog_page_backlog=3').status_code, 400)
+        response = self.bulk([last], self.planned.pk, query='page=2&backlog_page_backlog=3')
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()['changed'], 2)
-        self.assertEqual(parse_qs(urlsplit(response.json()['url']).query), {'backlog_limit_backlog': ['103'], 'view': ['backlog']})
+        self.assertEqual(response.json()['changed'], 1)
+        self.assertEqual(parse_qs(urlsplit(response.json()['url']).query), {'backlog_page_backlog': ['3'], 'view': ['backlog']})
 
     def test_expanding_backlog_does_not_raise_the_bulk_selection_cap(self):
         for number in range(98):
@@ -160,7 +161,7 @@ class BacklogPlanningTests(TestCase):
         self.planned.state = 'closed'; self.planned.save()
         page = self.client.get(self.url())
         self.assertEqual(page.context['backlog_totals']['total'], 103)
-        self.assertEqual(len(page.context['items']), 20)
+        self.assertEqual(len(page.context['items']), 50)
         self.assertEqual(page.context['sprints'], [])
 
     def test_contextual_create_defaults_and_return_to_backlog(self):

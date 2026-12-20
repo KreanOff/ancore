@@ -1,6 +1,6 @@
-{% load ancore_i18n %}{% if next_url %}
+{% load ancore_i18n list_window %}{% result_page_size as page_size %}{% if next_url %}
 <a class="tasks-filter-button work-list-more app-load-more" href="{{ next_url }}" aria-label="{% t 'Pokaż więcej' %}{% if label %}: {{ label }}{% endif %} ({{ loaded }} / {{ total }})">{% t 'Pokaż więcej' %} <span class="work-list-more__count">({{ loaded }} / {{ total }})</span></a>
-{% elif total > 20 %}
+{% elif total > page_size %}
 {% t 'Wszystkie wyniki' as all_results %}
 <button class="tasks-filter-button work-list-more app-load-more" type="button" disabled{% if label %} aria-label="{{ complete_label|default:all_results }}: {{ label }} ({{ loaded }} / {{ total }})"{% endif %}>{{ complete_label|default:all_results }} <span class="work-list-more__count">({{ loaded }} / {{ total }})</span></button>
 {% endif %}

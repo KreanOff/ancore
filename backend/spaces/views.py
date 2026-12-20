@@ -34,7 +34,7 @@ from workplaces.policy import module_enabled, read_only
 from workplaces.services import workplace_people, workspace_owner
 from .avatars import save_space_avatar
 from .backlog import bulk_plan_items, move_backlog_item
-from .backlog_window import backlog_more_url, backlog_window
+from .backlog_window import backlog_pages, backlog_pagination, backlog_window
 from .board import move_board_item
 from .defaults import TEMPLATES, classification_options, configuration_name_color, issue_type_icon, status_appearance, status_flow_stage, status_icon, template_settings
 from .dashboard import dashboard_payload
@@ -43,7 +43,7 @@ from .models import Space, SpaceConfiguration, Sprint, WorkItem
 from .services import app_url, can_manage_spaces, decorate_directory_spaces, manage_configuration, manage_space, record, set_status, space_settings_filters, space_settings_url, space_url, task_subtasks_url, task_url, transition_allowed, update_sprint, visible_items, visible_spaces
 from .summary import SUMMARY_SCOPES, materialized_summary_items, space_summary, summary_scope
 from .item_query import filter_item_values, item_filter_values, item_sort, order_items
-from .list_window import group_limit, list_url, list_window, more_url, timeline_more_url
+from .list_window import board_more_url, board_window, list_url
 from .report_catalog import report_catalog, report_output
 from .report_history import report_history
 from .reports import space_reports
@@ -333,7 +333,7 @@ def detail_context(request, space, view):
         assignee_keys.update(str(person.pk) for person in assignee_options)
     item_query_params = request.GET.copy()
     for key in list(item_query_params):
-        if key == 'timeline_limit' or key.startswith(('list_limit_', 'backlog_limit_')):
+        if key in {'page', 'timeline_limit'} or key.startswith(('list_limit_', 'backlog_limit_', 'board_limit_', 'backlog_page_')):
             item_query_params.pop(key)
     filter_context = {
         **summary_filters, 'query': query, 'assignee_options': assignee_options,
@@ -363,19 +363,12 @@ def detail_context(request, space, view):
     items = order_items(request, items, view)
     counts = dict(all_items.order_by().values_list('status').annotate(n=Count('pk')))
     column_counts = counts if view == 'list' else dict(items.order_by().values_list('status').annotate(n=Count('pk')))
-    if view == 'list':
-        page = None
-        rows = decorate_items(request, list_window(request, space, items, column_counts))
-    elif view == 'timeline':
-        page = None
-        timeline_count = sum(column_counts.values())
-        rows = decorate_items(request, items[:group_limit(request, 'timeline_limit', timeline_count)])
-    elif view == 'board':
-        page = None
-        rows = decorate_items(request, items)
+    page = None
+    if view == 'board':
+        rows = decorate_items(request, board_window(request, items, column_counts))
     elif view == 'backlog':
-        page = None
-        rows = decorate_items(request, backlog_window(request, items))
+        pages = backlog_pages(request, items)
+        rows = decorate_items(request, backlog_window(request, items, pages))
     else:
         page = window_page(items, request)
         rows = decorate_items(request, page.object_list)
@@ -391,8 +384,7 @@ def detail_context(request, space, view):
         start, end = (min(dates), max(dates)) if dates else (timezone.localdate(), timezone.localdate() + timedelta(days=27))
         duration = min(max((end - start).days + 1, 7), (date.max - start).days + 1)
         timeline = {'start': start, 'end': start + timedelta(days=duration - 1), 'today': timezone.localdate(),
-                    'count': timeline_count, 'loaded_count': len(rows),
-                    'more_url': timeline_more_url(request, space, len(rows), timeline_count)}
+                    'count': page.paginator.count}
         for item in rows:
             if not item.timeline_start:
                 continue
@@ -410,10 +402,8 @@ def detail_context(request, space, view):
                 if space.template == 'scrum':
                     initial['planning_sprint'] = active_sprint.pk
                 column['create_item_url'] = board_url(request, space, 'items/create/') + '&' + urlencode(initial)
-    if view == 'list':
-        for column in columns:
             column['loaded_count'] = len(column['items'])
-            column['more_url'] = more_url(request, space, column['key'], column['loaded_count'], column['count'])
+            column['more_url'] = board_more_url(request, space, column['key'], column['loaded_count'], column['count'])
     sprint_totals = {row['sprint_id']: row for row in all_items.order_by().values('sprint_id').annotate(
         total=Count('pk'), point_total=Sum('points', default=0),
         finished=Count('pk', filter=Q(task__status='closed')),
@@ -436,15 +426,12 @@ def detail_context(request, space, view):
         sprint.finished_count = sprint.planning['finished']
         sprint.open_count = sprint.visible_count - sprint.finished_count
         if view == 'backlog':
-            sprint.loaded_count = len(sprint.visible_items)
-            sprint.more_url = backlog_more_url(request, space, sprint.pk, sprint.loaded_count, sprint.open_count)
+            sprint.pagination = backlog_pagination(request, space, pages, sprint.pk)
     backlog_context = {'backlog_totals': planning_totals(items.filter(sprint__isnull=True)),
                        'bulk_plan_url': backlog_url(request, space, 'backlog/plan/'),
                        'backlog_create_url': backlog_url(request, space, 'items/create/')} if view == 'backlog' else {}
     if view == 'backlog':
-        backlog_context['backlog_loaded_count'] = sum(item.sprint_id is None for item in rows)
-        backlog_context['backlog_more_url'] = backlog_more_url(
-            request, space, None, backlog_context['backlog_loaded_count'], backlog_context['backlog_totals']['total'])
+        backlog_context['backlog_pagination'] = backlog_pagination(request, space, pages, None)
     sort = item_sort(request, view)
     toolbar_context = {'item_sort': sort, 'can_reorder': sort['manual']}
     create_item_url = (backlog_url(request, space, 'items/create/') if view == 'backlog'
@@ -940,7 +927,8 @@ def item_action(request, pk=None, space_pk=None, key=None):
                 space = space_object(request, item.space_id)
                 candidates, _ = filtered_space_items(request, space, visible_items(request).filter(space=space), timezone.now())
                 active_sprint = space.sprints.filter(state='active').first()
-                move_board_item(request, space, item, items_for_view(space, candidates, 'board', active_sprint))
+                candidates = items_for_view(space, candidates, 'board', active_sprint)
+                move_board_item(request, space, item, board_window(request, candidates.order_by('rank', 'pk')))
             elif action in {'backlog', 'board'}:
                 old_flow = flow_snapshot(item)
                 item.in_backlog = action == 'backlog'

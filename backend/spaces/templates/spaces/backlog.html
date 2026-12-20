@@ -20,7 +20,7 @@
             {% endfor %}
             {% if can_edit %}<a href="{{ sprint.create_item_url }}" class="work-backlog-create tasks-project-menu-button" data-work-open aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i>{% t 'Utwórz zadanie w sprincie' %}</a>{% endif %}
         </div>
-        {% include 'spaces/load_more.html' with label=sprint.name count=sprint.open_count loaded_count=sprint.loaded_count more_url=sprint.more_url only %}
+        {% include 'core/includes/pagination.html' with label=sprint.name pagination=sprint.pagination only %}
     </section>
     {% endif %}
     {% endfor %}
@@ -35,6 +35,6 @@
             {% endfor %}
             {% if can_edit %}<a href="{{ backlog_create_url }}" class="work-backlog-create tasks-project-menu-button" data-work-open aria-haspopup="dialog"><i data-icon="plus" aria-hidden="true"></i>{% t 'Utwórz zadanie w backlogu' %}</a>{% endif %}
         </div>
-        {% include 'spaces/load_more.html' with label='Backlog' count=backlog_totals.total loaded_count=backlog_loaded_count more_url=backlog_more_url only %}
+        {% include 'core/includes/pagination.html' with label='Backlog' pagination=backlog_pagination only %}
     </section>
 </div>

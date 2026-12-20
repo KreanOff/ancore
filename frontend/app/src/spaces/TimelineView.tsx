@@ -117,7 +117,7 @@ interface Props {
   onFilterUrlChange: FilterUrlChange;
   createAction: ReactNode;
   lockResults: () => (() => void) | null;
-  moreControl: (locked: boolean) => ReactNode;
+  pageControl: (locked: boolean) => ReactNode;
   onUpdate: (item: Item) => void;
 }
 interface Gesture {
@@ -140,7 +140,7 @@ export default function Timeline({
   onFilterUrlChange,
   createAction,
   lockResults,
-  moreControl,
+  pageControl,
   onUpdate,
 }: Props) {
   const [scale, setScale] = useState<TimelineScale>('weeks');
@@ -610,7 +610,6 @@ export default function Timeline({
               })}
             </tbody>
           </table>
-          {moreControl(locked)}
         </div>
       ) : (
         <EmptyState
@@ -628,6 +627,7 @@ export default function Timeline({
           }
         />
       )}
+      {pageControl(locked)}
       {editing ? (
         <DatesDialog
           key={editing.id}

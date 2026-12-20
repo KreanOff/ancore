@@ -69,7 +69,7 @@ class TimelineTests(TestCase):
         for scoped in (True, False):
             with self.subTest(scoped=scoped):
                 payload = self.page(scoped)
-                self.assertIsNone(payload['pagination'])
+                self.assertEqual(payload['pagination']['count'], 2)
                 self.assertEqual(len(payload['items']), 2)
                 rows = {row['task_id']: row for row in payload['items']}
                 self.assertEqual(rows[self.task.pk]['end_on'], '2026-10-23')
@@ -85,9 +85,9 @@ class TimelineTests(TestCase):
         self.assertEqual([row['task_id'] for row in self.page(q='Bez planu')['items']], [self.unscheduled.pk])
         self.assertEqual(self.page(q='Nieistniejące')['items'], [])
         self.assertEqual(self.page(status='closed')['items'], [])
-        self.assertIsNone(self.page(status='closed')['pagination'])
+        self.assertEqual(self.page(status='closed')['pagination']['count'], 0)
 
-    def test_unscheduled_tasks_are_available_in_incremental_window_and_old_page_is_ignored(self):
+    def test_unscheduled_tasks_are_available_on_nonoverlapping_pages(self):
         tasks = SpaceTask.objects.bulk_create([
             SpaceTask(created_by=self.owner, space=self.space, title=f'Bez dat {index:03}') for index in range(101)
         ])
@@ -95,16 +95,12 @@ class TimelineTests(TestCase):
             WorkItem(task=task, space=self.space, key=f'{self.space.key}-{index}', number=index, rank=index * 100)
             for index, task in enumerate(tasks, start=3)
         ])
-        first, second = self.page(), self.page(page=2)
-        self.assertIsNone(first['pagination'])
-        self.assertIsNone(second['pagination'])
-        self.assertEqual((len(first['items']), len(second['items'])), (20, 20))
-        self.assertEqual((first['timeline']['loaded_count'], first['timeline']['count']), (20, 103))
-        self.assertEqual([row['id'] for row in first['items']], [row['id'] for row in second['items']])
-        expanded = self.page(timeline_limit=103)
-        self.assertEqual(len(expanded['items']), 103)
-        self.assertEqual(expanded['timeline']['more_url'], '')
-        self.assertEqual({row['task_id'] for row in expanded['items']},
+        pages = [self.page(page=number) for number in (1, 2, 3)]
+        self.assertEqual([len(page['items']) for page in pages], [50, 50, 3])
+        self.assertEqual([page['pagination']['page'] for page in pages], [1, 2, 3])
+        self.assertTrue(all(page['timeline']['count'] == 103 for page in pages))
+        self.assertEqual(pages[-1]['pagination']['next'], '')
+        self.assertEqual({row['task_id'] for page in pages for row in page['items']},
                          {self.task.pk, self.unscheduled.pk, *(task.pk for task in tasks)})
 
     def test_move_preserves_local_clock_across_dst_and_records_actual_actor(self):

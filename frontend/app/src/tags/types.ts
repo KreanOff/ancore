@@ -1,3 +1,4 @@
+import type { PaginationData } from '../shared/Pagination';
 import type { FormDialogData, FormSchema } from '../forms/FormDialog';
 import type { Space } from '../spaces/DirectoryPage';
 export interface TagNote {
@@ -41,9 +42,5 @@ export interface TagsData {
   filter_options: Record<string, { value: string; label: string }[]>;
   sort: string;
   sort_options: { value: string; label: string; icon: string; direction: string }[];
-  window: {
-    total_tags: number;
-    loaded_count: number;
-    more_url: string;
-  };
+  window: PaginationData;
 }

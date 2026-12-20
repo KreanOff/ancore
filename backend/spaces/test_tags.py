@@ -215,17 +215,17 @@ class SpaceTagTests(TestCase):
         self.assertEqual(self.client.post(self.url(), {'action': 'delete_tag_note', 'tag_id': self.tag.pk, 'note_id': note.pk}).status_code, 404)
 
     def test_filters_sort_loading_and_visible_usage_counts(self):
-        for n in range(27):
+        for n in range(57):
             TaskTag.objects.create(name=f'Wydanie {n:02}', user=self.owner, workplace=self.workspace, space=self.space, priority='high')
         url = self.url() + '&q=Wydanie&priority=high&sort=name_desc&page_size=25'
         response = self.client.get(url)
-        self.assertEqual(response.context['tag_window']['total_tags'], 27)
-        self.assertEqual(response.context['tag_window']['loaded_count'], 20)
-        self.assertEqual(response.context['tags'][0].name, 'Wydanie 26')
-        next_url = response.context['tag_window']['more_url']
+        self.assertEqual(response.context['tag_window']['total_tags'], 57)
+        self.assertEqual(response.context['tag_window']['pagination']['end'], 50)
+        self.assertEqual(response.context['tags'][0].name, 'Wydanie 56')
+        next_url = response.context['tag_window']['pagination']['next']
         self.assertTrue(next_url.startswith(self.url().split('?')[0]))
         self.assertIn('q=Wydanie', next_url)
-        self.assertEqual(len(self.client.get(next_url).context['tags']), 27)
+        self.assertEqual(len(self.client.get(next_url).context['tags']), 7)
         self.client.force_login(self.member)
         self.task.visibility = 'private'
         self.task.private_owner = self.owner
@@ -334,75 +334,65 @@ class TagWindowTests(TestCase):
         self.assertEqual(response.status_code, 200)
         return response.json()['data']
 
-    def test_plain_and_scoped_html_and_api_load_twenty_and_remove_page_controls(self):
+    def test_plain_and_scoped_html_and_api_use_fixed_size_pages(self):
         for scoped in (False, True):
             with self.subTest(scoped=scoped):
-                target = self.url(scoped, page=99, page_size=150)
+                target = self.url(scoped, page_size=150)
                 response = self.client.get(target, follow=True)
                 self.assertEqual(response.status_code, 200)
-                window = response.context['tag_window']
-                self.assertEqual((window['loaded_count'], window['total_tags']), (20, 65))
-                self.assertEqual(list(response.context['tags']), self.tags[:20])
+                page = response.context['tag_window']['pagination']
+                self.assertEqual((page['start'], page['end'], page['count']), (1, 50, 65))
+                self.assertEqual(list(response.context['tags']), self.tags[:50])
                 self.assertContains(response, 'Tagi (<span data-toolbar-list-count-value>65</span>)')
-                self.assertContains(response, 'Pokaż więcej: Tagi (20 / 65)')
-                self.assertNotContains(response, 'Strony tagów')
+                self.assertContains(response, 'page=2')
+                self.assertNotContains(response, 'Pokaż więcej: Tagi')
                 self.assertNotContains(response, 'data-project-search-page-size')
                 data = self.page(target, scoped=scoped)
-                self.assertEqual(set(data['window']), {'total_tags', 'loaded_count', 'more_url'})
-                self.assertEqual(data['window']['loaded_count'], 20)
-                self.assertEqual([tag['id'] for tag in data['tags']], [tag.pk for tag in self.tags[:20]])
+                self.assertEqual(data['window']['end'], 50)
+                self.assertEqual([tag['id'] for tag in data['tags']], [tag.pk for tag in self.tags[:50]])
 
-    def test_more_retains_prefix_and_filters_through_last_partial_batch(self):
+    def test_next_page_preserves_filters_and_skips_first_fifty(self):
         params = {'q': 'Wydanie', 'category': 'general', 'scope': 'tasks', 'owner': 'Zespół',
                   'status': 'active', 'sort': 'name_desc'}
-        data = self.page(page=2, page_size=10, **params)
+        data = self.page(page_size=10, **params)
         expected = [tag.pk for tag in reversed(self.tags)]
-        for loaded in (20, 40, 60, 65):
-            with self.subTest(loaded=loaded):
-                self.assertEqual([tag['id'] for tag in data['tags']], expected[:loaded])
-                self.assertEqual(data['window']['loaded_count'], loaded)
-                self.assertEqual(data['window']['total_tags'], 65)
-                target = data['window']['more_url']
-                if loaded == 65:
-                    self.assertEqual(target, '')
-                else:
-                    query = parse_qs(urlsplit(target).query)
-                    self.assertEqual(query, {key: [str(value)] for key, value in {
-                        'view': 'tags', **params, 'tags_limit': min(loaded + 20, 65),
-                    }.items()})
-                    data = self.page(target)
+        self.assertEqual([tag['id'] for tag in data['tags']], expected[:50])
+        target = data['window']['next']
+        self.assertEqual(parse_qs(urlsplit(target).query), {key: [str(value)] for key, value in {
+            'view': 'tags', **params, 'page': 2,
+        }.items()})
+        last = self.page(target)
+        self.assertEqual([tag['id'] for tag in last['tags']], expected[50:])
+        self.assertEqual(last['window']['next'], '')
+        self.assertEqual(self.page(last['window']['previous'])['tags'], data['tags'])
         filtered = self.page(priority='high', sort='name_desc', tags_limit=40)
         self.assertEqual([tag['id'] for tag in filtered['tags']], [tag.pk for tag in reversed(self.tags[::2])])
-        self.assertEqual(filtered['window'], {'total_tags': 33, 'loaded_count': 33, 'more_url': ''})
+        self.assertEqual(filtered['window']['count'], 33)
+        self.assertEqual(filtered['window']['next'], '')
 
-    def test_limits_are_bounded_and_all_rows_remain_reachable(self):
-        for value in ('', '-1', '0', '5', 'abc', '20.5', '９９', '0' * 200):
+    def test_invalid_page_and_legacy_size_cannot_expand_results(self):
+        for value in ('', '-1', '0', 'abc', '20.5', '９９', '0' * 200):
             with self.subTest(value=value):
-                data = self.page(tags_limit=value)
-                self.assertEqual([tag['id'] for tag in data['tags']], [tag.pk for tag in self.tags[:20]])
+                data = self.page(page=value, tags_limit=999)
+                self.assertEqual([tag['id'] for tag in data['tags']], [tag.pk for tag in self.tags[:50]])
         for value in ('9' * 200, '0' * 200 + '65'):
             with self.subTest(value=value):
-                data = self.page(tags_limit=value)
-                self.assertEqual([tag['id'] for tag in data['tags']], [tag.pk for tag in self.tags])
-                self.assertEqual(data['window']['more_url'], '')
+                data = self.page(page=value)
+                self.assertEqual([tag['id'] for tag in data['tags']], [tag.pk for tag in self.tags[50:]])
+                self.assertEqual(data['window']['next'], '')
 
-    def test_completed_small_and_empty_results_have_correct_footer(self):
-        response = self.client.get(self.url(tags_limit=999))
-        self.assertContains(response, 'Wszystkie tagi <span class="work-list-more__count">(65 / 65)</span>', html=False)
-        self.assertContains(response, 'aria-label="Wszystkie tagi: Tagi (65 / 65)"', html=False)
-        self.assertNotContains(response, 'Pokaż więcej: Tagi')
+    def test_small_and_empty_results_omit_footer(self):
         for query, expected_count in (('Wydanie 00', 1), ('Brak wyników', 0)):
             with self.subTest(query=query):
                 data = self.page(q=query, tags_limit=999)
-                self.assertEqual(data['window'], {'total_tags': expected_count, 'loaded_count': expected_count, 'more_url': ''})
+                self.assertEqual(data['window']['count'], expected_count)
+                self.assertFalse(data['window']['previous'] or data['window']['next'])
                 response = self.client.get(self.url(q=query, tags_limit=999))
-                # The global notification dialog has its own hidden load-more button.
-                self.assertNotRegex(response.content.decode(),
-                                    r'<(?:a|button)\b(?=[^>]*class="[^"]*\bwork-list-more\b)(?![^>]*data-notification-more)[^>]*>')
+                self.assertNotContains(response, 'Strony wyników · Tagi')
         self.assertContains(response, 'Nie znaleziono tagów.')
 
-    def test_more_rechecks_space_access_and_workspace_scope(self):
-        target = self.page()['window']['more_url']
+    def test_next_page_rechecks_space_access_and_workspace_scope(self):
+        target = self.page()['window']['next']
         SpaceMembership.objects.filter(space=self.space, user=self.member).delete()
         endpoint = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/')
         self.assertEqual(self.client.get(endpoint, {'url': target}).status_code, 404)
@@ -412,21 +402,21 @@ class TagWindowTests(TestCase):
         self.assertEqual(response.status_code, 200)
         data = response.json()['data']
         self.assertEqual([tag['id'] for tag in data['tags']], [self.foreign_tag.pk])
-        self.assertEqual(data['window'], {'total_tags': 1, 'loaded_count': 1, 'more_url': ''})
+        self.assertEqual(data['window']['count'], 1)
 
-    def test_mutations_keep_expanded_context_and_recount_remaining_rows(self):
+    def test_mutations_keep_page_and_recount_remaining_rows(self):
         for scoped in (False, True):
             with self.subTest(scoped=scoped):
-                target = self.url(scoped, tags_limit=40, sort='name_desc', q='Wydanie')
+                target = self.url(scoped, page=2, sort='name_desc', q='Wydanie')
                 response = self.client.post(target, {
                     'action': 'add_tag_note', 'tag_id': self.tags[-1].pk, 'message': 'Notatka',
                 })
                 self.assertEqual(response.status_code, 302)
                 self.assertEqual(response.url, target)
-                self.assertEqual(self.page(response.url, scoped=scoped)['window']['loaded_count'], 40)
-        target = self.url(tags_limit=65)
+                self.assertEqual(len(self.page(response.url, scoped=scoped)['tags']), 15)
+        target = self.url(page=2)
         response = self.client.post(target, {'action': 'delete_tag', 'tag_ids': [self.tags[0].pk]})
         self.assertEqual(response.status_code, 302)
         data = self.page(response.url)
-        self.assertEqual(data['window'], {'total_tags': 64, 'loaded_count': 64, 'more_url': ''})
-        self.assertEqual([tag['id'] for tag in data['tags']], [tag.pk for tag in self.tags[1:]])
+        self.assertEqual(data['window']['count'], 64)
+        self.assertEqual([tag['id'] for tag in data['tags']], [tag.pk for tag in self.tags[51:]])

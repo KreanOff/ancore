@@ -5,6 +5,7 @@ import { Avatar } from '../shared/Avatar';
 import { Icon } from '../shared/Icon';
 import { EmptyState } from '../shared/EmptyState';
 import { LoadMore } from '../shared/LoadMore';
+import { Pagination, type PaginationData } from '../shared/Pagination';
 import { Select } from '../shared/Select';
 import { StatusGroup } from '../shared/StatusGroup';
 import { FormDialog, type FormDialogData } from '../forms/FormDialog';
@@ -63,16 +64,16 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     reorderFocus = useRef<HTMLAnchorElement | null>(null),
     pending = useRef(false),
     currentUrl = useRef(initial.url),
-    listScroll = useRef<number | null>(null);
+    listScroll = useRef<string | null>(null);
   const busy = operationBusy || queryLoading;
   const refreshState = useRef({ data, modal, dragged, busy });
   refreshState.current = { data, modal, dragged, busy };
   useEffect(() => {
     function beforeNavigate(event: Event) {
-      const request = queryRequest.current;
-      if (request) {
+      const controller = queryRequest.current?.controller || backgroundRead.current;
+      if (controller) {
         queueMicrotask(() => {
-          if (!event.defaultPrevented) request.controller.abort();
+          if (!event.defaultPrevented) controller.abort();
         });
       }
     }
@@ -115,14 +116,18 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
       next.view !== data.view
     )
       throw new Error(message);
-    return next;
+    return { next, url: page.url || target };
   }
   async function refreshCurrentResults(message: string) {
     if (queryRequest.current) return false;
     const request = beginResultRead();
     try {
-      const next = await readResults(currentUrl.current, request.signal, message);
+      const { next, url } = await readResults(currentUrl.current, request.signal, message);
       if (request.signal.aborted || life.current.signal.aborted) return false;
+      if (url !== currentUrl.current) {
+        currentUrl.current = url;
+        setPageLocation(url);
+      }
       setData(next);
       setSelected(
         (current) =>
@@ -181,7 +186,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
       // Start after any in-flight save so the new results include its changes.
       if (resultsLocked.current) await resultsLocked.current;
       if (controller.signal.aborted) return;
-      const next = await readResults(
+      const { next, url } = await readResults(
         target,
         controller.signal,
         sorting
@@ -189,9 +194,9 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
           : t('Nie udało się wczytać wyników filtrowania. Spróbuj ponownie.'),
       );
       if (controller.signal.aborted || life.current.signal.aborted) return;
-      if (target !== currentUrl.current) {
-        setPageLocation(target, true);
-        currentUrl.current = target;
+      if (url !== currentUrl.current) {
+        setPageLocation(url, true);
+        currentUrl.current = url;
       }
       setData((current) => {
         // A query refresh does not replace the summary editor's current layout draft.
@@ -266,9 +271,16 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     };
   }, []);
   useLayoutEffect(() => {
-    if (listScroll.current !== null && motion.root.current) {
-      motion.root.current.scrollTop = listScroll.current;
-      listScroll.current = null;
+    const root = motion.root.current,
+      key = listScroll.current;
+    listScroll.current = null;
+    if (!root || !key) return;
+    if (data.view === 'backlog') {
+      const group = key === 'backlog' ? '' : key.replace('sprint_', '');
+      root.querySelector(`[data-work-drop-group="${group}"]`)?.scrollIntoView({ block: 'start' });
+    } else {
+      const viewport = root.querySelector<HTMLElement>('.work-timeline-viewport') || root;
+      viewport.scrollTop = 0;
     }
   }, [data]);
   useLayoutEffect(() => {
@@ -284,56 +296,41 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     } else reorderFocus.current = null;
     if (!operationBusy) reorderFocus.current = null;
   }, [data, operationBusy]);
-  async function loadMore(
-    column: Pick<Status, 'key' | 'label' | 'count' | 'loaded_count' | 'more_url'>,
-  ) {
-    if (pending.current || queryRequest.current || resultsLocked.current || !column.more_url)
-      return;
+  async function loadPage(target: string, key: string) {
+    if (pending.current || queryRequest.current || resultsLocked.current || !target) return;
     const request = beginResultRead();
     pending.current = true;
     setBusy(true);
-    setLoadingStatus(column.key);
+    setLoadingStatus(key);
     setListError(null);
     try {
-      const next = await readResults(
-        column.more_url,
+      const { next, url } = await readResults(
+        target,
         request.signal,
         t('Nie udało się wczytać zadań. Spróbuj ponownie.'),
       );
       if (request.signal.aborted || life.current.signal.aborted) return;
-      listScroll.current = motion.root.current?.scrollTop ?? null;
-      currentUrl.current = column.more_url;
-      setPageLocation(currentUrl.current);
+      const board = next.view === 'board';
+      if (!board) listScroll.current = key;
+      currentUrl.current = url;
+      setPageLocation(url, !board);
       setData(next);
       const visible = new Set(next.items.map((item) => item.id));
       setSelected((current) => new Set([...current].filter((id) => visible.has(id))));
-      const group =
-        next.view === 'list'
-          ? next.columns.find((item) => item.key === column.key)
-          : next.view === 'timeline'
-            ? next.timeline
-            : column.key === 'backlog'
-              ? { loaded_count: next.backlog_loaded_count, count: next.backlog_totals.total }
-              : (() => {
-                  const sprint = next.sprints.find((item) => `sprint_${item.id}` === column.key);
-                  return sprint
-                    ? {
-                        loaded_count: sprint.loaded_count,
-                        count: sprint.visible_count - sprint.finished_count,
-                      }
-                    : undefined;
-                })();
+      const group = board && next.columns.find((item) => item.key === key);
       setNotice(
-        t('{label}: wczytano {value} z {value2} zadań.', {
-          label: column.label,
-          value: group?.loaded_count ?? 0,
-          value2: group?.count ?? 0,
-        }),
+        group
+          ? t('{label}: wczytano {value} z {value2} zadań.', {
+              label: group.label,
+              value: group.loaded_count ?? 0,
+              value2: group.count,
+            })
+          : '',
       );
     } catch (exception) {
       if (!request.signal.aborted && !life.current.signal.aborted)
         setListError({
-          key: column.key,
+          key,
           message:
             exception instanceof Error && exception.name === 'TimeoutError'
               ? t('Serwer nie odpowiedział na czas. Spróbuj ponownie.')
@@ -401,6 +398,10 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
         csrfToken,
         life.current.signal,
       );
+      if (page.url && page.url !== currentUrl.current) {
+        currentUrl.current = page.url;
+        setPageLocation(page.url);
+      }
       motion.capture();
       setData(page.data as DetailData);
       setListError(null);
@@ -461,6 +462,12 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
       data.view === 'board' ? item.status === group : item.sprint_id === group,
     );
   }
+  function groupPagination(group: string | number | null) {
+    if (data.view !== 'backlog') return null;
+    return group === null
+      ? data.backlog_pagination
+      : data.sprints.find((sprint) => sprint.id === group)?.pagination;
+  }
   function reorder(item: Item, step: -1 | 1, link: HTMLAnchorElement) {
     if (busy || dragged || pending.current || !item.editable || !data.sort.manual) return;
     const group = data.view === 'board' ? item.status : item.sprint_id;
@@ -469,11 +476,13 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     if (current < 0) return;
     const index = current + step;
     if (index < 0 || index >= rows.length) {
+      const page = groupPagination(group);
+      if (index < 0 ? page?.previous : page?.next) {
+        setNotice(t('Zadania można przestawiać tylko w obrębie bieżącej strony.'));
+        return;
+      }
       const more =
-        data.view === 'backlog' &&
-        (group === null
-          ? data.backlog_more_url
-          : data.sprints.find((sprint) => sprint.id === group)?.more_url);
+        data.view === 'board' && data.columns.find((column) => column.key === group)?.more_url;
       setNotice(
         index < 0
           ? t('To pierwsze zadanie w grupie.')
@@ -596,7 +605,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
             link,
             notice: t('Zadanie {key} jest na pozycji {value} w grupie.', {
               key: source.key,
-              value: index + 1,
+              value: index + (groupPagination(group)?.start ?? 1),
             }),
           }
         : undefined,
@@ -697,19 +706,33 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
       </>
     );
   }
-  function moreControl(
-    column: Pick<Status, 'key' | 'label' | 'count' | 'loaded_count' | 'more_url'>,
+  function pageControl(
+    pagination: PaginationData | null,
+    key: string,
+    label: string,
     locked = false,
   ) {
+    return (
+      <Pagination
+        data={pagination}
+        label={label}
+        loading={loadingStatus === key}
+        disabled={busy || locked}
+        error={listError?.key === key ? listError.message : undefined}
+        onChange={(url) => void loadPage(url, key)}
+      />
+    );
+  }
+  function moreControl(column: Status) {
     return (
       <LoadMore
         loaded={column.loaded_count ?? column.count}
         total={column.count}
         hasMore={!!column.more_url}
         loading={loadingStatus === column.key}
-        disabled={busy || locked}
+        disabled={busy}
         error={listError?.key === column.key ? listError.message : undefined}
-        onLoad={() => void loadMore(column)}
+        onLoad={() => void loadPage(column.more_url || '', column.key)}
         label={column.label}
         loadingLabel={t('Wczytywanie zadań')}
         completeLabel={t('Wszystkie zadania')}
@@ -797,13 +820,11 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
             </button>
           ) : null}
         </div>
-        {moreControl({
-          key: sprint ? `sprint_${sprint.id}` : 'backlog',
-          label: sprint?.name || 'Backlog',
-          count,
-          loaded_count: sprint ? sprint.loaded_count : data.backlog_loaded_count,
-          more_url: sprint ? sprint.more_url : data.backlog_more_url,
-        })}
+        {pageControl(
+          sprint ? sprint.pagination : data.backlog_pagination,
+          sprint ? `sprint_${sprint.id}` : 'backlog',
+          sprint?.name || 'Backlog',
+        )}
       </StatusGroup>
     );
   }
@@ -998,7 +1019,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
             >
               {data.items.length ? (
                 [...data.columns]
-                  .filter((column) => column.count > 0)
+                  .filter((column) => data.items.some((item) => item.status === column.key))
                   .map((column) => (
                     <StatusGroup
                       key={column.key}
@@ -1010,7 +1031,6 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
                       <div className="tasks-issue-list">
                         {data.items.filter((item) => item.status === column.key).map(row)}
                       </div>
-                      {moreControl(column)}
                     </StatusGroup>
                   ))
               ) : (
@@ -1027,6 +1047,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
               )}
             </div>
           ) : null}
+          {data.view === 'list' ? pageControl(data.pagination, 'list', t('Zadania')) : null}
           {data.view === 'board' ? (
             <>
               {data.space.template === 'scrum' && !data.active_sprint ? (
@@ -1061,6 +1082,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
                             onDrop={(event) => drop(event, column.key, item)}
                           />
                         ))}
+                        {moreControl(column)}
                         {data.can_edit && column.create_item_url ? (
                           <button
                             type="button"
@@ -1139,10 +1161,8 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
               busy={busy}
               onFilterUrlChange={updateItemQuery}
               lockResults={lockResults}
-              moreControl={(locked) =>
-                data.timeline
-                  ? moreControl({ ...data.timeline, key: 'timeline', label: t('Oś czasu') }, locked)
-                  : null
+              pageControl={(locked) =>
+                pageControl(data.pagination, 'timeline', t('Oś czasu'), locked)
               }
               onUpdate={(item) =>
                 setData((current) => ({

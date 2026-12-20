@@ -1058,6 +1058,7 @@
   "Zadania główne": "Top-level tasks",
   "Zadania i kalendarz": "Tasks and calendar",
   "Zadania mają tę samą kolejność. Przenieś zadanie do innego sprintu i wróć do planowania.": "The tasks have the same order. Move a task to another sprint and return to planning.",
+  "Zadania można przestawiać tylko w obrębie bieżącej strony.": "Tasks can only be reordered within the current page.",
   "Zadania nie mogą tworzyć cyklu podzadań.": "Tasks cannot form cycles of subtasks.",
   "Zadania po terminie": "Overdue tasks",
   "Zadania po terminie ·": "Overdue tasks ·",

@@ -10,7 +10,7 @@ import {
 import { Avatar } from '../shared/Avatar';
 import { Icon } from '../shared/Icon';
 import { EmptyState } from '../shared/EmptyState';
-import { LoadMore } from '../shared/LoadMore';
+import { Pagination } from '../shared/Pagination';
 import {
   abortReadOnNavigation,
   type Page,
@@ -77,14 +77,12 @@ export default function TagsPage(props: PageProps) {
     [loading, setLoading] = useState(false),
     [listError, setListError] = useState(''),
     [queryError, setQueryError] = useState(''),
-    [notice, setNotice] = useState(''),
     [filterField, setFilterField] = useState<(typeof filters)[number][0]>('status');
   const currentUrl = useRef(initial.url),
     life = useRef(new AbortController()),
     listRequest = useRef<AbortController>(),
     pendingQuery = useRef<string>(),
-    table = useRef<HTMLDivElement>(null),
-    scroll = useRef<{ top: number; left: number } | null>(null);
+    table = useRef<HTMLDivElement>(null);
   const currentProps = { ...props, initial: { ...initial, url: currentUrl.current } };
   const actions = usePageActions(currentProps);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -101,11 +99,7 @@ export default function TagsPage(props: PageProps) {
       all.current.indeterminate = selected.size > 0 && selected.size < data.tags.length;
   }, [selected, data.tags.length]);
   useLayoutEffect(() => {
-    if (scroll.current && table.current) {
-      table.current.scrollTop = scroll.current.top;
-      table.current.scrollLeft = scroll.current.left;
-      scroll.current = null;
-    }
+    if (table.current) table.current.scrollTop = 0;
   }, [data]);
   useEffect(
     () => () => {
@@ -130,38 +124,27 @@ export default function TagsPage(props: PageProps) {
     setPendingSort(url.searchParams.get('sort') || 'name_asc');
     void loadTags(pendingQuery.current);
   }
-  async function loadTags(target: string, more = false) {
-    if (!target || (more && listRequest.current)) return;
+  async function loadTags(target: string, paging = false) {
+    if (!target || (paging && listRequest.current)) return;
     listRequest.current?.abort();
     const controller = new AbortController();
     listRequest.current = controller;
     setLoading(true);
     setListError('');
-    if (!more) setQueryError('');
+    setQueryError('');
     try {
       const page = await pageRequest<Page>(initial.api_url, target, csrfToken, controller.signal);
       if (controller.signal.aborted || life.current.signal.aborted) return;
       const next = page.data as TagsData;
       if (page.type !== 'space-tags' || next.space.id !== data.space.id)
         throw new Error(t('Nie udało się wczytać tagów. Spróbuj ponownie.'));
-      if (table.current)
-        scroll.current = { top: table.current.scrollTop, left: table.current.scrollLeft };
-      currentUrl.current = target;
-      setPageLocation(currentUrl.current, !more);
+      currentUrl.current = page.url;
+      setPageLocation(page.url, true);
       setData(next);
-      const visible = new Set(next.tags.map((tag) => tag.id));
-      setSelected((current) =>
-        more ? new Set([...current].filter((id) => visible.has(id))) : new Set(),
-      );
-      setNotice(
-        t('Wczytano {loaded_count} z {total_tags} tagów.', {
-          loaded_count: next.window.loaded_count,
-          total_tags: next.window.total_tags,
-        }),
-      );
+      setSelected(new Set());
     } catch (exception) {
       if (!controller.signal.aborted && !life.current.signal.aborted)
-        (more ? setListError : setQueryError)(
+        (paging ? setListError : setQueryError)(
           exception instanceof Error && exception.name === 'TimeoutError'
             ? t('Serwer nie odpowiedział na czas. Spróbuj ponownie.')
             : errorMessage(exception),
@@ -319,7 +302,7 @@ export default function TagsPage(props: PageProps) {
         <Toolbar
           className="work-view-toolbar"
           listType={t('Tagi')}
-          listCount={data.window.total_tags}
+          listCount={data.window.count}
           selectionCount={selected.size}
           onClearSelection={() => setSelected(new Set())}
           selectionReadOnly={!data.can_edit}
@@ -417,9 +400,6 @@ export default function TagsPage(props: PageProps) {
             {actions.error || queryError}
           </p>
         ) : null}
-        <div className="u-sr-only" role="status" aria-live="polite">
-          {notice}
-        </div>
         <div className="work-content work-content--tasks">
           <div
             ref={table}
@@ -522,17 +502,13 @@ export default function TagsPage(props: PageProps) {
                 ) : null}
               </div>
             </section>
-            <LoadMore
-              loaded={data.window.loaded_count}
-              total={data.window.total_tags}
-              hasMore={!!data.window.more_url}
+            <Pagination
+              data={data.window}
               loading={loading}
+              disabled={actions.busy || query.trim() !== data.query}
               error={listError}
-              onLoad={() => void loadTags(data.window.more_url, true)}
+              onChange={(url) => void loadTags(url, true)}
               label={t('Tagi')}
-              loadingLabel={t('Wczytywanie tagów')}
-              completeLabel={t('Wszystkie tagi')}
-              announceCount={false}
             />
           </div>
         </div>

@@ -94,17 +94,17 @@ class ItemQueryTests(TestCase):
         last = SpaceTask.objects.create(space=self.space, created_by=self.owner, title='AAA pierwsze po sortowaniu').work_item
         params = {'view': 'backlog', 'sort': 'title_asc'}
         first = self.client.get(self.url(), params)
-        expanded = self.client.get(first.context['backlog_more_url'])
+        expanded = self.client.get(first.context['backlog_pagination']['next'])
         self.assertEqual(first.context['items'][0].pk, last.pk)
         self.assertIsNone(first.context['page'])
         self.assertEqual(first.context['backlog_totals']['total'], 106)
-        self.assertEqual(len(first.context['items']), 20)
+        self.assertEqual(len(first.context['items']), 50)
         first_ids = {row.pk for row in first.context['items']}
         expanded_ids = {row.pk for row in expanded.context['items']}
-        self.assertTrue(first_ids < expanded_ids)
-        self.assertEqual(len(expanded_ids), 40)
+        self.assertTrue(first_ids.isdisjoint(expanded_ids))
+        self.assertEqual(len(expanded_ids), 50)
         numbered = self.client.get(self.url(), {'view': 'backlog', 'sort': 'number_desc'})
-        self.assertEqual([row.number for row in numbered.context['items']], list(range(last.number, last.number - 20, -1)))
+        self.assertEqual([row.number for row in numbered.context['items']], list(range(last.number, last.number - 50, -1)))
         sprint = Sprint.objects.create(space=self.space, name='Plan', start_on=date(2026, 10, 1), end_on=date(2026, 10, 14))
         response = self.client.post(first.context['bulk_plan_url'], {
             'item_ids': [str(last.pk)], 'destination': str(sprint.pk),

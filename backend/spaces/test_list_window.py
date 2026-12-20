@@ -11,7 +11,7 @@ from django.test import TestCase
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
 from workplaces.services import ACTIVE_WORKPLACE_SESSION_KEY, scoped_workplace_app_path
 from .models import SpaceMembership, SpaceTask, Sprint, WorkItem
-from .testing import make_space
+from .testing import analyze_task_fixture, make_space
 
 
 class ListWindowTests(TestCase):
@@ -25,7 +25,7 @@ class ListWindowTests(TestCase):
                                visibility='private', private_owner=cls.owner)
         SpaceMembership.objects.create(space=cls.space, user=cls.member)
         cls.tasks = {}
-        for status, total in [('new', 121), ('in_progress', 21), ('resolved', 20), ('reopened', 1)]:
+        for status, total in [('new', 121), ('in_progress', 51), ('resolved', 20), ('reopened', 1)]:
             cls.tasks[status] = [SpaceTask.objects.create(
                 space=cls.space, created_by=cls.owner, title=f'Praca {status} {index:03}', status=status,
                 priority='high' if index % 2 == 0 else 'low', assignee=cls.member if index % 3 == 0 else None,
@@ -38,6 +38,7 @@ class ListWindowTests(TestCase):
         WorkplaceMembership.objects.create(workplace=cls.other_workspace, user=cls.member)
         cls.other_space = make_space(user=cls.owner, workplace=cls.other_workspace, name='Lista', slug=cls.space.slug)
         cls.foreign = SpaceTask.objects.create(space=cls.other_space, created_by=cls.owner, title='Obcy Workspace')
+        analyze_task_fixture()
 
     def setUp(self):
         self.client.force_login(self.member)
@@ -62,64 +63,66 @@ class ListWindowTests(TestCase):
     def group_ids(self, data, status='new'):
         return [item['task_id'] for item in data['items'] if item['status'] == status]
 
-    def test_first_html_and_api_load_twenty_per_status_with_full_visible_counts(self):
+    def test_html_and_api_page_fifty_in_total_with_full_visible_counts(self):
         for scoped in (True, False):
             with self.subTest(scoped=scoped):
                 response = self.client.get(self.url(scoped), follow=True)
                 self.assertEqual(response.status_code, 200)
-                self.assertIsNone(response.context['page'])
-                self.assertEqual(len(response.context['items']), 61)
-                self.assertContains(response, 'Zadania (<span data-toolbar-list-count-value>163</span>)')
+                self.assertEqual(response.context['page'].number, 1)
+                self.assertEqual(len(response.context['items']), 50)
+                self.assertContains(response, 'Zadania (<span data-toolbar-list-count-value>193</span>)')
+                self.assertContains(response, '1–50 z 193')
                 for column in response.context['columns']:
-                    expected = len(self.tasks.get(column['key'], []))
-                    self.assertEqual(column['count'], expected)
-                    self.assertEqual(column['loaded_count'], min(20, expected))
+                    self.assertEqual(column['count'], len(self.tasks.get(column['key'], [])))
                 data = self.page(scoped=scoped)
-                self.assertIsNone(data['pagination'])
-                columns = self.columns(data)
-                self.assertEqual((columns['new']['loaded_count'], columns['new']['count']), (20, 121))
-                self.assertEqual((columns['in_progress']['loaded_count'], columns['in_progress']['count']), (20, 21))
-                self.assertTrue(columns['in_progress']['more_url'])
-                self.assertEqual(columns['resolved']['more_url'], '')
-                self.assertEqual(columns['closed']['more_url'], '')
-                self.assertEqual(columns['closed']['loaded_count'], 0)
-                self.assertEqual(data['stats']['all'], 163)
-                self.assertEqual(data['item_count'], 163)
+                self.assertEqual(data['pagination']['total_pages'], 4)
+                self.assertEqual(data['stats']['all'], 193)
+                self.assertEqual(data['item_count'], 193)
+                self.assertEqual(len(data['items']), 50)
                 self.assertFalse(self.hidden_ids.intersection(item['task_id'] for item in data['items']))
                 self.assertNotIn(self.foreign.pk, [item['task_id'] for item in data['items']])
 
-    def test_show_more_retains_rows_and_reaches_every_item_beyond_the_old_page_size(self):
-        data = self.page(page='99')
-        expected = [task.pk for task in self.tasks['new']]
-        for loaded in (20, 40, 60, 80, 100, 120, 121):
-            with self.subTest(loaded=loaded):
-                self.assertEqual(self.group_ids(data), expected[:loaded])
-                self.assertEqual(data['item_count'], 163)
-                self.assertEqual(len(self.group_ids(data, 'in_progress')), 20)
-                column = self.columns(data)['new']
-                self.assertEqual(column['loaded_count'], loaded)
-                if loaded == 121:
-                    self.assertEqual(column['more_url'], '')
-                else:
-                    self.assertNotIn('page', parse_qs(urlsplit(column['more_url']).query))
-                    data = self.page(column['more_url'])
-        self.assertEqual(len(set(self.group_ids(data))), 121)
+    def test_numbered_pages_cover_only_requested_ranges_in_list_and_timeline(self):
+        for view in ('list', 'timeline'):
+            with self.subTest(view=view):
+                data = self.page(view=view, sort='number_desc', q='Praca new')
+                seen = []
+                for number, length in enumerate((50, 50, 21), 1):
+                    self.assertEqual(len(data['items']), length)
+                    seen.extend(self.group_ids(data))
+                    page = data['pagination']
+                    self.assertEqual(page['page'], number)
+                    self.assertEqual(page['start'], 50 * (number - 1) + 1)
+                    self.assertEqual(page['end'], len(seen))
+                    if number < 3:
+                        self.assertEqual(parse_qs(urlsplit(page['next']).query), {
+                            'view': [view], 'sort': ['number_desc'], 'q': ['Praca new'], 'page': [str(number + 1)]})
+                        data = self.page(page['next'])
+                    else:
+                        self.assertEqual(page['next'], '')
+                self.assertEqual(seen, [task.pk for task in reversed(self.tasks['new'])])
+                self.assertEqual(self.group_ids(self.page(page['previous'])), seen[50:100])
+                self.assertEqual(self.group_ids(self.page(view=view, sort='number_desc', q='Praca new', page=99)), seen[100:])
 
-    def test_final_partial_batch_and_independent_limits_keep_filters_and_sort(self):
-        data = self.page(list_limit_new=40, sort='title_desc', q='Praca', page=2)
-        target = self.columns(data)['in_progress']['more_url']
-        params = parse_qs(urlsplit(target).query)
-        self.assertEqual(params, {'view': ['list'], 'list_limit_new': ['40'], 'sort': ['title_desc'],
-                                  'q': ['Praca'], 'list_limit_in_progress': ['21']})
-        data = self.page(target)
-        self.assertEqual(self.group_ids(data), [task.pk for task in reversed(self.tasks['new'])][:40])
-        self.assertEqual(self.group_ids(data, 'in_progress'), [task.pk for task in reversed(self.tasks['in_progress'])])
-        self.assertEqual(self.columns(data)['in_progress']['more_url'], '')
-        next_params = parse_qs(urlsplit(self.columns(data)['new']['more_url']).query)
-        self.assertEqual(next_params['list_limit_new'], ['60'])
-        self.assertEqual(next_params['list_limit_in_progress'], ['21'])
+    def test_board_expansion_is_independent_and_preserves_filters_and_sort(self):
+        self.space.template = 'kanban'
+        self.space.save(update_fields=['template'])
+        WorkItem.objects.filter(space=self.space).update(in_backlog=False)
+        data = self.page(view='board', sort='title_desc', q='Praca', page=2)
+        for key, loaded, other in [('new', 100, 50), ('in_progress', 51, 100), ('new', 121, 51)]:
+            target = self.columns(data)[key]['more_url']
+            params = parse_qs(urlsplit(target).query)
+            self.assertNotIn('page', params)
+            self.assertEqual(params['view'], ['board'])
+            self.assertEqual(params['sort'], ['title_desc'])
+            self.assertEqual(params['q'], ['Praca'])
+            data = self.page(target)
+            self.assertEqual(self.group_ids(data, key), [task.pk for task in reversed(self.tasks[key])][:loaded])
+            self.assertEqual(len(self.group_ids(data, 'new' if key == 'in_progress' else 'in_progress')), other)
+        self.assertTrue(all(not column['more_url'] for column in data['columns']))
+        self.assertEqual(len(data['items']), 193)
 
-    def test_counts_and_prefixes_use_combined_filters_and_stable_sort(self):
+    def test_counts_and_rows_use_combined_filters_and_stable_sort(self):
         data = self.page(priority='high', assignee='me', q='Praca', sort='number_desc')
         expected_count = 0
         for status, tasks in self.tasks.items():
@@ -127,18 +130,18 @@ class ListWindowTests(TestCase):
             expected_count += len(filtered)
             column = self.columns(data)[status]
             self.assertEqual(column['count'], len(filtered))
-            self.assertEqual(self.group_ids(data, status), [task.pk for task in reversed(filtered)][:20])
+            self.assertEqual(self.group_ids(data, status), [task.pk for task in reversed(filtered)])
         self.assertEqual(data['item_count'], expected_count)
         empty = self.page(q='Brak takiego zadania', list_limit_new=80)
         self.assertEqual(empty['item_count'], 0)
         self.assertEqual(empty['items'], [])
-        self.assertTrue(all(column['count'] == 0 and column['more_url'] == '' for column in empty['columns']))
+        self.assertTrue(all(column['count'] == 0 and 'more_url' not in column for column in empty['columns']))
 
-    def test_show_more_and_task_actions_preserve_repeated_filters(self):
+    def test_pagination_and_task_actions_preserve_repeated_filters(self):
         filters = {'status': ['new', 'in_progress'], 'priority': ['high', 'low']}
         data = self.page(sort='number_desc', **filters)
-        self.assertEqual(set(row['status'] for row in data['items']), set(filters['status']))
-        target = self.columns(data)['new']['more_url']
+        self.assertEqual(data['item_count'], 172)
+        target = data['pagination']['next']
         for url in (target, data['items'][0]['action_url'], data['items'][0]['edit_url']):
             params = parse_qs(urlsplit(url).query)
             for key, values in filters.items():
@@ -146,28 +149,31 @@ class ListWindowTests(TestCase):
             self.assertEqual(params['sort'], ['number_desc'])
         more = self.page(target)
         self.assertEqual(more['filter_values'], data['filter_values'])
-        self.assertEqual(self.group_ids(more)[:20], self.group_ids(data))
+        self.assertTrue({row['id'] for row in more['items']}.isdisjoint(row['id'] for row in data['items']))
 
-    def test_invalid_and_oversized_limits_are_bounded_by_visible_rows(self):
+    def test_invalid_and_oversized_board_limits_are_bounded_by_visible_rows(self):
+        self.space.template = 'kanban'
+        self.space.save(update_fields=['template'])
+        WorkItem.objects.filter(space=self.space).update(in_backlog=False)
         for value in ('', '-1', '0', '5', 'abc', '20.5', '９９', '0' * 200):
             with self.subTest(value=value):
-                data = self.page(list_limit_new=value, page=2)
-                self.assertEqual(self.group_ids(data), [task.pk for task in self.tasks['new'][:20]])
-        for value in ('9999999999999999999999999999999', '0' * 200 + '121'):
+                data = self.page(view='board', board_limit_new=value, page=2)
+                self.assertEqual(self.group_ids(data), [task.pk for task in self.tasks['new'][:50]])
+        for value in ('9999999999999999999999999999999', '0' * 200 + '150'):
             with self.subTest(value=value):
-                data = self.page(list_limit_new=value)
+                data = self.page(view='board', board_limit_new=value)
                 self.assertEqual(self.group_ids(data), [task.pk for task in self.tasks['new']])
                 self.assertEqual(self.columns(data)['new']['more_url'], '')
 
     def test_loading_again_rechecks_private_task_parent_and_space_access(self):
         data = self.page()
-        target = self.columns(data)['new']['more_url']
+        target = data['pagination']['next']
         task = self.tasks['new'][0]
         task.visibility, task.private_owner = 'private', self.owner
         task.save(update_fields=['visibility', 'private_owner'])
         data = self.page(target)
         self.assertEqual(self.columns(data)['new']['count'], 120)
-        self.assertEqual(self.group_ids(data), [item.pk for item in self.tasks['new'][1:41]])
+        self.assertEqual(self.group_ids(data), [item.pk for item in self.tasks['new'][51:101]])
         SpaceMembership.objects.filter(space=self.space, user=self.member).delete()
         api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/')
         self.assertEqual(self.client.get(api, {'url': target}).status_code, 404)
@@ -182,9 +188,9 @@ class ListWindowTests(TestCase):
         self.assertEqual(self.columns(data)['new']['count'], 1)
         self.assertEqual(data['item_count'], 1)
 
-    def test_create_and_task_urls_preserve_expanded_list_context(self):
-        data = self.page(list_limit_new=40, list_limit_in_progress=21, sort='number_desc', q='Praca')
-        expected = {'view': ['list'], 'list_limit_new': ['40'], 'list_limit_in_progress': ['21'],
+    def test_create_and_task_urls_preserve_numbered_list_context(self):
+        data = self.page(page=2, sort='number_desc', q='Praca')
+        expected = {'view': ['list'], 'page': ['2'],
                     'sort': ['number_desc'], 'q': ['Praca']}
         self.assertEqual(parse_qs(urlsplit(data['create_item_url']).query), expected)
         for key in ('url', 'edit_url', 'action_url'):
@@ -195,11 +201,11 @@ class ListWindowTests(TestCase):
         self.assertTrue(response.json()['saved'])
         self.assertEqual(parse_qs(urlsplit(response.json()['url']).query), expected)
 
-    def test_board_loads_every_visible_item_without_pagination_even_with_stale_page(self):
+    def test_board_loads_fifty_per_column_even_with_stale_page(self):
         sprint = Sprint.objects.create(space=self.space, name='Aktywny', state='active',
                                        start_on=date(2026, 10, 1), end_on=date(2026, 10, 31))
         WorkItem.objects.filter(space=self.space).update(sprint=sprint, in_backlog=False)
-        expected = {task.pk for tasks in self.tasks.values() for task in tasks}
+        expected = {task.pk for tasks in self.tasks.values() for task in tasks[:50]}
         for template in ('scrum', 'kanban'):
             self.space.template = template
             self.space.save(update_fields=['template'])
@@ -208,13 +214,16 @@ class ListWindowTests(TestCase):
                     data = self.page(scoped=scoped, view='board', page=2, list_limit_new=20)
                     self.assertIsNone(data['pagination'])
                     self.assertEqual({item['task_id'] for item in data['items']}, expected)
-                    self.assertEqual(len(data['items']), 163)
+                    self.assertEqual(len(data['items']), 121)
                     self.assertEqual(self.columns(data)['new']['count'], 121)
-                    self.assertTrue(all('more_url' not in column for column in data['columns']))
+                    self.assertEqual(self.columns(data)['new']['loaded_count'], 50)
+                    self.assertTrue(self.columns(data)['new']['more_url'])
                     response = self.client.get(self.url(scoped, view='board', page=99), follow=True)
                     self.assertIsNone(response.context['page'])
                     self.assertEqual({item.task_id for item in response.context['items']}, expected)
-                    self.assertContains(response, 'data-work-card', count=163)
+                    self.assertContains(response, 'data-work-card', count=121)
+                    self.assertContains(response, '(50 / 121)')
+                    self.assertContains(response, '(50 / 51)')
                     self.assertNotContains(response, 'work-pagination')
                     self.assertNotContains(response, 'WIP:')
                     self.assertNotContains(response, 'W etapie')
@@ -237,7 +246,7 @@ class ListWindowTests(TestCase):
         self.space.save(update_fields=['template'])
         WorkItem.objects.filter(space=self.space).update(in_backlog=False)
         data = self.page(view='board', page=2, q='Praca new', sort='title_desc')
-        self.assertEqual(self.group_ids(data), [task.pk for task in reversed(self.tasks['new'])])
+        self.assertEqual(self.group_ids(data), [task.pk for task in reversed(self.tasks['new'])][:50])
         self.assertEqual(self.columns(data)['new']['count'], 121)
         self.assertEqual(data['item_count'], 121)
         self.assertTrue(all(item['status'] == 'new' for item in data['items']))
@@ -248,124 +257,73 @@ class ListWindowTests(TestCase):
         response = self.client.get(self.url(view='board', page=2, q='Brak takiego zadania'))
         self.assertNotContains(response, 'work-pagination')
 
-    def test_timeline_loads_twenty_visible_tasks_with_full_counts_and_no_page_numbers(self):
+    def test_timeline_page_counts_and_acl(self):
         WorkItem.objects.filter(space=self.space).update(start_at=timezone.make_aware(datetime(2026, 10, 1)))
         for scoped in (True, False):
             with self.subTest(scoped=scoped):
-                data = self.page(scoped=scoped, view='timeline', list_limit_new=120, page=2)
-                self.assertIsNone(data['pagination'])
-                self.assertEqual(len(data['items']), 20)
-                self.assertEqual((data['timeline']['loaded_count'], data['timeline']['count']), (20, 163))
-                self.assertEqual(data['stats']['all'], 163)
-                self.assertTrue(all('more_url' not in column for column in data['columns']))
+                data = self.page(scoped=scoped, view='timeline', timeline_limit=120, page=2)
+                self.assertEqual(data['pagination']['page'], 2)
+                self.assertEqual(len(data['items']), 50)
+                self.assertEqual(data['timeline']['count'], 193)
+                self.assertEqual(data['stats']['all'], 193)
                 task_ids = [item['task_id'] for item in data['items']]
                 self.assertFalse(self.hidden_ids.intersection(task_ids))
                 self.assertNotIn(self.foreign.pk, task_ids)
-                initial = self.page(scoped=scoped, view='timeline')
-                self.assertEqual([item['task_id'] for item in initial['items']], task_ids)
-                filtered = self.page(scoped=scoped, view='timeline', page=2, q='Praca new', sort='title_desc')
-                self.assertEqual([item['task_id'] for item in filtered['items']], [task.pk for task in reversed(self.tasks['new'])][:20])
-                self.assertEqual((filtered['timeline']['loaded_count'], filtered['timeline']['count']), (20, 121))
-                self.assertEqual(self.columns(filtered)['new']['count'], 121)
-                self.assertIsNone(filtered['pagination'])
                 response = self.client.get(self.url(scoped, view='timeline', page=2), follow=True)
-                self.assertIsNone(response.context['page'])
-                self.assertEqual(len(response.context['items']), 20)
-                self.assertContains(response, 'Pokaż więcej: Oś czasu (20 / 163)')
-                self.assertNotContains(response, 'work-pagination')
-                self.assertNotContains(response, 'work-timeline-footer')
+                self.assertEqual(response.context['page'].number, 2)
+                self.assertEqual(len(response.context['items']), 50)
+                self.assertContains(response, '51–100 z 193')
 
-    def test_timeline_show_more_keeps_order_filters_and_reaches_every_task(self):
-        expected = [task.pk for task in reversed(self.tasks['new'])]
-        for scoped in (True, False):
-            with self.subTest(scoped=scoped):
-                data = self.page(scoped=scoped, view='timeline', q='Praca new', sort='title_desc', page=99)
-                for loaded in (20, 40, 60, 80, 100, 120, 121):
-                    self.assertEqual([item['task_id'] for item in data['items']], expected[:loaded])
-                    self.assertEqual(data['timeline']['loaded_count'], loaded)
-                    self.assertEqual(data['timeline']['count'], 121)
-                    target = data['timeline']['more_url']
-                    if loaded == 121:
-                        self.assertEqual(target, '')
-                    else:
-                        self.assertEqual(urlsplit(target).path, urlsplit(data['space']['url']).path)
-                        self.assertEqual(parse_qs(urlsplit(target).query), {
-                            'view': ['timeline'], 'q': ['Praca new'], 'sort': ['title_desc'],
-                            'timeline_limit': [str(min(loaded + 20, 121))],
-                        })
-                        data = self.page(target, scoped=scoped)
-
-    def test_timeline_html_show_more_and_small_empty_and_complete_results(self):
-        response = self.client.get(self.url(view='timeline', q='Praca in_progress'))
-        target = response.context['timeline']['more_url']
-        self.assertContains(response, 'Pokaż więcej: Oś czasu (20 / 21)')
-        response = self.client.get(target)
-        self.assertEqual(len(response.context['items']), 21)
-        self.assertEqual(response.context['timeline']['more_url'], '')
-        self.assertContains(response, 'aria-label="Wszystkie zadania: Oś czasu (21 / 21)"')
-        self.assertContains(response, '(21 / 21)')
+    def test_no_pager_for_small_or_empty_results(self):
         for query, count in [('Praca resolved', 20), ('Brak takiego zadania', 0)]:
-            with self.subTest(query=query):
-                data = self.page(view='timeline', q=query, timeline_limit=100)
-                self.assertEqual((data['timeline']['loaded_count'], data['timeline']['count']), (count, count))
-                self.assertEqual(data['timeline']['more_url'], '')
-                self.assertEqual(len(data['items']), count)
-                response = self.client.get(self.url(view='timeline', q=query, timeline_limit=100))
-                # The global notification dialog has its own hidden load-more button.
-                self.assertNotRegex(response.content.decode(),
-                                    r'<(?:a|button)\b(?=[^>]*class="[^"]*\bwork-list-more\b)(?![^>]*data-notification-more)[^>]*>')
-                self.assertNotContains(response, 'work-pagination')
+            for view in ('list', 'timeline'):
+                with self.subTest(query=query, view=view):
+                    data = self.page(view=view, q=query, page=100)
+                    self.assertEqual(data['pagination']['count'], count)
+                    self.assertEqual(data['pagination']['page'], 1)
+                    self.assertEqual(len(data['items']), count)
+                    response = self.client.get(self.url(view=view, q=query, page=100))
+                    self.assertNotContains(response, 'class="app-pagination"')
 
-    def test_timeline_limits_are_bounded_and_next_load_rechecks_access(self):
-        for limit, expected in [('-1', 20), ('９９', 20), ('9' * 200, 163)]:
-            with self.subTest(limit=limit):
-                data = self.page(view='timeline', timeline_limit=limit)
-                self.assertEqual(len(data['items']), expected)
-                self.assertFalse(self.hidden_ids.intersection(item['task_id'] for item in data['items']))
-                self.assertNotIn(self.foreign.pk, [item['task_id'] for item in data['items']])
-        data = self.page(view='timeline', sort='number_asc')
-        target = data['timeline']['more_url']
+    def test_timeline_and_board_recheck_access(self):
+        self.space.template = 'kanban'
+        self.space.save(update_fields=['template'])
+        WorkItem.objects.filter(space=self.space).update(in_backlog=False)
+        board = self.page(view='board', sort='number_asc')
+        timeline = self.page(view='timeline', sort='number_asc')
         task = self.tasks['new'][0]
         task.visibility, task.private_owner = 'private', self.owner
         task.save(update_fields=['visibility', 'private_owner'])
+        data = self.page(timeline['pagination']['next'])
+        self.assertEqual(data['timeline']['count'], 192)
+        self.assertEqual([item['task_id'] for item in data['items']], [task.pk for task in self.tasks['new'][51:101]])
+        target = self.columns(board)['new']['more_url']
         data = self.page(target)
-        self.assertEqual((data['timeline']['loaded_count'], data['timeline']['count']), (40, 162))
-        self.assertEqual([item['task_id'] for item in data['items']], [task.pk for task in self.tasks['new'][1:41]])
+        self.assertEqual(self.columns(data)['new']['count'], 120)
+        self.assertEqual(self.group_ids(data), [task.pk for task in self.tasks['new'][1:101]])
         SpaceMembership.objects.filter(space=self.space, user=self.member).delete()
         api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/')
-        self.assertEqual(self.client.get(api, {'url': target}).status_code, 404)
+        for link in (target, timeline['pagination']['next']):
+            self.assertEqual(self.client.get(api, {'url': link}).status_code, 404)
 
-    def test_timeline_html_sort_and_filter_links_restart_at_twenty(self):
-        response = self.client.get(self.url(view='timeline', timeline_limit=60,
-                                           sort='title_desc', priority='high', q='Praca'))
-        for label in ('Tytuł · rosnąco', 'Wyczyść wszystkie filtry'):
-            with self.subTest(label=label):
-                match = re.search(r'href="([^"]+)">' + re.escape(label) + r'</a>', response.content.decode())
-                self.assertIsNotNone(match)
-                href = unescape(match.group(1))
-                self.assertNotIn('timeline_limit', parse_qs(urlsplit(href).query))
-                refreshed = self.client.get(urlsplit(self.url()).path + href)
-                self.assertEqual(refreshed.status_code, 200)
-                self.assertEqual(len(refreshed.context['items']), 20)
-                self.assertEqual(refreshed.context['timeline']['loaded_count'], 20)
-
-    def test_html_sort_and_filter_links_restart_groups_without_javascript(self):
-        response = self.client.get(self.url(list_limit_new=60, list_limit_in_progress=21,
-                                           sort='title_desc', priority='high', q='Praca'))
-        html = response.content.decode()
-        for label, expected_sort, expected_count in [('Tytuł · rosnąco', 'title_asc', 61), ('Wyczyść wszystkie filtry', 'title_desc', 121)]:
-            with self.subTest(label=label):
-                match = re.search(r'href="([^"]+)">' + re.escape(label) + r'</a>', html)
-                self.assertIsNotNone(match)
-                href = unescape(match.group(1))
-                params = parse_qs(urlsplit(href).query)
-                self.assertFalse(any(key.startswith('list_limit_') for key in params))
-                self.assertEqual(params['sort'], [expected_sort])
-                self.assertEqual(params['q'], ['Praca'])
-                refreshed = self.client.get(urlsplit(self.url()).path + href)
-                self.assertEqual(refreshed.status_code, 200)
-                column = next(column for column in refreshed.context['columns'] if column['key'] == 'new')
-                self.assertEqual((column['loaded_count'], column['count']), (20, expected_count))
+    def test_html_sort_and_filter_links_restart_pagination_without_javascript(self):
+        for view in ('list', 'timeline', 'board'):
+            response = self.client.get(self.url(view=view, page=2, board_limit_new=100, timeline_limit=60,
+                                               sort='title_desc', priority='high', q='Praca'))
+            for label, expected_sort in [('Tytuł · rosnąco', 'title_asc'), ('Wyczyść wszystkie filtry', 'title_desc')]:
+                with self.subTest(label=label, view=view):
+                    match = re.search(r'href="([^"]+)">' + re.escape(label) + r'</a>', response.content.decode())
+                    self.assertIsNotNone(match)
+                    href = unescape(match.group(1))
+                    params = parse_qs(urlsplit(href).query)
+                    self.assertTrue({'page', 'board_limit_new', 'timeline_limit'}.isdisjoint(params))
+                    self.assertEqual(params['sort'], [expected_sort])
+                    self.assertEqual(params['q'], ['Praca'])
+                    refreshed = self.client.get(urlsplit(self.url()).path + href)
+                    self.assertEqual(refreshed.status_code, 200)
+                    if view != 'board':
+                        self.assertEqual(len(refreshed.context['items']), 50)
+                        self.assertEqual(refreshed.context['page'].number, 1)
 
         overview = self.client.get(self.url(view='overview', priority='high', list_limit_new=60))
         match = re.search(r'href="([^"]+)">Wyczyść wszystkie filtry</a>', overview.content.decode())

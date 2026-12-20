@@ -169,6 +169,7 @@ function harness(data = board()) {
     ItemCard: 'ItemCard',
     ItemRow: 'ItemRow',
     LoadMore: 'LoadMore',
+    Pagination: 'Pagination',
     ToolbarSelectionActions: 'ToolbarSelectionActions',
     Select: 'Select',
     dateLabel: () => '',
@@ -216,7 +217,12 @@ function orderedView(view) {
   data.space.template = 'scrum';
   data.active_sprint = { id: 5 };
   data.sprints = [
-    { id: 5, state: 'active', planning: { total: 4, finished: 0 }, more_url: '/more/' },
+    {
+      id: 5,
+      state: 'active',
+      planning: { total: 4, finished: 0 },
+      pagination: { start: 1, next: '/page/2/' },
+    },
   ];
   data.backlog_totals = { total: 1, finished: 0 };
   data.items = [1, 2, 3, 4].map((id) => ({
@@ -344,7 +350,7 @@ for (const view of ['board', 'backlog']) {
     if (view === 'backlog')
       assert.match(
         app.render().find((node) => node.props.role === 'status').props.children,
-        /Pokaż więcej/,
+        /bieżącej strony/,
       );
     app.controls.failure = new Error('Zadanie zmieniło położenie.');
     itemLinks(app, 1)[0].props.onKeyDown({ ...key, key: 'ArrowDown' });
