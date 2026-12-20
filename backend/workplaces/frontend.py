@@ -60,6 +60,11 @@ def invite_link_payload(link, address, revoke_url):
             'date': date(timezone.localtime(link.expires_at), 'd.m.Y H:i'), 'revoke_url': revoke_url}
 
 
+def team_directory(context):
+    return {key: context[key] for key in ('members_pagination', 'members_query', 'member_roles',
+                                          'links_pagination', 'links_query')}
+
+
 def resource_sharing_page(request, context):
     target, title = context['sharing_target'], context['sharing_title']
     members = []
@@ -78,6 +83,7 @@ def resource_sharing_page(request, context):
         'members_url': context['members_url'], 'links_url': context['links_url'], 'settings_url': target.settings_url,
         'notice': target.notice, 'notice_url': target.notice_url, 'notice_link_label': target.notice_link_label,
         'team': {
+            **team_directory(context),
             'id': str(target.object.pk), 'name': target.name, 'can_manage': target.manageable,
             'is_owner': target.is_owner(request.user), 'code': '', 'description': '', 'avatar': {},
             'form': None, 'update_url': '', 'members': members, 'add_form': schema(add_form),
@@ -96,11 +102,12 @@ def directory_page(request, context):
     if selected:
         manager, owner = context['can_manage_team'], context['is_team_owner']
         team = {
+            **team_directory(context),
             'id': str(selected.pk), 'name': selected.name, 'code': selected.code, 'description': selected.description,
             'can_manage': manager, 'is_owner': owner, 'avatar': workplace_avatar(selected),
             'banner_url': selected.banner_url, 'banner_crop': selected.banner_crop,
             'form': schema(context['avatar_edit_form']) if manager else None,
-            'update_url': path('update', selected.pk) if manager else '',
+            'update_url': path('update', selected.pk) + context['workspace_suffix'] if manager else '',
             'add_url': path('team', selected.pk) if manager else '',
             'candidates_url': path('member-candidates', selected.pk) if manager else '',
             'add_form': schema(context['add_form']) if manager else None,
@@ -122,11 +129,13 @@ def directory_page(request, context):
             ) for link in context['invite_links']]
     title = t('Ustawienia Workspace · {name}', name=selected.name) if context['workplace_edit_modal_open'] and selected else 'Workspace'
     return {'type': 'workspace-directory', 'title': title, 'data': {
-        'base_url': path('workplaces'),
+        'base_url': path('workplaces'), 'pagination': context['workspace_pagination'],
+        'criteria': context['workspace_query'], 'settings_parent_url': context['settings_parent_url'],
         'empty_illustration': static('img/empty-states/workspaces-empty.webp'),
         'rows': [{'id': str(item.pk), 'name': item.name, 'code': item.code, 'description': item.description,
                   'avatar': workplace_avatar(item), 'members': item.team_member_count, 'role': item.viewer_role_label,
                   'can_manage': item.can_manage_team, 'active': item.pk == getattr(context['active_workplace'], 'pk', None),
+                  'settings_url': item.settings_url, 'members_url': item.members_url,
                   'edit_url': item.edit_url, 'can_delete': item.can_delete, 'delete_url': item.delete_url,
                   'delete_disabled_reason': item.delete_disabled_reason,
                   'is_default': item.pk == request.user.default_workplace_id,

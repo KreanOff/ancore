@@ -2,6 +2,7 @@ import type { FormSchema } from '../forms/FormDialog';
 import type { AvatarData } from '../shared/Avatar';
 import type { AvatarForm } from '../shared/AvatarControl';
 import type { BannerCrop } from '../shared/banner-crop';
+import type { PaginationData } from '../shared/Pagination';
 export interface AuthData {
   mode: 'login' | 'register' | 'workspace';
   form: FormSchema;
@@ -10,6 +11,7 @@ export interface AuthData {
   has_workspaces?: boolean;
 }
 export interface WorkspacePickerData {
+  pagination: PaginationData;
   workspaces: { id: string; name: string; avatar: AvatarData; switch_url: string }[];
   urls: { home: string; create: string; logout: string };
 }

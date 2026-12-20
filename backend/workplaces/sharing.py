@@ -27,6 +27,7 @@ from .invitations import InviteLinkForm, active_invite_links
 from .models import ResourceInviteLink, Workplace
 from .policy import module_enabled
 from .services import enable_workspace_url_scope, set_active_workplace, workplace_people, workplace_role
+from .directory import sharing_pages
 from .team_views import AddMemberForm, TeamRoleSelect, resolve_accounts, search_accounts
 
 
@@ -161,7 +162,7 @@ class ResourceMemberForm(forms.Form):
         return {person.pk: person for person in people}.values()
 
 
-def directory_members(request, target, kind):
+def directory_members(target):
     people = workplace_people(target.workspace).exclude(pk=target.owner.pk)
     if target.inherited and target.inherited_members is None:
         members = [SimpleNamespace(pk=person.pk, user=person, user_id=person.pk, role='observer',
@@ -171,14 +172,6 @@ def directory_members(request, target, kind):
         members = list(grants.filter(user__in=people).select_related('user').order_by('role', 'user__email', 'pk'))
     members.insert(0, SimpleNamespace(pk='owner', user=target.owner, user_id=target.owner.pk,
                                      role='owner', get_role_display=t('Właściciel'), created_at=target.object.created_at))
-    for member in members:
-        member.can_change = target.manageable and member.role != 'owner' and (
-            target.is_owner(request.user) or member.role in {'member', 'observer'}
-        )
-        member.change_url = (
-            _resource_path('member', [target.workspace.slug, kind, target.object.pk, member.pk], target.settings_query)
-            if member.can_change else ''
-        )
     return members
 
 
@@ -200,34 +193,41 @@ def render_sharing(request, kind, target, view, *, add_form=None, link_form=None
     nav.extend({**item, 'key': item.get('key', f'settings-{index}')} for index, item in enumerate(target.settings_items))
     invite_links = []
     if target.manageable:
-        invite_links = list(active_invite_links(target.object.invite_links))
-        for link in invite_links:
-            link.address = request.build_absolute_uri(reverse('workplaces:resource-join-link', args=[link.token]))
-            link.revoke_url = _resource_path('link-revoke', [*key, link.pk], target.settings_query)
+        invite_links = active_invite_links(target.object.invite_links)
         if add_form is None:
             add_form = ResourceMemberForm(target=target, actor=request.user)
         if link_form is None:
             link_form = InviteLinkForm(roles=ResourceInviteLink.Role.choices)
+    pages = sharing_pages(request, directory_members(target), invite_links)
+    for member in pages['members']:
+        member.can_change = target.manageable and member.role != 'owner' and (
+            target.is_owner(request.user) or member.role in {'member', 'observer'}
+        )
+        member.change_url = _resource_path('member', [*key, member.pk], target.settings_query) if member.can_change else ''
+    for link in pages['invite_links']:
+        link.address = request.build_absolute_uri(reverse('workplaces:resource-join-link', args=[link.token]))
+        link.revoke_url = _resource_path('link-revoke', [*key, link.pk], target.settings_query)
     settings_name = {
         'spaces': t('Ustawienia przestrzeni'), 'documents': t('Ustawienia dysku'),
         'dashboards': t('Ustawienia pulpitu'), 'filters': t('Ustawienia filtra'),
     }[kind]
     invite_empty_illustration = ''
-    if view == 'links' and not invite_links and kind in {'documents', 'spaces', 'dashboards'}:
+    if (view == 'links' and not pages['invite_links'] and kind in {'documents', 'spaces', 'dashboards'}
+            and not request.GET.get('links_q') and not request.GET.get('links_role')):
         image = 'drive-invite-links-empty.webp' if kind == 'documents' else 'invite-links-empty.webp'
         invite_empty_illustration = static(f'img/empty-states/{image}')
     return render(request, 'workplaces/resource_sharing.html', {
         'sharing_title': f'{settings_name} · {target.name}', 'sharing_target': target,
         'sidebar_mode': 'resource-sharing', 'settings_parent_url': target.back_url or target.destination_url,
         'resource_sharing_sidebar': {'tab': view, 'links': nav}, 'sharing_tab': view,
-        'members_url': members_url, 'links_url': links_url, 'members': directory_members(request, target, kind),
+        'members_url': members_url, 'links_url': links_url,
+        **pages,
         'can_manage_team': target.manageable, 'is_team_owner': target.is_owner(request.user),
         'add_url': _resource_path('add', key, target.settings_query) if target.manageable else '',
         'candidates_url': reverse('workplaces:resource-candidates', args=key) if target.manageable else '',
         'add_form': add_form, 'add_selected': add_form.selected_ids if add_form else [],
         'member_directory_filters': [('', t('Każda rola')), ('owner', t('Właściciel')), *ROLE_CHOICES],
-        'member_directory_sorts': [('', t('Kolejność domyślna')), ('name', t('Nazwa A-Z')), ('-name', t('Nazwa Z-A'))],
-        'invite_links': invite_links, 'link_form': link_form,
+        'link_form': link_form,
         'invite_empty_illustration': invite_empty_illustration,
         'link_create_url': _resource_path('link-create', key, target.settings_query) if target.manageable else '',
         'invite_directory_filters': [('', t('Każda rola')), *ResourceInviteLink.Role.choices],

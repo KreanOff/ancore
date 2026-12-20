@@ -1,4 +1,4 @@
-import { t, locale } from '../shared/i18n';
+import { t } from '../shared/i18n';
 import { Toolbar } from '../shared/DirectoryToolbar';
 import { EmptyState } from '../shared/EmptyState';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -14,6 +14,8 @@ import { errorMessage } from '../shared/api';
 import { copyText } from '../shared/clipboard';
 import { ErrorList } from './WorkspaceForm';
 import TeamTable from './TeamTable';
+import { Pagination } from '../shared/Pagination';
+import { useDirectoryQuery, type DirectoryNavigation } from './useDirectoryQuery';
 import Picker, { type Candidate } from './Picker';
 import { DirectoryControls } from './DirectoryControls';
 import type { Person, SharingData, SharingTeam, SharingTab } from './types';
@@ -34,7 +36,7 @@ export default function TeamSettings({
   heading,
   notice,
   workspace = false,
-  reload,
+  navigation,
 }: {
   team: SharingTeam;
   tab: SharingTab;
@@ -44,13 +46,10 @@ export default function TeamSettings({
   heading: ReactNode;
   notice?: ReactNode;
   workspace?: boolean;
-  reload: (url: string) => Promise<void>;
+  navigation: DirectoryNavigation;
 }) {
   const [pending, setPending] = useState(false),
     [error, setError] = useState(''),
-    [linkQuery, setLinkQuery] = useState(''),
-    [linkRole, setLinkRole] = useState(''),
-    [linkSort, setLinkSort] = useState(''),
     [selectedLinks, setSelectedLinks] = useState<Set<string>>(new Set()),
     [child, setChild] = useState<'add' | 'link' | null>(addOpen ? 'add' : null),
     [memberEdit, setMemberEdit] = useState<{
@@ -71,6 +70,11 @@ export default function TeamSettings({
   useEffect(() => {
     if (error && !memberEdit) errorBox.current?.focus();
   }, [error, memberEdit]);
+  async function reload() {
+    if (!(await navigation.changeQuery(navigation.url)))
+      throw new Error(t('Nie udało się odczytać udostępnień.'));
+  }
+
   async function act(url: string, values: Record<string, string>) {
     if (sending.current) return false;
     sending.current = true;
@@ -79,15 +83,9 @@ export default function TeamSettings({
     try {
       const body = new FormData();
       Object.entries(values).forEach(([key, value]) => body.set(key, value));
-      const result = await pageRequest<{ redirect: string }>(
-        api,
-        url,
-        token,
-        life.current.signal,
-        body,
-      );
+      await pageRequest<{ redirect: string }>(api, url, token, life.current.signal, body);
       if (life.current.signal.aborted) return false;
-      await reload(result.redirect);
+      await reload();
       return true;
     } catch (e) {
       if (!life.current.signal.aborted) setError(errorMessage(e));
@@ -115,15 +113,10 @@ export default function TeamSettings({
     });
   }
 
-  const linkSearch = linkQuery.trim().toLocaleLowerCase(locale);
-  const matchingLinks = (team.invite_links || []).filter(
-    (link) =>
-      (!linkRole || linkRole === link.role_key) &&
-      `${link.role} ${link.uses}/${link.limit} ${link.date} ${link.url}`
-        .toLocaleLowerCase(locale)
-        .includes(linkSearch),
+  const criteria = useDirectoryQuery(team.links_query, navigation, 'links_', () =>
+    setSelectedLinks(new Set()),
   );
-  if (linkSort === 'oldest') matchingLinks.reverse();
+  const matchingLinks = team.invite_links || [];
   const chosenLinks = matchingLinks.filter((link) => selectedLinks.has(link.id));
   const selectedLinkCount = chosenLinks.length;
   const selectedLink = selectedLinkCount === 1 ? chosenLinks[0] : undefined;
@@ -184,9 +177,9 @@ export default function TeamSettings({
             {notice}
           </p>
         ) : null}
-        {error && !memberEdit ? (
+        {(error || navigation?.queryError) && !memberEdit ? (
           <div className="space-settings-message" ref={errorBox} tabIndex={-1}>
-            <ErrorList message={error} />
+            <ErrorList message={error || navigation?.queryError} />
           </div>
         ) : null}
         <section
@@ -197,6 +190,9 @@ export default function TeamSettings({
         >
           <TeamTable
             rows={team.members}
+            navigation={navigation}
+            query={team.members_query}
+            pagination={team.members_pagination}
             busy={pending}
             canManage={team.can_manage}
             roleChoices={workspace ? undefined : memberRoleChoices(team)}
@@ -230,7 +226,7 @@ export default function TeamSettings({
             <div className="workplace-invite-links">
               <Toolbar
                 listType={t('Linki do dołączenia')}
-                listCount={matchingLinks.length}
+                listCount={team.links_pagination?.count ?? matchingLinks.length}
                 selectionCount={selectedLinkCount}
                 switchOnSelection
                 filters={
@@ -244,11 +240,8 @@ export default function TeamSettings({
                           ?.choices?.map(({ value, label }): [string, string] => [value, label]) ||
                           []),
                       ],
-                      value: linkRole,
-                      onChange: (value) => {
-                        setLinkRole(value);
-                        setSelectedLinks(new Set());
-                      },
+                      value: criteria.filter,
+                      onChange: (filter) => criteria.change({ filter }),
                     }}
                     sort={{
                       label: t('Sortowanie linków do dołączenia'),
@@ -256,11 +249,8 @@ export default function TeamSettings({
                         ['', t('Najnowsze')],
                         ['oldest', t('Najstarsze')],
                       ],
-                      value: linkSort,
-                      onChange: (value) => {
-                        setLinkSort(value);
-                        setSelectedLinks(new Set());
-                      },
+                      value: criteria.sort,
+                      onChange: (sort) => criteria.change({ sort }),
                     }}
                   />
                 }
@@ -271,10 +261,11 @@ export default function TeamSettings({
                       type="search"
                       aria-label={t('Szukaj linków do dołączenia')}
                       placeholder={t('Szukaj linków do dołączenia')}
-                      value={linkQuery}
-                      onChange={(event) => {
-                        setLinkQuery(event.target.value);
-                        setSelectedLinks(new Set());
+                      value={criteria.q}
+                      maxLength={254}
+                      onChange={(event) => criteria.change({ q: event.target.value }, true)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') criteria.change({});
                       }}
                     />
                   </label>
@@ -318,6 +309,7 @@ export default function TeamSettings({
                 }
               />
               <div
+                key={team.links_pagination?.page}
                 className="workplace-invite-links__scroll"
                 role="region"
                 tabIndex={0}
@@ -406,6 +398,11 @@ export default function TeamSettings({
                     ))}
                   </tbody>
                 </table>
+                <Pagination
+                  data={team.links_pagination}
+                  {...criteria.paging}
+                  disabled={pending || criteria.paging.disabled}
+                />
               </div>
               {team.invite_empty_illustration ? (
                 <EmptyState
@@ -421,7 +418,7 @@ export default function TeamSettings({
                 <div className="workplace-invite-links__footer">
                   {!matchingLinks.length ? (
                     <p className="workplace-team__hint" role="status">
-                      {team.invite_links?.length
+                      {criteria.q || criteria.filter
                         ? t('Nie znaleziono linków do dołączenia.')
                         : t('Brak aktywnych linków do dołączenia.')}
                     </p>
@@ -444,8 +441,8 @@ export default function TeamSettings({
           csrfToken={token}
           returnFocus={linkCreateButton.current}
           onClose={() => setChild(null)}
-          onSaved={async (url) => {
-            await reload(url);
+          onSaved={async () => {
+            await reload();
             setChild(null);
           }}
         />
@@ -458,8 +455,8 @@ export default function TeamSettings({
           api={api}
           token={token}
           onClose={() => setChild(null)}
-          onSaved={async (url) => {
-            await reload(url);
+          onSaved={async () => {
+            await reload();
             setChild(null);
           }}
         />
@@ -721,7 +718,7 @@ function TeamAction({
 
 function memberRoleChoices(team: SharingTeam): [string, string][] {
   const roles = new Map<string, string>([['', t('Każda rola')]]);
-  team.members.forEach(({ role, role_label }) => roles.set(role, role_label));
+  team.member_roles.forEach(([role, label]) => roles.set(role, label));
   team.add_form?.fields
     .find((field) => field.name === 'role')
     ?.choices?.forEach(({ value, label }) => roles.set(value, label));

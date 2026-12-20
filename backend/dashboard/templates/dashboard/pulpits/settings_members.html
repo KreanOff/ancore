@@ -1,6 +1,7 @@
-{% load ancore_i18n %}<div class="tasks-modal__body space-settings-table-body access-editor" data-settings-member-directory>
+{% load settings_members ancore_i18n %}
+{% settings_member_page request settings_team.members as directory %}<div class="tasks-modal__body space-settings-table-body access-editor" data-settings-member-directory>
     <div class="workplace-edit-modal__team-toolbar tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--switch-on-selection member-access-toolbar">
-        {% include 'core/includes/toolbar_list_count.html' with list_type='Członkowie'|t list_count=settings_team.members|length selectable=True only %}
+        {% include 'core/includes/toolbar_list_count.html' with list_type='Członkowie'|t list_count=directory.members_pagination.count selectable=True only %}
         <div class="app-toolbar__controls tasks-filterbar-left">
             <button type="button" class="tasks-filter-button" disabled><i data-icon="{% if settings_team.visibility == 'workspace' %}users{% else %}lock{% endif %}" aria-hidden="true"></i>{% t 'Widoczność:' %} {% if settings_team.visibility == 'workspace' %}{% t 'Publiczna' %}{% else %}{% t 'Prywatna' %}{% endif %}<i data-icon="chevron-down" aria-hidden="true"></i></button>
         </div>
@@ -18,7 +19,7 @@
                 <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="joined" role="columnheader"><i data-icon="calendar-days" aria-hidden="true"></i>{% t 'Dołączono' %}</span>
             </div>
             <div class="tasks-issue-list tasks-directory-list" role="rowgroup">
-                {% for member in settings_team.members %}
+                {% for member in directory.members %}
                 <div class="tasks-issue-row tasks-directory-row tasks-directory-sheet__row tasks-project-sheet__row app-table-row" role="row" data-settings-member-role="{{ member.role_label }}" data-settings-member-name="{{ member.name }}">
                     <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select" role="cell"><input type="checkbox" class="tasks-row-checkbox" aria-label="{% t 'Zaznacz członka' %} {{ member.name }}" data-settings-member-select></span>
                     <div class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="person" role="cell">
@@ -32,8 +33,9 @@
                 {% endfor %}
             </div>
         </section>
+        {% include 'core/includes/pagination.html' with pagination=directory.members_pagination label='Udostępnienia'|t only %}
     </div>
-    {% if settings_team.members %}<div data-settings-member-empty hidden>{% include 'tasks/includes/detail_empty_state.html' with text_only=True title='Brak pasujących członków.'|t description='Zmień wyszukiwanie lub wyczyść filtr roli.'|t only %}</div>{% endif %}
+    {% if settings_team.members %}<div data-settings-member-empty{% if directory.members %} hidden{% endif %}>{% include 'tasks/includes/detail_empty_state.html' with text_only=True title='Brak pasujących członków.'|t description='Zmień wyszukiwanie lub wyczyść filtr roli.'|t only %}</div>{% endif %}
     {% if settings_team.is_owner %}
     <details class="space-settings-table-fallback"{% if form.is_bound %} open{% endif %}>
         <summary class="btn btn-secondary">{% t 'Zmień osoby z dostępem' %}</summary>

@@ -1,11 +1,11 @@
-{% load ancore_i18n %}{% include 'workplaces/includes/directory_controls.html' with filter_label='Filtruj według roli'|t sort_label='Sortuj członków'|t settings_member_controls=True only %}
+{% load ancore_i18n %}{% include 'workplaces/includes/directory_controls.html' with filter_label='Filtruj według roli'|t sort_label='Sortuj członków'|t criteria=directory.members_query filters=directory.member_directory_filters sorts=directory.member_directory_sorts only %}
 <div class="tasks-filterbar-right app-toolbar__search">
     <details class="app-toolbar__search-disclosure">
         {% include 'core/includes/toolbar_search_toggle.html' %}
         <div class="app-toolbar__search-body">
             <label class="tasks-search-field tasks-project-search">
                 <i data-icon="search" aria-hidden="true"></i>
-                <input type="search" data-settings-member-search placeholder="{% t 'Szukaj członków' %}" aria-label="{% t 'Szukaj członków' %}" autocomplete="off">
+                <input type="search" data-settings-member-search value="{{ directory.members_query.q }}" placeholder="{% t 'Szukaj członków' %}" aria-label="{% t 'Szukaj członków' %}" autocomplete="off">
             </label>
         </div>
     </details>

@@ -1,13 +1,13 @@
 {% load ancore_i18n %}<div class="app-toolbar app-toolbar--switch-on-selection tasks-filterbar tasks-filterbar--directory tasks-filterbar--project-directory workplaces-management__toolbar">
-    {% include 'core/includes/toolbar_list_count.html' with list_type='Workspace' list_count=workplaces|length selectable=True only %}
-    {% include 'workplaces/includes/directory_controls.html' with filters=workspace_directory_filters sorts=workspace_directory_sorts filter_label='Status Workspace'|t sort_label='Sortowanie Workspace'|t only %}
+    {% include 'core/includes/toolbar_list_count.html' with list_type='Workspace' list_count=workspace_pagination.count selectable=True only %}
+    {% include 'workplaces/includes/directory_controls.html' with criteria=workspace_query filters=workspace_directory_filters sorts=workspace_directory_sorts filter_label='Status Workspace'|t sort_label='Sortowanie Workspace'|t only %}
     <div class="tasks-filterbar-right app-toolbar__search">
         <details class="app-toolbar__search-disclosure">
             {% include 'core/includes/toolbar_search_toggle.html' %}
             <div class="app-toolbar__search-body">
                 <label class="tasks-search-field tasks-project-search" for="workplaces-search-input">
                     <i data-icon="search" aria-hidden="true"></i>
-                    <input id="workplaces-search-input" type="search" placeholder="{% t 'Szukaj Workspace' %}" aria-label="{% t 'Szukaj Workspace' %}" autocomplete="off" data-workplaces-search data-team-member-return>
+                    <input id="workplaces-search-input" type="search" placeholder="{% t 'Szukaj Workspace' %}" aria-label="{% t 'Szukaj Workspace' %}" autocomplete="off" data-workplaces-search data-team-member-return value="{{ workspace_query.q }}">
                 </label>
             </div>
         </details>

@@ -60,6 +60,51 @@ class ReactWorkspaceTests(TestCase):
     def post(self, target, values):
         return self.client.post(self.endpoint(target), values)
 
+    def test_workspace_pages_filter_before_slicing_and_keep_current_workspace_outside_page(self):
+        for number in range(52):
+            Workplace.objects.create(owner=self.owner, name=f'Dział {number:02}')
+        for scoped in (False, True):
+            with self.subTest(scoped=scoped):
+                target = self.base + '?status=available&sort=-name&q=Dzia%C5%82'
+                first = self.client.get(self.endpoint(target, scoped), follow=True).json()['data']
+                self.assertEqual(len(first['rows']), 50)
+                self.assertEqual(first['pagination']['count'], 52)
+                self.assertEqual(first['rows'][0]['name'], 'Dział 51')
+                second = self.client.get(self.endpoint(first['pagination']['next'], scoped), follow=True).json()['data']
+                self.assertEqual([row['name'] for row in second['rows']], ['Dział 01', 'Dział 00'])
+                self.assertEqual(second['pagination']['start'], 51)
+                settings = self.get(second['rows'][0]['edit_url']).json()['data']
+                self.assertURLEqual(settings['settings_parent_url'], first['pagination']['next'])
+                self.assertIn('page=2', settings['team']['update_url'])
+                self.assertTrue(all(row['can_delete'] for row in second['rows']))
+                self.assertEqual(second['criteria'], {'q': 'Dział', 'sort': '-name', 'filter': 'available'})
+                self.assertEqual(self.client.session['active_workplace_id'], self.active.pk)
+                self.assertEqual(self.get(self.base + '?status=active&page=2').json()['data']['pagination']['page'], 1)
+        self.assertContains(self.client.get(self.base), 'aria-label="Następna strona"')
+        self.assertEqual(len(self.get(self.base + '?q=W%C5%82a%C5%9Bciciel').json()['data']['rows']), 50)
+
+    def test_team_and_invitation_pages_are_independent_and_limited_to_accessible_records(self):
+        users = get_user_model().objects.bulk_create([
+            get_user_model()(username=f'team-{number:02}', email=f'team-{number:02}@example.test')
+            for number in range(52)
+        ])
+        WorkplaceMembership.objects.bulk_create([WorkplaceMembership(user=user, workplace=self.selected) for user in users])
+        links = WorkplaceInviteLink.objects.bulk_create([WorkplaceInviteLink(workplace=self.selected) for _ in users])
+        target = self.base + f'?workspace={self.selected.pk}&members_q=team-&members_role=member&members_sort=-name'
+        data = self.get(target).json()['data']['team']
+        self.assertEqual(len(data['members']), 50)
+        self.assertEqual(data['members_pagination']['count'], 52)
+        second = self.get(data['members_pagination']['next']).json()['data']['team']
+        self.assertEqual([row['name'] for row in second['members']], ['team-01', 'team-00'])
+        self.assertEqual(len(second['invite_links']), 50)
+        data = self.get(target + '&view=links&links_sort=oldest').json()['data']['team']
+        self.assertEqual(data['invite_links'][0]['id'], str(links[0].pk))
+        second = self.get(data['links_pagination']['next']).json()['data']['team']
+        self.assertEqual(len(second['invite_links']), 2)
+        self.assertEqual(second['invite_links'][1]['id'], str(links[-1].pk))
+        self.assertEqual(len(second['members']), 50)
+        self.assertEqual(self.client.session['active_workplace_id'], self.active.pk)
+
     def test_bootstrap_catalog_has_typed_rows_and_explicit_management_context(self):
         for endpoint in (self.endpoint(self.base), self.endpoint(self.base, scoped=True)):
             response = self.client.get(endpoint)

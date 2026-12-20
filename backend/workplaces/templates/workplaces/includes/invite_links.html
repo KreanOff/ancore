@@ -1,12 +1,12 @@
 {% load ancore_i18n %}<div class="workplace-invite-links" data-workplace-invite-list>
     <div class="tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--switch-on-selection" data-workplace-invite-toolbar>
-        {% include 'core/includes/toolbar_list_count.html' with list_type='Linki do dołączenia'|t list_count=invite_links|length selectable=True only %}
-        {% include 'workplaces/includes/directory_controls.html' with filters=invite_directory_filters sorts=invite_directory_sorts filter_label='Rola przypisana do linku'|t sort_label='Sortowanie linków do dołączenia'|t only %}
+        {% include 'core/includes/toolbar_list_count.html' with list_type='Linki do dołączenia'|t list_count=links_pagination.count selectable=True only %}
+        {% include 'workplaces/includes/directory_controls.html' with criteria=links_query filters=invite_directory_filters sorts=invite_directory_sorts filter_label='Rola przypisana do linku'|t sort_label='Sortowanie linków do dołączenia'|t only %}
         <div class="tasks-filterbar-right app-toolbar__search">
             <details class="app-toolbar__search-disclosure">
                 {% include 'core/includes/toolbar_search_toggle.html' %}
                 <div class="app-toolbar__search-body">
-                    <label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" data-workplace-invite-search placeholder="{% t 'Szukaj linków do dołączenia' %}" aria-label="{% t 'Szukaj linków do dołączenia' %}"></label>
+                    <label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" data-workplace-invite-search value="{{ links_query.q }}" placeholder="{% t 'Szukaj linków do dołączenia' %}" aria-label="{% t 'Szukaj linków do dołączenia' %}"></label>
                 </div>
             </details>
         </div>
@@ -56,6 +56,7 @@
                 {% endfor %}
             </tbody>
         </table>
+        {% include 'core/includes/pagination.html' with pagination=links_pagination label='Linki do dołączenia'|t only %}
     </div>
     {% if invite_empty_illustration %}
     <div class="tasks-empty-state tasks-empty-state--illustrated" role="status">
@@ -69,6 +70,8 @@
     <div class="workplace-invite-links__footer"{% if invite_empty_illustration %} hidden{% endif %}>
         {% if invite_links %}
             <p class="workplace-team__hint" data-workplace-invite-empty hidden>{% t 'Nie znaleziono linków do dołączenia.' %}</p>
+        {% elif links_query.q or links_query.filter %}
+            <p class="workplace-team__hint">{% t 'Nie znaleziono linków do dołączenia.' %}</p>
         {% elif not invite_empty_illustration %}
             <p class="workplace-team__hint">{% t 'Brak aktywnych linków do dołączenia.' %}</p>
         {% endif %}

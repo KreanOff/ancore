@@ -2,6 +2,7 @@ import { t } from '../shared/i18n';
 import { Avatar } from '../shared/Avatar';
 import { Icon } from '../shared/Icon';
 import { LoadingOverlay } from '../shared/LoadingOverlay';
+import { Pagination } from '../shared/Pagination';
 import { useNativeSubmitLoading } from '../shared/useNativeSubmitLoading';
 import type { PageProps } from '../shared/page';
 import { AuthLayout } from './AuthLayout';
@@ -49,6 +50,7 @@ export default function WorkspacePickerPage({ initial, csrfToken }: PageProps) {
         ) : (
           <p className="auth-form-subtitle">{t('Brak dostępnych Workspace.')}</p>
         )}
+        <Pagination data={data.pagination} disabled={switching.pending} label="Workspace" />
         <div className="auth-footer auth-footer--workspace">
           <p>
             {t('Chcesz utworzyć kolejny Workspace?')}{' '}

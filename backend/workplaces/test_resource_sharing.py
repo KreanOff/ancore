@@ -103,14 +103,45 @@ class ResourceSharingTests(TestCase):
                 if actor == self.member:
                     self.assertNotContains(page, 'data-workplace-member-url=')
 
+    def test_inherited_access_pages_in_sharing_and_native_settings(self):
+        users = get_user_model().objects.bulk_create([
+            get_user_model()(username=f'guest-{i:02}', email=f'guest-{i:02}@example.test')
+            for i in range(52)
+        ])
+        WorkplaceMembership.objects.bulk_create([
+            WorkplaceMembership(user=user, workplace=self.workplace) for user in users
+        ])
+        Space.objects.filter(pk=self.space.pk).update(visibility='public', private_owner=None)
+        Dashboard.objects.filter(pk=self.dashboard.pk).update(visibility='workspace')
+        SavedTaskFilter.objects.filter(pk=self.saved_filter.pk).update(visibility='workspace')
+        for section in (
+            f'section=spaces&space={self.space.slug}&tab=members',
+            f'section=filters&filter={self.saved_filter.pk}&tab=members',
+            f'section=pulpits&pulpit={self.dashboard.slug}&tab=access',
+        ):
+            with self.subTest(section=section):
+                url = workplace_settings_url(self.workplace, section + '&members_q=guest-&members_sort=name')
+                self.assertContains(self.client.get(url), 'data-settings-member-role=', count=50)
+                second = self.client.get(url + '&members_page=2')
+                self.assertContains(second, 'data-settings-member-role=', count=2)
+                self.assertContains(second, 'data-local-directory-choice="name" aria-pressed="true"')
+                self.assertContains(second, 'aria-label="Poprzednia strona"')
+
+        url = sharing_url(self.workplace, 'spaces', self.space.pk) + '?members_role=observer&members_page=2'
+        team = self.client.get(self.api, {'url': url}).json()['data']['team']
+        self.assertEqual(len(team['members']), 4)
+        self.assertEqual(team['members_pagination']['count'], 54)
+        self.assertTrue(all(not row['change_url'] for row in team['members']))
+        self.assertNotIn(self.outside.email, str(team))
+
     def test_resource_sharing_keeps_the_settings_directory_context(self):
         cases = (
             ('filters', 'filters', 'filter', self.saved_filter.pk, 'filter_settings', 'members',
-             {'q': 'testowy', 'filter_visibility': 'private', 'sort': '-name', 'limit': '40'}),
+             {'q': 'testowy', 'filter_visibility': 'private', 'sort': '-name', 'page': '2'}),
             ('dashboards', 'pulpits', 'pulpit', self.dashboard.slug, 'pulpit_settings', 'access',
-             {'q': 'testowy', 'visibility': 'private', 'sort': '-name', 'limit': '40'}),
+             {'q': 'testowy', 'visibility': 'private', 'sort': '-name', 'page': '2'}),
             ('documents', 'drives', 'drive', self.library.pk, 'drive_settings', 'members',
-             {'q': 'testowy', 'limit': '40', 'visibility': 'private', 'sort': 'name_desc'}),
+             {'q': 'testowy', 'page': '2', 'visibility': 'private', 'sort': 'name_desc'}),
         )
         navigation = scoped_workplace_app_path(self.workplace, 'api', 'v1/navigation/')
         for kind, section, object_key, identifier, sidebar, members_key, filters in cases:

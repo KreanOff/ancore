@@ -12,7 +12,7 @@
 {% block auth_content %}
 <form method="post" class="auth-form" data-auth-loading="{% t 'Przygotowywanie Workspace…' %}" novalidate>
     {% csrf_token %}
-    {% if workspaces %}<input type="hidden" name="create_another" value="1">{% endif %}
+    {% if has_workspaces %}<input type="hidden" name="create_another" value="1">{% endif %}
     {% if form.errors %}
     <div class="auth-alert" role="alert"{% if not form.non_field_errors %} data-workspace-name-alert{% endif %}>
         <span>{% t 'Sprawdź oznaczone pola.' %}</span>

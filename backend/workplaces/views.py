@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.core.exceptions import PermissionDenied
-from django.db.models import Case, Count, IntegerField, Max, Q, Value, When
+from django.db.models import Max, Q
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from core.i18n import t
@@ -18,6 +18,7 @@ from django.views.decorators.http import require_GET, require_POST, require_http
 from core.api import api_error, api_view
 from core.banners import banner_response, banner_transaction
 
+from .directory import directory_query, workplace_page
 from .forms import WorkplaceBannerForm, WorkplaceDeleteForm, WorkplaceForm
 from .models import SidebarFavorite, Workplace, create_workplace_for_user
 from .navigation import SIDEBAR_FAVORITE_KEYS, sidebar_favorite_catalog, sidebar_favorites_for_request
@@ -60,42 +61,20 @@ def workplaces(request):
 def render_workplaces(request, *, form=None, workplace_create_modal_open=False, team_workplace=None, add_form=None, edit_form=None):
     active_workplace = getattr(request, 'workplace', None)
     user_workplaces = workplaces_for_user(request.user)
-    if active_workplace is not None:
-        user_workplaces = user_workplaces.order_by(
-            Case(
-                When(pk=active_workplace.pk, then=Value(0)),
-                default=Value(1),
-                output_field=IntegerField(),
-            ),
-            'name',
-            'id',
-        )
-    user_workplaces = user_workplaces.prefetch_related('memberships').annotate(
-        team_member_count=Count('memberships', filter=Q(memberships__is_active=True), distinct=True),
-    )
-    owned_count = sum(item.owner_id == request.user.pk for item in user_workplaces)
-    for workplace in user_workplaces:
-        role = ('owner' if workplace.owner_id == request.user.pk else next(
-            (member.role for member in workplace.memberships.all()
-             if member.user_id == request.user.pk and member.is_active), ''
-        ))
-        workplace.can_manage_team = role in {'owner', 'admin'}
-        workplace.edit_url = workplace_management_url(workplace) + '&tab=main' if workplace.can_manage_team else ''
-        workplace.can_delete = role == 'owner' and owned_count > 1
-        workplace.delete_url = reverse('workplaces:delete', args=[workplace.pk]) if workplace.can_delete else ''
-        workplace.delete_disabled_reason = (
-            '' if workplace.can_delete else t('Tylko właściciel może usunąć Workspace.') if role != 'owner'
-            else t('Nie możesz usunąć ostatniego miejsca pracy.')
-        )
-        workplace.viewer_role_label = {'owner': t('Właściciel'), 'admin': 'Administrator', 'member': t('Członek'), 'guest': t('Gość — tylko odczyt')}.get(role, '')
+    directory = workplace_page(request, user_workplaces, getattr(active_workplace, 'pk', None))
+    suffix = directory['workspace_suffix'].replace('?', '&')
+    for workplace in directory['workplaces']:
+        base = workplace_management_url(workplace)
+        workplace.members_url = base + suffix
+        workplace.settings_url = base + '&tab=main' + suffix
+        workplace.edit_url = workplace.settings_url if workplace.can_manage_team else ''
     selected_id = str(team_workplace.pk) if team_workplace else request.GET.get('workspace')
     if selected_id is not None:
-        team_workplace = next((workplace for workplace in user_workplaces if str(workplace.pk) == selected_id), None)
-        if team_workplace is None:
+        if not selected_id.isascii() or not selected_id.isdecimal() or len(selected_id) > 18:
             raise Http404
-    else:
-        team_workplace = next((workplace for workplace in user_workplaces if active_workplace and workplace.pk == active_workplace.pk), None)
-        team_workplace = team_workplace or next(iter(user_workplaces), None)
+        team_workplace = get_object_or_404(user_workplaces, pk=selected_id)
+    elif request.GET.get('view') in {'members', 'links'}:
+        team_workplace = active_workplace or user_workplaces.first()
     selected_team_context = team_context(request, team_workplace, add_form) if team_workplace else {}
     default_view = 'members' if selected_id is not None else 'workspaces'
     management_view = request.GET.get('view', default_view)
@@ -127,9 +106,9 @@ def render_workplaces(request, *, form=None, workplace_create_modal_open=False, 
         settings_sidebar = {
             'name': team_workplace.name, 'tab': workplace_edit_tab,
             'links': {
-                'main': settings_base + '&tab=main',
-                'members': settings_base + '&view=members',
-                **({'links': workplace_management_url(team_workplace, 'links')}
+                'main': settings_base + '&tab=main' + suffix,
+                'members': settings_base + '&view=members' + suffix,
+                **({'links': workplace_management_url(team_workplace, 'links') + suffix}
                    if selected_team_context.get('can_manage_team') else {}),
             },
         }
@@ -144,7 +123,7 @@ def render_workplaces(request, *, form=None, workplace_create_modal_open=False, 
         'workspace_settings_sidebar': settings_sidebar,
         'settings_category': 'workspace',
         'workplaces_management_mode': True,
-        'workplaces': user_workplaces,
+        **directory,
         'form': form if form is not None else WorkplaceForm(user=request.user),
         'active_workplace': active_workplace,
         'workplace_create_modal_open': workplace_create_modal_open,
@@ -154,7 +133,8 @@ def render_workplaces(request, *, form=None, workplace_create_modal_open=False, 
         'avatar_edit_form': avatar_edit_form,
         **selected_team_context,
         'invite_empty_illustration': static('img/empty-states/invite-links-empty.webp')
-        if workplace_edit_tab == 'links' and not selected_team_context['invite_links'] else '',
+        if workplace_edit_tab == 'links' and not selected_team_context['invite_links']
+        and not request.GET.get('links_q') and not request.GET.get('links_role') else '',
         'management_view': management_view,
         'show_links': workplace_edit_tab == 'links',
     }, status=400 if invalid and getattr(request, '_react_api', False) else 200)
@@ -404,13 +384,16 @@ def update_workplace(request, workplace_id):
         return render_workplaces(request, team_workplace=workplace, edit_form=form)
     messages.success(request, t('Ustawienia miejsca pracy zapisane.'))
     if request.POST.get('tab') == 'main':
-        return redirect(workplace_management_url(workplace) + '&tab=main')
+        params = directory_query(request)
+        return redirect(workplace_management_url(workplace) + '&tab=main' + ('&' + params if params else ''))
     return redirect(workplace_management_url(workplace, request.POST.get('view')))
 
 
 @login_required
 @require_http_methods(['GET', 'POST'])
 def delete_workplace(request, workplace_id):
+    params = directory_query(request)
+    parent = reverse('workplaces:workplaces') + ('?' + params if params else '')
     owned = Workplace.objects.filter(owner=request.user)
     if request.method == 'POST':
         with transaction.atomic():
@@ -420,7 +403,7 @@ def delete_workplace(request, workplace_id):
             replacement = owned.exclude(pk=workplace.pk).first()
             if replacement is None:
                 messages.error(request, t('Nie możesz usunąć ostatniego miejsca pracy.'))
-                return redirect('workplaces:workplaces')
+                return redirect(parent)
             # Validate against the locked, current name, including a rename since GET.
             form = WorkplaceDeleteForm(request.POST, workplace=workplace)
             if form.is_valid():
@@ -429,7 +412,7 @@ def delete_workplace(request, workplace_id):
                 if was_active:
                     set_active_workplace(request, replacement)
                 messages.success(request, t('Miejsce pracy usunięte.'))
-                return redirect('workplaces:workplaces')
+                return redirect(parent)
     else:
         workplace = get_object_or_404(owned, pk=workplace_id)
         if not owned.exclude(pk=workplace.pk).exists():
@@ -438,5 +421,5 @@ def delete_workplace(request, workplace_id):
     return render(request, 'workplaces/form_page.html', {
         'sidebar_mode': 'settings', 'settings_category': 'workspace', 'workplaces_management_mode': True,
         'modal': {'title': t('Usuń Workspace'), 'form': form, 'action': request.get_full_path(),
-                  'return_url': reverse('workplaces:workplaces')},
+                  'return_url': parent},
     }, status=400 if form.is_bound else 200)

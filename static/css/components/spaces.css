@@ -936,6 +936,15 @@
     padding: 0;
     overflow: auto;
 }
+/* Keep hints and fallback forms above the paged sheet. */
+.space-settings-table-body > :is(.workplaces-management__team, .tasks-directory-board):has(.app-pagination) {
+    order: 1;
+}
+.space-settings-table-body:has(.app-pagination) > noscript:has(> .documents-form) {
+    flex: none;
+    max-height: 30%;
+    overflow-y: auto;
+}
 .work-page .tasks-filterbar.settings-directory-toolbar {
     margin: 0 var(--app-page-padding-x);
 }

@@ -16,6 +16,7 @@ from django.views.decorators.cache import never_cache
 from core.i18n import browser_language, t
 from core.api import api_error
 from core.frontend import render
+from core.list_window import window_page, window_payload
 from workplaces.forms import RegistrationWorkspaceForm
 from workplaces.models import create_workplace_for_user
 from workplaces.services import workplaces_for_user, set_active_workplace, enable_workspace_url_scope, scoped_workplace_app_path
@@ -173,7 +174,7 @@ def register_workspace(request):
 
     return render(request, 'accounts/register_workspace.html', {
         'form': form,
-        'workspaces': user_workplaces,
+        'has_workspaces': workplace is not None,
     }, status=400 if getattr(request, '_react_api', False) and form.errors else 200)
 
 
@@ -181,8 +182,10 @@ def register_workspace(request):
 @login_required
 @require_http_methods(['GET'])
 def select_workspace(request):
+    page = window_page(workplaces_for_user(request.user), request)
     return render(request, 'accounts/select_workspace.html', {
-        'workspaces': workplaces_for_user(request.user),
+        'workspaces': page.object_list,
+        'pagination': window_payload(request, page),
     })
 
 

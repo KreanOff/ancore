@@ -122,6 +122,42 @@ class RegistrationWorkspaceTests(TestCase):
             self.assertEqual(client.post(url).status_code, 405)
         self.assertFalse(Workplace.objects.filter(owner=user).exists())
 
+    def test_workspace_picker_pages_are_scoped_and_refresh_after_membership_revocation(self):
+        client, user = self.register()
+        owned = [Workplace.objects.create(owner=user, name=f'Dział {n:02}') for n in range(50)]
+        owner = get_user_model().objects.create_user(username='other-owner', email='other-owner@example.test')
+        guest = Workplace.objects.create(owner=owner, name='Zespół gościa')
+        Workplace.objects.create(owner=owner, name='Dział prywatny')
+        membership = WorkplaceMembership.objects.create(workplace=guest, user=user, role='guest')
+        session = client.session
+        session['active_workplace_id'] = owned[0].pk
+        session.save()
+
+        first = self.picker(client)
+        self.assertContains(first, 'class="auth-workspace-option"', count=50)
+        self.assertNotContains(first, guest.name)
+        self.assertNotContains(first, 'Dział prywatny')
+        data = self.picker(client, api=True).json()['data']
+        self.assertEqual(len(data['workspaces']), 50)
+        self.assertEqual(data['pagination']['count'], 51)
+        target = data['pagination']['next']
+        self.assertURLEqual(target, reverse('select_workspace') + '?page=2')
+        self.assertContains(first, f'href="{target}"')
+        second = client.get(target)
+        self.assertContains(second, 'class="auth-workspace-option"', count=1)
+        self.assertContains(second, guest.name)
+        result = client.get(reverse('accounts-api'), {'url': target}).json()['data']
+        self.assertEqual([row['id'] for row in result['workspaces']], [str(guest.pk)])
+        self.assertEqual(result['workspaces'][0]['switch_url'], reverse('workplaces:switch', args=[guest.pk]))
+        self.assertEqual(client.session['active_workplace_id'], owned[0].pk)
+
+        membership.delete()
+        result = client.get(reverse('accounts-api'), {'url': target}).json()['data']
+        self.assertEqual(result['pagination']['page'], 1)
+        self.assertEqual(len(result['workspaces']), 50)
+        self.assertNotIn(guest.name, str(result))
+        self.assertNotContains(client.get(target), 'class="app-pagination"')
+
     def test_picker_exposes_only_owned_and_active_memberships_and_uses_existing_switch(self):
         client, user = self.register()
         owned = create_workplace_for_user(user, 'Własny <Workspace>')

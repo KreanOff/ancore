@@ -163,11 +163,50 @@ test('workspace and resource members keep both selection actions with role restr
   check(render(), 0, true, true);
 });
 
+test('member navigation clears selection and changing filters retains the settings return page', async () => {
+  const app = harness(true);
+  const rows = [{ ...member('2', 'member'), change_url: '/members/2/', can_role: true }];
+  const next = '/workplaces/?workspace=5&page=3&members_page=2';
+  const pages = [];
+  const queries = [];
+  const navigation = {
+    url: next,
+    changePage: async (target) => {
+      pages.push(target);
+      return true;
+    },
+    changeQuery: async (target) => queries.push(target),
+  };
+  const render = () =>
+    app.render('TeamTable', {
+      rows,
+      canManage: true,
+      navigation,
+      pagination: { count: 51, start: 51, end: 51, page: 2 },
+      query: { q: '', sort: '', filter: '' },
+    });
+  input(render(), 'Zaznacz członka member').props.onChange();
+  const toolbar = () => nodes(render()).find((node) => node.props?.listType === 'Udostępnienia');
+  assert.equal(toolbar().props.selectionCount, 1);
+  assert.equal(toolbar().props.listCount, 51);
+  const pagination = nodes(render()).find((node) => node.type?.name === 'Pagination');
+  await pagination.props.onChange(next);
+  assert.deepEqual(pages, [next]);
+  assert.equal(toolbar().props.selectionCount, 0);
+  toolbar().props.filters.props.filter.onChange('member');
+  assert.deepEqual(queries, ['/workplaces/?workspace=5&page=3&members_role=member']);
+  toolbar().props.search.props.children[1].props.onChange({ target: { value: 'Osoba' } });
+  assert.equal(queries.length, 1);
+  await app.flushTimers();
+  assert.equal(queries[1], '/workplaces/?workspace=5&page=3&members_q=Osoba&members_role=member');
+});
+
 test('invite selection keeps copy and revoke available for a single link', () => {
   const app = harness(true);
   const team = {
     can_manage: true,
     members: [],
+    member_roles: [],
     invite_links: ['1', '2'].map((id) => ({
       id,
       url: `/join/${id}/`,

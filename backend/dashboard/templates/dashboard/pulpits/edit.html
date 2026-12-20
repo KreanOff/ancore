@@ -2,7 +2,7 @@
 {% load ancore_i18n %}
 {% load static %}
 {% block title %}{% t 'Ustawienia pulpitu ·' %} {{ dashboard.display_name }} | ancore{% endblock %}
-{% block extra_head %}{{ block.super }}{% if pulpit_settings_sidebar.tab == 'access' %}<script src="{% static 'js/workplace-team.js' %}?v=20261206-query-panels" defer></script>{% endif %}{% endblock %}
+{% block extra_head %}{{ block.super }}{% if pulpit_settings_sidebar.tab == 'access' %}<script src="{% static 'js/workplace-team.js' %}?v=20261219-pagination" defer></script>{% endif %}{% endblock %}
 {% block content %}
 <div class="tasks-page tasks-list-page work-page space-settings-page pulpit-settings-page" data-pulpits-page data-pulpit-list-url="{{ action }}">
     <section class="tasks-workspace">

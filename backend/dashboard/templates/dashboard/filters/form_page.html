@@ -2,7 +2,7 @@
 {% load ancore_i18n %}
 {% load static %}
 {% block extra_head %}{{ block.super }}
-<script src="{% static 'js/workplace-team.js' %}?v=20261206-query-panels" defer></script>
+<script src="{% static 'js/workplace-team.js' %}?v=20261219-pagination" defer></script>
 {% endblock %}
 {% block work_title %}{% t 'Ustawienia filtra ·' %} {{ saved_filter.name }}{% endblock %}
 {% block work_page_class %} space-settings-page filter-settings-page{% endblock %}
@@ -12,7 +12,7 @@
 {% block page_modals %}{% endblock %}
 {% block work_content %}
 {% if filter_settings_sidebar.tab == 'members' %}
-    {% include 'dashboard/filters/settings_members.html' with team=frontend_bootstrap.data.filter_team.data only %}
+    {% include 'dashboard/filters/settings_members.html' with team=frontend_bootstrap.data.filter_team.data request=request only %}
 {% else %}
     <form method="post" action="{{ modal.action }}" class="tasks-modal__form">
         {% csrf_token %}

@@ -1,6 +1,7 @@
-{% load ancore_i18n %}<div class="tasks-modal__body space-settings-table-body" data-settings-member-directory>
+{% load settings_members ancore_i18n %}
+{% settings_member_page request team.members as directory %}<div class="tasks-modal__body space-settings-table-body" data-settings-member-directory>
     <div class="workplace-edit-modal__team-toolbar tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--embedded">
-        {% include 'core/includes/toolbar_list_count.html' with list_type='Osoby'|t list_count=team.members|length only %}
+        {% include 'core/includes/toolbar_list_count.html' with list_type='Osoby'|t list_count=directory.members_pagination.count only %}
         {% include 'core/includes/settings_member_controls.html' %}
         {% if team.can_manage %}<div class="app-toolbar__actions"><button type="button" class="tasks-filter-button app-action-pill app-action-primary" disabled><i data-icon="plus" aria-hidden="true"></i>{% t 'Udostępnij' %}</button></div>{% endif %}
     </div>
@@ -15,7 +16,7 @@
                 <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="joined" role="columnheader"><i data-icon="calendar-days" aria-hidden="true"></i>{% t 'Dołączono' %}</span>
             </div>
             <div class="tasks-issue-list tasks-directory-list" role="rowgroup">
-                {% for member in team.members %}
+                {% for member in directory.members %}
                 <div class="tasks-issue-row tasks-directory-row tasks-directory-sheet__row tasks-project-sheet__row app-table-row" role="row" data-settings-member-role="{{ member.role_label }}" data-settings-member-name="{{ member.name }}">
                     <span class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="select" role="cell"><input type="checkbox" class="tasks-row-checkbox" aria-label="{% t 'Zaznacz członka' %} {{ member.name }}" disabled></span>
                     <div class="tasks-directory-sheet__cell tasks-project-sheet__cell" data-column="person" role="cell">
@@ -29,8 +30,9 @@
                 {% endfor %}
             </div>
         </section>
+        {% include 'core/includes/pagination.html' with pagination=directory.members_pagination label='Udostępnienia'|t only %}
     </div>
-    <div class="tasks-empty-state tasks-empty-state--text-only" role="status" data-settings-member-empty hidden>
+    <div class="tasks-empty-state tasks-empty-state--text-only" role="status" data-settings-member-empty{% if directory.members %} hidden{% endif %}>
         <div class="tasks-empty-state__copy"><h3>{% t 'Nie znaleziono osób.' %}</h3><p>{% t 'Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.' %}</p></div>
     </div>
 </div>

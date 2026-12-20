@@ -29,6 +29,7 @@
     </li>
     {% endfor %}
 </ul>
+{% include 'core/includes/pagination.html' with pagination=pagination label='Workspace' only %}
 {% else %}
 <p class="auth-form-subtitle">{% t 'Brak dostępnych Workspace.' %}</p>
 {% endif %}

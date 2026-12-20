@@ -97,7 +97,7 @@ def shell_payload(request, context=None):
     elif mode in {'space-settings', 'pulpit-settings', 'filter-settings', 'drive-settings', 'resource-sharing'}:
         settings_back_url = data['settings_parent_url']
     elif mode == 'workspace-settings':
-        settings_back_url = workplaces_url
+        settings_back_url = data.get('settings_parent_url') or workplaces_url
     today_sidebar_url = ''
     if not data.get('disable_react_shell') and data.get('show_today_sidebar', True):
         # The React editor can return to the dashboard without remounting the shell.

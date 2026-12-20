@@ -1,4 +1,4 @@
-import { t, locale } from '../shared/i18n';
+import { t } from '../shared/i18n';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Avatar } from '../shared/Avatar';
 import { ToolbarSelectionActions, Toolbar } from '../shared/DirectoryToolbar';
@@ -6,6 +6,12 @@ import { Icon } from '../shared/Icon';
 import { EmptyState } from '../shared/EmptyState';
 import { DirectoryControls, nameSortChoices } from './DirectoryControls';
 import type { Person } from './types';
+import { Pagination, type PaginationData } from '../shared/Pagination';
+import {
+  useDirectoryQuery,
+  type DirectoryQuery,
+  type DirectoryNavigation,
+} from './useDirectoryQuery';
 
 const workspaceRoles = [
   ['', t('Każda rola')],
@@ -16,7 +22,10 @@ const workspaceRoles = [
 ] as const;
 
 export default function TeamTable({
-  rows,
+  rows: visible,
+  pagination,
+  navigation,
+  query,
   busy,
   canManage,
   roleChoices = workspaceRoles,
@@ -25,6 +34,9 @@ export default function TeamTable({
   onRemove,
 }: {
   rows: Person[];
+  pagination: PaginationData;
+  navigation: DirectoryNavigation;
+  query: DirectoryQuery;
   busy: boolean;
   canManage: boolean;
   roleChoices?: readonly (readonly [string, string])[];
@@ -32,23 +44,9 @@ export default function TeamTable({
   onEdit: (person: Person, trigger: HTMLButtonElement) => void;
   onRemove: (person: Person) => void;
 }) {
-  const [query, setQuery] = useState(''),
-    [role, setRole] = useState(''),
-    [sort, setSort] = useState(''),
-    [selected, setSelected] = useState<Set<string>>(new Set()),
+  const [selected, setSelected] = useState<Set<string>>(new Set()),
     all = useRef<HTMLInputElement>(null);
-  const search = query.trim().toLocaleLowerCase(locale);
-  const visible = rows.filter(
-    (person) =>
-      (!role || person.role === role) &&
-      [person.name, person.email, person.role_label, person.date]
-        .join(' ')
-        .toLocaleLowerCase(locale)
-        .includes(search),
-  );
-  if (sort) {
-    visible.sort((a, b) => a.name.localeCompare(b.name, locale) * (sort === 'name' ? 1 : -1));
-  }
+  const criteria = useDirectoryQuery(query, navigation, 'members_', () => setSelected(new Set()));
   const ids = visible.map((p) => p.id),
     chosen = visible.filter((person) => selected.has(person.id)),
     count = chosen.length,
@@ -69,7 +67,7 @@ export default function TeamTable({
       <Toolbar
         className="workplace-edit-modal__team-toolbar"
         listType={t('Udostępnienia')}
-        listCount={visible.length}
+        listCount={pagination?.count ?? visible.length}
         selectionCount={count}
         actions={actions}
         selectionActions={
@@ -91,20 +89,14 @@ export default function TeamTable({
             filter={{
               label: t('Rola członka'),
               choices: roleChoices,
-              value: role,
-              onChange: (value) => {
-                setRole(value);
-                setSelected(new Set());
-              },
+              value: criteria.filter,
+              onChange: (filter) => criteria.change({ filter }),
             }}
             sort={{
               label: t('Sortowanie członków'),
               choices: nameSortChoices,
-              value: sort,
-              onChange: (value) => {
-                setSort(value);
-                setSelected(new Set());
-              },
+              value: criteria.sort,
+              onChange: (sort) => criteria.change({ sort }),
             }}
           />
         }
@@ -113,10 +105,11 @@ export default function TeamTable({
             <Icon name="search" />
             <input
               type="search"
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setSelected(new Set());
+              value={criteria.q}
+              maxLength={254}
+              onChange={(event) => criteria.change({ q: event.target.value }, true)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') criteria.change({});
               }}
               placeholder={t('Szukaj członków')}
               aria-label={t('Szukaj członków')}
@@ -126,6 +119,7 @@ export default function TeamTable({
       />
       {visible.length ? (
         <div
+          key={pagination?.page}
           className={
             'tasks-table-wrap tasks-board tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable workplace-team-sheet ' +
             'workplace-members-sheet app-data-table'
@@ -251,13 +245,20 @@ export default function TeamTable({
               ))}
             </div>
           </section>
+          <Pagination
+            data={pagination}
+            {...criteria.paging}
+            disabled={busy || criteria.paging.disabled}
+          />
         </div>
       ) : (
         <EmptyState
           illustration="people"
-          title={search || role ? t('Nie znaleziono członków.') : t('Brak członków.')}
+          title={
+            criteria.q || criteria.filter ? t('Nie znaleziono członków.') : t('Brak członków.')
+          }
           description={
-            search || role
+            criteria.q || criteria.filter
               ? t('Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.')
               : t('Tutaj pojawią się osoby, którym przyznano bezpośredni dostęp.')
           }

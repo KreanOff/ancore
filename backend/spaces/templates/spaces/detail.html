@@ -1,7 +1,7 @@
 {% extends 'spaces/base.html' %}
 {% load ancore_i18n static %}
 {% block work_title %}{% if view == 'settings' %}{% t 'Ustawienia przestrzeni ·' %} {% endif %}{{ space.name }}{% endblock %}
-{% block extra_head %}{{ block.super }}{% if settings_team %}<script src="{% static 'js/workplace-team.js' %}?v=20261206-query-panels" defer></script>{% endif %}{% endblock %}
+{% block extra_head %}{{ block.super }}{% if settings_team %}<script src="{% static 'js/workplace-team.js' %}?v=20261219-pagination" defer></script>{% endif %}{% endblock %}
 {% block work_page_class %}{% if view == 'settings' %} space-settings-page{% endif %}{% endblock %}
 {% block work_heading %}
     {% if view == 'settings' %}{% include 'core/includes/settings_title.html' with label='Ustawienia przestrzeni'|t name=space.name only %}

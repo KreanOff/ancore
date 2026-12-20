@@ -44,7 +44,7 @@ def register_page(request, context):
 
 def register_workspace_page(request, context):
     page = _auth_page(context, 'workspace', t('Utwórz Workspace'))
-    page['data']['has_workspaces'] = bool(context['workspaces'])
+    page['data']['has_workspaces'] = context['has_workspaces']
     page['data']['urls']['select_workspace'] = reverse('select_workspace')
     return page
 
@@ -52,6 +52,7 @@ def register_workspace_page(request, context):
 def select_workspace_page(request, context):
     return {'type': 'account-workspace-picker', 'title': t('Wybierz Workspace'),
             'api_url': reverse('accounts-api'), 'data': {
+        'pagination': context['pagination'],
         'workspaces': [{
             'id': str(workplace.pk), 'name': workplace.name,
             'avatar': workplace_avatar(workplace),

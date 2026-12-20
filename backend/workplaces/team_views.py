@@ -17,6 +17,7 @@ from core.i18n import lazy_t, t
 from accounts.avatar import account_avatar
 from accounts.models import PUBLIC_USERNAME_RE, normalize_public_username
 
+from .directory import sharing_pages
 from .models import Workplace, WorkplaceMembership
 from .services import can_manage_team, workplace_role, workplaces_for_user, workplace_management_url
 
@@ -191,25 +192,26 @@ def team(request, workplace_id):
 
 def team_context(request, workplace, add_form=None):
     """Read one accessible team's details for the shared management screen."""
-    members = list(workplace.memberships.filter(is_active=True).select_related('user').order_by('role', 'user__email'))
-    members.sort(key=lambda member: (member.user_id != workplace.owner_id, member.role != 'admin', member.user.email))
+    members = workplace.memberships.filter(is_active=True).select_related('user').order_by(
+        Case(When(user_id=workplace.owner_id, then=Value(0)), When(role='admin', then=Value(1)), default=Value(2)),
+        'user__email', 'pk',
+    )
     role = workplace_role(request.user, workplace)
     from .invitations import InviteLinkForm, active_invite_links
-    for member in members:
+    links = active_invite_links(workplace.invite_links) if role in {'owner', 'admin'} else []
+    pages = sharing_pages(request, members, links)
+    for member in pages['members']:
         member.can_change = member.user_id != workplace.owner_id and (
             role == 'owner' or (role == 'admin' and member.role in {'member', 'guest'})
         )
     return {
-        'team_workplace': workplace, 'members': members,
-        'member_directory_filters': [('', t('Każda rola')), *WorkplaceMembership.Role.choices],
-        'member_directory_sorts': [('', t('Kolejność domyślna')), ('name', t('Nazwa A-Z')), ('-name', t('Nazwa Z-A'))],
+        'team_workplace': workplace, **pages,
         'invite_directory_filters': [('', t('Każda rola')), *InviteLinkForm.base_fields['role'].choices],
         'invite_directory_sorts': [('', t('Najnowsze')), ('oldest', t('Najstarsze'))],
         'add_form': add_form if add_form is not None else AddMemberForm(workplace=workplace, actor=request.user),
         'add_selected': add_form.selected_ids if add_form is not None else [],
         'can_manage_team': role in {'owner', 'admin'}, 'is_team_owner': role == 'owner',
         'link_form': InviteLinkForm() if role in {'owner', 'admin'} else None,
-        'invite_links': active_invite_links(workplace.invite_links) if role in {'owner', 'admin'} else [],
     }
 
 

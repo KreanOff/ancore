@@ -1,4 +1,4 @@
-import { t, locale } from '../shared/i18n';
+import { t } from '../shared/i18n';
 import { ToolbarSelectionActions, Toolbar } from '../shared/DirectoryToolbar';
 import { PageHeader } from '../shared/PageHeader';
 import { EmptyState } from '../shared/EmptyState';
@@ -8,7 +8,9 @@ import { Avatar } from '../shared/Avatar';
 import { Icon } from '../shared/Icon';
 import { LoadingOverlay } from '../shared/LoadingOverlay';
 import { useNativeSubmitLoading } from '../shared/useNativeSubmitLoading';
-import { LoadMore } from '../shared/LoadMore';
+import { Pagination } from '../shared/Pagination';
+import { usePaginatedPage } from '../shared/usePaginatedPage';
+import { useDirectoryQuery } from './useDirectoryQuery';
 import { navigate, pageRequest, type Page, type PageProps } from '../shared/page';
 import { errorMessage } from '../shared/api';
 import { useDirtyGuard } from '../shared/useDirtyGuard';
@@ -37,12 +39,9 @@ const columns = [
   ['status', 'Status', 'circle-dot'],
 ];
 export default function DirectoryPage(props: PageProps) {
-  const [data, setData] = useState(props.initial.data as DirectoryData),
-    [query, setQuery] = useState(''),
-    [status, setStatus] = useState(''),
-    [sort, setSort] = useState(''),
-    [limit, setLimit] = useState(20),
-    [selected, setSelected] = useState<Set<string>>(new Set()),
+  const navigation = usePaginatedPage<DirectoryData>(props);
+  const { data } = navigation;
+  const [selected, setSelected] = useState<Set<string>>(new Set()),
     [create, setCreate] = useState(data.create_open),
     [deleteDialog, setDeleteDialog] = useState<FormDialogData | null>(null),
     [busy, setBusy] = useState(false),
@@ -55,27 +54,9 @@ export default function DirectoryPage(props: PageProps) {
   const switching = useNativeSubmitLoading();
   useEffect(() => () => life.current.abort(), []);
   useDirtyGuard(false, busy);
-  const searchTerm = query.trim().toLocaleLowerCase(locale);
-  const filtered = data.rows.filter((row) => {
-    if (status && status !== (row.active ? 'active' : 'available')) return false;
-    return [
-      row.name,
-      row.code,
-      row.description,
-      String(row.members),
-      row.role,
-      row.active ? t('Aktywny') : t('Dostępny'),
-      row.is_default ? t('Domyślny') : '',
-    ]
-      .join(' ')
-      .toLocaleLowerCase(locale)
-      .includes(searchTerm);
-  });
-  if (sort === 'name' || sort === '-name')
-    filtered.sort((a, b) => a.name.localeCompare(b.name, locale) * (sort === 'name' ? 1 : -1));
-  if (sort === 'members' || sort === '-members')
-    filtered.sort((a, b) => (a.members - b.members) * (sort === 'members' ? 1 : -1));
-  const visible = filtered.slice(0, limit),
+  const criteria = useDirectoryQuery(data.criteria, navigation, '', () => setSelected(new Set()));
+  const filtered = Boolean(data.criteria.q || data.criteria.filter);
+  const visible = data.rows,
     selectedRows = visible.filter((row) => selected.has(row.id)),
     count = selectedRows.length,
     selectedWorkspace = count === 1 ? selectedRows[0] : null;
@@ -95,18 +76,6 @@ export default function DirectoryPage(props: PageProps) {
   useLayoutEffect(() => {
     if (all.current) all.current.indeterminate = count > 0 && count < visible.length;
   }, [count, visible.length]);
-  async function load(url: string) {
-    const response = await pageRequest<Page>(
-      props.initial.api_url,
-      url,
-      props.csrfToken,
-      life.current.signal,
-    );
-    if (response.type !== 'workspace-directory')
-      throw new Error(t('Nie udało się odczytać Workspace.'));
-    if (!life.current.signal.aborted) setData(response.data as DirectoryData);
-    return response.data as DirectoryData;
-  }
   function toggle(id: string) {
     setSelected((current) => {
       const next = new Set(current);
@@ -114,10 +83,6 @@ export default function DirectoryPage(props: PageProps) {
       else next.add(id);
       return next;
     });
-  }
-  function resetResults() {
-    setLimit(20);
-    setSelected(new Set());
   }
   async function switchTo(row: Workspace) {
     if (sending.current || !switching.start()) return;
@@ -176,11 +141,9 @@ export default function DirectoryPage(props: PageProps) {
         addOpen={data.add_open}
         api={props.initial.api_url}
         token={props.csrfToken}
-        onClose={() => void navigate(data.base_url)}
+        onClose={() => void navigate(data.settings_parent_url)}
         onSaved={navigate}
-        reload={async (url) => {
-          await load(url);
-        }}
+        navigation={navigation}
       />
     );
   }
@@ -209,7 +172,7 @@ export default function DirectoryPage(props: PageProps) {
           <Toolbar
             className="tasks-filterbar--project-directory workplaces-management__toolbar"
             listType="Workspace"
-            listCount={filtered.length}
+            listCount={data.pagination.count}
             selectionCount={count}
             onClearSelection={() => setSelected(new Set())}
             singleSelectionOnly
@@ -221,20 +184,14 @@ export default function DirectoryPage(props: PageProps) {
                 filter={{
                   label: t('Status Workspace'),
                   choices: statusChoices,
-                  value: status,
-                  onChange: (value) => {
-                    setStatus(value);
-                    resetResults();
-                  },
+                  value: criteria.filter,
+                  onChange: (filter) => criteria.change({ filter }),
                 }}
                 sort={{
                   label: t('Sortowanie Workspace'),
                   choices: sortChoices,
-                  value: sort,
-                  onChange: (value) => {
-                    setSort(value);
-                    resetResults();
-                  },
+                  value: criteria.sort,
+                  onChange: (sort) => criteria.change({ sort }),
                 }}
               />
             }
@@ -279,24 +236,28 @@ export default function DirectoryPage(props: PageProps) {
                   aria-label={t('Szukaj Workspace')}
                   autoComplete="off"
                   disabled={busy}
-                  value={query}
-                  onChange={(e) => {
-                    setQuery(e.target.value);
-                    resetResults();
+                  value={criteria.q}
+                  maxLength={254}
+                  onChange={(e) => criteria.change({ q: e.target.value }, true)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') criteria.change({});
                   }}
                 />
               </label>
             }
           />
-          {error ? (
+          {error || navigation.queryError ? (
             <div className="tasks-modal__errors" role="alert">
-              {error}
+              {error || navigation.queryError}
             </div>
           ) : null}
           <div className="workplaces-console__body">
-            {filtered.length ? (
+            {visible.length ? (
               <section className="workplaces-directory" aria-label={t('Lista miejsc pracy')}>
-                <div className="workplaces-directory__table tasks-table-wrap tasks-board tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable workplaces-project-sheet app-data-table">
+                <div
+                  key={data.pagination.page}
+                  className="workplaces-directory__table tasks-table-wrap tasks-board tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable workplaces-project-sheet app-data-table"
+                >
                   <section
                     className="tasks-issue-group tasks-directory-group"
                     role="table"
@@ -384,7 +345,7 @@ export default function DirectoryPage(props: PageProps) {
                               ) &&
                               !getSelection()?.toString()
                             )
-                              void navigate(data.base_url + '?workspace=' + row.id + '&tab=main');
+                              void navigate(row.settings_url);
                           }}
                           onKeyDown={(e) => {
                             if (
@@ -393,7 +354,7 @@ export default function DirectoryPage(props: PageProps) {
                               ['Enter', ' '].includes(e.key)
                             ) {
                               e.preventDefault();
-                              void navigate(data.base_url + '?workspace=' + row.id + '&tab=main');
+                              void navigate(row.settings_url);
                             }
                           }}
                         >
@@ -450,7 +411,7 @@ export default function DirectoryPage(props: PageProps) {
                             <span className="tasks-row-title-main">
                               <a
                                 className="tasks-row-title-text workplaces-management__select"
-                                href={data.base_url + '?workspace=' + row.id + '&tab=main'}
+                                href={row.settings_url}
                                 aria-label={t('Zarządzaj') + ' ' + row.name}
                               >
                                 {row.name}
@@ -489,10 +450,7 @@ export default function DirectoryPage(props: PageProps) {
                             role="cell"
                           >
                             <Icon name="users" />
-                            <a
-                              href={data.base_url + '?workspace=' + row.id}
-                              aria-label={t('Zespół') + ' ' + row.name}
-                            >
+                            <a href={row.members_url} aria-label={t('Zespół') + ' ' + row.name}>
                               {row.members} {row.members === 1 ? t('członek') : t('członków')}
                             </a>
                           </span>
@@ -518,25 +476,22 @@ export default function DirectoryPage(props: PageProps) {
                       ))}
                     </div>
                   </section>
-                  <LoadMore
-                    loaded={visible.length}
-                    total={filtered.length}
-                    hasMore={visible.length < filtered.length}
-                    onLoad={() => setLimit((current) => current + 20)}
+                  <Pagination
+                    data={data.pagination}
+                    {...criteria.paging}
+                    disabled={busy || criteria.paging.disabled}
                   />
                 </div>
               </section>
             ) : (
               <EmptyState
                 src={data.empty_illustration}
-                showIllustration={!searchTerm && !status}
+                showIllustration={!filtered}
                 title={
-                  data.rows.length
-                    ? t('Nie znaleziono Workspace.')
-                    : t('Nie masz jeszcze miejsca pracy.')
+                  filtered ? t('Nie znaleziono Workspace.') : t('Nie masz jeszcze miejsca pracy.')
                 }
                 description={
-                  data.rows.length
+                  filtered
                     ? t('Zmień wyszukiwanie lub wyczyść filtr.')
                     : t('Dodaj pierwsze miejsce pracy.')
                 }
@@ -562,9 +517,9 @@ export default function DirectoryPage(props: PageProps) {
           csrfToken={props.csrfToken}
           returnFocus={deleteReturnFocus.current}
           onClose={() => setDeleteDialog(null)}
-          onSaved={(url) => {
+          onSaved={() => {
             // Deletion can replace the active Workspace and invalidate its scoped API.
-            window.location.assign(url);
+            window.location.assign(navigation.url);
           }}
         />
       ) : null}

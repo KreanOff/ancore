@@ -7,7 +7,7 @@
         </div>
     </header>
     <section id="workplace-panel-main" class="space-settings-panel" aria-label="{% t 'Ustawienia Workspace' %}" data-workplace-tab-panel="main"{% if workplace_edit_tab != 'main' %} hidden{% endif %}>
-        <form id="workplace-edit-form" method="post" action="{% url 'workplaces:update' workplace.pk %}" enctype="multipart/form-data" class="tasks-modal__form">
+        <form id="workplace-edit-form" method="post" action="{% url 'workplaces:update' workplace.pk %}{{ workspace_suffix }}" enctype="multipart/form-data" class="tasks-modal__form">
             {% csrf_token %}
             <input type="hidden" name="view" value="{{ management_view }}">
             <input type="hidden" name="tab" value="main">
@@ -74,19 +74,18 @@
                     {% endif %}
                 </div>
             </div>
-            {% url 'workplaces:workplaces' as return_url %}
-            {% include 'core/includes/settings_actions.html' with return_url=return_url can_edit=can_manage_team workspace=True only %}
+            {% include 'core/includes/settings_actions.html' with return_url=settings_parent_url can_edit=can_manage_team workspace=True only %}
         </form>
     </section>
                 <section id="workplace-panel-members" class="space-settings-panel space-settings-table-body" aria-label="{% t 'Udostępnienia' %}" data-workplace-tab-panel="members"{% if workplace_edit_tab != 'members' %} hidden{% endif %}>
                     <div class="tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--switch-on-selection workplace-edit-modal__team-toolbar" data-workplace-member-toolbar>
-                        {% include 'core/includes/toolbar_list_count.html' with list_type='Udostępnienia'|t list_count=members|length selectable=True only %}
-                        {% include 'workplaces/includes/directory_controls.html' with filters=member_directory_filters sorts=member_directory_sorts filter_label='Rola członka Workspace'|t sort_label='Sortowanie członków'|t only %}
+                        {% include 'core/includes/toolbar_list_count.html' with list_type='Udostępnienia'|t list_count=members_pagination.count selectable=True only %}
+                        {% include 'workplaces/includes/directory_controls.html' with criteria=members_query filters=member_directory_filters sorts=member_directory_sorts filter_label='Rola członka Workspace'|t sort_label='Sortowanie członków'|t only %}
                         <div class="tasks-filterbar-right app-toolbar__search">
                             <details class="app-toolbar__search-disclosure">
                                 {% include 'core/includes/toolbar_search_toggle.html' %}
                                 <div class="app-toolbar__search-body">
-                                    <label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" data-workplace-member-search placeholder="{% t 'Szukaj członków' %}" aria-label="{% t 'Szukaj członków' %}"></label>
+                                    <label class="tasks-search-field tasks-project-search"><i data-icon="search" aria-hidden="true"></i><input type="search" data-workplace-member-search value="{{ members_query.q }}" placeholder="{% t 'Szukaj członków' %}" aria-label="{% t 'Szukaj członków' %}"></label>
                                 </div>
                             </details>
                         </div>

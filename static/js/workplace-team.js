@@ -242,42 +242,14 @@
         const table = directory.querySelector('[data-settings-member-table]');
         const group = table.querySelector('[role="rowgroup"]');
         const search = toolbar.querySelector('[data-settings-member-search]');
-        const count = toolbar.querySelector('[data-toolbar-list-count-value]');
         const selectedCount = toolbar.querySelector('[data-toolbar-selection-count]');
         const selectedValue = selectedCount?.querySelector('[data-toolbar-list-count-value]');
         const selectAll = table.querySelector('[data-settings-member-select-all]');
-        const empty = directory.querySelector('[data-settings-member-empty]');
-        const normalize = value => value.toLocaleLowerCase('pl').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l');
-        const rows = [...group.querySelectorAll('[data-settings-member-role]')].map(element => ({
-            element,
-            name: element.dataset.settingsMemberName,
-            role: element.dataset.settingsMemberRole,
-            text: normalize(element.textContent.replace(/\s+/g, ' ')),
-            checkbox: element.querySelector('[data-settings-member-select]'),
-        }));
-        const roles = toolbar.querySelector('[data-local-directory-filter] [role="group"]');
-        const definedRoles = new Set([...roles.querySelectorAll('[data-local-directory-choice]')].map(choice => choice.dataset.localDirectoryChoice));
-        for (const role of new Set(rows.map(row => row.role))) {
-            if (definedRoles.has(role)) continue;
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'tasks-project-filter-choice toolbar-query-choice-button';
-            button.dataset.localDirectoryChoice = role;
-            button.setAttribute('aria-pressed', 'false');
-            const indicator = document.createElement('span');
-            indicator.className = 'space-task-query__indicator';
-            indicator.setAttribute('aria-hidden', 'true');
-            const label = document.createElement('span');
-            label.textContent = role;
-            button.append(indicator, label);
-            roles.append(button);
-        }
-        let role = roles.querySelector('[aria-pressed="true"]').dataset.localDirectoryChoice;
-        let sort = toolbar.querySelector('[data-local-directory-sort] [aria-pressed="true"]').dataset.localDirectoryChoice;
-        const visibleBoxes = () => rows.filter(row => !row.element.hidden && row.checkbox && !row.checkbox.disabled);
+        initPagedDirectory(toolbar, search, 'members_', options);
+        if (!selectAll) return;
+        const visible = [...group.querySelectorAll('[data-settings-member-select]:enabled')]
+            .map(checkbox => ({ checkbox, element: checkbox.closest('[data-settings-member-role]') }));
         function syncSelection() {
-            if (!selectAll) return;
-            const visible = visibleBoxes();
             const checked = visible.filter(row => row.checkbox.checked).length;
             visible.forEach(row => row.element.classList.toggle('checked', row.checkbox.checked));
             selectAll.checked = checked > 0 && checked === visible.length;
@@ -286,74 +258,46 @@
             selectedValue.textContent = checked;
             selectedCount.hidden = checked === 0;
         }
-        function render() {
-            const query = normalize(search.value.trim());
-            const ordered = sort ? [...rows].sort((a, b) => a.name.localeCompare(b.name, 'pl', { numeric: true }) * (sort === 'name' ? 1 : -1)) : rows;
-            let visible = 0;
-            ordered.forEach(row => {
-                row.element.hidden = (!!role && row.role !== role) || !row.text.includes(query);
-                if (!row.element.hidden) visible++;
-                else if (row.checkbox) {
-                    row.checkbox.checked = false;
-                    row.element.classList.remove('checked');
-                }
-                group.append(row.element);
-            });
-            if (empty) {
-                empty.hidden = visible > 0;
-                table.hidden = visible === 0;
-            }
-            count.textContent = visible;
-            syncSelection();
-        }
-        search.addEventListener('input', render, options);
-        initDirectoryControls(toolbar, (kind, value) => {
-            if (kind === 'filter') role = value;
-            else sort = value;
-            render();
-        }, options);
         table.addEventListener('change', event => {
-            if (event.target === selectAll) visibleBoxes().forEach(row => { row.checkbox.checked = selectAll.checked; });
+            if (event.target === selectAll) visible.forEach(row => { row.checkbox.checked = selectAll.checked; });
             else if (!event.target.matches('[data-settings-member-select]')) return;
             syncSelection();
         }, options);
-        render();
+        syncSelection();
+    }
+    function initPagedDirectory(toolbar, search, prefix, options) {
+        if (!toolbar) return;
+        let timer;
+        const url = new URL(window.location.href);
+        function update(key, value, immediate = true) {
+            clearTimeout(timer);
+            if (value) url.searchParams.set(prefix + key, value);
+            else url.searchParams.delete(prefix + key);
+            url.searchParams.delete(prefix + 'page');
+            if (immediate) window.location.assign(url.href);
+            else timer = setTimeout(() => window.location.assign(url.href), 300);
+        }
+        options.signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
+        search?.addEventListener('input', () => update('q', search.value.trim(), false), options);
+        search?.addEventListener('keydown', event => {
+            if (event.key === 'Enter') update('q', search.value.trim());
+        }, options);
+        initDirectoryControls(toolbar, (kind, value) => {
+            update(kind === 'filter' ? (prefix ? 'role' : 'status') : 'sort', value);
+        }, options);
     }
     function initWorkspacesDirectory(page, options) {
         const selectAll = page.querySelector('[data-workplaces-select-all]');
         const searchInput = page.querySelector('[data-workplaces-search]');
         const toolbar = page.querySelector('.workplaces-management__toolbar');
-        const listCount = toolbar?.querySelector('[data-toolbar-list-count-value]');
         const selectedCount = toolbar?.querySelector('[data-toolbar-selection-count]');
         const selectedCountValue = selectedCount?.querySelector('[data-toolbar-list-count-value]');
         const directory = page.querySelector('.workplaces-directory');
         const checkboxes = Array.from(page.querySelectorAll('[data-workplace-checkbox]'));
-        const rows = Array.from(page.querySelectorAll('.workplace-row'));
-        const moreButton = page.querySelector('[data-workplaces-load-more]');
-        const rowGroup = page.querySelector('.workplaces-directory__body');
         const editButton = page.querySelector('[data-workplaces-edit]');
         const deleteButton = page.querySelector('[data-workplaces-delete]');
-        let visibleLimit = 20;
-        let filter = '';
-        let sort = '';
-
+        initPagedDirectory(toolbar, searchInput, '', options);
         if (!selectAll || !directory) return;
-
-        function normalizeSearchValue(value) {
-            return (value || '').toString().trim().toLocaleLowerCase('pl-PL');
-        }
-
-        function rowSearchText(row) {
-            const data = row.dataset;
-            return normalizeSearchValue([
-                data.workplaceName,
-                data.workplaceCode,
-                data.workplaceDescription,
-                data.workplaceMembers,
-                data.workplaceContext,
-                data.workplaceStatus,
-            ].join(' '));
-        }
 
         function syncSelectionState() {
             const enabledCheckboxes = checkboxes.filter(checkbox => {
@@ -381,51 +325,6 @@
             }
         }
 
-        function getFilteredRows() {
-            const query = normalizeSearchValue(searchInput?.value);
-            const filtered = rows.filter(row =>
-                (!filter || filter === (row.dataset.workplaceIsActive === 'true' ? 'active' : 'available'))
-                && (!query || rowSearchText(row).includes(query)));
-            if (sort === 'name' || sort === '-name') {
-                filtered.sort((a, b) => a.dataset.workplaceName.localeCompare(b.dataset.workplaceName, 'pl') * (sort === 'name' ? 1 : -1));
-            } else if (sort === 'members' || sort === '-members') {
-                filtered.sort((a, b) => (Number(a.dataset.workplaceMembers) - Number(b.dataset.workplaceMembers)) * (sort === 'members' ? 1 : -1));
-            }
-            return filtered;
-        }
-
-        function renderPagination() {
-            const filteredRows = getFilteredRows();
-            if (sort) {
-                filteredRows.forEach(row => rowGroup?.append(row));
-            } else {
-                rows.forEach(row => rowGroup?.append(row));
-            }
-            const totalRows = filteredRows.length;
-            if (listCount) listCount.textContent = totalRows;
-            const lastIndex = Math.min(visibleLimit, totalRows);
-            const currentRows = new Set(filteredRows.slice(0, lastIndex));
-
-            rows.forEach(row => {
-                const isVisible = currentRows.has(row);
-                row.hidden = !isVisible;
-                row.setAttribute('aria-hidden', String(!isVisible));
-            });
-
-            const noResults = page.querySelector('[data-workplaces-no-results]');
-            if (noResults) {
-                noResults.hidden = totalRows > 0;
-                directory.hidden = !noResults.hidden;
-            }
-
-            if (moreButton) {
-                moreButton.hidden = totalRows <= 20;
-                moreButton.disabled = lastIndex >= totalRows;
-                moreButton.textContent = `${lastIndex < totalRows ? 'Pokaż więcej' : 'Wszystkie wyniki'} (${lastIndex} / ${totalRows})`;
-            }
-            syncSelectionState();
-        }
-
         selectAll.addEventListener('change', function() {
             checkboxes.forEach(checkbox => {
                 const row = checkbox.closest('.workplace-row');
@@ -440,31 +339,6 @@
             checkbox.addEventListener('change', syncSelectionState, options);
         });
 
-        function resetResults() {
-            checkboxes.forEach(checkbox => { checkbox.checked = false; });
-            visibleLimit = 20;
-            renderPagination();
-        }
-        searchInput?.addEventListener('input', resetResults, options);
-        initDirectoryControls(toolbar, (kind, value) => {
-            if (kind === 'filter') filter = value;
-            else sort = value;
-            resetResults();
-        }, options);
-
-        page.querySelector('[data-workplaces-clear-search]')?.addEventListener('click', () => {
-            searchInput.value = '';
-            checkboxes.forEach(checkbox => { checkbox.checked = false; });
-            visibleLimit = 20;
-            renderPagination();
-            searchInput.focus();
-        }, options);
-
-        moreButton?.addEventListener('click', () => {
-            visibleLimit += 20;
-            renderPagination();
-        }, options);
-
         for (const [button, key] of [[editButton, 'workplaceEditUrl'], [deleteButton, 'workplaceDeleteUrl']]) {
             button?.addEventListener('click', () => {
                 const selected = checkboxes.filter(checkbox => checkbox.checked && !checkbox.disabled && !checkbox.closest('.workplace-row')?.hidden);
@@ -472,7 +346,7 @@
                 if (url) window.location.assign(url);
             }, options);
         }
-        renderPagination();
+        syncSelectionState();
     }
     function init() {
         cleanup();
@@ -492,7 +366,6 @@
         const invites = page.querySelector('[data-workplace-invite-list]');
         if (invites) {
             const toolbar = invites.querySelector('[data-workplace-invite-toolbar]');
-            const count = toolbar.querySelector('[data-toolbar-list-count-value]');
             const selectedCount = toolbar.querySelector('[data-toolbar-selection-count]');
             const selectedValue = selectedCount.querySelector('[data-toolbar-list-count-value]');
             const search = toolbar.querySelector('[data-workplace-invite-search]');
@@ -503,18 +376,14 @@
             const body = table.tBodies[0];
             const selectAll = table.querySelector('[data-workplace-invite-select-all]');
             const rows = [...body.rows].map(element => {
-                const [, addressCell, linkRole, uses, expires] = element.cells;
+                const [, addressCell] = element.cells;
                 const address = addressCell.querySelector('input');
                 return {
                     element,
                     address,
                     checkbox: element.querySelector('[data-workplace-invite-select]'),
-                    text: `${linkRole.textContent} · ${uses.textContent} użyć · ważny do ${expires.textContent} ${address.value}`.toLocaleLowerCase('pl'),
                 };
             });
-            const empty = invites.querySelector('[data-workplace-invite-empty]');
-            let role = '';
-            let sort = '';
             let selectedRow;
             const visibleRows = () => rows.filter(({ element }) => !element.hidden);
             function syncInviteSelection() {
@@ -534,26 +403,7 @@
                 revoke.disabled = !revokeUrl;
                 revoke.form.setAttribute('action', revokeUrl);
             }
-            function renderInvites() {
-                const query = search.value.trim().toLocaleLowerCase('pl');
-                const ordered = sort === 'oldest' ? [...rows].reverse() : rows;
-                let visible = 0;
-                ordered.forEach(({ element, checkbox, text }) => {
-                    element.hidden = (!!role && role !== element.dataset.workplaceInviteRole) || !text.includes(query);
-                    checkbox.checked = false;
-                    if (!element.hidden) visible += 1;
-                    body.append(element);
-                });
-                count.textContent = visible;
-                if (empty) empty.hidden = visible > 0;
-                syncInviteSelection();
-            }
-            search.addEventListener('input', renderInvites, options);
-            initDirectoryControls(toolbar, (kind, value) => {
-                if (kind === 'filter') role = value;
-                else sort = value;
-                renderInvites();
-            }, options);
+            initPagedDirectory(toolbar, search, 'links_', options);
             table.addEventListener('change', event => {
                 if (event.target === selectAll) visibleRows().forEach(({ checkbox }) => { checkbox.checked = selectAll.checked; });
                 else if (!event.target.matches('[data-workplace-invite-select]')) return;
@@ -583,21 +433,15 @@
         }
         const closePickers = [...document.querySelectorAll('[data-team-invite-picker]')]
             .map(picker => initInvitationPicker(picker, options));
+        const memberToolbar = page.querySelector('[data-workplace-member-toolbar]');
+        initPagedDirectory(memberToolbar, memberToolbar?.querySelector('[data-workplace-member-search]'), 'members_', options);
         page.querySelectorAll('[data-team-selection]').forEach(table => {
             const selectAll = table.querySelector('[data-team-select-all]');
             const inputs = [...table.querySelectorAll('[data-team-select]')];
-            const members = table.closest('[data-workplace-tab-panel="members"]');
-            const toolbar = members?.querySelector('[data-workplace-member-toolbar]');
-            const search = toolbar?.querySelector('[data-workplace-member-search]');
-            const listCount = toolbar?.querySelector('[data-toolbar-list-count-value]');
+            const toolbar = table.closest('[data-workplace-tab-panel="members"]')?.querySelector('[data-workplace-member-toolbar]');
             const selectedCount = toolbar?.querySelector('[data-toolbar-selection-count]');
             const edit = toolbar?.querySelector('[data-workplace-member-edit]');
             const remove = toolbar?.querySelector('[data-workplace-member-delete]');
-            const group = table.querySelector('[role="rowgroup"]');
-            const empty = members?.querySelector('[data-workplace-member-empty]');
-            const rows = inputs.map(input => input.closest('.tasks-directory-row'));
-            let role = '';
-            let sort = '';
             const activeInputs = () => inputs.filter(input => !input.disabled && !input.closest('.tasks-directory-row')?.hidden);
             function syncSelection() {
                 const visible = activeInputs();
@@ -626,32 +470,6 @@
                     remove.form.setAttribute('action', url);
                 }
             }
-            function renderMembers() {
-                const query = search?.value.trim().toLocaleLowerCase('pl') || '';
-                const ordered = [...rows];
-                if (sort) {
-                    ordered.sort((a, b) => a.dataset.workplaceMemberName.localeCompare(b.dataset.workplaceMemberName, 'pl') * (sort === 'name' ? 1 : -1));
-                }
-                let count = 0;
-                ordered.forEach(row => {
-                    const shown = (!role || row.dataset.workplaceMemberRole === role)
-                        && row.textContent.replace(/\s+/g, ' ').toLocaleLowerCase('pl').includes(query);
-                    row.hidden = !shown;
-                    if (shown) count += 1;
-                    group?.append(row);
-                });
-                table.hidden = count === 0;
-                if (empty) empty.hidden = count > 0;
-                if (listCount) listCount.textContent = count;
-                inputs.forEach(input => { input.checked = false; });
-                syncSelection();
-            }
-            search?.addEventListener('input', renderMembers, options);
-            initDirectoryControls(toolbar, (kind, value) => {
-                if (kind === 'filter') role = value;
-                else sort = value;
-                renderMembers();
-            }, options);
             table.addEventListener('change', event => {
                 if (event.target === selectAll) {
                     activeInputs().forEach(input => { input.checked = selectAll.checked; });

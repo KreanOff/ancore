@@ -96,7 +96,7 @@ class WorkplaceSelectionTests(TestCase):
         self.assertContains(response, 'data-icon="briefcase-business"')
         self.assertContains(response, 'data-icon="hash"')
         self.assertContains(response, 'data-icon="align-left"')
-        self.assertContains(response, 'data-workplaces-load-more')
+        self.assertNotContains(response, 'data-workplaces-load-more')
         self.assertNotContains(response, 'data-workplaces-page-size-toggle')
         self.assertNotContains(response, 'data-workplaces-pagination-summary')
         self.assertNotContains(response, 'aria-label="Strony miejsc pracy"')

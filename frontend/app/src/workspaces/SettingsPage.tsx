@@ -1,3 +1,4 @@
+import type { DirectoryNavigation } from './useDirectoryQuery';
 import { t } from '../shared/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -20,7 +21,7 @@ export default function SettingsPage({
   token,
   onClose,
   onSaved,
-  reload,
+  navigation,
 }: {
   team: Team;
   initialTab: Tab;
@@ -29,7 +30,7 @@ export default function SettingsPage({
   token: string;
   onClose: () => void;
   onSaved: (url: string) => unknown;
-  reload: (url: string) => Promise<void>;
+  navigation: DirectoryNavigation;
 }) {
   if (initialTab !== 'main') {
     return (
@@ -41,7 +42,7 @@ export default function SettingsPage({
         token={token}
         heading={<SettingsTitle context={t('Ustawienia Workspace')} name={team.name} />}
         workspace
-        reload={reload}
+        navigation={navigation}
       />
     );
   }

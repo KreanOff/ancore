@@ -1,3 +1,5 @@
+import type { PaginationData } from '../shared/Pagination';
+import type { DirectoryQuery } from './useDirectoryQuery';
 import type { AvatarData } from '../shared/Avatar';
 import type { BannerCrop } from '../shared/banner-crop';
 import type { FormSchema } from '../forms/FormDialog';
@@ -13,6 +15,8 @@ export interface Workspace {
   members: number;
   role: string;
   can_manage: boolean;
+  settings_url: string;
+  members_url: string;
   edit_url: string;
   can_delete: boolean;
   delete_url: string;
@@ -35,6 +39,11 @@ export interface Person {
   can_role?: boolean;
 }
 export interface SharingTeam {
+  members_pagination: PaginationData;
+  members_query: DirectoryQuery;
+  member_roles: [string, string][];
+  links_pagination: PaginationData;
+  links_query: DirectoryQuery;
   name: string;
   can_manage: boolean;
   add_url: string;
@@ -79,7 +88,10 @@ export interface SharingData {
   add_open?: boolean;
 }
 export interface DirectoryData {
+  pagination: PaginationData;
+  criteria: DirectoryQuery;
   base_url: string;
+  settings_parent_url: string;
   empty_illustration: string;
   rows: Workspace[];
   create_form: WorkspaceForm;

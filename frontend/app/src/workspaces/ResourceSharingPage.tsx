@@ -1,21 +1,11 @@
-import { t } from '../shared/i18n';
-import { useEffect, useState } from 'react';
-import { pageRequest, type Page, type PageProps } from '../shared/page';
+import { usePaginatedPage } from '../shared/usePaginatedPage';
+import type { PageProps } from '../shared/page';
 import TeamSettings from './TeamSettings';
 import type { SharingData } from './types';
 
 export default function ResourceSharingPage({ initial, csrfToken }: PageProps) {
-  const [data, setData] = useState(initial.data as SharingData);
-  const [life] = useState(() => new AbortController());
-  useEffect(() => () => life.abort(), [life]);
-
-  async function reload(url: string) {
-    const response = await pageRequest<Page>(initial.api_url, url, csrfToken, life.signal);
-    if (response.type !== 'resource-sharing')
-      throw new Error(t('Nie udało się odczytać udostępnień.'));
-    if (!life.signal.aborted) setData(response.data as SharingData);
-  }
-
+  const navigation = usePaginatedPage<SharingData>({ initial, csrfToken });
+  const { data } = navigation;
   return (
     <TeamSettings
       team={data.team}
@@ -37,7 +27,7 @@ export default function ResourceSharingPage({ initial, csrfToken }: PageProps) {
           </>
         ) : null
       }
-      reload={reload}
+      navigation={navigation}
     />
   );
 }

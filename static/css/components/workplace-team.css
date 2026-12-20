@@ -52,6 +52,10 @@
 .workplace-invite-links { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: auto; }
 .workplace-invite-links > .app-toolbar { flex-shrink: 0; background: var(--bg-main); }
 .workplace-invite-links__scroll { overflow: auto; flex-shrink: 0; }
+.workplace-invite-links__scroll:has(> .app-pagination) { flex-grow: 1; }
+.workplace-invite-links__scroll:has(> .app-pagination) + .workplace-invite-links__footer:not(:has([data-workplace-invite-copy-status]:not(:empty))) {
+    display: none;
+}
 .workplace-invite-links__scroll:has(tbody > tr) { flex-shrink: 1; min-height: var(--data-table-row-height); }
 .workplace-invite-links__scroll:focus-visible { outline: 2px solid var(--system-interaction); outline-offset: -2px; }
 .workplace-invite-link-table { table-layout: fixed; min-width: calc(320px + 160px + 110px + 176px + var(--data-table-control-width)); }

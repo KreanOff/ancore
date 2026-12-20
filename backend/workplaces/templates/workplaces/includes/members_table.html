@@ -30,6 +30,14 @@
             {% endfor %}
         </div>
     </section>
+    {% if workspace_team %}{% include 'core/includes/pagination.html' with pagination=members_pagination label='Udostępnienia'|t only %}{% endif %}
+</div>
+{% elif workspace_team and members_query.q or workspace_team and members_query.filter %}
+<div class="tasks-empty-state tasks-empty-state--text-only" role="status">
+    <div class="tasks-empty-state__copy">
+        <h3>{% t 'Nie znaleziono członków.' %}</h3>
+        <p>{% t 'Zmień lub wyczyść filtry, aby zobaczyć inne wyniki.' %}</p>
+    </div>
 </div>
 {% else %}
 <div class="tasks-empty-state tasks-empty-state--illustrated" role="status">
