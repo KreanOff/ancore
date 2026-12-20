@@ -1,5 +1,5 @@
 import { t } from '../shared/i18n';
-import { TaskMetadata } from '../shared/TaskMetadata';
+import { TaskRow } from '../shared/TaskRow';
 import { liveSearch } from '../shared/liveSearch';
 import { Pagination } from '../shared/Pagination';
 import {
@@ -12,14 +12,13 @@ import type { PaginationData } from '../shared/Pagination';
 import { PageTabs } from '../shared/PageTabs';
 import { PageHeader, PageHeaderBanner } from '../shared/PageHeader';
 import { WorkspaceBannerAction, type WorkspaceBanner } from './WorkspaceBannerAction';
-import { issueTypeBadgeStyle } from '../shared/issue-type-color';
 import { EmptyState } from '../shared/EmptyState';
 import { useState } from 'react';
 import { Avatar, type AvatarData } from '../shared/Avatar';
 import { Icon } from '../shared/Icon';
 import type { PageProps } from '../shared/page';
 import { StatusGroup } from '../shared/StatusGroup';
-import { dateLabel } from '../spaces/types';
+import { dateLabel, type TaskRowData } from '../spaces/types';
 interface Space {
   id: number;
   name: string;
@@ -39,21 +38,17 @@ interface Row {
   key: string;
   status_label: string;
   overdue: boolean;
-  due_at?: string;
+  due_at: string | null;
   recent_at?: string;
   space?: Space;
-  task?: {
+}
+
+interface TaskEntry extends Row {
+  task: Omit<TaskRowData, 'key' | 'title' | 'url' | 'category' | 'status_label' | 'due_at'> & {
     status: string;
-    priority: string;
-    priority_label?: string;
-    type_label: string;
-    type_icon: string;
-    type_color?: string;
-    tags_count: number;
-    attachments_count: number;
-    due_urgency: string;
   };
 }
+
 interface Data extends WorkspaceBanner {
   workspace_name: string;
   banner_edit_url: string;
@@ -63,7 +58,7 @@ interface Data extends WorkspaceBanner {
   tabs: { key: string; label: string; icon: string; url: string }[];
   groups: {
     date_group: string;
-    task_groups: { category: string; label: string; items: Row[] }[];
+    task_groups: { category: string; label: string; color: string; items: TaskEntry[] }[];
     spaces: Space[];
     other_rows: Row[];
   }[];
@@ -82,76 +77,6 @@ interface Data extends WorkspaceBanner {
   previous: string;
   next: string;
   pagination: PaginationData | null;
-}
-export function ForYouTaskRow({
-  row,
-  selectable = false,
-  selection,
-}: {
-  row: Row;
-  selectable?: boolean;
-  selection?: { checked: boolean; onChange: (checked: boolean) => void };
-}) {
-  const task = row.task!;
-  const [localSelected, setLocalSelected] = useState(false);
-  const selected = selection?.checked ?? localSelected;
-  const priority: Record<string, string> = {
-    urgent: 'circle-alert',
-    high: 'arrow-up',
-    medium: 'equal',
-    low: 'arrow-down',
-  };
-  return (
-    <article
-      className={`tasks-issue-row work-issue-row ${selectable ? '' : 'work-issue-row--unselectable'} ${task.status === 'closed' ? 'completed' : ''} ${selected ? 'checked' : ''}`}
-    >
-      {selectable ? (
-        <input
-          type="checkbox"
-          className="tasks-row-checkbox"
-          aria-label={t('Zaznacz {key} · {name}', { key: row.key, name: row.title })}
-          checked={selected}
-          onChange={(event) => (selection?.onChange ?? setLocalSelected)(event.target.checked)}
-        />
-      ) : null}
-      <span
-        className={`tasks-row-priority priority-${task.priority}`}
-        title={t('Priorytet: {priority}', { priority: task.priority_label || task.priority })}
-      >
-        <span className="tasks-priority-icon">
-          <Icon name={priority[task.priority] || 'circle'} />
-        </span>
-      </span>
-      <a href={row.url} className="work-item-key" title={`${row.key} · ${row.title}`}>
-        {row.key}
-      </a>
-      <span
-        className={`status-indicator status-${task.status}`}
-        title={row.status_label}
-        aria-label={row.status_label}
-      />
-      <a
-        href={row.url}
-        className="tasks-row-title"
-        title={`${row.key} · ${row.title} · ${row.location}`}
-      >
-        <span className="tasks-row-title-content">
-          <span className="tasks-row-title-main">
-            <span className="tasks-row-title-text">{row.title}</span>
-          </span>
-        </span>
-      </a>
-      <span
-        className="tasks-issue-type"
-        style={issueTypeBadgeStyle(task.type_color)}
-        title={t('Typ zgłoszenia: {type}', { type: task.type_label })}
-      >
-        <Icon name={task.type_icon} />
-        <span>{task.type_label}</span>
-      </span>
-      <TaskMetadata item={{ ...task, due_at: row.due_at }} />
-    </article>
-  );
 }
 function SpaceRows({ spaces }: { spaces: Space[] }) {
   return (
@@ -362,14 +287,27 @@ export default function ForYouPage(props: PageProps) {
                     <div className="tasks-table-wrap tasks-board for-you-status-groups">
                       {block.task_groups.map((group) => (
                         <StatusGroup
-                          key={`${group.category}:${group.label}`}
+                          key={`${group.category}:${group.label}:${group.color}`}
+                          color={group.color}
                           category={group.category}
                           label={group.label}
                           count={group.items.length}
                         >
                           <div className="tasks-issue-list">
                             {group.items.map((row) => (
-                              <ForYouTaskRow key={row.url} row={row} />
+                              <TaskRow
+                                key={row.url}
+                                titleContext={row.location}
+                                item={{
+                                  ...row.task,
+                                  key: row.key,
+                                  title: row.title,
+                                  url: row.url,
+                                  category: row.task.status,
+                                  status_label: row.status_label,
+                                  due_at: row.due_at,
+                                }}
+                              />
                             ))}
                           </div>
                         </StatusGroup>

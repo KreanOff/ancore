@@ -227,11 +227,6 @@
 .for-you-task-list .for-you-item:is(:hover, :focus-visible, :has(:focus-visible)) { background: color-mix(in srgb, var(--system-accent) 8%, var(--card-bg)); background-clip: padding-box; }
 .for-you-task-list .for-you-item:is(:hover, :focus-visible, :has(:focus-visible))::after { opacity: 1; }
 .for-you-status-groups .tasks-status-block { min-width: 0; }
-.for-you-task-list .work-issue-row--unselectable { grid-template-columns: 22px max-content 24px minmax(0, 1fr) max-content max-content max-content max-content; }
-.for-you-task-list .tasks-row-title { min-width: 0; text-decoration: none; }
-.for-you-task-list .tasks-row-title:hover { text-decoration: none; }
-.for-you-task-list .work-item-key { --app-text-color: var(--text-secondary); font-size: var(--font-size-sm); flex-shrink: 0; }
-.for-you-task-list .work-item-key:hover { --app-text-color: var(--system-accent); }
 .for-you-page .for-you-tabs.app-page-tabs {
     position: relative;
     padding-inline: 0;

@@ -107,7 +107,7 @@
                         </div>
                         {% if subtask_count %}<div class="tasks-table-wrap tasks-board tasks-subtasks-board">
                             {% for group in subtask_status_groups %}{% if group.tasks %}<section class="tasks-issue-group tasks-status-block" data-space-subtasks-status="{{ group.appearance.key }}">
-                                <header class="tasks-issue-group-header tasks-status-block-header tasks-status-block-header--{{ group.status }}" style="{{ group.appearance|status_style }} border-color: var(--tasks-status-border);"><span class="status-indicator status-{{ group.status }}">{{ group.label }}</span><span class="tasks-rail-count">{{ group.tasks|length }}</span></header>
+                                {% include 'tasks/includes/issue_group_header.html' with category=group.status status=group.appearance label=group.label count=group.tasks|length only %}
                                 <div class="tasks-issue-list">{% for item in group.tasks %}{% include 'spaces/row.html' with view='subtasks' %}{% endfor %}</div>
                             </section>{% endif %}{% endfor %}
                         </div>{% else %}{% include 'tasks/includes/detail_empty_state.html' with illustration='tasks' title='Brak podzadań.'|t description='Podzadania pomagają podzielić pracę na mniejsze kroki.'|t only %}{% endif %}

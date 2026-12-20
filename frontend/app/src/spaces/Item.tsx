@@ -1,65 +1,12 @@
+import { type DragEvent, type KeyboardEvent } from 'react';
 import { t } from '../shared/i18n';
 import { TaskMetadata } from '../shared/TaskMetadata';
-import { issueTypeBadgeStyle, issueTypeIconStyle } from '../shared/issue-type-color';
-import { statusColorStyle } from '../shared/status-color';
-import { type DragEvent, type KeyboardEvent } from 'react';
-import { Avatar } from '../shared/Avatar';
+import { ItemType, TaskIdentity, TaskPlanning, TaskRow } from '../shared/TaskRow';
 import { Icon } from '../shared/Icon';
 import type { DetailData, Item } from './types';
 import { flowAge } from './kanban';
-import { TaskPriority as Priority } from '../shared/TaskPriority';
-export { Priority };
-export function ItemType({ item }: { item: Item }) {
-  return (
-    <span
-      className="tasks-issue-type"
-      style={issueTypeBadgeStyle(item.type_color)}
-      title={t('Typ zgłoszenia: {type_label}', { type_label: item.type_label })}
-    >
-      <Icon name={item.type_icon} style={issueTypeIconStyle(item.type_color)} />
-      <span>{item.type_label}</span>
-    </span>
-  );
-}
-function Planning({
-  item,
-  scrum,
-  showAssigneeName = false,
-}: {
-  item: Item;
-  scrum: boolean;
-  showAssigneeName?: boolean;
-}) {
-  return (
-    <>
-      {scrum ? (
-        <span
-          className="work-item-points"
-          title={
-            item.points === null
-              ? t('Brak estymacji')
-              : t('Estymacja: {points} pkt', { points: item.points })
-          }
-        >
-          {item.points ?? '—'}
-        </span>
-      ) : null}
-      <span
-        className={`work-backlog-assignee${showAssigneeName ? ' work-backlog-assignee--named' : ''}`}
-        title={item.assignee?.label || t('Brak wykonawcy')}
-      >
-        {item.assignee ? (
-          <Avatar data={item.assignee.avatar} className="tasks-issue-mini-avatar" />
-        ) : (
-          <Icon name="user" />
-        )}
-        {showAssigneeName ? (
-          <span className="work-assignee-name">{item.assignee?.label || t('Nie przypisano')}</span>
-        ) : null}
-      </span>
-    </>
-  );
-}
+export { TaskPriority as Priority } from '../shared/TaskPriority';
+
 export interface ActionsProps {
   item: Item;
   data: DetailData;
@@ -67,13 +14,13 @@ export interface ActionsProps {
   onReorder?: (item: Item, step: -1 | 1, link: HTMLAnchorElement) => void;
 }
 
-function itemLink(item: Item, onReorder: ActionsProps['onReorder'], title?: string) {
+function itemLink(item: Item, onReorder: ActionsProps['onReorder'], title: string) {
   const link = { href: item.url, title };
   if (!onReorder || !item.editable) return link;
   return {
     ...link,
     title: t('{title}\nAlt + ↑ lub ↓ przesuwa zadanie o jedno miejsce.', {
-      title: title ?? item.title,
+      title,
     }),
     'aria-keyshortcuts': 'Alt+ArrowUp Alt+ArrowDown',
     'aria-describedby': 'work-reorder-help',
@@ -93,51 +40,12 @@ function itemLink(item: Item, onReorder: ActionsProps['onReorder'], title?: stri
   };
 }
 
-function ItemIdentity({
-  item,
-  onReorder,
-  showBlockIcon = true,
-}: Pick<ActionsProps, 'item' | 'onReorder'> & { showBlockIcon?: boolean }) {
-  return (
-    <>
-      <Priority value={item.priority} label={item.priority_label} />
-      <a className="work-item-key" {...itemLink(item, onReorder, `${item.key} · ${item.title}`)}>
-        {item.key}
-      </a>
-      <span
-        className={`status-indicator status-${item.category}`}
-        style={statusColorStyle(item.status_color)}
-        title={item.status_label}
-        aria-label={item.status_label}
-      />
-      <a
-        className="tasks-row-title"
-        {...itemLink(item, onReorder, `${item.key} · ${item.title} · ${item.type_label}`)}
-      >
-        <span className="tasks-row-title-content">
-          <span className="tasks-row-title-main">
-            <span className="tasks-row-title-text">{item.title}</span>
-            {showBlockIcon && item.blocked ? (
-              <span
-                className="work-blocked-indicator"
-                title={t('Zablokowane: {reason}', { reason: item.blocked.reason })}
-                aria-label={t('Zablokowane: {reason}', { reason: item.blocked.reason })}
-              >
-                <Icon name="circle-alert" />
-              </span>
-            ) : null}
-          </span>
-        </span>
-      </a>
-    </>
-  );
-}
 export function TimelineItemRow({ item }: { item: Item }) {
   return (
     <article
       className={`tasks-issue-row work-issue-row work-issue-row--timeline ${item.category === 'closed' ? 'completed' : ''}`}
     >
-      <ItemIdentity item={item} />
+      <TaskIdentity item={item} />
     </article>
   );
 }
@@ -153,9 +61,11 @@ export function ItemRow(props: RowProps) {
   const { item, data, selected, select } = props,
     planning = data.view === 'backlog';
   return (
-    <article
+    <TaskRow
+      item={item}
       data-work-motion-item={item.id}
-      className={`tasks-issue-row work-issue-row work-issue-row--planning ${planning && item.editable && data.sort.manual ? 'work-issue-row--draggable' : ''} ${item.category === 'closed' ? 'completed' : ''} ${selected ? 'checked' : ''}`}
+      linkProps={(title) => itemLink(item, props.onReorder, title)}
+      selection={{ checked: selected, disabled: planning && !item.editable, onChange: select }}
       draggable={planning && item.editable && data.sort.manual && !props.busy}
       onDragStart={props.onDragStart}
       onDragEnd={props.onDragEnd}
@@ -168,20 +78,7 @@ export function ItemRow(props: RowProps) {
           : undefined
       }
       onDrop={props.onDrop}
-    >
-      <input
-        type="checkbox"
-        className="tasks-row-checkbox"
-        aria-label={t('Zaznacz {key} · {title}', { key: item.key, title: item.title })}
-        checked={selected}
-        disabled={planning && !item.editable}
-        onChange={(event) => select(event.target.checked)}
-      />
-      <ItemIdentity item={item} onReorder={props.onReorder} />
-      <ItemType item={item} />
-      <Planning item={item} scrum={data.space.template === 'scrum'} showAssigneeName={!planning} />
-      <TaskMetadata item={item} showDate={!planning} />
-    </article>
+    />
   );
 }
 export function ItemCard(
@@ -192,8 +89,7 @@ export function ItemCard(
     onDrop: (event: DragEvent) => void;
   },
 ) {
-  const { item, data } = props,
-    scrum = data.space.template === 'scrum';
+  const { item, data } = props;
   const drag = {
     'data-work-motion-item': item.id,
     draggable: item.editable && data.sort.manual && !props.busy,
@@ -212,13 +108,17 @@ export function ItemCard(
       className={`tasks-issue-row work-issue-row work-sprint-card ${item.category === 'closed' ? 'completed' : ''}`}
       {...drag}
     >
-      <ItemIdentity item={item} onReorder={props.onReorder} showBlockIcon={false} />
+      <TaskIdentity
+        item={item}
+        linkProps={(title) => itemLink(item, props.onReorder, title)}
+        showBlockIcon={false}
+      />
       <div className="work-sprint-card-details">
         <TaskMetadata item={item} />
       </div>
       <div className="work-sprint-card-meta" aria-label={t('Metadane zadania')}>
         <ItemType item={item} />
-        <Planning item={item} scrum={scrum} showAssigneeName />
+        <TaskPlanning item={item} />
       </div>
       {item.blocked ? (
         <div className="work-card-blocked" aria-label={t('Blokada zadania')}>

@@ -425,7 +425,14 @@
 .work-item-toolbar { flex-shrink: 0; }
 .work-item-toolbar .ancore-custom-select { width: auto; min-width: 140px; max-width: 190px; }
 .work-item-toolbar .tasks-project-pagination__pages { flex-shrink: 0; }
-.work-issue-row { position: relative; grid-template-columns: 18px 22px max-content 24px minmax(0, 1fr) max-content max-content max-content max-content; transition: background-color 0.12s ease; }
+.work-issue-row { --work-points-width: 28px; position: relative; transition: background-color 0.12s ease; }
+.work-issue-row--list {
+    grid-template-columns: 18px 22px max-content 24px minmax(0, 1fr) max-content
+        minmax(var(--work-points-width), max-content) [assignee] repeat(4, max-content);
+}
+/* Keep columns aligned when the list mixes spaces or has no selection controls. */
+.work-issue-row--list > .work-backlog-assignee { grid-column: assignee; }
+.work-issue-row--unselectable > .tasks-row-priority { grid-column: 2; }
 .work-issue-row::after { content: ""; position: absolute; inset: 0 auto 0 0; z-index: 2; width: 3px; background: var(--system-accent); opacity: 0; pointer-events: none; transition: opacity 0.12s ease; }
 .tasks-issue-row.work-issue-row:is(:hover, :focus-visible, :has(:focus-visible), :has(> .tasks-row-checkbox:checked)),
 .tasks-issue-row.work-issue-row:has(> .tasks-row-checkbox:checked):hover { background: color-mix(in srgb, var(--system-accent) 8%, var(--card-bg)); background-clip: padding-box; }
@@ -433,8 +440,6 @@
 .work-issue-row .tasks-row-title { text-decoration: none; min-width: 0; }
 .work-issue-row .tasks-row-title:hover { text-decoration: none; }
 .work-task-page .tasks-subtasks-board { padding-top: 0; }
-.work-task-page .tasks-subtasks-board .tasks-issue-list { overflow-x: auto; }
-.work-task-page .tasks-subtasks-board .work-issue-row { min-width: 520px; }
 .work-item-key { color: var(--text-secondary); font-size: var(--font-size-sm); flex-shrink: 0; }
 .work-issue-row > .work-item-key { display: inline-flex; align-items: center; min-height: 22px; white-space: nowrap; text-decoration: none; }
 .work-issue-row > .tasks-row-checkbox { opacity: 1; }
@@ -566,7 +571,6 @@
 .work-sprint-action .tasks-filter-button { white-space: nowrap; }
 .work-sprint-goal { margin: 0; padding: 8px 0.75rem; overflow-wrap: anywhere; }
 .work-backlog-items { overflow-x: auto; }
-.work-backlog-items .work-issue-row { min-width: 460px; }
 .work-issue-row.work-issue-row--draggable { cursor: grab; }
 .work-issue-row--draggable > .tasks-row-priority { touch-action: none; }
 .work-backlog .work-issue-row.is-dragging { opacity: 0.45; cursor: grabbing; }
@@ -578,12 +582,14 @@
 .work-page [data-work-motion-item].is-motion-landing { opacity: 0; }
 .work-item-drop-slot { flex: 0 0 auto; box-sizing: border-box; min-height: 40px; border: 1px dashed var(--system-accent); border-radius: var(--tasks-kanban-header-radius, var(--radius)); background: color-mix(in srgb, var(--system-accent) 7%, var(--card-bg)); pointer-events: none; }
 .tasks-issue-list:has(> .work-item-drop-slot) > .tasks-empty-section { display: none; }
-.work-issue-row.work-board-drag-preview { position: fixed; inset: 0 auto auto 0; z-index: 10000; margin: 0; pointer-events: none; background: var(--card-bg); border: 1px solid var(--system-accent); border-radius: var(--tasks-kanban-header-radius, var(--radius)); box-shadow: var(--shadow-lg), var(--shadow-md); rotate: 1.25deg; scale: 1.02; }
+:is(.work-issue-row, .work-list-drag-preview).work-board-drag-preview { position: fixed; inset: 0 auto auto 0; z-index: 10000; margin: 0; pointer-events: none; background: var(--card-bg); border-radius: var(--tasks-kanban-header-radius, var(--radius)); box-shadow: var(--shadow-lg), var(--shadow-md); rotate: 1.25deg; scale: 1.02; }
+.work-issue-row.work-board-drag-preview { border: 1px solid var(--system-accent); }
+.work-list-drag-preview { container: work-list / inline-size; outline: 1px solid var(--system-accent); }
 .work-board-drag-preview.work-item-landing-preview { rotate: 0deg; scale: 1; }
 .work-page .tasks-kanban-column[data-work-drop-group].is-drag-over { outline: 1px dashed var(--system-accent); outline-offset: -1px; background: color-mix(in srgb, var(--system-accent) 4%, var(--card-bg)); }
 .work-backlog-group[data-work-drop-group] { transition: background-color 160ms ease; }
 @media (prefers-reduced-motion: reduce) {
-    .work-issue-row.work-board-drag-preview { rotate: 0deg; scale: 1; }
+    :is(.work-issue-row, .work-list-drag-preview).work-board-drag-preview { rotate: 0deg; scale: 1; }
     .work-backlog-group[data-work-drop-group] { transition: none; }
 }
 .work-planning-summary { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--text-secondary); }
@@ -591,9 +597,7 @@
 .work-backlog-group > .tasks-issue-group-header:has(> .work-backlog-sprint-create) > .tasks-rail-count { margin-left: 0; }
 .work-backlog-group a.tasks-filter-button { text-decoration: none; }
 .work-backlog-create { width: auto; margin: 4px 8px; color: var(--text-secondary); text-decoration: none; }
-.work-issue-row.work-issue-row--planning { grid-template-columns: 18px 22px max-content 24px minmax(0, 1fr) repeat(5, max-content); min-width: 520px; }
-.work-issue-row--planning:has(> .work-item-points) { grid-template-columns: 18px 22px max-content 24px minmax(0, 1fr) repeat(6, max-content); min-width: 560px; }
-.work-item-points { min-width: 28px; padding: 2px 6px; border-radius: var(--radius); background: var(--system-interaction-soft); text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+.work-item-points { min-width: var(--work-points-width); padding: 2px 6px; border-radius: var(--radius); background: var(--system-interaction-soft); text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; }
 .work-backlog-assignee { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; }
 .work-backlog-assignee > [data-icon] { width: 16px; height: 16px; }
 .work-backlog-assignee--named { justify-content: flex-start; gap: 6px; width: 100%; min-width: 0; }
@@ -878,8 +882,6 @@
     .work-sprint > .tasks-issue-group-header > .tasks-rail-count { margin-left: auto; }
     .work-item-list { overflow-x: auto; }
     .work-item-list > .tasks-issue-group { min-width: 0; }
-    .work-item-list--incremental .tasks-issue-list { overflow-x: auto; }
-    .work-item-list--incremental .tasks-issue-row { min-width: 560px; }
     .work-tabs { padding: 0 var(--work-space-inline-padding, var(--app-page-padding-x)); }
     .work-directory { grid-template-columns: minmax(0,1fr); }
     .work-panel { padding: 14px; }

@@ -9,7 +9,7 @@ from django.db.models import Case, Count, DateTimeField, Exists, F, Max, OuterRe
 from django.db.models.functions import Greatest, Lower
 from django.utils import timezone
 
-from spaces.defaults import issue_type_icon, template_settings
+from spaces.defaults import configuration_name_color
 from spaces.services import decorate_directory_spaces
 from spaces.access import visible_to
 from spaces.models import SpaceTask, Space
@@ -51,9 +51,19 @@ def _row(obj, workplace, now):
     if is_task:
         key = item.key
         url = scoped_workplace_app_path(workplace, 'space', f'{space.slug}/tasks/{key}/?view=list')
-        status_order, status_label = next(((n, s['label']) for n, s in enumerate(space.display_statuses) if s['key'] == item.status), (0, obj.get_status_display()))
-        task_row = {'pk': item.pk, 'task': obj, 'url': url, 'key': key, 'status_label': status_label, 'status_order': status_order,
-                    'space': space, 'type_label': item.get_work_type_display(), 'get_work_type_display': item.get_work_type_display(), 'type_icon': item.type_icon, 'type_color': item.type_color}
+        status_order, status = next(
+            ((n, stage) for n, stage in enumerate(space.display_statuses) if stage['key'] == item.status),
+            (0, {'category': obj.status, 'label': obj.get_status_display()}),
+        )
+        status_label = status['label']
+        type_label = item.get_work_type_display()
+        task_row = {
+            'pk': item.pk, 'task': obj, 'url': url, 'key': key, 'space': space, 'points': item.points,
+            'status_label': status_label, 'status_order': status_order,
+            'status_color': configuration_name_color('statuses', status),
+            'type_label': type_label, 'get_work_type_display': type_label,
+            'type_icon': item.type_icon, 'type_color': item.type_color,
+        }
     else:
         url = scoped_workplace_app_path(workplace, 'space', f'{space.slug}/') if space else scoped_workplace_app_path(workplace, 'tasks', f'groups/{obj.pk}/')
     due = obj.due_at if is_task else None
@@ -90,9 +100,9 @@ def _group_rows(rows):
                 block['other_rows'].append(row)
             continue
         task_row = row['task_row']
-        key = (row['object'].status, task_row['status_label'])
+        key = (row['object'].status, task_row['status_label'], task_row['status_color'])
         group = block['task_groups'].setdefault(key, {
-            'category': key[0], 'label': key[1], 'order': task_row['status_order'], 'items': [],
+            'category': key[0], 'label': key[1], 'color': key[2], 'order': task_row['status_order'], 'items': [],
         })
         group['items'].append(row)
     for block in blocks.values():

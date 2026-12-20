@@ -445,6 +445,47 @@ class ForYouTests(TestCase):
         self.assertNotContains(response, 'TAJNY-KLUCZ')
         self.assertNotContains(response, self.hidden_project.name)
 
+    def test_starred_rows_keep_distinct_status_colors_and_task_metadata_across_spaces(self):
+        scrum = make_space(user=self.owner, workplace=self.workspace, name='Sprinty', template='scrum')
+        config = scrum.configuration
+        config.settings['statuses'][0]['color'] = '#A93456'
+        config.save()
+        estimated = self.task(section=scrum, blocked_at=timezone.now(), blocked_reason='Brak danych')
+        estimated.work_item.points = 5
+        estimated.work_item.save(update_fields=['points'])
+        unassigned = self.task(assignee=None)
+        for task in (estimated, unassigned):
+            task.favorited_by.add(self.member)
+
+        response = self.page('starred')
+        self.assertContains(response, '--tasks-status-color: #a93456')
+        self.assertContains(response, 'Estymacja: 5 pkt')
+        self.assertContains(response, 'Nie przypisano')
+        self.assertNotContains(response, 'class="tasks-row-checkbox"')
+
+        api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/')
+        data = self.client.get(api, {'url': self.url + '?tab=starred'}).json()['data']
+        groups = data['groups'][0]['task_groups']
+        self.assertEqual(len(groups), 2)
+        self.assertEqual(groups[0]['label'], groups[1]['label'])
+        self.assertNotEqual(groups[0]['color'], groups[1]['color'])
+        rows = {}
+        for group in groups:
+            row, = group['items']
+            self.assertEqual(row['task']['status_color'], group['color'])
+            rows[row['key']] = row['task']
+        planned = rows[estimated.work_item.key]
+        self.assertEqual(planned['status_color'], '#a93456')
+        self.assertTrue(planned['scrum'])
+        self.assertEqual(planned['points'], 5)
+        self.assertEqual(planned['assignee']['label'], self.member.email)
+        self.assertIn('initials', planned['assignee']['avatar'])
+        self.assertEqual(planned['blocked'], {'reason': 'Brak danych'})
+        plain = rows[unassigned.work_item.key]
+        self.assertFalse(plain['scrum'])
+        self.assertIsNone(plain['assignee'])
+        self.assertIsNone(plain['blocked'])
+
     def test_task_without_planning_metadata_is_hidden(self):
         parent = self.task(assignee=None)
         child = self.task(parent=parent)

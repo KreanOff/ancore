@@ -4,7 +4,6 @@ import { Icon } from './Icon';
 
 export function TaskMetadata({
   item,
-  showDate = true,
 }: {
   item: {
     tags_count: number;
@@ -12,7 +11,6 @@ export function TaskMetadata({
     due_urgency: string;
     due_at?: string | null;
   };
-  showDate?: boolean;
 }) {
   return (
     <>
@@ -51,7 +49,7 @@ export function TaskMetadata({
         }
       >
         {item.due_at ? <Icon name="flame" /> : null}
-        {showDate && item.due_at ? (
+        {item.due_at ? (
           <time dateTime={item.due_at}>
             {new Date(item.due_at).toLocaleDateString(locale, {
               timeZone: 'Europe/Warsaw',

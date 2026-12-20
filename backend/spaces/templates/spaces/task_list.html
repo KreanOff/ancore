@@ -1,5 +1,5 @@
 {% if items %}
-<div class="tasks-table-wrap tasks-board work-item-list work-item-list--incremental">
+<div class="tasks-table-wrap tasks-board work-item-list">
     {% for column in columns %}{% if column.items %}
     <section class="tasks-issue-group tasks-status-block" aria-label="{{ column.label }}">
         {% include 'tasks/includes/issue_group_header.html' with category=column.category status=column label=column.label count=column.count only %}

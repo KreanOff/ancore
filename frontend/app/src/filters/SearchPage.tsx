@@ -5,7 +5,7 @@ import { usePaginatedPage } from '../shared/usePaginatedPage';
 import { PageHeader } from '../shared/PageHeader';
 import { Dropdown } from '../shared/Dropdown';
 import { FormDialog } from '../forms/FormDialog';
-import { ForYouTaskRow } from '../dashboard/ForYouPage';
+import { TaskRow } from '../shared/TaskRow';
 import { Icon } from '../shared/Icon';
 import { EmptyState } from '../shared/EmptyState';
 import { type PageProps, navigate } from '../shared/page';
@@ -187,34 +187,12 @@ export default function SearchPage(props: PageProps) {
                 >
                   <div className="tasks-issue-list">
                     {items.map((item) => (
-                      <ForYouTaskRow
+                      <TaskRow
                         key={item.id}
-                        selectable
+                        item={item}
                         selection={{
                           checked: selection.selected.has(item.id),
                           onChange: (checked) => selection.toggle(item.id, checked),
-                        }}
-                        row={{
-                          title: item.title,
-                          key: item.key,
-                          url: item.url,
-                          location: item.type_label,
-                          icon: item.type_icon,
-                          is_task: true,
-                          status_label: item.status_label,
-                          overdue: item.due_urgency === 'overdue',
-                          due_at: item.due_at || undefined,
-                          task: {
-                            status: item.category,
-                            priority: item.priority,
-                            priority_label: item.priority_label,
-                            type_label: item.type_label,
-                            type_icon: item.type_icon,
-                            type_color: item.type_color,
-                            tags_count: item.tags_count,
-                            attachments_count: item.attachments_count,
-                            due_urgency: item.due_urgency,
-                          },
                         }}
                       />
                     ))}

@@ -1,5 +1,5 @@
 import { t } from '../shared/i18n';
-import { TaskMetadata } from '../shared/TaskMetadata';
+import { ItemType, TaskRow } from '../shared/TaskRow';
 import {
   ToolbarSelectionActions,
   DirectoryToolbar,
@@ -13,7 +13,6 @@ import { Pagination, type PaginationData } from '../shared/Pagination';
 import { PageHeader } from '../shared/PageHeader';
 import { PageTabs } from '../shared/PageTabs';
 import { RightSidebarContent } from '../shared/RightSidebarContent';
-import { statusColorStyle } from '../shared/status-color';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FormDialog, type FormDialogData } from '../forms/FormDialog';
 import { Avatar } from '../shared/Avatar';
@@ -33,7 +32,7 @@ import {
 } from '../shared/page';
 import { errorMessage } from '../shared/api';
 import { copyText } from '../shared/clipboard';
-import { Priority, ItemType } from '../spaces/Item';
+import { TaskPriority as Priority } from '../shared/TaskPriority';
 import { dateLabel, type Item } from '../spaces/types';
 import { ActivityItem, Attachments, PendingAttachment } from './Activity';
 import { AttachmentPreview, type PreviewTarget } from './AttachmentPreview';
@@ -885,70 +884,28 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                           >
                             <div className="tasks-issue-list">
                               {children.map((item) => (
-                                <article
-                                  className={`tasks-issue-row work-issue-row ${item.category === 'closed' ? 'completed' : ''} ${data.can_edit && item.editable && selected.has(item.task_id) ? 'checked' : ''}`}
+                                <TaskRow
                                   key={item.id}
-                                >
-                                  <input
-                                    type="checkbox"
-                                    className="tasks-row-checkbox"
-                                    aria-label={t('Zaznacz {key} · {title}', {
-                                      key: item.key,
-                                      title: item.title,
-                                    })}
-                                    checked={
-                                      data.can_edit && item.editable && selected.has(item.task_id)
-                                    }
-                                    disabled={busy || !data.can_edit || !item.editable}
-                                    onChange={(event) => choose(item, event.target.checked)}
-                                  />
-                                  <Priority value={item.priority} label={item.priority_label} />
-                                  <a
-                                    href={item.editable ? item.edit_url : undefined}
-                                    className="work-item-key"
-                                    aria-haspopup={item.editable ? 'dialog' : undefined}
-                                    aria-disabled={item.editable && busy ? true : undefined}
-                                    title={
-                                      item.editable
-                                        ? t('Edytuj podzadanie {key}', { key: item.key })
-                                        : undefined
-                                    }
-                                    onClick={(event) => {
+                                  item={item}
+                                  selection={{
+                                    checked:
+                                      data.can_edit && item.editable && selected.has(item.task_id),
+                                    disabled: busy || !data.can_edit || !item.editable,
+                                    onChange: (checked) => choose(item, checked),
+                                  }}
+                                  linkProps={() => ({
+                                    href: item.editable ? item.edit_url : undefined,
+                                    'aria-haspopup': item.editable ? 'dialog' : undefined,
+                                    'aria-disabled': item.editable && busy ? true : undefined,
+                                    title: item.editable
+                                      ? t('Edytuj podzadanie {key}', { key: item.key })
+                                      : undefined,
+                                    onClick: (event) => {
                                       event.preventDefault();
                                       void editChild(item, event.currentTarget);
-                                    }}
-                                  >
-                                    {item.key}
-                                  </a>
-                                  <span
-                                    className={`status-indicator status-${item.category}`}
-                                    style={statusColorStyle(item.status_color)}
-                                    title={item.status_label}
-                                  />
-                                  <a
-                                    href={item.editable ? item.edit_url : undefined}
-                                    className="tasks-row-title"
-                                    aria-haspopup={item.editable ? 'dialog' : undefined}
-                                    aria-disabled={item.editable && busy ? true : undefined}
-                                    title={
-                                      item.editable
-                                        ? t('Edytuj podzadanie {key}', { key: item.key })
-                                        : undefined
-                                    }
-                                    onClick={(event) => {
-                                      event.preventDefault();
-                                      void editChild(item, event.currentTarget);
-                                    }}
-                                  >
-                                    <span className="tasks-row-title-content">
-                                      <span className="tasks-row-title-main">
-                                        <span className="tasks-row-title-text">{item.title}</span>
-                                      </span>
-                                    </span>
-                                  </a>
-                                  <ItemType item={item} />
-                                  <TaskMetadata item={item} />
-                                </article>
+                                    },
+                                  })}
+                                />
                               ))}
                             </div>
                           </StatusGroup>

@@ -690,21 +690,31 @@ odstęp pod banerem.
 ## Przestrzenie
 
 `SpaceHeader` składa nagłówek, awatar i zakładki z danych Przestrzeni.
-Dostępne widoki i nazwy zależą od konfiguracji oraz uprawnień. Wiersze
-i karty identyfikują zadanie kolejno przez priorytet, klucz, stan i tytuł.
-Klucz i tytuł zachowują dotychczasowe wejście do zadania. Szczegóły i osobna
+Dostępne widoki i nazwy zależą od konfiguracji oraz uprawnień. Szczegóły i osobna
 edycja korzystają z widoków zadań, a panel właściwości pozostaje częścią
-wspólnej powłoki. W wąskim kontenerze listy metadane przechodzą pod
-tytuł. Ten układ obowiązuje też w widokach „Dla ciebie”, „Wszystkie zadania”
-i na liście podzadań. [TaskMetadata](../frontend/app/src/shared/TaskMetadata.tsx)
-pomija zerowe liczniki tagów i załączników. Przy ręcznym sortowaniu na Tablicy
+wspólnej powłoki.
+
+### Wiersze zadań
+
+Lista zadań Przestrzeni, sprinty i kolejka Backlogu, Podzadania, wyniki Filtrów
+oraz wszystkie zakładki „Dla ciebie” używają [TaskRow](../frontend/app/src/shared/TaskRow.tsx)
+i [tego samego szablonu Django](../backend/spaces/templates/spaces/row.html).
+Wiersz `work-issue-row--list` pokazuje priorytet, klucz, stan, tytuł z ewentualną
+blokadą, typ zgłoszenia, punkty w Scrum, wykonawcę, liczniki tagów i załączników
+oraz termin. „Dla ciebie” zachowuje wyrównanie kolumn bez pola zaznaczania.
+Kolory stanu i typu pochodzą z Przestrzeni zadania, także na listach zbiorczych.
+
+[Wspólny układ](../static/css/theme/marathon-spaces.css) zależy od szerokości
+listy. W jednym wierszu o wysokości co najmniej 49 px typ zajmuje od 80 do 120 px,
+a wykonawca z nazwą od 128 do 160 px. Do 870 px zostają awatar i ikona terminu.
+Do 640 px tytuł i awatar są u góry, a pozostałe pola wraz z datą poniżej.
+[TaskMetadata](../frontend/app/src/shared/TaskMetadata.tsx) pomija zerowe liczniki.
+Siatka zachowuje miejsce na liczniki i punkty także przy braku wartości.
+
+Klucz i tytuł otwierają zadanie. W Podzadaniach otwierają okno edycji,
+jeśli użytkownik ma do niej dostęp. Przy ręcznym sortowaniu na Tablicy
 i w Backlogu Alt + ↑ lub Alt + ↓ na kluczu albo tytule przesuwa zadanie
 w obrębie grupy i zachowuje fokus.
-
-Na [liście zadań Przestrzeni](../static/css/theme/marathon-spaces.css) w układzie
-jednoliniowym typ zgłoszenia zajmuje od 80 do 120 px zależnie od długości nazwy.
-Kolumna wykonawcy z nazwą ma od 128 do 160 px zależnie od szerokości listy.
-Puste liczniki tagów i załączników zachowują miejsce w wierszu.
 
 Na Tablicy każda kolumna wygląda jak grupa na Liście zadań. Nagłówek ma
 kolorowy pasek, przycisk zwijania, nazwę statusu, licznik obok nazwy

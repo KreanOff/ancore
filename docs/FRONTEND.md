@@ -143,6 +143,14 @@ zależy od widoku. Typy powłoki i pełnej odpowiedzi nawigacji są w
 [navigation-types.ts](../frontend/app/src/shell/navigation-types.ts).
 Operacje takie jak pobranie wydarzeń zwracają własny JSON.
 
+[Wiersze zadań](UI.md#wiersze-zadań) korzystają z typu
+[`TaskRowData`](../frontend/app/src/spaces/types.ts). W Przestrzeni,
+Podzadaniach i Filtrach te pola dostarcza [`item_payload`](../backend/spaces/frontend.py).
+W [„Dla ciebie”](../backend/dashboard/frontend.py) dane zadania są w `row.task`,
+a klucz, tytuł, adres, etykieta stanu i termin pozostają w `row`.
+Pole `scrum` określa widoczność punktów oddzielnie dla każdego zadania.
+Filtry i „Dla ciebie” grupują zadania według kategorii, etykiety i koloru stanu.
+
 ### Granice dostępu i błędy
 
 [Adapter](../backend/core/frontend.py) rozwiązuje ścieżkę przez `resolve()`

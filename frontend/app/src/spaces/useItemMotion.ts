@@ -49,11 +49,10 @@ export function useItemMotion(data: DetailData, onCancel: () => void) {
     );
   }
   function clone(source: HTMLElement) {
-    const preview = source.cloneNode(true) as HTMLElement;
-    preview.classList.add('work-board-drag-preview');
-    preview.classList.remove('is-board-arriving', 'is-motion-landing', 'is-dragging');
-    preview.removeAttribute('draggable');
-    for (const node of [preview, ...preview.querySelectorAll('*')]) {
+    const copy = source.cloneNode(true) as HTMLElement;
+    copy.classList.remove('is-board-arriving', 'is-motion-landing', 'is-dragging');
+    copy.removeAttribute('draggable');
+    for (const node of [copy, ...copy.querySelectorAll('*')]) {
       for (const attribute of [...node.attributes])
         if (
           attribute.name === 'id' ||
@@ -63,6 +62,14 @@ export function useItemMotion(data: DetailData, onCancel: () => void) {
         )
           node.removeAttribute(attribute.name);
     }
+    // A row moved to document.body still needs its list's container queries.
+    let preview = copy;
+    if (copy.classList.contains('work-issue-row--list')) {
+      preview = document.createElement('div');
+      preview.className = 'work-list-drag-preview';
+      preview.append(copy);
+    }
+    preview.classList.add('work-board-drag-preview');
     preview.inert = true;
     preview.setAttribute('aria-hidden', 'true');
     preview.style.width = `${source.offsetWidth}px`;

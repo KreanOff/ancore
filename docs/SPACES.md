@@ -286,10 +286,10 @@ kolory. Zapis konfiguracji jest odczytywany przy następnym pobraniu widoku;
 nie wymaga aktualizacji rekordów zadań.
 Kolor typu pochodzi z konfiguracji Przestrzeni. Etykieta wybranej wartości
 w formularzach dodawania i edycji łączy 16% koloru typu z tłem karty
-`--card-bg`. Te same proporcje stosują Django i React w ustawieniach,
-wierszach zadań, kartach, backlogu, podzadaniach, Filtrach i Dla ciebie.
-Ikony opcji formularzy oraz podsumowania
-używają pełnego koloru typu, niezależnie od wybranego symbolu.
+`--card-bg`. Te same proporcje stosują Django i React w ustawieniach.
+Na [listach zadań](UI.md#wiersze-zadań) i kartach Tablicy kolor wyróżnia
+ikonę typu, a tło etykiety jest przezroczyste. Ikony opcji formularzy oraz
+podsumowania używają pełnego koloru typu, niezależnie od wybranego symbolu.
 Typ zapisuje się przy zatwierdzeniu formularza; etap pozostaje częścią szkicu
 procesu zapisywanego w zakładce „Mapa”. Zmiana koloru nie zmienia stanu zadania,
 przejść, WIP ani uprawnień. Własny kolor jest opcjonalnym `color` w JSON
@@ -707,8 +707,9 @@ właściciela Workspace, widoczności i prawa edycji.
 ### Planowanie w Backlogu
 
 Backlog Scrum pokazuje aktywny sprint jako pierwszy, następnie sprinty planowane
-i kolejkę bez sprintu. Wiersze mają estymację (zero jest wartością, „—” oznacza
-brak estymacji) oraz wykonawcę. Nagłówki pokazują punkty, brakujące estymacje
+i kolejkę bez sprintu. Wiersze pokazują wykonawcę i termin tak samo jak Lista
+zadań. Przy estymacji zero jest wartością, a „—” oznacza brak estymacji.
+Nagłówki pokazują punkty, brakujące estymacje
 i postęp ukończenia. Agregacje obejmują wszystkie dostępne zadania po filtrach,
 również jeszcze niewczytane; licznik nagłówka pokazuje wszystkie nieukończone
 zadania. Backlog i każdy sprint pokazują do 50 pozycji na stronie.

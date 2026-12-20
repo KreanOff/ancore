@@ -18,12 +18,30 @@ export interface Status {
   flow_stage?: 'queue' | 'active' | 'done';
   policy?: string;
 }
-export interface Item {
-  id: number;
-  task_id: number;
+export interface TaskRowData {
   key: string;
   title: string;
   url: string;
+  status_label: string;
+  status_color?: string;
+  category: string;
+  priority: string;
+  priority_label: string;
+  type_label: string;
+  type_icon: string;
+  type_color?: string;
+  points: number | null;
+  assignee: { label: string; avatar: AvatarData } | null;
+  tags_count: number;
+  attachments_count: number;
+  due_at: string | null;
+  due_urgency: string;
+  scrum: boolean;
+  blocked?: { reason: string } | null;
+}
+export interface Item extends TaskRowData {
+  id: number;
+  task_id: number;
   edit_url: string;
   action_url: string;
   block_url?: string;
@@ -31,29 +49,15 @@ export interface Item {
   rank: number;
   sprint_id: number | null;
   status: string;
-  status_label: string;
-  status_color?: string;
   status_icon: string;
-  category: string;
   status_order: number;
   transitions: (Status & { icon: string })[];
-  priority: string;
-  priority_label: string;
   work_type: string;
-  type_label: string;
-  type_icon: string;
-  type_color?: string;
   task_type?: string;
   task_type_label?: string;
   task_group?: string;
   task_group_label?: string;
-  points: number | null;
   in_backlog: boolean;
-  assignee: { label: string; avatar: AvatarData } | null;
-  tags_count: number;
-  attachments_count: number;
-  due_at: string | null;
-  due_urgency: string;
   start_at: string | null;
   start_on: string | null;
   end_on?: string | null;

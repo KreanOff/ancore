@@ -1,5 +1,6 @@
 """The subtask dialog exposes and persists its own nine issue properties."""
-from datetime import timedelta
+import re
+from datetime import datetime, timedelta
 from urllib.parse import urlencode
 
 from django.contrib.auth import get_user_model
@@ -129,6 +130,36 @@ class SubtaskFieldsTests(TestCase):
                     self.assertEqual(fields['points']['value'], '8')
                     self.assertEqual(fields['work_type']['value'], ['bug'])
                     self.assertEqual(fields['assignee']['value'], [str(self.member.pk)])
+
+    def test_scrum_subtask_shows_the_same_metadata_on_each_task_list(self):
+        self.child.assignee = self.member
+        self.child.due_at = timezone.make_aware(datetime(2026, 11, 4, 16, 45))
+        self.child.save(update_fields=['assignee', 'due_at'])
+        item = self.child.work_item
+        item.points = 8
+        item.save(update_fields=['points'])
+
+        base = scoped_workplace_app_path(self.workspace, 'space', self.space.slug + '/')
+        for target, collection in [
+            (base + '?view=list', 'items'),
+            (base + '?view=backlog', 'items'),
+            (self.target(suffix='?tab=subtasks'), 'children'),
+            (scoped_workplace_app_path(self.workspace, 'filters', 'search/'), 'items'),
+        ]:
+            with self.subTest(target=target):
+                response = self.client.get(target)
+                self.assertEqual(response.status_code, 200)
+                rows = re.findall(r'<article\b[^>]*>.*?</article>', response.content.decode(), re.S)
+                row = next(row for row in rows if f'>{self.child.title}</span>' in row)
+                self.assertInHTML(f'<span class="work-assignee-name">{self.member.email}</span>', row)
+                self.assertRegex(row, r'class="work-item-points"[^>]*>8</span>')
+                self.assertInHTML('<time datetime="2026-11-04T16:45:00+01:00">4 lis</time>', row)
+
+                data = self.client.get(self.api(target)).json()['data']
+                child = next(entry for entry in data[collection] if entry['task_id'] == self.child.pk)
+                self.assertIs(child['scrum'], True)
+                self.assertEqual(child['points'], 8)
+                self.assertEqual(child['assignee']['label'], self.member.email)
 
     def test_points_persist_for_non_scrum_subtasks(self):
         for template in ['kanban', 'tasks', 'marketing', 'recruitment', 'service']:

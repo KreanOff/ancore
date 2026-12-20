@@ -227,6 +227,7 @@ function orderedView(view) {
   data.backlog_totals = { total: 1, finished: 0 };
   data.items = [1, 2, 3, 4].map((id) => ({
     id,
+    scrum: true,
     key: `PRO-${id}`,
     title: `Zadanie ${id}`,
     status: id === 2 ? 'new' : 'review',
@@ -242,10 +243,49 @@ function orderedView(view) {
 
 function itemLinks(app, id) {
   const item = app.render().find((node) => node.props.item?.id === id);
-  const tree = itemModule.exports[item.type](item.props);
-  const identity = nodes(tree).find((node) => node.type.name === 'ItemIdentity');
-  return nodes(identity ? identity.type(identity.props) : tree).filter((node) => node.type === 'a');
+  function links(element) {
+    if (Array.isArray(element)) return element.flatMap(links);
+    if (!element?.type) return [];
+    if (element.type === 'a') return [element];
+    if (typeof element.type === 'function') return links(element.type(element.props));
+    return links(element.props.children);
+  }
+  return links(itemModule.exports[item.type](item.props));
 }
+
+test('list and backlog render the same task fields, including assignee, points and due date', () => {
+  const data = orderedView('backlog');
+  const item = {
+    ...data.items[0],
+    type_label: 'Zadanie',
+    type_color: '#2563eb',
+    status_color: '#a93456',
+    assignee: { label: 'Anna Nowak', avatar: {} },
+    points: 0,
+    due_at: '2026-12-16T12:00:00Z',
+    tags_count: 2,
+    attachments_count: 3,
+    blocked: { reason: 'Brak danych' },
+  };
+  function row(view) {
+    return renderToStaticMarkup(
+      itemModule.exports.ItemRow({ data: { ...data, view }, item, selected: true }),
+    );
+  }
+  const list = row('list');
+  const backlog = row('backlog');
+  assert.match(backlog, /draggable="true"/);
+  assert.match(list, /draggable="false"/);
+  assert.equal(backlog.slice(backlog.indexOf('<input')), list.slice(list.indexOf('<input')));
+  assert.match(list, /work-assignee-name">Anna Nowak</);
+  assert.match(list, /work-item-points" title="Estymacja: 0 pkt">0</);
+  assert.match(list, /<time dateTime="2026-12-16T12:00:00Z">16 gru<\/time>/);
+  assert.match(list, /--tasks-type-icon-color:#2563eb/);
+  assert.match(list, /--tasks-status-color:#a93456/);
+  assert.match(list, /work-blocked-indicator/);
+  assert.match(list, /Tagi: 2/);
+  assert.match(list, /Załączniki: 3/);
+});
 
 test('board cards show task details and blocks without the stage age', () => {
   const data = board();

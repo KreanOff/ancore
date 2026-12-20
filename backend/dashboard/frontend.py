@@ -5,6 +5,7 @@ from django.urls import reverse
 from django.utils.html import strip_tags
 
 from accounts.avatar import account_avatar
+from spaces.frontend import assignee_payload
 from spaces.templatetags.space_ui import space_avatar
 from workplaces.services import scoped_workplace_app_path, workplace_settings_url
 
@@ -23,9 +24,17 @@ def _row(row, request):
         result[field] = value.isoformat() if value else None
     result['space'] = _space(row['space'], request) if row.get('space') else None
     if task:
-        result['task'] = {'status': task.status, 'priority': task.priority, 'priority_label': task.get_priority_display(), 'type_label': row['task_row']['type_label'],
-                          'type_icon': row['task_row']['type_icon'], 'type_color': row['task_row']['type_color'], 'tags_count': row['task_row']['tags_count'],
-                          'attachments_count': row['task_row']['attachments_count'], 'due_urgency': task.due_urgency}
+        item = row['task_row']
+        result['task'] = {
+            'status': task.status, 'status_color': item['status_color'],
+            'priority': task.priority, 'priority_label': task.get_priority_display(),
+            'type_label': item['type_label'], 'type_icon': item['type_icon'], 'type_color': item['type_color'],
+            'scrum': item['space'].template == 'scrum', 'points': item['points'],
+            'assignee': assignee_payload(task.assignee),
+            'blocked': {'reason': task.blocked_reason} if task.blocked_at else None,
+            'tags_count': item['tags_count'], 'attachments_count': item['attachments_count'],
+            'due_urgency': task.due_urgency,
+        }
     return result
 
 
@@ -33,7 +42,7 @@ def for_you_page(request, context):
     groups = []
     for block in context['for_you_groups']:
         groups.append({'date_group': block['date_group'],
-            'task_groups': [{**{key: group[key] for key in ('category', 'label', 'order')},
+            'task_groups': [{**{key: group[key] for key in ('category', 'label', 'color', 'order')},
                              'items': [_row(row, request) for row in group['items']]} for group in block['task_groups']],
             'spaces': [_space(space, request) for space in block['spaces']],
             'other_rows': [_row(row, request) for row in block['other_rows']]})

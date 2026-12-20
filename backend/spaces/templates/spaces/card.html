@@ -6,7 +6,7 @@
     </div>
     <div class="work-sprint-card-meta" aria-label="{% t 'Metadane zadania' %}">
         {% include 'spaces/issue_type.html' %}
-        {% include 'spaces/item_planning.html' with item=item show_name=True only %}
+        {% include 'spaces/item_planning.html' with item=item only %}
     </div>
     {% if item.task.blocked_at %}<div class="work-card-blocked" aria-label="{% t 'Blokada zadania' %}"><span><i data-icon="circle-alert" aria-hidden="true"></i>{% t 'Zablokowane ·' %} {{ item.task.blocked_at|timesince }}</span><span class="work-card-blocked-reason" title="{{ item.task.blocked_reason }}">{{ item.task.blocked_reason }}</span>{% if item.task.blocked_responsible %}<span>{% t 'Odpowiedzialny:' %} {{ item.task.blocked_responsible.get_full_name|default:item.task.blocked_responsible.email }}</span>{% endif %}</div>{% endif %}
 </article>

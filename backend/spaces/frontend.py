@@ -52,8 +52,14 @@ def directory_page(request, context):
     }}
 
 
-def item_payload(item):
+def assignee_payload(assignee):
     from accounts.avatar import account_avatar
+    if not assignee:
+        return None
+    return {'label': assignee.get_full_name() or assignee.email, 'avatar': account_avatar(assignee)}
+
+
+def item_payload(item):
     task = item.task
     return {
         'id': item.pk, 'task_id': task.pk, 'key': item.key, 'title': task.title,
@@ -70,8 +76,8 @@ def item_payload(item):
         'task_group': task.task_group, 'task_group_label': classification_label(
             item.space.configuration.settings, 'groups', task.task_group, template=item.space.template),
         'work_type': item.work_type, 'type_label': item.type_label, 'type_icon': item.type_icon, 'type_color': item.type_color,
-        'points': item.points, 'in_backlog': item.in_backlog,
-        'assignee': {'label': task.assignee.get_full_name() or task.assignee.email, 'avatar': account_avatar(task.assignee)} if task.assignee else None,
+        'scrum': item.space.template == 'scrum', 'points': item.points, 'in_backlog': item.in_backlog,
+        'assignee': assignee_payload(task.assignee),
         'tags_count': item.tags_count,
         'attachments_count': item.attachments_count, 'due_at': task.due_at, 'due_urgency': task.due_urgency,
         'start_at': item.start_at,

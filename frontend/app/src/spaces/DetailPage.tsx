@@ -1015,7 +1015,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
           ) : null}
           {data.view === 'list' ? (
             <div
-              className={`tasks-table-wrap tasks-board work-item-list work-item-list--incremental ${data.items.length ? '' : 'tasks-board--empty'}`}
+              className={`tasks-table-wrap tasks-board work-item-list ${data.items.length ? '' : 'tasks-board--empty'}`}
             >
               {data.items.length ? (
                 [...data.columns]
