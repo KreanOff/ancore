@@ -61,6 +61,19 @@ Jeśli zespół pracuje w sprintach, wybierz szablon **Scrum** i przejdź do
 [planowania w backlogu](SPACES.md#planowanie-w-backlogu). Inne szablony
 pomagają prowadzić rekrutację, kampanię marketingową i obsługę zgłoszeń.
 
+## Poruszanie się po długich listach
+
+Na stronie zobaczysz maksymalnie 50 pozycji. Jeśli wyników jest więcej,
+przy dolnej krawędzi ekranu od razu zobaczysz pasek z numerami stron
+i strzałkami. Możesz zmienić stronę bez przewijania listy. Na telefonie między
+strzałkami znajdziesz numer bieżącej strony i liczbę wszystkich stron.
+Po zmianie filtrów, frazy lub sortowania wrócisz na pierwszą stronę.
+Zaznaczaj wiersze do wspólnej operacji na tej samej stronie.
+
+Na Tablicy każda kolumna pokazuje początkowo do 50 kart. Kliknij
+**Pokaż więcej** pod wybraną kolumną, aby zobaczyć kolejne 50 kart.
+Pozostałe kolumny zachowają dotychczasową liczbę kart.
+
 ## Dla ciebie
 
 Ten ekran zbiera Twoje zadania i skróty z wybranego Workspace. Filtr
@@ -74,9 +87,9 @@ Przestrzeni oraz pole wyszukiwania zawężają wyniki.
 | **Ostatnia praca** | Zadania, w których zapisano Twoją aktywność, np. komentarz |
 | **Ostatnio oglądane** | Przestrzenie i zadania otwarte w tej sesji przez ostatnie 7 dni |
 
-Pierwsze cztery zakładki pokazują do 20 wyników według wybranej kolejności.
-W ostatniej możesz użyć **Pokaż więcej**. Do przeglądania całej listy
-przydzielonych zadań użyj [Filtrów](FILTERS.md).
+Każda zakładka pokazuje do 50 wyników na stronie. Wybrana kolejność
+obejmuje wszystkie dostępne wyniki. Do dodatkowego filtrowania zadań
+użyj [Filtrów](FILTERS.md).
 
 Właściciel lub administrator Workspace może otworzyć menu z trzema kropkami
 w nagłówku i wybrać **Zmień baner**. Wybierz panoramę lub wgraj obraz JPG,
@@ -163,7 +176,7 @@ wpis. Usunięcia po potwierdzeniu nie można cofnąć. Oryginalny komentarz
 i historia zadania pozostają dostępne.
 
 Działania zbiorcze na pasku obejmują cały wybrany widok, także starsze wpisy
-za przyciskiem „Pokaż więcej”. Przypomnienia pojawiają się podczas odświeżania
+na pozostałych stronach. Przypomnienia pojawiają się podczas odświeżania
 powiadomień.
 
 **Sticker** służy do krótkich notatek. Treść jest zapisana w tej przeglądarce

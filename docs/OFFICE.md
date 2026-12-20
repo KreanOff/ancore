@@ -56,8 +56,9 @@ Z **Dysku** otwórz istniejący DOCX, XLSX, PPTX lub PDF. Zapis zmieni plik
 w tym samym dysku i folderze. Pełne edytory korzystają z języka interfejsu
 Ancore. Zmiana języka pozostawia nazwy i treść plików bez zmian.
 
-Katalogi mają widok listy i kafelków. **Pokaż więcej** dołącza po 20 pozycji
-z zachowaniem zaznaczenia. Zmiana wyszukiwania, filtrów lub sortowania
+Katalogi mają widok listy i kafelków. Na stronie mieści się do 50 pozycji
+łącznie z folderami i plikami. Lista dysków w panelu bocznym ma własne strony.
+Zmiana strony czyści zaznaczenie. Zmiana wyszukiwania, filtrów lub sortowania
 zaczyna listę od początku. Gwiazdki są osobiste. Pliki z kosza można przywrócić.
 
 ### Starsze formaty i kopie

@@ -192,7 +192,9 @@ Przygotowane testy Go uruchom w katalogu `deploy/cli/tui/` przez `go test ./...`
 1. Otwórz zmieniony ekran bezpośrednio, potem z menu. Wróć i wejdź ponownie.
 2. Porównaj z podobnym ekranem na komputerze i telefonie. Sprawdź pustą listę,
    błędny formularz, zapis, anulowanie, klawiaturę, Escape i powrót fokusu.
-3. Przy listach sprawdź kolejną porcję, zaznaczenia i ponowne filtrowanie.
+3. Przy listach sprawdź granicę 50 i 51 pozycji, zmianę strony, zaznaczenia,
+   ponowne filtrowanie i powrót. Na Tablicy sprawdź doładowanie 50 kart
+   w jednej kolumnie i zachowanie zakresu pozostałych kolumn.
 4. Porównaj dwa konta, dwa Workspace i próbę dostępu po odebraniu uprawnień.
    Sprawdź również bezpośredni adres, API i pobranie załącznika.
 5. Przy równoczesnej edycji, np. banera Workspace, pozostaw drugą kartę

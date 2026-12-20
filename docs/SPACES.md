@@ -155,7 +155,7 @@ potem gotowe zestawienia. Są to lista zadań, postęp prac, dzienna aktywność
 obciążenie zespołu, zadania po terminie, rozkład statusów i priorytety.
 Scrum dodaje realizację sprintów. Nazwa otwiera podgląd. Przyciski „Excel”
 i „CSV” pobierają wszystkie wiersze danego zestawienia. Tabela i podgląd korzystają
-z „Pokaż więcej” po 20 wierszy. „Wykresy i szczegóły” pod tabelą rozwijają
+ze stronami po 50 wierszy. „Wykresy i szczegóły” pod tabelą rozwijają
 dotychczasowe analizy, gdy są dostępne zadania.
 
 „Utwórz raport” zapisuje prywatną definicję `SpaceReport` dla autora w tej
@@ -301,7 +301,7 @@ Kategoria „Przestrzenie” w centrum Ustawień pod
 wzorowaną na katalogu Workspace. Kolumny obejmują zaznaczenie, nazwę z awatarem,
 widoczność („Prywatna” lub „Publiczna”), klucz, opis, rodzaj, szablon i liczbę
 widocznych zadań. Serwer ogranicza przestrzenie przez `visible_spaces`,
-wyszukuje po nazwie, kluczu i opisie przed doładowaniem kolejnych 20 wyników.
+wyszukuje po nazwie, kluczu i opisie przed podziałem wyników na strony po 50.
 Katalog korzysta z aktywnego Workspace i uwzględnia włączenie modułu Przestrzeni;
 widok Ogólne centrum Ustawień zawiera tylko skrót do katalogu.
 „Edytuj” otwiera ustawienia jednej zaznaczonej przestrzeni, „Usuń” potwierdzenie
@@ -377,7 +377,7 @@ oraz typów. Akcja odebrania dostępu obejmuje osoby, wobec których bieżący
 użytkownik ma takie uprawnienie. Picker awatara i kadrowanie również pozostają
 osobnymi oknami nad stroną. „Wróć” oraz „Anuluj” głównych ustawień
 otwartych z katalogu wracają do kategorii „Przestrzenie”, zachowując wyszukiwanie
-i liczbę wczytanych wyników. Formularz awatara otwarty z nagłówka przestrzeni
+i numer strony. Formularz awatara otwarty z nagłówka przestrzeni
 zachowuje powrót do przestrzeni.
 
 „Udostępnienia” i „Linki do dołączenia” otwarte z ustawień katalogowych
@@ -450,10 +450,9 @@ rodzaju i wyszukiwarkę. Starsze linki z `?tab=favorites` lub `?tab=private`
 nadal zawężają wyniki. Nazwa otwiera podsumowanie przestrzeni.
 Kolumna „Widoczność” obok nazwy pokazuje „Prywatna” lub „Publiczna”.
 Tabela zaczyna się od kolumny checkboxów 40px, zgodnie ze wspólnym stylem
-Tagów. Lista wczytuje pierwsze 20 przestrzeni; „Pokaż więcej” rozszerza
-widoczny zakres o kolejne 20. Checkbox nagłówka zaznacza widoczne wiersze.
-Zaznaczenie jest lokalne, zachowuje się przy doładowaniu i resetuje po zmianie
-filtrów. Hamburger i jego kolumna zostały usunięte
+Tagów. Katalog pokazuje do 50 przestrzeni na stronie. Checkbox nagłówka
+zaznacza widoczne wiersze. Zmiana strony lub kryteriów czyści zaznaczenie.
+Hamburger i jego kolumna zostały usunięte
 bez zastępowania inną kontrolką. Nazwa nadal otwiera przestrzeń.
 Menu „Przestrzenie” na górnym pasku pokazuje do sześciu dostępnych przestrzeni w blokach
 „Oznaczone gwiazdką” i „Ostatnie”, bez linii drzewa. Osobiste ulubione są
@@ -539,7 +538,7 @@ dołącz [grafikę](../static/img/space-templates/README.md) o nazwie zgodnej z 
 
 „Więcej przestrzeni” w górnym menu „Przestrzenie” otwiera panel z wyszukiwaniem po nazwie
 lub kluczu i przejściem do pełnego katalogu. Endpoint GET `/spaces/search/`
-oraz jego scoped odpowiednik zwracają do 20 wyników przez `visible_spaces`:
+oraz jego scoped odpowiednik zwracają do 50 wyników na stronę przez `visible_spaces`:
 tylko aktywny Workspace, jego właściciel danych i przestrzenie dostępne aktualnemu
 użytkownikowi. Obserwatorzy również mogą wyszukiwać; przydział wykonawcy nie
 nadaje dostępu. Odpowiedź jest prywatna i nie jest buforowana. Puste zapytanie
@@ -707,9 +706,9 @@ i kolejkę bez sprintu. Wiersze mają estymację (zero jest wartością, „—�
 brak estymacji) oraz wykonawcę. Nagłówki pokazują punkty, brakujące estymacje
 i postęp ukończenia. Agregacje obejmują wszystkie dostępne zadania po filtrach,
 również jeszcze niewczytane; licznik nagłówka pokazuje wszystkie nieukończone
-zadania. Backlog i każdy sprint wczytują niezależnie po 20 pozycji. Pasek
-„Pokaż więcej” rozszerza wybraną grupę o kolejne 20 i pokazuje wczytaną oraz
-pełną liczbę zadań. Zakończone zadania nie należą do kolejki planowania.
+zadania. Backlog i każdy sprint pokazują do 50 pozycji na stronie.
+Zmiana strony w jednej grupie zachowuje strony pozostałych grup.
+Zakończone zadania nie należą do kolejki planowania.
 
 Checkboxy wierszy zaznaczają wyłącznie wczytane zadania,
 do których użytkownik ma prawo edycji. Nie ma górnego checkboxu ani nagłówka
@@ -744,7 +743,7 @@ numeryczne warianty adresów. Nie wymagają nowych modeli ani migracji.
 
 ### Pozostałe funkcje
 
-- Katalog przestrzeni ma wyszukiwanie, filtr rodzaju i doładowywanie po 20.
+- Katalog przestrzeni ma wyszukiwanie, filtr rodzaju i strony po 50 pozycji.
   Kolumny pokazują klucz, nazwę, rodzaj, szablon, opis i liczbę dostępnych zadań.
 - Kreator: nazwa, klucz, opis, rodzaj, szablon, zarządzanie i widoczność.
   Bezpośrednie wejście pod `/spaces/create/` (również scoped) wyświetla ten sam
@@ -797,20 +796,18 @@ numeryczne warianty adresów. Nie wymagają nowych modeli ani migracji.
   rosnącej kolejności ręcznej; zmiana statusu oraz planowanie zbiorcze
   pozostają dostępne przy innym sortowaniu. Walidacja planowania zbiorczego
   korzysta z tego samego posortowanego, wczytanego zakresu co odczyt.
-  Lista zadań ładuje po 20 wyników na status, a „Pokaż więcej (20 / 21)”
-  zwiększa zakres wybranej grupy o kolejne 20. Nagłówki pokazują pełne liczby
-  dostępnych zadań po filtrach. Limity grup zapisane w URL zachowują się po
-  odświeżeniu oraz zapisie zadania; filtry i sortowanie resetują zakres.
-  `spaces/list_window.py` ogranicza wyniki w SQL po ustaleniu widoczności,
-  filtrów i kolejności. Tablica wczytuje wszystkie dostępne zadania pasujące
-  do filtrów i nie ma dolnego paska stron; stary parametr `page` jest ignorowany.
-  Backlog korzysta z tego samego paska „Pokaż więcej”, osobno dla każdego
-  sprintu i kolejki bez sprintu (`spaces/backlog_window.py`). Zachowuje limity
-  grup w URL, zaznaczenia i zwinięcia sekcji; ignoruje stary `page`.
-  Oś czasu wczytuje początkowo 20 zadań i rozszerza zakres o kolejne 20 przez
-  ten sam pasek „Pokaż więcej”, bez dolnego paska numerów stron.
+  Lista zadań i Oś czasu używają `page` i pokazują do 50 zadań łącznie.
+  Nagłówki grup pokazują pełne liczby dostępnych zadań po filtrach.
+  Na Tablicy [list_window.py](../backend/spaces/list_window.py) ogranicza
+  wyniki w SQL osobno dla każdego statusu. „Pokaż więcej” zwiększa
+  `board_limit_<status>` o 50 kart tylko w wybranej kolumnie.
+  [Backlog](../backend/spaces/backlog_window.py) używa parametrów
+  `backlog_page_backlog` i `backlog_page_sprint_<id>` dla poszczególnych grup.
+  Adres zachowuje stronę lub zakres przy odświeżaniu. Filtry, wyszukiwanie
+  i sortowanie resetują pozycję w wynikach.
   Katalogi Przestrzeni i Filtrów oraz tabela i podgląd Raportów korzystają
-  z tego samego komponentu. Podsumowanie i ustawienia nie pokazują stron wyników.
+  z tego samego komponentu. Tabele w ustawieniach zachowują szkice podczas
+  zmiany strony. Liczniki na Podsumowaniu obejmują cały dostępny zbiór.
 - Podsumowanie jest konfigurowalnym, osobistym pulpitem Przestrzeni.
   Można dodawać gadżety, przeciągać je na siatce 12 kolumn oraz zmieniać
   szerokość i wysokość za pomocą istniejących uchwytów. Uchwyty zachowują
@@ -844,7 +841,7 @@ numeryczne warianty adresów. Nie wymagają nowych modeli ani migracji.
   Agregacje uwzględniają podzadania i pełny zbiór dostępny użytkownikowi,
   niezależnie od wczytanego zakresu listy. Liczniki, statusy, priorytety, typy i wykonawcy
   otwierają listę z odpowiednimi filtrami; epiki i aktywność prowadzą do
-  szczegółów pod trwałym kluczem przestrzeni. Lista zachowuje filtry przy szukaniu i doładowywaniu,
+  szczegółów pod trwałym kluczem przestrzeni. Lista zachowuje filtry przy szukaniu i zmianie strony,
   a zakres czasu/otwartych zadań można usunąć osobnym linkiem.
   React dodaje podgląd liczby i udziału statusu oraz podświetlenie słupka
   priorytetu po najechaniu lub fokusie, synchronizację pierścienia z legendą
@@ -885,11 +882,9 @@ numeryczne warianty adresów. Nie wymagają nowych modeli ani migracji.
   Nie pokazują zaznaczenia, typu, estymacji, liczników tagów/załączników,
   ikony terminu ani menu działań. Daty edytuje się po kliknięciu paska.
   Pokazuje także zadania bez dat (akcja „Zaplanuj zadanie”), zachowuje
-  filtry i wyszukiwanie. Wczytuje 20 wyników, a „Pokaż więcej” doładowuje
-  kolejne 20 z licznikiem wczytanych i wszystkich dostępnych zadań.
-  Doładowanie zachowuje przewinięcie i skalę; filtry, wyszukiwanie i sortowanie
-  zaczynają od 20. Parametr `timeline_limit` zachowuje zakres po odświeżeniu,
-  a stary `page` jest ignorowany. Skale tygodni, miesięcy i kwartałów
+  filtry i wyszukiwanie. Jedna strona zawiera do 50 zadań.
+  Zmiana strony zachowuje skalę, a `page` w adresie pozwala odtworzyć
+  zakres po odświeżeniu. Skale tygodni, miesięcy i kwartałów
   zmieniają szczegółowość kalendarza. „Dzisiaj” i trzy skale mają jedną wspólną
   zaokrągloną ramkę; grupa przechodzi w całości do kolejnego wiersza na telefonie.
   Przycisk „Dzisiaj” przewija
@@ -923,7 +918,7 @@ filtry. URL akcji oraz powrót zachowują wyszukiwanie i filtry listy. Odczyt li
 i zmiana kolejności korzystają z tych samych funkcji filtrujących.
 
 Przeciąganie (`backend/spaces/backlog.py`, akcja `plan` w `item_action`) waliduje
-zadanie i oba sąsiednie wiersze w zakresie filtrów oraz wczytanych partii
+zadanie i oba sąsiednie wiersze w zakresie filtrów oraz bieżących stron
 backlogu i sprintów. Cel należy do tej samej przestrzeni; zakończone sprinty,
 zamknięte zadania, elementy na tablicy Kanbana i rekordy poza wczytanym zakresem
 są odrzucane. Akcja planowania w backlogu Kanbana nie przyjmuje sprintów ani kart z tablicy.
@@ -942,8 +937,9 @@ samych numerów `WorkItem.rank` i funkcji wyznaczania wolnego miejsca.
 Obsługuje kolejność w statusie i wstawienie między sąsiadami innego statusu;
 endpointy „Przesuń wyżej/niżej” zachowują zakres bieżącej kolumny, choć ich
 menu nie jest renderowane. Źródło i sąsiedzi muszą
-należeć do aktualnej widocznej, przefiltrowanej tablicy, bez limitu 100 wyników. Scrum
-ogranicza operację do aktywnego sprintu, a pozostałe tablice do zadań poza
+należeć do załadowanego zakresu odpowiednich kolumn po filtrach.
+Po doładowaniu dostępne są również karty za setną pozycją. Scrum ogranicza
+operację do aktywnego sprintu, a pozostałe tablice do zadań poza
 backlogiem. Porównanie przestrzeni, źródłowego statusu, sprintu, numeru
 kolejności oraz numerów obu sąsiadów odrzuca nieaktualne położenie.
 Zapis zachowuje Workspace, ACL, CSRF i blokady jak planowanie; ukryte,
@@ -1030,10 +1026,12 @@ ikony każdego zapisanego pliku w polu `variant` oraz mapę `attachment_variants
 dla dozwolonych rozszerzeń. React i skrypt formularza Django korzystają z tej
 mapy, aby pokazać ikonę już po wybraniu pliku.
 
-Dziennik pracy pokazuje pierwsze 20 wpisów. „Pokaż więcej” zwiększa
-`work_log_limit` o 20, zachowując wcześniejsze wpisy i zaznaczenie.
+Dziennik pracy ma własne strony po 50 wpisów (`work_log_page`). Tak samo
+działają podzadania (`subtasks_page`), komentarze (`comments_page`), historia
+(`history_page`), zespół (`members_page`) i załączniki (`files_page`).
+Najnowsze komentarze, zmiany i załączniki są na pierwszej stronie.
 Suma czasu oraz liczba wpisów dotyczą całego dostępnego dziennika.
-Błąd odczytu pozostawia wczytane dane i pozwala ponowić doładowanie.
+Błąd odczytu pozostawia wczytane dane i pozwala ponowić próbę.
 Osoba z prawem edycji zadania może dodać czas z paska dziennika, edytować
 jeden zaznaczony wpis lub usunąć zaznaczone wpisy po potwierdzeniu.
 
@@ -1058,12 +1056,10 @@ na notatkach nadal podlegają kontroli dostępu i autorstwa.
 Liczba zadań zachowuje zasadę starszego katalogu: dostępne zadania główne,
 bez podzadań i bez ujawniania prywatnych zadań.
 
-Lista wczytuje po 20 tagów. Wspólny pasek „Pokaż więcej” z licznikiem
-rozszerza zakres przez `tags_limit`, zachowując wcześniejsze wiersze,
-zaznaczenia i przewinięcie. Filtry, wyszukiwanie i sortowanie zaczynają od
-pierwszych 20 wyników; zapis tagu lub notatki zachowuje rozszerzony zakres.
-Nie ma strzałek stron ani wyboru liczby pozycji.
-[Kontrakt API](FRONTEND.md#doładowywanie-tagów-przestrzeni).
+Lista pokazuje do 50 tagów na stronie. Wyszukiwanie, filtry i sortowanie
+obejmują wszystkie widoczne tagi i rozpoczynają wyświetlanie od pierwszej
+strony. Zapis tagu lub notatki zachowuje numer strony.
+[Kontrakt API](FRONTEND.md#wspólna-paginacja).
 
 Formularze nowego zadania i szczegółów oraz powiązania tagów ograniczają wybór
 do zapisanej przestrzeni i Workspace. Bezpośredni zapis obcego identyfikatora

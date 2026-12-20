@@ -237,7 +237,7 @@ Wyniki callbacków są pobierane ze stałego wewnętrznego serwera po walidacji
 
 Historyczne widoki, formularze i ekrany Tasks/Kanbana/Kontaktów usunięto.
 `tasks.forms` zawiera wyłącznie formularz tagu, a `tasks.tag_directory`
-filtrowanie, sortowanie i doładowywanie tagów Przestrzeni po 20 pozycji. `static/js/tasks.js` nadal obsługuje
+filtrowanie, sortowanie i podział tagów Przestrzeni na strony po 50 pozycji. `static/js/tasks.js` nadal obsługuje
 wspólne komponenty bieżących modułów. Nie zakładaj istnienia osobnej warstwy usług dla każdej
 operacji. Moduł `workplaces.services` jest rzeczywistą wspólną warstwą kontekstu.
 
@@ -425,7 +425,7 @@ oraz `DocumentVersion`. Ich ekrany pozostają wyłączone; [opis modułu](MODULE
   `/workplaces/`, a kategoria „Przestrzenie” do ustawień bieżącego Workspace
   z `?section=spaces`. Katalog widocznych przestrzeni korzysta z tabeli
   i wyszukiwarki wzorowanych na katalogu Workspace. Wyszukiwanie poprzedza
-  serwerowe okno po 20. Wiersze otwierają istniejące ustawienia przestrzeni.
+  podział na strony po 50 wyników na serwerze. Wiersze otwierają istniejące ustawienia przestrzeni.
   Widok „Ogólne” zawiera skrót do tego katalogu.
   `settings/?section=spaces&space=<slug>` otwiera ustawienia przestrzeni
   w powłoce `space-settings`. „Wróć” prowadzi do katalogu ustawień przestrzeni.

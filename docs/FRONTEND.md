@@ -212,7 +212,7 @@ historię widoku. Przy usunięciu celu powrotu przekaż
 | --- | --- |
 | [Wyszukiwarka](../frontend/app/src/shell/Search.tsx) | Puste pole pobiera ostatnie elementy przez `recent=1`. Jeden znak nie wywołuje żądania. Od dwóch znaków wyszukiwanie rusza po 180 ms, zmiana frazy anuluje starszy odczyt. |
 | [Kolekcje](../frontend/app/src/shell/Collections.tsx) | Menu Przestrzeni, Pulpitów i Filtrów korzystają z bieżących uprawnień. Zmiana gwiazdki odświeża menu bez utraty filtrów i szkicu aktualnej strony. |
-| [Powiadomienia](../frontend/app/src/shell/GlobalPanels.tsx) | W widocznej karcie licznik pobiera `summary=1` co 30 s i m.in. po odzyskaniu połączenia. [Panel](../frontend/app/src/shell/NotificationPanel.tsx) zachowuje filtry między otwarciami. Po potwierdzeniu pojedynczej operacji [aktualizuje listę](../frontend/app/src/shell/notificationState.ts) z zachowaniem doładowanych porcji i kursora. Operacje zbiorcze korzystają z [podpisanego stanu listy](MECHANISMS.md#11-historia-a-powiadomienia) i ponownie pobierają wyniki. |
+| [Powiadomienia](../frontend/app/src/shell/GlobalPanels.tsx) | W widocznej karcie licznik pobiera `summary=1` co 30 s i m.in. po odzyskaniu połączenia. [Panel](../frontend/app/src/shell/NotificationPanel.tsx) zachowuje filtry między otwarciami. Po potwierdzeniu pojedynczej operacji [aktualizuje listę](../frontend/app/src/shell/notificationState.ts) z uwzględnieniem bieżącej strony i podpisanego stanu listy. Operacje zbiorcze korzystają z [podpisanego stanu listy](MECHANISMS.md#11-historia-a-powiadomienia) i ponownie pobierają wyniki. |
 | [Sticker](../frontend/app/src/shell/Sticker.tsx) | Treść trafia do `localStorage` pod `ancore:sticky-note:v2:user:<id>`, układ pod osobny klucz z końcówką `:layout`. Zdarzenie `storage` synchronizuje tekst między kartami. Bez dostępu do magazynu pozostaje stan w pamięci. |
 
 ## Formularze i zapis
@@ -265,24 +265,30 @@ dodaje pola i wersję banera do `FormData`. Po POST na ten sam adres React
 aktualizuje obraz i kadr bez przeładowania listy. Błąd starszej wersji pozostaje
 w oknie. Odpowiednie sprawdzenia są w [testach banerów](../backend/workplaces/test_banners.py).
 
-### Wspólne doładowywanie wyników
+### Wspólna paginacja
 
-Zawęź i uporządkuj wyniki przed wywołaniem
-[window_page](../backend/core/list_window.py). Serwer zwraca **całe okno od
-pierwszego wyniku**. Dla 45 rekordów kolejne odpowiedzi zawierają 20, 40 i 45
-wierszy. Zastąp dane listy otrzymanym oknem. Dopisanie drugiej odpowiedzi do
-pierwszej powieliłoby 20 pozycji.
+[core.list_window](../backend/core/list_window.py) ustala `PAGE_SIZE = 50`.
+Przekaż do `window_page` zbiór po kontroli dostępu, filtrowaniu i stabilnym
+sortowaniu. Domyślny parametr `page` liczy strony od 1. Niepoprawny numer
+prowadzi do pierwszej strony, a numer przekraczający zakres do ostatniej.
+`window_payload` zwraca m.in. `page`, `total_pages`, `count`, `start`, `end`,
+`pages`, `previous` i `next`. Linki zachowują adres Workspace i kryteria.
 
-- Adres kolejnej porcji pochodzi z `window_payload.next_url` lub pola `next`
-  zwracanego przez `pagination_payload`. Zawiera zwiększony `limit`,
-  wyszukiwanie, filtry i sortowanie. Starsze `page=2` odpowiada 40 wynikom.
-- [useLoadMorePage](../frontend/app/src/shared/useLoadMorePage.ts) zapobiega
-  podwójnemu pobraniu, pozwala zmienić kryteria w trakcie odczytu i pomija
-  przedawnione odpowiedzi. Zmiana kryteriów zaczyna od pierwszej porcji.
-  Zachowaj stabilne klucze wierszy i zaznaczenia podczas doładowania.
-- [LoadMore](../frontend/app/src/shared/LoadMore.tsx) pokazuje liczniki, stan
-  oczekiwania, błąd i możliwość ponowienia. Lokalny katalog Workspace
-  odsłania posiadane już dane, a powiadomienia wykorzystują kursor.
+- [Pagination](../frontend/app/src/shared/Pagination.tsx) korzysta z adresów API.
+  Ekran wyboru Workspace po logowaniu korzysta ze zwykłej nawigacji.
+  [Pierwszy render Django](../backend/core/templates/core/includes/pagination.html)
+  stosuje ten sam układ i zwykłe odnośniki. Do 50 wyników pasek jest ukryty.
+- [usePaginatedPage](../frontend/app/src/shared/usePaginatedPage.ts) zmienia
+  stronę katalogu bez utraty niezapisanej frazy, pomija przedawnione odpowiedzi
+  i aktualizuje historię. Zmiana kryteriów zaczyna od pierwszej strony.
+  Przy zmianie strony wyczyść zaznaczenia ukrytych wierszy.
+- Listy na tym samym ekranie korzystają z odrębnych parametrów, np.
+  `members_page` i `links_page` w Workspace, `sidebar_library_page` na Dysku
+  i `sidebar_task_page` w panelu dnia. Tabele lokalnie edytowanych danych
+  używają `paginationData` po filtrowaniu i sortowaniu pełnej kolekcji.
+- Kolumny Tablicy korzystają z [LoadMore](../frontend/app/src/shared/LoadMore.tsx).
+  Każde żądanie zwiększa zakres wybranej kolumny o 50. Odpowiedź zawiera
+  także poprzednie karty. Użyj jej do zastąpienia bieżącego zestawu.
 
 ## API i interfejs kont
 

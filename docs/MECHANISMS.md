@@ -613,17 +613,17 @@ z polami używanymi przez [ikony wierszy katalogu](../frontend/app/src/documents
 [Podsumowanie folderów](../backend/documents/folder_stats.py) wylicza `has_files`
 zbiorczo dla zwracanych folderów. Uwzględnia też pliki w podfolderach,
 nawet jeśli ich nazwy nie pasują do frazy. Pomija kosz i dane poza zakresem dostępu.
-Odpowiedź ma `Cache-Control: no-store`. Każda grupa danych zwraca maksymalnie
-20 wyników; zapytanie SQL pobiera najwyżej 21 rekordów, aby ustalić `has_more`.
-`truncated` oznacza przekroczenie limitu w co najmniej jednej grupie, a `total`
-liczbę zwróconych wyników, nie wszystkich dopasowań w bazie. Mały, stały zbiór
-skrótów nawigacji pozostaje kompletny. Panel oznacza obciętą grupę jako „20+”
-i prosi o doprecyzowanie frazy; nie ma paginacji wyników.
+Odpowiedź ma `Cache-Control: no-store`. Wyszukiwarka dzieli dopasowania
+na strony po 50 łącznie dla wszystkich typów. Parametr `group` ogranicza
+wyświetlane wyniki do wybranej grupy, a `page` wybiera stronę. Pole `counts`
+podaje pełne liczby dopasowań według typów, `total` ich sumę, a `pagination`
+opisuje wynik dla bieżącego wyboru. Po sprawdzeniu uprawnień serwer pobiera
+wiersze tylko z grup występujących na danej stronie.
 
 Frontend obsługuje opóźnienie wyszukiwania, anulowanie starszego requestu,
 stany pusty/ładowanie/błąd oraz nawigację po wynikach. Wyniki pojawiają się
-w rozwijanym panelu pod polem górnego paska; przyciski typów filtrują pobrane
-wyniki bez zmiany uprawnień ani limitów serwera. Wybrany typ jest zachowany
+w rozwijanym panelu pod polem górnego paska; wybór typu pobiera pierwszą stronę
+wyników z serwera. Wybrany typ jest zachowany
 przy zmianie frazy; wyczyszczenie pola i nawigacja resetują go. Zamknięty panel
 nie otwiera ukrytych wyników Enterem; najechanie nie zmienia wyboru klawiaturą.
 
@@ -651,11 +651,12 @@ i każdej akcji. Odczyt, archiwum i usunięcie są osobiste i nie kasują źród
 Zaproszenia e-mail i ich stany zostały usunięte. Link do dołączenia nie jest
 źródłem powiadomień. `deletable_count` liczy usuwalne wpisy wszystkich stron
 aktualnego filtra.
-Lista ma stronicowanie kursorem i podpisany snapshot; operacje zbiorcze obejmują
-wszystkie strony aktualnego filtra do czasu snapshotu, bez późniejszych wpisów.
-Kursor i snapshot są związane z użytkownikiem, czasem, zakładką i filtrem
-Workspace. Grupowanie wpisów według dnia korzysta z lokalnej daty otwarcia
-listy także wtedy, gdy kolejna porcja trafia do przeglądarki po północy.
+Lista ma numerowane strony po 50 wpisów. Podpisany stan listy (`snapshot`)
+przekazywany jako `cursor` zachowuje granicę czasu między stronami. Operacje
+zbiorcze obejmują wszystkie strony aktualnego filtra do czasu otwarcia listy.
+Serwer obsługuje też wcześniejsze kursory ze wskazaniem ostatniego wpisu.
+Podpis wiąże stan z użytkownikiem, czasem, zakładką i filtrem Workspace.
+Grupowanie według dnia pozostaje spójne także po północy.
 
 W odpowiedzi listy `unread_count` obejmuje wszystkie aktywne nieprzeczytane
 wpisy konta, a `workspace_unread_count` uwzględnia wybrany Workspace.
@@ -907,7 +908,7 @@ cofnięcie udostępnienia ukrywa pulpit również w menu.
 `pulpit_navigation.py` pobiera gwiazdki przez `Exists`.
 Panel „Więcej pulpitów” korzysta ze wspólnego komponentu panelu Przestrzeni.
 GET `dashboards/search/` (także scoped) filtruje przez `visible_dashboards`,
-wyszukuje po nazwie/opisie, ogranicza frazę do 120 znaków i wynik do 20 pulpitów.
+wyszukuje po nazwie/opisie, ogranicza frazę do 120 znaków i dzieli wyniki na strony po 50 pulpitów.
 Odpowiedź zawiera escapowany HTML i `Cache-Control: private, no-store`;
 puste zapytanie zwraca pustą listę. Link katalogu zachowuje frazę.
 Katalog pokazuje wszystkie dostępne pulpity bez zakładek; dawny parametr `tab`

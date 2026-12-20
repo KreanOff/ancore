@@ -18,7 +18,7 @@ Sprawdź oba języki także w komunikatach błędów i etykietach dostępności.
 ├─────────────────────────────────────────────────────────┤
 │ Przewijana tabela, lista, karty lub stan pusty           │
 ├─────────────────────────────────────────────────────────┤
-│                     Pokaż więcej (20 / 65)              │
+│             51–100 z 126      ‹  1  [2]  3  ›           │
 └─────────────────────────────────────────────────────────┘
 ```
 
@@ -27,7 +27,8 @@ Sprawdź oba języki także w komunikatach błędów i etykietach dostępności.
 | Nagłówek i zakładki | [PageHeader](../frontend/app/src/shared/PageHeader.tsx), [PageTabs](../frontend/app/src/shared/PageTabs.tsx), [nagłówek otwartej Przestrzeni](../frontend/app/src/spaces/SpaceHeader.tsx) |
 | Pasek pod nagłówkiem | [Toolbar i DirectoryToolbar](../frontend/app/src/shared/DirectoryToolbar.tsx), [Typy zgłoszeń w ustawieniach Przestrzeni](../frontend/app/src/spaces/ConfigurationTable.tsx), [lista zadań Przestrzeni](../frontend/app/src/spaces/DetailPage.tsx) |
 | Tabela danych | [Tagi Przestrzeni](../frontend/app/src/tags/TagsPage.tsx), [data-table.css](../static/css/components/data-table.css) |
-| Kolejne wyniki | [LoadMore](../frontend/app/src/shared/LoadMore.tsx), [szablon Pokaż więcej](../backend/core/templates/core/includes/load_more.html), [list_window.py](../backend/core/list_window.py) |
+| Strony wyników | [Pagination](../frontend/app/src/shared/Pagination.tsx), [szablon Django](../backend/core/templates/core/includes/pagination.html), [list_window.py](../backend/core/list_window.py) |
+| Kolumny Tablicy | [LoadMore](../frontend/app/src/shared/LoadMore.tsx), [szablon Django](../backend/core/templates/core/includes/load_more.html) |
 | Okno i formularz | [Modal](../frontend/app/src/shared/Modal.tsx), [FormDialog](../frontend/app/src/forms/FormDialog.tsx), [modal-system.css](../static/css/components/modal-system.css) |
 | Formularz na stronie ustawień | [SettingsForm](../frontend/app/src/shared/SettingsForm.tsx), [SettingsLayout](../frontend/app/src/forms/SettingsLayout.tsx), [settings-form.css](../static/css/components/settings-form.css) |
 | Pusty wynik | [EmptyState](../frontend/app/src/shared/EmptyState.tsx), [katalog Dokumentów](../frontend/app/src/documents/DirectoryPage.tsx) |
@@ -58,7 +59,7 @@ Pod nagłówkiem używaj `Toolbar` albo `DirectoryToolbar`. Pierwszy renderuje
 Kolejność w DOM i na ekranie jest wspólna dla Reacta i Django.
 
 1. `listType` i `listCount` pokazują rodzaj i liczbę wszystkich dostępnych
-   wyników po filtrach, przed doładowywaniem, np. „Zadania (36)”.
+   wyników po filtrach, przed podziałem na strony, np. „Zadania (36)”.
 2. `filters` zawiera kontrolki widoku, „Filtruj”, „Sortuj”, a także informacje
    o zastosowanych filtrach i ich usuwanie w `app-toolbar__summary`.
 3. `search` umieszcza wyszukiwarkę za kontrolkami. Przycisk z lupą ustawia
@@ -117,7 +118,7 @@ przyciskowi „Filtruj”.
 W sortowaniu z osobnym kierunkiem wyszukiwarka znajduje się nad polami
 po lewej, a po prawej są „Rosnąco” i „Malejąco”. Katalog z gotowymi
 trybami pokazuje je w liście „Kolejność”. „Domyślnie” przywraca kolejność
-właściwą dla widoku. Zmiana kryteriów zaczyna listę od pierwszej porcji.
+właściwą dla widoku. Zmiana kryteriów zaczyna listę od pierwszej strony.
 Szablony Django zachowują odnośniki i formularze GET, a lokalne tabele
 korzystają z istniejących adapterów JavaScript.
 [filtry zadań Przestrzeni](SPACES.md#pozostałe-funkcje),
@@ -228,25 +229,31 @@ i zawartość arkuszy zachowują własną strukturę.
 W „Ustawienia Ancore → Dyski” kolumna „Typ” znajduje się po nazwie dysku.
 Tabela przewija się we własnym kontenerze na wąskich ekranach.
 
-## Jeden mechanizm kolejnych wyników: „Pokaż więcej”
+## Strony wyników
 
-Pierwsza porcja obejmuje 20 pozycji. Pasek pod listą lub grupą pokazuje
-„Pokaż więcej” i licznik wczytanych oraz wszystkich wyników. Kliknięcie
-doładowuje kolejne 20, zachowując widoczne wiersze i zaznaczenia. Zmiana
-wyszukiwania, filtrów lub sortowania rozpoczyna nowe okno od pierwszej porcji.
-Pasek zastępuje numery stron, strzałki paginacji i wybór rozmiaru strony.
+Na jednej stronie mieści się do 50 pozycji. Przy większej liczbie wyników
+pasek paginacji pozostaje przy dolnej krawędzi widoku od chwili otwarcia listy,
+podczas przewijania i na krótkiej ostatniej stronie. W oknie, panelu lub
+grupie Backlogu pasek pozostaje w obrębie swojej listy. Umieść go w elemencie
+przewijanym pionowo, poza wewnętrznymi kontenerami przewijanymi tylko w poziomie.
 
-Zachowaj stan „Wczytywanie…”, zablokuj ponowne żądanie w trakcie odczytu
-i udostępnij ponowienie tym samym przyciskiem po błędzie. Po ostatnim odczycie
-pasek pokazuje komplet wyników. Lista mieszcząca się w pierwszej porcji
-może go pominąć. Obsługa klawiaturą i komunikat błędu pozostają przy liście.
+Pasek zajmuje całą szerokość widoku listy. Z górnymi zakładkami `PageTabs`
+współdzieli tło, wysokość 46 px, odstępy i typografię (`--page-header-tab-*`).
+Wyśrodkuj zakres, np. „51–100 z 126”, strzałki i numery stron. Bieżącą stronę
+oznacz kolorem i podkreśleniem aktywnej zakładki. Pokaż pierwszą i ostatnią
+stronę, a pominięte numery zastąp wielokropkiem. W wąskim kontenerze
+między strzałkami widać podkreślony numer strony i liczbę stron, np. „2 z 3”.
 
-Dla typowej listy serwerowej korzystaj z `core.list_window`. Kolejny URL
-zachowuje parametry wyszukiwania, filtrów i sortowania, zwiększa limit
-i działa również jako zwykły link w pierwszym renderze. Katalog Workspace
-odsłania wyniki lokalnie, a powiadomienia używają kursora serwera.
-[load-more.css](../static/css/components/load-more.css),
-[kontrakt doładowywania](FRONTEND.md#wspólne-doładowywanie-wyników)
+Zmiana strony zastępuje widoczne wiersze. Wyszukiwanie, filtry i sortowanie
+obejmują cały dostępny zbiór i rozpoczynają wyświetlanie od pierwszej strony.
+Operacje na zaznaczeniu dotyczą widocznych wierszy. Po błędzie odczytu
+pozostaw poprzednią stronę i umożliw ponowienie próby.
+Zobacz [wspólne style](../static/css/components/pagination.css)
+i [kontrakt API](FRONTEND.md#wspólna-paginacja).
+
+Na Tablicy każda kolumna ma oddzielny przycisk „Pokaż więcej” oraz licznik
+wczytanych i wszystkich kart. Kolejne kliknięcie dodaje do 50 kart w tej
+kolumnie. Stosuj [load-more.css](../static/css/components/load-more.css).
 
 <a name="6-modale"></a>
 
@@ -760,13 +767,12 @@ nagłówek Przestrzeni i wspólny pasek Dysku.
 
 ### Dolny pasek stron Przestrzeni
 
-Lista zadań doładowuje osobno 20 pozycji w każdym stanie. Backlog ma
-niezależne porcje dla sekcji i sprintów. Pasek pod grupą pozostaje
-w jej widocznej szerokości także wtedy, gdy same wiersze przewijają się
-poziomo. Doładowanie zachowuje pozycję przewijania, zwinięcia grup
-i zaznaczenia dostępnych zadań. Tablica pokazuje wszystkie zadania
-z bieżącego zakresu, a „Utwórz zadanie” w kolumnie korzysta z jej stanu
-i uprawnień. W Scrum to działanie jest dostępne w aktywnym sprincie.
+Lista zadań pokazuje do 50 zadań łącznie we wszystkich grupach statusów.
+Backlog i każdy sprint mają oddzielną nawigację. Pasek pod grupą pozostaje
+w jej widocznej szerokości przy przewijaniu poziomym. Na Tablicy doładowanie
+zachowuje poprzednie karty i zakresy pozostałych kolumn. „Utwórz zadanie”
+w kolumnie korzysta z jej stanu i uprawnień. W Scrum to działanie jest
+dostępne w aktywnym sprincie.
 [DetailPage](../frontend/app/src/spaces/DetailPage.tsx),
 [lista zadań w Django](../backend/spaces/templates/spaces/task_list.html),
 [Backlog w Django](../backend/spaces/templates/spaces/backlog.html)

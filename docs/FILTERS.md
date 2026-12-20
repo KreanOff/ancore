@@ -37,8 +37,8 @@ Chcesz, żeby na porannym spotkaniu zespół widział pilne zadania bez wykonawc
 | Wrócić do filtra | W menu **Filtry** gwiazdki mają pierwszeństwo przed ostatnio odwiedzonymi filtrami. Łącznie widać do sześciu skrótów. Użyj **Więcej filtrów**, żeby odszukać pozostałe. |
 
 Lista grupuje wczytane zadania według statusu. Sortowanie wpływa na kolejność
-wewnątrz grup. **Pokaż więcej** dołącza 20 wyników do całej listy z zachowaniem
-zaznaczeń. Zmiana kryteriów rozpoczyna listę od pierwszych 20.
+wewnątrz grup. Strona pokazuje do 50 wyników łącznie we wszystkich grupach.
+Zmiana strony czyści zaznaczenia. Zmiana kryteriów otwiera pierwszą stronę.
 Zaznaczenie jednego zadania, do którego masz prawo zapisu, pozwala je
 edytować lub usunąć.
 
