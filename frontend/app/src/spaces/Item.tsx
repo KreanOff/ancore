@@ -138,7 +138,6 @@ export function TimelineItemRow({ item }: { item: Item }) {
       className={`tasks-issue-row work-issue-row work-issue-row--timeline ${item.category === 'closed' ? 'completed' : ''}`}
     >
       <ItemIdentity item={item} />
-      <Planning item={item} scrum={false} showAssigneeName />
     </article>
   );
 }

@@ -600,6 +600,7 @@
   "Pokazano": "Showing",
   "Pokazano {shown} z {total} zadań. Pełną listę pobierzesz w formacie Excel lub CSV.": "Showing {shown} of {total} tasks. Download the full list in Excel or CSV format.",
   "Pokaż liczbę zadań": "Show task count",
+  "Pokaż na osi czasu": "Show on timeline",
   "Pokaż procenty": "Show percentages",
   "Pokaż sprint": "Show sprint",
   "Pola dodatkowe": "Custom fields",

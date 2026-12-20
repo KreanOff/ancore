@@ -20,6 +20,7 @@ const {
   dayLabel,
   localDateTime,
   timelineWindow,
+  visibleDays,
   timelineHeaders,
   shiftAnchor,
   taskGeometry,
@@ -154,7 +155,7 @@ test('every header row fully covers the same range with no gaps, overlaps or dri
 test('leading headers cover the metadata width and remain continuous through the calendar origin', () => {
   for (const scale of ['weeks', 'months', 'quarters']) {
     const window = Object.freeze(timelineWindow(scale, parseDay('2027-02-01')));
-    for (const leadingWidth of [190, 430, 560]) {
+    for (const leadingWidth of [160, 190, 300, 400, 527, 1200]) {
       const headers = timelineHeaders(window, leadingWidth);
       for (const row of [headers.major, headers.minor]) {
         assert.ok(row[0].left <= -leadingWidth);
@@ -184,7 +185,7 @@ test('leading dates preserve header units and alignment with task bars at every 
   for (const scale of ['weeks', 'months', 'quarters']) {
     const window = timelineWindow(scale, parseDay('2027-02-01'));
     const original = timelineHeaders(window);
-    for (const leadingWidth of [190, 430, 560]) {
+    for (const leadingWidth of [160, 190, 300, 400, 527, 1200]) {
       const extended = timelineHeaders(window, leadingWidth);
       for (const name of ['major', 'minor'])
         assert.deepEqual(
@@ -215,7 +216,7 @@ test('leading headers clamp to the first supported day without moving the calend
   ]) {
     const earliest = timelineWindow(scale, MIN_DAY);
     const window = timelineWindow(scale, parseDay(nearStart));
-    for (const leadingWidth of [190, 430, 560]) {
+    for (const leadingWidth of [190, 300, 400, 560]) {
       assert.deepEqual(
         plain(timelineHeaders(earliest, leadingWidth)),
         plain(timelineHeaders(earliest)),
@@ -268,6 +269,26 @@ test('bar geometry includes the due date and clips only at visible calendar boun
   assert.equal(taskGeometry({ start: window.end, end: window.end }, window), null);
   assert.equal(taskGeometry({ start: window.start - 2, end: window.start - 1 }, window), null);
   assert.equal(taskGeometry(range('2026-10-29', '2026-10-25'), window), null);
+});
+
+test('only usable days in the scrolled viewport count, and a captured preview stays mounted at the edge', () => {
+  for (const scale of ['weeks', 'months', 'quarters']) {
+    const window = timelineWindow(scale, parseDay('2026-11-21'));
+    const { dayWidth, start, end } = window;
+    for (const offset of [-0.5, 0, 0.5]) {
+      assert.deepEqual(plain(visibleDays(window, dayWidth * 5 + offset, dayWidth * 10)), {
+        start: start + 5,
+        end: start + 14,
+      });
+    }
+    for (const day of [start - 2, end + 2]) {
+      const task = { start: day, end: day };
+      assert.equal(taskGeometry(task, window), null);
+      const preview = taskGeometry(task, window, true);
+      assert.equal(preview.width, dayWidth);
+      assert.equal(preview.left, day < start ? 0 : window.width - dayWidth);
+    }
+  }
 });
 
 test('dragging preserves inclusive duration and resizing cannot invert dates or cross allowed bounds', () => {

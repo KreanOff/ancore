@@ -308,10 +308,19 @@ class TimelineTests(TestCase):
         self.item.refresh_from_db()
         self.assertEqual(timezone.localtime(self.item.start_at).date(), date(2026, 10, 24))
 
-    def test_html_shows_unscheduled_task_with_assignee_and_edit_link(self):
+    def test_html_keeps_assignee_filter_and_edit_link_without_assignee_column(self):
+        self.task.assignee = self.member
+        self.task.save(update_fields=['assignee'])
         response = self.client.get(self.url('?view=timeline'))
-        for text in ('Bez planu', 'Nie ustawiono', 'Wykonawca', self.unscheduled.work_item.key):
+        for text in ('Bez planu', 'Nie ustawiono', self.unscheduled.work_item.key):
             self.assertContains(response, text)
+        self.assertContains(response, 'name="assignee" aria-label="Wykonawca"')
+        table = response.content.decode().split('work-timeline-results"', 1)[1].split('</table>', 1)[0]
+        self.assertNotIn('Wykonawca', table)
+        self.assertNotIn('Nieprzypisane', table)
+        self.assertNotIn(self.member.email, table)
+        self.assertEqual(table.count('</th>'), 4)
+        self.assertEqual(table.count('</td>'), 8)
         self.assertContains(response, f'tasks/{self.unscheduled.work_item.key}/edit/')
         self.assertNotContains(response, 'work-pagination')
         self.assertNotContains(response, 'work-timeline-footer')

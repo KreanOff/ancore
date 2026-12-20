@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import { build } from 'esbuild';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 // Run the real view, dialog and HTTP helper; only browser surfaces and hooks are controlled.
 const bundle = await build({
@@ -23,6 +24,7 @@ const bundle = await build({
 const require = createRequire(import.meta.url);
 const base = '/workplaces/w_test/space/produkt/';
 const pageUrl = base + '?view=timeline&assignee=me&page=2';
+const panelWidth = 400;
 
 function nodes(element) {
   if (!element || typeof element !== 'object') return [];
@@ -89,7 +91,7 @@ function item(overrides = {}) {
   };
 }
 
-function harness(initialItem = item()) {
+function harness(initialItem = item(), storage = new Map()) {
   const requests = [],
     updates = [],
     navigation = [],
@@ -138,10 +140,15 @@ function harness(initialItem = item()) {
     },
   };
   react.useLayoutEffect = react.useEffect;
+  const panel = { offsetWidth: panelWidth };
   const viewport = {
     scrollLeft: 0,
-    clientWidth: 1100,
-    querySelector: () => ({ offsetWidth: 300 }),
+    clientWidth: panelWidth + 540,
+    querySelector: (selector) => (selector === '.work-timeline-resize' ? panel : null),
+    addEventListener: (name, callback) => listeners.set(name, callback),
+    removeEventListener: (name, callback) => {
+      if (listeners.get(name) === callback) listeners.delete(name);
+    },
   };
   const context = {
     response: {
@@ -176,12 +183,27 @@ function harness(initialItem = item()) {
       AncoreApp: { navigate: (url) => navigation.push(url) },
     },
     document: {
+      get activeElement() {
+        return context.activeElement;
+      },
       addEventListener: (name, callback) => listeners.set(name, callback),
       removeEventListener: (name, callback) => {
         if (listeners.get(name) === callback) listeners.delete(name);
       },
     },
-    getComputedStyle: () => ({ getPropertyValue: () => '560' }),
+    localStorage: {
+      getItem: (key) => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, value),
+    },
+    ResizeObserver: class {
+      constructor(callback) {
+        listeners.set('resize', callback);
+      }
+      observe() {}
+      disconnect() {
+        listeners.delete('resize');
+      }
+    },
     fetch: async (url, options) => {
       requests.push({ url: String(url), ...options });
       if (context.wait) await context.wait;
@@ -227,12 +249,17 @@ function harness(initialItem = item()) {
     navigation,
     listeners,
     viewport,
+    panel,
     render(next = {}) {
       Object.assign(props, next);
       return renderComponent('timeline', module.exports.default, props);
     },
     renderDialog(values) {
       return renderComponent('dialog', module.exports.DatesDialog, values);
+    },
+    renderResize() {
+      const handle = byClass(this.render(), 'work-timeline-resize').props.children;
+      return renderComponent('resize', handle.type, handle.props).props;
     },
     destroy() {
       for (const state of slots.values()) for (const current of state) current.cleanup?.();
@@ -269,6 +296,53 @@ function pointer(target, clientX, overrides = {}) {
     ...overrides,
   };
 }
+
+test('pinned timeline rows keep task identity without an assignee column', () => {
+  for (const assignee of [null, { label: 'Anna Nowak', avatar: {} }]) {
+    const app = harness(item({ assignee, priority: 'medium' }));
+    const row = renderToStaticMarkup(byClass(app.render(), 'work-timeline-heading'));
+    assert.match(row, /tasks-row-priority/);
+    assert.match(row, /PRO-7/);
+    assert.match(row, /status-indicator/);
+    assert.match(row, /Przygotuj kampanię/);
+    assert.doesNotMatch(
+      row,
+      /work-backlog-assignee|tasks-issue-mini-avatar|Anna Nowak|Nie przypisano/,
+    );
+    app.destroy();
+  }
+});
+
+test('resizing the task column at CSS zoom persists the choice and recalculates visible dates from the actual width', () => {
+  const storage = new Map();
+  const app = harness(item(), storage);
+  const preferred = (view) => view.render().props.style['--timeline-preferred'];
+  assert.equal(preferred(app), undefined);
+  const left = app.viewport.scrollLeft;
+  const target = pointerTarget();
+  target.parentElement = { offsetWidth: panelWidth, getBoundingClientRect: () => ({ width: 360 }) };
+  app.renderResize().onPointerDown({ ...pointer(target, 360), preventDefault() {} });
+  app.renderResize().onPointerMove(pointer(target, 720));
+  app.renderResize().onPointerUp();
+  assert.equal(preferred(app), '800px');
+  app.panel.offsetWidth = 800;
+  app.listeners.get('resize')();
+  assert.ok(byClass(app.render(), 'work-timeline-outside--later'));
+  // A narrower screen limits the displayed column without replacing the stored preference.
+  app.panel.offsetWidth = 190;
+  app.viewport.clientWidth = 540;
+  app.listeners.get('resize')();
+  assert.ok(byClass(app.render(), 'work-timeline-bar-body'));
+  assert.equal(app.viewport.scrollLeft, left);
+  assert.deepEqual(app.requests, []);
+  app.destroy();
+
+  const reopened = harness(item(), storage);
+  assert.equal(preferred(reopened), '800px');
+  reopened.renderResize().onKeyDown(keyboard('Home'));
+  assert.equal(preferred(reopened), undefined);
+  reopened.destroy();
+});
 
 test('keyboard scheduling sends only date fields and source snapshot to the direct scoped endpoint', async () => {
   const original = item(),
@@ -309,6 +383,141 @@ test('paging preserves the horizontal calendar position and keeps navigation out
   tree = app.render({ data: { ...app.props.data, items: [item(), item({ id: 8 })] } });
   assert.equal(app.viewport.scrollLeft, 700);
   assert.equal(nodes(tree).filter((node) => node.type === 'tr').length, 3);
+  app.destroy();
+});
+
+test('switching scales keeps the same date in view and the active scale does not scroll', () => {
+  const app = harness();
+  app.render();
+  const first = app.viewport.scrollLeft;
+  for (const scale of ['Tygodnie', 'Miesiące', 'Kwartały', 'Tygodnie']) {
+    button(app.render(), scale).props.onClick();
+    app.render();
+    if (scale === 'Tygodnie') assert.equal(app.viewport.scrollLeft, first);
+    assert.ok(byClass(app.render(), 'work-timeline-bar-body'));
+  }
+  app.destroy();
+});
+
+test('switching scale with no results preserves the last date, even with fractional scroll offsets', () => {
+  const app = harness();
+  const data = app.props.data;
+  app.render();
+  app.viewport.scrollLeft += 80.5;
+  app.listeners.get('scroll')();
+  const first =
+    byClass(app.render(), 'work-timeline-bar').props.style.left - app.viewport.scrollLeft;
+  const empty = app.render({ data: { ...data, items: [] } });
+  button(empty, 'Kwartały').props.onClick();
+  app.render();
+  app.render({ data });
+  app.viewport.scrollLeft += 0.4;
+  app.listeners.get('scroll')();
+  button(app.render(), 'Tygodnie').props.onClick();
+  app.render();
+  const last =
+    byClass(app.render(), 'work-timeline-bar').props.style.left - app.viewport.scrollLeft;
+  assert.ok(Math.abs(last - first) < 0.01);
+  app.destroy();
+});
+
+test('a keyboard move past the viewport follows the saved task and restores its focus', async () => {
+  const app = harness(item({ start_on: null, start_at: null }));
+  app.viewport.clientWidth = panelWidth + 180;
+  app.render();
+  app.viewport.scrollLeft -= 84; // Last day ends exactly at the right edge.
+  app.listeners.get('scroll')();
+  const before = app.viewport.scrollLeft;
+  let focused = false;
+  const row = {
+    querySelector: () => ({
+      focus() {
+        focused = true;
+      },
+    }),
+  };
+  const target = { closest: () => row };
+  app.context.activeElement = target;
+  app.context.response = { ...app.context.response, start_on: null, start_at: null };
+  byClass(app.render(), 'work-timeline-bar-body').props.onKeyDown({
+    ...keyboard(),
+    currentTarget: target,
+  });
+  await settle();
+  app.render({ data: { ...app.props.data, items: app.updates } });
+  const tree = app.render();
+  assert.ok(byClass(tree, 'work-timeline-bar-body'));
+  assert.ok(app.viewport.scrollLeft > before);
+  assert.equal(focused, true);
+  app.destroy();
+});
+
+test('the visible calendar excludes the pinned list and updates on scroll, resize and empty results', () => {
+  const app = harness();
+  const data = app.props.data;
+  app.render();
+  const initial = app.viewport.scrollLeft;
+  const outside = () => byClass(app.render(), 'work-timeline-outside');
+  assert.equal(outside(), undefined);
+  app.viewport.scrollLeft = initial + 400;
+  app.listeners.get('scroll')();
+  assert.equal(byClass(app.render(), 'work-timeline-bar-body'), undefined);
+  assert.match(text(outside()), /23\.10\.2026/);
+  assert.equal(nodes(outside()).find((n) => n.type?.name === 'Icon').props.name, 'arrow-left');
+  app.render({ data: { ...data, items: [] } });
+  app.viewport.scrollLeft = 0;
+  app.render({ data });
+  assert.equal(app.viewport.scrollLeft, initial + 400);
+  outside().props.onClick({ currentTarget: { closest: () => null } });
+  app.render();
+  assert.ok(byClass(app.render(), 'work-timeline-bar-body'));
+  app.viewport.scrollLeft = initial;
+  app.listeners.get('scroll')();
+  app.viewport.clientWidth = panelWidth + 120;
+  app.listeners.get('resize')();
+  assert.equal(nodes(outside()).find((n) => n.type?.name === 'Icon').props.name, 'arrow-right');
+  app.viewport.clientWidth = panelWidth + 540;
+  app.listeners.get('resize')();
+  assert.equal(outside(), undefined);
+  assert.deepEqual(app.requests, []);
+  app.destroy();
+  assert.equal(app.listeners.has('scroll'), false);
+  assert.equal(app.listeners.has('resize'), false);
+});
+
+test('offscreen dates in the loaded weeks, distant dates and sprints can be revealed without editing', () => {
+  const app = harness();
+  const future = item({
+    id: 8,
+    key: 'PRO-8',
+    start_at: null,
+    start_on: null,
+    end_on: '2026-11-18',
+    due_at: '2026-11-18T12:00:00Z',
+    editable: false,
+  });
+  app.render({
+    data: {
+      ...app.props.data,
+      space: { template: 'scrum' },
+      sprints: [{ id: 1, name: 'Sprint', start_on: '2025-01-03', end_on: '2025-01-12' }],
+      items: [item(), future],
+    },
+  });
+  const markers = () =>
+    nodes(app.render()).filter((node) =>
+      node.props?.className?.split(' ').includes('work-timeline-outside'),
+    );
+  const [sprint, task] = markers();
+  assert.equal(nodes(sprint).find((n) => n.type?.name === 'Icon').props.name, 'arrow-left');
+  assert.match(text(task), /18\.11\.2026/);
+  task.props.onClick({ currentTarget: { closest: () => null } });
+  app.render();
+  assert.match(byClass(app.render(), 'work-timeline-bar-body').props['aria-label'], /PRO-8/);
+  markers()[0].props.onClick({ currentTarget: { closest: () => null } });
+  app.render();
+  assert.ok(byClass(app.render(), 'work-timeline-sprint-bar'));
+  assert.deepEqual(app.requests, []);
   app.destroy();
 });
 
@@ -553,6 +762,26 @@ test('pointer commit schedules the preview once and pointer cancellation never s
   app.destroy();
 });
 
+test('resizing two days down to one keeps the captured handle until the date is saved', async () => {
+  const app = harness(item({ end_on: '2026-10-21', due_at: '2026-10-21T14:37:00Z' }));
+  const target = pointerTarget();
+  button(app.render(), 'Miesiące').props.onClick();
+  app.render();
+  const end = byClass(app.render(), 'work-timeline-handle--end');
+  end.props.onPointerDown(pointer(target, 100));
+  end.props.onPointerMove(pointer(target, 88));
+  const tree = app.render();
+  const handle = byClass(tree, 'work-timeline-handle--end');
+  assert.ok(handle);
+  assert.match(text(byClass(tree, 'work-timeline-drag-label')), /1 dzień/);
+  handle.props.onPointerUp(pointer(target, 88));
+  await settle();
+  assert.deepEqual(target.released, [5]);
+  assert.equal(app.requests.length, 1);
+  assert.equal(app.requests[0].body.get('end_on'), '2026-10-20');
+  app.destroy();
+});
+
 test('a response arriving after unmount cannot publish stale dates', async () => {
   const app = harness(),
     gate = deferred();
@@ -579,6 +808,66 @@ test('drag accounts for CSS zoom and calendar scrolling before persisting days',
   assert.equal(app.requests[0].body.get('start_on'), '2026-10-22');
   assert.equal(app.requests[0].body.get('end_on'), '2026-10-25');
   app.destroy();
+});
+
+test('stretching either edge of a one-date task saves the entire previewed range', async () => {
+  const dueOnly = item({
+    start_on: null,
+    start_at: null,
+    end_on: '2026-12-04',
+    due_at: '2026-12-04T16:00:00Z',
+  });
+  const startOnly = item({
+    start_on: '2026-12-08',
+    start_at: '2026-12-08T08:00:00Z',
+    end_on: null,
+    due_at: null,
+  });
+  for (const [source, edge, days, start, end] of [
+    [dueOnly, 'end', 4, '2026-12-04', '2026-12-08'],
+    [startOnly, 'start', -4, '2026-12-04', '2026-12-08'],
+    [dueOnly, 'start', -4, '2026-11-30', '2026-12-04'],
+    [startOnly, 'end', 4, '2026-12-08', '2026-12-12'],
+  ]) {
+    const app = harness(source);
+    const target = pointerTarget();
+    const tree = app.render();
+    assert.ok(byClass(tree, 'is-partial'));
+    const handle = byClass(tree, `work-timeline-handle--${edge}`);
+    handle.props.onPointerDown(pointer(target, 200));
+    handle.props.onPointerMove(pointer(target, 200 + days * 36));
+    const preview = app.render();
+    assert.match(text(byClass(preview, 'work-timeline-drag-label')), /5 dni/);
+    handle.props.onPointerUp(pointer(target, 200 + days * 36));
+    await settle();
+    assert.deepEqual(Object.fromEntries(app.requests[0].body), {
+      start_on: start,
+      end_on: end,
+      source_start_at: source.start_at || '',
+      source_due_at: source.due_at || '',
+    });
+    assert.equal(byClass(preview, 'is-partial'), undefined);
+    app.destroy();
+  }
+});
+
+test('Shift+arrow completes a partial range only when the end actually changes', async () => {
+  for (const source of [
+    item({ start_on: null, start_at: null }),
+    item({ end_on: null, due_at: null }),
+  ]) {
+    const app = harness(source);
+    const bar = byClass(app.render(), 'work-timeline-bar-body');
+    bar.props.onKeyDown(keyboard('ArrowLeft', true));
+    await settle();
+    assert.equal(app.requests.length, 0);
+    bar.props.onKeyDown(keyboard('ArrowRight', true));
+    await settle();
+    assert.equal(app.requests.length, 1);
+    assert.equal(app.requests[0].body.get('start_on'), source.start_on || source.end_on);
+    assert.equal(app.requests[0].body.get('end_on'), source.end_on ? '2026-10-24' : '2026-10-21');
+    app.destroy();
+  }
 });
 
 test('moving a partial schedule preserves the date that was deliberately left empty', async () => {

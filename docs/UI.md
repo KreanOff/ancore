@@ -218,7 +218,11 @@ powierzchnie, a odstępy wokół nich mają kolor strony.
 
 Na [osi czasu](../static/css/components/spaces.css) ramka kończy się pod
 ostatnim wierszem krótkiej tabeli. Dłuższa lista przewija się wewnątrz
-dostępnego obszaru.
+dostępnego obszaru. Jeden wspólny uchwyt `Resize` na prawej krawędzi panelu
+zadań korzysta z `useTableWidths`. Szerokość panelu i kolumny tabeli wyznacza
+`--timeline-meta`. Domyślnie to 400 px, na ekranach do 1000 px to 300 px,
+a do 650 px to 190 px. Po zmianie rozmiaru okna kalendarz korzysta
+z rzeczywistej szerokości panelu, zachowując zapisaną preferencję.
 
 Grupowane listy zadań bez nagłówków kolumn, kalendarz, oś czasu, tablice
 i zawartość arkuszy zachowują własną strukturę.

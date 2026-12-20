@@ -1086,11 +1086,44 @@
 .work-timeline-scales .tasks-filter-button:hover:not(:disabled) { background: var(--system-interaction-soft); }
 .work-timeline-scales .tasks-filter-button:disabled { background: transparent; opacity: .55; cursor: default; }
 .work-timeline-scales .tasks-filter-button[aria-pressed=true] { background: var(--primary-button-bg); }
-.work-timeline-viewport { overflow: auto; min-height: 0; flex: 0 1 auto; border: 1px solid var(--border-color); border-radius: var(--dropdown-control-radius); background: var(--card-bg); position: relative; isolation: isolate; overscroll-behavior: contain; }
-.work-timeline-table { --timeline-meta: 560px; --timeline-panel-inset: 5px; --timeline-panel-padding: 10px; border-spacing: 0; border-collapse: separate; table-layout: fixed; width: calc(var(--timeline-meta) + var(--timeline-width)); font-size: var(--font-size-sm, 13px); }
+.work-timeline-viewport {
+    --timeline-default: 400px;
+    --timeline-min: 190px;
+    /* Leave room for the calendar action even with a wider saved preference. */
+    --timeline-meta: clamp(var(--timeline-min), var(--timeline-preferred, var(--timeline-default)), 100cqw - 140px);
+    --timeline-panel-inset: 5px;
+    --timeline-header-height: 58px;
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: max-content;
+    overflow: auto;
+    min-height: 0;
+    flex: 0 1 auto;
+    border: 1px solid var(--border-color);
+    border-radius: var(--dropdown-control-radius);
+    background: var(--card-bg);
+    position: relative;
+    isolation: isolate;
+    overscroll-behavior: contain;
+}
+/* One shared handle follows the sticky cells without intercepting clicks on tasks or dates. */
+.work-timeline-resize { grid-area: 1 / 1; position: sticky; left: 0; width: var(--timeline-meta); margin-top: var(--timeline-header-height); pointer-events: none; z-index: 4; }
+.work-timeline-resize .tasks-directory-column-resizer { display: flex; justify-content: flex-end; align-items: flex-start; pointer-events: auto; width: 12px; }
+.work-timeline-resize .tasks-directory-column-resizer::before { right: calc(var(--timeline-panel-inset) - 1px); }
+.work-timeline-resize .tasks-directory-column-resizer::after {
+    content: '';
+    position: sticky;
+    top: calc(var(--timeline-header-height) + 12px);
+    margin: 12px calc(var(--timeline-panel-inset) - 1px) 0 0;
+    width: 3px;
+    height: 18px;
+    border-radius: var(--radius);
+    background: var(--text-secondary);
+}
+.work-timeline-table { grid-area: 1 / 1; --timeline-panel-padding: 10px; border-spacing: 0; border-collapse: separate; table-layout: fixed; width: calc(var(--timeline-meta) + var(--timeline-width)); font-size: var(--font-size-sm, 13px); }
 .work-timeline-work-col { width: var(--timeline-meta); }
 .work-timeline-table th, .work-timeline-table td { box-sizing: border-box; padding: 0; text-align: left; height: var(--timeline-row-height); border-bottom: 1px solid var(--border-color); }
-.work-timeline-table th { height: 58px; background: var(--secondary-menu-bg); border-bottom-color: var(--border-color); position: sticky; top: 0; z-index: 6; }
+.work-timeline-table th { height: var(--timeline-header-height); background: var(--secondary-menu-bg); border-bottom-color: var(--border-color); position: sticky; top: 0; z-index: 6; }
 .work-timeline-table .work-timeline-heading { position: sticky; left: 0; z-index: 3; padding: 0 calc(var(--timeline-panel-inset) + var(--timeline-panel-padding)); }
 .work-timeline-table tbody tr .work-timeline-heading { background: transparent; border: 0; }
 /* Consecutive sticky cells form one floating surface without changing row geometry. */
@@ -1100,7 +1133,7 @@
 .work-timeline-table tbody > tr:last-child > .work-timeline-heading::before { border-bottom-width: 1px; }
 .work-timeline-sprint-row .work-timeline-heading { --timeline-panel-bg: var(--secondary-menu-bg); }
 .work-timeline-table tbody .work-timeline-heading:has(> .work-issue-row) { padding: 0; }
-.work-timeline-table .work-timeline-heading > .tasks-issue-row.work-issue-row { grid-template-columns: 22px max-content 24px minmax(0, 1fr) 160px; min-width: 0; width: 100%; height: calc(var(--timeline-row-height) - 1px); min-height: 0; padding: 0 calc(var(--timeline-panel-inset) + var(--timeline-panel-padding)); border: 0; background: transparent; }
+.work-timeline-table .work-timeline-heading > .tasks-issue-row.work-issue-row { grid-template-columns: 22px max-content 24px minmax(0, 1fr); min-width: 0; width: 100%; height: calc(var(--timeline-row-height) - 1px); min-height: 0; padding: 0 calc(var(--timeline-panel-inset) + var(--timeline-panel-padding)); border: 0; background: transparent; }
 .work-timeline-table .work-timeline-heading > .work-issue-row::after { display: none; }
 .work-timeline-table tbody tr:is(:hover, :focus-within, .is-selected) td { background-color: color-mix(in srgb, var(--system-accent) 8%, var(--card-bg)); }
 .work-timeline-table tbody tr:is(:hover, :focus-within, .is-selected) .work-timeline-heading { --timeline-panel-bg: color-mix(in srgb, var(--system-accent) 8%, var(--card-bg)); background: transparent; }
@@ -1113,17 +1146,18 @@
 .work-timeline-minor > span { padding-left: 0; justify-content: center; border-left-color: color-mix(in srgb, var(--border-color) 55%, transparent); font-size: 11px; }
 .work-timeline-minor { border-top: 1px solid var(--timeline-grid-color); }
 .work-timeline-minor > .is-weekend { background: color-mix(in srgb, var(--system-interaction) 5%, transparent); }
-.work-timeline-lane { position: relative; width: var(--timeline-width); height: calc(var(--timeline-row-height) - 1px); background-image: repeating-linear-gradient(to right, transparent 0, transparent calc(var(--timeline-day) - 1px), var(--timeline-grid-color) calc(var(--timeline-day) - 1px), var(--timeline-grid-color) var(--timeline-day)); }
+.work-timeline-lane { position: relative; display: flex; align-items: center; width: var(--timeline-width); height: calc(var(--timeline-row-height) - 1px); background-image: repeating-linear-gradient(to right, transparent 0, transparent calc(var(--timeline-day) - 1px), var(--timeline-grid-color) calc(var(--timeline-day) - 1px), var(--timeline-grid-color) var(--timeline-day)); }
 .work-timeline-table--weeks .work-timeline-lane { background-image: var(--timeline-weekends), var(--timeline-grid); }
 .work-timeline-table--months .work-timeline-lane, .work-timeline-table--quarters .work-timeline-lane { background-image: var(--timeline-grid); }
 .work-timeline-today-line { position: absolute; top: -1px; bottom: -1px; width: 2px; background: var(--system-accent); z-index: 1; pointer-events: none; opacity: .75; }
 .work-timeline-today-label { --app-text-color: var(--text-inverse); position: absolute; bottom: 3px; transform: translateX(-50%); min-width: 23px; padding: 2px 4px; border-radius: 4px; background: var(--system-accent); color: var(--text-inverse); text-align: center; font-size: 11px; font-variant-numeric: tabular-nums; z-index: 2; }
-.work-timeline-bar {
+.work-timeline .work-timeline-bar {
     --timeline-bar-color: color-mix(in srgb, var(--tasks-status-color, var(--system-accent)) 55%, var(--text-primary));
     position: absolute;
     top: 6px;
     height: 27px;
     min-width: 6px;
+    padding: 0;
     border: 1px solid var(--timeline-bar-color);
     border-radius: var(--radius);
     background: color-mix(in srgb, var(--timeline-bar-color) 20%, var(--bg-main));
@@ -1134,7 +1168,7 @@
 .work-timeline-bar.is-partial { border-style: dashed; }
 .work-timeline-bar.is-clipped-start { border-left: 0; border-radius: 0 4px 4px 0; }
 .work-timeline-bar.is-clipped-end { border-right: 0; border-radius: 4px 0 0 4px; }
-.work-timeline-bar-body { display: flex; align-items: center; width: 100%; height: 100%; padding: 0 9px; border: 0; border-radius: inherit; background: transparent; color: inherit; font: inherit; font-size: 11px; white-space: nowrap; overflow: hidden; text-align: left; cursor: grab; touch-action: none; }
+.work-timeline-bar-body { display: flex; align-items: center; width: 100%; height: 100%; padding: 0 min(9px, 25%); border: 0; border-radius: inherit; background: transparent; color: inherit; font: inherit; font-size: 11px; white-space: nowrap; overflow: hidden; text-align: left; cursor: grab; touch-action: none; }
 .work-timeline-bar-body > span { overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 .work-timeline-bar:is(:hover, :focus-within) { border-color: var(--system-accent); box-shadow: 0 0 0 1px var(--system-accent); }
 .work-timeline-bar.is-dragging { box-shadow: var(--shadow-md); z-index: 5; }
@@ -1145,7 +1179,8 @@
 .work-timeline-handle--start { left: 0; }
 .work-timeline-handle--end { right: 0; }
 .work-timeline-drag-label { --app-text-color: var(--text-inverse); position: absolute; bottom: calc(100% + 4px); left: 0; padding: 4px 7px; background: var(--text-primary); color: var(--text-inverse); border-radius: 4px; font-size: 11px; white-space: nowrap; pointer-events: none; }
-.work-timeline-unscheduled, .work-timeline-outside { position: sticky; left: calc(var(--timeline-meta) + 16px); display: inline-flex; gap: 6px; align-items: center; top: 6px; margin-left: 16px; max-width: 230px; height: 27px; padding: 3px 8px; font: inherit; font-size: 11px; color: var(--text-secondary); background: var(--card-bg); border: 1px dashed var(--border-color); border-radius: 4px; cursor: pointer; }
+.work-timeline-unscheduled, .work-timeline-outside { position: sticky; left: calc(var(--timeline-meta) + 16px); display: inline-flex; gap: 6px; align-items: center; margin-left: 16px; max-width: 230px; height: 27px; padding: 3px 8px; font: inherit; font-size: 11px; color: var(--text-secondary); background: var(--card-bg); border: 1px dashed var(--border-color); border-radius: 4px; cursor: pointer; }
+.work-timeline-outside--later { left: auto; right: 16px; margin-left: auto; margin-right: 16px; }
 .work-timeline-unscheduled:is(:hover, :focus-visible):not(:disabled), .work-timeline-outside:is(:hover, :focus-visible) { background: var(--system-interaction-soft); border-color: var(--system-interaction); }
 .work-timeline :is(button, a):focus-visible, .work-timeline-viewport:focus-visible { outline: 2px solid var(--system-accent) !important; outline-offset: -2px !important; }
 .work-timeline-unscheduled:disabled { cursor: default; }
@@ -1158,22 +1193,16 @@
 .work-timeline-error { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0; }
 .work-timeline .tasks-empty-state { flex: 1; min-height: 0; overflow: auto; }
 @media (max-width: 1000px) {
-    .work-timeline-table { --timeline-meta: 430px; }
-    .work-timeline-table .work-timeline-heading > .tasks-issue-row.work-issue-row { grid-template-columns: 22px max-content 24px minmax(0, 1fr) 130px; }
+    .work-timeline-viewport { --timeline-default: 300px; }
 }
 @media (max-width: 650px) {
     .work-timeline { gap: 8px; }
-    .work-timeline-table { --timeline-meta: 190px; --timeline-panel-inset: 4px; --timeline-panel-padding: 6px; }
+    .work-timeline-viewport { --timeline-default: 190px; --timeline-min: 160px; --timeline-panel-inset: 4px; }
+    .work-timeline-table { --timeline-panel-padding: 6px; }
     .work-timeline-table tbody > tr:first-child > .work-timeline-heading { --timeline-panel-top: 4px; }
     .work-timeline-table tbody > tr:last-child > .work-timeline-heading { --timeline-panel-bottom: 4px; }
     .work-timeline-scales .tasks-filter-button { padding-inline: 7px; font-size: 11px; }
-    .work-timeline-table .work-timeline-heading > .tasks-issue-row.work-issue-row { grid-template-columns: 18px max-content 20px minmax(0, 1fr); grid-template-rows: 18px 18px; gap: 0 4px; padding-block: 1px; }
-    .work-timeline-heading .tasks-row-priority { grid-column: 1; grid-row: 1 / 3; }
-    .work-timeline-heading > .work-issue-row > .work-item-key { grid-column: 2; grid-row: 1; min-height: 18px; }
-    .work-timeline-heading .status-indicator { grid-column: 3; grid-row: 1 / 3; }
-    .work-timeline-heading .tasks-row-title { grid-column: 4; grid-row: 1; }
-    .work-timeline-heading .work-backlog-assignee--named { grid-column: 4; grid-row: 2; height: 18px; gap: 4px; font-size: 11px; }
-    .work-timeline-heading .work-backlog-assignee--named > .tasks-issue-mini-avatar { width: 16px; height: 16px; }
+    .work-timeline-table .work-timeline-heading > .tasks-issue-row.work-issue-row { grid-template-columns: 18px max-content 20px minmax(0, 1fr); gap: 0 4px; }
     .work-timeline-heading :is(.tasks-row-title-content, .tasks-row-title-main, .tasks-row-title-text) { min-width: 0; width: 100%; }
     .work-timeline-heading .tasks-row-title-main { gap: 4px; line-height: 1.35; }
     .work-timeline-heading :is(.work-item-key, .tasks-row-title-text) { font-size: 11px; }

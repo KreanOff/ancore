@@ -878,28 +878,45 @@ numeryczne warianty adresów. Nie wymagają nowych modeli ani migracji.
 - Oś czasu: przypięte kompaktowe wiersze obok wspólnego kalendarza.
   Lista tworzy pływający panel z zaokrąglonymi rogami, obrysem i delikatnym
   cieniem. Zachowuje wspólne przewijanie pionowe i wyrównanie z paskami zadań.
-  Współdzielą z Listą zadań priorytet, klucz, status, tytuł i awatar wykonawcy.
-  Obok awatara jest imię i nazwisko; bez wykonawcy — „Nie przypisano”.
-  Na telefonie awatar i nazwa wykonawcy są pod tytułem zadania.
+  Na komputerze i telefonie wiersz pokazuje priorytet, klucz, status i tytuł.
+  Szerokość panelu zmienisz, przeciągając jego prawą krawędź lub używając
+  strzałek w lewo i w prawo po przejściu do uchwytu klawiszem Tab.
+  Dwuklik w krawędź lub klawisz Home przywraca domyślną szerokość.
+  Przeglądarka zapamiętuje ustawienie dla wszystkich Przestrzeni. Na wąskim
+  ekranie panel zwęża się tak, aby pozostawić miejsce na kalendarz.
+  Wykonawcę można sprawdzić na Liście zadań lub w szczegółach zadania.
+  Na osi czasu nadal można filtrować zadania według wykonawcy.
   Nagłówek jest jednym ciągłym paskiem dat na całej szerokości tabeli,
   także nad zadaniami, bez osobnego pola zakresu. Daty nad kalendarzem
-  pozostają wyrównane z paskami przy przewijaniu i zmianie skali.
-  Nie pokazują zaznaczenia, typu, estymacji, liczników tagów/załączników,
-  ikony terminu ani menu działań. Daty edytuje się po kliknięciu paska.
-  Pokazuje także zadania bez dat (akcja „Zaplanuj zadanie”), zachowuje
-  filtry i wyszukiwanie. Jedna strona zawiera do 50 zadań.
+  pozostają wyrównane z paskami przy przewijaniu, zmianie skali i szerokości panelu.
+  Gdy pasek zadania lub sprintu jest poza widoczną częścią kalendarza,
+  przy krawędzi wiersza pojawia się data ze strzałką. Po lewej widać
+  koniec wcześniejszego zakresu, po prawej początek późniejszego.
+  Kliknięcie daty odsłania pasek i zachowuje skalę. Kliknięcie paska
+  zadania otwiera edycję dat osobom z prawem zapisu.
+  Wiersze nie mają pól wyboru, typu, estymacji, liczników tagów
+  i załączników, ikony terminu ani menu działań.
+  Oś czasu pokazuje także zadania bez dat (akcja „Zaplanuj zadanie”)
+  i zachowuje filtry oraz wyszukiwanie. Jedna strona zawiera do 50 zadań.
   Zmiana strony zachowuje skalę, a `page` w adresie pozwala odtworzyć
   zakres po odświeżeniu. Skale tygodni, miesięcy i kwartałów
-  zmieniają szczegółowość kalendarza. „Dzisiaj” i trzy skale mają jedną wspólną
+  zmieniają szczegółowość kalendarza wokół tej samej daty. Ponowne
+  wybranie aktywnej skali zachowuje pozycję. Po wyczyszczeniu wyszukiwania
+  bez wyników kalendarz wraca do poprzedniego położenia.
+  „Dzisiaj” i trzy skale mają jedną wspólną
   zaokrągloną ramkę; grupa przechodzi w całości do kolejnego wiersza na telefonie.
   Przycisk „Dzisiaj” przewija
   kalendarz do bieżącego dnia bez zmiany skali. Nad tabelą nie ma licznika „Zaplanowane”,
   przycisku „Dopasuj”, strzałek okresu ani osobnej nazwy
   miesiąca. Scrum pokazuje dodatkowo pasy otwartych sprintów z obiema datami.
   Paski zadań można przesuwać i rozciągać; formularz pozwala ustawić pojedynczą
-  datę, obie daty lub usunąć plan. Przesunięcie zachowuje brakującą datę;
-  rozciągnięcie może ją ustawić. Strzałki przesuwają o dzień, Shift+strzałka
-  zmienia koniec, Escape anuluje gest. Kliknięcie klucza otwiera zadanie.
+  datę, obie daty lub usunąć plan. Kreskowany pasek oznacza zadanie
+  z jedną datą. Przesunięcie całego paska zachowuje brakującą datę.
+  Rozciągnięcie dowolnej krawędzi zapisuje obie daty z podglądu.
+  Strzałki przesuwają o dzień, Shift+strzałka
+  zmienia koniec, Escape anuluje gest. Gdy po przesunięciu strzałką
+  pasek wychodzi poza ekran, kalendarz odsłania go po zapisie i zachowuje
+  fokus na zadaniu. Kliknięcie klucza otwiera zadanie.
   Kolumna Status nie jest wyświetlana na osi; status można zmienić w szczegółach
   zadania. Obserwatorzy mogą przeglądać kalendarz bez kontrolek zapisu.
   `spaces.timeline.update_dates` zapisuje tylko `WorkItem.start_at` i

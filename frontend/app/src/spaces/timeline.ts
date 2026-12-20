@@ -140,6 +140,19 @@ export function timelineWindow(scale: TimelineScale, anchor: number): TimelineWi
   };
 }
 
+/** Only the part to the right of the pinned task list can show a bar. */
+export function visibleDays(window: TimelineWindow, scroll: number, width: number): DayRange {
+  // A sliver behind the panel or viewport edge is too small to click.
+  const inset = Math.min(4, window.dayWidth / 2);
+  return {
+    start: window.start + Math.floor((scroll + inset) / window.dayWidth),
+    end: Math.min(
+      window.end - 1,
+      window.start + Math.ceil((scroll + width - inset) / window.dayWidth) - 1,
+    ),
+  };
+}
+
 export function shiftAnchor(anchor: number, scale: TimelineScale, direction: number): number {
   const step = Math.trunc(direction);
   return scale === 'weeks'
@@ -250,10 +263,13 @@ export function timelineHeaders(
 export function taskGeometry(
   range: DayRange,
   window: TimelineWindow,
+  preview = false,
 ): { left: number; width: number; clippedStart: boolean; clippedEnd: boolean } | null {
-  if (range.end < range.start || range.end < window.start || range.start >= window.end) return null;
-  const start = Math.max(range.start, window.start);
-  const end = Math.min(range.end + 1, window.end);
+  if (range.end < range.start) return null;
+  // Keep the captured element at the edge until the drag ends, even outside the calendar.
+  if (!preview && (range.end < window.start || range.start >= window.end)) return null;
+  const start = clamp(range.start, window.start, window.end - 1);
+  const end = clamp(range.end + 1, window.start + 1, window.end);
   return {
     left: (start - window.start) * window.dayWidth,
     width: (end - start) * window.dayWidth,

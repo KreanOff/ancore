@@ -15,6 +15,7 @@ import { Icon } from '../shared/Icon';
 import { Modal } from '../shared/Modal';
 import { errorMessage, request } from '../shared/api';
 import { navigate } from '../shared/page';
+import { Resize, useTableWidths } from '../shared/table';
 import { hasItemFilters, ItemToolbar, type FilterUrlChange } from './ItemToolbar';
 import { TimelineItemRow } from './Item';
 import { dateLabel, type DetailData, type Item } from './types';
@@ -28,37 +29,37 @@ import {
   timelineHeaders,
   timelineWindow,
   todayDay,
+  visibleDays,
   type DayRange,
   type TimelineScale,
   type TimelineWindow,
 } from './timeline';
 
+const TASK_COLUMN = { key: 'tasks', label: t('Zadania'), width: 400 };
 const SCALES: [TimelineScale, string][] = [
   ['weeks', t('Tygodnie')],
   ['months', t('Miesiące')],
   ['quarters', t('Kwartały')],
 ];
-function TimelineCalendarHeader({ window, today }: { window: TimelineWindow; today: number }) {
-  const element = useRef<HTMLDivElement>(null);
-  const [leadingWidth, setLeadingWidth] = useState(0);
-  const headers = useMemo(() => timelineHeaders(window, leadingWidth), [window, leadingWidth]);
-  useLayoutEffect(() => {
-    const header = element.current;
-    if (!header) return;
-    const measure = () => {
-      setLeadingWidth(
-        parseFloat(getComputedStyle(header).getPropertyValue('--timeline-meta')) || 0,
-      );
-    };
-    measure();
-    const resize = new ResizeObserver(measure);
-    resize.observe(header);
-    return () => resize.disconnect();
-  }, []);
+function TimelineCalendarHeader({
+  window,
+  today,
+  leadingWidth,
+}: {
+  window: TimelineWindow;
+  today: number;
+  leadingWidth: number;
+}) {
+  // Dragging the divider only changes the set of labels at day boundaries.
+  const leadingDays = Math.ceil(leadingWidth / window.dayWidth);
+  const headers = useMemo(
+    () => timelineHeaders(window, leadingDays * window.dayWidth),
+    [window, leadingDays],
+  );
   const todayVisible = today >= (headers.minor[0]?.start ?? window.start) && today < window.end;
   const todayLeft = (today - window.start + 0.5) * window.dayWidth;
   return (
-    <div className="work-timeline-calendar-header" ref={element}>
+    <div className="work-timeline-calendar-header">
       <div className="work-timeline-major">
         {headers.major.map((segment) => (
           <span
@@ -104,10 +105,14 @@ function dateSummary(item: Item) {
   return `${dateLabel(item.start_at, true) || t('Bez początku')} → ${dateLabel(item.due_at, true) || t('Bez terminu')}`;
 }
 function movedDates(item: Item, range: DayRange, mode: 'move' | 'start' | 'end') {
+  // Only moving the whole bar preserves an intentionally missing endpoint.
   return [
-    item.start_on || mode === 'start' ? dayKey(range.start) : '',
-    item.end_on || mode === 'end' ? dayKey(range.end) : '',
+    mode === 'move' && !item.start_on ? '' : dayKey(range.start),
+    mode === 'move' && !item.end_on ? '' : dayKey(range.end),
   ] as const;
+}
+function focusOffset(width: number) {
+  return Math.min(width / 3, 160);
 }
 interface Props {
   data: DetailData;
@@ -158,10 +163,16 @@ export default function Timeline({
   const [preview, setPreview] = useState<{ id: number; range: DayRange } | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const viewport = useRef<HTMLDivElement>(null);
+  const sizing = useTableWidths([TASK_COLUMN], 'space-timeline');
+  const [leadingWidth, setLeadingWidth] = useState(0);
+  const [visible, setVisible] = useState<DayRange | null>(null);
+  const position = useRef({ left: 0, day: anchor });
+  const revealRow = useRef<HTMLTableRowElement | null>(null);
+  const hasItems = data.items.length > 0;
   const gesture = useRef<Gesture | null>(null);
   const pending = useRef(false);
   const life = useRef(new AbortController());
-  const center = useRef<number | null>(anchor);
+  const pendingDay = useRef<number | null>(anchor);
   const suppressClick = useRef(false);
   const [scrollRevision, setScrollRevision] = useState(0);
   const window = useMemo(() => timelineWindow(scale, anchor), [scale, anchor]);
@@ -170,6 +181,10 @@ export default function Timeline({
   const todayLeft = (today - window.start + 0.5) * window.dayWidth;
   const todayVisible = today >= window.start && today < window.end;
   const locked = busy || saving !== null;
+  const rows = useMemo(
+    () => data.items.map((item) => ({ item, original: itemRange(item), dates: dateSummary(item) })),
+    [data.items],
+  );
   const sprints =
     data.space.template === 'scrum'
       ? data.sprints.filter(
@@ -179,14 +194,6 @@ export default function Timeline({
             parseDay(sprint.end_on) !== null,
         )
       : [];
-  function availableWidth() {
-    const table = viewport.current?.querySelector<HTMLElement>('.work-timeline-table');
-    const metadata = table
-      ? parseFloat(getComputedStyle(table).getPropertyValue('--timeline-meta'))
-      : 0;
-    return Math.max(80, (viewport.current?.clientWidth || 1000) - metadata);
-  }
-
   useEffect(() => {
     const cancel = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && gesture.current) {
@@ -206,32 +213,93 @@ export default function Timeline({
     };
   }, []);
   useLayoutEffect(() => {
-    if (center.current === null || !viewport.current) return;
-    const available = availableWidth();
-    viewport.current.scrollLeft = Math.max(
-      0,
-      (center.current - window.start) * window.dayWidth - Math.min(available / 3, 160),
-    );
-    center.current = null;
-  }, [window, scrollRevision]);
+    const node = viewport.current;
+    const panel = node?.querySelector<HTMLElement>('.work-timeline-resize');
+    if (!hasItems || !node || !panel) return;
+    let width: number;
+    const updateVisible = () => {
+      const left = node.scrollLeft;
+      // Fractional CSS zoom rounds scrollLeft. Don't multiply that error on each scale change.
+      const x = left + focusOffset(width);
+      const previous = pendingDay.current ?? position.current.day;
+      const day =
+        Math.abs((previous - window.start) * window.dayWidth - x) < 1
+          ? previous
+          : window.start + x / window.dayWidth;
+      position.current = { left, day: Math.min(window.end - 1, day) };
+      const next = visibleDays(window, left, width);
+      setVisible((prev) => (prev?.start === next.start && prev.end === next.end ? prev : next));
+    };
+    const measure = () => {
+      const inset = panel.offsetWidth;
+      setLeadingWidth(inset);
+      width = Math.max(0, node.clientWidth - inset);
+      if (pendingDay.current !== null) {
+        node.scrollLeft = Math.max(
+          0,
+          (pendingDay.current - window.start) * window.dayWidth - focusOffset(width),
+        );
+      }
+      updateVisible();
+      pendingDay.current = null;
+    };
+    // Filtering down to zero results unmounts only the scroll container.
+    if (pendingDay.current === null) node.scrollLeft = position.current.left;
+    measure();
+    const resize = new ResizeObserver(measure);
+    resize.observe(node);
+    resize.observe(panel);
+    node.addEventListener('scroll', updateVisible, { passive: true });
+    return () => {
+      resize.disconnect();
+      node.removeEventListener('scroll', updateVisible);
+    };
+  }, [window, scrollRevision, hasItems]);
+
+  useLayoutEffect(() => {
+    const row = revealRow.current;
+    if (!row) return;
+    (row.querySelector<HTMLElement>('.work-timeline-bar-body') || viewport.current)?.focus({
+      preventScroll: true,
+    });
+    revealRow.current = null;
+  }, [visible]);
 
   function focusDay(day: number, nextScale = scale) {
-    center.current = day;
+    pendingDay.current = day;
     setAnchor(day);
     setScale(nextScale);
     setScrollRevision((value) => value + 1);
   }
-  function visibleDay() {
-    return Math.min(
-      window.end - 1,
-      Math.max(
-        window.start,
-        Math.floor(
-          window.start +
-            ((viewport.current?.scrollLeft || 0) + availableWidth() / 2) / window.dayWidth,
-        ),
-      ),
+  function changeScale(next: TimelineScale) {
+    if (next !== scale) focusDay(pendingDay.current ?? position.current.day, next);
+  }
+  function reveal(target: HTMLElement, day: number) {
+    revealRow.current = target.closest('tr');
+    focusDay(day);
+  }
+  function beforeView(range: DayRange) {
+    return range.end < (visible?.start ?? window.start);
+  }
+  function outsideButton(range: DayRange, label: string) {
+    const earlier = beforeView(range);
+    const day = earlier ? range.end : range.start;
+    return (
+      <button
+        type="button"
+        className={`work-timeline-outside${earlier ? '' : ' work-timeline-outside--later'}`}
+        title={label}
+        aria-label={label}
+        onClick={(event) => reveal(event.currentTarget, day)}
+      >
+        {earlier ? <Icon name="arrow-left" /> : null}
+        {dayLabel(day)}
+        {!earlier ? <Icon name="arrow-right" /> : null}
+      </button>
     );
+  }
+  function inView(range: DayRange) {
+    return !visible || (range.end >= visible.start && range.start <= visible.end);
   }
   async function save(
     item: Item,
@@ -343,6 +411,7 @@ export default function Timeline({
     setEditing(item);
   }
   const style = {
+    '--timeline-preferred': sizing.widths.tasks ? `${sizing.widths.tasks}px` : undefined,
     '--timeline-width': `${window.width}px`,
     '--timeline-day': `${window.dayWidth}px`,
     '--timeline-week': `${window.dayWidth * 7}px`,
@@ -394,7 +463,7 @@ export default function Timeline({
                   className={`tasks-filter-button${scale === value ? ' is-active' : ''}`}
                   aria-pressed={scale === value}
                   disabled={locked}
-                  onClick={() => focusDay(visibleDay(), value)}
+                  onClick={() => changeScale(value)}
                 >
                   {label}
                 </button>
@@ -435,6 +504,13 @@ export default function Timeline({
           tabIndex={0}
           aria-label={t('Tabela zadań i przewijany kalendarz')}
         >
+          <div className="work-timeline-resize">
+            <Resize
+              column={TASK_COLUMN}
+              width={leadingWidth || TASK_COLUMN.width}
+              resize={sizing.resize}
+            />
+          </div>
           <table className={`work-timeline-table work-timeline-table--${scale}`}>
             <colgroup>
               <col className="work-timeline-work-col" />
@@ -444,14 +520,18 @@ export default function Timeline({
               <tr>
                 <th scope="colgroup" colSpan={2} className="work-timeline-calendar-heading">
                   <span className="u-sr-only">{t('Zadania i kalendarz')}</span>
-                  <TimelineCalendarHeader window={window} today={today} />
+                  <TimelineCalendarHeader
+                    window={window}
+                    today={today}
+                    leadingWidth={leadingWidth}
+                  />
                 </th>
               </tr>
             </thead>
             <tbody>
               {sprints.map((sprint) => {
                 const range = { start: parseDay(sprint.start_on)!, end: parseDay(sprint.end_on)! };
-                const geometry = taskGeometry(range, window);
+                const geometry = inView(range) ? taskGeometry(range, window) : null;
                 return (
                   <tr key={`sprint-${sprint.id}`} className="work-timeline-sprint-row">
                     <td className="work-timeline-heading">
@@ -472,14 +552,10 @@ export default function Timeline({
                             {sprint.name}
                           </span>
                         ) : (
-                          <button
-                            type="button"
-                            className="work-timeline-outside"
-                            onClick={() => focusDay(range.start)}
-                          >
-                            <Icon name="arrow-right" />
-                            {t('Pokaż sprint')}
-                          </button>
+                          outsideButton(
+                            range,
+                            `${t('Pokaż sprint')}: ${sprint.name} · ${dayLabel(range.start)} – ${dayLabel(range.end)}`,
+                          )
                         )}
                       </div>
                     </td>
@@ -487,9 +563,17 @@ export default function Timeline({
                 );
               })}
 
-              {data.items.map((item) => {
-                const range = preview?.id === item.id ? preview.range : itemRange(item);
-                const geometry = range ? taskGeometry(range, window) : null;
+              {rows.map(({ item, original, dates }) => {
+                const previewing = preview?.id === item.id;
+                const range = previewing ? preview.range : original;
+                const geometry =
+                  range && (previewing || inView(range))
+                    ? taskGeometry(range, window, previewing)
+                    : null;
+                // Removing the dragged edge before pointerup loses pointer capture.
+                const handles = previewing && original ? taskGeometry(original, window) : geometry;
+                const partial =
+                  range && range.start === range.end && (!item.start_on || !item.end_on);
                 const canEdit = item.editable && !!item.update_dates_url;
                 return (
                   <tr
@@ -504,7 +588,7 @@ export default function Timeline({
                         {todayLine}
                         {range && geometry ? (
                           <div
-                            className={`work-timeline-bar status-${item.category} ${preview?.id === item.id ? 'is-dragging' : ''} ${geometry.clippedStart ? 'is-clipped-start' : ''} ${geometry.clippedEnd ? 'is-clipped-end' : ''} ${!item.start_on || !item.end_on ? 'is-partial' : ''}`}
+                            className={`work-timeline-bar status-${item.category} ${previewing ? 'is-dragging' : ''} ${geometry.clippedStart ? 'is-clipped-start' : ''} ${geometry.clippedEnd ? 'is-clipped-end' : ''} ${partial ? 'is-partial' : ''}`}
                             style={{
                               ...statusColorStyle(item.status_color),
                               left: geometry.left,
@@ -514,9 +598,9 @@ export default function Timeline({
                             <button
                               type="button"
                               className="work-timeline-bar-body"
-                              aria-label={`${item.key}: ${dateSummary(item)}. ${canEdit ? t('Edytuj daty') : item.title}`}
+                              aria-label={`${item.key}: ${dates}. ${canEdit ? t('Edytuj daty') : item.title}`}
                               aria-describedby={canEdit ? 'timeline-keyboard-help' : undefined}
-                              title={`${item.key} · ${item.title}\n${dateSummary(item)}`}
+                              title={`${item.key} · ${item.title}\n${dates}`}
                               aria-disabled={locked}
                               onPointerDown={(event) => canEdit && begin(event, item, 'move')}
                               onPointerMove={move}
@@ -541,28 +625,31 @@ export default function Timeline({
                                 )
                                   return;
                                 event.preventDefault();
+                                const target = event.currentTarget;
+                                const mode = event.shiftKey ? 'end' : 'move';
                                 const next = shiftTask(
                                   range,
                                   event.key === 'ArrowLeft' ? -1 : 1,
-                                  event.shiftKey ? 'end' : 'move',
+                                  mode,
                                 );
+                                if (next.start === range.start && next.end === range.end) return;
                                 setPreview({ id: item.id, range: next });
-                                void save(
-                                  item,
-                                  ...movedDates(item, next, event.shiftKey ? 'end' : 'move'),
-                                );
+                                void save(item, ...movedDates(item, next, mode)).then((saved) => {
+                                  if (saved && !inView(next) && document.activeElement === target)
+                                    reveal(target, beforeView(next) ? next.end : next.start);
+                                });
                               }}
                             >
-                              <span>
-                                {item.key} · {item.title}
-                              </span>
+                              {geometry.width >= 48 ? (
+                                <span>
+                                  {item.key} · {item.title}
+                                </span>
+                              ) : null}
                             </button>
-                            {canEdit && geometry.width >= 20
+                            {canEdit && handles && handles.width >= 20
                               ? (['start', 'end'] as const)
                                   .filter((edge) =>
-                                    edge === 'start'
-                                      ? !geometry.clippedStart
-                                      : !geometry.clippedEnd,
+                                    edge === 'start' ? !handles.clippedStart : !handles.clippedEnd,
                                   )
                                   .map((edge) => (
                                     <span
@@ -573,13 +660,15 @@ export default function Timeline({
                                       onPointerMove={move}
                                       onPointerUp={(event) => finish(event)}
                                       onPointerCancel={(event) => finish(event, true)}
+                                      onLostPointerCapture={(event) => finish(event, true)}
                                     />
                                   ))
                               : null}
-                            {preview?.id === item.id ? (
+                            {previewing ? (
                               <span className="work-timeline-drag-label">
                                 {dayLabel(range.start)} – {dayLabel(range.end)} ·{' '}
-                                {range.end - range.start + 1} {t('dni')}
+                                {range.end - range.start + 1}{' '}
+                                {range.start === range.end ? t('dzień') : t('dni')}
                               </span>
                             ) : null}
                           </div>
@@ -594,14 +683,7 @@ export default function Timeline({
                             {canEdit ? t('Zaplanuj zadanie') : t('Bez dat')}
                           </button>
                         ) : (
-                          <button
-                            type="button"
-                            className="work-timeline-outside"
-                            onClick={() => focusDay(range.start)}
-                          >
-                            <Icon name={range.end < window.start ? 'arrow-left' : 'arrow-right'} />
-                            {dateSummary(item)}
-                          </button>
+                          outsideButton(range, `${t('Pokaż na osi czasu')}: ${item.key} · ${dates}`)
                         )}
                       </div>
                     </td>
