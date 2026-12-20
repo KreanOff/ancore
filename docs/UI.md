@@ -563,8 +563,9 @@ wygrywa.
 [variables.css](../static/css/base/variables.css),
 [fonts.css](../static/css/base/fonts.css)
 
-Stosuj [ikony Ancore Marathon](../static/img/marathon/icons.svg) przez `Icon`
-w React i `data-icon` w Django. Każdy symbol ma pole 24 × 24, jednobarwne
+Stosuj [ikony Marathon](../static/img/marathon/icons.svg) przez `Icon`
+w React i `data-icon` w Django. W interfejsie pomijaj podpis z nazwą zestawu.
+Każdy symbol ma pole 24 × 24, jednobarwne
 wypełnienie i przezroczyste wycięcia. Ścięte narożniki i szerokie kreski
 pozostają czytelne w rozmiarze 16–18 px. Kolor pochodzi z `currentColor`,
 również dla priorytetów i statusów. Kontrolki CSS używają masek i obrazów

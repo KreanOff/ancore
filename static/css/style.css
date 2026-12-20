@@ -765,9 +765,3 @@ body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar) .main-conten
 }
 
 .ancore-emoji > svg { width: 100%; height: 100%; }
-
-.icon-credit {
-    font-size: var(--font-size-sm);
-    color: var(--text-primary);
-    text-align: center;
-}

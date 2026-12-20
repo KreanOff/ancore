@@ -18,7 +18,7 @@ oraz [Mechanizmy](MECHANISMS.md).
 | Katalog | Python poza migracjami | Migracje bez init | Szablony HTML | Metody test_* |
 | --- | ---: | ---: | ---: | ---: |
 | [backend/ancore](../backend/ancore) | 6 | 0 | 0 | 0 |
-| [backend/core](../backend/core) | 57 | 0 | 53 | 443 |
+| [backend/core](../backend/core) | 57 | 0 | 52 | 443 |
 | [backend/accounts](../backend/accounts) | 34 | 9 | 12 | 131 |
 | [backend/workplaces](../backend/workplaces) | 37 | 8 | 19 | 204 |
 | [backend/tasks](../backend/tasks) | 8 | 2 | 24 | 11 |
@@ -1148,7 +1148,6 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/core/templates/core/includes/entity_settings_sidebar.html](../backend/core/templates/core/includes/entity_settings_sidebar.html)
 - [backend/core/templates/core/includes/field_help.html](../backend/core/templates/core/includes/field_help.html)
 - [backend/core/templates/core/includes/file_name.html](../backend/core/templates/core/includes/file_name.html)
-- [backend/core/templates/core/includes/icon_credit.html](../backend/core/templates/core/includes/icon_credit.html)
 - [backend/core/templates/core/includes/load_more.html](../backend/core/templates/core/includes/load_more.html)
 - [backend/core/templates/core/includes/loading_indicator.html](../backend/core/templates/core/includes/loading_indicator.html)
 - [backend/core/templates/core/includes/modal_form_field.html](../backend/core/templates/core/includes/modal_form_field.html)

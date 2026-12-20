@@ -172,7 +172,6 @@ function GeneralSettingsPage({ initial, csrfToken }: PageProps) {
             </span>
           </div>
         </div>
-        <p className="icon-credit">{t('Ikony Ancore Marathon')}</p>
       </div>
     </div>
   );

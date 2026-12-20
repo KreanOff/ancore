@@ -69,6 +69,7 @@ class DashboardViewTests(TestCase):
         self.assertContains(response, 'Sesja')
         self.assertContains(response, f'action="{reverse("logout")}"')
         self.assertContains(response, 'Wyloguj się')
+        self.assertNotContains(response, 'class="icon-credit"')
         self.assertContains(response, reverse('workplaces:workplaces'))
         self.assertContains(response, 'Zarządzaj Workspace')
         self.assertNotContains(response, 'Zespół i zaproszenia')
