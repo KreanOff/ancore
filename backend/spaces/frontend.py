@@ -176,6 +176,8 @@ def task_members_payload(context):
     from accounts.avatar import account_avatar
     return {'can_manage': context['can_manage_team'], 'is_owner': context['is_team_owner'],
             'share_form': form_payload(context['share_form']),
+            **({'pagination': context['members_pagination'], 'filters': context['members_filters'],
+                'roles': context['member_role_options']} if 'members_pagination' in context else {}),
             'members': [{'id': member.pk, 'user_id': member.user_id,
                 'name': member.user.get_full_name() or member.user.email or member.user.username,
                 'email': member.user.email, 'avatar': account_avatar(member.user),
@@ -233,6 +235,8 @@ def task_page(request, context):
         'visibility': task.visibility, 'comments': [activity_payload(activity) for activity in context['comments']],
         'history': [activity_payload(activity) for activity in context['history']],
         'files': [file_payload(file) for file in context['files']],
+        'pagination': {key: context[f'{key}_pagination'] for key in ('comments', 'history', 'files', 'subtasks')},
+        'subtasks_filters': context['subtasks_filters'],
         'children': [item_payload(child) for group in context['subtask_status_groups'] for child in group['tasks']],
         'log_form': form_payload(context['log_form']), 'subtask_form': form_payload(context['subtask_form']),
         'work_log': {'total_minutes': context['work_log_total_minutes'], 'total_label': context['work_log_total_label'],

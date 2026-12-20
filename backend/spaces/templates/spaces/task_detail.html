@@ -3,7 +3,7 @@
 {% block extra_head %}{{ block.super }}
 <script src="{% static 'js/workplace-team.js' %}?v=20261206-query-panels" defer></script>
 <script src="{% static 'js/project-team.js' %}?v=20261206-query-panels" defer></script>
-<script src="{% static 'js/task-work-log.js' %}?v=20261205-work-log-toolbar" defer></script>
+<script src="{% static 'js/task-work-log.js' %}?v=20261219-pagination" defer></script>
 {% endblock %}
 {% block work_title %}{{ item.key }} · {{ task.title }}{% endblock %}
 {% block content %}
@@ -37,7 +37,7 @@
                     <section id="task-main" class="tasks-issue-content" role="tabpanel" aria-labelledby="task-tab-main" data-task-tab-panel="main"{% if task_tab != 'main' %} hidden{% endif %}>
                         {% if can_edit_task %}
                         <form method="post" enctype="multipart/form-data" class="tasks-issue-tool-row" aria-label="{% t 'Dodaj załącznik' %}" data-space-task-attachment-form>
-                            <h2 class="work-task-heading"><i data-icon="paperclip" aria-hidden="true"></i>{% t 'Załączniki' %} <span class="tasks-rail-count">{{ files|length }}</span></h2>
+                            <h2 class="work-task-heading"><i data-icon="paperclip" aria-hidden="true"></i>{% t 'Załączniki' %} <span class="tasks-rail-count">{{ files_pagination.count }}</span></h2>
                             {% csrf_token %}<input type="hidden" name="action" value="attachment">
                             <input type="file" name="files" accept="{{ comment_attachment_accept }}" multiple required aria-label="{% t 'Załączniki do dodania' %}">
                             <button type="submit" class="tasks-issue-tool tasks-issue-tool--labelled" data-space-task-submit-files><i data-icon="plus" aria-hidden="true"></i><span>{% t 'Dodaj załącznik' %}</span></button>
@@ -49,17 +49,18 @@
                             <button type="button" class="btn btn-secondary" data-space-task-retry-upload>{% t 'Spróbuj ponownie' %}</button>
                         </div>
                         {% elif files %}
-                        <div class="tasks-issue-tool-row"><h2 class="work-task-heading"><i data-icon="paperclip" aria-hidden="true"></i>{% t 'Załączniki' %} <span class="tasks-rail-count">{{ files|length }}</span></h2></div>
+                        <div class="tasks-issue-tool-row"><h2 class="work-task-heading"><i data-icon="paperclip" aria-hidden="true"></i>{% t 'Załączniki' %} <span class="tasks-rail-count">{{ files_pagination.count }}</span></h2></div>
                         {% endif %}
                         <div data-space-task-attachments>{% include 'spaces/task_attachments.html' %}</div>
                         <section class="tasks-issue-activity" aria-label="{% t 'Czat zadania' %}">
-                            <div class="tasks-issue-activity-head"><h2 class="work-task-heading"><i data-icon="messages-square" aria-hidden="true"></i>{% t 'Czat' %} <span class="tasks-rail-count">{{ comments|length }}</span></h2></div>
+                            <div class="tasks-issue-activity-head"><h2 class="work-task-heading"><i data-icon="messages-square" aria-hidden="true"></i>{% t 'Czat' %} <span class="tasks-rail-count">{{ comments_pagination.count }}</span></h2></div>
                             {% if can_edit_task %}<form id="activity-comment-form" method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="action" value="comment"><input type="hidden" name="activity_mentions" value="[]" data-mention-values></form>{% include 'tasks/includes/comment_composer.html' %}{% endif %}
                             <div class="tasks-issue-feed" data-activity-feed="comment" tabindex="0" aria-label="{% t 'Czat zadania' %}">
                                 {% for comment in comments %}{% include 'spaces/task_comment.html' %}{% empty %}
                                     {% include 'tasks/includes/detail_empty_state.html' with illustration='comments' title='Brak komentarzy w zadaniu.'|t description='Tutaj pojawią się komentarze dotyczące tego zadania.'|t activity_empty=True only %}
                                 {% endfor %}
                             </div>
+                            {% include 'core/includes/pagination.html' with pagination=comments_pagination label='Czat'|t only %}
                         </section>
                     </section>
                     <section id="task-subtasks" class="tasks-issue-content tasks-issue-subtasks" role="tabpanel" aria-labelledby="task-tab-subtasks" tabindex="0" data-task-tab-panel="subtasks"{% if task_tab != 'subtasks' %} hidden{% endif %}>
@@ -73,7 +74,7 @@
                                         <div class="space-task-query__options" data-space-query-show-options>
                                             <select class="tasks-inline-select" aria-label="{% t 'Status podzadania' %}" data-space-subtasks-filter>
                                                 <option value="">{% t 'Wszystkie statusy' %}</option>
-                                                {% for group in subtask_status_groups %}<option value="{{ group.appearance.key }}">{{ group.label }}</option>{% endfor %}
+                                                {% for group in subtask_status_groups %}<option value="{{ group.appearance.key }}"{% if group.appearance.key == subtasks_filters.status %} selected{% endif %}>{{ group.label }}</option>{% endfor %}
                                             </select>
                                         </div>
                                     </div>
@@ -94,7 +95,7 @@
                             </div>
                             <div class="tasks-filterbar-right app-toolbar__search"><details class="app-toolbar__search-disclosure">
                                 {% include 'core/includes/toolbar_search_toggle.html' %}
-                                <div class="app-toolbar__search-body"><label class="tasks-search-field"><i data-icon="search" aria-hidden="true"></i><input type="search" data-space-subtasks-search aria-label="{% t 'Szukaj podzadań' %}" placeholder="{% t 'Szukaj podzadań' %}" autocomplete="off"></label></div>
+                                <div class="app-toolbar__search-body"><label class="tasks-search-field"><i data-icon="search" aria-hidden="true"></i><input type="search" data-space-subtasks-search value="{{ subtasks_filters.query }}" aria-label="{% t 'Szukaj podzadań' %}" placeholder="{% t 'Szukaj podzadań' %}" autocomplete="off"></label></div>
                             </details></div>
                             {% if can_edit_task %}
                                 <div class="app-toolbar__actions" data-toolbar-selection-actions data-space-subtasks-selection-actions hidden>
@@ -110,6 +111,7 @@
                                 <div class="tasks-issue-list">{% for item in group.tasks %}{% include 'spaces/row.html' with view='subtasks' %}{% endfor %}</div>
                             </section>{% endif %}{% endfor %}
                         </div>{% else %}{% include 'tasks/includes/detail_empty_state.html' with illustration='tasks' title='Brak podzadań.'|t description='Podzadania pomagają podzielić pracę na mniejsze kroki.'|t only %}{% endif %}
+                        {% include 'core/includes/pagination.html' with pagination=subtasks_pagination label='Podzadania'|t only %}
                         <div data-space-subtasks-empty hidden>{% include 'tasks/includes/detail_empty_state.html' with text_only=True title='Brak pasujących podzadań.'|t description='Zmień lub wyczyść filtry i wyszukiwanie.'|t only %}</div>
                     </section>
                     <section id="task-work-log" class="tasks-work-log tasks-issue-content" role="tabpanel" aria-labelledby="task-tab-work-log" tabindex="0" data-task-tab-panel="work-log"{% if task_tab != 'work-log' %} hidden{% endif %}>{% include 'tasks/includes/work_log_list.html' %}</section>
@@ -118,6 +120,7 @@
                     </section>
                     <section id="task-history" class="tasks-issue-content" role="tabpanel" aria-labelledby="task-tab-history" tabindex="0" data-task-tab-panel="history"{% if task_tab != 'history' %} hidden{% endif %}>
                         <div class="tasks-issue-feed" data-activity-feed="history" tabindex="0" aria-label="{% t 'Historia zadania' %}">{% for item in history %}{% include 'tasks/includes/task_activity_item.html' with item=item only %}{% empty %}<p class="tasks-issue-empty-feed" data-activity-empty-initial>{% t 'Brak historii zmian w zadaniu.' %}</p>{% endfor %}</div>
+                        {% include 'core/includes/pagination.html' with pagination=history_pagination label='Historia'|t only %}
                     </section>
                 </div>
             </main>

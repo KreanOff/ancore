@@ -14149,6 +14149,32 @@ body.is-resizing-directory-columns {
     padding-top: 1rem;
     padding-bottom: 0;
 }
+/* Keep the active task list tall enough for the footer on a short final page.
+   The mobile layout scrolls the parent instead of the primary body. */
+.work-task-page .tasks-issue-primary-body:has(> .tasks-issue-content:not([hidden]) .app-pagination) {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+}
+.work-task-page .tasks-issue-primary-body > .tasks-issue-content:not([hidden]):has(.app-pagination),
+.work-task-page :is(.tasks-issue-activity, [data-project-team-members]):has(> .app-pagination) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+    padding-block-end: 0;
+}
+.work-task-page :is(.tasks-issue-content, .tasks-issue-activity, [data-project-team-members]) > .app-pagination {
+    width: auto;
+    margin-inline: calc(-1 * var(--tasks-issue-content-padding-x));
+}
+.work-task-page #task-main > .app-pagination {
+    /* The attachment list ends where the chat starts. */
+    margin-top: 0;
+}
+.work-task-page #task-history:has(> .app-pagination) > .tasks-issue-feed {
+    max-height: none;
+    overflow: visible;
+}
 .tasks-issue-tabbar {
     display: flex;
     align-items: center;

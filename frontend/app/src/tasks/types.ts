@@ -1,3 +1,4 @@
+import type { PaginationData } from '../shared/Pagination';
 import type { AvatarData } from '../shared/Avatar';
 import type { ToolbarQueryOptionsData } from '../shared/DirectoryToolbar';
 import type { FormSchema } from '../forms/FormDialog';
@@ -60,6 +61,9 @@ export interface Team {
   is_owner: boolean;
   share_form: FormSchema;
   members: Member[];
+  pagination?: PaginationData;
+  roles?: string[];
+  filters?: { query: string; role: string; sort: string };
 }
 export interface TaskData {
   item: Item;
@@ -89,20 +93,17 @@ export interface TaskData {
   history: Activity[];
   files: FileData[];
   children: Item[];
+  pagination?: Record<'subtasks' | 'comments' | 'files' | 'history', PaginationData>;
+  subtasks_filters?: { query: string; status: string; sort: string };
   log_form: FormSchema;
   subtask_form: FormSchema;
-  work_log: {
+  work_log: PaginationData & {
     query?: string;
     search_url?: string;
     search_params?: [string, string][];
     toolbar?: ToolbarQueryOptionsData;
     total_minutes: number;
     total_label: string;
-    count: number;
-    page: number;
-    pages: number;
-    previous: string;
-    next: string;
     results: Log[];
   };
   team: Team;

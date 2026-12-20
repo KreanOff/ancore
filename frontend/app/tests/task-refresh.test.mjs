@@ -77,7 +77,7 @@ function childHarness() {
     context = {
       initial: { api_url: '/api/v1/page/', url: '/space/test/tasks/TS-1/?tab=subtasks' },
       csrfToken: 'token',
-      workLogURL: { current: '/space/test/tasks/TS-1/?tab=subtasks' },
+      taskUrl: { current: '/space/test/tasks/TS-1/?tab=subtasks' },
       life: { current: new AbortController() },
       actionPending: { current: false },
       dialogReturnFocus: { current: null },

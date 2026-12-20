@@ -1,9 +1,9 @@
 {% load ancore_i18n %}
 <div class="workplace-edit-modal__team-toolbar tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--embedded app-toolbar--switch-on-selection" role="group" aria-label="{% t 'Narzędzia udostępniania zadania' %}">
     {% if can_manage_team and project.visibility == 'private' %}
-    {% include 'core/includes/toolbar_list_count.html' with list_type='Członkowie'|t list_count=members|length selectable=True only %}
+    {% include 'core/includes/toolbar_list_count.html' with list_type='Członkowie'|t list_count=members_pagination.count selectable=True only %}
     {% else %}
-    {% include 'core/includes/toolbar_list_count.html' with list_type='Członkowie'|t list_count=members|length only %}
+    {% include 'core/includes/toolbar_list_count.html' with list_type='Członkowie'|t list_count=members_pagination.count only %}
     {% endif %}
     <div class="app-toolbar__controls tasks-filterbar-left">
         <details class="tasks-project-filter-builder tasks-directory-filter-aggregate" data-task-team-filter>
@@ -34,7 +34,7 @@
     </div>
     <div class="app-toolbar__search tasks-filterbar-right"><details class="app-toolbar__search-disclosure">
         {% include 'core/includes/toolbar_search_toggle.html' %}
-        <div class="app-toolbar__search-body"><label class="tasks-search-field"><i data-icon="search" aria-hidden="true"></i><input type="search" data-task-team-search aria-label="{% t 'Szukaj członków' %}" placeholder="{% t 'Szukaj członków' %}" autocomplete="off"></label></div>
+        <div class="app-toolbar__search-body"><label class="tasks-search-field"><i data-icon="search" aria-hidden="true"></i><input type="search" data-task-team-search value="{{ members_filters.query }}" aria-label="{% t 'Szukaj członków' %}" placeholder="{% t 'Szukaj członków' %}" autocomplete="off"></label></div>
     </details></div>
     {% if can_manage_team and project.visibility == 'private' %}<div class="app-toolbar__actions" data-toolbar-normal-actions>
         <button type="button" class="tasks-filter-button app-action-pill app-action-primary" data-project-share-open aria-haspopup="dialog" aria-controls="{{ team_kind }}-share-modal"><i data-icon="plus" aria-hidden="true"></i><span>{% t 'Udostępnij' %}</span></button>
@@ -46,3 +46,4 @@
 {% if project.visibility == 'public' %}<p class="workplace-team__hint">{% t 'Zadanie publiczne dziedziczy dostęp z przestrzeni i zadania nadrzędnego. Aby udostępniać wybranym osobom, ustaw widoczność „Prywatne” w edycji zadania.' %}</p>{% endif %}
 {% include 'workplaces/includes/members_table.html' with project_team=True %}
 {% if members %}<div data-task-team-empty hidden>{% include 'tasks/includes/detail_empty_state.html' with text_only=True title='Brak pasujących członków.'|t description='Zmień lub wyczyść filtry i wyszukiwanie.'|t only %}</div>{% endif %}
+{% include 'core/includes/pagination.html' with pagination=members_pagination label='Członkowie'|t only %}

@@ -145,6 +145,83 @@ class DetailParityTests(TestCase):
         self.assertIn('view=backlog', first.context['work_log_next_url'])
         self.assertIn('work_log_page=2', first.context['work_log_next_url'])
 
+    def test_independent_task_lists_page_without_losing_space_context(self):
+        from workplaces.services import scoped_workplace_app_path
+        from .models import SpaceTaskActivity, SpaceTaskFile
+
+        SpaceTaskActivity.objects.bulk_create([
+            SpaceTaskActivity(task=self.task, kind=kind, actor=self.owner, message=f'{kind} {index}')
+            for index in range(52) for kind in ('comment', 'system')
+        ])
+        SpaceTaskFile.objects.bulk_create([
+            SpaceTaskFile(task=self.task, file=f'upload-{i}.txt', filename=f'Plik {i}.txt') for i in range(51)
+        ])
+        api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/')
+        target = self.task_url('?view=list&page=3&tab=main&files_page=2')
+        first = self.client.get(api, {'url': target}).json()['data']
+        self.assertEqual(len(first['comments']), 50)
+        self.assertEqual(len(first['history']), 50)
+        self.assertEqual(len(first['files']), 1)
+        self.assertEqual(first['pagination']['files']['count'], 51)
+        self.assertEqual(first['back_url'], self.url('?view=list&page=3'))
+        link = first['pagination']['comments']['next']
+        self.assertIn('files_page=2', link)
+        second = self.client.get(api, {'url': link}).json()['data']
+        self.assertEqual(len(second['comments']), 2)
+        self.assertEqual(second['files'], first['files'])
+        self.assertFalse({row['id'] for row in first['comments']} & {row['id'] for row in second['comments']})
+        self.assertContains(self.client.get(link), '51–52 z 52')
+        self.task.attachments.all().delete()
+        updated = self.client.get(api, {'url': link}).json()
+        self.assertIn('files_page=1', updated['url'])
+        self.assertEqual(updated['data']['files'], [])
+
+    def test_subtask_filters_sort_and_visibility_precede_pagination(self):
+        from workplaces.services import scoped_workplace_app_path
+
+        for index in range(51):
+            child = SpaceTask.objects.create(space=self.space, parent=self.task, title=f'Etap {index:02}', created_by=self.owner)
+        SpaceTask.objects.create(space=self.space, parent=self.task, title='Etap 99', created_by=self.owner,
+                                 visibility='private', private_owner=self.owner)
+        self.login(self.member)
+        api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/')
+        target = self.task_url('?tab=subtasks&subtasks_sort=desc&subtasks_q=Etap&subtasks_status=new')
+        first = self.client.get(api, {'url': target}).json()['data']
+        self.assertEqual(first['pagination']['subtasks']['count'], 51)
+        self.assertEqual(len(first['children']), 50)
+        self.assertEqual(first['children'][0]['title'], 'Etap 50')
+        second = self.client.get(api, {'url': first['pagination']['subtasks']['next']}).json()['data']
+        self.assertEqual([row['title'] for row in second['children']], ['Etap 00'])
+        link = self.client.get(self.url(f'tasks/{child.work_item.key}/?view=list&page=3')).url
+        self.assertIn('subtasks_page=2', link)
+        self.assertIn('page=3', link)
+        self.assertContains(self.client.get(link), 'Etap 50')
+
+    def test_inherited_member_page_preserves_search_and_includes_roles_from_all_pages(self):
+        from workplaces.models import WorkplaceMembership
+        from workplaces.services import scoped_workplace_app_path
+        from .models import SpaceMembership
+
+        users = get_user_model().objects.bulk_create([
+            get_user_model()(username=f'worker-{i}', email=f'worker-{i:02}@example.test') for i in range(51)
+        ])
+        WorkplaceMembership.objects.bulk_create([WorkplaceMembership(workplace=self.workspace, user=user) for user in users])
+        SpaceMembership.objects.bulk_create([
+            SpaceMembership(space=self.space, user=user, role='observer' if i == 50 else 'member')
+            for i, user in enumerate(users)
+        ])
+        api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/')
+        target = self.task_url('?tab=members&members_q=worker&members_sort=asc')
+        first = self.client.get(api, {'url': target}).json()['data']['team']
+        self.assertEqual(first['pagination']['count'], 51)
+        self.assertEqual(len(first['members']), 50)
+        self.assertIn('Obserwator', first['roles'])
+        second = self.client.get(api, {'url': first['pagination']['next']}).json()['data']['team']
+        self.assertEqual([person['email'] for person in second['members']], ['worker-50@example.test'])
+        filtered = self.client.get(api, {'url': target + '&members_role=Obserwator'}).json()['data']['team']
+        self.assertEqual(filtered['members'], second['members'])
+        self.assertFalse(any(person['can_change'] for person in filtered['members']))
+
     def test_member_table_inherited_and_private_roles_share_remove(self):
         response = self.client.get(self.task_url('team/'))
         self.assertEqual(response.status_code, 200)

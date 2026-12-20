@@ -1,4 +1,4 @@
-import { locale, t } from '../shared/i18n';
+import { t } from '../shared/i18n';
 import { TaskMetadata } from '../shared/TaskMetadata';
 import {
   ToolbarSelectionActions,
@@ -9,12 +9,12 @@ import {
 } from '../shared/DirectoryToolbar';
 import { ToolbarChoiceSort } from '../shared/ToolbarQueryPanel';
 import { EmptyState } from '../shared/EmptyState';
-import { LoadMore } from '../shared/LoadMore';
+import { Pagination, type PaginationData } from '../shared/Pagination';
 import { PageHeader } from '../shared/PageHeader';
 import { PageTabs } from '../shared/PageTabs';
 import { RightSidebarContent } from '../shared/RightSidebarContent';
 import { statusColorStyle } from '../shared/status-color';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FormDialog, type FormDialogData } from '../forms/FormDialog';
 import { Avatar } from '../shared/Avatar';
 import { Icon } from '../shared/Icon';
@@ -41,6 +41,8 @@ import CommentComposer from './CommentComposer';
 import SchemaDialog, { type DialogData } from './SchemaDialog';
 import { TaskWorkflowActions, TaskWorkflowStatus } from './TaskWorkflow';
 import type { Log, Member, TaskData, Team } from './types';
+
+type TaskList = 'work_log' | 'members' | 'subtasks' | 'comments' | 'files' | 'history';
 
 const subtaskSortOptions = [
   { value: 'default', label: t('Domyślnie'), icon: 'arrow-up-down' },
@@ -71,24 +73,20 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
   const initialData = initial.data as TaskData;
   const [data, setData] = useState(initialData),
     [tab, setTab] = useState(initialData.tab),
-    [busy, setBusy] = useState(false),
+    [saving, setBusy] = useState(false),
     [pendingStatus, setPendingStatus] = useState(''),
     [error, setError] = useState(initialData.error),
-    [logLoading, setLogLoading] = useState(false),
-    [logError, setLogError] = useState(''),
+    [loadingList, setLoadingList] = useState<TaskList>(),
+    [listError, setListError] = useState<{ list: TaskList; message: string }>(),
     [logQueryError, setLogQueryError] = useState(''),
     [refreshFailed, setRefreshFailed] = useState(false),
     [dialog, setDialog] = useState<DialogData | null>(null),
     [childEditor, setChildEditor] = useState<FormDialogData | null>(null),
     [selected, setSelected] = useState<Set<number>>(new Set()),
-    [sort, setSort] = useState<(typeof subtaskSortOptions)[number]>(subtaskSortOptions[0]),
-    [childStatus, setChildStatus] = useState(''),
-    [childQuery, setChildQuery] = useState(''),
+    [childQuery, setChildQuery] = useState(initialData.subtasks_filters?.query || ''),
     [logSelected, setLogSelected] = useState<Set<number>>(new Set()),
     [memberSelected, setMemberSelected] = useState<Set<number | string>>(new Set()),
-    [memberRole, setMemberRole] = useState(''),
-    [memberQuery, setMemberQuery] = useState(''),
-    [memberSort, setMemberSort] = useState('default'),
+    [memberQuery, setMemberQuery] = useState(initialData.team.filters?.query || ''),
     [roleMember, setRoleMember] = useState<Member | null>(null),
     [uploads, setUploads] = useState<File[]>([]),
     [preview, setPreview] = useState<PreviewTarget | null>(null);
@@ -96,48 +94,82 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
     shareButton = useRef<HTMLButtonElement>(null),
     files = useRef<HTMLInputElement>(null),
     life = useRef(new AbortController()),
-    workLogURL = useRef(initial.url),
-    logRequest = useRef<AbortController>(),
-    pendingLogQuery = useRef<string>(),
+    taskUrl = useRef(initial.url),
+    taskBody = useRef<HTMLDivElement>(null),
+    scrollList = useRef<TaskList>(),
+    listRequest = useRef<AbortController>(),
+    pendingQuery = useRef<string>(),
+    searchTimer = useRef<ReturnType<typeof setTimeout>>(),
     latest = useRef(data),
     actionPending = useRef(false);
+  const busy = saving || !!loadingList;
   latest.current = data;
-  useEffect(() => abortReadOnNavigation(() => logRequest.current), []);
+  useEffect(() => abortReadOnNavigation(() => listRequest.current), []);
   useEffect(
     () => () => {
+      clearTimeout(searchTimer.current);
       life.current.abort();
-      logRequest.current?.abort();
+      listRequest.current?.abort();
     },
     [],
   );
   useEffect(() => {
     document.title = `${data.item.key} · ${data.item.title} | ancore`;
   }, [data.item.key, data.item.title]);
+  useLayoutEffect(() => {
+    const list = scrollList.current;
+    scrollList.current = undefined;
+    if (!list) return;
+    // The scroll container changes on mobile. Chat and attachments share the main tab.
+    const selector =
+      list === 'comments'
+        ? '#task-main .tasks-issue-activity'
+        : list === 'files'
+          ? '#task-main'
+          : '#task-' + list.replace('_', '-');
+    const body = taskBody.current;
+    const section = body?.querySelector<HTMLElement>(selector);
+    if (!body || !section || section.closest('[hidden]')) return;
+    const viewport =
+      body.scrollHeight > body.clientHeight ? body : body.closest<HTMLElement>('.tasks-issue-main');
+    if (viewport) {
+      // Only scroll the task panel. Keep its header and tabs in place even under CSS zoom.
+      const bounds = viewport.getBoundingClientRect();
+      const offset = section.getBoundingClientRect().top - bounds.top;
+      if (bounds.height) viewport.scrollTop += (offset * viewport.offsetHeight) / bounds.height;
+    }
+    if (section.querySelector('.app-pagination button:focus-visible')) {
+      section.focus({ preventScroll: true });
+    }
+  }, [data]);
   async function refresh() {
-    const page = await pageRequest<Page>(
-      initial.api_url,
-      workLogURL.current,
-      csrfToken,
-      life.current.signal,
-    );
+    const target = taskUrl.current;
+    const page = await pageRequest<Page>(initial.api_url, target, csrfToken, life.current.signal);
+    if (page.url && page.url !== target && taskUrl.current === target) {
+      taskUrl.current = page.url;
+      setPageLocation(page.url);
+    }
     setData(page.data as TaskData);
     setRefreshFailed(false);
     setError('');
   }
-  async function loadWorkLog(target?: string, baseline?: string) {
-    const changeQuery = target !== undefined;
-    if (actionPending.current || (!changeQuery && logRequest.current)) return;
-    const previous = data.work_log;
-    const nextTarget = changeQuery
-      ? mergeQueryChoice(pendingLogQuery.current, target, baseline)
-      : previous.next;
+  async function loadTaskList(list: TaskList, target: string, query = false, baseline?: string) {
+    clearTimeout(searchTimer.current);
+    if (actionPending.current) {
+      pendingQuery.current = undefined;
+      setLoadingList(undefined);
+      return;
+    }
+    if (!query && listRequest.current) return;
+    const nextTarget = query ? mergeQueryChoice(pendingQuery.current, target, baseline) : target;
     if (!nextTarget) return;
-    logRequest.current?.abort();
+    listRequest.current?.abort();
     const controller = new AbortController();
-    logRequest.current = controller;
-    if (changeQuery) pendingLogQuery.current = nextTarget;
-    setLogLoading(true);
-    setLogError('');
+    listRequest.current = controller;
+    if (query) pendingQuery.current = nextTarget;
+    setLoadingList(list);
+    setListError(undefined);
+    if (query && list !== 'work_log') setError('');
     setLogQueryError('');
     try {
       const page = await pageRequest<Page>(
@@ -149,43 +181,78 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
       if (controller.signal.aborted || life.current.signal.aborted) return;
       const source = page.data as TaskData;
       if (page.type !== initial.type || source?.item?.id !== data.item.id || !source.work_log)
-        throw new Error(t('Nie udało się odczytać dziennika pracy.'));
-      if (actionPending.current || latest.current.work_log !== previous) return;
-      const next = source.work_log;
-      workLogURL.current = nextTarget;
-      setData((current) =>
-        current.work_log === previous ? { ...current, work_log: next } : current,
-      );
-      setLogSelected((current) =>
-        changeQuery
-          ? new Set()
-          : new Set([...current].filter((id) => next.results.some((log) => log.id === id))),
-      );
-      const url = new URL(location.href);
-      url.searchParams.delete('work_log_page');
-      if (changeQuery) {
-        const applied = new URL(nextTarget, url.origin);
-        url.searchParams.delete('work_log_limit');
-        for (const key of ['work_log_q', 'work_log_author', 'work_log_sort']) {
-          const value = applied.searchParams.get(key);
-          if (value) url.searchParams.set(key, value);
-          else url.searchParams.delete(key);
-        }
-        setPageLocation(url, true);
-      } else {
-        url.searchParams.set('work_log_limit', String(next.results.length));
-        setPageLocation(url);
-      }
+        throw new Error(t('Nie udało się odświeżyć wyników.'));
+      if (actionPending.current || latest.current !== data) return;
+
+      // The task and the comment draft stay mounted. Refresh related links so switching
+      // between panels preserves every other page number and the space return URL.
+      if (!query) scrollList.current = list;
+      setData((current) => ({
+        ...current,
+        work_log: source.work_log,
+        team: source.team,
+        children: source.children,
+        subtasks_filters: source.subtasks_filters,
+        comments: source.comments,
+        files: source.files,
+        history: source.history,
+        pagination: source.pagination,
+        edit_page_url: source.edit_page_url,
+        tabs: source.tabs,
+      }));
+      if (list === 'work_log') setLogSelected(new Set());
+      if (list === 'subtasks') setSelected(new Set());
+      if (list === 'members') setMemberSelected(new Set());
+      const url = new URL(page.url || nextTarget, location.origin);
+      const active = new URL(location.href).searchParams.get('tab');
+      if (active) url.searchParams.set('tab', active);
+      taskUrl.current = url.pathname + url.search;
+      setPageLocation(url, true);
     } catch (exception) {
-      if (!controller.signal.aborted && !life.current.signal.aborted)
-        (changeQuery ? setLogQueryError : setLogError)(errorMessage(exception));
+      if (!controller.signal.aborted && !life.current.signal.aborted) {
+        const message = errorMessage(exception);
+        if (!query) setListError({ list, message });
+        else if (list === 'work_log') setLogQueryError(message);
+        else setError(message);
+      }
     } finally {
-      if (logRequest.current === controller) {
-        logRequest.current = undefined;
-        pendingLogQuery.current = undefined;
-        setLogLoading(false);
+      if (listRequest.current === controller) {
+        listRequest.current = undefined;
+        pendingQuery.current = undefined;
+        setLoadingList(undefined);
       }
     }
+  }
+  function changeListFilter(list: 'subtasks' | 'members', field: string, value: string) {
+    clearTimeout(searchTimer.current);
+    const url = new URL(pendingQuery.current || taskUrl.current, location.origin);
+    url.searchParams.set('tab', list);
+    url.searchParams.delete(list + '_page');
+    const key = list + '_' + field;
+    if (value && !(field === 'sort' && value === 'default')) url.searchParams.set(key, value);
+    else url.searchParams.delete(key);
+    const target = url.pathname + url.search;
+    if (field !== 'q') {
+      void loadTaskList(list, target, true);
+      return;
+    }
+    listRequest.current?.abort();
+    listRequest.current = undefined;
+    pendingQuery.current = target;
+    setLoadingList(list);
+    searchTimer.current = setTimeout(() => void loadTaskList(list, target, true), 300);
+  }
+  function pager(list: TaskList, pagination: PaginationData | undefined, label: string) {
+    return (
+      <Pagination
+        data={pagination}
+        loading={loadingList === list}
+        disabled={busy}
+        error={listError?.list === list ? listError.message : undefined}
+        onChange={(target) => void loadTaskList(list, target)}
+        label={label}
+      />
+    );
   }
   function refreshError(exception: unknown) {
     if (life.current.signal.aborted) return;
@@ -210,7 +277,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
       setBusy(false);
     }
   }
-  async function act(values: Record<string, string> | FormData, url = initial.url) {
+  async function act(values: Record<string, string> | FormData, url = taskUrl.current) {
     if (actionPending.current) return false;
     const body = values instanceof FormData ? values : new FormData();
     if (!(values instanceof FormData))
@@ -230,6 +297,19 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
       if (body.get('action') === 'delete') {
         navigate(result.redirect || data.back_url);
         return true;
+      }
+      // A new top-level comment or attachment belongs to the first page.
+      const added =
+        body.get('action') === 'comment'
+          ? 'comments'
+          : body.get('action') === 'attachment'
+            ? 'files'
+            : null;
+      if (added && (data.pagination?.[added].page || 1) > 1) {
+        const target = new URL(taskUrl.current, location.origin);
+        target.searchParams.delete(added + '_page');
+        taskUrl.current = target.pathname + target.search;
+        setPageLocation(taskUrl.current);
       }
       // The mutation is committed even when its follow-up read fails.
       try {
@@ -339,7 +419,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
         schema: data.log_form,
         action: entry ? 'edit_work_log' : 'add_work_log',
         values: entry?.form_values,
-        url: workLogURL.current,
+        url: taskUrl.current,
       },
       trigger,
     );
@@ -348,7 +428,8 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
     setTab(key);
     const url = new URL(location.href);
     url.searchParams.set('tab', key);
-    setPageLocation(url.pathname + url.search);
+    taskUrl.current = url.pathname + url.search;
+    setPageLocation(taskUrl.current);
   }
   function choose(item: Item, checked: boolean) {
     setSelected((current) => {
@@ -358,13 +439,9 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
       return next;
     });
   }
-  const childSearch = childQuery.trim().toLocaleLowerCase(locale);
-  const shownChildren = data.children.filter(
-    (child) =>
-      (!childStatus || child.status === childStatus) &&
-      (!childSearch ||
-        `${child.key} ${child.title}`.toLocaleLowerCase(locale).includes(childSearch)),
-  );
+  const childSearch = childQuery.trim();
+  const childStatus = data.subtasks_filters?.status || '';
+  const shownChildren = data.children;
   const selectedChildren = data.can_edit
     ? shownChildren.filter((child) => child.editable && selected.has(child.task_id))
     : [];
@@ -400,7 +477,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
       () => {
         void act(
           { action: 'delete_work_log', work_log_ids: selectedLogs.map(({ id }) => id).join(',') },
-          workLogURL.current,
+          taskUrl.current,
         ).then((ok) => {
           if (ok) setLogSelected(new Set());
         });
@@ -408,18 +485,12 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
     );
   }
   const canManageSharing = data.visibility === 'private' && data.team.can_manage;
-  const memberSearch = memberQuery.trim().toLocaleLowerCase(locale);
-  const memberRoles = [...new Set(data.team.members.map(({ role_label }) => role_label))];
-  const shownMembers = data.team.members.filter(
-    (member) =>
-      (!memberRole || member.role_label === memberRole) &&
-      (!memberSearch ||
-        `${member.name} ${member.email}`.toLocaleLowerCase(locale).includes(memberSearch)),
-  );
-  if (memberSort !== 'default')
-    shownMembers.sort(
-      (a, b) => a.name.localeCompare(b.name, locale) * (memberSort === 'asc' ? 1 : -1),
-    );
+  const memberSearch = memberQuery.trim();
+  const memberRole = data.team.filters?.role || '';
+  const memberRoles = data.team.roles || [
+    ...new Set(data.team.members.map(({ role_label }) => role_label)),
+  ];
+  const shownMembers = data.team.members;
   const selectedMembers = canManageSharing
     ? shownMembers.filter((member) => member.can_change && memberSelected.has(member.id))
     : [];
@@ -546,7 +617,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
         <div className="react-task-preview">
           <div className="tasks-issue-main">
             <main className="tasks-issue-primary">
-              <div className="tasks-issue-primary-body">
+              <div className="tasks-issue-primary-body" ref={taskBody}>
                 <section
                   className="tasks-issue-content tasks-issue-overview"
                   aria-label={t('Temat i opis zadania')}
@@ -570,6 +641,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                   id="task-main"
                   className="tasks-issue-content"
                   role="tabpanel"
+                  tabIndex={-1}
                   aria-labelledby="task-tab-main"
                   hidden={tab !== 'main'}
                 >
@@ -577,7 +649,9 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                     <div className="tasks-issue-tool-row">
                       <h2 className="work-task-heading">
                         <Icon name="paperclip" /> {t('Załączniki')}
-                        <span className="tasks-rail-count">{data.files.length}</span>
+                        <span className="tasks-rail-count">
+                          {data.pagination?.files.count ?? data.files.length}
+                        </span>
                       </h2>
                       {data.can_edit && (
                         <button
@@ -653,18 +727,30 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                         : undefined
                     }
                   />
-                  <section className="tasks-issue-activity" aria-label={t('Czat zadania')}>
+                  {pager('files', data.pagination?.files, t('Załączniki'))}
+                  <section
+                    className="tasks-issue-activity"
+                    aria-label={t('Czat zadania')}
+                    tabIndex={-1}
+                  >
                     <div className="tasks-issue-activity-head">
                       <h2 className="work-task-heading">
                         <Icon name="messages-square" />
                         {t('Czat')}
-                        <span className="tasks-rail-count">{data.comments.length}</span>
+                        <span className="tasks-rail-count">
+                          {data.pagination?.comments.count ?? data.comments.length}
+                        </span>
                       </h2>
                     </div>
                     {data.can_edit ? (
                       <CommentComposer data={data} pending={busy} send={(body) => act(body)} />
                     ) : null}
-                    <div className="tasks-issue-feed" tabIndex={0} aria-label={t('Czat zadania')}>
+                    <div
+                      key={data.pagination?.comments.page}
+                      className="tasks-issue-feed"
+                      tabIndex={0}
+                      aria-label={t('Czat zadania')}
+                    >
                       {data.comments.length ? (
                         data.comments.map((item) => (
                           <ActivityItem key={item.id} item={item} onPreview={setPreview} />
@@ -677,6 +763,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                         />
                       )}
                     </div>
+                    {pager('comments', data.pagination?.comments, t('Czat'))}
                   </section>
                 </section>
                 <section
@@ -692,7 +779,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                     role="group"
                     aria-label={t('Narzędzia podzadań')}
                     listType={t('Podzadania')}
-                    listCount={shownChildren.length}
+                    listCount={data.pagination?.subtasks.count ?? shownChildren.length}
                     selectionCount={selectedChildren.length}
                     onClearSelection={() => setSelected(new Set())}
                     filters={
@@ -706,19 +793,17 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                             ...data.statuses.map(({ key, label }) => ({ value: key, label })),
                           ]}
                           onChange={(value) => {
-                            setChildStatus(value);
+                            changeListFilter('subtasks', 'status', value);
                             setSelected(new Set());
                           }}
                         />
                         <ToolbarChoiceSort
                           label={t('Sortuj podzadania')}
-                          value={sort.value}
+                          value={data.subtasks_filters?.sort || 'default'}
                           options={subtaskSortOptions}
                           onChange={(value) => {
-                            const option = subtaskSortOptions.find(
-                              (choice) => choice.value === value,
-                            );
-                            if (option) setSort(option);
+                            changeListFilter('subtasks', 'sort', value);
+                            setSelected(new Set());
                           }}
                           defaultValue="default"
                         />
@@ -731,9 +816,12 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                           type="search"
                           aria-label={t('Szukaj podzadań')}
                           placeholder={t('Szukaj podzadań')}
+                          maxLength={120}
+                          disabled={saving}
                           value={childQuery}
                           onChange={(event) => {
                             setChildQuery(event.target.value);
+                            changeListFilter('subtasks', 'q', event.target.value);
                             setSelected(new Set());
                           }}
                         />
@@ -770,7 +858,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                               title: t('Dodaj podzadanie'),
                               schema: data.subtask_form,
                               action: 'create_subtask_modal',
-                              url: initial.url,
+                              url: taskUrl.current,
                             })
                           }
                         >
@@ -781,7 +869,10 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                     }
                   />
                   {shownChildren.length ? (
-                    <div className="tasks-table-wrap tasks-board tasks-subtasks-board">
+                    <div
+                      key={data.pagination?.subtasks.page}
+                      className="tasks-table-wrap tasks-board tasks-subtasks-board"
+                    >
                       {data.statuses.map((status) => {
                         const children = shownChildren.filter((item) => item.status === status.key);
                         return children.length ? (
@@ -793,14 +884,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                             count={children.length}
                           >
                             <div className="tasks-issue-list">
-                              {(sort.value === 'default'
-                                ? children
-                                : [...children].sort(
-                                    (a, b) =>
-                                      (sort.value === 'asc' ? 1 : -1) *
-                                      a.title.localeCompare(b.title, locale, { numeric: true }),
-                                  )
-                              ).map((item) => (
+                              {children.map((item) => (
                                 <article
                                   className={`tasks-issue-row work-issue-row ${item.category === 'closed' ? 'completed' : ''} ${data.can_edit && item.editable && selected.has(item.task_id) ? 'checked' : ''}`}
                                   key={item.id}
@@ -887,6 +971,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                       }
                     />
                   )}
+                  {pager('subtasks', data.pagination?.subtasks, t('Podzadania'))}
                 </section>
                 <section
                   id="task-work-log"
@@ -909,7 +994,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                       url.search = new URLSearchParams(
                         Array.from(new FormData(form), ([key, value]) => [key, String(value)]),
                       ).toString();
-                      void navigate(url.pathname + url.search);
+                      void loadTaskList('work_log', url.pathname + url.search, true);
                     }}
                     listType={t('Wpisy')}
                     listCount={data.work_log.count}
@@ -920,7 +1005,9 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                         {data.work_log.toolbar ? (
                           <ToolbarQueryOptions
                             {...data.work_log.toolbar}
-                            onChange={loadWorkLog}
+                            onChange={(url, baseline) =>
+                              loadTaskList('work_log', url, true, baseline)
+                            }
                             error={logQueryError}
                           />
                         ) : null}
@@ -992,6 +1079,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                   </DirectoryToolbar>
                   {data.work_log.results.length ? (
                     <div
+                      key={data.work_log.page}
                       className={`tasks-table-wrap tasks-board app-data-table tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable tasks-work-log-sheet ${data.can_edit ? '' : 'tasks-work-log-sheet--readonly'}`}
                     >
                       <section
@@ -1138,21 +1226,13 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                       }
                     />
                   )}
-                  <LoadMore
-                    loaded={data.work_log.results.length}
-                    total={data.work_log.count}
-                    hasMore={!!data.work_log.next}
-                    loading={logLoading}
-                    disabled={busy}
-                    error={logError}
-                    onLoad={() => void loadWorkLog()}
-                    label={t('wpisy')}
-                  />
+                  {pager('work_log', data.work_log, t('Wpisy'))}
                 </section>
                 <section
                   id="task-members"
                   className="tasks-issue-content"
                   role="tabpanel"
+                  tabIndex={-1}
                   aria-labelledby="task-tab-members"
                   hidden={tab !== 'members'}
                 >
@@ -1161,7 +1241,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                     role="group"
                     aria-label={t('Narzędzia udostępniania zadania')}
                     listType={t('Członkowie')}
-                    listCount={shownMembers.length}
+                    listCount={data.team.pagination?.count ?? shownMembers.length}
                     selectionCount={selectedMembers.length}
                     onClearSelection={() => setMemberSelected(new Set())}
                     filters={
@@ -1175,15 +1255,18 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                             ...memberRoles.map((label) => ({ value: label, label })),
                           ]}
                           onChange={(value) => {
-                            setMemberRole(value);
+                            changeListFilter('members', 'role', value);
                             setMemberSelected(new Set());
                           }}
                         />
                         <ToolbarChoiceSort
                           label={t('Sortowanie członków')}
-                          value={memberSort}
+                          value={data.team.filters?.sort || 'default'}
                           options={memberSortOptions}
-                          onChange={setMemberSort}
+                          onChange={(value) => {
+                            changeListFilter('members', 'sort', value);
+                            setMemberSelected(new Set());
+                          }}
                           defaultValue="default"
                         />
                       </>
@@ -1195,9 +1278,12 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                           type="search"
                           aria-label={t('Szukaj członków')}
                           placeholder={t('Szukaj członków')}
+                          maxLength={120}
+                          disabled={saving}
                           value={memberQuery}
                           onChange={(event) => {
                             setMemberQuery(event.target.value);
+                            changeListFilter('members', 'q', event.target.value);
                             setMemberSelected(new Set());
                           }}
                         />
@@ -1258,6 +1344,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                   ) : null}
                   {shownMembers.length ? (
                     <Members
+                      key={data.team.pagination?.page}
                       members={shownMembers}
                       busy={busy || !canManageSharing}
                       changeableOnly
@@ -1279,6 +1366,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                       }
                     />
                   )}
+                  {pager('members', data.team.pagination, t('Członkowie'))}
                 </section>
                 <section
                   id="task-history"
@@ -1288,7 +1376,12 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                   tabIndex={0}
                   hidden={tab !== 'history'}
                 >
-                  <div className="tasks-issue-feed" tabIndex={0} aria-label={t('Historia zadania')}>
+                  <div
+                    key={data.pagination?.history.page}
+                    className="tasks-issue-feed"
+                    tabIndex={0}
+                    aria-label={t('Historia zadania')}
+                  >
                     {data.history.length ? (
                       data.history.map((item) => (
                         <ActivityItem key={item.id} item={item} onPreview={setPreview} />
@@ -1299,6 +1392,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                       </p>
                     )}
                   </div>
+                  {pager('history', data.pagination?.history, t('Historia'))}
                 </section>
               </div>
             </main>

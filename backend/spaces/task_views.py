@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from core.i18n import lazy_t, t
 from core.list_window import directory_query_choices, window_page, window_payload
 from django.db.models import F, Q, Sum, Value
-from django.db.models.functions import Concat
+from django.db.models.functions import Concat, Lower
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.http import Http404, JsonResponse
@@ -26,13 +26,12 @@ from dashboard.recent import remember_view
 from dashboard.collaboration import comment_mention_metadata, mention_choices
 from documents.previews import build_preview, inline_preview_response
 from workplaces.models import Workplace
-from workplaces.services import workplace_people
 from .access import editable_to, require_editable, visible_to, tree_ids, task_people
 from .description import task_description_html
 from .forms import SubtaskForm, MemberForm, TaskEditForm, WorkLogForm
 from .models import Space, SpaceTask, SpaceTaskFile, SpaceTaskMembership, SpaceTaskWorkLog
 from .services import manage_space, record, set_status, space_url, task_subtasks_url, task_url, visible_items
-from .views import detail_context, dialog_response, space_object, task_item
+from .views import base_context, dialog_response, space_object, task_item
 from .workflow import assert_snapshot
 
 
@@ -45,6 +44,10 @@ TASK_TABS = [('main', lazy_t('Główna'), 'file-text'), ('subtasks', lazy_t('Pod
 def return_url(request, space):
     params = request.GET.copy()
     params.pop('tab', None)
+    for name in ('files_page', 'comments_page', 'history_page', 'subtasks_page', 'subtasks_q',
+                 'subtasks_status', 'subtasks_sort', 'members_page', 'members_q', 'members_role',
+                 'members_sort', 'work_log_page', 'work_log_limit', 'work_log_q', 'work_log_author', 'work_log_sort'):
+        params.pop(name, None)
     params['view'] = params.get('view') if params.get('view') in {'list', 'board', 'backlog', 'timeline', 'overview', 'reports'} else 'list'
     return space_url(request, space, '?') + params.urlencode()
 
@@ -297,6 +300,46 @@ def edit_page(request, space_pk, key):
     return redirect(task_edit_return_url(request, task))
 
 
+def attachment_context(request, task):
+    files = task.attachments.filter(activity__isnull=True).order_by('-pk')
+    page = window_page(files, request, page_parameter='files_page')
+    return {'files': page, 'files_pagination': window_payload(request, page, extra={'tab': 'main'})}
+
+
+def task_lists(request, task):
+    # The surrounding space owns "page". Each panel has an independent parameter.
+    activities = visible_to(task.activities.all(), request.user).select_related('actor').order_by('-created_at', '-pk')
+    comments = window_page(activities.filter(kind='comment').prefetch_related('images'), request,
+                           page_parameter='comments_page')
+    history = window_page(activities.filter(kind='system'), request, page_parameter='history_page')
+    subtasks = visible_items(request).filter(task_id__in=tree_ids(task.subtasks.all()))
+    query = request.GET.get('subtasks_q', '').strip()[:120]
+    status = request.GET.get('subtasks_status', '')
+    sort = request.GET.get('subtasks_sort', '')
+    if query:
+        subtasks = subtasks.alias(search_text=Concat('key', Value(' '), 'task__title')).filter(
+            search_text__icontains=query,
+        )
+    if status in {row['key'] for row in task.space.statuses}:
+        subtasks = subtasks.filter(status=status)
+    else:
+        status = ''
+    if sort in {'asc', 'desc'}:
+        title = Lower('task__title')
+        subtasks = subtasks.order_by(title.asc() if sort == 'asc' else title.desc(), 'pk')
+    else:
+        sort = 'default'
+    children = window_page(subtasks, request, page_parameter='subtasks_page')
+    return {
+        **attachment_context(request, task),
+        'comments': comments, 'comments_pagination': window_payload(request, comments, extra={'tab': 'main'}),
+        'history': history, 'history_pagination': window_payload(request, history, extra={'tab': 'history'}),
+        'subtasks': children, 'subtask_count': children.paginator.count,
+        'subtasks_pagination': window_payload(request, children, extra={'tab': 'subtasks'}),
+        'subtasks_filters': {'query': query, 'status': status, 'sort': sort},
+    }
+
+
 @login_required
 @require_http_methods(['GET', 'POST'])
 def detail(request, space_pk, key):
@@ -469,7 +512,7 @@ def detail(request, space_pk, key):
             if action == 'attachment' and request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                 return JsonResponse({'status': 'success',
                     'attachments_html': render_to_string('spaces/task_attachments.html', {
-                        'files': task.attachments.filter(activity__isnull=True), 'space_url': space_url(request, space),
+                        **attachment_context(request, task), 'space_url': space_url(request, space),
                         'item': item, 'can_edit_task': can_edit,
                     }, request=request),
                     'activity_html': render_to_string('tasks/includes/task_activity_item.html', {'item': activity}, request=request),
@@ -477,8 +520,9 @@ def detail(request, space_pk, key):
             if action == 'comment' and request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                 return JsonResponse({'status': 'success', 'activity_html': render_to_string('spaces/task_comment.html', {'comment': activity, 'item': item, 'space_url': space_url(request, space)}, request=request)})
             return redirect(request.get_full_path())
-    # The task uses the shared issue shell while its URL and return keep space context.
-    context = detail_context(request, space, request.GET.get('view', 'list'))
+    # Reading a task must not paginate the parent view or change its return page.
+    context = {**base_context(request), 'space': space, 'space_url': space_url(request, space),
+               'view': request.GET.get('view', 'list'), **task_lists(request, task)}
     tabs = []
     for value, label, icon in TASK_TABS:
         params = request.GET.copy()
@@ -499,12 +543,7 @@ def detail(request, space_pk, key):
                    task_edit_page_url=space_url(request, space, f'tasks/{key}/edit/page/') + (
                        '?' + request.GET.urlencode() if request.GET else '') if can_edit else '',
                    member_edit_url=space_url(request, space, f'tasks/{key}/members/'),
-                   can_manage_task=can_edit and manages_task(request, task),
-                   subtasks=visible_items(request).filter(task_id__in=tree_ids(task.subtasks.all())),
-                   comments=visible_to(task.activities.filter(kind='comment'), request.user).select_related('actor').prefetch_related('images'),
-                   history=visible_to(task.activities.filter(kind='system'), request.user).select_related('actor'),
-                   files=task.attachments.filter(activity__isnull=True), logs=task.work_logs.select_related('author'),
-                   task_members=task.memberships.filter(user__in=workplace_people(request.workplace)).select_related('user'))
+                   can_manage_task=can_edit and manages_task(request, task))
     context['is_favorite'] = task.favorited_by.filter(pk=request.user.pk).exists()
     context.update(work_log_context(request, task))
     from .task_team import team_context
@@ -515,7 +554,6 @@ def detail(request, space_pk, key):
         child.url = task_url(request, child.task)
         child.status_label = next((status['label'] for status in space.display_statuses if status['key'] == child.status), child.status)
     context['subtask_status_groups'] = [{'status': status['category'], 'appearance': status, 'label': status['label'], 'tasks': [child for child in children if child.status == status['key']]} for status in space.display_statuses]
-    context['subtask_count'] = len(children)
     context.update(mention_people=mention_choices(task), comment_placeholder=t('Napisz komentarz; wpisz @ i imię osoby...'), comment_image_limit=MAX_COMMENT_ATTACHMENTS,
                    comment_image_max_size=attachment_max_size(), comment_attachment_accept=','.join(ATTACHMENT_VARIANTS),
                    attachment_variants=ATTACHMENT_VARIANTS,

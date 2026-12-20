@@ -7,7 +7,8 @@ from django.utils import timezone
 from django.http import QueryDict
 
 from core.i18n import t
-from .access import editable_to, visible_to
+from core.list_window import PAGE_SIZE
+from .access import editable_to, tree_ids, visible_to
 from .models import SpaceTask, SpaceTaskActivity
 from workplaces.services import can_manage_team, scoped_workplace_app_path, workplace_settings_url, workspace_owner
 from .models import Space, Sprint, WorkItem
@@ -108,10 +109,19 @@ def task_url(request, task):
 
 
 def task_subtasks_url(request, task):
-    """Return an already visible task to its root task's subtask list."""
+    """Keep a direct link to a child on its root's visible subtask page."""
+    item = task.work_item
     while task.parent_id:
         task = task.parent
-    return task_url(request, task) + '&tab=subtasks'
+    url = task_url(request, task) + '&tab=subtasks'
+    if any(key.startswith('subtasks_') for key in request.GET):
+        return url
+    preceding = visible_items(request).filter(
+        Q(rank__lt=item.rank) | Q(rank=item.rank, pk__lt=item.pk),
+        task_id__in=tree_ids(task.subtasks.all()),
+    ).count()
+    page = preceding // PAGE_SIZE + 1
+    return url + (f'&subtasks_page={page}' if page > 1 else '')
 
 
 @transaction.atomic

@@ -9,6 +9,7 @@ from django.http import Http404, JsonResponse
 from django.template.loader import render_to_string
 from django.views.decorators.http import require_GET, require_http_methods
 from core.i18n import lazy_t, t
+from core.list_window import window_page, window_payload
 from workplaces.models import Workplace
 from workplaces.team_views import TeamRoleSelect
 from .access import editable_to, task_people
@@ -55,10 +56,10 @@ def team_context(request, task):
     can_edit = editable_to(SpaceTask.objects.all(), request.user).filter(pk=task.pk).exists()
     manager = can_edit and manages_task(request, task)
     owner = manager and (task.visibility == 'public' or request.user.pk == task.private_owner_id)
-    people = task_people(task)
+    people = task_people(task).order_by('first_name', 'last_name', 'email', 'pk')
     if task.visibility == 'private':
         members = list(task.memberships.filter(user__in=people).exclude(user_id=task.private_owner_id)
-                       .select_related('user').order_by('role', 'user__email'))
+                       .select_related('user').order_by('role', 'user__email', 'pk'))
         for member in members:
             member.can_change = manager and (owner or member.role in {'member', 'observer'})
         if task.private_owner_id:
@@ -68,12 +69,35 @@ def team_context(request, task):
         members = [SimpleNamespace(user=person, user_id=person.pk, pk=person.pk, can_change=False,
                    get_role_display=t('Właściciel') if person.pk == (task.space.private_owner_id or task.space.user_id) else dict(SpaceTaskMembership._meta.get_field('role').choices).get(roles.get(person.pk), t('Dostęp odziedziczony')),
                    created_at=task.created_at if person.pk == task.space.user_id else None) for person in people]
-    roles_for_filter = {member.get_role_display() if callable(member.get_role_display) else member.get_role_display
-                        for member in members}
+    # Inherited roles and the private owner are resolved before filtering and paging.
+    def member_name(member):
+        return member.user.get_full_name() or member.user.email or member.user.username
+
+    def role_label(member):
+        return member.get_role_display() if callable(member.get_role_display) else member.get_role_display
+
+    roles_for_filter = {role_label(member) for member in members}
+    query = request.GET.get('members_q', '').strip()[:120]
+    role = request.GET.get('members_role', '')
+    sort = request.GET.get('members_sort', '')
+    if query:
+        members = [member for member in members
+                   if query.casefold() in f'{member_name(member)} {member.user.email}'.casefold()]
+    if role:
+        members = [member for member in members if role_label(member) == role]
+    if sort in {'asc', 'desc'}:
+        members.sort(key=lambda member: member_name(member).casefold(), reverse=sort == 'desc')
+    else:
+        sort = 'default'
+    page = window_page(members, request, page_parameter='members_page')
+    detail_url = space_url(request, task.space, f'tasks/{task.work_item.key}/')
     return {'project': task, 'team_app': 'spaces', 'team_name': task.title, 'team_kind': 'task', 'team_prefix': f'space-task-{task.pk}-',
-            'members': members, 'can_manage_team': manager, 'is_team_owner': owner,
+            'members': page.object_list,
+            'members_pagination': window_payload(request, page, detail_url, extra={'tab': 'members'}),
+            'members_filters': {'query': query, 'role': role, 'sort': sort},
+            'can_manage_team': manager, 'is_team_owner': owner,
             'member_role_options': sorted(roles_for_filter),
-            'can_select_team_members': any(member.can_change for member in members),
+            'can_select_team_members': any(member.can_change for member in page),
             'share_form': ShareForm(task=task, actor=request.user), 'team_url': space_url(request, task.space, f'tasks/{task.work_item.key}/team/')}
 
 

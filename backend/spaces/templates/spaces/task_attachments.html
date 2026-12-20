@@ -33,3 +33,4 @@
     </div>
 </section>
 {% endif %}
+{% if not in_comment %}{% include 'core/includes/pagination.html' with pagination=files_pagination label='Załączniki'|t only %}{% endif %}

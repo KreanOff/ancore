@@ -30,7 +30,7 @@ async function callbacks(file, names) {
   ).code;
 }
 const documents = await callbacks('documents/DirectoryPage.tsx', ['load', 'query', 'url']);
-const workLog = await callbacks('tasks/TaskPage.tsx', ['loadWorkLog']);
+const workLog = await callbacks('tasks/TaskPage.tsx', ['loadTaskList']);
 const queryChoice = await callbacks('shared/page.ts', ['mergeQueryChoice']);
 function deferred() {
   let resolve, reject;
@@ -103,8 +103,8 @@ function logHarness() {
   const data = {
     item: { id: 8, title: 'Displayed task title' },
     work_log: {
-      next: '/tasks/T-1/?tab=work-log&work_log_limit=40',
-      count: 50,
+      next: '/tasks/T-1/?tab=work-log&work_log_page=2',
+      count: 52,
       results: [{ id: 1 }],
     },
   };
@@ -113,11 +113,14 @@ function logHarness() {
     latest: { current: data },
     initial: { type: 'space-task', api_url: '/api/page/' },
     csrfToken: 'csrf',
-    logRequest: { current: undefined },
-    pendingLogQuery: { current: undefined },
+    searchTimer: { current: undefined },
+    clearTimeout,
+    scrollList: { current: undefined },
+    listRequest: { current: undefined },
+    pendingQuery: { current: undefined },
     actionPending: { current: false },
     life: { current: new AbortController() },
-    workLogURL: { current: '/tasks/T-1/' },
+    taskUrl: { current: '/tasks/T-1/' },
     logSelected: new Set([1]),
     location: { origin: 'https://app.test', href: 'https://app.test/tasks/T-1/?tab=comments' },
     pageRequest: async (...args) => {
@@ -126,7 +129,7 @@ function logHarness() {
     },
     setPageLocation: (...args) => locations.push(args),
   };
-  states(context, ['Data', 'LogLoading', 'LogError', 'LogQueryError', 'LogSelected']);
+  states(context, ['Data', 'LoadingList', 'ListError', 'LogQueryError', 'LogSelected']);
   Object.assign(context, execute(queryChoice, context));
   return { context, requests, locations, ...execute(workLog, context) };
 }
@@ -238,7 +241,7 @@ test('documents do not start overlapping page requests or publish data after unm
   await pending;
   assert.equal(app.context.data.rows.length, 1);
 });
-test('worklog loading updates only its window and preserves task details, selected rows and active tab', async () => {
+test('worklog page changes clear selection and preserve task details and active tab', async () => {
   const app = logHarness();
   app.context.response = {
     type: 'space-task',
@@ -247,11 +250,12 @@ test('worklog loading updates only its window and preserves task details, select
       work_log: { results: [{ id: 1 }, { id: 2 }], next: '', count: 2 },
     },
   };
-  await app.loadWorkLog();
+  await app.loadTaskList('work_log', app.context.data.work_log.next);
   assert.equal(app.context.data.item.title, 'Displayed task title');
   assert.equal(app.context.data.work_log.results.length, 2);
-  assert.deepEqual([...app.context.logSelected], [1]);
-  assert.equal(app.context.workLogURL.current, '/tasks/T-1/?tab=work-log&work_log_limit=40');
+  assert.deepEqual([...app.context.logSelected], []);
+  assert.equal(app.context.taskUrl.current, '/tasks/T-1/?tab=comments&work_log_page=2');
+  assert.equal(app.context.scrollList.current, 'work_log');
   assert.equal(app.locations[0][0].searchParams.get('tab'), 'comments');
 });
 test('worklog drops an older request after a task refresh and prevents duplicate reads', async () => {
@@ -261,8 +265,8 @@ test('worklog drops an older request after a task refresh and prevents duplicate
     app.requests.push(args);
     return waiting.promise;
   };
-  const pending = app.loadWorkLog();
-  await app.loadWorkLog();
+  const pending = app.loadTaskList('work_log', app.context.data.work_log.next);
+  await app.loadTaskList('work_log', app.context.data.work_log.next);
   assert.equal(app.requests.length, 1);
   app.context.latest.current = { work_log: { results: [] } };
   waiting.resolve({
@@ -278,10 +282,11 @@ test('worklog errors leave data intact and release the request for retry', async
   app.context.pageRequest = async () => {
     throw new Error('GET 503');
   };
-  await app.loadWorkLog();
-  assert.equal(app.context.logError, 'GET 503');
+  await app.loadTaskList('work_log', app.context.data.work_log.next);
+  assert.equal(app.context.listError.list, 'work_log');
+  assert.equal(app.context.listError.message, 'GET 503');
   assert.equal(app.context.data.work_log.results.length, 1);
-  assert.equal(app.context.logRequest.current, undefined);
+  assert.equal(app.context.listRequest.current, undefined);
 });
 
 test('worklog criteria supersede loading and replace only the log window and its URL parameters', async () => {
@@ -297,8 +302,8 @@ test('worklog criteria supersede loading and replace only the log window and its
       data: { item: { id: 8, title: 'Stale title' }, work_log: { results: [{ id: 9 }], count: 1 } },
     };
   };
-  const older = app.loadWorkLog();
-  await app.loadWorkLog(target);
+  const older = app.loadTaskList('work_log', app.context.data.work_log.next);
+  await app.loadTaskList('work_log', target, true);
   assert.equal(app.requests[0][3].aborted, true);
   waiting.resolve({
     type: 'space-task',
@@ -311,7 +316,7 @@ test('worklog criteria supersede loading and replace only the log window and its
     [9],
   );
   assert.deepEqual([...app.context.logSelected], []);
-  assert.equal(app.context.workLogURL.current, target);
+  assert.equal(app.context.taskUrl.current, target.replace('tab=work-log', 'tab=comments'));
   assert.equal(app.locations.length, 1);
   const [url, push] = app.locations[0];
   assert.equal(push, true);
@@ -333,8 +338,8 @@ test('worklog sort combines with pending author selection and reports one failed
     if (args[1] === author) return waiting.promise;
     throw new Error('Dziennik jest chwilowo niedostępny.');
   };
-  const older = app.loadWorkLog(author, base);
-  await app.loadWorkLog(sort, base + '&work_log_sort=latest');
+  const older = app.loadTaskList('work_log', author, true, base);
+  await app.loadTaskList('work_log', sort, true, base + '&work_log_sort=latest');
   waiting.resolve({
     type: 'space-task',
     data: { item: { id: 8 }, work_log: { results: [{ id: 2 }] } },
@@ -342,7 +347,7 @@ test('worklog sort combines with pending author selection and reports one failed
   await older;
   assert.equal(app.requests[1][1], author + '&work_log_sort=oldest');
   assert.equal(app.context.logQueryError, 'Dziennik jest chwilowo niedostępny.');
-  assert.equal(app.context.logError, '');
+  assert.equal(app.context.listError, undefined);
   assert.equal(app.context.data.work_log.results[0].id, 1);
   assert.equal(app.locations.length, 0);
 });
