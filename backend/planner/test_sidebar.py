@@ -166,20 +166,20 @@ class TodaySidebarTests(TestCase):
                 self.assertEqual([item['id'] for item in self.api().json()['entries']],
                                  [f'tasks:{item.pk}' for item in included])
 
-    def test_task_window_loads_twenty_then_all_without_main_page_limit_collisions(self):
-        tasks = [self.task(title=f'Zadanie {index}') for index in range(23)]
+    def test_task_window_uses_disjoint_pages_without_main_page_limit_collisions(self):
+        tasks = [self.task(title=f'Zadanie {index}') for index in range(53)]
         first = self.api(self.url() + '?limit=100&page=50').json()
-        self.assertEqual([item['id'] for item in first['entries']], [f'tasks:{task.pk}' for task in tasks[:20]])
-        self.assertEqual(first['pagination']['count'], 23)
-        self.assertEqual(first['pagination']['end'], 20)
-        self.assertEqual(first['pagination']['next_url'], self.url() + '?sidebar_task_limit=23')
+        self.assertEqual([item['id'] for item in first['entries']], [f'tasks:{task.pk}' for task in tasks[:50]])
+        self.assertEqual(first['pagination']['count'], 53)
+        self.assertEqual(first['pagination']['end'], 50)
+        self.assertEqual(first['pagination']['next_url'], self.url() + '?sidebar_task_page=2')
         last = self.api(first['pagination']['next_url']).json()
-        self.assertEqual([item['id'] for item in last['entries']], [f'tasks:{task.pk}' for task in tasks])
+        self.assertEqual([item['id'] for item in last['entries']], [f'tasks:{task.pk}' for task in tasks[50:]])
         self.assertFalse(last['pagination']['has_next'])
         self.assertEqual(last['pagination']['next_url'], '')
         for value in ('-1', 'not-a-number', '0'):
             with self.subTest(value=value):
-                self.assertEqual(len(self.api(self.url() + '?sidebar_task_limit=' + value).json()['entries']), 20)
+                self.assertEqual(len(self.api(self.url() + '?sidebar_task_page=' + value).json()['entries']), 50)
 
     def test_normal_scoped_and_api_routes_keep_workspace_and_revoked_access(self):
         task = self.task()
@@ -237,14 +237,14 @@ class TodaySidebarTests(TestCase):
         self.assertContains(response, 'q=praca&amp;sidebar_month=2026-11')
 
     def test_first_render_more_keeps_current_page_filters_and_calendar_month(self):
-        for index in range(23):
+        for index in range(53):
             self.task(title=f'Panel {index}')
         url = self.url('spaces', '')
         response = self.client.get(url, {'q': 'praca', 'sidebar_month': '2027-01', 'limit': 40})
-        self.assertContains(response, 'class="today-sidebar__task"', count=20)
-        self.assertContains(response, 'q=praca&amp;sidebar_month=2027-01&amp;limit=40&amp;sidebar_task_limit=23')
-        response = self.client.get(url, {'sidebar_task_limit': 23})
-        self.assertContains(response, 'class="today-sidebar__task"', count=23)
+        self.assertContains(response, 'class="today-sidebar__task"', count=50)
+        self.assertContains(response, 'q=praca&amp;sidebar_month=2027-01&amp;limit=40&amp;sidebar_task_page=2')
+        response = self.client.get(url, {'sidebar_task_page': 2})
+        self.assertContains(response, 'class="today-sidebar__task"', count=3)
 
     def test_shell_bootstrap_keeps_task_window_when_react_reloads_first_render(self):
         for index in range(24):
@@ -359,31 +359,32 @@ class TodaySidebarTests(TestCase):
     def test_mixed_window_fetches_bounded_sources_and_loads_all_entries_without_duplicates(self):
         midnight = timezone.make_aware(datetime.combine(self.today, time.min))
         expected = []
-        for index in range(12):
+        for index in range(27):
             event = self.event(start=midnight + timedelta(minutes=2 * index),
                                end=midnight + timedelta(minutes=2 * index + 1))
             task = self.task(due_at=midnight + timedelta(minutes=2 * index + 1))
             expected.extend([f'events:{event.pk}', f'tasks:{task.pk}'])
         with CaptureQueriesContext(connection) as queries:
             first = self.api().json()
-        self.assertEqual([entry['id'] for entry in first['entries']], expected[:20])
-        self.assertEqual(first['pagination']['count'], 24)
+        self.assertEqual([entry['id'] for entry in first['entries']], expected[:50])
+        self.assertEqual(first['pagination']['count'], 54)
         self.assertEqual([group['id'] for group in first['groups']], [f'space:{self.space.pk}', 'events'])
-        self.assertEqual([len(group['entries']) for group in first['groups']], [10, 10])
+        self.assertEqual([len(group['entries']) for group in first['groups']], [25, 25])
         for table in ('planner_calendarevent', 'spaces_workitem'):
             reads = [query['sql'] for query in queries if f'FROM "{table}"' in query['sql']
                      and 'COUNT(' not in query['sql']]
-            self.assertEqual(len(reads), 1, reads)
-            self.assertIn('LIMIT 20', reads[0])
+            self.assertEqual(len(reads), 2, reads)
+            self.assertIn('LIMIT 50', reads[0])
+            self.assertIn(' IN (', reads[1])
         last = self.api(first['pagination']['next_url']).json()
         ids = [entry['id'] for entry in last['entries']]
-        self.assertEqual(ids, expected)
-        self.assertEqual(len(set(ids)), 24)
+        self.assertEqual(ids, expected[50:])
+        self.assertEqual(len(set(ids)), 4)
         self.assertFalse(last['pagination']['has_next'])
-        self.assertEqual([len(group['entries']) for group in last['groups']], [12, 12])
+        self.assertEqual([len(group['entries']) for group in last['groups']], [2, 2])
         for before, after in zip(first['groups'], last['groups']):
             self.assertEqual(before['id'], after['id'])
-            self.assertEqual(before['entries'], after['entries'][:len(before['entries'])])
+            self.assertFalse({row['id'] for row in before['entries']} & {row['id'] for row in after['entries']})
 
     def test_groups_keep_space_identity_and_first_task_order_with_calendar_last(self):
         duplicate = make_space(user=self.owner, workplace=self.workspace, name=self.space.name)
@@ -409,18 +410,17 @@ class TodaySidebarTests(TestCase):
 
     def test_groups_do_not_expose_tasks_outside_the_loaded_shared_window(self):
         midnight = timezone.make_aware(datetime.combine(self.today, time.min))
-        for index in range(20):
+        for index in range(50):
             self.event(start=midnight + timedelta(minutes=index), end=midnight + timedelta(minutes=index + 1))
         task = self.task(due_at=midnight + timedelta(hours=9))
         first = self.api().json()
-        self.assertEqual(first['pagination']['count'], 21)
+        self.assertEqual(first['pagination']['count'], 51)
         self.assertEqual(first['groups'], [{'id': 'events', 'label': 'Kalendarz', 'entries': first['entries']}])
-        self.assertEqual(len(first['groups'][0]['entries']), 20)
+        self.assertEqual(len(first['groups'][0]['entries']), 50)
 
         last = self.api(first['pagination']['next_url']).json()
-        self.assertEqual([group['id'] for group in last['groups']], [f'space:{self.space.pk}', 'events'])
+        self.assertEqual([group['id'] for group in last['groups']], [f'space:{self.space.pk}'])
         self.assertEqual([entry['id'] for entry in last['groups'][0]['entries']], [f'tasks:{task.pk}'])
-        self.assertEqual(last['groups'][1], first['groups'][0])
         self.assertFalse(last['pagination']['has_next'])
 
     def test_first_render_combines_events_and_tasks_in_the_same_plan(self):
@@ -439,7 +439,7 @@ class TodaySidebarTests(TestCase):
                 self.assertContains(response, f'{task.work_item.key} · {self.space.name}')
 
     def test_calendar_uses_one_common_sidebar_on_normal_and_scoped_routes(self):
-        tasks = [self.task(title=f'Wspólny panel {index}') for index in range(23)]
+        tasks = [self.task(title=f'Wspólny panel {index}') for index in range(53)]
         self.task(title='Prywatne zadanie', visibility='private', private_owner=self.owner)
         self.task(title='Zakończone zadanie', status='closed')
         other_space = make_space(user=self.owner, workplace=self.other, name='Inny Workspace')
@@ -450,7 +450,7 @@ class TodaySidebarTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertContains(response, 'data-today-sidebar', count=1)
                 self.assertContains(response, 'class="today-sidebar__calendar"', count=1)
-                self.assertContains(response, 'class="today-sidebar__task"', count=20)
+                self.assertContains(response, 'class="today-sidebar__task"', count=50)
                 self.assertContains(response, 'Plan na dziś')
                 self.assertNotContains(response, 'Plan dnia')
                 self.assertNotContains(response, 'id="calendar-agenda"')
@@ -463,14 +463,14 @@ class TodaySidebarTests(TestCase):
                 sidebar = json.loads(script.group(1))['shell']['sidebar_url']
                 self.assertEqual(sidebar, self.url())
                 payload = self.api(sidebar).json()
-                self.assertEqual([item['id'] for item in payload['entries']], [f'tasks:{task.pk}' for task in tasks[:20]])
-                self.assertEqual(payload['pagination']['count'], 23)
+                self.assertEqual([item['id'] for item in payload['entries']], [f'tasks:{task.pk}' for task in tasks[:50]])
+                self.assertEqual(payload['pagination']['count'], 53)
                 payload = self.api(payload['pagination']['next_url']).json()
-                self.assertEqual([item['id'] for item in payload['entries']], [f'tasks:{task.pk}' for task in tasks])
-                response = self.client.get(url, {'date': '2027-01-02', 'sidebar_task_limit': 23}, follow=True)
+                self.assertEqual([item['id'] for item in payload['entries']], [f'tasks:{task.pk}' for task in tasks[50:]])
+                response = self.client.get(url, {'date': '2027-01-02', 'sidebar_task_page': 2}, follow=True)
                 self.assertContains(response, 'data-today-sidebar', count=1)
-                self.assertContains(response, 'class="today-sidebar__task"', count=23)
-                self.assertContains(response, '"sidebar_url": "' + self.url() + '?sidebar_task_limit=23"')
+                self.assertContains(response, 'class="today-sidebar__task"', count=3)
+                self.assertContains(response, '"sidebar_url": "' + self.url() + '?sidebar_task_page=2"')
 
     def test_task_sidebar_has_no_default_panel_or_data_url(self):
         task = self.task()

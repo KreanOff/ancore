@@ -1,8 +1,8 @@
 import { t, locale } from '../shared/i18n';
 import { liveSearch } from '../shared/liveSearch';
-import { LoadMore } from '../shared/LoadMore';
+import { Pagination } from '../shared/Pagination';
 import { EmptyState } from '../shared/EmptyState';
-import { useLoadMorePage } from '../shared/useLoadMorePage';
+import { usePaginatedPage } from '../shared/usePaginatedPage';
 import { PageHeader } from '../shared/PageHeader';
 import { DirectoryToolbar, ToolbarQueryOptions } from '../shared/DirectoryToolbar';
 import { SettingsDirectoryActions } from '../dashboard/SettingsDirectoryActions';
@@ -31,12 +31,12 @@ const settingsColumns = [
 const widthKeys = catalogColumns.map((column) => column.key);
 export default function DirectoryPage(props: PageProps) {
   const { initial, csrfToken } = props;
-  const more = useLoadMorePage<DirectoryData>(props, (value) => value.pagination.next);
-  const { data } = more;
+  const pager = usePaginatedPage<DirectoryData>(props);
+  const { data } = pager;
   const settings = data.settings_directory;
   const columns = settings ? settingsColumns : catalogColumns;
   const actions = usePageActions(
-    { ...props, initial: { ...initial, url: more.url || initial.url } },
+    { ...props, initial: { ...initial, url: pager.url || initial.url } },
     data.modal,
   );
   const selection = useDirectorySelection(data.results, initial);
@@ -75,7 +75,7 @@ export default function DirectoryPage(props: PageProps) {
           }
           {...liveSearch}
           onSubmit={async (event) => {
-            if (await more.search(event)) selection.toggleAll(false);
+            if (await pager.search(event)) selection.toggleAll(false);
           }}
           actions={
             settings ? null : (
@@ -96,16 +96,16 @@ export default function DirectoryPage(props: PageProps) {
                   ? () => confirmDelete(selectedFilter)
                   : undefined
               }
-              busy={actions.busy || more.loading}
+              busy={actions.busy || pager.loading}
             />
           }
           filters={
             <ToolbarQueryOptions
               {...data.toolbar}
               onChange={async (url, previous) => {
-                if (await more.changeQuery(url, previous)) selection.toggleAll(false);
+                if (await pager.changeQuery(url, previous)) selection.toggleAll(false);
               }}
-              error={more.queryError}
+              error={pager.queryError}
             />
           }
           search={
@@ -139,6 +139,7 @@ export default function DirectoryPage(props: PageProps) {
         ) : null}
         <div className="work-content work-content--directory">
           <div
+            ref={pager.resultsRef}
             className={`tasks-table-wrap tasks-board app-data-table tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-directory-menu-sheet tasks-spreadsheet-sheet work-space-sheet task-filter-directory tasks-project-sheet--selectable${settings ? ' task-filter-directory--settings' : ''}`}
             style={sizing.style}
           >
@@ -277,14 +278,14 @@ export default function DirectoryPage(props: PageProps) {
               />
             )}
             {data.pagination ? (
-              <LoadMore
-                loaded={data.pagination.end}
-                total={data.pagination.count}
-                hasMore={!!data.pagination.next}
-                loading={more.loading}
-                error={more.error}
+              <Pagination
+                data={data.pagination}
+                loading={pager.loading}
+                error={pager.error}
                 disabled={actions.busy}
-                onLoad={() => void more.loadMore()}
+                onChange={async (target) => {
+                  if (await pager.changePage(target)) selection.toggleAll(false);
+                }}
               />
             ) : null}
           </div>

@@ -320,18 +320,18 @@ class ReactPulpitTests(TestCase):
         self.assertFalse(Dashboard.objects.filter(pk=self.dashboard.pk).exists())
 
     def test_pagination_filters_and_numeric_links_preserve_query(self):
-        for i in range(32):
+        for i in range(52):
             Dashboard.objects.create(owner=self.owner, workplace=self.workspace, created_by=self.member,
                                      name=f'Raport {i:02}', slug=f'raport-{i}', visibility='workspace')
         data = self.get(self.path() + '?q=Raport&visibility=workspace&page=2').json()['data']
-        self.assertEqual((len(data['results']), data['pagination']['count']), (32, 32))
-        self.assertEqual(data['pagination']['previous'], '')
+        self.assertEqual((len(data['results']), data['pagination']['count']), (2, 52))
+        self.assertIn('page=1', data['pagination']['previous'])
         self.assertEqual(data['pagination']['next'], '')
         first = self.get(self.path() + '?q=Raport&visibility=workspace').json()['data']
-        self.assertEqual(len(first['results']), 20)
+        self.assertEqual(len(first['results']), 50)
         self.assertIn('visibility=workspace', first['pagination']['next'])
-        self.assertIn('limit=32', first['pagination']['next'])
-        self.assertEqual(data['results'][:20], first['results'])
+        self.assertIn('page=2', first['pagination']['next'])
+        self.assertFalse({row['id'] for row in data['results']} & {row['id'] for row in first['results']})
         self.assertTrue(data['results'][0]['gadgets_url'].startswith(self.path()))
         self.assertEqual(self.get(self.path(f'{self.dashboard.pk}/') + '?q=Plan').json()['redirect'], self.path(self.dashboard.slug + '/') + '?q=Plan')
 

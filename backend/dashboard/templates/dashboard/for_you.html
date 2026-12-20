@@ -128,9 +128,9 @@
                     </div>
                 </div>
                 {% endfor %}
-                {% include 'core/includes/load_more.html' with next_url=for_you_next loaded=for_you_page.end_index total=for_you_page.paginator.count only %}
             </div>
         </section>
+        {% include 'core/includes/pagination.html' with page=for_you_page %}
     </div>
 </div>
 {% endblock %}

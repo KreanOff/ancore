@@ -561,20 +561,20 @@ class PulpitTests(TestCase):
         self.assertContains(response, f'href="{scoped_workplace_app_path(self.workplace, "dashboards")}"')
 
     def test_catalog_filters_survive_pagination_and_favorite(self):
-        for number in range(31):
+        for number in range(51):
             Dashboard.objects.create(owner=self.owner, workplace=self.workplace, created_by=self.owner,
                                      name=f'Lista {number:02}', visibility='workspace')
         for prefix in ['/dashboards/', scoped_workplace_app_path(self.workplace, 'dashboards')]:
             filters = {'q': 'Lista', 'visibility': 'workspace', 'page': 2}
             response = self.client.get(prefix, filters)
-            self.assertEqual(len(response.context['dashboards']), 31)
-            self.assertEqual(response.context['page'].paginator.per_page, 20)
-            self.assertEqual(response.context['page'].paginator.count, 31)
-            self.assertEqual(response.context['previous_url'], '')
+            self.assertEqual(len(response.context['dashboards']), 1)
+            self.assertEqual(response.context['page'].paginator.per_page, 50)
+            self.assertEqual(response.context['page'].paginator.count, 51)
+            self.assertIn('page=1', response.context['previous_url'])
             first = self.client.get(prefix, {'q': 'Lista', 'visibility': 'workspace'})
-            self.assertEqual(len(first.context['dashboards']), 20)
+            self.assertEqual(len(first.context['dashboards']), 50)
             self.assertEqual(parse_qs(urlparse(first.context['next_url']).query), {
-                'q': ['Lista'], 'visibility': ['workspace'], 'limit': ['31'],
+                'q': ['Lista'], 'visibility': ['workspace'], 'page': ['2'],
             })
             dashboard = response.context['dashboards'][0]
             next_url = response.wsgi_request.get_full_path()

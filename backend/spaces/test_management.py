@@ -114,11 +114,13 @@ class SpaceManagementTests(TestCase):
         response = self.client.get(self.url(), {'q': space.key, 'management': 'team'}, follow=True)
         self.assertEqual([space.pk for space in response.context['page']], [self.public.pk])
         self.assertNotContains(response, 'Każdy sposób zarządzania')
-        for number in range(31):
+        for number in range(57):
             make_space(user=self.owner, workplace=self.workspace, name=f'Filtrowany {number:02}')
         response = self.client.get(self.url(), {'q': 'Filtrowany', 'page': '2', 'kind': 'business'}, follow=True)
-        self.assertEqual(response.context['page'].paginator.count, 31)
-        self.assertEqual(len(response.context['page']), 31)
+        self.assertEqual(response.context['page'].paginator.count, 57)
+        self.assertEqual(response.context['page'].number, 2)
+        self.assertEqual(len(response.context['page']), 7)
+        self.assertContains(response, '51–57 z 57')
         self.assertContains(response, 'q=Filtrowany')
         self.assertContains(response, 'kind=business')
 

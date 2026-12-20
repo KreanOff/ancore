@@ -218,7 +218,7 @@
             submit.disabled = true;
             submit.textContent = 'Zapisywanie…';
             const deleting = data.get('action') === 'delete_work_log';
-            data.set('work_log_limit', panel.querySelector('[data-work-log-limit]').dataset.workLogLimit);
+            data.set('work_log_page', panel.querySelector('[data-work-log-page]').dataset.workLogPage);
             panel.setAttribute('aria-busy', 'true');
             const requestController = new AbortController();
             const abortRequest = () => requestController.abort();
@@ -250,8 +250,8 @@
                 (returnTarget || panel).focus({ preventScroll: true });
                 window.showNotification?.(payload.message, 'success');
                 const url = new URL(window.location.href);
-                url.searchParams.delete('work_log_page');
-                url.searchParams.set('work_log_limit', panel.querySelector('[data-work-log-limit]').dataset.workLogLimit);
+                url.searchParams.delete('work_log_limit');
+                url.searchParams.set('work_log_page', panel.querySelector('[data-work-log-page]').dataset.workLogPage);
                 window.history.replaceState(window.history.state, '', url);
             } catch (error) {
                 if (signal.aborted) return;

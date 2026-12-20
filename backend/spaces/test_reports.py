@@ -199,43 +199,42 @@ class SpaceReportsTests(TestCase):
     def test_shared_catalog_window_preserves_filters_and_includes_all_builtin_rows(self):
         SpaceReport.objects.bulk_create([
             SpaceReport(space=self.space, created_by=self.member, name=f'Raport {i}', metrics=['total'])
-            for i in range(21)
+            for i in range(51)
         ])
         first = self.report(priority=['high', 'low'])['catalog']
-        self.assertEqual((len(first['rows']), first['window']['count']), (20, 29))
+        self.assertEqual((len(first['rows']), first['window']['count']), (50, 59))
         next_url = first['window']['next_url']
         self.assertTrue(next_url.startswith(scoped_workplace_app_path(self.workspace, 'space')))
         api = scoped_workplace_app_path(self.workspace, 'api', 'v1/page/')
         expanded = self.client.get(api, {'url': next_url}).json()['data']['reports']['catalog']
-        self.assertEqual(expanded['rows'][:20], first['rows'])
-        self.assertEqual(len({entry['id'] for entry in expanded['rows']}), 29)
+        self.assertEqual(len(expanded['rows']), 9)
+        self.assertEqual(len({entry['id'] for entry in first['rows'] + expanded['rows']}), 59)
         self.assertFalse(expanded['window']['next_url'])
         for row in expanded['rows']:
             query = parse_qs(urlsplit(row['preview_url']).query)
             self.assertEqual(query['priority'], ['high', 'low'])
-            self.assertNotIn('list_limit_reports', query)
+            self.assertNotIn('page', query)
 
-    def test_preview_windows_are_cumulative_and_csv_ignores_limits(self):
-        for index in range(21):
+    def test_preview_pages_are_disjoint_and_csv_includes_every_row(self):
+        for index in range(51):
             self.task(f'Zaległe {index}', priority='low' if index % 2 else 'high',
                       due_at=self.now - timedelta(days=index + 1))
         self.task('Inny priorytet', priority='urgent', due_at=self.now - timedelta(days=50))
-        entries = self.report(priority=['high', 'low'])['catalog']['rows']
+        entries = self.report(priority=['high', 'low'], report_period=90)['catalog']['rows']
         for row in entries:
             if row['id'] not in {'tasks', 'overdue', 'activity'}:
                 continue
             with self.subTest(report=row['id']):
-                total = 30 if row['id'] == 'activity' else 21
+                total = 90 if row['id'] == 'activity' else 51
                 first = self.preview(row['preview_url'])
-                self.assertEqual((len(first['rows']), first['window']['count']), (20, total))
+                self.assertEqual((len(first['rows']), first['window']['count']), (50, total))
                 expanded = self.preview(first['window']['next_url'])
-                self.assertEqual(expanded['rows'][:20], first['rows'])
-                self.assertEqual(len(expanded['rows']), total)
+                self.assertEqual(len(expanded['rows']), total - 50)
                 self.assertFalse(expanded['window']['next_url'])
-                _, csv_rows = self.download(row['export_url'] + '&limit=20')
-                self.assertEqual(csv_rows[1:], [[safe_csv_cell(cell) for cell in cells] for cells in expanded['rows']])
+                _, csv_rows = self.download(row['export_url'] + '&page=2')
+                self.assertEqual(csv_rows[1:], [[safe_csv_cell(cell) for cell in cells] for cells in first['rows'] + expanded['rows']])
                 if row['id'] == 'overdue':
-                    self.assertEqual(csv_rows[1][1], 'Zaległe 20')
+                    self.assertEqual(csv_rows[1][1], 'Zaległe 50')
 
     def test_snapshot_and_activity_are_separate_and_uncapped(self):
         tasks = SpaceTask.objects.bulk_create([SpaceTask(space=self.space, created_by=self.owner, title=f'Wiersz {i}') for i in range(123)])

@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from core.i18n import t
-from core.list_window import LIST_BATCH_SIZE, window_page, window_url
+from core.list_window import window_page, window_payload
 from django.db import transaction
 from django.db.models import Q
 from django.http import Http404, JsonResponse, QueryDict
@@ -165,8 +165,8 @@ def search_context(request, item=None):
             list_params['sort'] = sort
         if status:
             list_params['result_status'] = status
-    if page.limit > LIST_BATCH_SIZE:
-        list_params['limit'] = page.limit
+    if page.number > 1:
+        list_params['page'] = page.number
     params = request.GET.copy()
     params.pop('mode', None)
     decorated = decorate_items(request, page.object_list)
@@ -180,7 +180,7 @@ def search_context(request, item=None):
             'basic_available': basic_available, 'changed': changed,
             'search_url': base, 'filters_url': filter_url(request),
             'list_url': base + ('?' + urlencode(list_params) if list_params else ''),
-            'next_url': window_url(request, page, base, parameters=params),
+            'pagination': window_payload(request, page, base, parameters=params),
             'clear_url': base + '?jql=',
             'save_as_url': filter_url(request, 'new/') + '?' + encoded,
             'can_save': not error}
@@ -217,21 +217,24 @@ def search(request, pk=None):
 @require_GET
 def lookup(request):
     query = request.GET.get('q', '').strip()[:120]
-    results = list(visible_filters(request).filter(
+    queryset = visible_filters(request).filter(
         Q(name__icontains=query) | Q(description__icontains=query),
-    ).order_by('name', 'pk')[:21]) if query else []
+    ).order_by('name', 'pk') if query else []
+    page = window_page(queryset, request)
+    pagination = window_payload(request, page)
+    results = list(page)
     if getattr(request, '_react_api', False):
-        rows = [decorate_filter(request, item, set()) for item in results[:20]]
+        rows = [decorate_filter(request, item, set()) for item in results]
         return JsonResponse({'results': [{'id': str(item.pk), 'name': item.name, 'url': item.url,
                                          'icon': item.ICON, 'color': item.color,
                                          'detail': item.get_visibility_display()} for item in rows],
-                             'count': len(rows), 'has_more': len(results) > 20})
+                             'count': len(rows), 'pagination': pagination, 'has_more': page.has_next()})
     response = JsonResponse({
         'html': render_to_string('dashboard/filters/search_results.html', {
-            'results': [decorate_filter(request, item, set()) for item in results[:20]],
-            'has_more': len(results) > 20,
+            'results': [decorate_filter(request, item, set()) for item in results],
+            'pagination': pagination, 'has_more': page.has_next(),
         }),
-        'count': min(len(results), 20),
+        'count': len(results),
     })
     response['Cache-Control'] = 'private, no-store'
     return response

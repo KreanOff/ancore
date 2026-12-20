@@ -338,73 +338,70 @@ class ReactDocumentTests(TestCase):
                     self.assertNotContains(response, 'data-today-sidebar')
                     self.assertContains(response, '"sidebar_url": ""')
 
-    def test_library_sidebar_load_more_is_independent_and_retains_main_directory_state(self):
-        for index in range(25):
+    def test_library_sidebar_paging_is_independent_and_retains_main_directory_state(self):
+        for index in range(55):
             DocumentLibrary.objects.create(owner=self.owner, workplace=self.workspace, name=f'Raport {index:02}')
         for params in (
-            {'q': 'Produkt', 'sort': 'name_desc', 'limit': '40'},
+            {'q': 'Produkt', 'sort': 'name_desc'},
             {'library': str(self.library.pk), 'folder': str(self.child.pk), 'q': 'Instrukcja',
-             'sort': 'name_desc', 'display': 'grid', 'limit': '40'},
+             'sort': 'name_desc', 'display': 'grid'},
         ):
             with self.subTest(params=params):
                 data = self.get(self.path() + '?' + urlencode(params)).json()['data']
-                self.assertEqual(len(data['sidebar']), 20)
-                self.assertEqual(data['sidebar_window']['count'], 27)
+                self.assertEqual(len(data['sidebar']), 50)
+                self.assertEqual(data['sidebar_window']['count'], 57)
                 self.assertEqual(len(data['rows']), 1)
                 next_url = data['sidebar_window']['next_url']
                 self.assertEqual(urlsplit(next_url).path, self.path())
                 query = parse_qs(urlsplit(next_url).query)
                 for key, value in params.items():
                     self.assertEqual(query[key], [value])
-                self.assertEqual(query['sidebar_library_limit'], ['27'])
+                self.assertEqual(query['sidebar_library_page'], ['2'])
                 loaded = self.get(next_url).json()['data']
-                self.assertEqual(len(loaded['sidebar']), 27)
-                self.assertEqual(len({row['id'] for row in loaded['sidebar']}), 27)
+                self.assertEqual(len(loaded['sidebar']), 7)
+                self.assertEqual(len({row['id'] for row in data['sidebar'] + loaded['sidebar']}), 57)
                 self.assertEqual([row['id'] for row in loaded['rows']], [row['id'] for row in data['rows']])
                 self.assertFalse(loaded['sidebar_window']['has_next'])
                 self.assertEqual(loaded['sidebar_window']['next_url'], '')
-        initial = self.get(self.path() + '?page=2').json()['data']
-        self.assertEqual((len(initial['rows']), len(initial['sidebar'])), (20, 20))
-        self.assertEqual((initial['window']['count'], initial['sidebar_window']['count']), (27, 27))
-        self.assertEqual(parse_qs(urlsplit(initial['window']['next_url']).query), {'limit': ['27']})
+        initial = self.get(self.path()).json()['data']
+        self.assertEqual((len(initial['rows']), len(initial['sidebar'])), (50, 50))
+        self.assertEqual((initial['window']['count'], initial['sidebar_window']['count']), (57, 57))
+        self.assertEqual(parse_qs(urlsplit(initial['window']['next_url']).query), {'page': ['2']})
         response = self.client.get(self.path())
-        self.assertContains(response, 'aria-label="Pokaż więcej: Dyski na liście (20 / 27)"')
-        self.assertContains(response, 'aria-label="Pokaż więcej: Dyski w panelu (20 / 27)"')
-        expanded_main = self.get(initial['window']['next_url']).json()['data']
-        self.assertEqual(len(expanded_main['rows']), 27)
-        initial_ids = [row['id'] for row in initial['rows']]
-        self.assertEqual([row['id'] for row in expanded_main['rows'][:20]], initial_ids)
-        self.assertEqual(expanded_main['sidebar'], initial['sidebar'])
-
-        expanded_sidebar = self.get(self.path() + '?sidebar_library_limit=27').json()['data']
-        self.assertEqual(len(expanded_sidebar['sidebar']), 27)
-        self.assertEqual([row['id'] for row in expanded_sidebar['rows']], initial_ids)
-        next_query = parse_qs(urlsplit(expanded_sidebar['window']['next_url']).query)
-        self.assertEqual(next_query, {'limit': ['27'], 'sidebar_library_limit': ['27']})
-        legacy_sidebar = self.get(self.path() + '?sidebar_library_page=2').json()['data']
-        self.assertEqual(legacy_sidebar['sidebar'], expanded_sidebar['sidebar'])
-        self.assertEqual([row['id'] for row in legacy_sidebar['rows']], initial_ids)
+        self.assertContains(response, 'Dyski na liście')
+        self.assertContains(response, 'Dyski w panelu')
+        second = self.get(initial['window']['next_url']).json()['data']
+        self.assertEqual(len(second['rows']), 7)
+        self.assertEqual(len({row['id'] for row in initial['rows'] + second['rows']}), 57)
+        self.assertEqual(second['sidebar'], initial['sidebar'])
+        sidebar = self.get(self.path() + '?sidebar_library_page=2').json()['data']
+        self.assertEqual(len(sidebar['sidebar']), 7)
+        self.assertEqual([row['id'] for row in sidebar['rows']], [row['id'] for row in initial['rows']])
+        next_query = parse_qs(urlsplit(sidebar['window']['next_url']).query)
+        self.assertEqual(next_query, {'page': ['2'], 'sidebar_library_page': ['2']})
 
         filtered = self.get(self.path() + '?q=Raport&sort=name_desc').json()['data']
-        self.assertEqual((len(filtered['rows']), filtered['window']['count']), (20, 25))
-        self.assertEqual(filtered['rows'][0]['name'], 'Raport 24')
+        self.assertEqual((len(filtered['rows']), filtered['window']['count']), (50, 55))
+        self.assertEqual(filtered['rows'][0]['name'], 'Raport 54')
         filtered_next = filtered['window']['next_url']
-        self.assertEqual(parse_qs(urlsplit(filtered_next).query), {'q': ['Raport'], 'sort': ['name_desc'], 'limit': ['25']})
+        self.assertEqual(parse_qs(urlsplit(filtered_next).query), {'q': ['Raport'], 'sort': ['name_desc'], 'page': ['2']})
         loaded_filtered = self.get(filtered_next).json()['data']
         self.assertEqual(loaded_filtered['rows'][-1]['name'], 'Raport 00')
         self.assertEqual(loaded_filtered['sidebar'], initial['sidebar'])
 
-    def test_sidebar_expands_through_active_library_beyond_first_window(self):
-        for index in range(45):
+    def test_sidebar_shows_active_library_page_unless_explicitly_navigated(self):
+        for index in range(55):
             DocumentLibrary.objects.create(owner=self.owner, workplace=self.workspace, name=f'Raport {index:02}')
-        active = DocumentLibrary.objects.get(owner=self.owner, workplace=self.workspace, name='Raport 24')
+        active = DocumentLibrary.objects.get(owner=self.owner, workplace=self.workspace, name='Raport 53')
         initial = self.get(self.path()).json()['data']
-        self.assertEqual(len(initial['sidebar']), 20)
+        self.assertEqual(len(initial['sidebar']), 50)
         data = self.get(self.path() + f'?library={active.pk}').json()['data']
-        self.assertEqual(len(data['sidebar']), 40)
+        self.assertEqual(len(data['sidebar']), 7)
         self.assertIn(str(active.pk), [row['id'] for row in data['sidebar']])
         self.assertEqual(data['library']['id'], str(active.pk))
-        self.assertEqual(data['sidebar_window']['count'], 47)
+        self.assertEqual(data['sidebar_window']['count'], 57)
+        previous = self.get(data['sidebar_window']['previous']).json()['data']
+        self.assertEqual(previous['sidebar'], initial['sidebar'])
         response = self.client.get(self.path() + f'?library={active.pk}')
         self.assertContains(response, 'documents-sidebar-library-link is-active')
         self.assertContains(response, f'aria-current="page" title="{active.name}"')
@@ -434,8 +431,8 @@ class ReactDocumentTests(TestCase):
         Document.objects.bulk_create([Document(owner=self.owner, workplace=self.workspace, library=self.library, title=f'Raport {i:02}', filename=f'raport{i}.txt') for i in range(51)])
         base = self.path() + f'?library={self.library.pk}'
         data = self.get(base + '&q=Raport&page_size=10&page=2&sort=name_desc&display=grid').json()['data']
-        self.assertEqual((len(data['rows']), data['window']['page'], data['display']), (40, 2, 'grid'))
-        self.assertIn('q=Raport', data['window']['next_url'])
+        self.assertEqual((len(data['rows']), data['window']['page'], data['display']), (1, 2, 'grid'))
+        self.assertIn('q=Raport', data['window']['previous_url'])
         self.assertEqual(self.get(base).json()['data']['display'], 'grid')
         target = self.path()+f'?library={self.library.pk}&name_op=is_not_empty&file_type=.txt&sort=size_desc'
         data = self.get(target).json()['data']
@@ -471,7 +468,7 @@ class ReactDocumentTests(TestCase):
         self.assertEqual((folder.owner_id, folder.library_id, folder.color), (self.owner.pk, library.pk, '#654321'))
 
     def test_library_catalog_actions_return_to_the_same_window(self):
-        window = {'limit': '40', 'sidebar_library_limit': '20', 'q': 'dysk', 'sort': 'name_desc'}
+        window = {'page': '1', 'sidebar_library_page': '1', 'q': 'dysk', 'sort': 'name_desc'}
         catalog = self.path() + '?' + urlencode(window)
         space = make_space(user=self.owner, workplace=self.workspace, name='Przestrzeń z dyskiem')
         SpaceMembership.objects.create(space=space, user=self.member, role='member')

@@ -70,12 +70,12 @@ class PulpitNavigationTests(TestCase):
         self.first.description = 'Wyniki sprzedaży'
         self.first.save()
         self.assertEqual(self.client.get(self.url('search/'), {'q': 'WYNIKI'}).json()['count'], 1)
-        for number in range(22):
+        for number in range(52):
             Dashboard.objects.create(owner=self.owner, workplace=self.workspace, created_by=self.owner, name=f'Wyszukiwanie {number:02}')
         data = self.client.get(self.url('search/'), {'q': 'Wyszukiwanie'}).json()
-        self.assertEqual(data['count'], 20)
-        self.assertIn('Więcej wyników', data['html'])
-        self.assertNotIn('Wyszukiwanie 20', data['html'])
+        self.assertEqual(data['count'], 50)
+        self.assertIn('Następna strona', data['html'])
+        self.assertNotIn('Wyszukiwanie 50', data['html'])
         self.first.name = '<script>Pulpit</script>'
         self.first.save()
         html = self.client.get(self.url('search/'), {'q': '<script>'}).json()['html']

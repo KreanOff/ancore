@@ -10,11 +10,11 @@ import {
 } from '../shared/DirectoryToolbar';
 import { EmptyState } from '../shared/EmptyState';
 import { Icon } from '../shared/Icon';
-import { LoadMore } from '../shared/LoadMore';
+import { Pagination } from '../shared/Pagination';
 import { PageHeader } from '../shared/PageHeader';
 import type { PaginationData } from '../shared/Pagination';
 import { navigate, pageRequest, type Page, type PageProps } from '../shared/page';
-import { useLoadMorePage } from '../shared/useLoadMorePage';
+import { usePaginatedPage } from '../shared/usePaginatedPage';
 import { errorMessage } from '../shared/api';
 import { FormDialog, type FormDialogData } from '../forms/FormDialog';
 
@@ -54,8 +54,8 @@ const headings = [
 const cellClass = 'tasks-directory-sheet__cell tasks-project-sheet__cell';
 
 export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
-  const more = useLoadMorePage<Data>({ initial, csrfToken }, (value) => value.pagination.next);
-  const { data } = more;
+  const pager = usePaginatedPage<Data>({ initial, csrfToken });
+  const { data } = pager;
   const filtered = data.query || data.toolbar?.filter.active;
   const [selected, setSelected] = useState<Set<number>>(() => new Set());
   const [modal, setModal] = useState<FormDialogData | null>(null);
@@ -147,13 +147,13 @@ export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
         selectionReadOnly={selectedCount === 1 && !canManage}
         {...liveSearch}
         onSubmit={async (event) => {
-          if (await more.search(event)) setSelected(new Set());
+          if (await pager.search(event)) setSelected(new Set());
         }}
         actions={
           <button
             type="button"
             className="tasks-filter-button app-action-pill app-action-primary"
-            disabled={busy || more.loading || !!initial.read_only || !data.create_url}
+            disabled={busy || pager.loading || !!initial.read_only || !data.create_url}
             aria-haspopup="dialog"
             onClick={(event) => void openForm(data.create_url, event.currentTarget)}
           >
@@ -166,22 +166,22 @@ export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
             <ToolbarQueryOptions
               {...data.toolbar}
               onChange={async (url, previous) => {
-                if (await more.changeQuery(url, previous)) setSelected(new Set());
+                if (await pager.changeQuery(url, previous)) setSelected(new Set());
               }}
-              error={more.queryError}
+              error={pager.queryError}
             />
           )
         }
         selectionActions={
           <ToolbarSelectionActions
             edit={{
-              disabled: busy || more.loading || !canManage || !selectedSpace?.edit_url,
+              disabled: busy || pager.loading || !canManage || !selectedSpace?.edit_url,
               title: actionTitle,
               onClick: () => selectedSpace && void navigate(selectedSpace.edit_url),
               'data-settings-spaces-edit': '',
             }}
             remove={{
-              disabled: busy || more.loading || !canManage || !selectedSpace?.delete_url,
+              disabled: busy || pager.loading || !canManage || !selectedSpace?.delete_url,
               title: actionTitle,
               'aria-haspopup': 'dialog',
               onClick: (event) =>
@@ -219,7 +219,10 @@ export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
       ) : null}
       <div className="settings-spaces-directory__body">
         {data.spaces.length ? (
-          <div className="app-data-table tasks-table-wrap tasks-board tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable settings-spaces-sheet">
+          <div
+            ref={pager.resultsRef}
+            className="app-data-table tasks-table-wrap tasks-board tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable settings-spaces-sheet"
+          >
             <section
               className="tasks-issue-group tasks-directory-group"
               role="table"
@@ -355,14 +358,14 @@ export function SpacesSettingsDirectory({ initial, csrfToken }: PageProps) {
                 ))}
               </div>
             </section>
-            <LoadMore
-              loaded={data.pagination.end}
-              total={data.pagination.count}
-              hasMore={!!data.pagination.next}
-              loading={more.loading}
-              error={more.error}
+            <Pagination
+              data={data.pagination}
+              loading={pager.loading}
+              error={pager.error}
               disabled={busy}
-              onLoad={() => void more.loadMore()}
+              onChange={async (target) => {
+                if (await pager.changePage(target)) setSelected(new Set());
+              }}
               label={t('Przestrzenie')}
             />
           </div>

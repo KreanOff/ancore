@@ -125,7 +125,7 @@ class OfficeQueryTests(TestCase):
             self.assertNotContains(response, 'Ukryty folder')
 
     def test_pagination_display_and_actions_preserve_filters_without_legacy_tags(self):
-        for number in range(27):
+        for number in range(57):
             Document.objects.create(owner=self.user, workplace=self.workspace, kind='file',
                                     title=f'Oferta {number:02}', filename=f'oferta{number}.pdf')
         params = {'view': 'all', 'name': 'Oferta', 'filename': 'secret', 'filename_op': 'not_contains',
@@ -134,9 +134,9 @@ class OfficeQueryTests(TestCase):
         first = [row['item'].pk for row in response.context['rows']]
         second = self.client.get(response.context['document_window']['next_url'])
         for page in [response, second]:
-            self.assertContains(page, 'Dokumenty (<span data-toolbar-list-count-value>27</span>)')
+            self.assertContains(page, 'Dokumenty (<span data-toolbar-list-count-value>57</span>)')
         last = [row['item'].pk for row in second.context['rows']]
-        self.assertEqual((len(first), len(last), len(set(first + last))), (20, 27, 27))
+        self.assertEqual((len(first), len(last), len(set(first + last))), (50, 7, 57))
         for url in [response.context['document_window']['next_url']]:
             returned = parse_qs(urlsplit(url).query)
             self.assertNotIn('tag', returned)

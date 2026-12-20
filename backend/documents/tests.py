@@ -242,20 +242,36 @@ class DocumentLibraryTests(TestCase):
         self.assertEqual(client.post(f'{self.base}{document.pk}/trash/').status_code, 403)
 
     def test_pagination_includes_folders_and_documents_without_duplicates(self):
-        Folder.objects.bulk_create([Folder(owner=self.user, workplace=self.workspace, library=self.primary_library, name=f'Folder {i:02}') for i in range(28)])
+        Folder.objects.bulk_create([Folder(owner=self.user, workplace=self.workspace, library=self.primary_library,
+                                           name=f'Folder {i:02}') for i in range(52)])
         for i in range(3):
             self.document(title=f'Plik {i}')
-        first = self.client.get(f'{self.library_url}&page_size=25').context['rows']
-        second_page = self.client.get(f'{self.library_url}&page=2&page_size=25')
+        first_page = self.client.get(f'{self.library_url}&page_size=25')
+        first = first_page.context['rows']
+        second_page = self.client.get(first_page.context['document_window']['next_url'])
         second = second_page.context['rows']
-        self.assertEqual(second_page.context['document_window']['previous_url'], '')
-        self.assertEqual(len(first), 20)
-        self.assertEqual(len(second), 31)
-        self.assertEqual([(row['kind'], row['item'].pk) for row in first],
-                         [(row['kind'], row['item'].pk) for row in second[:20]])
-        self.assertEqual([row['kind'] for row in second], ['folder'] * 28 + ['document'] * 3)
+        self.assertIn('page=1', second_page.context['document_window']['previous_url'])
+        self.assertEqual(len(first), 50)
+        self.assertEqual([row['kind'] for row in second], ['folder'] * 2 + ['document'] * 3)
         self.assertEqual(second_page.context['document_window']['next_url'], '')
-        self.assertEqual(len({str(row['item'].pk) for row in first + second}), 31)
+        self.assertEqual(len({(row['kind'], row['item'].pk) for row in first + second}), 55)
+        self.assertEqual(self.client.get(f'{self.library_url}&page=999').context['rows'], second)
+
+    def test_folder_and_file_page_boundary_and_stale_page_after_delete(self):
+        for i in range(49):
+            self.document(title=f'Plik {i:02}')
+        Folder.objects.bulk_create([Folder(owner=self.user, workplace=self.workspace, library=self.primary_library,
+                                           name=f'Folder {i:02}') for i in range(2)])
+        first = self.client.get(f'{self.library_url}&sort=name_asc').context
+        self.assertEqual([row['kind'] for row in first['rows']], ['folder'] * 2 + ['document'] * 48)
+        url = first['document_window']['next_url']
+        second = self.client.get(url).context
+        last = second['rows'][0]['item']
+        self.assertEqual(last.title, 'Plik 48')
+        result = self.client.post(f'{self.base}{last.pk}/trash/', {'page': 2, 'sort': 'name_asc'}, follow=True)
+        self.assertEqual(result.context['document_window']['page'], 1)
+        self.assertEqual(len(result.context['rows']), 50)
+        self.assertIn('page=1', result.context['frontend_bootstrap']['url'])
 
     def test_search_ignores_trash_and_other_workspaces(self):
         self.document(title='Umowa aktywna')
@@ -481,7 +497,7 @@ class DocumentLibraryTests(TestCase):
         self.assertEqual(self.client.get(f'{foreign_base}?view=all').context['document_display'], 'list')
 
     def test_display_switch_preserves_results_filters_sort_and_page(self):
-        for number in range(42):
+        for number in range(92):
             self.document(title=f'Raport {number:02}')
         url = f'{self.library_url}&q=Raport&sort=name_asc&page_size=10&page=2'
         listing = self.client.get(url)
@@ -492,11 +508,10 @@ class DocumentLibraryTests(TestCase):
         })
         grid = self.client.get(grid_url)
         self.assertEqual([row['item'].pk for row in listing.context['rows']], [row['item'].pk for row in grid.context['rows']])
-        self.assertContains(grid, 'Raport 10')
-        self.assertContains(grid, 'Raport 00')
-        self.assertContains(grid, 'Raport 39')
-        self.assertNotContains(grid, 'Raport 40')
-        self.assertEqual(len(grid.context['rows']), 40)
+        self.assertContains(grid, 'Raport 50')
+        self.assertContains(grid, 'Raport 91')
+        self.assertNotContains(grid, 'Raport 49')
+        self.assertEqual(len(grid.context['rows']), 42)
         self.assertContains(grid, 'name="display" value="grid"')
         self.assertEqual(grid.context['document_window']['page'], 2)
 

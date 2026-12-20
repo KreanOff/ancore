@@ -101,7 +101,10 @@ def render(request, template_name, context=None, *args, **kwargs):
     page['read_only'] = read_only(request) and not page['type'].startswith(('account-', 'workspace-'))
     if page['read_only']:
         restrict_page(page)
-    page.update(url=request.get_full_path())
+    from .list_window import page_location
+    page.update(url=page_location(request))
+    if getattr(request, '_page_corrections', None):
+        page['corrected_page'] = True
     page.setdefault('api_url', api_url(request))
     if getattr(request, '_react_api', False):
         if getattr(request, '_react_navigation', False):
@@ -202,22 +205,8 @@ def form_payload(form):
 
 
 def pagination_payload(request, page, base=None):
-    if page is None:
-        return None
-    from .list_window import WindowPage, window_url
-    if isinstance(page, WindowPage):
-        return {'page': page.number, 'count': page.paginator.count,
-                'start': page.start_index(), 'end': page.end_index(),
-                'previous': '', 'next': window_url(request, page, base), 'pages': []}
-    def url(number):
-        params = request.GET.copy()
-        params['page'] = number
-        return (base or request.path) + '?' + params.urlencode()
-    return {'page': page.number, 'count': page.paginator.count, 'start': page.start_index(), 'end': page.end_index(),
-            'previous': url(page.previous_page_number()) if page.has_previous() else '',
-            'next': url(page.next_page_number()) if page.has_next() else '',
-            'pages': [{'label': str(number), 'url': '' if number == page.paginator.ELLIPSIS else url(number),
-                       'current': number == page.number} for number in page.paginator.get_elided_page_range(page.number, on_each_side=1, on_ends=1)]}
+    from .list_window import window_payload
+    return window_payload(request, page, base) if page is not None else None
 
 
 @api_view(['GET', 'POST'])

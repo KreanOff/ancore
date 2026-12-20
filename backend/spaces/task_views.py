@@ -3,7 +3,7 @@ from django.contrib.auth.decorators import login_required
 import json
 from datetime import datetime, timedelta
 from core.i18n import lazy_t, t
-from core.list_window import directory_query_choices, window_page, window_url
+from core.list_window import directory_query_choices, window_page, window_payload
 from django.db.models import F, Q, Sum, Value
 from django.db.models.functions import Concat
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -156,9 +156,8 @@ def task_edit_response(request, item, form, error=''):
 def work_log_context(request, task):
     entries = task.work_logs.select_related('author')
     params = request.GET.copy()
-    for name in ('work_log_page', 'work_log_limit'):
-        if request.POST.get(name):
-            params[name] = request.POST[name]
+    if request.POST.get('work_log_page'):
+        params['work_log_page'] = request.POST['work_log_page']
     query = params.get('work_log_q', '').strip()[:120]
     authors = list(entries.order_by('author__first_name', 'author__last_name', 'author_id').values_list(
         'author_id', 'author__first_name', 'author__last_name', 'author__username',
@@ -209,7 +208,8 @@ def work_log_context(request, task):
         options[key] = value
         return request.path + '?' + options.urlencode()
 
-    return {'work_log_page': page, 'work_log_total_minutes': total, 'work_log_total_label': t('{hours} godz. {minutes} min', hours=total // 60, minutes=format(total % 60, '02d')),
+    pagination = window_payload(request, page, extra={'tab': 'work-log'}, parameters=params)
+    return {'work_log_page': page, 'work_log_pagination': pagination, 'work_log_total_minutes': total, 'work_log_total_label': t('{hours} godz. {minutes} min', hours=total // 60, minutes=format(total % 60, '02d')),
             'work_log_query': query, 'work_log_search_url': request.path,
             'work_log_search_params': [(key, value) for key, values in toolbar_params.lists() for value in values],
             'work_log_toolbar': {
@@ -220,8 +220,7 @@ def work_log_context(request, task):
                     [(key, choice[0]) for key, choice in sorts.items()], sort, lambda value: option_url('work_log_sort', value),
                 )},
             },
-            'work_log_previous_url': '',
-            'work_log_next_url': window_url(request, page, extra={'tab': 'work-log'})}
+            'work_log_previous_url': pagination['previous'], 'work_log_next_url': pagination['next']}
 
 
 

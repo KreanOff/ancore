@@ -141,6 +141,11 @@
 /* Personal work hub: reuse overview panels, rows and navigation tabs. */
 .for-you-page { --work-space-inline-padding: var(--dashboard-inline-padding); }
 .for-you-page .dashboard-main { background: var(--bg-main); }
+.for-you-page .dashboard-main:has(> .app-pagination) { padding-bottom: 0; }
+.for-you-page .dashboard-main > .app-pagination {
+    width: auto;
+    margin-inline: calc(-1 * var(--dashboard-inline-padding));
+}
 .for-you-page .dashboard-main > section { flex-shrink: 0; }
 .for-you-page .for-you-work-panel { border: 0; overflow: visible; background: transparent; }
 .for-you-section-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }

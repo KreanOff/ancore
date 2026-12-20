@@ -139,12 +139,12 @@ class SpaceTests(TestCase):
         self.assertEqual(self.client.get(self.url('search/'), {'q': 'Produkt'}).json()['count'], 0)
 
     def test_space_search_limits_results_and_escapes_names(self):
-        for number in range(22):
+        for number in range(52):
             make_space(user=self.owner, workplace=self.workspace, name=f'Wyszukiwanie {number:02}')
         response = self.client.get(self.url('search/'), {'q': 'Wyszukiwanie'})
-        self.assertEqual(response.json()['count'], 20)
-        self.assertIn('Więcej wyników', response.json()['html'])
-        self.assertNotIn('Wyszukiwanie 20', response.json()['html'])
+        self.assertEqual(response.json()['count'], 50)
+        self.assertIn('Następna strona', response.json()['html'])
+        self.assertNotIn('Wyszukiwanie 50', response.json()['html'])
         self.project.name = '<script>Przestrzeń</script>'
         self.project.save()
         html = self.client.get(self.url('search/'), {'q': '<script>'}).json()['html']

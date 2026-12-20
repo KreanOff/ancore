@@ -94,7 +94,7 @@ function documentHarness() {
     },
     setPageLocation: (...args) => locations.push(args),
   };
-  states(context, ['Data', 'Selected', 'Reading', 'PendingSort', 'Error', 'MoreError', 'Search']);
+  states(context, ['Data', 'Selected', 'Reading', 'PendingSort', 'Error', 'PageError', 'Search']);
   return { context, requests, locations, canceledSearches, ...execute(documents, context) };
 }
 function logHarness() {
@@ -131,33 +131,34 @@ function logHarness() {
   return { context, requests, locations, ...execute(workLog, context) };
 }
 
-test('drive index preserves the separately loaded sidebar during queries and load more', async () => {
+test('drive index preserves the separately paged sidebar and clears row selection', async () => {
   const app = documentHarness();
   const sidebar = [{ id: 'a' }, { id: 'b' }];
-  const sidebarWindow = { count: 2, limit: 2, has_next: false };
+  const sidebarWindow = { count: 52, page: 2 };
   Object.assign(app.context.data, { sidebar, sidebar_window: sidebarWindow });
-  const window = { count: 2, limit: 2, has_next: false };
+  const window = { count: 52, page: 2 };
   app.context.response = {
     type: 'document-directory',
-    data: { ...app.context.data, rows: [{ id: 'a' }, { id: 'b' }], window, sidebar: [] },
+    url: '/documents/?description=Umowy&page=2',
+    data: { ...app.context.data, rows: [{ id: 'a' }, { id: 'b' }], window, sidebar },
   };
-  await app.load('/documents/?description=Umowy&limit=40', true);
+  await app.load('/documents/?description=Umowy&page=2', true);
   assert.deepEqual(
     app.context.data.rows.map((row) => row.id),
     ['a', 'b'],
   );
-  assert.deepEqual([...app.context.selected], ['a']);
+  assert.deepEqual([...app.context.selected], []);
   assert.equal(app.context.data.window, window);
   assert.equal(app.context.data.sidebar, sidebar);
   assert.equal(app.context.data.sidebar_window, sidebarWindow);
-  assert.deepEqual(app.locations, [['/documents/?description=Umowy&limit=40', false]]);
+  assert.deepEqual(app.locations, [['/documents/?description=Umowy&page=2', true]]);
   assert.equal(app.context.read.current, undefined);
 
   app.query('Raport');
   app.context.scheduledSearch.current = 1;
   app.context.response = {
     type: 'document-directory',
-    data: { ...app.context.data, query: 'Raport', rows: [{ id: 'b' }], window, sidebar: [] },
+    data: { ...app.context.data, query: 'Raport', rows: [{ id: 'b' }], window, sidebar },
   };
   await app.load(app.url());
   assert.deepEqual(app.canceledSearches, [1]);
@@ -172,9 +173,9 @@ test('drive index preserves the separately loaded sidebar during queries and loa
 test('documents reset the visible window on query/filter changes and ignore an older response', async () => {
   const app = documentHarness(),
     waiting = deferred();
-  app.context.data.directory_url = '/documents/?sidebar_library_limit=40';
+  app.context.data.directory_url = '/documents/?sidebar_library_page=2';
   app.context.pageRequest = async () => waiting.promise;
-  const pending = app.load('/documents/?limit=40', true);
+  const pending = app.load('/documents/?page=2', true);
   app.query('nowy');
   waiting.resolve({ type: 'document-directory', data: { query: '', rows: [{ id: 'stale' }] } });
   await pending;
@@ -183,8 +184,8 @@ test('documents reset the visible window on query/filter changes and ignore an o
   assert.equal(target.searchParams.get('q'), 'nowy');
   assert.equal(target.searchParams.get('description'), 'Umowy');
   assert.equal(target.searchParams.get('sort'), 'name_desc');
-  assert.equal(target.searchParams.get('sidebar_library_limit'), '40');
-  assert.equal(target.searchParams.has('limit'), false);
+  assert.equal(target.searchParams.get('sidebar_library_page'), '2');
+  assert.equal(target.searchParams.has('page'), false);
   assert.equal(app.locations.length, 0);
 });
 test('filtering inside a Space folder preserves the Documents tab and folder', () => {
@@ -211,26 +212,26 @@ test('documents preserve visible rows on failure and retry the same window', asy
   app.context.pageRequest = async () => {
     throw new Error('GET 503');
   };
-  await app.load('/documents/?limit=40', true);
-  assert.equal(app.context.moreError, 'GET 503');
+  await app.load('/documents/?page=2', true);
+  assert.equal(app.context.pageError, 'GET 503');
   assert.deepEqual([...app.context.selected], ['a']);
   app.context.pageRequest = async () => ({
     type: 'document-directory',
     data: { libraries: true, query: '', rows: [{ id: 'a' }, { id: 'b' }] },
   });
-  await app.load('/documents/?limit=40', true);
-  assert.equal(app.context.moreError, '');
+  await app.load('/documents/?page=2', true);
+  assert.equal(app.context.pageError, '');
   assert.equal(app.context.data.rows.length, 2);
 });
-test('documents do not start overlapping load-more requests or publish data after unmount', async () => {
+test('documents do not start overlapping page requests or publish data after unmount', async () => {
   const app = documentHarness(),
     waiting = deferred();
   app.context.pageRequest = async (...args) => {
     app.requests.push(args);
     return waiting.promise;
   };
-  const pending = app.load('/documents/?limit=40', true);
-  await app.load('/documents/?limit=40', true);
+  const pending = app.load('/documents/?page=2', true);
+  await app.load('/documents/?page=2', true);
   assert.equal(app.requests.length, 1);
   app.context.read.current.abort();
   waiting.resolve({ type: 'document-directory', data: { query: '', rows: [] } });

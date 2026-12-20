@@ -1,0 +1,23 @@
+{% load ancore_i18n list_window %}
+{% pagination_data pagination page as pager %}
+{% if pager.total_pages > 1 %}
+<nav class="app-pagination" aria-label="{% t 'Strony wyników' %}{% if label %} · {{ label }}{% endif %}">
+    <div class="app-pagination__bar">
+        <span class="app-pagination__range" aria-live="polite">{{ pager.summary }}</span>
+        <div class="app-pagination__links">
+            {% if pager.previous %}<a class="tasks-project-pagination__button" href="{{ pager.previous }}" aria-label="{% t 'Poprzednia strona' %}"><i data-icon="chevron-left" aria-hidden="true">‹</i></a>
+            {% else %}<button type="button" class="tasks-project-pagination__button" disabled aria-label="{% t 'Poprzednia strona' %}"><i data-icon="chevron-left" aria-hidden="true">‹</i></button>{% endif %}
+            <span class="app-pagination__numbers">
+                {% for entry in pager.pages %}
+                    {% if entry.current %}<span class="tasks-project-pagination__button is-active" aria-current="page" aria-label="{% t 'Strona {number}' number=entry.label %}">{{ entry.label }}</span>
+                    {% elif entry.url %}<a class="tasks-project-pagination__button" href="{{ entry.url }}" aria-label="{% t 'Strona {number}' number=entry.label %}">{{ entry.label }}</a>
+                    {% else %}<span class="tasks-project-pagination__ellipsis">{{ entry.label }}</span>{% endif %}
+                {% endfor %}
+            </span>
+            <span class="app-pagination__compact" aria-live="polite">{% t '{page} z {pages}' page=pager.page pages=pager.total_pages %}</span>
+            {% if pager.next %}<a class="tasks-project-pagination__button" href="{{ pager.next }}" aria-label="{% t 'Następna strona' %}"><i data-icon="chevron-right" aria-hidden="true">›</i></a>
+            {% else %}<button type="button" class="tasks-project-pagination__button" disabled aria-label="{% t 'Następna strona' %}"><i data-icon="chevron-right" aria-hidden="true">›</i></button>{% endif %}
+        </div>
+    </div>
+</nav>
+{% endif %}

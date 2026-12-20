@@ -55,7 +55,7 @@
                 </tbody>
             </table>
         </div>
-        {% include 'core/includes/load_more.html' with next_url=reports.catalog.window.next_url loaded=reports.catalog.window.end total=reports.catalog.window.count label='Raporty'|t complete_label='Wszystkie raporty'|t only %}
+        {% include 'core/includes/pagination.html' with pagination=reports.catalog.window label='Raporty'|t only %}
     </div>
     {% if not reports.snapshot.total %}
         <p class="work-caption work-report-info">

@@ -85,19 +85,19 @@ class ReportHistoryTests(TestCase):
         self.assertIn(b"'=Pilne", b''.join(self.client.get(data['export_url']).streaming_content))
 
     def test_pagination_keeps_chart_range_and_csv_complete(self):
-        SpaceReportSnapshot.objects.bulk_create([self.sample(i, 30 - i) for i in range(25)])
-        page = self.client.get(self.api, {'url': self.base + '?view=reports&priority=low&report_period=30'})
+        SpaceReportSnapshot.objects.bulk_create([self.sample(i, 90 - i) for i in range(55)])
+        page = self.client.get(self.api, {'url': self.base + '?view=reports&priority=low&report_period=90'})
         row = page.json()['data']['reports']['catalog']['rows'][0]
         self.assertNotIn('priority', row['history_url'])
         initial = self.client.get(row['history_url']).json()
-        self.assertEqual((len(initial['points']), initial['window']['end']), (30, 20))
+        self.assertEqual((len(initial['points']), initial['window']['end']), (90, 50))
         following = initial['window']['next_url']
         self.assertEqual(parse_qs(urlsplit(following).query)['statistic'], ['total'])
         expanded = self.client.get(following).json()
         self.assertEqual(expanded['points'], initial['points'])
-        self.assertEqual(expanded['window']['end'], 25)
+        self.assertEqual((expanded['window']['start'], expanded['window']['end']), (51, 55))
         self.assertEqual(expanded['export_url'], initial['export_url'])
-        self.assertEqual(len(b''.join(self.client.get(initial['export_url']).streaming_content).splitlines()), 31)
+        self.assertEqual(len(b''.join(self.client.get(initial['export_url']).streaming_content).splitlines()), 91)
 
     def test_limits_and_empty_history(self):
         plain = '/space/' + self.space.slug + '/?' + urlsplit(self.url()).query

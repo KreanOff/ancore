@@ -82,13 +82,13 @@ def report_catalog(request, space, days, assignee_options):
     writable = not read_only(request)
     saved = space.saved_reports.filter(created_by=request.user).order_by('-updated_at', '-pk')
     builtins = _builtins(space)
-    # Share one cumulative window between the two sources. Limit the ORM read
-    # before loading any stored definitions, including their JSON fields.
+    # Saved reports precede built-ins. One page can span the two sources.
     saved_count = saved.count()
     page = window_page(range(saved_count + len(builtins)), request, limit_parameter='list_limit_reports')
+    start, end = page.start_index() - 1, page.end_index()
     labels = dict(metric_choices())
     rows = []
-    for report in saved.annotate(snapshot_count=Count('snapshots'))[:page.limit]:
+    for report in saved.annotate(snapshot_count=Count('snapshots'))[start:end]:
         metrics = report.metrics
         names = [labels[key] for key in metrics] + [row['label'] for row in report.statistics]
         daily = report.collection_period == SpaceReport.Period.DAY
@@ -105,9 +105,8 @@ def report_catalog(request, space, days, assignee_options):
             'delete_url': report_action_url(request, space, report, delete=True) if writable else '',
             'history_url': space_url(request, space) + '?' + urlencode(history),
         })
-    for key, (name, description, icon) in builtins.items():
-        if len(rows) >= page.limit:
-            break
+    builtin_rows = list(builtins.items())[max(0, start - saved_count):max(0, end - saved_count)]
+    for key, (name, description, icon) in builtin_rows:
         rows.append({
             'id': key, 'name': name, 'icon': icon, 'description': description,
             'scope': _scope(days, key in ('activity', 'workload'), key != 'activity'),

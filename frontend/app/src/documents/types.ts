@@ -1,3 +1,4 @@
+import type { PaginationData } from '../shared/Pagination';
 import { locale } from '../shared/i18n';
 import type { FormSchema } from '../forms/FormDialog';
 import type { Space } from '../spaces/DirectoryPage';
@@ -149,19 +150,7 @@ export interface DirectoryData {
   sort_direction: string;
   sort_label: string;
   active_filters: number;
-  window: {
-    count: number;
-    page: number;
-    total_pages: number;
-    page_size: number;
-    page_size_options: number[];
-    has_previous: boolean;
-    has_next: boolean;
-    previous_url: string;
-    next_url: string;
-    compact_summary: string;
-    summary: string;
-  };
+  window: PaginationData;
   return_values: Record<string, string>;
   clear_url: string;
   create_url: string;

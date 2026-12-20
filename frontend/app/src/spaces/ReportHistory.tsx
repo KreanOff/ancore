@@ -1,6 +1,6 @@
 import { locale, t } from '../shared/i18n';
 import { type FormEvent, useMemo, useState } from 'react';
-import { LoadMore } from '../shared/LoadMore';
+import { Pagination } from '../shared/Pagination';
 import { Modal } from '../shared/Modal';
 import { Select } from '../shared/Select';
 import type { ReportRow, ReportWindow } from './ReportCatalog';
@@ -97,6 +97,7 @@ function HistoryResults({ data }: { data: HistoryData }) {
       )}
       <ReportHistoryChart points={data.points} label={label} />
       <div
+        key={data.window.page}
         className="work-report-preview-scroll"
         role="region"
         aria-label={data.periodic ? t('Wyniki raportów') : t('Pomiary dzienne')}
@@ -122,7 +123,7 @@ function HistoryResults({ data }: { data: HistoryData }) {
           <tbody>
             {readings
               .reverse()
-              .slice(0, data.window.end)
+              .slice(data.window.start - 1, data.window.end)
               .map((point) => (
                 <tr key={point.date}>
                   <th scope="row">
@@ -279,14 +280,11 @@ export default function ReportHistory({
           {data ? (
             <>
               <HistoryResults data={data} />
-              <LoadMore
+              <Pagination
+                data={data.window}
                 label={t('Pomiary')}
-                completeLabel={t('Wszystkie pomiary')}
-                loaded={data.window.end}
-                total={data.window.count}
-                hasMore={!!data.window.next_url}
-                loading={loading && !!data.window.next_url}
-                onLoad={() => void load(data.window.next_url)}
+                loading={loading}
+                onChange={(url) => void load(url)}
               />
             </>
           ) : null}

@@ -108,22 +108,23 @@ class ReactFilterAndTagTests(TestCase):
             SpaceTask.objects.create(space=self.space, title=f'Wynik {index}', priority='high', created_by=self.owner)
         result = self.get(path + '?' + urlencode({'jql': 'priority = high', 'mode': 'advanced', 'page': 2})).json()['data']
         self.assertEqual(result['pagination']['count'], 53)
-        self.assertEqual(len(result['items']), 40)
-        self.assertEqual(result['pagination']['pages'], [])
-        self.assertIn('jql=', result['pagination']['next'])
-        self.assertIn('limit=53', result['pagination']['next'])
-        self.assertNotIn('mode', parse_qs(urlsplit(result['pagination']['next']).query))
-        final = self.get(result['pagination']['next']).json()['data']
-        self.assertEqual(len(final['items']), 53)
-        self.assertEqual([row['task_id'] for row in final['items'][:40]], [row['task_id'] for row in result['items']])
-        self.assertEqual(final['pagination']['next'], '')
+        self.assertEqual(len(result['items']), 3)
+        self.assertEqual(len(result['pagination']['pages']), 2)
+        previous = result['pagination']['previous']
+        self.assertIn('jql=', previous)
+        self.assertIn('page=1', previous)
+        self.assertNotIn('mode', parse_qs(urlsplit(previous).query))
+        first = self.get(previous).json()['data']
+        self.assertEqual(len(first['items']), 50)
+        self.assertFalse({row['task_id'] for row in first['items']} & {row['task_id'] for row in result['items']})
+        self.assertEqual(result['pagination']['next'], '')
 
     def test_previous_visual_search_links_keep_quick_search_scope_and_saved_results(self):
         quick = 'Publiczne'
         included = SpaceTask.objects.create(
             space=self.space, created_by=self.owner, title=f'{quick} pilne', priority='urgent',
         )
-        for index in range(20):
+        for index in range(50):
             SpaceTask.objects.create(
                 space=self.space, created_by=self.owner, title=f'{quick} {index}', priority='high',
             )
@@ -137,11 +138,11 @@ class ReactFilterAndTagTests(TestCase):
                 self.assertFalse(data['basic_available'])
                 self.assertNotIn('rule_fields', data)
                 self.assertEqual(data['jql'], f'(text ~ "{quick}") AND ({expression}) ORDER BY priority DESC')
-                self.assertEqual(data['pagination']['count'], 22)
+                self.assertEqual(data['pagination']['count'], 52)
                 self.assertEqual(data['items'][0]['task_id'], included.pk)
                 next_url = data['pagination']['next']
                 self.assertEqual(parse_qs(urlsplit(next_url).query)['q'], [quick])
-                self.assertEqual(len(self.get(next_url).json()['data']['items']), 22)
+                self.assertEqual(len(self.get(next_url).json()['data']['items']), 2)
                 reopened = self.get(data['list_url']).json()['data']
                 self.assertEqual(reopened['jql'], data['jql'])
                 self.assertEqual([row['task_id'] for row in reopened['items']],
@@ -167,7 +168,7 @@ class ReactFilterAndTagTests(TestCase):
         self.saved.query = source
         self.saved.save(update_fields=['query'])
         matches = [self.task.pk]
-        for index in range(21):
+        for index in range(51):
             item = SpaceTask.objects.create(space=self.space, created_by=self.owner,
                                            title=f'Publiczne {index}', priority='urgent')
             matches.append(item.pk)
@@ -179,14 +180,14 @@ class ReactFilterAndTagTests(TestCase):
         for target in (f'/filters/{self.saved.pk}/', self.path('filters', f'{self.saved.pk}/')):
             with self.subTest(target=target):
                 data = self.get(target + '?q=Publiczne&sort=key_asc').json()['data']
-                self.assertEqual([row['task_id'] for row in data['items']], matches[:20])
+                self.assertEqual([row['task_id'] for row in data['items']], matches[:50])
                 self.assertEqual(data['pagination']['count'], len(matches))
                 self.assertEqual(data['jql'], source)
                 self.assertFalse(data['changed'])
                 next_page = self.get(data['pagination']['next']).json()['data']
-                self.assertEqual([row['task_id'] for row in next_page['items']], matches)
+                self.assertEqual([row['task_id'] for row in next_page['items']], matches[50:])
                 returned = self.get(next_page['list_url']).json()['data']
-                self.assertEqual([row['task_id'] for row in returned['items']], matches)
+                self.assertEqual([row['task_id'] for row in returned['items']], matches[50:])
                 default = self.get(target).json()['data']
                 self.assertEqual(default['items'][0]['task_id'], last.pk)
                 sort = next(field for field in default['form']['fields'] if field['name'] == 'sort')
@@ -288,15 +289,15 @@ class ReactFilterAndTagTests(TestCase):
         self.assertEqual(self.get(self.path('filters', f'{self.private_filter.pk}/')).status_code, 404)
         self.assertEqual(self.get(self.path('filters', 'manage/')).json(), {'redirect': self.path('filters') + '?tab=mine'})
 
-    def test_favorite_returns_to_the_expanded_filter_results(self):
-        for index in range(44):
+    def test_favorite_returns_to_the_numbered_filter_results(self):
+        for index in range(104):
             SpaceTask.objects.create(space=self.space, created_by=self.owner, assignee=self.member, title=f'Wynik {index}')
         target = self.path('filters', f'{self.saved.pk}/')
-        for limit in (40, 60):
-            with self.subTest(limit=limit):
-                data = self.get(target + f'?mode=advanced&limit={limit}').json()['data']
-                self.assertEqual(len(data['items']), min(limit, 45))
-                self.assertIn(f'limit={min(limit, 45)}', data['list_url'])
+        for page, count in ((2, 50), (3, 5)):
+            with self.subTest(page=page):
+                data = self.get(target + f'?mode=advanced&page={page}').json()['data']
+                self.assertEqual(len(data['items']), count)
+                self.assertIn(f'page={page}', data['list_url'])
                 response = self.post(target + 'favorite/', {'return_to': data['list_url']})
                 self.assertEqual(response.status_code, 200)
                 returned = self.get(response.json()['redirect']).json()['data']

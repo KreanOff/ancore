@@ -3,4 +3,4 @@
     {% include 'core/includes/catalog_icon.html' with icon=dashboard.ICON color=dashboard.color only %}<span>{{ dashboard.display_name }}</span>
 </a>
 {% endfor %}
-{% if has_more %}<p class="sidebar-workspace-search__empty">{% t 'Więcej wyników znajdziesz w katalogu pulpitów.' %}</p>{% endif %}
+{% include 'core/includes/pagination.html' with pagination=pagination only %}

@@ -8,6 +8,7 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import redirect
 from core.i18n import lazy_t, t
 from core.frontend import render
+from core.list_window import PAGE_SIZE, window_page, window_payload, window_url
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
@@ -409,7 +410,6 @@ def settings(request):
     if request.resolver_match.url_name == 'settings':
         return redirect(workplace_settings_url(request.workplace, request.META.get('QUERY_STRING', '')))
 
-    from core.list_window import LIST_BATCH_SIZE, window_page, window_url
     from spaces.frontend import space_payload
     from spaces.models import Space
     from spaces.services import app_url, decorate_directory_spaces, manageable_spaces, space_settings_url, space_url, visible_spaces
@@ -471,8 +471,8 @@ def settings(request):
         space_create_params.update(toolbar_params)
         if query:
             space_create_params['q'] = query
-        if spaces_page.limit > LIST_BATCH_SIZE:
-            space_create_params['limit'] = spaces_page.limit
+        if spaces_page.number > 1:
+            space_create_params['page'] = spaces_page.number
     settings_spaces = []
     delete_suffix = 'delete/'
     if len(space_create_params) > 1:
@@ -521,15 +521,15 @@ def settings(request):
             manageable_space_ids = set(manageable_spaces(request).filter(
                 pk__in=[drive.space_id for drive in items if drive.space_id],
             ).values_list('pk', flat=True))
-        limit = drives_page.limit if drives_page.limit > LIST_BATCH_SIZE else None
+        page = drives_page.number if drives_page.number > 1 else None
         delete_query = urlencode({'return_to': 'settings', **toolbar_params, **({'q': query} if query else {}),
-                                  **({'limit': limit} if limit else {})})
+                                  **({'page': page} if page else {})})
         documents_url = scoped_workplace_app_path(request.workplace, 'documents')
         visibility_labels = dict(DocumentLibrary.Visibility.choices)
         for drive in items:
             edit_url = delete_url = ''
             if drive.pk in writable_ids:
-                edit_url = library_settings_url(request, drive.pk, q=query, limit=limit, **toolbar_params)
+                edit_url = library_settings_url(request, drive.pk, q=query, page=page, **toolbar_params)
                 delete_url = f'{documents_url}libraries/{drive.pk}/delete/?{delete_query}'
             elif drive.space_id in manageable_space_ids:
                 edit_url = space_settings_url(request, drive.space)

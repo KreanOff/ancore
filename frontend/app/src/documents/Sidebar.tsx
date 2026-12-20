@@ -1,7 +1,7 @@
 import { t } from '../shared/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../shared/Icon';
-import { LoadMore } from '../shared/LoadMore';
+import { Pagination } from '../shared/Pagination';
 import { RightSidebarContent, RightSidebarNavigation } from '../shared/RightSidebarContent';
 import { errorMessage } from '../shared/api';
 import { type Page, PageError, pageRequest } from '../shared/page';
@@ -15,6 +15,7 @@ export default function Sidebar({
   readOnly,
   busy,
   openModal,
+  onPage,
   drop,
 }: {
   data: DirectoryData;
@@ -23,6 +24,7 @@ export default function Sidebar({
   readOnly: boolean;
   busy: boolean;
   openModal: (url: string) => void;
+  onPage: (data: DirectoryData, url: string) => void;
   drop: string | null;
 }) {
   const [items, setItems] = useState(data.sidebar),
@@ -41,25 +43,26 @@ export default function Sidebar({
     };
   }, [data.sidebar, data.sidebar_window, api, token]);
 
-  async function more() {
-    if (pending.current || busy || !pagination?.has_next) return;
+  async function changePage(target: string) {
+    if (pending.current || busy || !pagination || !target) return;
     const controller = new AbortController();
     pending.current = controller;
     setLoading(true);
     setError('');
     try {
-      const result = await pageRequest<Page>(api, pagination.next_url, token, controller.signal);
+      const result = await pageRequest<Page>(api, target, token, controller.signal);
       if (controller.signal.aborted || pending.current !== controller) return;
       if (result.type !== 'document-directory' || (result.data as DirectoryData).office)
         throw new Error(t('Nie udało się odczytać listy dysków.'));
       const next = result.data as DirectoryData;
       setItems(next.sidebar);
       setPagination(next.sidebar_window);
+      onPage(next, result.url);
     } catch (exception) {
       if (controller.signal.aborted || pending.current !== controller) return;
       if (exception instanceof PageError && [401, 403, 404].includes(exception.status)) {
         setItems([]);
-        setPagination({ ...pagination, count: 0 });
+        setPagination({ ...pagination, count: 0, pages: [], previous: '', next: '' });
       }
       setError(errorMessage(exception));
     } finally {
@@ -76,6 +79,7 @@ export default function Sidebar({
         title={t('Dyski')}
         listCount={pagination?.count ?? items.length}
         className="documents-sidebar--global"
+        key={pagination?.page}
         id="documents-sidebar"
         aria-label={t('Panel dysków')}
         data-documents-sidebar
@@ -96,18 +100,20 @@ export default function Sidebar({
           ) : null
         }
         footer={
-          pagination ? (
-            <LoadMore
+          <>
+            {error ? (
+              <div className="tasks-modal__errors" role="alert">
+                {error}
+              </div>
+            ) : null}
+            <Pagination
               label={t('Dyski w panelu')}
-              loaded={items.length}
-              total={pagination.count}
-              hasMore={pagination.has_next}
+              data={pagination ?? null}
               loading={loading}
               disabled={busy}
-              error={error}
-              onLoad={() => void more()}
+              onChange={(target) => void changePage(target)}
             />
-          ) : null
+          </>
         }
       >
         <li className="app-sidebar-navigation__row">

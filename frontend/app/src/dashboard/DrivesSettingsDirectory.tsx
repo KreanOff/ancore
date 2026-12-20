@@ -8,12 +8,12 @@ import {
 } from '../shared/DirectoryToolbar';
 import { EmptyState } from '../shared/EmptyState';
 import { Icon } from '../shared/Icon';
-import { LoadMore } from '../shared/LoadMore';
+import { Pagination } from '../shared/Pagination';
 import { PageHeader } from '../shared/PageHeader';
 import type { PaginationData } from '../shared/Pagination';
 import type { PageProps } from '../shared/page';
 import { useDirectorySelection } from '../shared/useDirectorySelection';
-import { useLoadMorePage } from '../shared/useLoadMorePage';
+import { usePaginatedPage } from '../shared/usePaginatedPage';
 import { usePageActions } from '../shared/usePageActions';
 import { SettingsDirectoryActions } from './SettingsDirectoryActions';
 
@@ -51,8 +51,8 @@ const headings = [
 ] as const;
 
 export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
-  const { data, loading, error, queryError, loadMore, search, changeQuery, url } =
-    useLoadMorePage<Data>({ initial, csrfToken }, (value) => value.pagination.next);
+  const { data, resultsRef, loading, error, queryError, changePage, search, changeQuery, url } =
+    usePaginatedPage<Data>({ initial, csrfToken });
   const { drives, pagination, query } = data;
   const selection = useDirectorySelection(drives, initial);
   const actions = usePageActions({ initial: { ...initial, url }, csrfToken });
@@ -143,7 +143,7 @@ export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
         </p>
       ) : null}
       <div className="documents-main settings-spaces-directory__body">
-        <div className="documents-table-scroll">
+        <div ref={resultsRef} className="documents-table-scroll">
           {drives.length ? (
             <>
               <table
@@ -228,14 +228,14 @@ export function DrivesSettingsDirectory({ initial, csrfToken }: PageProps) {
                   ))}
                 </tbody>
               </table>
-              <LoadMore
-                loaded={pagination.end}
-                total={pagination.count}
-                hasMore={!!pagination.next}
+              <Pagination
+                data={pagination}
                 loading={loading}
                 error={error}
                 disabled={actions.busy}
-                onLoad={() => void loadMore()}
+                onChange={async (target) => {
+                  if (await changePage(target)) selection.toggleAll(false);
+                }}
                 label={t('Dyski')}
               />
             </>

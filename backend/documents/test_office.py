@@ -226,13 +226,17 @@ class OfficeTests(TestCase):
 
     def test_search_pagination_grid_and_owner_scope(self):
         parent = self.folder(name='Katalog')
-        WorkspaceDocument.objects.bulk_create([WorkspaceDocument(owner=self.user, workplace=self.workspace, folder=parent, title=f'Materiał {n:02}') for n in range(30)])
+        WorkspaceDocument.objects.bulk_create([WorkspaceDocument(owner=self.user, workplace=self.workspace, folder=parent, title=f'Materiał {n:02}') for n in range(60)])
         response = self.client.get(self.base + '?q=Materiał&display=grid')
-        self.assertEqual(len(response.context['rows']), 20)
+        self.assertEqual(len(response.context['rows']), 50)
         self.assertContains(response, 'documents-grid')
         self.assertIn('q=Mater', response.context['document_window']['next_url'])
         response = self.client.get(response.context['document_window']['next_url'])
-        self.assertEqual(len(response.context['rows']), 30)
+        self.assertEqual(len(response.context['rows']), 10)
+        editor = self.client.get(response.context['rows'][0]['url'])
+        self.assertIn('page=2', editor.context['folder_url'])
+        self.assertIn('q=Mater', editor.context['folder_url'])
+        self.assertEqual(self.client.get(editor.context['folder_url']).context['document_window']['start'], 51)
         self.assertContains(self.client.get(self.base + '?q=nigdzieniema'), 'Brak pasujących dokumentów')
 
     def test_upload_validation_is_atomic_and_document_only(self):

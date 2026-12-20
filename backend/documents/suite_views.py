@@ -112,6 +112,13 @@ def editor(request, pk, drive=False):
     if not item.office_type and (drive or not item.has_full_editor):
         return redirect(_suite_url(request, f'{pk}/preview/' if drive else f'{pk}/', drive))
     location = drive_views._context(request, item.library, item.folder) if drive else _context(request)
+    if drive and request.GET.get('return_query'):
+        from django.http import QueryDict
+        params = QueryDict(request.GET['return_query'])
+        allowed = {key: params[key] for key in ('library', 'folder', 'view', 'document_view', 'q', 'sort',
+                   'page', 'display', 'sidebar_library_page', *drive_views.FILTER_PARAMETERS) if key in params}
+        location['folder_url'] = (drive_views._space_directory_url(request, location['drive_space'], **allowed)
+                                  if location['drive_space'] else drive_views._url(request, **allowed))
     editor_read_only = not service.editor_can_write(item, request.user) if drive else read_only(request)
     # This full-screen template has no Shell host; layout.js owns its page loader lifecycle.
     context = {**location, 'document': item, 'drive_editor': drive,

@@ -1,13 +1,13 @@
 import { t } from '../shared/i18n';
 import { TaskMetadata } from '../shared/TaskMetadata';
 import { liveSearch } from '../shared/liveSearch';
-import { LoadMore } from '../shared/LoadMore';
+import { Pagination } from '../shared/Pagination';
 import {
   DirectoryToolbar,
   ToolbarQueryOptions,
   type ToolbarQueryOptionsData,
 } from '../shared/DirectoryToolbar';
-import { useLoadMorePage } from '../shared/useLoadMorePage';
+import { usePaginatedPage } from '../shared/usePaginatedPage';
 import type { PaginationData } from '../shared/Pagination';
 import { PageTabs } from '../shared/PageTabs';
 import { PageHeader, PageHeaderBanner } from '../shared/PageHeader';
@@ -213,8 +213,8 @@ function SpaceRows({ spaces }: { spaces: Space[] }) {
   );
 }
 export default function ForYouPage(props: PageProps) {
-  const more = useLoadMorePage<Data>(props, (value) => value.pagination?.next || '');
-  const { data } = more;
+  const pager = usePaginatedPage<Data>(props);
+  const { data } = pager;
   // A task search started before the save can still return the old banner.
   const [savedBanner, setSavedBanner] = useState<WorkspaceBanner>();
   const banner = savedBanner ?? data;
@@ -249,7 +249,7 @@ export default function ForYouPage(props: PageProps) {
           )
         }
       />
-      <div className="dashboard-main">
+      <div ref={pager.resultsRef} className="dashboard-main">
         <section aria-labelledby="for-you-projects-title">
           <div className="for-you-section-heading">
             <h2 id="for-you-projects-title">
@@ -308,15 +308,15 @@ export default function ForYouPage(props: PageProps) {
             method="get"
             action={data.url}
             {...liveSearch}
-            onSubmit={more.search}
+            onSubmit={pager.search}
             listType={data.list_type}
             listCount={data.list_count}
             filters={
               <>
                 <ToolbarQueryOptions
                   {...data.toolbar}
-                  onChange={more.changeQuery}
-                  error={more.queryError}
+                  onChange={pager.changeQuery}
+                  error={pager.queryError}
                 />
                 {data.filtered ? (
                   <a
@@ -420,18 +420,16 @@ export default function ForYouPage(props: PageProps) {
                 }
               />
             )}
-            {data.pagination ? (
-              <LoadMore
-                loaded={data.pagination.end}
-                total={data.pagination.count}
-                hasMore={!!data.pagination.next}
-                loading={more.loading}
-                error={more.error}
-                onLoad={() => void more.loadMore()}
-              />
-            ) : null}
           </div>
         </section>
+        {data.pagination ? (
+          <Pagination
+            data={data.pagination}
+            loading={pager.loading}
+            error={pager.error}
+            onChange={pager.changePage}
+          />
+        ) : null}
       </div>
     </div>
   );

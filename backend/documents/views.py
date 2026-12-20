@@ -9,7 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from core.i18n import lazy_t, t
 from core.api import api_error
-from core.list_window import LIST_BATCH_SIZE, window_page, window_payload
+from core.list_window import PAGE_SIZE, window_page, window_payload
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from django.db.models.deletion import RestrictedError
@@ -158,22 +158,16 @@ def _sidebar(request, active_view=None, current_library=None, *, parameters=None
     )
     counts['starred'] += _folders(request).filter(is_starred=True).count()
     libraries = _libraries(request).only('id', 'name', 'color', 'updated_at', 'space').order_by('name', 'pk')
-    page = window_page(
-        libraries, request,
-        limit_parameter='sidebar_library_limit', page_parameter='sidebar_library_page',
-        parameters=parameters,
-    )
-    if current_library:
+    page_parameters = parameters if parameters is not None else request.GET
+    if current_library and 'sidebar_library_page' not in page_parameters:
+        # Initially reveal the active drive. Explicit navigation can leave its page.
         position = libraries.filter(
             Q(name__lt=current_library.name) | Q(name=current_library.name, pk__lte=current_library.pk),
         ).count()
-        if position > page.limit:
-            page = window_page(libraries, request, limit_parameter='sidebar_library_limit',
-                               page_parameter='sidebar_library_page', parameters={
-                                   'sidebar_library_limit': ((position + LIST_BATCH_SIZE - 1) // LIST_BATCH_SIZE) * LIST_BATCH_SIZE,
-                               })
+        page_parameters = {'sidebar_library_page': (position - 1) // PAGE_SIZE + 1}
+    page = window_page(libraries, request, page_parameter='sidebar_library_page', parameters=page_parameters)
     match = request.resolver_match
-    # A direct form is rendered over its directory; its next window must read
+    # A direct form is rendered over its directory; its pagination links must read
     # that directory instead of opening another form at the form's own path.
     base = request.path if match and match.func.__name__ == 'library' else _url(request)
     return {
@@ -201,8 +195,8 @@ def _display_context(request, scope, *, space=None):
     if request.session.get(key) != display:
         request.session[key] = display
     params = {name: request.GET[name] for name in (
-        'library', 'folder', 'view', 'document_view', 'q', 'sort', 'page', 'page_size', 'limit',
-        'sidebar_library_limit', 'sidebar_library_page', *FILTER_PARAMETERS,
+        'library', 'folder', 'view', 'document_view', 'q', 'sort', 'page', 'page_size',
+        'sidebar_library_page', *FILTER_PARAMETERS,
     ) if name in request.GET}
     return {
         'document_display': display,
@@ -236,7 +230,7 @@ def _library_index_parameters(request, query_state):
     return {
         **{key: value for key, value in query_state['document_filter_params'].items() if value},
         **{key: value for key, value in {'q': query_state['query'], 'sort': query_state['sort_param']}.items() if value},
-        **{key: value for key in ('limit', 'sidebar_library_limit', 'sidebar_library_page')
+        **{key: value for key in ('page', 'sidebar_library_page')
            if (value := request.GET.get(key, '')).isascii() and value.isdecimal()},
     }
 
@@ -249,23 +243,23 @@ def _catalog_return_url(request):
 
 def library_settings_filters(request):
     query = request.GET.get('q', '').strip()[:120]
-    limit = request.GET.get('limit', '')
+    page = request.GET.get('page', '')
     visibility = request.GET.get('visibility', '')
     sort = request.GET.get('sort', '')
     return {
         **({'q': query} if query else {}),
-        **({'limit': limit} if limit.isascii() and limit.isdecimal() else {}),
+        **({'page': page} if page.isascii() and page.isdecimal() else {}),
         **({'visibility': visibility} if visibility in DocumentLibrary.Visibility.values else {}),
         **({'sort': sort} if sort in {'name_asc', 'name_desc', 'updated_desc', 'updated_asc'} else {}),
     }
 
 
-def library_settings_url(request, pk=None, *, q='', limit=None, visibility='', sort=''):
+def library_settings_url(request, pk=None, *, q='', page=None, visibility='', sort=''):
     return workplace_settings_url(request.workplace, urlencode({
         'section': 'drives',
         **({'drive': pk} if pk is not None else {}),
         **({'q': q} if q else {}),
-        **({'limit': limit} if limit else {}),
+        **({'page': page} if page else {}),
         **({'visibility': visibility} if visibility else {}),
         **({'sort': sort} if sort else {}),
     }))
@@ -283,6 +277,8 @@ def _library_index(request, form_context=None):
     libraries = apply_date_filter(libraries, 'updated_at', query_state['document_filter_params']['modified'])
     libraries = order_results(libraries, query_state)
     page = window_page(libraries, request, parameters=parameters)
+    if 'page' in parameters:
+        parameters['page'] = page.number
     items = list(page.object_list)
     context = _context(request)
     context.update(_sidebar(request, parameters=parameters))
@@ -426,9 +422,13 @@ def _library_page(request, form_context=None, *, space_header=None):
     ] if start < folder_count else []
     set_folder_summaries(rows, _folders(request), _documents(request), library_scoped=True)
     if end > folder_count:
+        editor_params = {key: request.GET[key] for key in ('library', 'folder', 'view', 'document_view', 'q',
+                         'sort', 'display', 'sidebar_library_page', *FILTER_PARAMETERS) if key in request.GET}
+        editor_return = urlencode({**editor_params, 'page': page.number}) if page.number > 1 else ''
         rows += [
             {'kind': 'document', 'item': item, 'url': _url(request, f'{item.pk}/editor/' if item.office_type else f'{item.pk}/preview/',
-                                                          space_documents='1' if space else None)}
+                                                          space_documents='1' if space else None,
+                                                          return_query=editor_return if item.office_type else None)}
             for item in documents[max(0, start - folder_count):end - folder_count]
         ]
     library_id = current_library.pk if current_library else None
@@ -840,7 +840,7 @@ def download(request, pk):
 
 
 def _return_to_library(request, document, *, folder=None):
-    params = {key: request.POST.get(key, '') for key in dict.fromkeys(('view', 'folder', 'q', 'sort', 'page', 'page_size', 'limit', *FILTER_PARAMETERS))}
+    params = {key: request.POST.get(key, '') for key in dict.fromkeys(('view', 'folder', 'q', 'sort', 'page', 'page_size', 'sidebar_library_page', *FILTER_PARAMETERS))}
     if folder is not None:
         params['folder'] = folder
     if request.POST.get('display') in {'list', 'grid'}:

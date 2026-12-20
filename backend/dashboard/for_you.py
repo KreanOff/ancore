@@ -17,7 +17,6 @@ from workplaces.services import can_manage_team, scoped_workplace_app_path, work
 
 from .recent import recent_views
 
-RESULT_LIMIT = 20
 TABS = (
     ('recommended', lazy_t('Polecane'), 'sparkles'),
     ('assigned', lazy_t('Przypisane do mnie'), 'user-round-check'),
@@ -179,54 +178,53 @@ def for_you_context(request):
     scopes = {model: _filter_scope(query, model, search, space_filter, scopes[Space])
               for model, query in scopes.items()}
     assigned = scopes[SpaceTask].filter(assignee=viewer).exclude(status='closed')
-    page = None
-    # Apply the requested order in each source before merging its limited rows.
-    if tab in {'assigned', 'recommended'}:
+    if tab in {'assigned', 'recommended', 'worked'}:
         query = assigned
-        if tab == 'recommended':
+        if tab == 'worked':
+            query = scopes[SpaceTask].annotate(personal_activity_at=Max(
+                'activities__created_at', filter=Q(activities__actor=viewer),
+            )).filter(personal_activity_at__isnull=False)
+        elif tab == 'recommended':
             query = query.filter(Q(due_at__lte=now + timedelta(days=7)) | Q(priority__in=['urgent', 'high']))
-        query = query.order_by(f'{direction}created_at', f'{direction}pk')[:RESULT_LIMIT]
-        rows = [_row(obj, workplace, now) for obj in query]
+        field = 'personal_activity_at' if tab == 'worked' else 'created_at'
+        page = window_page(query.order_by(direction + field, direction + 'pk'), request)
+        rows = [_row(obj, workplace, now) for obj in page]
+        if tab == 'worked':
+            for row in rows:
+                row['recent_at'] = row['object'].personal_activity_at
     else:
-        sources = []
-        recent_by_id = recent
-        if tab == 'viewed':
-            cutoff = now - timedelta(days=7)
-            recent_by_id = {identity: at for identity, at in recent.items()
-                            if cutoff <= datetime.fromisoformat(at) <= now}
+        # Page the identities of both kinds together. Only hydrate objects from the current page.
+        keys = []
         for model, query in scopes.items():
-            if tab == 'starred':
-                query = query.filter(favorited_by=viewer).order_by(f'{direction}created_at', f'{direction}pk')
-            elif tab == 'worked':
-                if model is not SpaceTask:
-                    continue
-                query = query.annotate(personal_activity_at=Max(
-                    'activities__created_at', filter=Q(activities__actor=viewer),
-                )).filter(personal_activity_at__isnull=False).order_by(f'{direction}personal_activity_at', f'{direction}pk')
+            label = model._meta.label_lower
+            if tab == 'viewed':
+                cutoff = now - timedelta(days=7)
+                dates = {pk: datetime.fromisoformat(at) for (kind, pk), at in recent.items()
+                         if label == kind and cutoff <= datetime.fromisoformat(at) <= now}
+                query = query.filter(pk__in=dates)
+                timestamp = Case(*(When(pk=pk, then=Value(at)) for pk, at in dates.items()),
+                                 output_field=DateTimeField())
             else:
-                ids = [pk for (label, pk) in recent_by_id if label == model._meta.label_lower]
-                query = query.filter(pk__in=ids)
-            sources.append(query)
-
-        if tab == 'viewed':
-            total = sum(query.count() for query in sources)
-            page = window_page(range(total), request)
-        candidates = []
-        for query in sources:
-            batch = query if tab == 'viewed' else query[:RESULT_LIMIT]
-            for obj in batch:
+                query = query.filter(favorited_by=viewer)
+                timestamp = F('created_at')
+            keys.append(query.order_by().values(_stamp=timestamp, _kind=Value(label), _key=F('pk')))
+        merged = keys[0].union(*keys[1:], all=True).order_by(
+            direction + '_stamp', direction + '_kind', direction + '_key',
+        )
+        page = window_page(merged, request)
+        objects = {}
+        for model, query in scopes.items():
+            label = model._meta.label_lower
+            ids = [row['_key'] for row in page if row['_kind'] == label]
+            objects.update({(label, obj.pk): obj for obj in query.filter(pk__in=ids)})
+        rows = []
+        for key in page:
+            obj = objects.get((key['_kind'], key['_key']))
+            if obj:
                 row = _row(obj, workplace, now)
                 if tab == 'viewed':
-                    row['recent_at'] = datetime.fromisoformat(recent_by_id[row['identity']])
-                elif tab == 'worked':
-                    row['recent_at'] = obj.personal_activity_at
-                candidates.append(row)
-        if tab == 'starred':
-            candidates.sort(key=lambda row: (row['object'].created_at, row['identity']), reverse=latest_first)
-        else:
-            candidates.sort(key=lambda row: (row['recent_at'], row['identity']), reverse=latest_first)
-        rows = (candidates[:page.end_index()]
-                if tab == 'viewed' else candidates[:RESULT_LIMIT])
+                    row['recent_at'] = key['_stamp']
+                rows.append(row)
 
     _decorate_task_rows(rows)
     decorate_directory_spaces(request, [row['space'] for row in rows if row['space']])
@@ -240,8 +238,8 @@ def for_you_context(request):
         'for_you_tabs': [{'key': key, 'label': label, 'icon': icon, 'url': page_url(tab=key)} for key, label, icon in TABS],
         'for_you_rows': rows, 'for_you_groups': _group_rows(rows), 'for_you_page': page,
         'for_you_list_type': t('Pozycje') if tab in {'starred', 'viewed'} else t('Zadania'),
-        'for_you_list_count': page.paginator.count if page is not None else len(rows),
-        'for_you_previous': '',
+        'for_you_list_count': page.paginator.count,
+        'for_you_previous': window_url(request, page, number=page.number - 1) if page.has_previous() else '',
         'for_you_next': window_url(request, page) if page else '',
         'for_you_empty': EMPTY_STATES[tab], 'for_you_assigned_count': assigned_count,
         'for_you_empty_illustration': EMPTY_ILLUSTRATIONS[tab],

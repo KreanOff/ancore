@@ -17,7 +17,7 @@ const bundle = await build({
       name: 'filter-data-boundary',
       setup(builder) {
         builder.onResolve(
-          { filter: /\/shared\/(useLoadMorePage|usePageActions|useDirectorySelection)$/ },
+          { filter: /\/shared\/(usePaginatedPage|usePageActions|useDirectorySelection)$/ },
           (args) => {
             if (!args.importer.endsWith('/filters/SearchPage.tsx')) return;
             return { path: args.path, namespace: 'filter-data-boundary' };
@@ -25,7 +25,7 @@ const bundle = await build({
         );
         builder.onLoad({ filter: /.*/, namespace: 'filter-data-boundary' }, (args) => {
           const mocks = {
-            useLoadMorePage: 'export const useLoadMorePage = () => globalThis.currentWindow;',
+            usePaginatedPage: 'export const usePaginatedPage = () => globalThis.currentWindow;',
             usePageActions:
               'export const usePageActions = () => ({ busy: false, error: "", modal: null, open: globalThis.openDialog });',
             useDirectorySelection:
@@ -113,7 +113,7 @@ function harness() {
   vm.runInNewContext(bundle.outputFiles[0].text, context);
   const { SearchPage, SearchToolbar, FieldControl } = module.exports;
   function searchPage(initial, data = initial.data, queryData) {
-    context.currentWindow = { data, queryData, loading: false, error: '', loadMore() {} };
+    context.currentWindow = { data, queryData, loading: false, error: '', changePage() {} };
     return SearchPage({ initial, csrfToken: 'token' });
   }
   return {
@@ -163,7 +163,7 @@ function page(value = 'zapisane') {
           },
         ],
       },
-      pagination: { end: 20, count: 45, next: '/filters/search/?limit=40' },
+      pagination: { page: 1, start: 1, end: 50, count: 105, next: '/filters/search/?page=2' },
     },
   };
 }
@@ -181,7 +181,7 @@ test('a query outside the basic controls offers a result count and reset without
   const toolbar = find(screen, undefined, (node) => node.props.data?.form === initial.data.form);
   const result = toolbar.type(toolbar.props);
   const count = find(renderToolbar(result), undefined, (node) => node.props.listType === 'Zadania');
-  assert.equal(count.props.listCount, 45);
+  assert.equal(count.props.listCount, 105);
   assert.equal(count.type(count.props).props.role, 'status');
   const reset = find(result.props.actions, 'a');
   assert.equal(reset.props.href, initial.data.clear_url);
@@ -202,20 +202,20 @@ test('filter creation belongs to normal toolbar actions and cannot submit the se
   assert.equal(create.props['aria-haspopup'], 'dialog');
 });
 
-test('loading more filter results preserves an unapplied input draft and field identity', () => {
+test('changing filter result pages preserves an unapplied input draft and field identity', () => {
   const app = harness(),
     initial = page();
   const first = app.render(initial);
   const input = app.root.children[0];
   input.value = 'niezastosowany szkic';
-  const expanded = {
+  const secondPage = {
     ...initial.data,
     form: structuredClone(initial.data.form),
-    pagination: { end: 40, count: 45, next: '/filters/search/?limit=45' },
+    pagination: { page: 2, start: 51, end: 100, count: 105, next: '/filters/search/?page=3' },
   };
-  const next = app.render(initial, expanded);
+  const next = app.render(initial, secondPage);
   assert.equal(next.field, first.field);
-  assert.equal(next.toolbar.pagination.end, 40, 'results and counts still receive the new window');
+  assert.equal(next.toolbar.pagination.end, 100, 'results and counts reflect the new page');
   assert.equal(app.root.children[0], input, 'the imperative field DOM was not replaced');
   assert.equal(input.value, 'niezastosowany szkic');
 });
@@ -259,7 +259,7 @@ test('a live filter response accepts the new criteria and preserves text typed w
   );
 });
 
-test('the q search field retains its draft and identity after loading more, independently of panel filters', () => {
+test('the q search field retains its draft and identity after changing pages, independently of panel filters', () => {
   const app = harness(),
     initial = page();
   const query = initial.data.form.fields[0];
@@ -274,12 +274,12 @@ test('the q search field retains its draft and identity after loading more, inde
   const first = app.render(initial, initial.data, 'q');
   const input = app.root.children[0];
   input.value = 'niezastosowane wyszukiwanie';
-  const expanded = {
+  const secondPage = {
     ...initial.data,
     form: structuredClone(initial.data.form),
-    pagination: { end: 40, count: 45, next: '/filters/search/?limit=45' },
+    pagination: { page: 2, start: 51, end: 100, count: 105, next: '/filters/search/?page=3' },
   };
-  const next = app.render(initial, expanded, 'q');
+  const next = app.render(initial, secondPage, 'q');
   const searchSlot = find(next.tree, 'div', (node) =>
     node.props.className?.includes('app-toolbar__search'),
   );
@@ -302,7 +302,7 @@ test('the q search field retains its draft and identity after loading more, inde
   assert.equal(filterMenu.props.activeCount, 1, 'the active panel filter count excludes q');
   const [count, controls] = next.tree.props.children[1].props.children;
   assert.equal(count.props.listType, 'Zadania');
-  assert.equal(count.props.listCount, 45, 'the result count reflects all matching tasks');
+  assert.equal(count.props.listCount, 105, 'the result count reflects all matching tasks');
   assert.equal(controls.props.className, 'tasks-filterbar-left app-toolbar__controls');
 });
 

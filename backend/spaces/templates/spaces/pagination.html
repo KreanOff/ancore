@@ -1,5 +1,1 @@
-{% load list_window %}
-{% if page.paginator %}
-{% load_more_url page as more_url %}
-{% include 'core/includes/load_more.html' with next_url=more_url loaded=page.end_index total=page.paginator.count only %}
-{% endif %}
+{% include 'core/includes/pagination.html' with page=page %}

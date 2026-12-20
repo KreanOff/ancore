@@ -2,7 +2,7 @@ import { t, locale } from '../shared/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { addDays, dateKey, monthBounds, periodStep, weekdays } from '../calendar/dates';
 import { Icon } from '../shared/Icon';
-import { LoadMore } from '../shared/LoadMore';
+import { Pagination, type PaginationData } from '../shared/Pagination';
 import { errorMessage } from '../shared/api';
 import { PageError, pageRequest } from '../shared/page';
 import { RightSidebarContent } from '../shared/RightSidebarContent';
@@ -40,11 +40,7 @@ interface TodayData {
         }
     ))[];
   groups: { id: string; label: string; entries: TodayData['entries'] }[];
-  pagination: {
-    count: number;
-    has_next: boolean;
-    next_url: string;
-  };
+  pagination: PaginationData;
 }
 
 export default function TodaySidebar({
@@ -64,6 +60,7 @@ export default function TodaySidebar({
   const [month, setMonth] = useState<Date>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const tasksRef = useRef<HTMLDivElement>(null);
   const pending = useRef<AbortController>();
   const currentTarget = useRef(url);
   const retryTarget = useRef(url);
@@ -78,6 +75,7 @@ export default function TodaySidebar({
     try {
       const result = await pageRequest<TodayData>(api, target, token, controller.signal);
       if (controller.signal.aborted || pending.current !== controller) return;
+      if (target !== currentTarget.current && tasksRef.current) tasksRef.current.scrollTop = 0;
       setData(result);
       currentTarget.current = target;
       setMonth((previous) => previous || new Date(`${result.today}T12:00:00`));
@@ -118,7 +116,7 @@ export default function TodaySidebar({
       pending.current = undefined;
       void load();
     };
-    // Keep today's plan current without collapsing an expanded result window.
+    // Refresh today's plan on the currently displayed page.
     refresh();
     const timer = window.setInterval(refresh, 60000);
     window.addEventListener('focus', refresh);
@@ -206,7 +204,7 @@ export default function TodaySidebar({
           aria-busy={loading}
         >
           <h2>{t('Plan na dziś')}</h2>
-          <div className="today-sidebar__list">
+          <div ref={tasksRef} className="today-sidebar__list">
             {data?.groups.map((group) => (
               <StatusGroup
                 key={`${url}:${group.id}`}
@@ -279,13 +277,11 @@ export default function TodaySidebar({
               </div>
             ) : null}
             {data ? (
-              <LoadMore
-                loaded={data.entries.length}
-                total={data.pagination.count}
-                hasMore={data.pagination.has_next}
+              <Pagination
+                data={data.pagination}
                 loading={loading}
                 label={t('Plan na dziś')}
-                onLoad={() => void load(data.pagination.next_url)}
+                onChange={load}
               />
             ) : null}
           </div>

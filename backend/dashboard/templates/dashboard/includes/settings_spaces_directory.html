@@ -59,7 +59,7 @@
                     {% endfor %}
                 </div>
             </section>
-            {% include 'core/includes/load_more.html' with next_url=settings_spaces_next loaded=settings_spaces_page.end_index total=settings_spaces_page.paginator.count only %}
+            {% include 'core/includes/pagination.html' with page=settings_spaces_page %}
         </div>
         {% else %}
         <div class="tasks-empty-state {% if settings_query or settings_toolbar.filter.active %}tasks-empty-state--text-only{% else %}tasks-empty-state--illustrated{% endif %}" role="status">

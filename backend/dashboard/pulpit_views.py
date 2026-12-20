@@ -5,7 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from core.i18n import t
 from core.banners import banner_response, banner_transaction
-from core.list_window import window_page, window_url
+from core.list_window import window_page, window_payload, window_url
 from django.db import transaction
 from django.db.models import Count, Q
 from django.http import Http404, JsonResponse
@@ -101,7 +101,7 @@ def index_context(request, *, settings_directory=False):
             'directory_read_only': readonly, 'sort': sort,
             'visibility_filter': visibility, 'visibility_choices': Dashboard.Visibility.choices,
             'create_url': '' if settings_directory else app_url(request, 'create/'),
-            'previous_url': '', 'next_url': window_url(request, page, base)}
+            'previous_url': window_url(request, page, base, number=page.number - 1) if page.has_previous() else '', 'next_url': window_url(request, page, base)}
     if settings_directory:
         context.update(settings_directory=True, sidebar_mode='settings', settings_category='pulpits')
     params = {'q': query} | ({'section': 'pulpits'} if settings_directory else {})
@@ -121,20 +121,22 @@ def index(request):
 @require_GET
 def search(request):
     query = request.GET.get('q', '').strip()[:120]
-    results = list(visible_dashboards(request).filter(
+    queryset = visible_dashboards(request).filter(
         _dashboard_search(query),
-    ).order_by('name', 'pk')[:21]) if query else []
-    has_more = len(results) > 20
-    results = results[:20]
+    ).order_by('name', 'pk') if query else []
+    page = window_page(queryset, request)
+    pagination = window_payload(request, page)
+    results = list(page)
+    has_more = page.has_next()
     for dashboard in results:
         dashboard.url = dashboard_url(request, dashboard)
     if getattr(request, '_react_api', False):
         return JsonResponse({'results': [{'id': str(item.pk), 'name': item.display_name, 'url': item.url,
                                          'icon': item.ICON, 'color': item.color,
                                          'detail': item.get_visibility_display()} for item in results],
-                             'count': len(results), 'has_more': has_more})
+                             'count': len(results), 'pagination': pagination, 'has_more': has_more})
     response = JsonResponse({
-        'html': render_to_string('dashboard/pulpits/search_results.html', {'results': results, 'has_more': has_more}),
+        'html': render_to_string('dashboard/pulpits/search_results.html', {'results': results, 'pagination': pagination, 'has_more': has_more}),
         'count': len(results),
     })
     response['Cache-Control'] = 'private, no-store'

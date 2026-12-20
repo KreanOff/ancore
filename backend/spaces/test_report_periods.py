@@ -233,8 +233,6 @@ class ReportCollectionPeriodTests(TestCase):
             report.retention_count = 22
             report.save(update_fields=['retention_count'])
             limited = self.client.get(entry['history_url']).json()
-            self.assertEqual((limited['window']['end'], limited['window']['count']), (20, 22))
-            expanded = self.client.get(limited['window']['next_url']).json()
-            self.assertEqual(expanded['window']['end'], 22)
-            self.assertEqual(expanded['points'], limited['points'])
+            self.assertEqual((limited['window']['end'], limited['window']['count']), (22, 22))
+            self.assertEqual(limited['window']['next_url'], '')
             self.assertEqual(len(self.csv_rows(limited['export_url'])), 23)

@@ -1,14 +1,14 @@
 import { locale, t } from '../shared/i18n';
 import { useState } from 'react';
 import { Icon } from '../shared/Icon';
-import { LoadMore } from '../shared/LoadMore';
+import { Pagination, type PaginationData } from '../shared/Pagination';
 import { Modal } from '../shared/Modal';
 import { ReportDownloads, type ReportFiles } from './ReportDownloads';
 import ReportHistory from './ReportHistory';
 import { useDialogRequest } from '../shared/useDialogRequest';
 import { dateLabel } from './types';
 
-export type ReportWindow = { count: number; end: number; next_url: string };
+export type ReportWindow = PaginationData;
 type Choice = { value: string; label: string };
 type Connection = { api: string; csrfToken: string };
 
@@ -91,6 +91,7 @@ function ReportPreview({
         {preview ? (
           <>
             <div
+              key={preview.window.page}
               className="work-report-preview-scroll"
               role="region"
               aria-label={t('Podgląd raportu')}
@@ -120,14 +121,12 @@ function ReportPreview({
             {!preview.rows.length ? (
               <p className="work-caption">{t('Brak danych dla wybranego zakresu.')}</p>
             ) : null}
-            <LoadMore
-              loaded={preview.window.end}
-              total={preview.window.count}
-              hasMore={!!preview.window.next_url}
+            <Pagination
+              data={preview.window}
               loading={loading}
               error={error}
               label={t('Wiersze raportu')}
-              onLoad={() => void load(preview.window.next_url)}
+              onChange={(url) => void load(url)}
             />
           </>
         ) : error ? (
@@ -177,11 +176,11 @@ export function ReportCatalog({
   } | null>(null);
   const Dialog = preview?.history ? ReportHistory : ReportPreview;
   const [loading, setLoading] = useState(false);
-  async function more() {
-    if (loading || busy || !catalog.window.next_url) return;
+  async function changePage(url: string) {
+    if (loading || busy) return;
     setLoading(true);
     try {
-      await onLoad(catalog.window.next_url);
+      await onLoad(url);
     } finally {
       setLoading(false);
     }
@@ -190,6 +189,7 @@ export function ReportCatalog({
     <>
       <div className="work-report-catalog">
         <div
+          key={catalog.window.page}
           className="work-report-scroll"
           role="region"
           aria-label={t('Raporty przestrzeni')}
@@ -289,15 +289,12 @@ export function ReportCatalog({
             </tbody>
           </table>
         </div>
-        <LoadMore
-          loaded={catalog.window.end}
-          total={catalog.window.count}
-          hasMore={!!catalog.window.next_url}
+        <Pagination
+          data={catalog.window}
           loading={loading}
           disabled={busy}
-          onLoad={() => void more()}
+          onChange={(url) => void changePage(url)}
           label={t('Raporty')}
-          completeLabel={t('Wszystkie raporty')}
         />
       </div>
       {preview ? (

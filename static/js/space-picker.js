@@ -58,7 +58,7 @@
             if (restoreFocus && returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
         }
 
-        async function search() {
+        async function search(page = 1) {
             cancelSearch();
             const query = input.value.trim();
             updateDirectory();
@@ -73,6 +73,7 @@
             controller = new AbortController();
             const url = new URL(panel.dataset.searchUrl, window.location.href);
             url.searchParams.set('q', query);
+            url.searchParams.set('page', String(page));
             message('Wyszukiwanie…');
             results.setAttribute('aria-busy', 'true');
             position();
@@ -87,6 +88,7 @@
                 if (version !== requestVersion || !isOpen()) return;
                 results.innerHTML = data.html;
                 results.hidden = !data.count;
+                results.scrollTop = 0;
                 message(data.count ? '' : panel.dataset.emptyMessage);
                 window.AncoreIcons?.render(results);
             } catch (error) {
@@ -144,6 +146,13 @@
             directory.click();
         });
         panel.addEventListener('click', event => {
+            const pageLink = event.target.closest('.app-pagination a');
+            if (pageLink) {
+                event.preventDefault();
+                input.focus({ preventScroll: true });
+                search(Number(new URL(pageLink.href).searchParams.get('page')));
+                return;
+            }
             if (event.target.closest('a[href]')) {
                 close();
                 window.dispatchEvent(new CustomEvent('ancore:sidebar-picker-navigate'));

@@ -29,4 +29,4 @@
 {% endfor %}
 {% endblock %}
 
-{% block sidebar_footer %}{% include 'core/includes/load_more.html' with next_url=sidebar_window.next_url loaded=sidebar_window.end total=sidebar_window.count label='Dyski w panelu'|t %}{% endblock %}
+{% block sidebar_footer %}{% include 'core/includes/pagination.html' with pagination=sidebar_window label='Dyski w panelu'|t %}{% endblock %}

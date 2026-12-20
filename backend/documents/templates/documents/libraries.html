@@ -45,7 +45,7 @@
                     {% endfor %}
                 </tbody>
             </table>
-            {% include 'core/includes/load_more.html' with next_url=document_window.next_url loaded=document_window.end total=document_window.count label='Dyski na liście'|t only %}
+            {% include 'core/includes/pagination.html' with pagination=document_window label='Dyski na liście'|t only %}
         </div>
         {% else %}
         <div class="documents-table-scroll">

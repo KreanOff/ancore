@@ -113,6 +113,8 @@ def directory_page(request, context):
                         'location': f'folder:{item.parent_id}' if item.parent_id else f'library:{item.library_id}'}
             else:
                 data = file_payload(item, base) | {'row_kind': 'document'}
+                if office and item.kind == 'text':
+                    data['edit_url'] = row['url'] if data['edit_url'] else ''
                 if not office:
                     data.update(location=f'folder:{item.folder_id}' if item.folder_id else f'library:{item.library_id}',
                                 folder_name=item.folder.name if item.folder else '',
@@ -135,7 +137,8 @@ def directory_page(request, context):
         **params, 'scope': '' if context.get('current_library') else 'workspace',
         'view': context.get('library_view', ''), 'folder': str(getattr(context.get('current_folder'), 'pk', '') or ''),
         'q': context['query'], 'sort': context['sort'], 'page': str(context['document_window']['page']),
-        'limit': str(context['document_window']['limit']), 'display': context['document_display'],
+        'display': context['document_display'],
+        **({'sidebar_library_page': str(context['sidebar_window']['page'])} if context.get('sidebar_window') else {}),
     }
     title = context['view_title']
     if space and context['library_view'] != 'trash':

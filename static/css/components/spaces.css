@@ -1223,7 +1223,12 @@ button.work-report-open:is(:hover, :focus-visible) span { text-decoration: under
 .work-report-details > :not(summary) { margin-top: var(--work-content-gap); }
 .work-report-mobile-scope { display: none; }
 .work-report-preview .tasks-modal__header h2 { overflow-wrap: anywhere; }
-.work-report-preview-scroll { margin-inline: calc(-1 * var(--app-panel-gutter)); max-height: 56dvh; }
+.work-report-preview-scroll, .work-report-preview .app-pagination { margin-inline: calc(-1 * var(--app-panel-gutter)); }
+.work-report-preview-scroll { max-height: 56dvh; }
+.work-report-preview .app-pagination { width: auto; }
+.tasks-modal.app-modal-panel.work-report-preview .tasks-modal__body:has(.work-report-history .app-pagination) {
+    padding-bottom: 0;
+}
 .work-report-history { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); gap: var(--app-modal-field-gap); container: report-history / inline-size; }
 .work-report-history p, .work-report-history .work-report-history-summary { margin: 0; }
 .work-report-history-summary time::before { content: " · "; }

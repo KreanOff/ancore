@@ -44,7 +44,7 @@
             {% empty %}
             <p class="today-sidebar__empty">{% t 'Brak zadań i wydarzeń na dziś.' %}</p>
             {% endfor %}
-            {% include 'core/includes/load_more.html' with next_url=sidebar_tasks_next_url loaded=sidebar.pagination.end total=sidebar.pagination.count label='Plan na dziś'|t %}
+            {% include 'core/includes/pagination.html' with pagination=sidebar.pagination label='Plan na dziś'|t only %}
         </div>
     </section>
 </div>

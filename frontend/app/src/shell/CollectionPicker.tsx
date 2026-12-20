@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { Avatar, type AvatarData } from '../shared/Avatar';
 import { Icon } from '../shared/Icon';
 import { CatalogIcon, type CatalogIconName } from '../shared/CatalogIcon';
+import { Pagination, type PaginationData } from '../shared/Pagination';
 import { pageRequest } from '../shared/page';
 import type { Collection } from './navigation-types';
 interface Results {
@@ -16,7 +17,7 @@ interface Results {
     color?: string;
     detail?: string;
   }[];
-  has_more: boolean;
+  pagination: PaginationData;
 }
 export default function CollectionPicker({
   collection,
@@ -33,6 +34,7 @@ export default function CollectionPicker({
 }) {
   const panel = useRef<HTMLDivElement>(null),
     input = useRef<HTMLInputElement>(null);
+  const [pageUrl, setPageUrl] = useState('');
   const [query, setQuery] = useState(''),
     [data, setData] = useState<Results>(),
     [state, setState] = useState(''),
@@ -66,24 +68,27 @@ export default function CollectionPicker({
     setData(undefined);
     setState(query.trim() ? t('Wyszukiwanie…') : '');
     if (!query.trim()) return () => controller.abort();
-    const timer = setTimeout(async () => {
-      const target = new URL(collection.search_url, location.origin);
-      target.searchParams.set('q', query.trim());
-      try {
-        const result = await pageRequest<Results>(api, target.href, token, controller.signal);
-        if (!controller.signal.aborted) {
-          setData(result);
-          setState(result.results.length ? '' : t('Brak pasujących wyników.'));
+    const timer = setTimeout(
+      async () => {
+        const target = new URL(pageUrl || collection.search_url, location.origin);
+        target.searchParams.set('q', query.trim());
+        try {
+          const result = await pageRequest<Results>(api, target.href, token, controller.signal);
+          if (!controller.signal.aborted) {
+            setData(result);
+            setState(result.results.length ? '' : t('Brak pasujących wyników.'));
+          }
+        } catch {
+          if (!controller.signal.aborted) setState(t('Nie udało się pobrać wyników.'));
         }
-      } catch {
-        if (!controller.signal.aborted) setState(t('Nie udało się pobrać wyników.'));
-      }
-    }, 200);
+      },
+      pageUrl ? 0 : 200,
+    );
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, retry, collection.search_url, api, token]);
+  }, [query, retry, pageUrl, collection.search_url, api, token]);
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
@@ -158,7 +163,10 @@ export default function CollectionPicker({
             maxLength={120}
             autoComplete="off"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setPageUrl('');
+              setQuery(event.target.value);
+            }}
             aria-controls={`${id}-results`}
           />
         </label>
@@ -204,12 +212,14 @@ export default function CollectionPicker({
             <span>{row.name}</span>
           </a>
         ))}
-        {data?.has_more ? (
-          <p className="sidebar-workspace-search__empty">
-            {t('Więcej wyników znajdziesz w katalogu.')}
-          </p>
-        ) : null}
       </nav>
+      <Pagination
+        data={data?.pagination}
+        onChange={(target) => {
+          setPageUrl(target);
+          input.current?.focus();
+        }}
+      />
       <a
         href={directory.pathname + directory.search}
         className="sidebar-workspace-manage"

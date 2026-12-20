@@ -1,10 +1,10 @@
 import { t, locale } from '../shared/i18n';
 import { liveSearch } from '../shared/liveSearch';
 import { DirectoryToolbar, ToolbarQueryOptions } from '../shared/DirectoryToolbar';
-import { LoadMore } from '../shared/LoadMore';
+import { Pagination } from '../shared/Pagination';
 import { EmptyState } from '../shared/EmptyState';
 import { useDirectorySelection } from '../shared/useDirectorySelection';
-import { useLoadMorePage } from '../shared/useLoadMorePage';
+import { usePaginatedPage } from '../shared/usePaginatedPage';
 import { PageHeader } from '../shared/PageHeader';
 import { SettingsDirectoryActions } from '../dashboard/SettingsDirectoryActions';
 import { FormDialog } from '../forms/FormDialog';
@@ -32,8 +32,8 @@ const settingsColumns = [
 const settingsWidthKeys = columns.slice(1).map((column) => column.key);
 export default function DirectoryPage(props: PageProps) {
   const { initial, csrfToken } = props;
-  const { data, loading, error, queryError, loadMore, search, changeQuery, url } =
-    useLoadMorePage<DirectoryData>(props, (current) => current.pagination.next);
+  const { data, resultsRef, loading, error, queryError, changePage, search, changeQuery, url } =
+    usePaginatedPage<DirectoryData>(props);
   const actions = usePageActions({ ...props, initial: { ...initial, url } }, data.modal);
   const { selected, count, allRef, allChecked, toggle, toggleAll } = useDirectorySelection(
     data.results,
@@ -137,6 +137,7 @@ export default function DirectoryPage(props: PageProps) {
         ) : null}
         <div className="work-content work-content--directory">
           <div
+            ref={resultsRef}
             className="tasks-table-wrap tasks-board app-data-table tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-directory-menu-sheet tasks-spreadsheet-sheet work-space-sheet pulpit-directory-sheet tasks-project-sheet--selectable"
             data-pulpit-settings-directory={settings ? '' : undefined}
             style={sizing.style}
@@ -270,14 +271,14 @@ export default function DirectoryPage(props: PageProps) {
                 }
               />
             )}
-            <LoadMore
-              loaded={data.results.length}
-              total={page.count}
-              hasMore={!!page.next}
+            <Pagination
+              data={page}
               loading={loading}
               error={error}
               disabled={actions.busy}
-              onLoad={loadMore}
+              onChange={async (target) => {
+                if (await changePage(target)) toggleAll(false);
+              }}
             />
           </div>
         </div>

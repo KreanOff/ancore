@@ -11,7 +11,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from core.i18n import lazy_t, t
 from core.banners import banner_response, banner_transaction
-from core.list_window import window_page
+from core.list_window import window_page, window_payload
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Max, Q, Sum
 from django.db.models.deletion import RestrictedError
@@ -205,20 +205,22 @@ def manage(request):
 @require_GET
 def search(request):
     query = request.GET.get('q', '').strip()[:120]
-    results = list(visible_spaces(request).filter(
+    queryset = visible_spaces(request).filter(
         Q(name__icontains=query) | Q(key__icontains=query),
-    ).order_by('name', 'pk')[:21]) if query else []
-    has_more = len(results) > 20
-    results = results[:20]
+    ).order_by('name', 'pk') if query else []
+    page = window_page(queryset, request)
+    pagination = window_payload(request, page)
+    results = list(page)
+    has_more = page.has_next()
     for space in results:
         space.url = space_url(request, space)
     if getattr(request, '_react_api', False):
         from spaces.avatars import space_avatar
         return JsonResponse({'results': [{'id': str(item.pk), 'name': item.name, 'url': item.url,
                                          'avatar': space_avatar(item), 'detail': f'{item.get_kind_display()} · {item.get_management_display()}'} for item in results],
-                             'count': len(results), 'has_more': has_more})
+                             'count': len(results), 'pagination': pagination, 'has_more': has_more})
     response = JsonResponse({
-        'html': render_to_string('spaces/search_results.html', {'results': results, 'has_more': has_more}),
+        'html': render_to_string('spaces/search_results.html', {'results': results, 'pagination': pagination, 'has_more': has_more}),
         'count': len(results),
     })
     response['Cache-Control'] = 'private, no-store'

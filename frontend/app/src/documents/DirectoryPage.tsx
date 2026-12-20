@@ -11,7 +11,7 @@ import { errorMessage } from '../shared/api';
 import { type Page, type PageProps, navigate, pageRequest } from '../shared/page';
 import { SpaceHeader } from '../spaces/SpaceHeader';
 import Filters from './Filters';
-import { LoadMore } from '../shared/LoadMore';
+import { Pagination } from '../shared/Pagination';
 import Rows from './Rows';
 import DocumentDialog from './DocumentDialog';
 import OfficeSidebar from './OfficeSidebar';
@@ -26,7 +26,7 @@ export default function DirectoryPage(props: PageProps) {
     [reading, setReading] = useState(false),
     [pendingSort, setPendingSort] = useState<string>(),
     [error, setError] = useState(''),
-    [moreError, setMoreError] = useState(''),
+    [pageError, setPageError] = useState(''),
     [selected, setSelected] = useState<Set<string>>(new Set());
   const actions = useActions(props, data.modal),
     all = useRef<HTMLInputElement>(null),
@@ -93,10 +93,12 @@ export default function DirectoryPage(props: PageProps) {
     for (const [key, value] of [...params]) if (!value) params.delete(key);
     const [path, directoryQuery] = (data.directory_url || data.base_url).split('?', 2);
     for (const [key, value] of new URLSearchParams(directoryQuery)) params.set(key, value);
+    if (data.sidebar_window?.page)
+      params.set('sidebar_library_page', String(data.sidebar_window.page));
     return path + '?' + params;
   }
-  async function load(target: string, more = false) {
-    if (more && (read.current || actions.busy || search.trim().slice(0, 120) !== data.query))
+  async function load(target: string, paging = false) {
+    if (paging && (read.current || actions.busy || search.trim().slice(0, 120) !== data.query))
       return;
     if (scheduledSearch.current !== undefined) {
       clearTimeout(scheduledSearch.current);
@@ -108,8 +110,8 @@ export default function DirectoryPage(props: PageProps) {
     const id = ++serial.current;
     setReading(true);
     setError('');
-    setMoreError('');
-    if (!more) {
+    setPageError('');
+    if (!paging) {
       retry.current = target;
       pendingTarget.current = target;
       setPendingSort(new URLSearchParams(target.split('?', 2)[1]).get('sort') ?? '');
@@ -128,24 +130,16 @@ export default function DirectoryPage(props: PageProps) {
       if (data.libraries && !next.libraries)
         throw new Error(t('Nie udało się odczytać listy dysków.'));
       if (next.query !== desired.current) return;
-      setData((current) =>
-        current.libraries
-          ? { ...next, sidebar: current.sidebar, sidebar_window: current.sidebar_window }
-          : next,
-      );
-      setSelected((current) =>
-        more
-          ? new Set([...current].filter((key) => next.rows.some((row) => row.id === key)))
-          : new Set(),
-      );
-      setPageLocation(target, !more);
+      setData(next);
+      setSelected(new Set());
+      setPageLocation(result.url, true);
     } catch (e) {
       if (!controller.signal.aborted && serial.current === id)
-        (more ? setMoreError : setError)(errorMessage(e));
+        (paging ? setPageError : setError)(errorMessage(e));
     } finally {
       if (serial.current === id) {
         read.current = undefined;
-        if (!more) {
+        if (!paging) {
           pendingTarget.current = undefined;
           setPendingSort(undefined);
         }
@@ -197,6 +191,7 @@ export default function DirectoryPage(props: PageProps) {
     hasOfficeSidebar && actions.returnFocus?.closest('.office-sidebar') ? actions.error : '';
   const rows = (
     <Rows
+      key={data.window.page}
       data={data}
       selected={selected}
       toggle={toggle}
@@ -207,15 +202,13 @@ export default function DirectoryPage(props: PageProps) {
       drop={drag.drop}
       canWrite={canWrite}
       footer={
-        <LoadMore
+        <Pagination
           label={data.libraries ? t('Dyski na liście') : undefined}
-          loaded={data.rows.length}
-          total={data.window.count}
-          hasMore={data.window.has_next}
+          data={data.window}
           loading={reading}
           disabled={actions.busy || search.trim().slice(0, 120) !== data.query}
-          error={moreError}
-          onLoad={() => void load(data.window.next_url, true)}
+          error={pageError}
+          onChange={(target) => void load(target, true)}
         />
       }
     />
@@ -617,6 +610,11 @@ export default function DirectoryPage(props: PageProps) {
           data={data}
           api={props.initial.api_url}
           token={props.csrfToken}
+          onPage={(next, url) => {
+            // Only the sidebar changed. Keep the table, selections and scroll position.
+            setData((current) => ({ ...next, rows: current.rows }));
+            setPageLocation(url, true);
+          }}
           readOnly={!!props.initial.read_only}
           busy={reading || actions.busy}
           openModal={open}

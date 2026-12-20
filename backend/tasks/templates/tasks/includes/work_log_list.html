@@ -1,5 +1,5 @@
 {% load ancore_i18n account_avatar %}
-<form method="get" action="{{ work_log_search_url }}" class="tasks-work-log-summary tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--embedded app-toolbar--switch-on-selection" role="group" aria-label="{% t 'Narzędzia dziennika pracy' %}" data-work-log-page="{{ work_log_page.number }}" data-work-log-limit="{{ work_log_page.limit }}">
+<form method="get" action="{{ work_log_search_url }}" class="tasks-work-log-summary tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--embedded app-toolbar--switch-on-selection" role="group" aria-label="{% t 'Narzędzia dziennika pracy' %}" data-work-log-page="{{ work_log_page.number }}">
     {% for name, value in work_log_search_params %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
     {% include 'core/includes/toolbar_list_count.html' with list_type='Wpisy'|t list_count=work_log_page.paginator.count selectable=can_edit_task only %}
     <div class="tasks-filterbar-left app-toolbar__controls">
@@ -52,8 +52,8 @@
         {% endfor %}
         </div>
     </section>
-    {% include 'core/includes/load_more.html' with next_url=work_log_next_url loaded=work_log_page.end_index total=work_log_page.paginator.count only %}
 </div>
+{% include 'core/includes/pagination.html' with pagination=work_log_pagination label='Wpisy'|t only %}
 {% else %}
 {% if work_log_query or work_log_toolbar.filter.active %}
     {% include 'tasks/includes/detail_empty_state.html' with text_only=True title='Brak pasujących wpisów.'|t description='Zmień lub wyczyść filtry i wyszukiwanie.'|t only %}

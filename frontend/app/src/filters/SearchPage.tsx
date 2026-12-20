@@ -1,7 +1,7 @@
 import { t } from '../shared/i18n';
 import { ToolbarSelectionActions } from '../shared/DirectoryToolbar';
-import { LoadMore } from '../shared/LoadMore';
-import { useLoadMorePage } from '../shared/useLoadMorePage';
+import { Pagination } from '../shared/Pagination';
+import { usePaginatedPage } from '../shared/usePaginatedPage';
 import { PageHeader } from '../shared/PageHeader';
 import { Dropdown } from '../shared/Dropdown';
 import { FormDialog } from '../forms/FormDialog';
@@ -18,10 +18,10 @@ import { SearchToolbar } from './SearchToolbar';
 
 export default function SearchPage(props: PageProps) {
   const { initial, csrfToken } = props;
-  const more = useLoadMorePage<SearchData>(props, (value) => value.pagination.next);
-  const { data } = more;
+  const pager = usePaginatedPage<SearchData>(props);
+  const { data } = pager;
   const initialForm = (initial.data as SearchData).form;
-  const committedForm = more.queryData?.form;
+  const committedForm = pager.queryData?.form;
   const searchField = initialForm.fields.find((field) => field.name === 'q');
   // The text box keeps its draft while a query response updates the other criteria.
   const toolbarData = {
@@ -35,7 +35,7 @@ export default function SearchPage(props: PageProps) {
         : (committedForm ?? initialForm),
   };
   const actions = usePageActions(
-      { ...props, initial: { ...initial, url: more.url || initial.url } },
+      { ...props, initial: { ...initial, url: pager.url || initial.url } },
       data.modal,
     ),
     saved = data.saved_filter;
@@ -138,7 +138,10 @@ export default function SearchPage(props: PageProps) {
             ) : null
           }
         />
-        <div className="work-content work-content--items work-content--tasks">
+        <div
+          ref={pager.resultsRef}
+          className="work-content work-content--items work-content--tasks"
+        >
           <SearchToolbar
             data={toolbarData}
             saveAction={saveAction}
@@ -148,13 +151,13 @@ export default function SearchPage(props: PageProps) {
             creating={actions.busy}
             selectionActions={selectionActions}
             onChange={async (url, trigger) => {
-              const result = await more.changeQuery(url);
+              const result = await pager.changeQuery(url);
               if (!result) return;
               selection.toggleAll(false);
               if (trigger && result.can_save && !result.search_error)
                 await actions.open(result.save_as_url, trigger);
             }}
-            error={more.queryError}
+            error={pager.queryError}
           />
           {data.search_error ? (
             <div
@@ -240,18 +243,18 @@ export default function SearchPage(props: PageProps) {
                 }
               />
             )}
-            {data.pagination ? (
-              <LoadMore
-                loaded={data.pagination.end}
-                total={data.pagination.count}
-                hasMore={!!data.pagination.next}
-                loading={more.loading}
-                error={more.error}
-                disabled={actions.busy}
-                onLoad={() => void more.loadMore()}
-              />
-            ) : null}
           </div>
+          {data.pagination ? (
+            <Pagination
+              data={data.pagination}
+              loading={pager.loading}
+              error={pager.error}
+              disabled={actions.busy}
+              onChange={async (target) => {
+                if (await pager.changePage(target)) selection.toggleAll(false);
+              }}
+            />
+          ) : null}
         </div>
       </section>
       {actions.modal ? (

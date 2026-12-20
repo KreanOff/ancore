@@ -25,7 +25,7 @@ const bundle = await build({
 });
 const require = createRequire(import.meta.url);
 const sidebarUrl = '/workplaces/w_test/calendar/sidebar/';
-const moreUrl = sidebarUrl + '?sidebar_task_limit=24';
+const moreUrl = sidebarUrl + '?sidebar_task_page=2';
 const nextTurn = () => new Promise(setImmediate);
 
 class PageError extends Error {
@@ -35,37 +35,49 @@ class PageError extends Error {
   }
 }
 
-function payload(count = 20, extra = {}) {
+function payload(count = 50, extra = {}) {
   return {
     today: '2026-11-12',
     time_zone: 'Europe/Warsaw',
     tasks_enabled: true,
-    entries: Array.from({ length: count }, (_, index) => ({
-      id: `${index % 2 ? 'events' : 'tasks'}:${Math.floor(index / 2) + 1}`,
-      source: index % 2 ? 'events' : 'tasks',
-      title: `${index % 2 ? 'Wydarzenie' : 'Zadanie'} na dziś ${index + 1}`,
-      url:
-        index % 2
-          ? `/workplaces/w_test/calendar/?event=${Math.floor(index / 2) + 1}`
-          : `/workplaces/w_test/spaces/1/tasks/${Math.floor(index / 2) + 1}/`,
-      subtitle: index % 2 ? 'Kalendarz' : `PRZ-${index + 1} · Przestrzeń zespołu`,
-      starts_at: '2026-11-12T09:00:00+01:00',
-      time_label: '09:00',
-      color: index % 2 ? '#8b25c7' : '',
-      ...(index % 2
-        ? {}
-        : {
-            key: `PRZ-${index + 1}`,
-            space_id: 1,
-            space_name: 'Przestrzeń zespołu',
-            priority: 'medium',
-            priority_label: 'Średni',
-            status: 'in_progress',
-            status_label: 'Wstrzymane',
-            status_color: '#ff00d4',
-          }),
-    })),
-    pagination: { count: 24, has_next: count < 24, next_url: count < 24 ? moreUrl : '' },
+    entries: Array.from({ length: count }, (_, offset) => {
+      const index = count === 4 ? offset + 50 : offset;
+      return {
+        id: `${index % 2 ? 'events' : 'tasks'}:${Math.floor(index / 2) + 1}`,
+        source: index % 2 ? 'events' : 'tasks',
+        title: `${index % 2 ? 'Wydarzenie' : 'Zadanie'} na dziś ${index + 1}`,
+        url:
+          index % 2
+            ? `/workplaces/w_test/calendar/?event=${Math.floor(index / 2) + 1}`
+            : `/workplaces/w_test/spaces/1/tasks/${Math.floor(index / 2) + 1}/`,
+        subtitle: index % 2 ? 'Kalendarz' : `PRZ-${index + 1} · Przestrzeń zespołu`,
+        starts_at: '2026-11-12T09:00:00+01:00',
+        time_label: '09:00',
+        color: index % 2 ? '#8b25c7' : '',
+        ...(index % 2
+          ? {}
+          : {
+              key: `PRZ-${index + 1}`,
+              space_id: 1,
+              space_name: 'Przestrzeń zespołu',
+              priority: 'medium',
+              priority_label: 'Średni',
+              status: 'in_progress',
+              status_label: 'Wstrzymane',
+              status_color: '#ff00d4',
+            }),
+      };
+    }),
+    pagination: {
+      count: 54,
+      start: count === 4 ? 51 : 1,
+      end: count === 4 ? 54 : 50,
+      total_pages: 2,
+      page: count === 4 ? 2 : 1,
+      pages: [],
+      previous: count === 4 ? sidebarUrl : '',
+      next: count === 4 ? '' : moreUrl,
+    },
     ...extra,
   };
 }
@@ -95,7 +107,7 @@ function nodes(element) {
   if (Array.isArray(element)) return element.flatMap(nodes);
   if (!element.props) return [];
   const children = Object.values(element.props).flatMap(nodes);
-  if (element.type?.name === 'LoadMore') children.push(...nodes(element.type(element.props)));
+  if (element.type?.name === 'Pagination') children.push(...nodes(element.type(element.props)));
   return [element, ...children];
 }
 
@@ -255,7 +267,7 @@ test('today sidebar shows space groups followed by calendar, with task appearanc
   assert.match(app.allText(), /Wczytywanie planu/);
   await app.succeed(0);
   const rows = app.byClass('today-sidebar__task');
-  assert.equal(rows.length, 20);
+  assert.equal(rows.length, 50);
   assert.equal(rows[0].props.href, payload().entries[0].url);
   assert.match(text(rows[0]), /Zadanie na dziś 1/);
   assert.equal(text(app.byClass('today-sidebar__task-key')[0]), 'PRZ-1');
@@ -264,10 +276,10 @@ test('today sidebar shows space groups followed by calendar, with task appearanc
   assert.equal(app.byClass('status-indicator')[0].props.style['--tasks-status-color'], '#ff00d4');
   assert.match(text(rows[0]), /09:00/);
   assert.equal(rows[0].key, 'tasks:1');
-  assert.equal(rows[10].key, 'events:1');
-  assert.equal(rows[10].props.href, '/workplaces/w_test/calendar/?event=1');
-  assert.match(text(rows[10]), /Wydarzenie na dziś 209:00/);
-  assert.equal(app.byClass('today-sidebar__event-color').length, 10);
+  assert.equal(rows[25].key, 'events:1');
+  assert.equal(rows[25].props.href, '/workplaces/w_test/calendar/?event=1');
+  assert.match(text(rows[25]), /Wydarzenie na dziś 209:00/);
+  assert.equal(app.byClass('today-sidebar__event-color').length, 25);
   assert.equal(app.byClass('today-sidebar__event-color')[0].props.style.backgroundColor, '#8b25c7');
   assert.deepEqual(
     app.groups().map((group) => group.props.label),
@@ -275,7 +287,7 @@ test('today sidebar shows space groups followed by calendar, with task appearanc
   );
   assert.deepEqual(
     app.groups().map((group) => group.props.count),
-    [10, 10],
+    [25, 25],
   );
   assert.ok(app.groups().every((group) => group.props.icon === null));
   assert.equal(app.byClass('today-sidebar__tasks')[0].props['aria-busy'], false);
@@ -286,59 +298,43 @@ test('today sidebar shows space groups followed by calendar, with task appearanc
   app.unmount();
 });
 
-test('load more preserves each group prefix and keys, blocks duplicate requests and stops at all results', async () => {
+test('changing pages replaces rows, blocks duplicate requests and supports going back', async () => {
   const app = harness();
   app.render();
   await app.succeed(0);
-  const firstGroups = app.groups().map((group) => ({
-    key: group.key,
-    links: nodes(group)
-      .filter((node) => node.type === 'a')
-      .map((node) => node.props.href),
-  }));
-  const more = app.button(/^Pokaż więcej:/);
+  const more = app.button(/^Następna strona/);
   more.props.onClick();
   more.props.onClick();
   app.render();
   assert.equal(app.requests.length, 2);
   assert.equal(app.requests[1].args[1], moreUrl);
-  assert.equal(app.byClass('today-sidebar__task').length, 20);
-  assert.equal(app.button(/^Wczytywanie…:/).props['aria-disabled'], true);
-  await app.succeed(1, payload(24));
+  assert.equal(app.byClass('today-sidebar__task').length, 50);
+  assert.equal(app.button(/^Następna strona/).props['aria-disabled'], true);
+  await app.succeed(1, payload(4));
   const links = app.byClass('today-sidebar__task').map((node) => node.props.href);
-  app.groups().forEach((group, index) => {
-    assert.equal(group.key, firstGroups[index].key);
-    const groupLinks = nodes(group)
-      .filter((node) => node.type === 'a')
-      .map((node) => node.props.href);
-    assert.deepEqual(
-      groupLinks.slice(0, firstGroups[index].links.length),
-      firstGroups[index].links,
-    );
-  });
-  assert.equal(new Set(links).size, 24);
-  const complete = app.button(/^Wszystkie wyniki:/);
-  assert.equal(complete.props['aria-disabled'], true);
-  complete.props.onClick();
-  assert.equal(app.requests.length, 2);
+  assert.equal(new Set(links).size, 4);
+  assert.ok(!links.includes(payload().entries[0].url));
+  assert.equal(app.button(/^Następna strona/).props['aria-disabled'], true);
+  app.button(/^Poprzednia strona/).props.onClick();
+  assert.equal(app.requests[2].args[1], sidebarUrl);
   app.unmount();
 });
 
-test('failed load more retains rows and retries the same cumulative window', async () => {
+test('page failure retains rows and retries the requested page', async () => {
   const app = harness();
   app.render();
   await app.succeed(0);
-  app.button(/^Pokaż więcej:/).props.onClick();
+  app.button(/^Następna strona/).props.onClick();
   await app.fail(1);
-  assert.equal(app.byClass('today-sidebar__task').length, 20);
+  assert.equal(app.byClass('today-sidebar__task').length, 50);
   assert.match(text(app.byClass('today-sidebar__error')[0]), /Brak połączenia/);
   const retry = app.button('Spróbuj ponownie');
   retry.props.onClick();
   retry.props.onClick();
   assert.equal(app.requests.length, 3);
   assert.equal(app.requests[2].args[1], moreUrl);
-  await app.succeed(2, payload(24));
-  assert.equal(app.byClass('today-sidebar__task').length, 24);
+  await app.succeed(2, payload(4));
+  assert.equal(app.byClass('today-sidebar__task').length, 4);
   assert.equal(app.byClass('today-sidebar__error').length, 0);
   app.unmount();
 });
@@ -347,13 +343,13 @@ test('focus and timed refresh retain the loaded window and pause when hidden or 
   const app = harness();
   app.render();
   await app.succeed(0);
-  app.button(/^Pokaż więcej:/).props.onClick();
-  await app.succeed(1, payload(24));
+  app.button(/^Następna strona/).props.onClick();
+  await app.succeed(1, payload(4));
   app.focus();
   app.tick();
   assert.equal(app.requests.length, 3);
   assert.equal(app.requests[2].args[1], moreUrl);
-  await app.succeed(2, payload(24));
+  await app.succeed(2, payload(4));
   app.document.visibilityState = 'hidden';
   app.focus();
   app.tick();
@@ -365,8 +361,8 @@ test('focus and timed refresh retain the loaded window and pause when hidden or 
   assert.equal(app.requests.length, 3);
   app.render({ expanded: true });
   assert.equal(app.requests[3].args[1], moreUrl);
-  await app.succeed(3, payload(24));
-  assert.equal(app.byClass('today-sidebar__task').length, 24);
+  await app.succeed(3, payload(4));
+  assert.equal(app.byClass('today-sidebar__task').length, 4);
   assert.equal(app.timers.size, 1);
   app.unmount();
 });
@@ -375,14 +371,14 @@ test('changing the Workspace URL aborts old requests and ignores their late resp
   const app = harness();
   app.render();
   await app.succeed(0);
-  app.button(/^Pokaż więcej:/).props.onClick();
+  app.button(/^Następna strona/).props.onClick();
   const nextUrl = '/workplaces/w_second/calendar/sidebar/';
   app.render({ url: nextUrl, calendarUrl: '/workplaces/w_second/calendar/' });
   assert.equal(app.requests[1].args[3].aborted, true);
   assert.equal(app.requests.length, 3);
   assert.equal(app.requests[2].args[1], nextUrl);
   assert.equal(app.byClass('today-sidebar__task').length, 0);
-  await app.succeed(1, payload(24));
+  await app.succeed(1, payload(4));
   assert.equal(app.byClass('today-sidebar__task').length, 0);
   assert.equal(app.byClass('today-sidebar__tasks')[0].props['aria-busy'], true);
   await app.succeed(
@@ -400,7 +396,7 @@ test('unmount aborts a request and prevents late state writes or refreshes', asy
   app.unmount();
   assert.equal(app.requests[0].args[3].aborted, true);
   assert.equal(app.timers.size, 0);
-  await app.succeed(0, payload(24));
+  await app.succeed(0, payload(4));
   app.focus();
   assert.equal(app.requests.length, 1);
   assert.equal(app.writesAfterUnmount, 0);
@@ -416,7 +412,7 @@ test('initial failure keeps calendar usable and retries the original sidebar URL
   app.button('Spróbuj ponownie').props.onClick();
   assert.equal(app.requests[1].args[1], sidebarUrl);
   await app.succeed(1);
-  assert.equal(app.byClass('today-sidebar__task').length, 20);
+  assert.equal(app.byClass('today-sidebar__task').length, 50);
   assert.equal(app.byClass('today-sidebar__error').length, 0);
   app.unmount();
 });
@@ -464,19 +460,19 @@ test('calendar changes replace an in-flight refresh and retain the expanded mixe
   const app = harness();
   app.render();
   await app.succeed(0);
-  app.button(/^Pokaż więcej:/).props.onClick();
-  await app.succeed(1, payload(24));
+  app.button(/^Następna strona/).props.onClick();
+  await app.succeed(1, payload(4));
   app.focus();
   app.changed();
   assert.equal(app.requests[2].args[3].aborted, true);
   assert.equal(app.requests[3].args[1], moreUrl);
-  const current = payload(24);
+  const current = payload(4);
   current.entries[1] = { ...current.entries[1], title: 'Zapisane wydarzenie', color: '#123abc' };
   await app.succeed(3, current);
-  await app.succeed(2, payload(24));
+  await app.succeed(2, payload(4));
   assert.match(app.allText(), /Zapisane wydarzenie/);
   assert.equal(app.byClass('today-sidebar__event-color')[0].props.style.backgroundColor, '#123abc');
-  assert.equal(app.byClass('today-sidebar__task').length, 24);
+  assert.equal(app.byClass('today-sidebar__task').length, 4);
   app.unmount();
   app.changed();
   assert.equal(app.requests.length, 4);

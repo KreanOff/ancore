@@ -513,20 +513,20 @@ class ReactNavigationTests(TestCase):
         self.assertEqual(self.nav(directory).status_code, 404)
         self.assertEqual(self.nav(target).status_code, 404)
 
-    def test_filter_settings_directory_loads_more_without_losing_category_or_query(self):
+    def test_filter_settings_directory_changes_page_without_losing_category_or_query(self):
         filters = [
             SavedTaskFilter.objects.create(
                 owner=self.owner, workplace=self.workspace, created_by=self.member, name=f'Plan {index:02}',
             )
-            for index in range(21)
+            for index in range(51)
         ]
         directory = self.settings_url + '?section=filters&q=Plan'
         data = self.nav(directory).json()['page']['data']
-        self.assertEqual([row['id'] for row in data['results']], [item.pk for item in filters[:20]])
+        self.assertEqual([row['id'] for row in data['results']], [item.pk for item in filters[:50]])
         next_url = data['pagination']['next']
-        self.assertEqual(parse_qs(urlsplit(next_url).query), {'section': ['filters'], 'q': ['Plan'], 'limit': ['21']})
+        self.assertEqual(parse_qs(urlsplit(next_url).query), {'section': ['filters'], 'q': ['Plan'], 'page': ['2']})
         expanded = self.nav(next_url).json()['page']['data']
-        self.assertEqual([row['id'] for row in expanded['results']], [item.pk for item in filters])
+        self.assertEqual([row['id'] for row in expanded['results']], [item.pk for item in filters[50:]])
         self.assertEqual(expanded['pagination']['next'], '')
 
     def test_filter_settings_category_lists_only_manageable_filters_in_workspace(self):

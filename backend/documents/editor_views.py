@@ -58,11 +58,11 @@ def _item(request, pk, **filters):
     return get_object_or_404(_documents(request), pk=pk, deleted_at__isnull=True, **filters)
 
 
-def _document_url(request, item):
+def _document_url(request, item, return_query=''):
     if item.has_full_editor:
-        return _url(request, f'{item.pk}/editor/')
+        return _url(request, f'{item.pk}/editor/', return_query=return_query)
     if item.kind == Document.Kind.TEXT:
-        return _url(request, f'{item.pk}/')
+        return _url(request, f'{item.pk}/', return_query=return_query)
     return _url(request, f'{item.pk}/preview/')
 
 
@@ -91,7 +91,7 @@ def _recent_documents(request):
 
 
 def _context(request):
-    return {'documents_url': _url(request), 'folder_url': _url(request),
+    return {'documents_url': _url(request), 'folder_url': _return_url(request, request.GET.get('return_query', '')),
             'create_url': _url(request, 'create/'), 'upload_url': _url(request, 'upload/'),
             'template_create_url': _url(request, 'templates/create/')}
 
@@ -168,10 +168,13 @@ def _list(request, modal=None):
         items = items.filter(file_size__gt=5 * 1024 * 1024)
     items = order_results(items, query_state)
     page = window_page(items, request)
-    total = page.paginator.count
+    params = {**values, 'view': view, 'q': query, 'sort': query_state['sort_param'],
+              'display': display, 'page': page.number}
+    return_query = urlencode({key: value for key, value in params.items() if value not in ('', None)})
     writable = not read_only(request)
-    rows = [{'kind': 'document', 'item': item, 'url': _document_url(request, item), 'can_write': writable} for item in page]
-    params = {**values, 'view': view, 'q': query, 'sort': query_state['sort_param'], 'display': display, 'limit': page.limit}
+    rows = [{'kind': 'document', 'item': item,
+             'url': _document_url(request, item, return_query if page.number > 1 else ''),
+             'can_write': writable} for item in page]
     counts = _documents(request).aggregate(all=Count('pk', filter=Q(deleted_at__isnull=True)), starred=Count('pk', filter=Q(deleted_at__isnull=True, is_starred=True)), trash=Count('pk', filter=Q(deleted_at__isnull=False)))
     context = _context(request)
     context.update(query_state)
@@ -184,12 +187,12 @@ def _list(request, modal=None):
         'recent_url': '' if view == 'trash' else _url(request, 'recent/'),
         'search_url': _url(request, display=display),
         'document_form': modal, 'clear_url': _url(request, view=view),
-        'return_query': urlencode({**{key: value for key, value in params.items() if value not in ('', None)}, 'page': page.number}),
+        'return_query': return_query,
         'office_views': [{'value': key, 'label': label, 'icon': icon, 'count': counts.get(key), 'active': view == key,
                          'url': _url(request, view=key)} for key, label, icon in [
                              ('all', t('Wszystkie dokumenty'), 'files'), ('recent', t('Ostatnio zmienione'), 'clock-3'),
                              ('starred', t('Oznaczone gwiazdką'), 'star'), ('templates', t('Szablony'), 'files'), ('trash', t('Kosz'), 'trash-2')]],
-        'display_options': [{'label': label, 'icon': icon, 'active': display == key, 'url': _url(request, **{**params, 'display': key, 'page': page.number})}
+        'display_options': [{'label': label, 'icon': icon, 'active': display == key, 'url': _url(request, **{**params, 'display': key})}
                             for key, label, icon in [('list', t('Lista'), 'list'), ('grid', t('Kafelki'), 'layout-grid')]],
         'document_window': window_payload(request, page, parameters=params),
     })
@@ -278,7 +281,7 @@ def edit(request, pk=None):
                 item.file.storage.delete(saved_name)
             raise
         if not conflict:
-            target = _url(request, f'{item.pk}/') if item.kind == Document.Kind.TEXT else _url(request)
+            target = _document_url(request, item, request.GET.get('return_query', '')) if item.kind == Document.Kind.TEXT else _url(request)
             if request.headers.get('X-Office-Editor') == 'true' or (getattr(request, '_react_api', False) and item.kind == Document.Kind.TEXT):
                 return JsonResponse({'url': target, 'revision': item.revision, 'saved_at': timezone.localtime(item.updated_at).strftime('%H:%M'), 'title': item.title})
             messages.success(request, t('Utworzono dokument.') if is_new else t('Zapisano dokument.'))
@@ -403,8 +406,12 @@ def action(request, pk, operation):
     return _action_redirect(request)
 
 
+def _return_url(request, query):
+    # Rebuild the return path locally, restricted to directory parameters.
+    params = QueryDict(query)
+    allowed = {key: params[key] for key in ('view', 'q', 'sort', 'display', 'page', 'page_size', *FILTER_PARAMETERS) if key in params}
+    return _url(request, **allowed)
+
+
 def _action_redirect(request):
-    # Rebuild the return path locally; never redirect to a posted external URL.
-    params = QueryDict(request.POST.get('return_query', ''))
-    allowed = {key: params[key] for key in ('view', 'q', 'sort', 'display', 'page', 'page_size', 'limit', *FILTER_PARAMETERS) if key in params}
-    return redirect(_url(request, **allowed))
+    return redirect(_return_url(request, request.POST.get('return_query', '')))

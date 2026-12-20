@@ -110,8 +110,7 @@ def rule_fields_payload(form):
 def search_page(request, context):
     item = context['saved_filter']
     form = form_payload(context['search_form'])
-    pagination = pagination_payload(request, context['page'], context['search_url'])
-    pagination['next'] = context['next_url']
+    pagination = context['pagination']
     return {'type': 'filter-search', 'title': item.name if item else t('Wszystkie zadania'), 'data': {
         **{key: context[key] for key in ('jql', 'search_error', 'basic_available', 'changed',
             'search_url', 'filters_url', 'list_url', 'clear_url', 'save_as_url', 'can_save',

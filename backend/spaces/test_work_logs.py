@@ -341,18 +341,18 @@ class SpaceTaskWorkLogTests(TestCase):
         entries = [SpaceTaskWorkLog(task=self.task, author=self.member,
                               started_at=datetime(2026, 9, 24, 7, tzinfo=UTC),
                               ended_at=datetime(2026, 9, 24, 8, tzinfo=UTC),
-                              description='<script>alert("x")</script>') for _ in range(26)]
+                              description='<script>alert("x")</script>') for _ in range(56)]
         SpaceTaskWorkLog.objects.bulk_create(entries)
         response = self.client.get(self.url(), {'tab': 'work-log', 'work_log_page': 2})
-        self.assertEqual(response.context['work_log_page'].paginator.count, 26)
-        self.assertEqual(len(response.context['work_log_page']), 26)
-        self.assertEqual(response.context['work_log_total_minutes'], 1560)
+        self.assertEqual(response.context['work_log_page'].paginator.count, 56)
+        self.assertEqual(len(response.context['work_log_page']), 6)
+        self.assertEqual(response.context['work_log_total_minutes'], 3360)
         self.assertNotContains(response, '<script>alert("x")</script>')
         self.assertContains(response, '&lt;script&gt;')
         self.assertContains(response, f'/tasks/{self.task.work_item.key}/')
-        self.assertContains(response, 'Wszystkie wyniki')
-        self.assertContains(response, '(26 / 26)')
-        self.assertNotContains(response, 'Strona 2 z 2')
+        self.assertContains(response, '51–56 z 56')
+        self.assertContains(response, 'work_log_page=1')
+        self.assertContains(response, 'aria-current="page"')
 
     def test_toolbar_filters_and_orders_before_windowing(self):
         started = datetime(2026, 9, 24, 7, tzinfo=UTC)

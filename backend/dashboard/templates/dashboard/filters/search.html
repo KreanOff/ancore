@@ -21,4 +21,4 @@
 {% if search_error %}<div class="task-filter-query-error tasks-modal__errors" id="filter-query-error" role="alert">{{ search_error }}</div>{% endif %}
 {% include 'dashboard/filters/results.html' %}
 {% endblock %}
-{% block work_pagination %}{% include 'core/includes/load_more.html' with next_url=next_url loaded=page.end_index total=page.paginator.count only %}{% endblock %}
+{% block work_pagination %}{% include 'core/includes/pagination.html' with pagination=pagination %}{% endblock %}

@@ -1,80 +1,85 @@
-"""Bounded cumulative windows over already scoped, ordered results."""
-from django.core.paginator import Page, Paginator
+"""Numbered pages of already permission-scoped, filtered, ordered results."""
+from django.core.paginator import Paginator
 from django.http import QueryDict
 
+from .i18n import t
 
-LIST_BATCH_SIZE = 20
+PAGE_SIZE = 50
 
 
-def _limit(value, total, multiplier=1):
+def page_number(value, last):
+    """Bound stale URLs after deletions, without converting unbounded input to int."""
     value = str(value or '')
     if not value.isascii() or not value.isdecimal():
-        return min(LIST_BATCH_SIZE, total)
+        return 1
     value = value.lstrip('0') or '0'
-    # Clamp before int() so arbitrarily long input never reaches conversion.
-    if len(value) > len(str(total)):
-        return total
-    return min(max(int(value) * multiplier, LIST_BATCH_SIZE), total)
+    if len(value) > len(str(last)):
+        return last
+    return max(1, min(int(value), last))
 
 
-class WindowPage(Page):
-    def __init__(self, object_list, limit, paginator, limit_parameter, page_parameter):
-        super().__init__(object_list, max(1, (limit + LIST_BATCH_SIZE - 1) // LIST_BATCH_SIZE), paginator)
-        self.limit = limit
-        self.limit_parameter = limit_parameter
-        self.page_parameter = page_parameter
-
-    def start_index(self):
-        return 1 if self.paginator.count else 0
-
-    def end_index(self):
-        return self.limit
-
-    def has_previous(self):
-        return False
-
-    def has_next(self):
-        return self.limit < self.paginator.count
-
-
-def window_page(items, request, *, limit_parameter='limit', page_parameter='page', parameters=None):
-    """Return the first N results; old page=2 means a cumulative window of 40."""
+def window_page(items, request, *, page_parameter='page', parameters=None, limit_parameter='limit'):
     params = request.GET if parameters is None else parameters
-    paginator = Paginator(items, LIST_BATCH_SIZE)
-    total = paginator.count
-    limit = (_limit(params.get(limit_parameter), total) if limit_parameter in params
-             else _limit(params.get(page_parameter), total, LIST_BATCH_SIZE))
-    return WindowPage(items[:limit], limit, paginator, limit_parameter, page_parameter)
+    paginator = Paginator(items, PAGE_SIZE)
+    raw = params.get(page_parameter)
+    number = page_number(raw, paginator.num_pages)
+    page = paginator.page(number)
+    page.page_parameter = page_parameter
+    page.limit_parameter = limit_parameter
+    if raw is not None and str(number) != str(raw) and request.GET.get(page_parameter) == raw:
+        request._page_corrections = {**getattr(request, '_page_corrections', {}), page_parameter: number}
+    return page
 
 
-def window_url(request, page, base=None, extra=None, parameters=None):
-    if not page.has_next():
-        return ''
+def page_location(request):
+    corrections = getattr(request, '_page_corrections', {})
+    if not corrections:
+        return request.get_full_path()
+    params = request.GET.copy()
+    for key, number in corrections.items():
+        params[key] = number
+    return request.path + '?' + params.urlencode()
+
+
+def window_url(request, page, base=None, extra=None, parameters=None, *, number=None):
+    if number is None:
+        if not page.has_next():
+            return ''
+        number = page.next_page_number()
     if parameters is None:
         params = request.GET.copy()
+        for key, value in getattr(request, '_page_corrections', {}).items():
+            params[key] = value
     elif isinstance(parameters, QueryDict):
         params = parameters.copy()
     else:
         params = QueryDict('', mutable=True)
         params.update(parameters)
-    params.pop(page.page_parameter, None)
+    params.pop(getattr(page, 'limit_parameter', 'limit'), None)
     params.pop('page_size', None)
-    if extra:
-        for key, value in extra.items():
-            params[key] = value
-    params[page.limit_parameter] = min(page.limit + LIST_BATCH_SIZE, page.paginator.count)
+    for key, value in (extra or {}).items():
+        params[key] = value
+    params[getattr(page, 'page_parameter', 'page')] = number
     return (base or request.path) + '?' + params.urlencode()
 
 
 def window_payload(request, page, base=None, extra=None, parameters=None):
-    count, end = page.paginator.count, page.end_index()
-    summary = f'{end} z {count}'
+    def url(number):
+        return window_url(request, page, base, extra, parameters, number=number)
+
+    count = page.paginator.count
+    start, end = page.start_index(), page.end_index()
+    previous = url(page.previous_page_number()) if page.has_previous() else ''
+    following = url(page.next_page_number()) if page.has_next() else ''
+    summary = t('{start}–{end} z {count}', start=start, end=end, count=count)
+    numbers = page.paginator.get_elided_page_range(page.number, on_each_side=1, on_ends=1)
     return {
-        'page': page.number, 'total_pages': page.paginator.num_pages,
-        'page_size': LIST_BATCH_SIZE, 'page_size_options': [],
-        'count': count, 'start': page.start_index(), 'end': end,
-        'limit': page.limit, 'has_previous': False, 'has_next': page.has_next(),
-        'previous_url': '', 'next_url': window_url(request, page, base, extra, parameters),
+        'page': page.number, 'total_pages': page.paginator.num_pages, 'page_size': PAGE_SIZE,
+        'count': count, 'start': start, 'end': end, 'previous': previous, 'next': following,
+        'pages': [{'label': str(n), 'url': url(n) if isinstance(n, int) else '',
+                   'current': n == page.number} for n in numbers],
+        'has_previous': bool(previous), 'has_next': bool(following),
+        'previous_url': previous, 'next_url': following,
         'summary': summary, 'compact_summary': summary,
     }
 

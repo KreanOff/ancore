@@ -125,7 +125,7 @@
                         <input type="checkbox" class="tasks-row-checkbox tasks-directory-sheet__cell tasks-project-sheet__cell"
                             data-column="select" data-document-select value="{{ item.pk }}" aria-label="{% t 'Zaznacz dokument' %} {{ item.display_name }}"
                             {% if row.can_write %}
-                            data-document-edit-url="{{ documents_url }}{{ item.pk }}/" data-document-remove-url="{{ documents_url }}{{ item.pk }}/trash/" data-document-remove-name="{{ item.display_name }}"
+                            data-document-edit-url="{% if item.kind == 'text' %}{{ row.url }}{% else %}{{ documents_url }}{{ item.pk }}/{% endif %}" data-document-remove-url="{{ documents_url }}{{ item.pk }}/trash/" data-document-remove-name="{{ item.display_name }}"
                             {% if item.kind != 'text' %}data-document-edit-modal{% endif %}
                             {% endif %}>
                         {% endif %}

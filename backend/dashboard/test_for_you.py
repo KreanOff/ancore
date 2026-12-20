@@ -210,20 +210,20 @@ class ForYouTests(TestCase):
 
     def test_viewed_week_limit_applies_before_pagination(self):
         now = timezone.now()
-        tasks = [self.task(f'Oglądane {index:02d}') for index in range(30)]
+        tasks = [self.task(f'Oglądane {index:02d}') for index in range(60)]
         session = self.client.session
         session[RECENT_SESSION_KEY] = [
             {'identity': [self.member.pk, self.workspace.pk, task._meta.label_lower, task.pk],
-             'at': (now - timedelta(minutes=index) if index < 27 else now - timedelta(days=8)).isoformat()}
+             'at': (now - timedelta(minutes=index) if index < 57 else now - timedelta(days=8)).isoformat()}
             for index, task in enumerate(tasks)
         ]
         session.save()
         with patch('dashboard.for_you.timezone.now', return_value=now):
             first, second = self.page('viewed'), self.page('viewed', page=2)
-            self.assertEqual(first.context['for_you_page'].paginator.count, 27)
-            self.assertEqual(self.objects(first), tasks[:20])
-            self.assertEqual(self.objects(second), tasks[:27])
-            self.assertEqual(self.objects(self.page('viewed', page=99999)), tasks[:27])
+            self.assertEqual(first.context['for_you_page'].paginator.count, 57)
+            self.assertEqual(self.objects(first), tasks[:50])
+            self.assertEqual(self.objects(second), tasks[50:57])
+            self.assertEqual(self.objects(self.page('viewed', page=99999)), tasks[50:57])
 
     def test_viewed_expired_entry_returns_after_opening_again(self):
         task = self.task()
@@ -261,33 +261,33 @@ class ForYouTests(TestCase):
         WorkplaceMembership.objects.filter(workplace=self.workspace, user=self.member).delete()
         self.assertEqual(self.client.get(self.url).status_code, 302)
 
-    def test_four_tabs_show_twenty_latest_items_without_pagination(self):
+    def test_four_tabs_page_in_selected_order(self):
         now = timezone.now()
-        tasks = [self.task(f'Zadanie {i:02d}', priority='high', due_at=now + timedelta(days=29 - i))
-                 for i in range(29)]
+        tasks = [self.task(f'Zadanie {i:02d}', priority='high', due_at=now + timedelta(days=59 - i))
+                 for i in range(59)]
         for i, task in enumerate(tasks):
             task.created_at = now - timedelta(minutes=i)
             SpaceTask.objects.filter(pk=task.pk).update(created_at=task.created_at)
             task.favorited_by.add(self.member)
             SpaceTaskActivity.objects.create(task=task, actor=self.member)
-            SpaceTaskActivity.objects.filter(task=task, actor=self.member).update(created_at=now - timedelta(minutes=29 - i))
+            SpaceTaskActivity.objects.filter(task=task, actor=self.member).update(created_at=now - timedelta(minutes=59 - i))
         Space.objects.filter(pk=self.project.pk).update(created_at=now - timedelta(seconds=90))
         Space.objects.filter(pk=self.section.pk).update(created_at=now - timedelta(seconds=150))
         self.project.favorited_by.add(self.member)
         self.section.favorited_by.add(self.member)
-        favorites = [tasks[0], tasks[1], self.project, tasks[2], self.section, *tasks[3:18]]
-        for tab, expected in [('recommended', tasks[:20]), ('assigned', tasks[:20]),
-                              ('starred', favorites), ('worked', list(reversed(tasks[-20:])))]:
+        favorites = [tasks[0], tasks[1], self.project, tasks[2], self.section, *tasks[3:]]
+        for tab, expected in [('recommended', tasks), ('assigned', tasks),
+                              ('starred', favorites), ('worked', list(reversed(tasks)))]:
             with self.subTest(tab=tab):
                 response = self.page(tab)
-                self.assertEqual(self.objects(response), expected)
-                self.assertIsNone(response.context['for_you_page'])
-                self.assertEqual(response.context['for_you_assigned_count'], 29)
-                self.assertEqual(response.context['for_you_next'], '')
+                self.assertEqual(self.objects(response), expected[:50])
+                self.assertEqual(response.context['for_you_page'].paginator.count, len(expected))
+                self.assertEqual(response.context['for_you_assigned_count'], 59)
+                self.assertIn('page=2', response.context['for_you_next'])
                 self.assertEqual(response.context['for_you_previous'], '')
                 self.assertNotContains(response, 'for-you-pagination')
                 for page in (2, 'bad', 99999):
-                    self.assertEqual(self.objects(self.page(tab, page=page)), expected)
+                    self.assertEqual(self.objects(self.page(tab, page=page)), expected[:50] if page == 'bad' else expected[50:])
 
     def test_personal_project_shortcuts_ignore_hidden_task_activity(self):
         hidden = self.task(visibility='private', private_owner=self.owner)
@@ -318,19 +318,19 @@ class ForYouTests(TestCase):
     def test_search_and_space_filter_apply_before_limit_and_survive_navigation(self):
         other_project = make_space(user=self.owner, workplace=self.workspace, name='Druga przestrzeń')
         other_section = make_space(user=other_project.user, workplace=other_project.workplace, name='Inna grupa')
-        wanted = [self.task(f'Wdrożenie {i:02d}') for i in range(27)]
+        wanted = [self.task(f'Wdrożenie {i:02d}') for i in range(57)]
         self.task('Wdrożenie w innej przestrzeni', section=other_section)
         self.task('Inna nazwa')
         self.task('Wdrożenie prywatne', section=self.hidden_section)
         params = {'q': 'Wdrożenie', 'space': str(self.project.pk)}
         first = self.page('assigned', **params)
-        self.assertEqual(self.objects(first), list(reversed(wanted[-20:])))
+        self.assertEqual(self.objects(first), list(reversed(wanted[-50:])))
         oldest = self.page('assigned', sort='oldest', **params)
-        self.assertEqual(self.objects(oldest), wanted[:20])
+        self.assertEqual(self.objects(oldest), wanted[:50])
         self.assertContains(oldest, 'aria-label="Filtruj według przestrzeni"')
         self.assertContains(oldest, 'aria-label="Sortowanie: Najstarsze"')
         self.assertContains(oldest, 'aria-label="Szukaj w zakładce"')
-        self.assertEqual(self.objects(self.page('assigned', page=2, **params)), self.objects(first))
+        self.assertEqual(self.objects(self.page('assigned', page=2, **params)), list(reversed(wanted[:7])))
         for url in [tab['url'] for tab in first.context['for_you_tabs']]:
             query = parse_qs(urlsplit(url).query)
             self.assertEqual(query['q'], [params['q']])

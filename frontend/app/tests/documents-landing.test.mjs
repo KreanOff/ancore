@@ -111,7 +111,7 @@ function nodes(element) {
       'DriveIcon',
       'CatalogIcon',
       'EmptyState',
-      'LoadMore',
+      'Pagination',
       'OfficeSidebar',
     ].includes(element.type?.name)
   )
@@ -364,7 +364,7 @@ test('drive index renders the shared data table and keeps sidebar and creation a
 });
 
 test('drive checkboxes switch the shared toolbar and enable commands for one manageable drive', () => {
-  const origin = '?from_catalog=1&limit=25';
+  const origin = '?from_catalog=1&page=2';
   const manageable = {
     ...row,
     delete_url: baseUrl + 'libraries/1/delete/' + origin,
@@ -460,17 +460,16 @@ test('selecting a Space drive disables removal and links to settings only where 
   }
 });
 
-test('drive index exposes a load-more action for the main table window', () => {
+test('drive index exposes numbered pagination for the main table', () => {
   const initialData = data({
-    rows: Array.from({ length: 20 }, (_, index) => ({ ...row, id: String(index + 1) })),
-    window: { count: 25, end: 20, has_next: true, next_url: baseUrl + '?limit=25' },
+    rows: Array.from({ length: 50 }, (_, index) => ({ ...row, id: String(index + 1) })),
+    window: { count: 55, end: 50, total_pages: 2, next: baseUrl + '?page=2', pages: [] },
   });
   const app = harness(initialData);
-  const more = app.components('LoadMore')[0];
+  const more = app.components('Pagination')[0];
   assert.ok(more);
-  assert.equal(more.props.loaded, 20);
-  assert.equal(more.props.total, 25);
-  assert.equal(more.props.hasMore, true);
+  assert.equal(more.props.data, initialData.window);
+  assert.equal(more.props.data.next, baseUrl + '?page=2');
   assert.equal(more.props.label, 'Dyski na liście');
   assert.equal(app.components('Sidebar')[0].props.data.sidebar, initialData.sidebar);
 });
@@ -595,7 +594,7 @@ test('chosen drive retains its file rows, toolbar, navigation and upload/folder 
     library: row,
     library_sharing_url: baseUrl + 'sharing/',
     rows: [file],
-    window: { count: 25, has_next: true, next_url: '?limit=40' },
+    window: { count: 25, total_pages: 1, next: '' },
     breadcrumbs: [{ name: row.name, target: row.target, url: row.url }],
   });
   const app = harness(initialData);
@@ -906,7 +905,7 @@ test('successive filter and sort requests keep the newest choices and directory 
     data({
       libraries: false,
       base_url: '/documents/',
-      directory_url: '/documents/?sidebar_library_limit=40',
+      directory_url: '/documents/?sidebar_library_page=2',
       library: row,
       folder: { id: 'folder-id', name: 'Pliki' },
       query: 'Sprawozdanie',
@@ -953,7 +952,7 @@ test('successive filter and sort requests keep the newest choices and directory 
     library: '1',
     folder: 'folder-id',
     q: 'Sprawozdanie',
-    sidebar_library_limit: '40',
+    sidebar_library_page: '2',
   });
 });
 

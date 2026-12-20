@@ -55,7 +55,7 @@
                     {% endfor %}
                 </tbody>
             </table>
-            {% include 'core/includes/load_more.html' with next_url=settings_drives_next loaded=settings_drives_page.end_index total=settings_drives_page.paginator.count label='Dyski'|t only %}
+            {% include 'core/includes/pagination.html' with page=settings_drives_page %}
             {% else %}
             <div class="tasks-empty-state {% if settings_query or settings_toolbar.filter.active %}tasks-empty-state--text-only{% else %}tasks-empty-state--illustrated{% endif %}" role="status">
                 {% if not settings_query and not settings_toolbar.filter.active %}<span class="tasks-empty-state__illustration tasks-empty-state__illustration--drives" aria-hidden="true"></span>{% endif %}

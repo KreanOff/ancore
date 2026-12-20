@@ -4,4 +4,4 @@
     {% include 'spaces/avatar.html' %}<span>{{ space.name }}</span>
 </a>
 {% endfor %}
-{% if has_more %}<p class="sidebar-workspace-search__empty">{% t 'Więcej wyników znajdziesz w katalogu przestrzeni.' %}</p>{% endif %}
+{% include 'core/includes/pagination.html' with pagination=pagination only %}

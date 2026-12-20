@@ -4,7 +4,7 @@ from datetime import date, datetime, time, timedelta
 import re
 from urllib.parse import urlencode
 
-from django.db.models import F, Q
+from django.db.models import F, Q, Value
 from django.utils import timezone
 from django.utils.formats import date_format
 
@@ -46,7 +46,7 @@ def sidebar_url(request, mode='workspace'):
     return url + '?' + urlencode(params) if params else url
 
 
-def today_sidebar_payload(request):
+def today_sidebar_payload(request, *, inline=False):
     from spaces.services import task_url, visible_items
 
     today = timezone.localdate()
@@ -66,13 +66,25 @@ def today_sidebar_payload(request):
             user=workspace_owner(request), workplace=workplace, start__lt=end,
         ).filter(Q(end__gt=start) | Q(end=F('start'), start__gte=start)).order_by('-all_day', 'start', 'pk')
 
-    # Count the combined feed without materializing it. Each sorted source can
-    # contribute at most N rows to the first N entries of their merged window.
-    total = (items.count() if tasks_enabled else 0) + events.count()
-    page = window_page(range(total), request, limit_parameter='sidebar_task_limit', page_parameter='sidebar_task_page')
+    # Apply one SQL offset to the chronological union, then hydrate only this page.
+    keys = events.order_by().values(
+        _whole=F('all_day'), _at=F('start'), _kind=Value('events'), _key=F('pk'),
+    )
+    if tasks_enabled:
+        keys = keys.union(items.order_by().values(
+            _whole=Value(False), _at=F('task__due_at'), _kind=Value('tasks'), _key=F('task_id'),
+        ), all=True)
+    page = window_page(keys.order_by('-_whole', '_at', '_kind', '_key'), request,
+                       limit_parameter='sidebar_task_limit', page_parameter='sidebar_task_page')
+    ids = {'events': [], 'tasks': []}
+    for key in page:
+        ids[key['_kind']].append(key['_key'])
+    events = events.filter(pk__in=ids['events'])
+    if tasks_enabled:
+        items = items.filter(task_id__in=ids['tasks'])
     entries = []
     calendar_url = scoped_workplace_app_path(workplace, 'calendar')
-    for event in events[:page.limit]:
+    for event in events:
         begins = timezone.localtime(event.start)
         time_label = (t('Cały dzień') if event.all_day else begins.strftime(
             '%d.%m, %H:%M' if begins.date() < today else '%H:%M',
@@ -83,7 +95,7 @@ def today_sidebar_payload(request):
             'subtitle': t('Kalendarz'), 'time_label': time_label, 'starts_at': begins.isoformat(),
             'color': _event_color(event.color),
         }))
-    for item in items[:page.limit]:
+    for item in items:
         due = timezone.localtime(item.task.due_at)
         status = next((row for row in item.space.display_statuses if row['key'] == item.status), {
             'category': item.task.status, 'label': item.task.get_status_display(),
@@ -97,7 +109,7 @@ def today_sidebar_payload(request):
             'status_color': configuration_name_color('statuses', status),
             'time_label': due.strftime('%H:%M'), 'starts_at': due.isoformat(), 'color': '',
         }))
-    entries = [entry for _, entry in sorted(entries, key=lambda row: row[0])[:page.limit]]
+    entries = [entry for _, entry in sorted(entries, key=lambda row: row[0])]
     # Group only the loaded shared window. Space identity, not its editable
     # name, keeps equal labels distinct; calendar entries always appear last.
     space_groups = {}
@@ -115,8 +127,8 @@ def today_sidebar_payload(request):
     if event_entries:
         groups.append({'id': 'events', 'label': t('Kalendarz'), 'entries': event_entries})
     pagination = window_payload(
-        request, page, base=scoped_workplace_app_path(workplace, 'calendar', 'sidebar/'),
-        parameters={'sidebar_task_limit': page.limit},
+        request, page, base=None if inline else scoped_workplace_app_path(workplace, 'calendar', 'sidebar/'),
+        parameters=None if inline else {},
     )
     return {
         'status': 'success', 'today': today.isoformat(),
@@ -127,7 +139,7 @@ def today_sidebar_payload(request):
 
 def sidebar_template_context(request):
     """Only called by the default block during the first Django render."""
-    payload = today_sidebar_payload(request)
+    payload = today_sidebar_payload(request, inline=True)
     today = date.fromisoformat(payload['today'])
     month = today.replace(day=1)
     try:
@@ -153,14 +165,9 @@ def sidebar_template_context(request):
         return request.path + '?' + query.urlencode()
     previous = (month - timedelta(days=1)).replace(day=1)
     following = (month.replace(day=28) + timedelta(days=4)).replace(day=1)
-    pagination = payload['pagination']
-    tasks_next_url = current_url(sidebar_task_limit=min(
-        pagination['limit'] + pagination['page_size'], pagination['count'],
-    )) if pagination['has_next'] else ''
     return {
         'sidebar': payload, 'sidebar_days': days, 'sidebar_month_label': date_format(month, 'F Y').lower(),
         'sidebar_previous_url': current_url(sidebar_month=previous.strftime('%Y-%m')),
         'sidebar_next_url': current_url(sidebar_month=following.strftime('%Y-%m')),
         'sidebar_today_url': current_url(sidebar_month=today.strftime('%Y-%m')),
-        'sidebar_tasks_next_url': tasks_next_url,
     }
