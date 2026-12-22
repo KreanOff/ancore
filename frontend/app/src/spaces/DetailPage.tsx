@@ -1,6 +1,14 @@
 import { t } from '../shared/i18n';
 import { ToolbarSelectionActions } from '../shared/DirectoryToolbar';
-import { type DragEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type DragEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Avatar } from '../shared/Avatar';
 import { Icon } from '../shared/Icon';
 import { EmptyState } from '../shared/EmptyState';
@@ -115,6 +123,14 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
       throw new Error(message);
     return { next, url: page.url || target };
   }
+  function keepVisibleSelection(items: Item[]) {
+    setSelected((current) => {
+      if (!current.size) return current;
+      const visible = new Set(items.map((item) => item.id));
+      const next = new Set([...current].filter((id) => visible.has(id)));
+      return next.size === current.size ? current : next;
+    });
+  }
   async function refreshCurrentResults(message: string) {
     if (queryRequest.current) return false;
     const request = beginResultRead();
@@ -126,10 +142,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
         setPageLocation(url);
       }
       setData(next);
-      setSelected(
-        (current) =>
-          new Set([...current].filter((id) => next.items.some((item) => item.id === id))),
-      );
+      keepVisibleSelection(next.items);
       return true;
     } catch (exception) {
       if (request.signal.aborted || life.current.signal.aborted) return false;
@@ -312,8 +325,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
       currentUrl.current = url;
       setPageLocation(url, !board);
       setData(next);
-      const visible = new Set(next.items.map((item) => item.id));
-      setSelected((current) => new Set([...current].filter((id) => visible.has(id))));
+      keepVisibleSelection(next.items);
       const group = board && next.columns.find((item) => item.key === key);
       setNotice(
         group
@@ -420,14 +432,15 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
       unlock();
     }
   }
-  function toggle(item: Item, checked: boolean) {
+  const toggle = useCallback((item: Item, checked: boolean) => {
     setSelected((current) => {
+      if (current.has(item.id) === checked) return current;
       const next = new Set(current);
       if (checked) next.add(item.id);
       else next.delete(item.id);
       return next;
     });
-  }
+  }, []);
   function bulk() {
     const form = new FormData(),
       rows = data.items.filter((item) => selected.has(item.id));
@@ -454,10 +467,19 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     event.dataTransfer.effectAllowed = 'move';
     event.dataTransfer.setData('text/plain', item.key);
   }
-  function groupItems(group: string | number | null) {
-    return data.items.filter((item) =>
-      data.view === 'board' ? item.status === group : item.sprint_id === group,
-    );
+  const groups = useMemo(() => {
+    const result = new Map<string | number | null, Item[]>();
+    if (data.view !== 'list' && data.view !== 'board' && data.view !== 'backlog') return result;
+    for (const item of data.items) {
+      const key = data.view === 'backlog' ? item.sprint_id : item.status;
+      const rows = result.get(key);
+      if (rows) rows.push(item);
+      else result.set(key, [item]);
+    }
+    return result;
+  }, [data.view, data.items]);
+  function groupItems(group: string | number | null): readonly Item[] {
+    return groups.get(group) ?? [];
   }
   function groupPagination(group: string | number | null) {
     if (data.view !== 'backlog') return null;
@@ -466,7 +488,14 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
       : data.sprints.find((sprint) => sprint.id === group)?.pagination;
   }
   function reorder(item: Item, step: -1 | 1, link: HTMLAnchorElement) {
-    if (busy || dragged || pending.current || !item.editable || !data.sort.manual) return;
+    if (
+      busy ||
+      refreshState.current.dragged ||
+      pending.current ||
+      !item.editable ||
+      !data.sort.manual
+    )
+      return;
     const group = data.view === 'board' ? item.status : item.sprint_id;
     const rows = groupItems(group);
     const current = rows.findIndex((row) => row.id === item.id);
@@ -489,45 +518,41 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
       );
       return;
     }
-    rows.splice(current, 1);
-    moveItem(item, group, rows, index, link);
+    const remaining = rows.filter((row) => row.id !== item.id);
+    moveItem(item, group, remaining, index, link);
   }
   function drop(event: DragEvent, group: string | number | null, before?: Item) {
     event.preventDefault();
     event.stopPropagation();
-    if (!dragged || busy) return;
-    if (before?.id === dragged.id) {
+    const source = refreshState.current.dragged;
+    if (!source || busy) return;
+    if (before?.id === source.id) {
       motion.clearDrag();
       setDragged(null);
       setNotice(t('Położenie zadania nie zmieniło się.'));
       return;
     }
-    const target = motion.target();
+    const target = motion.target(event);
+    const rows = groupItems(group).filter((item) => item.id !== source.id);
+    let index = rows.length;
     if (target && target.group === String(group ?? '')) {
-      before = data.items.find((item) => item.id === target.before);
+      if (target.before !== null) index = rows.findIndex((item) => item.id === target.before);
+    } else if (before) {
+      const bounds = event.currentTarget.getBoundingClientRect();
+      const afterHalf = event.clientY > bounds.top + bounds.height / 2;
+      index = rows.findIndex((item) => item.id === before.id) + (afterHalf ? 1 : 0);
     }
-    const rows = groupItems(group).filter((item) => item.id !== dragged.id);
-    const bounds = before ? event.currentTarget.getBoundingClientRect() : null,
-      afterHalf = !!bounds && event.clientY > bounds.top + bounds.height / 2;
-    const index =
-      target && target.group === String(group ?? '')
-        ? target.before === null
-          ? rows.length
-          : rows.findIndex((item) => item.id === target.before)
-        : before
-          ? rows.findIndex((item) => item.id === before.id) + (afterHalf ? 1 : 0)
-          : rows.length;
-    const sourceGroup = data.view === 'board' ? dragged.status : dragged.sprint_id;
+    const sourceGroup = data.view === 'board' ? source.status : source.sprint_id;
     if (
       sourceGroup === group &&
-      groupItems(group).findIndex((item) => item.id === dragged.id) === index
+      groupItems(group).findIndex((item) => item.id === source.id) === index
     ) {
       motion.clearDrag();
       setDragged(null);
       setNotice(t('Położenie zadania nie zmieniło się.'));
       return;
     }
-    moveItem(dragged, group, rows, index);
+    moveItem(source, group, rows, index);
   }
   function moveItem(
     source: Item,
@@ -608,14 +633,38 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
         : undefined,
     );
   }
-  const actionProps = {
-    data,
-    busy,
-    onReorder:
-      (data.view === 'board' || data.view === 'backlog') && data.sort.manual && !initial.read_only
-        ? reorder
-        : undefined,
-  };
+  // Only the drop groups need the drag state during render. Card handlers
+  // read the active source from refreshState when the event arrives.
+  const actionProps = useMemo(
+    () => ({
+      data,
+      busy,
+      onReorder:
+        (data.view === 'board' || data.view === 'backlog') && data.sort.manual && !initial.read_only
+          ? reorder
+          : undefined,
+      onDragStart: dragStart,
+      onDragEnd: () => {
+        motion.clearDrag();
+        setDragged(null);
+      },
+      onDrop: drop,
+    }),
+    [data, busy, initial, csrfToken],
+  );
+  const boardColumns = useMemo(() => {
+    if (data.view !== 'board') return [];
+    return data.columns.map((column) => ({
+      column,
+      // Cards keep DOM order. Negative flex orders leave the footer at zero
+      // and let the slot precede any card without moving nodes during a drag.
+      cards: groups
+        .get(column.key)
+        ?.map((item, index, rows) => (
+          <ItemCard key={item.id} item={item} order={index - rows.length} {...actionProps} />
+        )),
+    }));
+  }, [data.view, data.columns, groups, actionProps]);
   const tableView = ['list', 'board', 'backlog', 'timeline'].includes(data.view),
     filtered = hasItemFilters(data);
   const selectableView = data.view === 'list' || data.view === 'backlog';
@@ -640,14 +689,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
         item={item}
         {...actionProps}
         selected={selected.has(item.id)}
-        select={(checked) => toggle(item, checked)}
-        dragging={!!dragged}
-        onDragStart={(event) => dragStart(event, item)}
-        onDragEnd={() => {
-          motion.clearDrag();
-          setDragged(null);
-        }}
-        onDrop={(event) => drop(event, item.sprint_id, item)}
+        select={toggle}
       />
     );
   }
@@ -738,7 +780,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
     );
   }
   function backlogGroup(sprint: Sprint | null) {
-    const rows = data.items.filter((item) => item.sprint_id === (sprint?.id ?? null)),
+    const rows = groupItems(sprint?.id ?? null),
       totals = sprint?.planning || data.backlog_totals,
       count = totals.total - totals.finished;
     return (
@@ -835,6 +877,12 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
         initialDetail={data}
       />
     );
+  const noActiveSprint =
+    data.view === 'board' && data.space.template === 'scrum' && !data.active_sprint;
+  const sprintHint =
+    noActiveSprint && data.can_manage && !initial.read_only
+      ? t('Przygotuj i rozpocznij sprint w backlogu.')
+      : undefined;
   const createAction = data.can_edit ? (
     <button
       type="button"
@@ -921,7 +969,31 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
               onClearSelection={() => setSelected(new Set())}
               singleSelectionOnly
               selectionReadOnly={selected.size === 1 && !selectedItem}
-              actions={createAction}
+              context={
+                noActiveSprint ? (
+                  <>
+                    {t('Brak aktywnego sprintu.')}
+                    {sprintHint ? <span id="sprint-hint"> {sprintHint}</span> : null}
+                  </>
+                ) : null
+              }
+              actions={
+                noActiveSprint ? (
+                  <>
+                    <a
+                      className="tasks-filter-button"
+                      href={data.space.url + '?view=backlog'}
+                      aria-describedby={sprintHint ? 'sprint-hint' : undefined}
+                      title={sprintHint}
+                    >
+                      {t('Otwórz backlog')}
+                    </a>
+                    {createAction}
+                  </>
+                ) : (
+                  createAction
+                )
+              }
               selectionTools={
                 data.view === 'backlog' && data.can_edit ? (
                   <form
@@ -1015,8 +1087,8 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
               className={`tasks-table-wrap tasks-board work-item-list ${data.items.length ? '' : 'tasks-board--empty'}`}
             >
               {data.items.length ? (
-                [...data.columns]
-                  .filter((column) => data.items.some((item) => item.status === column.key))
+                data.columns
+                  .filter((column) => groups.has(column.key))
                   .map((column) => (
                     <StatusGroup
                       key={column.key}
@@ -1025,9 +1097,7 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
                       label={column.label}
                       count={column.count}
                     >
-                      <div className="tasks-issue-list">
-                        {data.items.filter((item) => item.status === column.key).map(row)}
-                      </div>
+                      <div className="tasks-issue-list">{groupItems(column.key).map(row)}</div>
                     </StatusGroup>
                   ))
               ) : (
@@ -1046,96 +1116,69 @@ export default function DetailPage({ initial, csrfToken }: PageProps) {
           ) : null}
           {data.view === 'list' ? pageControl(data.pagination, 'list', t('Zadania')) : null}
           {data.view === 'board' ? (
-            <>
-              {data.space.template === 'scrum' && !data.active_sprint ? (
-                <div className="work-panel-heading">
-                  <p>
-                    {t('Brak aktywnego sprintu.')}
-                    {data.can_manage ? t(' Przygotuj i rozpocznij sprint w backlogu.') : null}
-                  </p>
-                  <a className="btn btn-secondary" href={data.space.url + '?view=backlog'}>
-                    {t('Otwórz backlog')}
-                  </a>
-                </div>
-              ) : null}
-              <div className="tasks-table-wrap tasks-board tasks-kanban-board work-sprint-board">
-                {data.columns.map((column) => {
-                  const rows = data.items.filter((item) => item.status === column.key);
-                  const moveError = dragged ? boardMoveError(dragged, column) : '';
-                  const cards = (
-                    <>
-                      <div className="tasks-issue-list tasks-kanban-column__list">
-                        {rows.map((item) => (
-                          <ItemCard
-                            key={item.id}
-                            item={item}
-                            {...actionProps}
-                            dragging={!!dragged}
-                            onDragStart={(event) => dragStart(event, item)}
-                            onDragEnd={() => {
-                              motion.clearDrag();
-                              setDragged(null);
-                            }}
-                            onDrop={(event) => drop(event, column.key, item)}
-                          />
-                        ))}
-                        {moreControl(column)}
-                        {data.can_edit && column.create_item_url ? (
-                          <button
-                            type="button"
-                            className="tasks-project-menu-button work-board-create"
-                            aria-disabled={busy || wipReached(column)}
-                            title={
-                              wipReached(column)
-                                ? t('Limit pracy w toku dla tego etapu został osiągnięty.')
-                                : undefined
-                            }
-                            aria-label={t('Utwórz zadanie w statusie {label}', {
-                              label: column.label,
-                            })}
-                            aria-haspopup="dialog"
-                            onClick={() => {
-                              if (!wipReached(column)) void openForm(column.create_item_url!);
-                            }}
-                          >
-                            <Icon name="plus" />
-                            {t('Utwórz zadanie')}
-                          </button>
-                        ) : null}
-                      </div>
-                      {column.policy || moveError ? (
-                        <div className="work-board-policy">
-                          {column.policy ? (
-                            <details className="work-board-policy-details">
-                              <summary>{t('Zasady etapu')}</summary>
-                              <p>{column.policy}</p>
-                            </details>
-                          ) : null}
-                          {moveError ? <p className="work-board-move-error">{moveError}</p> : null}
-                        </div>
-                      ) : null}
-                    </>
-                  );
-                  return (
-                    <StatusGroup
-                      key={column.key}
-                      dropGroup={column.key}
-                      className={`tasks-kanban-column${moveError ? ' is-drop-unavailable' : ''}`}
-                      category={column.category}
-                      color={column.color}
-                      label={column.label}
-                      count={column.count}
-                      onDragOver={
-                        dragged && !moveError ? (event) => event.preventDefault() : undefined
-                      }
-                      onDrop={(event) => drop(event, column.key)}
-                    >
+            <div className="tasks-table-wrap tasks-board tasks-kanban-board work-sprint-board">
+              {boardColumns.map(({ column, cards }) => {
+                const moveError = dragged ? boardMoveError(dragged, column) : '';
+                const content = (
+                  <>
+                    <div className="tasks-issue-list tasks-kanban-column__list">
+                      <div className="work-board-slot" aria-hidden="true" />
                       {cards}
-                    </StatusGroup>
-                  );
-                })}
-              </div>
-            </>
+                      {moreControl(column)}
+                      {data.can_edit && column.create_item_url ? (
+                        <button
+                          type="button"
+                          className="tasks-project-menu-button work-board-create"
+                          aria-disabled={busy || wipReached(column)}
+                          title={
+                            wipReached(column)
+                              ? t('Limit pracy w toku dla tego etapu został osiągnięty.')
+                              : undefined
+                          }
+                          aria-label={t('Utwórz zadanie w statusie {label}', {
+                            label: column.label,
+                          })}
+                          aria-haspopup="dialog"
+                          onClick={() => {
+                            if (!wipReached(column)) void openForm(column.create_item_url!);
+                          }}
+                        >
+                          <Icon name="plus" />
+                          {t('Utwórz zadanie')}
+                        </button>
+                      ) : null}
+                    </div>
+                    {/* Keep the list's sibling stable when drag restrictions change. */}
+                    <div className="work-board-policy" hidden={!column.policy && !moveError}>
+                      {column.policy ? (
+                        <details className="work-board-policy-details">
+                          <summary>{t('Zasady etapu')}</summary>
+                          <p>{column.policy}</p>
+                        </details>
+                      ) : null}
+                      {moveError ? <p className="work-board-move-error">{moveError}</p> : null}
+                    </div>
+                  </>
+                );
+                return (
+                  <StatusGroup
+                    key={column.key}
+                    dropGroup={column.key}
+                    className={`tasks-kanban-column${moveError ? ' is-drop-unavailable' : ''}`}
+                    category={column.category}
+                    color={column.color}
+                    label={column.label}
+                    count={column.count}
+                    onDragOver={
+                      dragged && !moveError ? (event) => event.preventDefault() : undefined
+                    }
+                    onDrop={(event) => drop(event, column.key)}
+                  >
+                    {content}
+                  </StatusGroup>
+                );
+              })}
+            </div>
           ) : null}
           {data.view === 'backlog' ? (
             <>

@@ -1,5 +1,7 @@
 /* Spaces reuse Ancore's directory, tab, form, modal and status components. */
-.work-task-page,
+/* Subtasks use the same page inset as the Space task list. */
+.work-task-page .work-space-header,
+.work-task-page .tasks-issue-content:not(.tasks-issue-subtasks),
 .work-task-edit-page {
     --app-page-padding-x: clamp(16px, var(--app-shell-width, 100vw) * 0.04, 48px);
 }
@@ -11,7 +13,7 @@
 [data-space-task-attachment-form] [hidden] { display: none; }
 .tasks-subtasks-board :is([data-space-subtasks-status], .tasks-issue-row)[hidden] { display: none; }
 .work-task-page .tasks-titlebar-actions > a { text-decoration: none; }
-.work-task-page .tasks-issue-primary { --tasks-issue-content-padding-x: var(--app-page-padding-x); }
+.work-task-page .tasks-issue-content { --tasks-issue-content-padding-x: var(--app-page-padding-x); }
 .work-task-page .tasks-issue-primary-body:has(> .tasks-issue-content:not([hidden]) .tasks-empty-state--illustrated),
 .work-task-page .tasks-issue-content:not([hidden]):has(.tasks-empty-state--illustrated),
 .work-task-page :is(.tasks-issue-activity, [data-project-team-members]):has(.tasks-empty-state--illustrated) {
@@ -419,10 +421,26 @@
 }
 .work-space-sheet [data-column="name"] > a:hover { text-decoration: underline; }
 .work-page--management .tasks-filterbar-left { flex-wrap: wrap; }
-.work-item-list { flex: none; }
+.work-item-list,
+.tasks-subtasks-board { flex: none; margin-block: 0; }
 .tasks-tag-sheet > :is(.work-list-more, .work-list-more-error) { position: sticky; left: 0; flex-shrink: 0; width: 100%; box-sizing: border-box; }
 .work-backlog .is-collapsed > .app-pagination { display: none; }
 .work-item-toolbar { flex-shrink: 0; }
+body .work-item-toolbar.app-toolbar > .app-toolbar__context {
+    flex-basis: 12ch;
+    container: task-context / inline-size;
+}
+/* The full instruction remains the accessible description of the backlog link. */
+@container task-context (width < 30ch) {
+    #sprint-hint { display: none; }
+}
+@container app-toolbar (width < 400px) {
+    body .work-item-toolbar.app-toolbar:has(> .app-toolbar__context) .app-toolbar__actions .tasks-filter-button {
+        gap: var(--app-toolbar-gap);
+        padding-inline: var(--app-toolbar-gap);
+        font-size: var(--font-size-sm);
+    }
+}
 .work-item-toolbar .ancore-custom-select { width: auto; min-width: 140px; max-width: 190px; }
 .work-item-toolbar .tasks-project-pagination__pages { flex-shrink: 0; }
 .work-issue-row { --work-points-width: 28px; position: relative; transition: background-color 0.12s ease; }
@@ -439,7 +457,6 @@
 .tasks-issue-row.work-issue-row:is(:hover, :focus-visible, :has(:focus-visible), :has(> .tasks-row-checkbox:checked))::after { opacity: 1; }
 .work-issue-row .tasks-row-title { text-decoration: none; min-width: 0; }
 .work-issue-row .tasks-row-title:hover { text-decoration: none; }
-.work-task-page .tasks-subtasks-board { padding-top: 0; }
 .work-item-key { color: var(--text-secondary); font-size: var(--font-size-sm); flex-shrink: 0; }
 .work-issue-row > .work-item-key { display: inline-flex; align-items: center; min-height: 22px; white-space: nowrap; text-decoration: none; }
 .work-issue-row > .tasks-row-checkbox { opacity: 1; }
@@ -454,7 +471,6 @@
 .work-page [data-work-column] .tasks-kanban-column__header > .tasks-rail-count { margin-left: auto; }
 /* All Space boards share the active sprint's status sections and compact task cards. */
 .work-content--tasks:has(> .work-sprint-board) { display: flex; flex-direction: column; overflow: hidden; }
-.work-content--tasks:has(> .work-sprint-board) > .work-panel-heading { flex-shrink: 0; }
 .work-sprint-board {
     display: grid;
     grid-auto-flow: column;
@@ -480,7 +496,14 @@
 }
 .work-sprint-board > .tasks-issue-group + .tasks-issue-group { margin-top: 0; }
 .work-sprint-board .tasks-issue-group-header { border: 1px solid; }
-.work-sprint-board .tasks-kanban-column__list { max-height: none; gap: 0; padding-right: 0; }
+.work-sprint-board .tasks-kanban-column__list {
+    max-height: none;
+    gap: 0;
+    padding-right: 0;
+    /* Each column scrolls independently. Keep the shared header and footer in the subgrid. */
+    contain: layout paint;
+}
+.work-sprint-board .is-drag-over .tasks-kanban-column__list { overflow-anchor: none; }
 .work-sprint-board .work-board-create { flex: 0 0 auto; margin-top: 6px; color: var(--text-secondary); cursor: pointer; }
 .work-sprint-board .work-board-create[aria-disabled="true"] { opacity: .45; cursor: not-allowed; background: transparent; }
 .work-sprint-board > .tasks-kanban-column::before { content: ''; position: absolute; inset: 0; z-index: 3; border: 2px dashed var(--system-accent); border-width: calc(2px / var(--app-ui-scale, 1)); border-radius: var(--tasks-kanban-header-radius); opacity: 0; pointer-events: none; }
@@ -526,7 +549,7 @@
     gap: 6px;
 }
 .work-board-policy { display: grid; grid-row: 3; gap: 6px; padding: 6px 14px; border: 1px solid var(--border-color); font-size: var(--font-size-sm); color: var(--text-secondary); }
-.work-sprint-board .is-collapsed > .work-board-policy { display: none; }
+.work-board-policy[hidden], .work-sprint-board .is-collapsed > .work-board-policy { display: none; }
 .work-card-blocked > span:first-child { display: flex; align-items: center; gap: 6px; }
 .work-card-blocked svg, .work-blocked-indicator > svg { flex: 0 0 14px; width: 14px; height: 14px; }
 .work-board-move-error, .work-blocked-indicator { color: var(--error-color); }
@@ -580,7 +603,8 @@
 /* React board/backlog motion uses the existing card, accent and shadow tokens. */
 .work-page [data-work-motion-item].is-dragging { opacity: 0.35; border-color: var(--system-accent); border-style: dashed; cursor: grabbing; }
 .work-page [data-work-motion-item].is-motion-landing { opacity: 0; }
-.work-item-drop-slot { flex: 0 0 auto; box-sizing: border-box; min-height: 40px; border: 1px dashed var(--system-accent); border-radius: var(--tasks-kanban-header-radius, var(--radius)); background: color-mix(in srgb, var(--system-accent) 7%, var(--card-bg)); pointer-events: none; }
+.work-board-slot { display: none; }
+.work-item-drop-slot, .work-board-slot { flex: 0 0 auto; box-sizing: border-box; min-height: 40px; border: 1px dashed var(--system-accent); border-radius: var(--tasks-kanban-header-radius, var(--radius)); background: color-mix(in srgb, var(--system-accent) 7%, var(--card-bg)); pointer-events: none; }
 .tasks-issue-list:has(> .work-item-drop-slot) > .tasks-empty-section { display: none; }
 :is(.work-issue-row, .work-list-drag-preview).work-board-drag-preview { position: fixed; inset: 0 auto auto 0; z-index: 10000; margin: 0; pointer-events: none; background: var(--card-bg); border-radius: var(--tasks-kanban-header-radius, var(--radius)); box-shadow: var(--shadow-lg), var(--shadow-md); rotate: 1.25deg; scale: 1.02; }
 .work-issue-row.work-board-drag-preview { border: 1px solid var(--system-accent); }
@@ -607,7 +631,6 @@
 .work-sprint-preview p { margin: 0 0 6px; overflow-wrap: anywhere; }
 .work-sprint-preview p:last-child { margin: 6px 0 0; }
 .work-panel .work-item-list { padding: 0; }
-.work-content--tasks > .work-panel-heading { padding: 12px 16px 0; flex-wrap: wrap; }
 .work-page .work-content.work-content--items { display: flex; flex-direction: column; gap: 8px; padding: 5px var(--work-space-inline-padding, var(--app-page-padding-x)); }
 /* Let short result sets fill the pane, including the first server render. */
 .work-page .work-content.work-content--items:has(
@@ -647,8 +670,7 @@
     .work-view-toolbar-fields { flex: 1 1 100%; }
     .work-view-toolbar-fields > .documents-field, .work-view-toolbar-field { flex: 1 1 160px; }
 }
-.work-content--items > .tasks-board { padding: 0; }
-.work-content--items > .work-panel-heading { padding: 0; }
+:is(.work-content--items, .tasks-issue-subtasks) > .tasks-board { padding: 0; }
 .work-member { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding: 12px 0; border-top: 1px solid var(--border-color); }
 .work-member > :first-child { flex: 1; min-width: 180px; }
 .work-member form { margin: 0; }

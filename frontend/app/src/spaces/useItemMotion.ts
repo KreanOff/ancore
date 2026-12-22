@@ -3,14 +3,24 @@ import type { DetailData } from './types';
 
 const itemSelector = '[data-work-motion-item]';
 const easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
-type Position = { group: string; before: number | null; after: number | null };
+type Group = {
+  column: HTMLElement;
+  list: HTMLElement | null;
+  slot: HTMLElement | null;
+  cards: HTMLElement[];
+  origin: number;
+};
+type Snapshot = { node: HTMLElement; rect: DOMRect; parent: HTMLElement | null };
 type Drag = {
   source: HTMLElement;
   preview: HTMLElement;
-  image: HTMLCanvasElement;
+  layer: HTMLElement;
   marker: HTMLElement;
-  column: HTMLElement | null;
-  target: Position | null;
+  group: Group | null;
+  width: number;
+  height: number;
+  lastFrame: number;
+  index: number;
   x: number;
   y: number;
   offsetX: number;
@@ -18,12 +28,42 @@ type Drag = {
   scale: number;
 };
 
+// The list is ordered, but cards can wrap and have different heights.
+function firstCard(cards: HTMLElement[], y: number, midpoint = true) {
+  let low = 0,
+    high = cards.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    const rect = cards[mid].getBoundingClientRect();
+    if (y < (midpoint ? rect.top + rect.height / 2 : rect.bottom)) high = mid;
+    else low = mid + 1;
+  }
+  return low;
+}
+
+function visibleCards(list: HTMLElement, cards: HTMLElement[]) {
+  const box = list.getBoundingClientRect();
+  if (box.right <= 0 || box.left >= innerWidth || !box.height) return [];
+  // Include one neighbour at each edge so a card entering the viewport can move smoothly.
+  const start = Math.max(0, firstCard(cards, box.top, false) - 1);
+  let end = start;
+  while (end < cards.length && cards[end].getBoundingClientRect().top < box.bottom) end++;
+  return cards.slice(start, end + 1);
+}
+
+function scrollStep(point: number, start: number, end: number) {
+  const edge = Math.min(48, (end - start) / 4);
+  if (edge <= 0) return 0;
+  if (point < start + edge) return -10 * Math.min(1, (start + edge - point) / edge);
+  if (point > end - edge) return 10 * Math.min(1, (point - end + edge) / edge);
+  return 0;
+}
+
 // Own only transient decorations. React owns the task nodes and their order.
 export function useItemMotion(data: DetailData, onCancel: () => void) {
   const root = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
-  const positions = useRef<Map<string, DOMRect> | null>(null);
-  const parents = useRef(new Map<string, HTMLElement | null>());
+  const positions = useRef<Map<string, Snapshot> | null>(null);
   const animations = useRef(new Map<HTMLElement, Animation>());
   const landings = useRef(new Map<HTMLElement, { preview: HTMLElement; animation: Animation }>());
   const frame = useRef(0);
@@ -31,24 +71,34 @@ export function useItemMotion(data: DetailData, onCancel: () => void) {
   const cancel = useRef(onCancel);
   cancel.current = onCancel;
   const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const nodes = () => [...(root.current?.querySelectorAll<HTMLElement>(itemSelector) || [])];
-
-  function capture() {
-    const elements = nodes();
-    positions.current = new Map(
-      elements.map((node) => [
-        node.dataset.workMotionItem!,
-        (landings.current.get(node)?.preview || node).getBoundingClientRect(),
-      ]),
-    );
-    parents.current = new Map(
-      elements.map((node) => [
-        node.dataset.workMotionItem!,
-        landings.current.has(node) ? null : node.parentElement,
-      ]),
-    );
+  function capture(groups?: Group[]) {
+    positions.current = null;
+    if (reduced() || !root.current) return;
+    let elements: HTMLElement[];
+    if (data.view !== 'board') {
+      // A backlog group can push later sprints down the same scroll area.
+      elements = [...root.current.querySelectorAll<HTMLElement>(itemSelector)];
+    } else if (groups) {
+      elements = groups.flatMap(({ list, cards }) => (list ? visibleCards(list, cards) : []));
+    } else {
+      elements = [
+        ...root.current.querySelectorAll<HTMLElement>('.tasks-kanban-column__list'),
+      ].flatMap((list) =>
+        visibleCards(list, [...list.querySelectorAll<HTMLElement>(itemSelector)]),
+      );
+    }
+    const snapshot = new Map<string, Snapshot>();
+    for (const node of elements) {
+      const landing = landings.current.get(node);
+      snapshot.set(node.dataset.workMotionItem!, {
+        node,
+        rect: (landing?.preview || node).getBoundingClientRect(),
+        parent: landing ? null : node.parentElement,
+      });
+    }
+    positions.current = snapshot;
   }
-  function clone(source: HTMLElement) {
+  function clone(source: HTMLElement, width = source.offsetWidth, height = source.offsetHeight) {
     const copy = source.cloneNode(true) as HTMLElement;
     copy.classList.remove('is-board-arriving', 'is-motion-landing', 'is-dragging');
     copy.removeAttribute('draggable');
@@ -72,8 +122,8 @@ export function useItemMotion(data: DetailData, onCancel: () => void) {
     preview.classList.add('work-board-drag-preview');
     preview.inert = true;
     preview.setAttribute('aria-hidden', 'true');
-    preview.style.width = `${source.offsetWidth}px`;
-    preview.style.height = `${source.offsetHeight}px`;
+    preview.style.width = `${width}px`;
+    preview.style.height = `${height}px`;
     return preview;
   }
   function clearLandings() {
@@ -88,23 +138,32 @@ export function useItemMotion(data: DetailData, onCancel: () => void) {
     const previous = positions.current;
     positions.current = null;
     if (!previous) return;
-    const elements = nodes();
-    elements.forEach((node) => animations.current.get(node)?.cancel());
-    animations.current.clear();
+    for (const { node } of previous.values()) {
+      animations.current.get(node)?.cancel();
+      animations.current.delete(node);
+    }
     clearLandings();
     if (reduced()) return;
-    // Read all geometry before starting animations, including cards moved across parents.
-    const layouts = elements.map((node) => ({ node, rect: node.getBoundingClientRect() }));
-    layouts.forEach(({ node, rect }) => {
-      const from = previous.get(node.dataset.workMotionItem!);
-      if (!from || !rect.width || !rect.height) return;
-      const scale = rect.width / node.offsetWidth || 1;
+    // Finish layout reads before the first animation or landing preview writes to the DOM.
+    const layouts = [...previous].flatMap(([id, snapshot]) => {
+      const node = snapshot.node.isConnected
+        ? snapshot.node
+        : root.current?.querySelector<HTMLElement>(`[data-work-motion-item="${id}"]`);
+      if (!node) return [];
+      const rect = node.getBoundingClientRect();
+      if (!rect.width || !rect.height) return [];
+      const width = node.offsetWidth,
+        height = node.offsetHeight;
+      return [{ node, rect, width, height, from: snapshot.rect, parent: snapshot.parent }];
+    });
+    layouts.forEach(({ node, rect, width, height, from, parent }) => {
+      const scale = rect.width / width || 1;
       const x = (from.left - rect.left) / scale,
         y = (from.top - rect.top) / scale;
       if (Math.abs(x) < 1 && Math.abs(y) < 1) return;
-      if (parents.current.get(node.dataset.workMotionItem!) !== node.parentElement) {
+      if (parent !== node.parentElement) {
         // A floating copy can cross scroll containers without being clipped by them.
-        const preview = clone(node);
+        const preview = clone(node, width, height);
         preview.classList.add('work-item-landing-preview');
         preview.style.transform = `translate(${rect.left / scale}px, ${rect.top / scale}px)`;
         document.body.append(preview);
@@ -150,135 +209,146 @@ export function useItemMotion(data: DetailData, onCancel: () => void) {
       };
     });
   }
-  function clearTarget() {
-    const current = drag.current;
-    if (!current) return;
-    capture();
-    current.marker.remove();
-    current.column?.classList.remove('is-drag-over', 'is-backlog-drop-target');
-    current.column = null;
-    current.target = null;
-    animateLayout();
+  function hideSlot(current: Drag) {
+    if (current.group?.slot) current.group.slot.style.display = '';
+    else current.marker.remove();
+  }
+  function clearTarget(current: Drag, animate = true) {
+    const group = current.group;
+    if (!group) return;
+    if (animate) capture([group]);
+    hideSlot(current);
+    group.column.classList.remove('is-drag-over', 'is-backlog-drop-target');
+    current.group = null;
+    current.index = -1;
+    if (animate) animateLayout();
   }
   function clearDrag(animate = true) {
     const current = drag.current;
     if (!current) return;
-    if (animate) capture();
     cancelAnimationFrame(frame.current);
-    current.preview.remove();
-    current.image.remove();
-    current.marker.remove();
+    frame.current = 0;
+    clearTarget(current, animate);
+    current.layer.remove();
     current.source.classList.remove('is-dragging');
-    current.column?.classList.remove('is-drag-over', 'is-backlog-drop-target');
     drag.current = null;
-    if (animate) animateLayout();
   }
-  function movePreview() {
-    const current = drag.current;
-    if (!current) return;
-    const rect = current.source.getBoundingClientRect();
-    const x = Math.max(8, Math.min(current.x - current.offsetX, innerWidth - rect.width - 8));
-    const y = Math.max(8, Math.min(current.y - current.offsetY, innerHeight - rect.height - 8));
+  function movePreview(current: Drag) {
+    const x = Math.max(8, Math.min(current.x - current.offsetX, innerWidth - current.width - 8));
+    const y = Math.max(8, Math.min(current.y - current.offsetY, innerHeight - current.height - 8));
     current.preview.style.transform = `translate3d(${x / current.scale}px, ${y / current.scale}px, 0)`;
   }
-  function positionTarget(column: HTMLElement) {
+  function getGroup(current: Drag, column: HTMLElement): Group {
+    if (current.group?.column === column) return current.group;
+    const list = column.querySelector<HTMLElement>('.tasks-issue-list');
+    const cards = [...(list?.querySelectorAll<HTMLElement>(itemSelector) || [])];
+    const origin = cards.indexOf(current.source);
+    if (origin >= 0) cards.splice(origin, 1);
+    return {
+      column,
+      list,
+      cards,
+      origin,
+      slot: list?.querySelector<HTMLElement>('.work-board-slot') || null,
+    };
+  }
+  function insertion(current: Drag, group: Group, y: number) {
+    if (current.group === group && current.index !== group.origin) {
+      const marker = group.slot || current.marker;
+      const bounds = marker.getBoundingClientRect();
+      if (bounds.height && y >= bounds.top && y <= bounds.bottom) return current.index;
+    }
+    return firstCard(group.cards, y);
+  }
+  function positionTarget(current: Drag, group: Group) {
+    const index = insertion(current, group, current.y);
+    const old = current.group;
+    if (old === group && current.index === index) return;
+    const { column, list, slot, cards, origin } = group;
+    const before = cards[index];
+    const changed = old !== group;
+    capture(changed && old ? [old, group] : [group]);
+    if (changed) {
+      clearTarget(current, false);
+      column.classList.add(data.view === 'board' ? 'is-drag-over' : 'is-backlog-drop-target');
+    }
+    current.group = group;
+    current.index = index;
+    if (!list || index === origin) hideSlot(current);
+    else if (slot) {
+      // Changing flex order avoids re-inserting a node and re-styling the whole board.
+      slot.style.order = before?.style.order || '0';
+      slot.style.height = current.marker.style.height;
+      slot.style.display = 'block';
+    } else {
+      list.insertBefore(
+        current.marker,
+        before || list.querySelector('.app-load-more, .work-backlog-create, .work-board-create'),
+      );
+    }
+    animateLayout();
+  }
+  function schedule() {
+    if (drag.current && !frame.current) frame.current = requestAnimationFrame(tick);
+  }
+  function tick(time: number) {
+    frame.current = 0;
     const current = drag.current;
     if (!current) return;
-    if (column.classList.contains('is-drop-unavailable')) {
-      if (current.target) clearTarget();
-      return;
+    const hit = document.elementFromPoint(current.x, current.y);
+    const inside = hit && root.current?.contains(hit) ? hit : null;
+    const column = inside?.closest<HTMLElement>('[data-work-drop-group]');
+    const board = inside?.closest<HTMLElement>('.tasks-kanban-board');
+    const group =
+      column && !column.classList.contains('is-drop-unavailable')
+        ? getGroup(current, column)
+        : null;
+    const pane =
+      data.view === 'backlog'
+        ? root.current
+        : (group?.list ?? column?.querySelector<HTMLElement>('.tasks-issue-list'));
+    const vertical = pane?.getBoundingClientRect();
+    const horizontal = board?.getBoundingClientRect();
+    const dt = current.lastFrame ? Math.min(2, (time - current.lastFrame) / (1000 / 60)) : 1;
+    current.lastFrame = time;
+    const dy = vertical ? scrollStep(current.y, vertical.top, vertical.bottom) * dt : 0;
+    const dx = horizontal ? scrollStep(current.x, horizontal.left, horizontal.right) * dt : 0;
+    if (group) positionTarget(current, group);
+    else clearTarget(current);
+    movePreview(current);
+    if (pane && dy && column) {
+      const top = pane.scrollTop;
+      pane.scrollTop += dy;
+      if (pane.scrollTop !== top) schedule();
     }
-    const list = column.querySelector<HTMLElement>('.tasks-issue-list');
-    const group = column.dataset.workDropGroup!;
-    const markerBounds = current.marker.getBoundingClientRect();
+    if (board && dx) {
+      const left = board.scrollLeft;
+      board.scrollLeft += dx;
+      if (board.scrollLeft !== left) schedule();
+    }
+  }
+  function target(event?: DragEvent) {
+    const current = drag.current;
+    if (!current) return null;
+    // A native drop can arrive between two frames. Resolve it without moving the slot.
+    const column = event
+      ? (event.target as Element).closest<HTMLElement>('[data-work-drop-group]')
+      : current.group?.column;
     if (
-      current.column === column &&
-      current.marker.isConnected &&
-      current.y >= markerBounds.top &&
-      current.y <= markerBounds.bottom
+      !column ||
+      !root.current?.contains(column) ||
+      column.classList.contains('is-drop-unavailable')
     )
-      return;
-    const cards = [...(list?.querySelectorAll<HTMLElement>(itemSelector) || [])].filter(
-      (node) => node !== current.source,
-    );
-    const index = cards.findIndex((node) => {
-      const bounds = node.getBoundingClientRect();
-      return current.y < bounds.top + bounds.height / 2;
-    });
-    const insertion = index < 0 ? cards.length : index;
-    const before = cards[insertion] || null,
-      after = cards[insertion - 1] || null;
-    const target = {
-      group,
+      return null;
+    const group = getGroup(current, column);
+    const index = event ? insertion(current, group, event.clientY) : current.index;
+    const before = group.cards[index],
+      after = group.cards[index - 1];
+    return {
+      group: column.dataset.workDropGroup!,
       before: before ? Number(before.dataset.workMotionItem) : null,
       after: after ? Number(after.dataset.workMotionItem) : null,
     };
-    if (
-      current.target?.group === group &&
-      current.target.before === target.before &&
-      current.target.after === target.after
-    )
-      return;
-    capture();
-    current.column?.classList.remove('is-drag-over', 'is-backlog-drop-target');
-    current.column = column;
-    current.target = target;
-    column.classList.add(data.view === 'board' ? 'is-drag-over' : 'is-backlog-drop-target');
-    if (list) {
-      const samePlace =
-        current.source.parentElement === list &&
-        cards
-          .slice(0, insertion)
-          .every(
-            (node) =>
-              !!(node.compareDocumentPosition(current.source) & Node.DOCUMENT_POSITION_FOLLOWING),
-          ) &&
-        cards
-          .slice(insertion)
-          .every(
-            (node) =>
-              !!(current.source.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING),
-          );
-      if (samePlace) current.marker.remove();
-      else
-        list.insertBefore(
-          current.marker,
-          before || list.querySelector('.app-load-more, .work-backlog-create, .work-board-create'),
-        );
-    } else current.marker.remove();
-    animateLayout();
-  }
-  function tick() {
-    const current = drag.current;
-    if (!current) return;
-    movePreview();
-    const column = document
-      .elementFromPoint(current.x, current.y)
-      ?.closest<HTMLElement>('[data-work-drop-group]');
-    if (column && root.current?.contains(column)) {
-      const list = column.querySelector<HTMLElement>('.tasks-issue-list');
-      const board = column.closest<HTMLElement>('.tasks-kanban-board');
-      const scrollArea =
-        data.view === 'backlog' ? root.current?.closest<HTMLElement>('.work-content') : list;
-      const speed = (point: number, start: number, end: number) => {
-        const edge = Math.min(48, (end - start) / 4);
-        return point < start + edge
-          ? -10 * Math.max(0, 1 - (point - start) / edge)
-          : point > end - edge
-            ? 10 * Math.max(0, 1 - (end - point) / edge)
-            : 0;
-      };
-      if (scrollArea) {
-        const rect = scrollArea.getBoundingClientRect();
-        scrollArea.scrollTop += speed(current.y, rect.top, rect.bottom);
-      }
-      if (board) {
-        const rect = board.getBoundingClientRect();
-        board.scrollLeft += speed(current.x, rect.left, rect.right);
-      }
-      positionTarget(column);
-    } else if (current.target) clearTarget();
-    frame.current = requestAnimationFrame(tick);
   }
   function start(event: DragEvent) {
     const source = event.currentTarget as HTMLElement;
@@ -292,6 +362,10 @@ export function useItemMotion(data: DetailData, onCancel: () => void) {
     const image = document.createElement('canvas');
     image.width = image.height = 1;
     image.className = 'work-board-native-drag-image';
+    // Removing two consecutive body children can invalidate styles on the entire page.
+    const layer = document.createElement('div');
+    layer.style.display = 'contents';
+    layer.append(preview, image);
     const marker = document.createElement('div');
     marker.className = 'work-item-drop-slot';
     marker.style.height = `${source.offsetHeight}px`;
@@ -299,23 +373,26 @@ export function useItemMotion(data: DetailData, onCancel: () => void) {
     drag.current = {
       source,
       preview,
-      image,
+      layer,
       marker,
-      column: null,
-      target: null,
+      group: null,
+      width: rect.width,
+      height: rect.height,
+      lastFrame: 0,
+      index: -1,
       x: event.clientX,
       y: event.clientY,
       offsetX: event.clientX - rect.left,
       offsetY: event.clientY - rect.top,
       scale: rect.width / source.offsetWidth || 1,
     };
-    movePreview();
-    document.body.append(preview, image);
+    movePreview(drag.current);
+    document.body.append(layer);
     event.dataTransfer.setDragImage(image, 0, 0);
     // Changing the source before the native snapshot can cancel the browser's drag.
-    frame.current = requestAnimationFrame(() => {
+    frame.current = requestAnimationFrame((time) => {
       source.classList.add('is-dragging');
-      tick();
+      tick(time);
     });
     return true;
   }
@@ -330,26 +407,30 @@ export function useItemMotion(data: DetailData, onCancel: () => void) {
     if (!current) return;
     const column = (event.target as Element).closest<HTMLElement>('[data-work-drop-group]');
     if (!column || !root.current?.contains(column)) return;
+    move(event.clientX, event.clientY);
     if (column.classList.contains('is-drop-unavailable')) {
       event.dataTransfer.dropEffect = 'none';
-      if (current.target) clearTarget();
       return;
     }
     event.preventDefault();
     event.dataTransfer.dropEffect = 'move';
-    current.x = event.clientX;
-    current.y = event.clientY;
-    positionTarget(column);
+  }
+  function move(x: number, y: number) {
+    const current = drag.current;
+    if (!current || (current.x === x && current.y === y)) return;
+    current.x = x;
+    current.y = y;
+    schedule();
   }
   function prepareDrop() {
     const current = drag.current;
     capture();
-    if (current && !reduced()) {
-      positions.current?.set(
-        current.source.dataset.workMotionItem!,
-        current.preview.getBoundingClientRect(),
-      );
-      parents.current.set(current.source.dataset.workMotionItem!, null);
+    if (current && positions.current) {
+      positions.current.set(current.source.dataset.workMotionItem!, {
+        node: current.source,
+        rect: current.preview.getBoundingClientRect(),
+        parent: null,
+      });
     }
     clearDrag(false);
   }
@@ -357,16 +438,13 @@ export function useItemMotion(data: DetailData, onCancel: () => void) {
     root.current
       ?.querySelectorAll<HTMLElement>(`${itemSelector} a, ${itemSelector} img`)
       .forEach((node) => {
-        node.draggable = false;
+        if (node.draggable) node.draggable = false;
       });
     animateLayout();
   }, [data]);
   useEffect(() => {
-    const move = (event: globalThis.DragEvent) => {
-      if (drag.current && (event.clientX || event.clientY)) {
-        drag.current.x = event.clientX;
-        drag.current.y = event.clientY;
-      }
+    const onDragOver = (event: globalThis.DragEvent) => {
+      if (event.clientX || event.clientY) move(event.clientX, event.clientY);
     };
     const end = () => {
       if (drag.current) {
@@ -377,7 +455,9 @@ export function useItemMotion(data: DetailData, onCancel: () => void) {
     const key = (event: KeyboardEvent) => {
       if (event.key === 'Escape') end();
     };
-    document.addEventListener('dragover', move);
+    document.addEventListener('dragover', onDragOver);
+    document.addEventListener('scroll', schedule, { capture: true, passive: true });
+    window.addEventListener('resize', schedule);
     document.addEventListener('dragend', end);
     document.addEventListener('keydown', key);
     window.addEventListener('blur', end);
@@ -385,7 +465,9 @@ export function useItemMotion(data: DetailData, onCancel: () => void) {
       clearDrag(false);
       animations.current.forEach((animation) => animation.cancel());
       clearLandings();
-      document.removeEventListener('dragover', move);
+      document.removeEventListener('dragover', onDragOver);
+      document.removeEventListener('scroll', schedule, { capture: true });
+      window.removeEventListener('resize', schedule);
       document.removeEventListener('dragend', end);
       document.removeEventListener('keydown', key);
       window.removeEventListener('blur', end);
@@ -399,6 +481,6 @@ export function useItemMotion(data: DetailData, onCancel: () => void) {
     clearDrag,
     capture,
     prepareDrop,
-    target: () => drag.current?.target,
+    target,
   };
 }

@@ -156,7 +156,11 @@
 }
 .work-page .work-content.work-content--items {
     background: var(--bg-main);
-    padding-block: 4px 20px;
+    padding-block-start: 4px;
+}
+.work-page .work-content.work-content--items,
+.work-task-page .tasks-issue-subtasks {
+    padding-block-end: 20px;
 }
 :is(.work-page, .work-task-page, .for-you-status-groups) .tasks-issue-group {
     border-color: var(--border-color);
@@ -236,7 +240,8 @@
     --app-text-color: var(--text-secondary);
     font: 13px/1.4 var(--marathon-mono);
 }
-.work-issue-row:is(:hover, :focus-within, :has(.tasks-row-checkbox:checked)) > .work-item-key {
+.work-issue-row:is(:hover, :focus-within) > .work-item-key,
+.work-issue-row > .tasks-row-checkbox:checked ~ .work-item-key {
     --app-text-color: var(--marathon-accent);
     color: var(--marathon-accent);
 }
@@ -285,6 +290,11 @@
 }
 :is(.work-issue-row--list, .work-sprint-card) .tasks-row-due--red { --app-text-color: var(--error-color); }
 @container work-list (width > 640px) {
+    /* Keep the status and title aligned for keys such as SZ-20 and SZ-20-25. */
+    .work-view-toolbar ~ .work-item-list .work-item-key,
+    .tasks-subtasks-board .work-item-key {
+        min-width: 8ch;
+    }
     .work-issue-row--list > .tasks-issue-type {
         min-width: 80px;
         max-width: clamp(88px, 10cqi, 120px);
@@ -739,7 +749,7 @@
         column-gap: 4px;
         padding-inline: 7px;
     }
-    .work-issue-row--list .tasks-row-due:has(time) > :is(svg, [data-icon]) { display: none; }
+    .work-issue-row--list .tasks-row-due > :is(svg, [data-icon]) { display: none; }
 }
 
 @media (scripting: none) {

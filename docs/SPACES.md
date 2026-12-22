@@ -695,7 +695,11 @@ Każda kolumna tablicy ma akcję „Utwórz zadanie”, dostępną dla osób
 z prawem edycji Przestrzeni. Wspólny formularz otwiera się ze statusem
 wybranej kolumny; można go zmienić przed zapisem. Zadanie trafia poza
 backlog, a w Scrum domyślnie do aktywnego sprintu. Bez aktywnego sprintu
-kolumny Scrum nie udostępniają tej akcji.
+kolumny Scrum nie udostępniają tej akcji. Na pasku obok wyszukiwarki
+widać wtedy „Brak aktywnego sprintu.”, a po prawej „Otwórz backlog”.
+Osoby z prawem edycji mają obok przycisk „Utwórz zadanie”. Gdy brakuje
+miejsca, wskazówka dla zarządzającego o rozpoczynaniu sprintu pozostaje
+w opisie odnośnika do Backlogu.
 
 Zapis wraca na tablicę z zachowanymi filtrami i sortowaniem. Nowa karta
 pojawia się, jeśli spełnia bieżące filtry. Status jest walidowany względem

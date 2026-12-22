@@ -1,4 +1,4 @@
-import { type DragEvent, type KeyboardEvent } from 'react';
+import { type DragEvent, type KeyboardEvent, memo } from 'react';
 import { t } from '../shared/i18n';
 import { TaskMetadata } from '../shared/TaskMetadata';
 import { ItemType, TaskIdentity, TaskPlanning, TaskRow } from '../shared/TaskRow';
@@ -12,6 +12,22 @@ export interface ActionsProps {
   data: DetailData;
   busy: boolean;
   onReorder?: (item: Item, step: -1 | 1, link: HTMLAnchorElement) => void;
+  onDragStart: (event: DragEvent, item: Item) => void;
+  onDragEnd: () => void;
+  onDrop: (event: DragEvent, group: string | number | null, before: Item) => void;
+}
+
+function dragProps({ item, data, busy, onDragStart, onDragEnd, onDrop }: ActionsProps) {
+  const identity = { 'data-work-motion-item': item.id };
+  if (data.view === 'list') return { ...identity, draggable: false };
+  return {
+    ...identity,
+    draggable: item.editable && data.sort.manual && !busy,
+    onDragStart: (event: DragEvent) => onDragStart(event, item),
+    onDragEnd,
+    onDrop: (event: DragEvent) =>
+      onDrop(event, data.view === 'board' ? item.status : item.sprint_id, item),
+  };
 }
 
 function itemLink(item: Item, onReorder: ActionsProps['onReorder'], title: string) {
@@ -51,62 +67,31 @@ export function TimelineItemRow({ item }: { item: Item }) {
 }
 interface RowProps extends ActionsProps {
   selected: boolean;
-  select: (checked: boolean) => void;
-  dragging?: boolean;
-  onDragStart?: (event: DragEvent) => void;
-  onDragEnd?: () => void;
-  onDrop?: (event: DragEvent) => void;
+  select: (item: Item, checked: boolean) => void;
 }
-export function ItemRow(props: RowProps) {
+export const ItemRow = memo(function ItemRow(props: RowProps) {
   const { item, data, selected, select } = props,
     planning = data.view === 'backlog';
   return (
     <TaskRow
       item={item}
-      data-work-motion-item={item.id}
+      {...dragProps(props)}
       linkProps={(title) => itemLink(item, props.onReorder, title)}
-      selection={{ checked: selected, disabled: planning && !item.editable, onChange: select }}
-      draggable={planning && item.editable && data.sort.manual && !props.busy}
-      onDragStart={props.onDragStart}
-      onDragEnd={props.onDragEnd}
-      onDragOver={
-        props.dragging
-          ? (event) => {
-              event.preventDefault();
-              event.stopPropagation();
-            }
-          : undefined
-      }
-      onDrop={props.onDrop}
+      selection={{
+        checked: selected,
+        disabled: planning && !item.editable,
+        onChange: (checked) => select(item, checked),
+      }}
     />
   );
-}
-export function ItemCard(
-  props: ActionsProps & {
-    dragging: boolean;
-    onDragStart: (event: DragEvent) => void;
-    onDragEnd: () => void;
-    onDrop: (event: DragEvent) => void;
-  },
-) {
-  const { item, data } = props;
-  const drag = {
-    'data-work-motion-item': item.id,
-    draggable: item.editable && data.sort.manual && !props.busy,
-    onDragStart: props.onDragStart,
-    onDragEnd: props.onDragEnd,
-    onDragOver: props.dragging
-      ? (event: DragEvent) => {
-          event.preventDefault();
-          event.stopPropagation();
-        }
-      : undefined,
-    onDrop: props.onDrop,
-  };
+});
+export const ItemCard = memo(function ItemCard(props: ActionsProps & { order: number }) {
+  const { item } = props;
   return (
     <article
       className={`tasks-issue-row work-issue-row work-sprint-card ${item.category === 'closed' ? 'completed' : ''}`}
-      {...drag}
+      style={{ order: props.order }}
+      {...dragProps(props)}
     >
       <TaskIdentity
         item={item}
@@ -137,4 +122,4 @@ export function ItemCard(
       ) : null}
     </article>
   );
-}
+});

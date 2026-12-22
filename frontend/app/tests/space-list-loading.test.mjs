@@ -37,6 +37,7 @@ const detailCallbacks = await callbacks('spaces/DetailPage.tsx', [
   'lockResults',
   'beginResultRead',
   'readResults',
+  'keepVisibleSelection',
   'refreshCurrentResults',
   'mergeItemQuery',
   'updateItemQuery',
@@ -792,6 +793,8 @@ function renderDetail(initialData, url = initialUrl, selected = new Set()) {
   const { DetailPage } = execute(detailRender, {
     useState: (initial) => [initial instanceof Set ? selected : initial, () => {}],
     useRef: (initial) => ({ current: initial }),
+    useMemo: (create) => create(),
+    useCallback: (callback) => callback,
     useEffect() {},
     useLayoutEffect() {},
     useItemMotion: () => ({ root: { current: null } }),

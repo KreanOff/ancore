@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import { build, transform } from 'esbuild';
+import { createElement, memo } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 import { t } from '../src/shared/i18n.ts';
@@ -87,6 +88,7 @@ function harness(data = board()) {
   const trigger = new HTMLElement();
   const states = [],
     refs = [],
+    memos = [],
     effects = [],
     listeners = new Map(),
     requests = [],
@@ -114,7 +116,15 @@ function harness(data = board()) {
     querySelector: () => (controls.modalOpen ? {} : null),
   };
   let stateIndex = 0,
-    refIndex = 0;
+    refIndex = 0,
+    memoIndex = 0;
+  function useMemo(create, deps) {
+    const index = memoIndex++;
+    const previous = memos[index];
+    if (!previous || deps.some((value, i) => !Object.is(value, previous.deps[i])))
+      memos[index] = { deps, value: create() };
+    return memos[index].value;
+  }
   const module = { exports: {} };
   vm.runInNewContext(code, {
     t,
@@ -133,6 +143,8 @@ function harness(data = board()) {
     location: { origin: 'http://localhost' },
     window: surface,
     document: surface,
+    useMemo,
+    useCallback: (callback, deps) => useMemo(() => callback, deps),
     useState(value) {
       const index = stateIndex++;
       if (!(index in states)) states[index] = value;
@@ -158,7 +170,8 @@ function harness(data = board()) {
       root: { current: null },
       capture() {},
       start: () => true,
-      target: () => null,
+      target: (event) => controls.target?.(event) ?? null,
+      clearDrag() {},
       prepareDrop: () => (controls.dropped = true),
     }),
     SpaceHeader: 'SpaceHeader',
@@ -188,6 +201,7 @@ function harness(data = board()) {
   function render() {
     stateIndex = 0;
     refIndex = 0;
+    memoIndex = 0;
     return nodes(module.exports.default({ initial, csrfToken: 'csrf-token' }));
   }
   const buttons = () =>
@@ -241,6 +255,12 @@ function orderedView(view) {
   return data;
 }
 
+function renderItem(item) {
+  const component = itemModule.exports[item.type];
+  assert.equal(component.$$typeof, memo(() => null).$$typeof);
+  return component.type(item.props);
+}
+
 function itemLinks(app, id) {
   const item = app.render().find((node) => node.props.item?.id === id);
   function links(element) {
@@ -250,7 +270,52 @@ function itemLinks(app, id) {
     if (typeof element.type === 'function') return links(element.type(element.props));
     return links(element.props.children);
   }
-  return links(itemModule.exports[item.type](item.props));
+  return links(renderItem(item));
+}
+
+for (const view of ['list', 'backlog']) {
+  test(`${view}: selection changes only one memoized row and reuses the groups`, () => {
+    const data = orderedView(view);
+    const field = view === 'list' ? 'status' : 'sprint_id';
+    let groupReads = 0;
+    data.items = Array.from({ length: 50 }, (_, index) => {
+      const source = data.items[index % 2];
+      return {
+        ...source,
+        id: index + 1,
+        get [field]() {
+          groupReads++;
+          return source[field];
+        },
+      };
+    });
+    const app = harness(data);
+    const rows = (tree) => tree.filter((node) => node.type === 'ItemRow');
+    const before = rows(app.render());
+    assert.equal(before.length, 50);
+    assert.equal(groupReads, 50);
+    renderItem(before[12]).props.selection.onChange(true);
+    const tree = app.render();
+    const after = rows(tree);
+    assert.equal(groupReads, 50);
+    assert.equal(after.length, 50);
+    for (const [index, row] of after.entries()) {
+      const previous = before[index].props;
+      assert.equal(row.props.selected, index === 12);
+      for (const key of Object.keys(row.props)) {
+        if (key !== 'selected') assert.equal(row.props[key], previous[key], key);
+      }
+    }
+    const actions = (tree) =>
+      tree.find((node) => node.type === 'ItemToolbar').props.selectionActions.props;
+    assert.equal(actions(tree).remove.disabled, false);
+    renderItem(after[13]).props.selection.onChange(true);
+    assert.equal(actions(app.render()).remove.disabled, true);
+    renderItem(after[12]).props.selection.onChange(false);
+    const selected = rows(app.render()).filter((row) => row.props.selected);
+    assert.equal(selected.length, 1);
+    assert.equal(selected[0].props.item, after[13].props.item);
+  });
 }
 
 test('list and backlog render the same task fields, including assignee, points and due date', () => {
@@ -269,7 +334,7 @@ test('list and backlog render the same task fields, including assignee, points a
   };
   function row(view) {
     return renderToStaticMarkup(
-      itemModule.exports.ItemRow({ data: { ...data, view }, item, selected: true }),
+      createElement(itemModule.exports.ItemRow, { data: { ...data, view }, item, selected: true }),
     );
   }
   const list = row('list');
@@ -287,6 +352,52 @@ test('list and backlog render the same task fields, including assignee, points a
   assert.match(list, /Załączniki: 3/);
 });
 
+for (const [lang, locale] of [
+  ['pl', 'pl-PL'],
+  ['en', 'en-GB'],
+]) {
+  test(`${lang}: rows and cards reuse the Warsaw date formats across daylight saving changes`, () => {
+    const module = { exports: {} };
+    let formats = 0;
+    vm.runInNewContext(itemBundle.outputFiles[0].text, {
+      module,
+      exports: module.exports,
+      require,
+      document: { documentElement: { lang } },
+      window: {},
+      Intl: {
+        DateTimeFormat: class extends Intl.DateTimeFormat {
+          constructor(...args) {
+            super(...args);
+            formats++;
+          }
+        },
+      },
+    });
+    const data = orderedView('board');
+    for (const due_at of ['2026-01-03T22:30:00Z', '2026-07-03T22:30:00Z']) {
+      const item = { ...data.items[0], due_at };
+      const date = new Date(due_at);
+      const timeZone = 'Europe/Warsaw';
+      const short = date.toLocaleDateString(locale, { timeZone, day: 'numeric', month: 'short' });
+      const full = date.toLocaleString(locale, {
+        timeZone,
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      for (const component of [module.exports.ItemCard, module.exports.ItemRow]) {
+        const html = renderToStaticMarkup(createElement(component, { data, item }));
+        assert.ok(html.includes(`>${short}</time>`));
+        assert.ok(html.includes(`title="Termin: ${full}"`));
+      }
+    }
+    assert.equal(formats, 2);
+  });
+}
+
 test('board cards show task details and blocks without the stage age', () => {
   const data = board();
   const item = {
@@ -297,7 +408,7 @@ test('board cards show task details and blocks without the stage age', () => {
     flow: { stage_entered_at: '2026-12-14T12:00:00Z' },
     blocked: { reason: 'Brak danych', at: '2026-12-15T12:00:00Z' },
   };
-  const card = renderToStaticMarkup(itemModule.exports.ItemCard({ data, item }));
+  const card = renderToStaticMarkup(createElement(itemModule.exports.ItemCard, { data, item }));
   assert.match(card, /class="tasks-row-title-text">Diagnoza</);
   assert.match(card, /class="work-assignee-name">Anna Nowak</);
   assert.match(card, /<time dateTime="2026-12-16T12:00:00Z">16 gru<\/time>/);
@@ -305,10 +416,71 @@ test('board cards show task details and blocks without the stage age', () => {
   assert.doesNotMatch(card, /work-blocked-indicator|tasks-row-checkbox|W etapie/);
 
   const unassigned = renderToStaticMarkup(
-    itemModule.exports.ItemCard({ data, item: data.items[0] }),
+    createElement(itemModule.exports.ItemCard, { data, item: data.items[0] }),
   );
   assert.match(unassigned, /Nie przypisano/);
   assert.doesNotMatch(unassigned, /<time/);
+});
+
+test('starting and ending a drag reuses 250 cards while updating column drop permissions', () => {
+  const data = orderedView('board');
+  Object.assign(data.columns[0], { wip_limit: 125, wip_count: 125 });
+  data.items = Array.from({ length: 250 }, (_, index) => ({
+    ...data.items[index % 2],
+    id: index + 1,
+    key: `PRO-${index + 1}`,
+  }));
+  const app = harness(data);
+  const cards = (tree) => tree.filter((node) => node.type === 'ItemCard');
+  const before = cards(app.render());
+  assert.equal(before.length, 250);
+  const source = renderItem(before.find((card) => card.props.item.id === 1)).props;
+  source.onDragStart({ dataTransfer: { setData() {} } });
+  const during = app.render();
+  const [full, allowed] = during.filter((node) => node.type === 'StatusGroup');
+  assert.match(full.props.className, /is-drop-unavailable/);
+  assert.equal(full.props.onDragOver, undefined);
+  assert.equal(typeof allowed.props.onDragOver, 'function');
+  source.onDragEnd();
+  const after = app.render();
+  for (const tree of [during, after]) {
+    const current = cards(tree);
+    assert.equal(current.length, before.length);
+    current.forEach((card, i) => assert.equal(card, before[i]));
+  }
+  const column = after.find((node) => node.type === 'StatusGroup');
+  assert.doesNotMatch(column.props.className, /is-drop-unavailable/);
+  column.props.onDrop({ preventDefault() {}, stopPropagation() {} });
+  assert.equal(app.requests.length, 0, 'a late drop after cancellation has no source');
+});
+
+test('loading more cards updates action URLs and disables dragging while waiting', async () => {
+  const data = orderedView('board');
+  const app = harness(data);
+  const suffix = '&board_limit_new=100';
+  data.columns[0].more_url = app.initial.url + suffix;
+  const next = {
+    ...data,
+    items: data.items.map((item) => ({ ...item, action_url: item.action_url + suffix })),
+  };
+  app.controls.response = { type: 'space-detail', data: next, url: data.columns[0].more_url };
+  const task = () => renderItem(app.render().find((node) => node.props.item?.id === 3)).props;
+  assert.equal(task().draggable, true);
+  app
+    .render()
+    .find((node) => node.type === 'LoadMore')
+    .props.onLoad();
+  assert.equal(task().draggable, false);
+  await flush();
+  assert.equal(task().draggable, true);
+  itemLinks(app, 3)[0].props.onKeyDown({
+    altKey: true,
+    key: 'ArrowUp',
+    currentTarget: app.trigger,
+    preventDefault() {},
+  });
+  assert.equal(app.requests[1].url, next.items[2].action_url);
+  await flush();
 });
 
 for (const view of ['board', 'backlog']) {
@@ -413,11 +585,12 @@ for (const view of ['board', 'backlog']) {
     const data = orderedView(view);
     const app = harness(data);
     app.controls.response = { type: 'space-detail', data };
-    const task = (id) => app.render().find((node) => node.props.item?.id === id).props;
+    const task = (id) => renderItem(app.render().find((node) => node.props.item?.id === id)).props;
+    const destination = task(2);
     task(1).onDragStart({ dataTransfer: { setData() {} } });
     itemLinks(app, 3)[1].props.onKeyDown({ key: 'ArrowUp', altKey: true, preventDefault() {} });
     assert.equal(app.requests.length, 0);
-    task(2).onDrop({
+    destination.onDrop({
       preventDefault() {},
       stopPropagation() {},
       currentTarget: { getBoundingClientRect: () => ({ top: 0, height: 20 }) },
@@ -430,6 +603,24 @@ for (const view of ['board', 'backlog']) {
     assert.equal(body.get('source_sprint'), '5');
     if (view === 'board') assert.equal(body.get('status'), 'new');
     else assert.equal(body.get('sprint'), '');
+    await flush();
+  });
+
+  test(`${view}: a final drop target takes precedence over the hovered card without measuring it`, async () => {
+    const data = orderedView(view);
+    const app = harness(data);
+    app.controls.response = { type: 'space-detail', data };
+    const task = (id) => renderItem(app.render().find((node) => node.props.item?.id === id)).props;
+    task(1).onDragStart({ dataTransfer: { setData() {} } });
+    const event = { preventDefault() {}, stopPropagation() {} };
+    app.controls.target = (actual) => {
+      assert.equal(actual, event);
+      return { group: view === 'board' ? 'review' : '5', before: 4, after: 3 };
+    };
+    task(3).onDrop(event);
+    const { body } = app.requests[0];
+    assert.equal(body.get('before'), '4');
+    assert.equal(body.get('after'), '3');
     await flush();
   });
 }
@@ -497,12 +688,34 @@ test('read-only boards and columns without an authorized creation URL hide the c
   delete data.columns[1].create_item_url;
   const app = harness({ ...data, space: { ...data.space, template: 'scrum' } });
   assert.equal(app.buttons().length, 0);
-  assert.ok(
-    app
+});
+
+test('only an inactive Scrum board shows sprint guidance and the backlog link in its task toolbar', () => {
+  const toolbar = (data) =>
+    harness(data)
       .render()
-      .some((node) => node.type === 'a' && node.props.href === data.space.url + '?view=backlog'),
-    'a Scrum board without an active sprint still points to its backlog',
-  );
+      .find((node) => node.type === 'ItemToolbar').props;
+  const inactive = { ...orderedView('board'), active_sprint: null };
+  for (const role of [
+    { can_edit: false, can_manage: false },
+    { can_edit: true, can_manage: false },
+    { can_edit: true, can_manage: true },
+  ]) {
+    const { context, actions } = toolbar({ ...inactive, ...role });
+    const message = renderToStaticMarkup(context);
+    assert.match(message, /Brak aktywnego sprintu/);
+    assert.equal(message.includes('Przygotuj i rozpocznij sprint'), role.can_manage);
+    const controls = nodes(actions).filter((node) => ['a', 'button'].includes(node.type));
+    assert.equal(controls[0].props.href, inactive.space.url + '?view=backlog');
+    assert.equal(controls[0].props.children, 'Otwórz backlog');
+    assert.equal(controls.length, role.can_edit ? 2 : 1);
+    if (role.can_edit) assert.equal(controls[1].type, 'button');
+  }
+  for (const data of [board(), orderedView('board'), { ...inactive, view: 'list' }]) {
+    const { context, actions } = toolbar(data);
+    assert.equal(context, null);
+    assert.equal(actions.type, 'button');
+  }
 });
 
 test('a failed form request shows an error and permits retry without changing board cards', async () => {
@@ -587,7 +800,7 @@ test('a full column hides the WIP row and still prevents creation after filterin
   Object.assign(data.columns[0], { flow_stage: 'active', wip_limit: 2, wip_count: 2, count: 0 });
   const app = harness(data);
   assert.equal(
-    app.render().some((node) => node.props.className === 'work-board-policy'),
+    app.render().some((node) => node.props.className === 'work-board-policy' && !node.props.hidden),
     false,
   );
   assert.equal(app.buttons()[0].props['aria-disabled'], true);

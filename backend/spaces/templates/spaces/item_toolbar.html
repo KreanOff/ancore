@@ -133,9 +133,18 @@
         </details>
     </div>
     {% endif %}
-    {% if can_edit %}
+    {% if no_active_sprint and can_manage and not frontend_bootstrap.read_only %}
+        {% t 'Przygotuj i rozpocznij sprint w backlogu.' as sprint_hint %}
+    {% endif %}
+    {% if no_active_sprint %}
+    <div class="app-toolbar__context" role="status">
+        {% t 'Brak aktywnego sprintu.' %}{% if sprint_hint %}<span id="sprint-hint"> {{ sprint_hint }}</span>{% endif %}
+    </div>
+    {% endif %}
+    {% if can_edit or no_active_sprint %}
     <div class="app-toolbar__actions" data-toolbar-normal-actions>
-        {% include 'spaces/create_task_action.html' %}
+        {% if no_active_sprint %}<a class="tasks-filter-button"{% if sprint_hint %} aria-describedby="sprint-hint" title="{{ sprint_hint }}"{% endif %} href="{{ space_url }}?view=backlog">{% t 'Otwórz backlog' %}</a>{% endif %}
+        {% if can_edit %}{% include 'spaces/create_task_action.html' %}{% endif %}
     </div>
     {% endif %}
     {% if view == 'list' or view == 'backlog' %}

@@ -18,7 +18,13 @@
 {% block work_content_class %}{% if view == 'overview' or view == 'list' or view == 'board' or view == 'backlog' or view == 'timeline' or view == 'reports' %} work-content--items{% endif %}{% if view == 'list' or view == 'board' or view == 'backlog' %} work-content--tasks{% endif %}{% if view == 'settings' %} space-settings-panel{% endif %}{% endblock %}
 {% block work_pagination %}{% endblock %}
 {% block work_content %}
-{% if view == 'list' or view == 'board' or view == 'backlog' or view == 'timeline' %}{% include 'spaces/item_toolbar.html' %}{% endif %}
+{% if view == 'board' and space.template == 'scrum' and not active_sprint %}
+    {% include 'spaces/item_toolbar.html' with no_active_sprint=True %}
+{% elif view == 'list' %}
+    {% include 'spaces/item_toolbar.html' with extra_class='app-toolbar--embedded' %}
+{% elif view == 'board' or view == 'backlog' or view == 'timeline' %}
+    {% include 'spaces/item_toolbar.html' %}
+{% endif %}
 {% if view == 'overview' %}
     {% include 'spaces/summary.html' %}
 {% elif view == 'settings' %}
@@ -52,7 +58,6 @@
 
     {% if view == 'list' %}{% include 'spaces/task_list.html' %}
     {% elif view == 'board' %}
-        {% if space.template == 'scrum' and not active_sprint %}<div class="work-panel-heading"><p>{% t 'Brak aktywnego sprintu.' %}{% if can_manage and not frontend_bootstrap.read_only %} {% t 'Przygotuj i rozpocznij sprint w backlogu.' %}{% endif %}</p><a class="btn btn-secondary" href="{{ space_url }}?view=backlog">{% t 'Otwórz backlog' %}</a></div>{% endif %}
         <form hidden data-board-csrf>{% csrf_token %}</form>
         <span class="u-sr-only" role="status" aria-live="polite" data-board-status></span>
         <div class="tasks-table-wrap tasks-board tasks-kanban-board work-sprint-board" data-work-board data-space-id="{{ space.pk }}">

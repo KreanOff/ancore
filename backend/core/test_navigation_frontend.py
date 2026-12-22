@@ -131,6 +131,36 @@ class ReactNavigationTests(TestCase):
                 self.assertIn(label, actions)
                 self.assertEqual(page.count(label), 1)
 
+    def test_inactive_sprint_uses_one_task_toolbar_for_managers_and_observers(self):
+        space = make_space(user=self.owner, workplace=self.workspace, name='Sprinty', template='scrum',
+                           visibility='private', private_owner=self.owner)
+        space.memberships.create(user=self.member, role='observer')
+        scoped = scoped_workplace_app_path(self.workspace, 'space', f'{space.slug}/')
+
+        def classes(element):
+            return dict(element.attributes).get('class', '').split()
+
+        for user in (self.member, self.owner):
+            self.client.force_login(user)
+            self.activate(self.workspace)
+            for path in (f'/space/{space.slug}/', scoped):
+                with self.subTest(user=user, path=path):
+                    response = self.client.get(path + '?view=board')
+                    self.assertEqual(response.status_code, 200)
+                    document = parse_html(response.content.decode())
+                    toolbar, = (el for el in elements(document) if 'work-item-toolbar' in classes(el))
+                    slots = [el for el in toolbar.children if not isinstance(el, str)]
+                    search, context, actions = slots[-3:]
+                    self.assertIn('app-toolbar__search', classes(search))
+                    self.assertIn('app-toolbar__context', classes(context))
+                    self.assertIn('app-toolbar__actions', classes(actions))
+                    self.assertIn('Brak aktywnego sprintu.', context)
+                    self.assertEqual('Przygotuj i rozpocznij sprint' in context, user == self.owner)
+                    link, = (el for el in elements(actions) if el.name == 'a' and 'Otwórz backlog' in el)
+                    self.assertEqual(dict(link.attributes)['href'], scoped + '?view=backlog')
+                    self.assertEqual('Utwórz zadanie' in actions, user == self.owner)
+                    self.assertEqual(document.count('Otwórz backlog'), 1)
+
     def test_private_task_and_foreign_context_stay_inaccessible(self):
         visible = scoped_workplace_app_path(self.workspace, 'space', f'{self.space.slug}/tasks/{self.task.work_item.key}/')
         hidden = scoped_workplace_app_path(self.workspace, 'space', f'{self.private.slug}/tasks/{self.hidden.work_item.key}/')

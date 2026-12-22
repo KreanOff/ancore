@@ -116,7 +116,26 @@ Dla `space-detail` wartość `data.view` wskazuje dodatkowy
 [moduł zakładki](../frontend/app/src/spaces/views.ts). Podsumowanie, Oś czasu, Raporty i Ustawienia
 ładują się tylko wtedy, gdy są potrzebne, równolegle z `DetailPage`.
 Zmiana zakładki przechodzi przez nawigację. Lokalne odświeżenie wyników
-zachowuje widok.
+zachowuje widok. Grupowanie według statusu lub sprintu zależy od widoku
+i tablicy zadań. Przy zaznaczaniu zachowaj referencje do danych i funkcji
+obsługi, aby [wiersze](../frontend/app/src/spaces/Item.tsx) z niezmienionymi
+właściwościami mogły pominąć renderowanie.
+
+Na Tablicy `DetailPage` zachowuje elementy kart przy rozpoczęciu
+i anulowaniu przeciągania. Kolumny aktualizują wtedy komunikaty o ograniczeniach
+ruchu. [useItemMotion](../frontend/app/src/spaces/useItemMotion.ts) grupuje
+zdarzenia ruchu i przewijania w `requestAnimationFrame`. Po zatrzymaniu
+wskaźnika kolejne klatki są potrzebne tylko podczas przewijania przy krawędzi.
+Miejsce wstawienia wyznacza wyszukiwanie binarne według środków kart.
+Przy upuszczeniu sprawdzane są też współrzędne ostatniego zdarzenia,
+które może nadejść przed kolejną klatką.
+
+Podczas przesuwania znacznika na Tablicy pomiary do animacji obejmują
+widoczne karty i ich bezpośrednich sąsiadów w poprzedniej i bieżącej
+kolumnie. Przy zapisie i cofnięciu operacji uwzględniają wszystkie widoczne
+kolumny. Backlog ma wspólny obszar przewijania, więc zmiana wysokości
+jednej grupy może przesunąć kolejne grupy. Przy `prefers-reduced-motion: reduce`
+pomijane są pomiary do animacji i same animacje przesunięcia.
 
 Zachowaj jeden komponent zarządzający każdym fragmentem DOM. Zachowanie
 w React wiąż w efektach i usuwaj przy odmontowaniu. Adapter poza korzeniem,

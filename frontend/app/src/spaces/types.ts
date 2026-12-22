@@ -205,20 +205,27 @@ export interface DetailData {
   private_owner: string;
   modal: FormDialogData | null;
 }
-export function dateLabel(value: string | null, time = false) {
-  return value
-    ? new Date(value).toLocaleString(
-        locale,
-        time
-          ? {
-              timeZone: 'Europe/Warsaw',
-              day: '2-digit',
-              month: '2-digit',
-              year: 'numeric',
-              hour: '2-digit',
-              minute: '2-digit',
-            }
-          : { timeZone: 'Europe/Warsaw', day: '2-digit', month: '2-digit', year: 'numeric' },
-      )
-    : '';
+const dateOptions: Intl.DateTimeFormatOptions = {
+  timeZone: 'Europe/Warsaw',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+};
+let dateFormat: Intl.DateTimeFormat | undefined;
+let dateTimeFormat: Intl.DateTimeFormat | undefined;
+
+export function dateLabel(value: string | Date | null, time = false) {
+  if (!value) return '';
+  const date = typeof value === 'string' ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) return date.toString();
+  if (time) {
+    dateTimeFormat ??= new Intl.DateTimeFormat(locale, {
+      ...dateOptions,
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    return dateTimeFormat.format(date);
+  }
+  dateFormat ??= new Intl.DateTimeFormat(locale, dateOptions);
+  return dateFormat.format(date);
 }

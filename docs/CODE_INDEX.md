@@ -18,7 +18,7 @@ oraz [Mechanizmy](MECHANISMS.md).
 | Katalog | Python poza migracjami | Migracje bez init | Szablony HTML | Metody test_* |
 | --- | ---: | ---: | ---: | ---: |
 | [backend/ancore](../backend/ancore) | 6 | 0 | 0 | 0 |
-| [backend/core](../backend/core) | 57 | 0 | 52 | 444 |
+| [backend/core](../backend/core) | 57 | 0 | 52 | 445 |
 | [backend/accounts](../backend/accounts) | 34 | 9 | 12 | 132 |
 | [backend/workplaces](../backend/workplaces) | 37 | 8 | 20 | 204 |
 | [backend/tasks](../backend/tasks) | 8 | 2 | 24 | 11 |
@@ -1952,6 +1952,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [frontend/app/tests/sidebar-sizing.test.mjs](../frontend/app/tests/sidebar-sizing.test.mjs)
 - [frontend/app/tests/space-banner-scroll.test.mjs](../frontend/app/tests/space-banner-scroll.test.mjs)
 - [frontend/app/tests/space-board-create.test.mjs](../frontend/app/tests/space-board-create.test.mjs)
+- [frontend/app/tests/space-item-motion.test.mjs](../frontend/app/tests/space-item-motion.test.mjs)
 - [frontend/app/tests/space-list-loading.test.mjs](../frontend/app/tests/space-list-loading.test.mjs)
 - [frontend/app/tests/space-settings-configuration.test.mjs](../frontend/app/tests/space-settings-configuration.test.mjs)
 - [frontend/app/tests/suite-read-only.test.mjs](../frontend/app/tests/suite-read-only.test.mjs)
@@ -2097,7 +2098,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/core/test_navigation_frontend.py](../backend/core/test_navigation_frontend.py).
 
-- `ReactNavigationTests`: 30 metod testowych.
+- `ReactNavigationTests`: 31 metod testowych.
 
 ### backend/core/test_production.py
 

@@ -2,6 +2,18 @@ import { t, locale } from './i18n';
 import { dateLabel } from '../spaces/types';
 import { Icon } from './Icon';
 
+let shortDateFormat: Intl.DateTimeFormat | undefined;
+
+function shortDate(date: Date) {
+  if (Number.isNaN(date.getTime())) return date.toString();
+  shortDateFormat ??= new Intl.DateTimeFormat(locale, {
+    timeZone: 'Europe/Warsaw',
+    day: 'numeric',
+    month: 'short',
+  });
+  return shortDateFormat.format(date);
+}
+
 export function TaskMetadata({
   item,
 }: {
@@ -12,6 +24,7 @@ export function TaskMetadata({
     due_at?: string | null;
   };
 }) {
+  const due = item.due_at ? new Date(item.due_at) : null;
   return (
     <>
       <span
@@ -42,22 +55,10 @@ export function TaskMetadata({
       </span>
       <span
         className={`tasks-row-date tasks-row-due tasks-row-due--${item.due_urgency}`}
-        title={
-          item.due_at
-            ? t('Termin: {date}', { date: dateLabel(item.due_at, true) })
-            : t('Brak terminu')
-        }
+        title={due ? t('Termin: {date}', { date: dateLabel(due, true) }) : t('Brak terminu')}
       >
-        {item.due_at ? <Icon name="flame" /> : null}
-        {item.due_at ? (
-          <time dateTime={item.due_at}>
-            {new Date(item.due_at).toLocaleDateString(locale, {
-              timeZone: 'Europe/Warsaw',
-              day: 'numeric',
-              month: 'short',
-            })}
-          </time>
-        ) : null}
+        {due ? <Icon name="flame" /> : null}
+        {due ? <time dateTime={item.due_at ?? undefined}>{shortDate(due)}</time> : null}
       </span>
     </>
   );

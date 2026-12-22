@@ -724,6 +724,14 @@ blokadą, typ zgłoszenia, punkty w Scrum, wykonawcę, liczniki tagów i załąc
 oraz termin. „Dla ciebie” zachowuje wyrównanie kolumn bez pola zaznaczania.
 Kolory stanu i typu pochodzą z Przestrzeni zadania, także na listach zbiorczych.
 
+Na Liście zadań i w zakładce „Podzadania” pasek narzędzi i grupy statusów
+mają wspólne krawędzie. [Kontener listy](../static/css/components/spaces.css)
+ustawia odstęp od boków strony przez `--app-page-padding-x` (12 px, na telefonie
+8 px). Pasek w wariancie `app-toolbar--embedded` i lista `tasks-board` nie
+dodają własnego wcięcia. W układzie jednowierszowym obie listy rezerwują
+na klucz co najmniej `8ch`, dzięki czemu status i tytuł zaczynają się w tych
+samych kolumnach dla kluczy takich jak `KK-10` i `KK-10-16`.
+
 [Wspólny układ](../static/css/theme/marathon-spaces.css) zależy od szerokości
 listy. W jednym wierszu o wysokości co najmniej 49 px typ zajmuje od 80 do 120 px,
 a wykonawca z nazwą od 128 do 160 px. Do 870 px zostają awatar i ikona terminu.
@@ -749,6 +757,15 @@ przewijają się w pionie niezależnie, a cała tablica w poziomie. Opcjonalne
 „Zasady etapu” i komunikaty o niedozwolonym ruchu są pod listą kart.
 [Karta w Django](../backend/spaces/templates/spaces/card.html),
 [układ kolumn](../static/css/components/spaces.css)
+
+Podczas przeciągania przy górnej lub dolnej krawędzi przewija się
+kolumna pod wskaźnikiem. Przy bocznych krawędziach przesuwa się cała
+Tablica. Każda lista kart ma własny znacznik miejsca upuszczenia
+(`.work-board-slot`). Jest pierwszym dzieckiem listy w DOM. Ujemne
+wartości `order` kart zachowują ich kolejność, a znacznik z takim samym
+`order` jak karta pojawia się przed nią. Na końcu listy znacznik ma
+`order: 0` i poprzedza „Pokaż więcej” oraz „Utwórz zadanie”.
+Escape anuluje ruch i zatrzymuje automatyczne przewijanie.
 
 W szczegółach nazwa zadania jest nagłówkiem strony, a „Opis”,
 „Załączniki” i „Czat” są nagłówkami sekcji. Karty plików w zadaniu i jego
