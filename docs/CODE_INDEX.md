@@ -22,7 +22,7 @@ oraz [Mechanizmy](MECHANISMS.md).
 | [backend/accounts](../backend/accounts) | 34 | 9 | 12 | 132 |
 | [backend/workplaces](../backend/workplaces) | 37 | 8 | 20 | 204 |
 | [backend/tasks](../backend/tasks) | 8 | 2 | 24 | 11 |
-| [backend/dashboard](../backend/dashboard) | 63 | 16 | 48 | 383 |
+| [backend/dashboard](../backend/dashboard) | 63 | 16 | 48 | 384 |
 | [backend/planner](../backend/planner) | 12 | 2 | 1 | 45 |
 | [backend/documents](../backend/documents) | 47 | 8 | 35 | 259 |
 | [backend/resources](../backend/resources) | 3 | 9 | 0 | 0 |
@@ -2392,7 +2392,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/dashboard/test_filters.py](../backend/dashboard/test_filters.py).
 
-- `TaskFilterTests`: 34 metod testowych.
+- `TaskFilterTests`: 35 metod testowych.
 
 ### backend/dashboard/test_for_you.py
 

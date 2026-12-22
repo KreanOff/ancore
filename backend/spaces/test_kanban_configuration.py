@@ -248,6 +248,7 @@ class KanbanConfigurationTests(TestCase):
                     self.assertEqual(response.context['workflow_view'], expected)
                     self.assertContains(response, 'aria-label="Widoki procesu pracy"')
                     self.assertContains(response, f'href="{escape(self.workflow_settings_url(expected))}" aria-current="page"')
+                    self.assertContains(response, 'class="tasks-status-badge" style="--tasks-status-color: #2563eb;')
                     if expected == 'states':
                         self.assertContains(response, 'settings-directory-sheet--statuses')
                         self.assertNotContains(response, 'class="work-flow-native-nodes"')

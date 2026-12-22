@@ -29,7 +29,7 @@
             <div class="work-flow-native-nodes">
             {% for row in group.rows %}
                 <article class="work-flow-native-node">
-                    <a href="{{ row.edit_url }}" class="work-configuration-name"><span class="tasks-project-value-badge tasks-project-value-badge--with-icon tasks-project-value-badge--tag-visual" style="--tag-color: {{ row.color }}">{% for cell in row.cells %}{% if cell.key == 'label' and cell.icon %}<i data-icon="{{ cell.icon }}" aria-hidden="true"></i>{% endif %}{% endfor %}<span class="work-configuration-badge-label">{{ row.label }}</span></span></a>
+                    <a href="{{ row.edit_url }}" class="work-configuration-name"><span class="tasks-status-badge" style="{{ row.color|status_style }}">{% for cell in row.cells %}{% if cell.key == 'label' and cell.icon %}<i data-icon="{{ cell.icon }}" aria-hidden="true"></i>{% endif %}{% endfor %}<span class="work-configuration-badge-label">{{ row.label }}</span></span></a>
                     {% for cell in row.cells %}{% if cell.key == 'transitions' %}<p><i data-icon="arrow-right" aria-hidden="true"></i>{% t 'Dalej:' %} {{ cell.value }}</p>{% elif cell.key == 'flow_stage' %}<p>{{ cell.value }}</p>{% endif %}{% endfor %}
                 </article>
             {% empty %}<p>{% t 'Brak etapów procesu.' %}</p>{% endfor %}

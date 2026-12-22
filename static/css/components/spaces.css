@@ -139,8 +139,8 @@
 .work-summary-donut svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
 .work-summary-donut :is(circle, path) { fill: none; stroke-width: 16; }
 .work-summary-donut-track { stroke: var(--panel-bg); }
-.work-summary :is(.work-summary-donut-arc, .work-summary-dot) { --work-summary-status-color: color-mix(in srgb, var(--tasks-status-color, var(--system-accent)) 56%, var(--text-primary)); filter: none; }
-.work-summary-donut-arc { stroke: var(--work-summary-status-color); }
+.work-summary :is(.work-summary-donut-arc, .work-summary-dot) { filter: none; }
+.work-summary-donut-arc { stroke: var(--tasks-status-accent); }
 .work-summary-donut-total { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; }
 .work-summary-donut-total strong { font-size: 28px; line-height: 1; font-variant-numeric: tabular-nums; }
 .work-summary-donut-total > span { font-size: 12px; }
@@ -150,7 +150,7 @@
 .work-summary-legend a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 38px; padding: 6px 8px; border-radius: var(--radius); text-decoration: none; }
 .work-summary-status-count { min-width: 28px; padding: 2px 6px; border-radius: var(--radius); background: var(--panel-bg); text-align: center; font-variant-numeric: tabular-nums; flex-shrink: 0; }
 .work-summary-label { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
-.work-summary-dot { width: 9px; height: 9px; padding: 0; border-radius: 50%; flex-shrink: 0; background: var(--work-summary-status-color); }
+.work-summary-dot { width: 9px; height: 9px; padding: 0; border-radius: 50%; flex-shrink: 0; background: var(--tasks-status-accent); }
 .work-summary-activity { max-height: 300px; overflow-y: auto; scrollbar-gutter: stable; }
 .work-summary-activity a { display: flex; gap: 10px; align-items: flex-start; padding: 12px 4px; border-radius: var(--radius); text-decoration: none; }
 .work-summary-activity li + li { border-top: 1px solid var(--border-color); }
@@ -675,7 +675,7 @@ body .work-item-toolbar.app-toolbar > .app-toolbar__context {
 .work-member > :first-child { flex: 1; min-width: 180px; }
 .work-member form { margin: 0; }
 .work-report-row { display: grid; grid-template-columns: minmax(120px,1fr) 2fr 40px; align-items: center; gap: 18px; padding: 12px 0; }
-.work-report-row progress { width: 100%; accent-color: var(--system-accent); height: 8px; }
+.work-report-row progress { width: 100%; accent-color: var(--report-bar-color, var(--system-accent)); height: 8px; }
 .work-page .work-pagination {
     flex-shrink: 0;
     height: auto;
@@ -1176,15 +1176,14 @@ body .work-item-toolbar.app-toolbar > .app-toolbar__context {
 .work-timeline-today-line { position: absolute; top: -1px; bottom: -1px; width: 2px; background: var(--system-accent); z-index: 1; pointer-events: none; opacity: .75; }
 .work-timeline-today-label { --app-text-color: var(--text-inverse); position: absolute; bottom: 3px; transform: translateX(-50%); min-width: 23px; padding: 2px 4px; border-radius: 4px; background: var(--system-accent); color: var(--text-inverse); text-align: center; font-size: 11px; font-variant-numeric: tabular-nums; z-index: 2; }
 .work-timeline .work-timeline-bar {
-    --timeline-bar-color: color-mix(in srgb, var(--tasks-status-color, var(--system-accent)) 55%, var(--text-primary));
     position: absolute;
     top: 6px;
     height: 27px;
     min-width: 6px;
     padding: 0;
-    border: 1px solid var(--timeline-bar-color);
+    border: 1px solid var(--tasks-status-accent);
     border-radius: var(--radius);
-    background: color-mix(in srgb, var(--timeline-bar-color) 20%, var(--bg-main));
+    background: var(--tasks-status-background);
     z-index: 2;
     color: var(--text-primary);
     box-sizing: border-box;
@@ -1281,9 +1280,9 @@ button.work-report-open:is(:hover, :focus-visible) span { text-decoration: under
     width: var(--control-icon-size);
     height: var(--control-icon-size);
     flex-shrink: 0;
-    color: var(--text-secondary);
+    color: var(--work-report-icon-color, var(--text-secondary));
 }
-.work-report-title:has(button + button) .work-report-open > .ancore-icon { color: var(--system-accent); }
+.work-report-title:has(button + button) { --work-report-icon-color: var(--system-accent); }
 .work-report-title :is(.tasks-icon-button, .tasks-filter-button) { flex-shrink: 0; }
 .work-report-open span, .work-report-description {
     display: block;
@@ -1494,12 +1493,12 @@ button.work-report-open:is(:hover, :focus-visible) span { text-decoration: under
     .work-reports-task-meta time { margin-left: 0; }
     .work-reports-footer summary { text-align: left; }
 }
-.work-reports-statuses .work-reports-bar-row {
-    --report-bar-color: color-mix(in srgb, var(--tasks-status-color, var(--system-accent)) 56%, var(--text-primary));
+.work-reports-statuses :is(.work-reports-bar-row, .work-report-row) {
+    --report-bar-color: var(--tasks-status-accent);
     background: transparent;
 }
 .work-reports-statuses .work-reports-bar-row:is(:hover, :focus-visible) {
-    background: color-mix(in srgb, var(--report-bar-color) 10%, var(--card-bg));
+    background: var(--tasks-status-background);
 }
 .work-reports-statuses .work-reports-bar-label > i { background: var(--report-bar-color); }
 

@@ -845,6 +845,21 @@ dostępne w aktywnym sprincie.
 W ustawieniach Przestrzeni „Proces pracy” udostępnia „Stany” i „Mapę”.
 Tabela i mapa korzystają ze wspólnego szkicu konfiguracji. Mapa zachowuje
 obsługę klawiaturą oraz sterowanie powiększeniem i przesunięciem.
+
+Wzorcem podświetlenia etapu jest etykieta w tabeli „Stany”.
+[React](../frontend/app/src/shared/status-color.ts) i [Django](../backend/spaces/templatetags/space_ui.py)
+przekazują kolor konkretnego etapu w `--tasks-status-color`. Tło etykiety,
+nagłówka grupy, przycisku przejścia i paska osi czasu łączy 16% tego koloru
+z `--card-bg`. Ikony, nazwy w nagłówkach i znaczniki wykresów korzystają
+ze wspólnego [`--tasks-status-accent`](../static/css/components/tasks.css),
+który łączy 43% koloru etapu z `--text-primary`. Dzięki temu także ciemny
+kolor wybrany w ustawieniach pozostaje widoczny na ciemnym tle.
+W prawym panelu zadania, w polu „Etap zadania” na stronie edycji oraz w polu
+„Status” w oknie edycji podzadania wybrany etap ma kolorową ikonę i nazwę bez tła.
+W obu formularzach edycji atrybut `data-ancore-custom-select-plain-status`
+włącza ten wygląd dla wybranej wartości.
+Przyciski przejść zachowują tło w kolorze etapu docelowego.
+
 [ustawienia Przestrzeni](../frontend/app/src/spaces/SettingsPage.tsx),
 [mapa procesu](../frontend/app/src/spaces/WorkflowBoard.tsx),
 [kontrakt procesu pracy](FRONTEND.md#proces-kanban-i-blokady-przestrzeni)

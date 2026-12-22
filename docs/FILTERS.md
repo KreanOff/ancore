@@ -36,6 +36,12 @@ Chcesz, żeby na porannym spotkaniu zespół widział pilne zadania bez wykonawc
 | Zapisać zmienioną definicję z wyników | Gdy adres zawiera zmienione, poprawne warunki, pojawia się „Zmienione warunki”. **Zapisz** jest dostępne właścicielowi, administratorowi i członkowi filtra. |
 | Wrócić do filtra | W menu **Filtry** gwiazdki mają pierwszeństwo przed ostatnio odwiedzonymi filtrami. Łącznie widać do sześciu skrótów. Użyj **Więcej filtrów**, żeby odszukać pozostałe. |
 
+Gdy kilka Przestrzeni używa tego samego klucza etapu, pole „Status” pokazuje
+nazwę i kolor z pierwszej alfabetycznie spośród wybranych Przestrzeni z tym
+etapem. Jeśli żadna z nich go nie zawiera lub nic nie wybrano, pole korzysta
+z pierwszej widocznej Przestrzeni z tym etapem. W wynikach każde zadanie
+zachowuje kolor etapu ze swojej Przestrzeni.
+
 Lista grupuje wczytane zadania według statusu. Sortowanie wpływa na kolejność
 wewnątrz grup. Strona pokazuje do 50 wyników łącznie we wszystkich grupach.
 Zmiana strony czyści zaznaczenia. Zmiana kryteriów otwiera pierwszą stronę.

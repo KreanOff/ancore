@@ -278,8 +278,9 @@ Aplikacja nie odtwarza brakujących pomiarów z obecnego stanu zadań.
 ## Strona ustawień przestrzeni
 
 Typy zgłoszeń i stany w tabelach ustawień mają etykiety z ikoną
-i kolorem z konfiguracji. Wybrany etap w formularzach i bieżący etap
-w szczegółach zadania korzystają z tego samego wyglądu co tabela „Stany”.
+i kolorem z konfiguracji. W szczegółach zadania oraz podczas edycji zadania
+lub podzadania ikona zachowuje kolor etapu. Nazwa i ikona są wyświetlane
+bez podświetlenia tła.
 W edytorze „Kolor nazwy” pozwala wybrać kolor z palety, wpisać kod HEX lub
 przywrócić „Domyślny”. Kolor etapu jest wspólny dla ustawień, mapy procesu, nagłówków Listy zadań
 i Tablicy, ikon zadań i przejść, formularzy wyboru statusu, osi czasu,

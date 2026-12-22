@@ -37,15 +37,19 @@ class BasicTaskSearchForm(forms.Form):
             'priority': {key: {'template': 'core/includes/select_priority.html', 'context': {'priority': key}}
                          for key, _ in SpaceTask.PRIORITY_CHOICES},
         }
-        for field, key in [('status', 'statuses'), ('type', 'types')]:
+        # A status key can have a different label and color in each space.
+        selected = set(self['space'].value() or ()) if self.is_bound else set()
+        status_spaces = sorted(spaces, key=lambda space: str(space.pk) not in selected) if selected else spaces
+        for field, key, sources in [('status', 'statuses', status_spaces), ('type', 'types', spaces)]:
             choices = {}
-            for space in spaces:
+            for space in sources:
                 for row in space.display_options(key):
                     choices.setdefault(row['key'], row['label'])
                     visuals[field].setdefault(row['key'],
                         {'icon': issue_type_icon(row['key'], row.get('icon')), 'template': 'spaces/type_option.html',
                          'context': {'icon': issue_type_icon(row['key'], row.get('icon')), 'type_color': configuration_name_color('types', row)}} if field == 'type' else
-                        {'template': 'core/includes/select_status.html', 'context': {'category': row['category']}})
+                        {'template': 'core/includes/select_status.html',
+                         'context': {'category': row['category'], 'color': configuration_name_color('statuses', row)}})
             self.fields[field].choices = list(choices.items())
         people = list(workplace_people(request.workplace, request.user))
         self.fields['assignee'].choices = [('me', t('Przypisane do mnie')), ('unassigned', t('Nieprzypisane')), *[

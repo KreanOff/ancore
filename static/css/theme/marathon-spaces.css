@@ -150,7 +150,7 @@
     .work-context > span::before { margin-inline-end: 6px; }
 }
 
-/* Kolor etapu pochodzi z ustawień przestrzeni. Rozjaśniamy go tylko na ciemnym tle. */
+/* Powierzchnie grup i wierszy zadań. */
 :is(.work-page, .work-task-page, .work-task-sidebar, .for-you-status-groups, .work-list-drag-preview) {
     --work-surface: color-mix(in srgb, var(--card-bg) 70%, var(--bg-main));
 }
@@ -172,8 +172,11 @@
     background: color-mix(in srgb, var(--card-bg) 78%, var(--border-color));
 }
 :is(.work-page, .work-task-page, .for-you-status-groups) .tasks-issue-group-header.tasks-status-block-header {
-    --app-text-color: color-mix(in srgb, var(--tasks-status-color, var(--marathon-accent)) 43%, var(--text-primary));
+    --app-text-color: var(--tasks-status-accent);
     box-shadow: inset 3px 0 currentColor;
+}
+:is(.work-item-list, .work-sprint-board, .tasks-subtasks-board, .for-you-status-groups) .tasks-issue-group-header.tasks-status-block-header {
+    background: var(--tasks-status-background);
 }
 :is(.work-item-list, .tasks-subtasks-board, .for-you-status-groups) .tasks-issue-group + .tasks-issue-group {
     margin-top: 13px;
@@ -245,9 +248,6 @@
     --app-text-color: var(--marathon-accent);
     color: var(--marathon-accent);
 }
-.work-issue-row > .status-indicator::before {
-    background-color: color-mix(in srgb, var(--tasks-status-color) 55%, var(--text-primary));
-}
 .work-sprint-card :is(.tasks-row-tags, .tasks-row-attachments):empty,
 .work-sprint-card .tasks-row-due:not(:has(time)) {
     display: none;
@@ -315,8 +315,6 @@
     background: var(--bg-main);
 }
 .work-sprint-board .tasks-issue-group-header {
-    /* StatusGroup sets an inline stage border. The list uses a neutral frame. */
-    border-color: var(--border-color) !important;
     min-height: 42px;
 }
 .work-sprint-board .tasks-issue-group-header::after {
@@ -360,10 +358,10 @@
     --app-text-color: var(--text-inverse);
 }
 .work-timeline .work-timeline-bar.is-partial {
-    background-image: repeating-linear-gradient(-50deg, transparent 0 5px, color-mix(in srgb, var(--timeline-bar-color) 20%, transparent) 5px 7px);
+    background-image: repeating-linear-gradient(-50deg, transparent 0 5px, color-mix(in srgb, var(--tasks-status-accent) 20%, transparent) 5px 7px);
 }
 .work-timeline .work-timeline-bar:is(:hover, :focus-within, .is-dragging) {
-    background-color: color-mix(in srgb, var(--timeline-bar-color) 32%, var(--bg-main));
+    background-color: var(--tasks-status-border);
 }
 .work-timeline .work-timeline-table .work-timeline-heading > .tasks-issue-row.work-issue-row {
     background: transparent;
@@ -430,8 +428,9 @@
     gap: 7px;
     --app-text-color: var(--text-primary);
 }
-.work-task-edit-page .ancore-custom-select__label.tasks-status-badge > :is(svg, [data-icon]) {
-    color: color-mix(in srgb, var(--tasks-status-color, var(--text-secondary)) 55%, var(--text-primary));
+select[data-ancore-custom-select-plain-status] + .ancore-custom-select__button .tasks-status-badge {
+    background: transparent;
+    padding: 0;
 }
 .work-task-edit-page .ancore-custom-select__label.tasks-issue-type > :is(svg, [data-icon]) {
     color: color-mix(in srgb, var(--tasks-type-color, var(--text-secondary)) 55%, var(--text-primary));
@@ -679,16 +678,15 @@
     background: none;
 }
 .work-task-sidebar .task-workflow__current .tasks-status-badge > span { white-space: normal; overflow-wrap: anywhere; }
-.work-task-sidebar .task-workflow__current .tasks-status-badge > svg { width: 28px; height: 28px; color: var(--system-accent); }
+.work-task-sidebar .task-workflow__current .tasks-status-badge > [data-icon] { width: 28px; height: 28px; }
 .work-task-sidebar .tasks-issue-sidebar .task-workflow-actions { padding-top: 0; }
 .work-task-sidebar .task-workflow-actions button.task-workflow__transition {
     display: flex;
     justify-content: start;
     gap: 8px;
     padding: 8px 12px;
-    border: 1px solid var(--border-color);
+    border: 1px solid var(--tasks-status-border);
     border-radius: var(--radius);
-    background: var(--surface-hover);
     min-height: 40px;
     font-size: 14px;
 }

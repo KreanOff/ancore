@@ -7,6 +7,7 @@ from django.test import Client, RequestFactory, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from core.frontend import form_payload
 from spaces.models import SpaceMembership, SpaceTask
 from spaces.services import visible_items
 from spaces.testing import make_space
@@ -592,6 +593,7 @@ class TaskFilterTests(TestCase):
         self.private.configuration.settings['types'].append({'key': 'secret-type', 'label': 'Poufny typ'})
         self.private.configuration.save(update_fields=['settings'])
         self.space.configuration.settings['types'].append({'key': 'custom-type', 'label': '<script>Własny typ</script>'})
+        self.space.configuration.settings['statuses'][0]['color'] = '#27AB91'
         self.space.configuration.save(update_fields=['settings'])
         request = self.request(self.member)
         form = BasicTaskSearchForm({'space': [str(self.space.pk)], 'type': ['custom-type'],
@@ -599,6 +601,11 @@ class TaskFilterTests(TestCase):
         self.assertTrue(form.is_valid(), form.errors)
         self.assertEqual(form.cleaned_data['assignee'], ['me', 'unassigned', str(self.member.pk)])
         html = form.as_p()
+        statuses = next(field for field in form_payload(form)['fields'] if field['name'] == 'status')
+        colors = {choice['value']: choice['status_color'] for choice in statuses['choices']}
+        self.assertEqual(colors['new'], '#27ab91')
+        self.assertEqual(colors['in_progress'], '#c18a34')
+        self.assertIn('--tasks-status-color: #27ab91;', html)
         self.assertIn('data-ancore-option-icon="shapes"', html)
         self.assertIn('&lt;script&gt;Własny typ&lt;/script&gt;', html)
         self.assertIn('/media/profile_photos/dropdown-member.png', html)
@@ -606,6 +613,17 @@ class TaskFilterTests(TestCase):
         self.assertNotIn('Poufny typ', html)
         self.assertNotIn(self.private.name, str(form['space']))
         self.assertNotIn(self.other.email, str(form['assignee']))
+
+    def test_status_preview_prefers_the_selected_space_for_a_shared_key(self):
+        self.private.configuration.settings['statuses'][0]['color'] = '#e53f86'
+        self.private.configuration.save(update_fields=['settings'])
+        selected = {'space': [str(self.private.pk)], 'sort': 'created_desc'}
+        for params in ({'basic': '1', **selected}, {'jql': basic_query(selected)}):
+            with self.subTest(params=params):
+                response = self.client.get(self.url('search/'), params)
+                form = response.context['search_form']
+                self.assertEqual(form['space'].value(), selected['space'])
+                self.assertIn('--tasks-status-color: #e53f86;', str(form['status']))
 
     def test_saved_query_with_retired_team_condition_keeps_metadata_edit_and_clear(self):
         source = 'NOT (team IS EMPTY OR priority = high)'

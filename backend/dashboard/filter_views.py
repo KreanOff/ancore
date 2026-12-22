@@ -143,6 +143,8 @@ def search_context(request, item=None):
         )
         if basic_available:
             form.initial.update(basic)
+            # Keep the stage previews resolved for the spaces in the restored query.
+            form.fields['status'] = normalized.fields['status']
     page = window_page(items, request)
     base = item.url if item else filter_url(request, 'search/')
     encoded = urlencode({'jql': source})

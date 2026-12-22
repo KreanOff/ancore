@@ -50,7 +50,7 @@ class StatusColorTests(TestCase):
                     for item in data['items']:
                         if item['id'] == self.item.pk:
                             self.assertEqual(item['status_color'], '#ee33cc')
-                    if view in ('list', 'board', 'summary'):
+                    if view in ('list', 'board', 'summary', 'reports'):
                         self.assertContains(self.client.get(base + '?view=' + view), '--tasks-status-color: #ee33cc')
             detail = self.data(base, f'tasks/{self.item.key}/')
             self.assertEqual(detail['item']['status_color'], '#ee33cc')

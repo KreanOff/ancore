@@ -1316,6 +1316,15 @@
     color: #e74c3c;
 }
 
+/* Compute the contrast color where the configured stage color is set.
+   The same stage can appear beside a different one in a single task. */
+:where(.tasks-status-badge, .status-indicator, .tasks-status-block-header,
+       .work-flow-minimap-node, .work-timeline-bar, .work-summary-donut-arc,
+       .work-summary-dot, .work-reports-statuses .work-reports-bar-row,
+       .work-reports-statuses .work-report-row) {
+    --tasks-status-accent: color-mix(in srgb, var(--tasks-status-color, var(--system-accent)) 43%, var(--text-primary));
+}
+
 .status-indicator {
     --tasks-status-icon-size: 13.8px;
     --tasks-status-color: currentColor;
@@ -1339,7 +1348,7 @@
     height: var(--tasks-status-icon-size);
     margin-right: 0;
     box-sizing: border-box;
-    background: var(--tasks-status-color);
+    background: var(--tasks-status-accent);
     border: 0;
     border-radius: 50%;
 }
@@ -7173,7 +7182,6 @@ body.modal-open::before {
     width: var(--tasks-status-icon-size);
     height: var(--tasks-status-icon-size);
     flex-basis: var(--tasks-status-icon-size);
-    background: var(--tasks-status-color);
     border-radius: 50%;
 }
 
@@ -10000,7 +10008,7 @@ body.is-resizing-directory-columns {
 }
 
 .tasks-issue-dropdown-button .status-indicator::before {
-    background: var(--tasks-status-color);
+    background: var(--tasks-status-accent);
     border: 0;
 }
 
@@ -13811,7 +13819,7 @@ body.is-resizing-directory-columns {
 .status-indicator.status-reopened::before {
     border: 0;
     border-radius: 0;
-    background: var(--tasks-status-color);
+    background: var(--tasks-status-accent);
     background-image: none;
     -webkit-mask: var(--tasks-status-icon-mask) center / contain no-repeat;
     mask: var(--tasks-status-icon-mask) center / contain no-repeat;
@@ -14175,6 +14183,12 @@ body.is-resizing-directory-columns {
 .tasks-status-badge {
     background: var(--tasks-status-background, color-mix(in srgb, var(--tasks-status-color, var(--border-color)) 16%, var(--card-bg)));
 }
+
+.tasks-status-badge > [data-icon] {
+    --primary-action-ink: var(--tasks-status-accent);
+    color: var(--tasks-status-accent);
+}
+.tasks-status-badge > .status-indicator { --tasks-status-color: inherit; }
 
 .tasks-status-badge,
 .tasks-issue-type:has(> span) { min-width: 0; flex-shrink: 1; }
