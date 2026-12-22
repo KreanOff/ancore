@@ -281,17 +281,17 @@ export function workflowIssues(nodes: WorkflowNode[]): Array<{ key: string; mess
   if (!initial)
     issues.push({
       key: '',
-      message: t('Dodaj etap z grupy „Kolejka”, aby określić początek procesu.'),
+      message: t('Brakuje etapu z grupy „Kolejka”.'),
     });
   if (!nodes.some((node) => node.stage === 'active'))
     issues.push({
       key: '',
-      message: t('Dodaj etap z grupy „Praca w toku”, aby określić, gdzie trwa realizacja zadania.'),
+      message: t('Brakuje etapu z grupy „Praca w toku”.'),
     });
   if (!completed.length)
     issues.push({
       key: '',
-      message: t('Dodaj etap z grupy „Zakończone”, aby zadania mogły zakończyć proces.'),
+      message: t('Brakuje etapu z grupy „Zakończone”.'),
     });
   if (!nodes.length) return issues;
   const { outgoing, incoming } = workflowGraph(nodes);
@@ -323,25 +323,114 @@ export function workflowIssues(nodes: WorkflowNode[]): Array<{ key: string; mess
   return issues;
 }
 
-export function transitionPath(source: Position, target: Position, lane: number) {
-  const sx = source.x + NODE_WIDTH / 2,
-    tx = target.x + NODE_WIDTH / 2;
+interface Port {
+  side: 'top' | 'bottom' | 'left' | 'right';
+  offset: number;
+}
+
+function transitionPorts(source: Position, target: Position): [Port, Port] {
+  const dx = target.x - source.x;
   if (Math.abs(source.y - target.y) > NODE_HEIGHT + 24) {
     const down = target.y > source.y;
     const offset = down ? -22 : 22;
-    const start = source.y + (down ? NODE_HEIGHT : 0),
-      end = target.y + (down ? 0 : NODE_HEIGHT);
-    const middle = (start + end) / 2;
-    return `M ${sx + offset} ${start} C ${sx + offset} ${middle}, ${tx + offset} ${middle}, ${tx + offset} ${end}`;
+    return [
+      { side: down ? 'bottom' : 'top', offset },
+      { side: down ? 'top' : 'bottom', offset },
+    ];
   }
-  if (target.x > source.x + NODE_WIDTH && target.x - source.x < NODE_WIDTH * 2) {
-    const start = source.x + NODE_WIDTH,
-      end = target.x;
-    return `M ${start} ${source.y + NODE_HEIGHT / 2} C ${(start + end) / 2} ${source.y + NODE_HEIGHT / 2}, ${(start + end) / 2} ${target.y + NODE_HEIGHT / 2}, ${end} ${target.y + NODE_HEIGHT / 2}`;
+  if (dx > NODE_WIDTH && dx < NODE_WIDTH * 2)
+    return [
+      { side: 'right', offset: 0 },
+      { side: 'left', offset: 0 },
+    ];
+  // Forward shortcuts run below the row, leaving the top free for returns.
+  const side = dx > 0 ? 'bottom' : 'top';
+  const offset = dx > 0 ? -24 : 24;
+  return [
+    { side, offset },
+    { side, offset: -offset },
+  ];
+}
+
+export function transitionPath(
+  source: Position,
+  target: Position,
+  lane: number,
+  [from, to] = transitionPorts(source, target),
+  nodes: readonly Position[] = [],
+) {
+  if (from.side === 'right') {
+    const sx = source.x + NODE_WIDTH;
+    const sy = source.y + NODE_HEIGHT / 2 + from.offset;
+    const ty = target.y + NODE_HEIGHT / 2 + to.offset;
+    const middle = (sx + target.x) / 2;
+    return `M ${sx} ${sy} C ${middle} ${sy}, ${middle} ${ty}, ${target.x} ${ty}`;
   }
-  const clearance = 48 + (lane % 5) * 20;
-  const start = source.y;
-  const end = target.y;
-  const bend = Math.min(start, end) - clearance;
-  return `M ${sx + 24} ${start} C ${sx + 24} ${bend}, ${tx - 24} ${bend}, ${tx - 24} ${end}`;
+  const sx = source.x + NODE_WIDTH / 2 + from.offset;
+  const tx = target.x + NODE_WIDTH / 2 + to.offset;
+  const sy = source.y + (from.side === 'bottom' ? NODE_HEIGHT : 0);
+  const ty = target.y + (to.side === 'bottom' ? NODE_HEIGHT : 0);
+  let bend = (sy + ty) / 2;
+  if (from.side === to.side) {
+    const above = from.side === 'top';
+    const baseline = above ? Math.min(sy, ty) : Math.max(sy, ty);
+    // Keep the curve inside the gap when another branch occupies the next row.
+    let clearance = 48 + Math.min(lane, 7) * 20;
+    for (const node of nodes) {
+      if (node.x > Math.max(sx, tx) || node.x + NODE_WIDTH < Math.min(sx, tx)) continue;
+      const gap = above ? baseline - (node.y + NODE_HEIGHT) : node.y - baseline;
+      if (gap > 0) clearance = Math.min(clearance, gap);
+    }
+    bend = above ? baseline - clearance : baseline + clearance;
+  }
+  return `M ${sx} ${sy} C ${sx} ${bend}, ${tx} ${bend}, ${tx} ${ty}`;
+}
+
+export interface WorkflowEdge {
+  source: WorkflowNode;
+  target: WorkflowNode;
+  path: string;
+}
+
+/** Route the graph once so the canvas, hit targets and minimap use identical curves. */
+export function workflowEdges(nodes: readonly WorkflowNode[]): WorkflowEdge[] {
+  const byKey = new Map(nodes.map((node) => [node.key, node]));
+  const sides = new Map<string, { port: Port; direction: number; order: number }[]>();
+  function register(node: WorkflowNode, other: WorkflowNode, port: Port, arc: boolean) {
+    const key = `${node.key}:${port.side}`;
+    const group = sides.get(key) || [];
+    // Nest longer arcs outside shorter ones, with vertical links between the two fans.
+    const direction = arc ? Math.sign(other.x - node.x) : 0;
+    const order =
+      port.side === 'left' || port.side === 'right' ? other.y : arc ? -other.x : other.x;
+    group.push({ port, direction, order });
+    sides.set(key, group);
+  }
+  const edges = nodes.flatMap((source) =>
+    source.transitions.flatMap((key) => {
+      const target = byKey.get(key);
+      if (!target || key === source.key) return [];
+      const ports = transitionPorts(source, target);
+      const arc = ports[0].side === ports[1].side;
+      register(source, target, ports[0], arc);
+      register(target, source, ports[1], arc);
+      return [{ source, target, ports }];
+    }),
+  );
+  sides.forEach((group) => {
+    if (group.length < 2) return;
+    const { side } = group[0].port;
+    const length = side === 'left' || side === 'right' ? NODE_HEIGHT : NODE_WIDTH;
+    const step = Math.min(44, (length - 40) / (group.length - 1));
+    group.sort(
+      (a, b) => a.direction - b.direction || a.order - b.order || a.port.offset - b.port.offset,
+    );
+    group.forEach(({ port }, index) => {
+      port.offset = (index - (group.length - 1) / 2) * step;
+    });
+  });
+  return edges.map(({ source, target, ports }) => {
+    const lane = Math.abs(source.x - target.x) / NODE_WIDTH;
+    return { source, target, path: transitionPath(source, target, lane, ports, nodes) };
+  });
 }

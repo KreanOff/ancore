@@ -21,10 +21,17 @@ type Gesture =
 const midpoint = (a: Position, b: Position) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 const distance = (a: Position, b: Position) => Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
 
+function minimapCorner(element: HTMLElement) {
+  const minimap = element.parentElement?.querySelector<HTMLElement>('.work-flow-minimap');
+  return minimap && minimap.offsetWidth
+    ? { x: minimap.offsetLeft, y: minimap.offsetTop }
+    : undefined;
+}
+
 /** Camera movement is view state: it never edits or saves the workflow draft. */
 export function useWorkflowCamera(
   viewport: RefObject<HTMLDivElement>,
-  nodes: readonly Position[],
+  nodes: readonly (Position & { stage?: string })[],
   cancelNodeDrag: () => void,
 ) {
   const [camera, setCamera] = useState<WorkflowCamera>({ x: 0, y: 0, zoom: 1 });
@@ -66,6 +73,7 @@ export function useWorkflowCamera(
       fitWorkflow(latest.current.nodes, {
         width: element.clientWidth,
         height: element.clientHeight,
+        minimap: minimapCorner(element),
       }),
     );
   }
@@ -86,12 +94,16 @@ export function useWorkflowCamera(
     const active = cameraRef.current;
     const left = node.x * active.zoom + active.x;
     const top = node.y * active.zoom + active.y;
+    const right = left + NODE_WIDTH * active.zoom + 24;
+    const bottom = top + NODE_HEIGHT * active.zoom + 24;
+    const corner = minimapCorner(element);
     // Include the connection button and the start-of-process label.
     if (
       left < 24 ||
       top < 32 ||
-      left + NODE_WIDTH * active.zoom + 24 > element.clientWidth ||
-      top + NODE_HEIGHT * active.zoom + 24 > element.clientHeight
+      right > element.clientWidth ||
+      bottom > element.clientHeight ||
+      (corner && right > corner.x && bottom > corner.y)
     )
       centerOn(node);
   }
@@ -116,11 +128,21 @@ export function useWorkflowCamera(
       if (!size.width || !size.height) return;
       setViewportSize(size);
       if (!previous.width) {
-        const fitted = fitWorkflow(latest.current.nodes, size);
-        // Keep the opening view legible; Fit is available for large maps.
-        const zoom = Math.max(0.65, fitted.zoom);
-        const anchor = screenToWorld({ x: size.width / 2, y: size.height / 2 }, fitted);
-        update({ x: size.width / 2 - anchor.x * zoom, y: size.height / 2 - anchor.y * zoom, zoom });
+        const fitted = fitWorkflow(latest.current.nodes, {
+          ...size,
+          minimap: minimapCorner(element),
+        });
+        // On wide graphs the geometric center can be empty, especially on a phone.
+        const first =
+          latest.current.nodes.find((node) => node.stage === 'queue') || latest.current.nodes[0];
+        if (first && fitted.zoom < 0.65) {
+          const zoom = Math.min(1, Math.max(0.65, (size.width - 48) / NODE_WIDTH));
+          update({
+            x: Math.min(24, (size.width - NODE_WIDTH * zoom) / 2) - first.x * zoom,
+            y: size.height / 2 - (first.y + NODE_HEIGHT / 2) * zoom,
+            zoom,
+          });
+        } else update(fitted);
       } else {
         // Resizing the map or rotating the device keeps the same world center.
         update({
@@ -262,6 +284,10 @@ export function useWorkflowCamera(
       return;
     }
     if (event.code === 'Space') {
+      if (
+        (event.target as Element).closest('.work-flow-port, .work-flow-edit, .work-flow-edge-hit')
+      )
+        return;
       event.preventDefault();
       handRef.current = true;
       setHand(true);

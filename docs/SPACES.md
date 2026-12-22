@@ -13,10 +13,10 @@ oraz historii zmian; przełączenie podzakładki niczego nie zapisuje ani nie od
 Wybór podzakładki pozostaje po zapisie i przy zmianie sekcji ustawień.
 Jest lokalny dla bieżącej strony React i nie zmienia adresu.
 
-„Mapa” pokazuje swobodny układ etapów z kierunkowymi strzałkami na całej
-szerokości edytora. Nie ma na niej bocznego panelu listy i szczegółów,
-liczników, dawnego paska sterowania ani pasków wskazówek.
-Podwójne kliknięcie lub Enter na karcie otwiera formularz edycji. Karty można
+„Mapa” pokazuje etapy i kierunki przejść na całej szerokości edytora.
+Flaga oznacza początek procesu. Wybierz kartę, żeby podświetlić jej
+połączenia. Ołówek na wybranej karcie, podwójne kliknięcie lub Enter
+otwiera formularz edycji. Karty można
 przesuwać wskaźnikiem albo Alt + strzałkami, również w lewo i w górę
 od początku układu. „Dodaj pierwszy etap” jest dostępne wyłącznie na pustej
 mapie; nie ma głównego przycisku „Dodaj etap”. Nowy etap pojawia się w środku
@@ -49,25 +49,38 @@ Escape anuluje bieżący gest. Przesunięcie widoku i jego skala
 są lokalnym stanem interfejsu: nie tworzą niezapisanych zmian,
 nie należą do historii szkicu i nie są zapisywane z procesem.
 
-W prawym dolnym rogu niepustej mapy jest minimapa z podglądem etapów,
-połączeń i ramką aktualnie widocznego obszaru. Kliknięcie lub przeciągnięcie
+Jeśli widok całego diagramu wymagałby skali poniżej 65%, edytor otwiera
+mapę przy pierwszym etapie kolejki. W prawym dolnym rogu niepustej mapy
+jest minimapa z podglądem etapów, połączeń i ramką widocznego obszaru.
+„Dopasuj” pokazuje całość, a kliknięcie wartości procentowej przywraca
+skalę 100%. Kliknięcie lub przeciągnięcie
 w podglądzie przesuwa widok. Przy fokusie na minimapie strzałki przesuwają
 kamerę, a Enter, Spacja lub Home dopasowują cały proces. Escape, anulowanie
 wskaźnika lub utrata fokusu okna cofają bieżące przeciągnięcie minimapy.
 Przyciski „−” i „+” oraz suwak pod podglądem zmieniają skalę od 1% do 200%;
 dopasowanie bardzo rozległej mapy może dać skalę poniżej 1%, którą suwak
 również uwzględnia. Na wąskim ekranie minimapa ma mniejszy rozmiar.
+Gdy brakuje miejsca w pionie, pozostają kontrolki skali i dopasowania.
 Jej użycie zmienia wyłącznie lokalny widok, bez zmiany szkicu i historii.
 
-Przycisk „+” przy karcie rozpoczyna łączenie. Cel wybiera się kliknięciem
-etapu na diagramie; istniejące połączenia nie są dodawane ponownie.
-Escape lub ponowne kliknięcie aktywnego „+” anuluje łączenie. Powroty i odgałęzienia są pełnoprawnymi przejściami;
-powrót dodaje się, wybierając źródło i cel w odwrotnym kierunku.
-Położenie węzła nie zmienia kolejności kolumn ani reguł procesu. Mapa
-nie udostępnia panelowych akcji usuwania etapu lub przejścia, zmiany
-kolejności kolumn ani zbiorowego zastąpienia przejść. Usuwanie stanów
-jest dostępne na liście „Stany”. Walidacja zapisu i uprawnień pozostaje
-po stronie serwera.
+Przeciągnij „+” z karty na inny etap albo kliknij „+” i wskaż cel na mapie
+lub na liście „Wybierz cel”. Lista pomija etap źródłowy i jego istniejące
+wyjścia. Escape, „×” lub kliknięcie tła anuluje łączenie. Aby dodać powrót,
+połącz te same etapy w odwrotnym kierunku. W jednym rzędzie skróty biegną
+dołem, a powroty górą.
+
+Kliknij strzałkę lub wybierz ją klawiszem Tab i naciśnij Enter. Nad mapą
+zobaczysz oba końce przejścia i opcję „Usuń przejście”. Przy zaznaczonej
+strzałce z fokusem działa też Delete lub Backspace. Usunięcie dotyczy
+tylko wskazanego kierunku. Etapy usuwa się w zakładce „Stany”.
+
+„Ułóż etapy” rozmieszcza karty według istniejących przejść, rozdziela
+odgałęzienia i dopasowuje widok. Zmienia wyłącznie pozycje w szkicu.
+Kolejność kolumn, kierunki przejść i zasady procesu pozostają takie same.
+W razie problemów „Uwagi” na pasku pokazują brakujące grupy etapów,
+etapy nieosiągalne od początku i ścieżki bez dojścia do zakończenia.
+Wybór uwagi dotyczącej karty ustawia ją na środku widoku. Uwagi pomagają
+sprawdzić szkic. Serwer nadal weryfikuje zapis i uprawnienia.
 
 „Cofnij” i „Ponów” obejmują ostatnie 50 lokalnych zmian etapów, połączeń
 i układu. Skróty Ctrl/⌘+Z, Ctrl/⌘+Shift+Z i Ctrl+Y działają

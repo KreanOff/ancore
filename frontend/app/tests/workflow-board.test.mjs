@@ -17,6 +17,7 @@ const {
   connectWorkflow,
   moveWorkflowNode,
   arrangeWorkflow,
+  workflowEdges,
   workflowIssues,
   transitionPath,
   NODE_WIDTH,
@@ -353,6 +354,81 @@ test('return arrows keep their shape across the world origin', () => {
     translated,
     coordinates.map((value, index) => value - (index % 2 ? 800 : 1000)),
   );
+});
+
+function curve(edge) {
+  const [x, y, cx, cy, dx, dy, endX, endY] = edge.path.match(/-?\d+(?:\.\d+)?/g).map(Number);
+  return { x, y, cx, cy, dx, dy, endX, endY };
+}
+
+test('workflow routes keep the main row straight and separate shortcuts from returns', () => {
+  const cards = nodes(
+    graphFixture([
+      { key: 'start', transitions: ['next', 'end', 'start', 'missing'] },
+      { key: 'next', transitions: ['end'] },
+      { key: 'end', transitions: ['start'] },
+    ]),
+  );
+  const edges = workflowEdges(cards);
+  assert.deepEqual(plain(edges.map(({ source, target }) => [source.key, target.key])), [
+    ['start', 'next'],
+    ['start', 'end'],
+    ['next', 'end'],
+    ['end', 'start'],
+  ]);
+  const [first, shortcut, last, back] = edges.map(curve);
+  assert.equal(first.y, first.endY);
+  assert.equal(last.y, last.endY);
+  assert.equal(shortcut.endY, cards[2].y + NODE_HEIGHT);
+  assert.ok(shortcut.cy > shortcut.endY);
+  assert.equal(back.endY, cards[0].y);
+  assert.ok(back.cy < back.endY);
+  // Unrelated transitions must not lift or lower an existing arc.
+  const onlyReturn = workflowEdges(
+    cards.map((card) => (card.key === 'end' ? card : { ...card, transitions: [] })),
+  );
+  assert.equal(onlyReturn[0].path, edges[3].path);
+});
+
+test('shared ports fan out locally including after dragging a stage between rows', () => {
+  const cards = nodes(
+    graphFixture([
+      { key: 'first', transitions: ['last'] },
+      { key: 'second', transitions: ['last'] },
+      { key: 'middle' },
+      { key: 'last', transitions: ['first', 'second', 'middle'] },
+    ]),
+  );
+  const before = plain(cards);
+  const edges = workflowEdges(cards);
+  const [long, short, backLong, backShort, backNear] = edges.map(curve);
+  assert.ok(long.endX > short.endX);
+  assert.ok(long.cy > short.cy);
+  assert.ok(backLong.x > backShort.x && backShort.x > backNear.x);
+  assert.ok(backLong.cy < backShort.cy && backShort.cy < backNear.cy);
+  assert.deepEqual(plain(cards), before);
+  const moved = cards.map((card) =>
+    card.key === 'middle' ? { ...card, x: cards[3].x, y: -120 } : card,
+  );
+  const rerouted = workflowEdges(moved).map(curve);
+  assert.equal(rerouted[4].endY, -120 + NODE_HEIGHT);
+  assert.equal(new Set(rerouted.slice(2).map((edge) => edge.x)).size, 3);
+  assert.deepEqual(plain(rerouted.slice(0, 2)), plain([long, short]));
+});
+
+test('arcs leave room for nearby branches above and below their row', () => {
+  const cards = nodes(
+    graphFixture([
+      { key: 'start', transitions: ['end'] },
+      { key: 'middle' },
+      { key: 'end', transitions: ['start'] },
+    ]),
+  );
+  const above = { ...cards[1], key: 'above', y: cards[1].y - 152 };
+  const below = { ...cards[1], key: 'below', y: cards[1].y + 152 };
+  const [shortcut, back] = workflowEdges([...cards, above, below]).map(curve);
+  assert.ok(shortcut.cy > shortcut.y && shortcut.cy <= below.y);
+  assert.ok(back.cy < back.y && back.cy >= above.y + NODE_HEIGHT);
 });
 
 test('sequential draft follows review, closure, reopening and pause branches', () => {

@@ -92,6 +92,24 @@ test('fit includes full cards at negative and positive coordinates with padding'
   close(center.y, viewport.height / 2);
 });
 
+test('fitting avoids the minimap only when it would cover a stage', () => {
+  const viewport = { width: 900, height: 600, minimap: { x: 660, y: 380 } };
+  const nodes = [
+    { x: 0, y: 0 },
+    { x: 600, y: 360 },
+  ];
+  const camera = fitWorkflow(nodes, viewport);
+  for (const node of nodes) {
+    const end = toScreen({ x: node.x + 235, y: node.y + 88 }, camera);
+    assert.ok(end.x <= viewport.minimap.x || end.y <= viewport.minimap.y);
+  }
+  const row = [
+    { x: 0, y: 0 },
+    { x: 600, y: 0 },
+  ];
+  assert.deepEqual(fitWorkflow(row, viewport), fitWorkflow(row, { width: 900, height: 600 }));
+});
+
 test('fit centers a small map at natural size and an empty map at the origin', () => {
   const viewport = { width: 900, height: 600 };
   const camera = fitWorkflow([{ x: -400, y: -200 }], viewport);

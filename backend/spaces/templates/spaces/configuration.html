@@ -17,15 +17,26 @@
     {% if group.key == configuration_section %}
     <section class="work-configuration-section" data-configuration-section="{{ group.key }}">
         {% if group.key == 'statuses' and workflow_view != 'states' %}
-        <div class="workplace-edit-modal__team-toolbar tasks-filterbar tasks-filterbar--directory app-toolbar member-access-toolbar">
+        <div class="workplace-edit-modal__team-toolbar tasks-filterbar tasks-filterbar--directory app-toolbar member-access-toolbar work-flow-toolbar">
             {% include 'core/includes/toolbar_list_count.html' with list_type='Etapy'|t list_count=group.rows|length only %}
+            {% if group.rows %}
+            <div class="tasks-filterbar-left app-toolbar__controls">
+                <button type="button" class="tasks-filter-button" disabled><i data-icon="workflow" aria-hidden="true"></i>{% t 'Ułóż etapy' %}</button>
+            </div>
+            {% endif %}
+            <div class="app-toolbar__context" role="status">
+                {% if config.shared %}
+                    <span class="work-flow-shared"><i data-icon="info" aria-hidden="true"></i><span>{% t 'Wspólny proces · zapis zmieni konfigurację w {count} przestrzeniach.' count=frontend_bootstrap.data.spaces_count %}</span></span>
+                {% else %}
+                    {% t 'Etapy i dozwolone przejścia procesu pracy. Otwórz etap, aby zmienić jego ustawienia.' %}
+                {% endif %}
+            </div>
             <div class="app-toolbar__actions member-access-save-actions">
                 <button type="button" class="tasks-filter-button app-action-pill app-action-primary" disabled><i data-icon="check" aria-hidden="true"></i>{% t 'Zapisz' %}</button>
                 <button type="button" class="tasks-filter-button app-action-pill" disabled>{% t 'Anuluj' %}</button>
             </div>
         </div>
         <div class="work-flow-editor work-flow-native" role="region" aria-label="{% t 'Proces pracy — etapy' %}">
-            <p class="workplace-team__hint">{% t 'Etapy i dozwolone przejścia procesu pracy. Otwórz etap, aby zmienić jego ustawienia.' %}</p>
             <div class="work-flow-native-nodes">
             {% for row in group.rows %}
                 <article class="work-flow-native-node">

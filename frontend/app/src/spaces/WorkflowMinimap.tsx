@@ -5,7 +5,7 @@ import { Icon } from '../shared/Icon';
 import {
   NODE_HEIGHT,
   NODE_WIDTH,
-  transitionPath,
+  type WorkflowEdge,
   type Position,
   type WorkflowNode,
 } from './workflow-board';
@@ -18,6 +18,7 @@ import { MAX_ZOOM, MIN_ZOOM, screenToWorld, type WorkflowCamera } from './workfl
 
 export default function WorkflowMinimap({
   nodes,
+  edges,
   selected,
   camera,
   viewportSize,
@@ -26,6 +27,7 @@ export default function WorkflowMinimap({
   onFit,
 }: {
   nodes: readonly WorkflowNode[];
+  edges: readonly WorkflowEdge[];
   selected: string;
   camera: WorkflowCamera;
   viewportSize: { width: number; height: number };
@@ -52,13 +54,6 @@ export default function WorkflowMinimap({
     width: (viewportSize.width / camera.zoom) * projection.scale,
     height: (viewportSize.height / camera.zoom) * projection.scale,
   };
-  const byKey = new Map(nodes.map((node) => [node.key, node]));
-  const edges = nodes.flatMap((node) =>
-    node.transitions.flatMap((key) => {
-      const target = byKey.get(key);
-      return target && target !== node ? [{ source: node, target }] : [];
-    }),
-  );
   const zoomLabel =
     camera.zoom < MIN_ZOOM ? t('Mniej niż 1%') : `${Math.round(camera.zoom * 100)}%`;
 
@@ -171,11 +166,11 @@ export default function WorkflowMinimap({
       >
         <svg viewBox={`0 0 ${projection.width} ${projection.height}`} aria-hidden="true">
           <g transform={`translate(${projection.x} ${projection.y}) scale(${projection.scale})`}>
-            {edges.map(({ source, target }, index) => (
+            {edges.map(({ source, target, path }) => (
               <path
                 key={`${source.key}:${target.key}`}
                 className="work-flow-minimap-edge"
-                d={transitionPath(source, target, index)}
+                d={path}
                 vectorEffect="non-scaling-stroke"
               />
             ))}
@@ -196,6 +191,29 @@ export default function WorkflowMinimap({
           <rect className="work-flow-minimap-view" {...visible} />
         </svg>
       </button>
+      <div className="work-flow-minimap-actions">
+        <button
+          type="button"
+          className="tasks-filter-button"
+          disabled={dragging}
+          aria-label={t('Przywróć skalę 100%')}
+          title={t('Przywróć skalę 100%')}
+          onClick={() => onZoom(1)}
+        >
+          {camera.zoom < MIN_ZOOM ? '<1%' : zoomLabel}
+        </button>
+        <button
+          type="button"
+          className="tasks-filter-button"
+          disabled={dragging}
+          aria-label={t('Dopasuj mapę')}
+          title={t('Dopasuj mapę (Home)')}
+          onClick={onFit}
+        >
+          <Icon name="scan-search" />
+          {t('Dopasuj')}
+        </button>
+      </div>
       <div className="work-flow-minimap-zoom" role="group" aria-label={t('Skala mapy')}>
         <button
           type="button"

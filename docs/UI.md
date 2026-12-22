@@ -845,6 +845,12 @@ dostępne w aktywnym sprincie.
 W ustawieniach Przestrzeni „Proces pracy” udostępnia „Stany” i „Mapę”.
 Tabela i mapa korzystają ze wspólnego szkicu konfiguracji. Mapa zachowuje
 obsługę klawiaturą oraz sterowanie powiększeniem i przesunięciem.
+Wspólny `Toolbar` mapy zawiera „Ułóż etapy”, listę uwag, stan zapisu,
+historię i działania szkicu. [Kontrolki przejść](../frontend/app/src/spaces/WorkflowControls.tsx)
+pojawiają się nad mapą przy łączeniu kart albo wyborze strzałki. Lista
+celów i lista uwag korzystają z `Dropdown`. Mapa oraz minimapa rysują
+te same krzywe z [workflowEdges](../frontend/app/src/spaces/workflow-board.ts).
+[Obsługa mapy](SPACES.md#tablica-procesu-i-etapowe-przejścia)
 
 Wzorcem podświetlenia etapu jest etykieta w tabeli „Stany”.
 [React](../frontend/app/src/shared/status-color.ts) i [Django](../backend/spaces/templatetags/space_ui.py)

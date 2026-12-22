@@ -35,7 +35,7 @@ export function zoomWorkflowAt(
 /** Fit all card bounds, including signed coordinates; may zoom out beyond the manual limit. */
 export function fitWorkflow(
   nodes: readonly Position[],
-  viewport: { width: number; height: number },
+  viewport: { width: number; height: number; minimap?: Position },
   padding = 48,
 ): WorkflowCamera {
   const width = Math.max(0, viewport.width);
@@ -50,9 +50,23 @@ export function fitWorkflow(
     1e-6,
     Math.min(1, (width - inset * 2) / (right - left), (height - inset * 2) / (bottom - top)),
   );
-  return {
+  const fitted = {
     x: (width - (right - left) * zoom) / 2 - left * zoom,
     y: (height - (bottom - top) * zoom) / 2 - top * zoom,
     zoom,
   };
+  // Use the entire viewport unless a card would actually be covered by the minimap.
+  const corner = viewport.minimap;
+  if (
+    !corner ||
+    !nodes.some(
+      (node) =>
+        fitted.x + (node.x + NODE_WIDTH + 15) * zoom > corner.x &&
+        fitted.y + (node.y + NODE_HEIGHT) * zoom > corner.y,
+    )
+  )
+    return fitted;
+  const above = fitWorkflow(nodes, { width, height: corner.y }, padding);
+  const beside = fitWorkflow(nodes, { width: corner.x, height }, padding);
+  return above.zoom >= beside.zoom ? above : beside;
 }

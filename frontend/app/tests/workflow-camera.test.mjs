@@ -239,6 +239,23 @@ test('wheel direction remains correct after fitting a map below the manual zoom 
   app.destroy();
 });
 
+test('an oversized map opens at the queue and can still be fitted without editing the graph', () => {
+  const app = harness({
+    positions: [
+      { x: -18000, y: 1200, stage: 'active' },
+      { x: 7000, y: -4000, stage: 'queue' },
+    ],
+  });
+  const queue = app.nodes[1];
+  const { x, y, zoom } = app.camera;
+  assert.equal(zoom, 1);
+  assert.ok(queue.x + x >= 0 && queue.x + x + 220 < app.viewport.clientWidth);
+  close(queue.y + y + 44, app.viewport.clientHeight / 2);
+  app.render().fit();
+  assert.ok(app.camera.zoom < 0.65);
+  app.destroy();
+});
+
 test('Escape cancels the current pan and a later gesture starts from the restored camera', () => {
   const app = harness();
   const original = app.camera;
