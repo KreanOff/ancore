@@ -1,5 +1,5 @@
 import { t } from '../shared/i18n';
-import { ItemType, TaskRow } from '../shared/TaskRow';
+import { TaskRow } from '../shared/TaskRow';
 import {
   ToolbarSelectionActions,
   DirectoryToolbar,
@@ -13,7 +13,7 @@ import { Pagination, type PaginationData } from '../shared/Pagination';
 import { PageHeader } from '../shared/PageHeader';
 import { PageTabs } from '../shared/PageTabs';
 import { RightSidebarContent } from '../shared/RightSidebarContent';
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FormDialog, type FormDialogData } from '../forms/FormDialog';
 import { Avatar } from '../shared/Avatar';
 import { Icon } from '../shared/Icon';
@@ -31,17 +31,18 @@ import {
   setPageLocation,
 } from '../shared/page';
 import { errorMessage } from '../shared/api';
-import { copyText } from '../shared/clipboard';
-import { TaskPriority as Priority } from '../shared/TaskPriority';
 import { dateLabel, type Item } from '../spaces/types';
 import { ActivityItem, Attachments, PendingAttachment } from './Activity';
 import { AttachmentPreview, type PreviewTarget } from './AttachmentPreview';
 import CommentComposer from './CommentComposer';
 import SchemaDialog, { type DialogData } from './SchemaDialog';
-import { TaskWorkflowActions, TaskWorkflowStatus } from './TaskWorkflow';
+import { SubtaskPreview } from './SubtaskPreview';
+import { TaskDescription, TaskSidebar } from './TaskDetails';
+import { statusChange } from './TaskWorkflow';
 import type { Log, Member, TaskData, Team } from './types';
 
 type TaskList = 'work_log' | 'members' | 'subtasks' | 'comments' | 'files' | 'history';
+type SubtaskTarget = { item: Item; trigger: HTMLElement };
 
 const subtaskSortOptions = [
   { value: 'default', label: t('Domyślnie'), icon: 'arrow-up-down' },
@@ -55,19 +56,6 @@ const memberSortOptions = [
   { value: 'desc', label: t('Nazwa Z–A'), icon: 'arrow-down-wide-narrow' },
 ] as const;
 
-function Property({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="tasks-issue-field">
-      <span className="tasks-issue-field-label">{label}</span>
-      <div className="tasks-issue-value">{children}</div>
-    </div>
-  );
-}
-
-function DateValue({ value, empty }: { value: string | null; empty: string }) {
-  return value ? <time dateTime={value}>{dateLabel(value, true)}</time> : empty;
-}
-
 export default function TaskPage({ initial, csrfToken }: PageProps) {
   const initialData = initial.data as TaskData;
   const [data, setData] = useState(initialData),
@@ -80,6 +68,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
     [logQueryError, setLogQueryError] = useState(''),
     [refreshFailed, setRefreshFailed] = useState(false),
     [dialog, setDialog] = useState<DialogData | null>(null),
+    [childPreview, setChildPreview] = useState<SubtaskTarget | null>(null),
     [childEditor, setChildEditor] = useState<FormDialogData | null>(null),
     [selected, setSelected] = useState<Set<number>>(new Set()),
     [childQuery, setChildQuery] = useState(initialData.subtasks_filters?.query || ''),
@@ -335,25 +324,12 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
     }
   }
   async function changeStatus(status: string) {
-    const { item } = data;
-    if (
-      !data.can_edit ||
-      actionPending.current ||
-      refreshFailed ||
-      !item.transitions.some((transition) => transition.key === status)
-    )
-      return;
+    if (!data.can_edit || actionPending.current || refreshFailed) return;
+    const change = statusChange(data.item, status);
+    if (!change) return;
     setPendingStatus(status);
     try {
-      await act(
-        {
-          action: 'status',
-          status,
-          source_status: item.status,
-          source_in_backlog: String(item.in_backlog),
-        },
-        location.pathname + location.search,
-      );
+      await act(change, location.pathname + location.search);
     } finally {
       setPendingStatus('');
     }
@@ -379,6 +355,16 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
     if (actionPending.current) return;
     dialogReturnFocus.current = trigger instanceof HTMLElement ? trigger : null;
     setDialog(value);
+  }
+  function previewTrigger({ item, trigger }: SubtaskTarget) {
+    if (trigger.isConnected) return trigger;
+    // Changing status moves the row to another group or out of the active filter.
+    const link = trigger.matches('.work-item-key') ? '.work-item-key' : '.tasks-row-title';
+    return (
+      taskBody.current?.querySelector<HTMLElement>(`[data-subtask-id="${item.id}"] ${link}`) ??
+      document.getElementById('task-tab-subtasks') ??
+      trigger
+    );
   }
   async function editChild(item: Item, trigger: HTMLElement) {
     if (!item.editable || actionPending.current) return;
@@ -626,15 +612,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                     <Icon name="align-left" />
                     {t('Opis')}
                   </h2>
-                  {data.description_html ? (
-                    // This field contains the server's allowlisted, escaped description markup.
-                    <div
-                      className="tasks-issue-description"
-                      dangerouslySetInnerHTML={{ __html: data.description_html }}
-                    />
-                  ) : (
-                    <p className="tasks-issue-description tasks-issue-muted">{t('Brak opisu')}</p>
-                  )}
+                  <TaskDescription html={data.description_html} />
                 </section>
                 <section
                   id="task-main"
@@ -854,7 +832,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                           onClick={() =>
                             openDialog({
                               kind: 'subtask',
-                              title: t('Dodaj podzadanie'),
+                              title: t('Utwórz podzadanie'),
                               schema: data.subtask_form,
                               action: 'create_subtask_modal',
                               url: taskUrl.current,
@@ -862,7 +840,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                           }
                         >
                           <Icon name="plus" />
-                          {t('Dodaj podzadanie')}
+                          {t('Utwórz podzadanie')}
                         </button>
                       ) : null
                     }
@@ -886,6 +864,7 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                               {children.map((item) => (
                                 <TaskRow
                                   key={item.id}
+                                  data-subtask-id={item.id}
                                   item={item}
                                   selection={{
                                     checked:
@@ -894,15 +873,14 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                                     onChange: (checked) => choose(item, checked),
                                   }}
                                   linkProps={() => ({
-                                    href: item.editable ? item.edit_url : undefined,
-                                    'aria-haspopup': item.editable ? 'dialog' : undefined,
-                                    'aria-disabled': item.editable && busy ? true : undefined,
-                                    title: item.editable
-                                      ? t('Edytuj podzadanie {key}', { key: item.key })
-                                      : undefined,
+                                    href: item.url,
+                                    'aria-haspopup': 'dialog',
+                                    'aria-disabled': busy || undefined,
+                                    title: t('Podgląd podzadania {key}', { key: item.key }),
                                     onClick: (event) => {
                                       event.preventDefault();
-                                      void editChild(item, event.currentTarget);
+                                      if (!busy && !actionPending.current)
+                                        setChildPreview({ item, trigger: event.currentTarget });
                                     },
                                   })}
                                 />
@@ -1354,146 +1332,14 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
               </div>
             </main>
             <RightSidebarContent>
-              <div className="work-task-sidebar">
-                <aside className="tasks-issue-sidebar" aria-label={t('Szczegóły zadania')}>
-                  <div className="work-task-sidebar__feedback">{errorBanner}</div>
-                  <TaskWorkflowStatus item={data.item} />
-                  {data.can_edit ? (
-                    <TaskWorkflowActions
-                      item={data.item}
-                      disabled={busy || refreshFailed}
-                      pendingStatus={pendingStatus}
-                      onTransition={(status) => void changeStatus(status)}
-                    />
-                  ) : null}
-                  <section
-                    className="tasks-issue-side-section"
-                    aria-label={t('Właściwości zadania')}
-                  >
-                    <h2>{t('Właściwości zadania')}</h2>
-                    <Property label={t('Priorytet')}>
-                      <Priority value={data.item.priority} label={data.item.priority_label} />
-                      <span>{data.item.priority_label}</span>
-                    </Property>
-                    <Property label={t('Przypisane do')}>
-                      {data.item.assignee ? (
-                        <Avatar
-                          data={data.item.assignee.avatar}
-                          className="tasks-issue-mini-avatar"
-                        />
-                      ) : (
-                        <Icon name="user-round" />
-                      )}
-                      <span>{data.item.assignee?.label ?? t('Brak osoby')}</span>
-                    </Property>
-                    <Property label={t('Typ zgłoszenia')}>
-                      <ItemType item={data.item} />
-                    </Property>
-                    <Property label={t('Kategoria')}>{data.item.task_type_label || '—'}</Property>
-                    <Property label={t('Grupa')}>
-                      {data.item.task_group_label || t('Brak grupy')}
-                    </Property>
-                    <Property label={t('Tagi')}>
-                      {data.tags.length ? (
-                        <span className="work-task-tags">
-                          {data.tags.map((tag) => (
-                            <span key={tag}>{tag}</span>
-                          ))}
-                        </span>
-                      ) : (
-                        <>
-                          <Icon name="tag" />
-                          <span>{t('Brak tagów')}</span>
-                        </>
-                      )}
-                    </Property>
-                  </section>
-                  {data.planning_fields.length ? (
-                    <section className="tasks-issue-side-section" aria-label={t('Pola dodatkowe')}>
-                      <h2>{t('Pola dodatkowe')}</h2>
-                      {data.planning_fields.map((field) => (
-                        <Property label={field.label} key={field.name}>
-                          {field.value || '—'}
-                        </Property>
-                      ))}
-                    </section>
-                  ) : null}
-                  <section className="tasks-issue-side-section" aria-label={t('Terminy zadania')}>
-                    <h2>{t('Terminy')}</h2>
-                    <Property label={t('Data rozpoczęcia')}>
-                      <DateValue value={data.item.start_at} empty={t('Brak daty')} />
-                    </Property>
-                    <Property label={t('Termin zakończenia')}>
-                      <DateValue value={data.item.due_at} empty={t('Brak terminu')} />
-                    </Property>
-                    <Property label={t('Przypomnienie')}>
-                      <DateValue value={data.reminder_at} empty={t('Brak przypomnienia')} />
-                    </Property>
-                  </section>
-                  <section
-                    className="tasks-issue-side-section"
-                    aria-label={t('Informacje o zadaniu')}
-                  >
-                    <h2>{t('Informacje')}</h2>
-                    <Property label={t('Widoczność')}>
-                      <Icon name={data.visibility === 'private' ? 'lock' : 'users'} />
-                      <span>
-                        {data.visibility === 'private'
-                          ? t('Prywatne — wybrane osoby')
-                          : t('Publiczne — dostęp odziedziczony')}
-                      </span>
-                    </Property>
-                    <div className="tasks-issue-field">
-                      <span className="tasks-issue-field-label">{t('ID zadania')}</span>
-                      <strong className="tasks-issue-code">
-                        <span className="tasks-issue-code__value">{data.item.key}</span>
-                        <span className="tasks-issue-code__actions">
-                          <button
-                            type="button"
-                            className="tasks-issue-code__button"
-                            aria-label={t('Kopiuj ID zadania')}
-                            onClick={() => {
-                              void copyText(data.item.key)
-                                .then(() =>
-                                  window.showNotification?.(t('Skopiowano ID zadania.'), 'success'),
-                                )
-                                .catch(() => setError(t('Nie udało się skopiować ID.')));
-                            }}
-                          >
-                            <Icon name="copy" />
-                          </button>
-                        </span>
-                      </strong>
-                    </div>
-                    <div className="tasks-issue-field">
-                      <span className="tasks-issue-field-label">{t('Utworzył')}</span>
-                      <strong className="tasks-issue-person">
-                        {data.created_by ? (
-                          <>
-                            <Avatar
-                              data={data.created_by.avatar}
-                              className="tasks-issue-mini-avatar"
-                            />
-                            {data.created_by.name}
-                          </>
-                        ) : (
-                          'System'
-                        )}
-                      </strong>
-                    </div>
-                    <div className="tasks-issue-field">
-                      <span className="tasks-issue-field-label">{t('Utworzono')}</span>
-                      <strong>{dateLabel(data.created_at, true)}</strong>
-                    </div>
-                    <div className="tasks-issue-field">
-                      <span className="tasks-issue-field-label">{t('Zamknięto')}</span>
-                      <strong className="tasks-issue-muted">
-                        {dateLabel(data.completion_date, true) || t('Nie zamknięto')}
-                      </strong>
-                    </div>
-                  </section>
-                </aside>
-              </div>
+              <TaskSidebar
+                data={data}
+                disabled={busy || refreshFailed}
+                pendingStatus={pendingStatus}
+                onTransition={changeStatus}
+                feedback={errorBanner}
+                onError={setError}
+              />
             </RightSidebarContent>
           </div>
         </div>
@@ -1516,6 +1362,20 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
           csrfToken={csrfToken}
           onClose={() => setDialog(null)}
           onSaved={refresh}
+        />
+      ) : null}
+      {childPreview ? (
+        <SubtaskPreview
+          item={childPreview.item}
+          returnFocus={() => previewTrigger(childPreview)}
+          api={initial.api_url}
+          csrfToken={csrfToken}
+          onSaved={retryRefresh}
+          onClose={() => setChildPreview(null)}
+          onEdit={() => {
+            setChildPreview(null);
+            void editChild(childPreview.item, previewTrigger(childPreview));
+          }}
         />
       ) : null}
       {childEditor ? (

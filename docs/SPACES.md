@@ -1009,10 +1009,20 @@ Numery pochodzą z `WorkItem.number` i są niezależne od PK.
 Stare adresy podzadań, w tym odnośniki do załączników, działają dzięki
 zachowaniu wcześniejszego klucza w [migracji](DATABASE.md#pozostałe-migracje-przyrostowe).
 Szczegóły zadań głównych są pod `/space/<slug>/tasks/<klucz>/?view=list`.
-GET adresu podzadania po kontroli dostępu przekierowuje do zakładki
-`tab=subtasks` głównego przodka, także w scoped adresach i API stron.
-Podzadania tworzy się i edytuje w oknie nad listą rodzica. Oba formularze
-udostępniają te same dziewięć pól: Tytuł, Opis, Status, Priorytet, Wykonawca,
+Bezpośredni adres podzadania po kontroli dostępu prowadzi do zakładki
+„Podzadania” głównego przodka (`tab=subtasks`).
+Kliknij klucz lub tytuł na tej liście, aby otworzyć podgląd podzadania.
+Na pasku bocznym zobaczysz bieżący etap, właściwości i terminy podzadania.
+Jeśli masz prawo edycji, kliknij jeden z dostępnych etapów, aby od razu
+zmienić status zgodnie z procesem pracy Przestrzeni. Okno pozostaje otwarte,
+a lista podzadań uwzględnia nowy status i zachowuje filtry. Status zadania
+głównego pozostaje bez zmian. Obserwator widzi pasek bez przycisków zmiany etapu.
+Pełny formularz otwiera „Edytuj” w podglądzie lub na pasku listy po zaznaczeniu
+jednego podzadania.
+Przycisk „Utwórz podzadanie” otwiera pusty formularz.
+
+Formularze tworzenia i edycji mają te same dziewięć pól. Są to
+Tytuł, Opis, Status, Priorytet, Wykonawca,
 Typ zgłoszenia, Data rozpoczęcia, Termin zakończenia i Estymacja (punkty).
 Daty obejmują dzień i godzinę, a termin nie może poprzedzać rozpoczęcia.
 Punkty są opcjonalne (0–10000) i dostępne we wszystkich szablonach przestrzeni.
@@ -1254,7 +1264,8 @@ Pole widoczności zależy od uprawnień użytkownika. W polu „Etap zadania” 
 wybrać dowolny etap skonfigurowany w tej Przestrzeni, także bez bezpośredniego
 przejścia w procesie pracy. Możesz np. przejść z „W toku” od razu do „Gotowe”
 albo wrócić do „Do zrobienia”. Nadal obowiązują limity pracy w toku (WIP).
-„Zapisz” zatwierdza zmiany i zapisuje historię.
+„Zapisz” zatwierdza zmiany i zapisuje historię. Przycisk „Edytuj” w podglądzie
+podzadania otwiera krótki formularz z tym samym wyborem etapów w polu „Status”.
 
 „Kategoria” rozwija dotychczasowe `SpaceTask.task_type`, zachowując istniejące
 klucze i przypisania. „Grupa” jest opcjonalną klasyfikacją `SpaceTask.task_group`;

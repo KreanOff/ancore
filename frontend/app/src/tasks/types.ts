@@ -65,15 +65,21 @@ export interface Team {
   roles?: string[];
   filters?: { query: string; role: string; sort: string };
 }
-export interface TaskData {
+export interface TaskDetailsData {
   item: Item;
-  space: { id: number; name: string; template: string; url: string };
   description_html: string;
   tags: string[];
   reminder_at: string | null;
   planning_fields: { name: string; label: string; value: string }[];
-  error: string;
   can_edit: boolean;
+  created_at: string;
+  completion_date: string | null;
+  created_by: { name: string; avatar: AvatarData } | null;
+  visibility: string;
+}
+export interface TaskData extends TaskDetailsData {
+  space: { id: number; name: string; template: string; url: string };
+  error: string;
   can_manage: boolean;
   favorite: boolean;
   back_url: string;
@@ -85,10 +91,6 @@ export interface TaskData {
   team_url: string;
   status: string;
   statuses: Status[];
-  created_at: string;
-  completion_date: string | null;
-  created_by: { name: string; avatar: AvatarData } | null;
-  visibility: string;
   comments: Activity[];
   history: Activity[];
   files: FileData[];

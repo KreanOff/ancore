@@ -3,12 +3,20 @@ import { Icon } from '../shared/Icon';
 import { statusColorStyle } from '../shared/status-color';
 import type { Item } from '../spaces/types';
 
+export function statusChange(item: Item, status: string) {
+  if (!item.transitions.some((transition) => transition.key === status)) return null;
+  return {
+    action: 'status',
+    status,
+    source_status: item.status,
+    source_in_backlog: String(item.in_backlog),
+  };
+}
+
 export function TaskWorkflowStatus({ item }: { item: Item }) {
   return (
     <div className="tasks-issue-field task-workflow-field">
-      <span className="tasks-issue-field-label" id="task-workflow-label">
-        {t('Etap zadania')}
-      </span>
+      <span className="tasks-issue-field-label">{t('Etap zadania')}</span>
       <div
         className="tasks-issue-value task-workflow__current"
         aria-label={t('Bieżący etap: {status_label}', { status_label: item.status_label })}

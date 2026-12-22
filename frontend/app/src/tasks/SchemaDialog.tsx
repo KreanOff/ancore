@@ -245,7 +245,7 @@ export default function SchemaDialog({
               : saved
                 ? t('Odśwież zadanie')
                 : dialog.kind === 'subtask'
-                  ? t('Dodaj podzadanie')
+                  ? t('Utwórz podzadanie')
                   : dialog.kind === 'share'
                     ? t('Udostępnij')
                     : t('Zapisz')}

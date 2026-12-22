@@ -481,7 +481,8 @@ np. `KK-10` dla zadania i `KK-10-16` dla jego podzadania.
 Lista, tablica, backlog i szczegóły używają tego samego zadania.
 Szczegóły zadań głównych są pod `/space/<slug>/tasks/<klucz>/`, także scoped.
 Adres podzadania po kontroli dostępu prowadzi do zakładki „Podzadania”
-głównego przodka; edycja podzadania odbywa się w oknie nad tą listą.
+głównego przodka. Klucz i tytuł na tej liście otwierają okno podglądu.
+[API stron](FRONTEND.md#api-ekranów-v1) obsługuje podgląd i edycję osobno.
 Planowanie korzysta z `backend/spaces/backlog.py`; szczegóły: [Przestrzenie](SPACES.md).
 
 ## Wycofanie starszych systemów pracy (10.10.2026)

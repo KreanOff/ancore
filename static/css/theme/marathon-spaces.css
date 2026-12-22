@@ -443,7 +443,7 @@ select[data-ancore-custom-select-plain-status] + .ancore-custom-select__button .
 .work-task-page :is(.tasks-issue-shell, .tasks-issue-primary-body, .tasks-issue-primary, .tasks-issue-content) {
     background: var(--bg-main);
 }
-.work-task-page .work-task-heading {
+:is(.work-task-page, .work-subtask-preview) .work-task-heading {
     display: flex;
     align-items: center;
     gap: 9px;
@@ -451,15 +451,15 @@ select[data-ancore-custom-select-plain-status] + .ancore-custom-select__button .
     font: bold 18px/1.35 var(--marathon-display);
     letter-spacing: -.025em;
 }
-.work-task-page .work-task-heading > :is(svg, [data-icon]) { width: 20px; height: 20px; }
-.work-task-page .tasks-issue-description {
+:is(.work-task-page, .work-subtask-preview) .work-task-heading > :is(svg, [data-icon]) { width: 20px; height: 20px; }
+:is(.work-task-page, .work-subtask-preview) .tasks-issue-description {
     min-height: 0;
     margin-top: 12px;
     font-size: 16px;
     --app-text-color: color-mix(in srgb, var(--text-primary) 55%, var(--text-secondary));
     line-height: 1.55;
 }
-.work-task-page .tasks-issue-description.tasks-issue-muted { --app-text-color: var(--text-secondary); }
+:is(.work-task-page, .work-subtask-preview) .tasks-issue-description.tasks-issue-muted { --app-text-color: var(--text-secondary); }
 .work-task-page .tasks-issue-tool-row {
     height: auto;
     min-height: 36px;

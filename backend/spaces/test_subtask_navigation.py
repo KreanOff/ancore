@@ -1,11 +1,13 @@
-"""Subtasks are edited from their root task without exposing a full detail page."""
+"""Subtasks open for preview or editing without exposing a full detail page."""
 import json
+import re
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 
+from tasks.models import TaskTag
 from workplaces.models import create_workplace_for_user
 from workplaces.services import scoped_workplace_app_path
 from . import test_independent_tasks as fixtures
@@ -112,6 +114,83 @@ class SubtaskNavigationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context['task'].pk, self.task.pk)
 
+    def test_subtask_preview_returns_the_selected_child_without_an_edit_form(self):
+        self.config.settings['fields'] = [{'key': 'cost', 'label': 'Koszt', 'type': 'number', 'required': False}]
+        self.config.save()
+        self.nested.work_item.custom_values = {'cost': 0, 'removed': 'Nie pokazuj'}
+        self.nested.work_item.save(update_fields=['custom_values'])
+        self.nested.tags.add(TaskTag.objects.create(user=self.owner, workplace=self.workspace, space=self.space, name='Etap'))
+        self.nested.description = '<p>Opis <strong title="Etap">podzadania</strong></p><img src="stary.png">'
+        self.nested.created_by = self.member
+        self.nested.reminder_at = self.nested.created_at
+        self.nested.visibility, self.nested.private_owner = 'private', self.owner
+        self.nested.save()
+        for scoped in (False, True):
+            with self.subTest(scoped=scoped):
+                target = self.child_url(self.nested, '?preview=1', scoped)
+                response = self.client.get(self.api(scoped), {'url': target}, follow=True)
+                self.assertEqual(response.status_code, 200)
+                preview = response.json()
+                self.assertEqual(set(preview), {'item', 'description_html', 'tags', 'reminder_at', 'planning_fields',
+                                                'created_at', 'completion_date', 'created_by', 'visibility', 'can_edit'})
+                self.assertEqual(preview['item']['task_id'], self.nested.pk)
+                self.assertEqual(preview['item']['key'], self.nested.work_item.key)
+                self.assertTrue(preview['item']['editable'])
+                self.assertTrue(preview['can_edit'])
+                self.assertEqual(preview['description_html'], '<p>Opis <strong>podzadania</strong></p>')
+                self.assertEqual(preview['tags'], ['Etap'])
+                self.assertEqual(preview['planning_fields'], [{'name': 'custom_cost', 'label': 'Koszt', 'value': '0'}])
+                self.assertEqual(preview['created_by']['name'], self.member.email)
+                self.assertEqual(preview['visibility'], 'private')
+                self.assertTrue(preview['created_at'])
+                self.assertEqual(preview['reminder_at'], preview['created_at'])
+                self.assertIsNone(preview['completion_date'])
+
+    def test_subtask_preview_respects_transitions_and_rejects_stale_status(self):
+        self.login(self.member)
+        target = self.child_url(self.nested, '?preview=1')
+        item = self.client.get(self.api(), {'url': target}).json()['item']
+        self.assertEqual(urlsplit(item['action_url']).path, self.child_url(self.nested, 'action/'))
+        self.assertEqual([stage['key'] for stage in item['transitions']], ['in_progress'])
+        endpoint = self.api() + '?' + urlencode({'url': item['action_url']})
+        data = {'action': 'status', 'status': 'in_progress', 'source_status': item['status'],
+                'source_in_backlog': str(item['in_backlog']).lower()}
+        self.assertEqual(self.client.post(endpoint, {**data, 'status': 'closed'}).status_code, 400)
+        self.assertEqual(self.client.post(endpoint, {
+            **data, 'source_in_backlog': str(not item['in_backlog']).lower(),
+        }).status_code, 400)
+        self.assertTrue(self.client.post(endpoint, data).json()['saved'])
+        current = self.client.get(self.api(), {'url': target}).json()['item']
+        self.assertEqual(current['status'], 'in_progress')
+        self.assertEqual([stage['key'] for stage in current['transitions']], ['resolved'])
+        stale = self.client.post(endpoint, {**data, 'status': 'resolved'})
+        self.assertEqual(stale.status_code, 400)
+        self.assertTrue(stale.json()['error'])
+        self.nested.refresh_from_db()
+        self.child.refresh_from_db()
+        self.assertEqual(self.nested.status, 'in_progress')
+        self.assertEqual(self.nested.activities.get(action='status_changed').actor, self.member)
+        self.assertEqual(self.child.status, 'new')
+
+    def test_subtask_preview_rechecks_observer_access_to_a_private_parent(self):
+        self.child.visibility, self.child.private_owner = 'private', self.owner
+        self.child.save()
+        membership = SpaceTaskMembership.objects.create(task=self.child, user=self.member, role='observer')
+        self.login(self.member)
+        target = self.child_url(self.nested, '?preview=1')
+        preview = self.client.get(self.api(), {'url': target}).json()
+        self.assertEqual(preview['item']['task_id'], self.nested.pk)
+        self.assertFalse(preview['can_edit'])
+        self.assertFalse(preview['item']['editable'])
+        self.assertEqual(preview['item']['edit_url'], '')
+        self.assertEqual(preview['item']['action_url'], '')
+        self.assertEqual(preview['description_html'], '')
+        endpoint = self.api() + '?' + urlencode({'url': self.child_url(self.nested, 'action/')})
+        self.assertEqual(self.client.post(endpoint, {'action': 'status', 'status': 'in_progress'}).status_code, 403)
+        self.assertFalse(self.nested.activities.filter(action='status_changed').exists())
+        membership.delete()
+        self.assertEqual(self.client.get(self.api(), {'url': target}).status_code, 404)
+
     def test_access_checked_before_redirect_and_deleted_links_stay_missing(self):
         self.child.visibility, self.child.private_owner = 'private', self.owner
         self.child.save()
@@ -150,6 +229,12 @@ class SubtaskNavigationTests(TestCase):
         self.assertEqual(urlsplit(child['url']).path, self.child_url())
         self.assertEqual(urlsplit(child['edit_url']).path, self.child_url(suffix='edit/'))
         self.assertEqual(urlsplit(child['action_url']).path, self.child_url(suffix='action/'))
+        links = re.findall(r'<a\b[^>]*class="(?:work-item-key|tasks-row-title)"[^>]*>', response.content.decode())
+        child_links = [link for link in links if f'href="{child["url"]}"' in link]
+        self.assertEqual(len(child_links), 2)
+        for link in child_links:
+            self.assertIn('aria-haspopup="dialog"', link)
+            self.assertNotIn('data-work-open', link)
 
     def test_edit_dialog_and_save_return_to_root_also_from_backlog_and_legacy_urls(self):
         for view in ['list', 'backlog']:
@@ -186,6 +271,9 @@ class SubtaskNavigationTests(TestCase):
         self.child.refresh_from_db()
         self.assertTrue(self.child.is_completed)
         self.assertIsNotNone(self.child.completion_date)
+        preview = self.client.get(self.api(), {'url': self.child_url(suffix='?preview=1')}).json()
+        self.assertIsNotNone(preview['completion_date'])
+        self.assertEqual(preview['item']['status'], 'closed')
         self.assertTrue(self.child.activities.filter(action='status_changed', actor=self.owner).exists())
         target = self.child_url(suffix='edit/page/')
         response = self.client.post(self.api() + '?' + urlencode({'url': target}), {

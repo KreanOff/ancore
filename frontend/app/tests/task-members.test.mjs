@@ -138,6 +138,36 @@ test('task properties render as text and authorized users can open the separate 
   assert.doesNotMatch(module.exports.render(page('observer')), /\/edit\/page\/|Przejdź do: W toku/);
 });
 
+test('both subtask links offer a preview to editors and observers', () => {
+  for (const role of ['owner', 'observer']) {
+    const props = page(role);
+    const data = props.initial.data;
+    const url = '/space/test/tasks/TS-1-2/';
+    data.tab = 'subtasks';
+    data.children = [
+      {
+        ...data.item,
+        key: 'TS-1-2',
+        id: 2,
+        task_id: 2,
+        status: 'new',
+        title: 'Pierwszy etap',
+        url,
+        edit_url: url + 'edit/',
+        editable: data.can_edit,
+      },
+    ];
+    const html = module.exports.render(props);
+    const links = html.match(/<a class="(?:work-item-key|tasks-row-title)"[^>]*>/g);
+    assert.equal(links.length, 2);
+    for (const link of links) {
+      assert.ok(link.includes(`href="${url}"`));
+      assert.match(link, /aria-haspopup="dialog"/);
+      assert.match(link, /title="Podgląd podzadania TS-1-2"/);
+    }
+  }
+});
+
 test('task chat highlights selected names and leaves other text and plain comments intact', () => {
   const props = page('observer');
   const data = props.initial.data;

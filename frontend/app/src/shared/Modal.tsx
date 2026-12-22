@@ -29,7 +29,7 @@ export function Modal({
   header?: (close: () => void) => ReactNode;
   dialogClassName?: string;
   hostId?: string;
-  returnFocus?: HTMLElement | null;
+  returnFocus?: HTMLElement | null | (() => HTMLElement | null);
   id?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -38,7 +38,8 @@ export function Modal({
   const discard = useRef(false);
   useEffect(() => {
     const element = ref.current!;
-    const previous = returnFocus?.isConnected ? returnFocus : document.activeElement;
+    const trigger = typeof returnFocus === 'function' ? returnFocus() : returnFocus;
+    const previous = trigger?.isConnected ? trigger : document.activeElement;
     const background: HTMLElement[] = [];
     const close = () => window.AncoreTaskModals?.close(element);
     const beforeClose = (event: Event) => {
@@ -119,8 +120,11 @@ export function Modal({
       releaseBackground();
       if (!document.querySelector('.tasks-modal.is-open'))
         document.body.classList.remove('modal-open');
-      if (previous instanceof HTMLElement && previous.isConnected)
-        previous.focus({ preventScroll: true });
+      // Saving can move a row to a different group and replace its trigger.
+      const target =
+        !previous?.isConnected && typeof returnFocus === 'function' ? returnFocus() : previous;
+      if (target instanceof HTMLElement && target.isConnected)
+        target.focus({ preventScroll: true });
     };
   }, []);
   const host = document.getElementById(hostId);

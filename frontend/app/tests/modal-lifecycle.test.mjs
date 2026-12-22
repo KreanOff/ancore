@@ -199,6 +199,18 @@ for (const size of ['panel', 'compact']) {
   });
 }
 
+test('a replaced row receives focus after the modal releases the background', async () => {
+  let trigger = null;
+  const modal = mount({ returnFocus: () => trigger });
+  modal.page.isConnected = false;
+  trigger = new modal.page.constructor();
+  modal.close();
+  modal.finishAnimation();
+  await tick();
+  assert.equal(modal.page.inert, false);
+  assert.equal(modal.document.activeElement, trigger);
+});
+
 test('Escape preserves a dirty draft until discard is confirmed and animation ends', async () => {
   const modal = mount({ dirty: true });
   assert.equal(modal.escape().defaultPrevented, true);

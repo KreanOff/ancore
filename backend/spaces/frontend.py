@@ -224,21 +224,30 @@ def task_edit_page(request, context):
     }}
 
 
+def task_preview_payload(context):
+    from accounts.avatar import account_avatar
+    task = context['task']
+    return {
+        'item': item_payload(context['item']), 'can_edit': context['can_edit_task'],
+        'description_html': context['task_description_html'], 'tags': context['task_tags'], 'reminder_at': task.reminder_at,
+        'planning_fields': context['task_planning_fields'], 'visibility': task.visibility,
+        'created_at': task.created_at, 'completion_date': task.completion_date,
+        'created_by': {'name': task.created_by.get_full_name() or task.created_by.email, 'avatar': account_avatar(task.created_by)} if task.created_by else None,
+    }
+
+
 def task_page(request, context):
     from accounts.avatar import account_avatar
     task, item = context['task'], context['item']
     return {'type': 'space-task', 'title': f'{item.key} · {task.title}', 'message': context['error'], 'data': {
-        'item': item_payload(item), 'space': {'id': item.space_id, 'name': item.space.name, 'template': item.space.template, 'url': context['space_url']},
-        'description_html': context['task_description_html'], 'tags': context['task_tags'], 'reminder_at': task.reminder_at,
-        'planning_fields': context['task_planning_fields'], 'error': context['error'], 'can_edit': context['can_edit_task'],
-        'can_manage': context['can_manage_task'], 'favorite': context['is_favorite'],
+        **task_preview_payload(context),
+        'space': {'id': item.space_id, 'name': item.space.name, 'template': item.space.template, 'url': context['space_url']},
+        'error': context['error'], 'can_manage': context['can_manage_task'], 'favorite': context['is_favorite'],
         'back_url': context['back_url'], 'tabs': context['task_tabs'], 'tab': context['task_tab'],
         'edit_url': context['task_edit_url'], 'edit_page_url': context['task_edit_page_url'],
         'member_url': context['member_edit_url'], 'team_url': context['team_url'],
         'status': item.status, 'statuses': [status_appearance(s) for s in context['space'].display_statuses],
-        'created_at': task.created_at, 'completion_date': task.completion_date,
-        'created_by': {'name': task.created_by.get_full_name() or task.created_by.email, 'avatar': account_avatar(task.created_by)} if task.created_by else None,
-        'visibility': task.visibility, 'comments': [activity_payload(activity) for activity in context['comments']],
+        'comments': [activity_payload(activity) for activity in context['comments']],
         'history': [activity_payload(activity) for activity in context['history']],
         'files': [file_payload(file) for file in context['files']],
         'pagination': {key: context[f'{key}_pagination'] for key in ('comments', 'history', 'files', 'subtasks')},

@@ -316,6 +316,9 @@ Na stronie potwierdzenia Django przycisk destrukcyjny używa
   zatrzymanie zamknięcia w trakcie zapisu i potwierdzenie porzucenia szkicu.
   Przed rozpoczęciem asynchronicznego otwierania przechwyć przycisk, zanim
   stanie się nieaktywny, i przekaż go jako `returnFocus`.
+  Jeśli zapis może przenieść wiersz do innej grupy, przekaż funkcję zwracającą
+  bieżącą kontrolkę. Po odblokowaniu tła `Modal` wywoła ją ponownie, gdy
+  poprzednia kontrolka zniknęła z dokumentu.
 - Wspólne klasy przycisków określają wygląd akcji głównej, anulowania
   i operacji destrukcyjnej. Nazwa przycisku opisuje wykonywaną akcję,
   np. „Utwórz”, „Zapisz” lub „Usuń”.
@@ -739,8 +742,16 @@ Do 640 px tytuł i awatar są u góry, a pozostałe pola wraz z datą poniżej.
 [TaskMetadata](../frontend/app/src/shared/TaskMetadata.tsx) pomija zerowe liczniki.
 Siatka zachowuje miejsce na liczniki i punkty także przy braku wartości.
 
-Klucz i tytuł otwierają zadanie. W Podzadaniach otwierają okno edycji,
-jeśli użytkownik ma do niej dostęp. Przy ręcznym sortowaniu na Tablicy
+Klucz i tytuł otwierają zadanie. W zakładce „Podzadania” otwierają
+[podgląd](../frontend/app/src/tasks/SubtaskPreview.tsx) w oknie `Modal` także
+dla obserwatora. Obok opisu znajduje się ten sam
+[pasek boczny](../frontend/app/src/tasks/TaskDetails.tsx) co w zadaniu głównym.
+Do 760 px szerokości pasek jest pod opisem. Osoba z prawem edycji może zmienić
+etap bez zamykania okna lub przejść do formularza przez „Edytuj” w podglądzie
+albo na pasku po zaznaczeniu jednego wiersza. Po zamknięciu podglądu fokus
+wraca do klucza lub tytułu również po zmianie grupy. Jeśli filtr ukrył podzadanie,
+fokus wraca do zakładki „Podzadania”.
+Przy ręcznym sortowaniu na Tablicy
 i w Backlogu Alt + ↑ lub Alt + ↓ na kluczu albo tytule przesuwa zadanie
 w obrębie grupy i zachowuje fokus.
 

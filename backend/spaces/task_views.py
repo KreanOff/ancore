@@ -26,12 +26,14 @@ from dashboard.recent import remember_view
 from dashboard.collaboration import comment_mention_metadata, mention_choices
 from documents.previews import build_preview, inline_preview_response
 from workplaces.models import Workplace
+from workplaces.policy import restrict_page
 from .access import editable_to, require_editable, visible_to, tree_ids, task_people
 from .description import task_description_html
 from .forms import SubtaskForm, MemberForm, TaskEditForm, WorkLogForm
+from .frontend import item_payload, task_preview_payload
 from .models import Space, SpaceTask, SpaceTaskFile, SpaceTaskMembership, SpaceTaskWorkLog
 from .services import manage_space, record, set_status, space_url, task_subtasks_url, task_url, visible_items
-from .views import base_context, dialog_response, space_object, task_item
+from .views import base_context, decorate_items, dialog_response, space_object, task_item
 from .workflow import assert_snapshot
 
 
@@ -342,14 +344,27 @@ def task_lists(request, task):
     }
 
 
+def task_preview_context(item, can_edit):
+    task = item.task
+    custom_fields = []
+    for field in item.space.display_options('fields'):
+        value = item.custom_values.get(field['key'])
+        custom_fields.append({'name': 'custom_' + field['key'], 'label': field['label'],
+                              'value': '' if value is None else str(value)})
+    return {
+        'item': item, 'task': task, 'can_edit_task': can_edit,
+        'task_description_html': task_description_html(task.description),
+        'task_tags': list(task.tags.order_by('name').values_list('name', flat=True)),
+        'task_planning_fields': custom_fields,
+    }
+
+
 @login_required
 @require_http_methods(['GET', 'POST'])
 def detail(request, space_pk, key):
     item = task_item(request, space_pk, key)
     task, space = item.task, item.space
     if request.method == 'GET' and request.GET.get('block') == '1' and getattr(request, '_react_api', False):
-        from .frontend import item_payload
-        from .views import decorate_items
         from .workflow import block_responsible_people
         require_editable(SpaceTask.objects.filter(pk=task.pk), request.user)
         return JsonResponse({'type': 'space-block', 'title': t('Blokada {key}', key=item.key), 'data': {
@@ -358,6 +373,12 @@ def detail(request, space_pk, key):
                                           for person in block_responsible_people(task)],
         }})
     if request.method == 'GET' and task.parent_id:
+        if request.GET.get('preview') == '1' and getattr(request, '_react_api', False):
+            decorate_items(request, [item])
+            preview = task_preview_payload(task_preview_context(item, item.editable))
+            if not preview['can_edit']:
+                restrict_page({'data': preview})
+            return JsonResponse(preview)
         remember_view(request, task)
         return redirect(task_subtasks_url(request, task))
     can_edit = editable_to(SpaceTask.objects.filter(pk=task.pk), request.user).exists()
@@ -530,15 +551,7 @@ def detail(request, space_pk, key):
         params = request.GET.copy()
         params['tab'] = value
         tabs.append({'key': value, 'label': label, 'icon': icon, 'url': request.path + '?' + params.urlencode()})
-    custom_fields = []
-    for field in space.display_options('fields'):
-        value = item.custom_values.get(field['key'])
-        custom_fields.append({'name': 'custom_' + field['key'], 'label': field['label'],
-                              'value': '' if value is None else str(value)})
-    context.update(item=item, task=task, error=error, can_edit_task=can_edit,
-                   task_description_html=task_description_html(task.description),
-                   task_tags=list(task.tags.order_by('name').values_list('name', flat=True)),
-                   task_planning_fields=custom_fields,
+    context.update(task_preview_context(item, can_edit), error=error,
                    back_url=return_url(request, space), task_tab=tab, task_tabs=tabs, log_form=log_form, work_log_form=log_form, subtask_form=subtask_form,
                    work_log_url=request.get_full_path(), work_log_modal_open=bool(log_form.errors), subtask_modal_open=bool(subtask_form.errors),
                    task_edit_url=space_url(request, space, f'tasks/{key}/edit/'),
@@ -550,7 +563,6 @@ def detail(request, space_pk, key):
     context.update(work_log_context(request, task))
     from .task_team import team_context
     context.update(team_context(request, task))
-    from .views import decorate_items
     _, *children = decorate_items(request, [item, *context['subtasks']])
     for child in children:
         child.url = task_url(request, child.task)

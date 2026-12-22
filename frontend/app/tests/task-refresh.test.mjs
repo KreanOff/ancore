@@ -18,7 +18,7 @@ async function callbacks(file, names) {
   const found = new Map();
   function visit(node) {
     if (ts.isFunctionDeclaration(node) && names.includes(node.name?.text))
-      found.set(node.name.text, node.getText());
+      found.set(node.name.text, node.getText().replace(/^export /, ''));
     ts.forEachChild(node, visit);
   }
   visit(source);
@@ -31,6 +31,8 @@ async function callbacks(file, names) {
   ).code;
 }
 const schemaCallbacks = await callbacks('tasks/SchemaDialog.tsx', ['save']);
+const previewCallbacks = await callbacks('tasks/SubtaskPreview.tsx', ['changeStatus']);
+const workflowCallbacks = await callbacks('tasks/TaskWorkflow.tsx', ['statusChange']);
 const noteCallbacks = await callbacks('tags/NotesDialog.tsx', [
   'refresh',
   'actionError',
@@ -68,6 +70,57 @@ function deferred() {
   const promise = new Promise((done) => (resolve = done));
   return { promise, resolve };
 }
+
+test('the preview saves only an allowed child transition once and reloads both views', async () => {
+  const pending = deferred();
+  const requests = [];
+  const item = {
+    editable: true,
+    action_url: '/space/test/tasks/TS-1-2/action/',
+    status: 'new',
+    in_backlog: true,
+    transitions: [{ key: 'in_progress' }],
+  };
+  const context = {
+    ...execute(workflowCallbacks, {}),
+    AbortController,
+    api: '/api/v1/page/',
+    csrfToken: 'token',
+    data: { can_edit: false, item },
+    loading: false,
+    error: '',
+    saving: { current: null },
+    pageRequest: (api, url, token, signal, body) => {
+      requests.push({ url, ...body });
+      return pending.promise;
+    },
+    load: async () => requests.push('preview'),
+    onSaved: async () => requests.push('parent'),
+  };
+  setters(context, ['PendingStatus', 'ActionError']);
+  const { changeStatus } = execute(previewCallbacks, context);
+  await changeStatus('in_progress');
+  context.data.can_edit = true;
+  await changeStatus('closed');
+  assert.deepEqual(requests, []);
+  const first = changeStatus('in_progress');
+  await changeStatus('in_progress');
+  assert.equal(context.pendingStatus, 'in_progress');
+  assert.deepEqual(requests, [
+    {
+      url: item.action_url,
+      action: 'status',
+      status: 'in_progress',
+      source_status: 'new',
+      source_in_backlog: 'true',
+    },
+  ]);
+  pending.resolve({ saved: true });
+  await first;
+  assert.equal(context.pendingStatus, '');
+  assert.equal(context.actionError, '');
+  assert.deepEqual(requests.slice(1).sort(), ['parent', 'preview']);
+});
 
 function childHarness() {
   class HTMLElement {}

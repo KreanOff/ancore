@@ -653,7 +653,7 @@
             const checked = checkedSubtasks();
             const count = checked.length;
             const editUrl = count === 1
-                ? checked[0].closest('.tasks-issue-row').querySelector('.tasks-row-title[data-work-open]')?.getAttribute('href')
+                ? checked[0].closest('.tasks-issue-row').dataset.spaceSelectionEditUrl
                 : null;
             setSelectionLink(editSubtask, editUrl);
             syncToolbarCount(toolbar, count);

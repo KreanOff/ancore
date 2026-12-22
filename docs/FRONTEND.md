@@ -181,6 +181,17 @@ a klucz, tytuł, adres, etykieta stanu i termin pozostają w `row`.
 Pole `scrum` określa widoczność punktów oddzielnie dla każdego zadania.
 Filtry i „Dla ciebie” grupują zadania według kategorii, etykiety i koloru stanu.
 
+W zakładce „Podzadania” [SubtaskPreview](../frontend/app/src/tasks/SubtaskPreview.tsx)
+pobiera przez `useDialogRequest` dane wybranego podzadania. GET w API stron
+z adresem podzadania i parametrem `preview=1` ponownie sprawdza widoczność
+i zwraca wspólne dane `TaskDetailsData` z oczyszczonym opisem i właściwościami
+podzadania. [TaskSidebar](../frontend/app/src/tasks/TaskDetails.tsx) korzysta
+z tych samych przejść co w zadaniu głównym. Zmiana etapu wysyła `action=status`,
+`status`, `source_status` i `source_in_backlog` na `item.action_url` podzadania.
+Po zapisie odświeżane są podgląd i bieżąca lista rodzica. Ponowienie odczytu
+po błędzie nie powtarza zapisu. Zwykłe wejście pod adres podzadania nadal
+prowadzi do listy podzadań głównego przodka. „Edytuj” pobiera formularz z `edit_url`.
+
 ### Granice dostępu i błędy
 
 [Adapter](../backend/core/frontend.py) rozwiązuje ścieżkę przez `resolve()`
