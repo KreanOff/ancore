@@ -1,6 +1,9 @@
 import { t } from './shared/i18n';
-import { lazy, Suspense, useEffect } from 'react';
-import { setPageLocation, type PageProps } from './shared/page';
+import { useEffect } from 'react';
+import { setPageLocation, type Page, type PageProps } from './shared/page';
+import { preloadable } from './shared/preload';
+import { preloadSpaceView } from './spaces/views';
+import type { DetailData } from './spaces/types';
 const loaders: Record<string, () => Promise<{ default: React.ComponentType<PageProps> }>> = {
   calendar: () => import('./calendar/CalendarPage'),
   'for-you': () => import('./dashboard/ForYouPage'),
@@ -30,12 +33,19 @@ const loaders: Record<string, () => Promise<{ default: React.ComponentType<PageP
   'account-join': () => import('./workspaces/JoinPage'),
   'account-profile': () => import('./accounts/ProfilePage'),
 };
-const components = Object.fromEntries(
-  Object.entries(loaders).map(([key, load]) => [key, lazy(load)]),
-);
-export async function preloadPage(type: string) {
-  if (!loaders[type]) throw new Error(t('Nieobsługiwany ekran aplikacji.'));
-  await loaders[type]();
+const components = new Map(Object.entries(loaders).map(([key, load]) => [key, preloadable(load)]));
+
+function pageComponent(type: string) {
+  const component = components.get(type);
+  if (!component) throw new Error(t('Nieobsługiwany ekran aplikacji.'));
+  return component;
+}
+
+export async function preloadPage(page: Page) {
+  await Promise.all([
+    pageComponent(page.type).preload(),
+    page.type === 'space-detail' && preloadSpaceView((page.data as DetailData).view),
+  ]);
 }
 export default function PageApp(props: PageProps) {
   useEffect(() => {
@@ -48,22 +58,15 @@ export default function PageApp(props: PageProps) {
     target.hash = location.hash;
     if (target.href !== location.href) setPageLocation(target);
   }, [props.initial]);
-  const Component = components[props.initial.type];
-  if (!Component) throw new Error(t('Nieobsługiwany ekran aplikacji.'));
+  const Component = pageComponent(props.initial.type);
   return (
-    <Suspense
-      fallback={
-        <div role="status" className="tasks-empty-state">
-          {t('Wczytywanie…')}
-        </div>
-      }
-    >
+    <>
       <Component {...props} />
       {props.initial.read_only ? (
         <p className="workspace-read-only-hint" role="status">
           {t('Gość · dostęp tylko do odczytu')}
         </p>
       ) : null}
-    </Suspense>
+    </>
   );
 }

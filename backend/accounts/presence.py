@@ -49,11 +49,16 @@ def mark_user_seen(user, now=None, force=False):
     last_seen_at = getattr(user, 'last_seen_at', None)
     throttle = timedelta(seconds=write_throttle_seconds())
 
-    if current_status in _auto_statuses(user_model):
-        update_values['presence_status'] = user_model.PresenceStatus.ACTIVE
-
-    if force or not last_seen_at or now - last_seen_at >= throttle:
+    refresh = force or not last_seen_at or now - last_seen_at >= throttle
+    if refresh:
         update_values['last_seen_at'] = now
+
+    # The middleware may have expired a stale active row after loading this user.
+    if current_status == user_model.PresenceStatus.INACTIVE or (
+        current_status == user_model.PresenceStatus.ACTIVE
+        and (refresh or now - last_seen_at > timedelta(seconds=idle_seconds()))
+    ):
+        update_values['presence_status'] = user_model.PresenceStatus.ACTIVE
 
     if not update_values:
         return current_status

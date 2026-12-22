@@ -98,14 +98,25 @@ wskazuje serializer na podstawie nazwy szablonu w `SCREENS`. Przekazuje
 osadza dane przez `json_script` i przekazuje token CSRF w `data-csrf-token`.
 Strony uwierzytelniania mają własny [auth_base.html](../backend/accounts/templates/accounts/auth_base.html).
 
-[main.tsx](../frontend/app/src/main.tsx) używa `createRoot` i zastępuje
-początkowy HTML w odpowiednich kontenerach. W zalogowanej aplikacji działają
-dwa niezależne korzenie Reacta.
+[main.tsx](../frontend/app/src/main.tsx) uruchamia równolegle ładowanie
+powłoki i kodu wybranego ekranu. Rejestr w [PageApp](../frontend/app/src/PageApp.tsx)
+jest częścią modułu startowego. `preloadPage(page)` kończy się, gdy komponenty
+ekranu są gotowe do renderowania. Dopiero wtedy `createRoot` i pierwszy render
+Reacta zastępują HTML z Django. [Funkcja preloadable](../frontend/app/src/shared/preload.tsx)
+przechowuje osobno dla każdego importu sam komponent, bez danych użytkownika.
+W zalogowanej aplikacji działają dwa niezależne korzenie Reacta.
 
 | Kontener | Co do niego należy | Kiedy się zmienia |
 | --- | --- | --- |
 | `[data-react-global-panels]` | [Shell](../frontend/app/src/shell/Shell.tsx), menu, panele, powiadomienia i skróty | Zachowuje stan przy przejściu między ekranami. Dostaje aktualne dane powłoki. |
 | `[data-react-root="page"]` | `PageApp` i moduł załadowany dla danego `type` | Przy zmianie strony poprzedni komponent zostaje odmontowany, a kolejny dostaje własne `initial` i `csrfToken`. |
+
+W Przestrzeni Lista, Tablica i Backlog korzystają z [DetailPage](../frontend/app/src/spaces/DetailPage.tsx).
+Dla `space-detail` wartość `data.view` wskazuje dodatkowy
+[moduł zakładki](../frontend/app/src/spaces/views.ts). Podsumowanie, Oś czasu, Raporty i Ustawienia
+ładują się tylko wtedy, gdy są potrzebne, równolegle z `DetailPage`.
+Zmiana zakładki przechodzi przez nawigację. Lokalne odświeżenie wyników
+zachowuje widok.
 
 Zachowaj jeden komponent zarządzający każdym fragmentem DOM. Zachowanie
 w React wiąż w efektach i usuwaj przy odmontowaniu. Adapter poza korzeniem,
@@ -199,7 +210,7 @@ karty oraz ekrany z `data-app-full-navigation` zachowują pełną nawigację.
    ładowania, a bieżąca treść przestaje reagować na działania użytkownika.
 3. Inny Workspace w ścieżce wymaga pełnego przejścia. Zmiana konta, Workspace
    albo `build_id` wykryta w odpowiedzi również powoduje pobranie całej strony.
-4. `preparePage` ładuje kod modułu i brakujące arkusze z `page.styles`.
+4. `preparePage` równolegle ładuje kod przez `preloadPage` i brakujące arkusze z `page.styles`.
    [Rejestr stylów](../backend/core/shell.py) obsługuje też pierwszy HTML.
    Arkusz pobrany z `media="not all"` zaczyna działać dopiero po przyjęciu
    odpowiedzi. Błąd pobierania pozostawia dotychczasowy ekran i komunikat.
@@ -218,6 +229,7 @@ historię widoku. Przy usunięciu celu powrotu przekaż
 
 | Element | Stan i sposób aktualizacji |
 | --- | --- |
+| [Plan na dziś](../frontend/app/src/shell/TodaySidebar.tsx) | Panel początkowo zwinięty czeka z utworzeniem kalendarza i pierwszym odczytem do otwarcia. Po zwinięciu zachowuje załadowaną listę i miesiąc. Otwarty panel odświeża bieżącą stronę w widocznej karcie co minutę oraz po powrocie do karty lub zmianie w kalendarzu. |
 | [Wyszukiwarka](../frontend/app/src/shell/Search.tsx) | Puste pole pobiera ostatnie elementy przez `recent=1`. Jeden znak nie wywołuje żądania. Od dwóch znaków wyszukiwanie rusza po 180 ms, zmiana frazy anuluje starszy odczyt. |
 | [Kolekcje](../frontend/app/src/shell/Collections.tsx) | Menu Przestrzeni, Pulpitów i Filtrów korzystają z bieżących uprawnień. Zmiana gwiazdki odświeża menu bez utraty filtrów i szkicu aktualnej strony. |
 | [Powiadomienia](../frontend/app/src/shell/GlobalPanels.tsx) | W widocznej karcie licznik pobiera `summary=1` co 30 s i m.in. po odzyskaniu połączenia. [Panel](../frontend/app/src/shell/NotificationPanel.tsx) zachowuje filtry między otwarciami. Po potwierdzeniu pojedynczej operacji [aktualizuje listę](../frontend/app/src/shell/notificationState.ts) z uwzględnieniem bieżącej strony i podpisanego stanu listy. Operacje zbiorcze korzystają z [podpisanego stanu listy](MECHANISMS.md#11-historia-a-powiadomienia) i ponownie pobierają wyniki. |

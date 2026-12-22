@@ -3,7 +3,7 @@ from django.core.exceptions import PermissionDenied
 from django.http import Http404
 
 from core.i18n import lazy_t, t
-from .services import workplace_role
+from .services import active_workplace_role
 
 
 MODULES = (
@@ -18,7 +18,7 @@ def module_enabled(workplace, key):
 
 
 def read_only(request):
-    return workplace_role(request.user, getattr(request, 'workplace', None)) == 'guest'
+    return active_workplace_role(request) == 'guest'
 
 
 def module_for_request(request):

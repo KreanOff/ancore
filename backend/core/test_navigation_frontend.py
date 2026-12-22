@@ -3,8 +3,10 @@ import re
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from django.contrib.auth import get_user_model
+from django.db import connection
 from django.test import Client, TestCase
 from django.test.html import parse_html
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from dashboard.models import Dashboard, DashboardMembership, SavedTaskFilter
@@ -144,6 +146,26 @@ class ReactNavigationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()['shell']['workplace_id'], str(self.workspace.pk))
         self.assertIn(self.space.name, [row['name'] for row in response.json()['page']['data']['results']])
+
+    def test_repeat_navigation_reuses_role_and_favorites_without_rewriting_session(self):
+        target = scoped_workplace_app_path(self.workspace, 'spaces')
+        self.assertEqual(self.nav(target).status_code, 200)
+        with CaptureQueriesContext(connection) as queries:
+            response = self.nav(target)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.wsgi_request.session.modified)
+        self.assertFalse(response.json()['shell']['read_only'])
+        role = connection.ops.quote_name(WorkplaceMembership._meta.db_table)
+        favorites = connection.ops.quote_name(SidebarFavorite._meta.db_table)
+        self.assertEqual(sum(q['sql'].startswith(f'SELECT {role}."role"') for q in queries), 1)
+        self.assertEqual(sum(f'FROM {favorites} ' in q['sql'] for q in queries), 1)
+
+        self.membership.role = 'guest'
+        self.membership.save(update_fields=['role'])
+        payload = self.nav(target).json()
+        self.assertTrue(payload['shell']['read_only'])
+        self.assertTrue(payload['page']['read_only'])
+        self.assertTrue(all(not group['create_url'] for group in payload['shell']['collections']))
 
     def test_settings_link_and_screen_keep_the_open_workspace_scope(self):
         self.assertEqual(self.settings_url, f'/workplaces/{self.workspace.slug}/settings/')

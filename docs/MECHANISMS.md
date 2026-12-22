@@ -147,8 +147,10 @@ Obecność składa się z:
   `/accounts/presence/ping/` i współdzieli czas aktywności między kartami;
 - konfiguracji w `core/base.html` i `backend/ancore/settings.py`.
 
-Domyślne wartości: bezczynność 120 s, heartbeat 30 s, ograniczenie zapisu
-`last_seen_at` 25 s. Wymuszone aktualizacje mogą ominąć ograniczenie.
+Domyślnie bezczynność trwa 120 s, a przeglądarka wysyła heartbeat co 30 s.
+Przez 25 s od zapisu `last_seen_at` zwykłe żądanie aktywnej osoby pomija
+ponowny zapis jej obecności. Powrót osoby nieaktywnej zmienia status od razu.
+Wymuszone aktualizacje mogą ominąć ograniczenie.
 Automatycznie zmieniane są statusy aktywny/nieaktywny; ręczne statusy są
 traktowane osobno. Stare aktywne wpisy wygasają przy obsłudze żądań — nie ma
 osobnego workera obecności.
@@ -178,6 +180,14 @@ scoped URL modułu i potwierdzenie linku do dołączenia zmieniają aktywny kont
    i ustawia tylko `request.workplace`. Inna karta zachowuje swój wybór w sesji.
 4. Dla zwykłych adresów korzysta z sesji; jeśli potrzeba, wybiera dostępny albo kieruje do jawnego tworzenia.
 5. Zmiana Workspace nie przypisuje ani nie przenosi rekordów między katalogami.
+
+Przy kolejnych wejściach do tego samego Workspace middleware zapisuje w sesji
+tylko zmienione wartości wyboru i trybu adresów. Pozostałe zmiany sesji,
+w tym historia odwiedzin, nadal powodują jej zapis. Dla GET i HEAD
+`active_workplace_role(request)` współdzieli wynik odczytu roli między widokiem
+i nawigacją w obrębie jednego żądania, dla tego samego konta i Workspace.
+Następne żądanie sprawdza rolę od nowa. POST zachowuje ponowne sprawdzenia
+uprawnień pod blokadą.
 
 `ensure_default_workplace()` wybiera dostępny Workspace wskazany w osobistej
 preferencji, a przy jej braku pierwszy dostępny. Aktywny wybór sesji nadal ma

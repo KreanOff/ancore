@@ -42,8 +42,25 @@ def workplace_role(user, workplace):
     return role if role in {'admin', 'member', 'guest'} else ''
 
 
+def active_workplace_role(request):
+    """Share the active role within one page read. Writes must recheck it under lock."""
+    user = request.user
+    workplace = getattr(request, 'workplace', None)
+    if not workplace or getattr(request, 'method', None) not in {'GET', 'HEAD'}:
+        return workplace_role(user, workplace)
+    key = (user.pk, user.is_active, workplace.pk, workplace.owner_id)
+    if getattr(request, '_workplace_role_key', None) != key:
+        request._workplace_role = workplace_role(user, workplace)
+        request._workplace_role_key = key
+    return request._workplace_role
+
+
 def can_manage_team(user, workplace):
     return workplace_role(user, workplace) in {'owner', 'admin'}
+
+
+def can_manage_active_team(request):
+    return active_workplace_role(request) in {'owner', 'admin'}
 
 
 def workspace_owner(request):
@@ -58,7 +75,7 @@ def workspace_owner(request):
         return request.user
     key = (request.user.pk, workplace.pk)
     if getattr(request, '_workspace_owner_key', None) != key:
-        if not workplace_role(request.user, workplace):
+        if not active_workplace_role(request):
             raise PermissionDenied
         request._workspace_owner_key = key
         request._workspace_owner = workplace.owner
@@ -91,15 +108,15 @@ def ensure_default_workplace(user):
 
 
 def set_active_workplace(request, workplace):
-    request.session[ACTIVE_WORKPLACE_SESSION_KEY] = workplace.pk
-    request.session.modified = True
+    if request.session.get(ACTIVE_WORKPLACE_SESSION_KEY) != workplace.pk:
+        request.session[ACTIVE_WORKPLACE_SESSION_KEY] = workplace.pk
     request.workplace = workplace
     return workplace
 
 
 def enable_workspace_url_scope(request):
-    request.session[WORKPLACE_URL_SCOPE_SESSION_KEY] = True
-    request.session.modified = True
+    if request.session.get(WORKPLACE_URL_SCOPE_SESSION_KEY) is not True:
+        request.session[WORKPLACE_URL_SCOPE_SESSION_KEY] = True
 
 
 def workspace_url_scope_enabled(request):

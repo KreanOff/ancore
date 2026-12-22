@@ -13,7 +13,7 @@ from spaces.defaults import configuration_name_color
 from spaces.services import decorate_directory_spaces
 from spaces.access import visible_to
 from spaces.models import SpaceTask, Space
-from workplaces.services import can_manage_team, scoped_workplace_app_path, workplace_management_url, workspace_owner
+from workplaces.services import can_manage_active_team, scoped_workplace_app_path, workplace_management_url, workspace_owner
 
 from .recent import recent_views
 
@@ -243,7 +243,7 @@ def for_you_context(request):
             age = (timezone.localdate(now) - timezone.localdate(row['recent_at'])).days
             row['date_group'] = t('Dzisiaj') if age <= 0 else t('Wczoraj') if age == 1 else t('Ostatnie 7 dni') if tab == 'viewed' or age < 7 else t('Wcześniej')
     return {
-        'for_you_banner_settings_url': workplace_management_url(workplace) + '&tab=main' if can_manage_team(viewer, workplace) else '',
+        'for_you_banner_settings_url': workplace_management_url(workplace) + '&tab=main' if can_manage_active_team(request) else '',
         'for_you_tab': tab,
         'for_you_tabs': [{'key': key, 'label': label, 'icon': icon, 'url': page_url(tab=key)} for key, label, icon in TABS],
         'for_you_rows': rows, 'for_you_groups': _group_rows(rows), 'for_you_page': page,

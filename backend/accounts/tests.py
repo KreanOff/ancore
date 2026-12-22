@@ -11,7 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .forms import UserRegistrationForm
-from .presence import sync_stale_presence_statuses
+from .presence import mark_user_seen, sync_stale_presence_statuses
 from .views import _account_avatar
 
 
@@ -317,6 +317,24 @@ class ProfileViewTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'To ID Ancore jest już zajęte.')
+
+    @override_settings(USER_PRESENCE_WRITE_THROTTLE_SECONDS=25)
+    def test_recent_activity_skips_writes_but_reactivates_inactive_users(self):
+        now = timezone.now()
+        status = get_user_model().PresenceStatus
+        mark_user_seen(self.user, now=now, force=True)
+        with self.assertNumQueries(0):
+            self.assertEqual(mark_user_seen(self.user, now=now + timedelta(seconds=24)), status.ACTIVE)
+        self.assertEqual(self.user.last_seen_at, now)
+        self.user.presence_status = status.INACTIVE
+        self.user.save(update_fields=['presence_status'])
+        with self.assertNumQueries(1):
+            mark_user_seen(self.user, now=now + timedelta(seconds=24))
+        self.user.refresh_from_db()
+        self.assertEqual((self.user.presence_status, self.user.last_seen_at), (status.ACTIVE, now))
+        with self.assertNumQueries(1):
+            mark_user_seen(self.user, now=now + timedelta(seconds=25))
+        self.assertEqual(self.user.last_seen_at, now + timedelta(seconds=25))
 
     def test_presence_ping_marks_auto_status_active(self):
         self.user.presence_status = get_user_model().PresenceStatus.INACTIVE

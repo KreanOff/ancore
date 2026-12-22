@@ -18,8 +18,8 @@ oraz [Mechanizmy](MECHANISMS.md).
 | Katalog | Python poza migracjami | Migracje bez init | Szablony HTML | Metody test_* |
 | --- | ---: | ---: | ---: | ---: |
 | [backend/ancore](../backend/ancore) | 6 | 0 | 0 | 0 |
-| [backend/core](../backend/core) | 57 | 0 | 52 | 443 |
-| [backend/accounts](../backend/accounts) | 34 | 9 | 12 | 131 |
+| [backend/core](../backend/core) | 57 | 0 | 52 | 444 |
+| [backend/accounts](../backend/accounts) | 34 | 9 | 12 | 132 |
 | [backend/workplaces](../backend/workplaces) | 37 | 8 | 19 | 204 |
 | [backend/tasks](../backend/tasks) | 8 | 2 | 24 | 11 |
 | [backend/dashboard](../backend/dashboard) | 63 | 16 | 48 | 377 |
@@ -982,7 +982,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/workplaces/models.py](../backend/workplaces/models.py) — `generate_workplace_code`, `Workplace`, `delete_workplace_photo_after_commit`, `deleted_workplace_photo`, `WorkplaceMembership`, `invitation_expiry`, `InviteLink`, `WorkplaceInviteLink`, `ResourceInviteLink`, `ResourceInviteLinkUse`, `WorkplaceInviteLinkUse`, `SidebarFavorite`, `create_workplace_for_user`
 - [backend/workplaces/navigation.py](../backend/workplaces/navigation.py) — `sidebar_favorite_catalog`, `sidebar_favorite_is_active`, `sidebar_favorites_for_request`
 - [backend/workplaces/policy.py](../backend/workplaces/policy.py) — `module_enabled`, `read_only`, `module_for_request`, `module_for_path`, `check_access`, `restrict_page`
-- [backend/workplaces/services.py](../backend/workplaces/services.py) — `workplace_management_url`, `workplaces_for_user`, `workplace_role`, `can_manage_team`, `workspace_owner`, `workplace_people`, `default_workplace_for_user`, `ensure_default_workplace`, `set_active_workplace`, `enable_workspace_url_scope`, `workspace_url_scope_enabled`, `scoped_workplace_app_path`, `workplace_settings_url`, `scoped_workplace_segments`, `legacy_app_path_to_scoped`, `get_active_workplace`
+- [backend/workplaces/services.py](../backend/workplaces/services.py) — `workplace_management_url`, `workplaces_for_user`, `workplace_role`, `active_workplace_role`, `can_manage_team`, `can_manage_active_team`, `workspace_owner`, `workplace_people`, `default_workplace_for_user`, `ensure_default_workplace`, `set_active_workplace`, `enable_workspace_url_scope`, `workspace_url_scope_enabled`, `scoped_workplace_app_path`, `workplace_settings_url`, `scoped_workplace_segments`, `legacy_app_path_to_scoped`, `get_active_workplace`
 - [backend/workplaces/sharing.py](../backend/workplaces/sharing.py) — `noop`, `SharingTarget`, `encode_sharing_settings_query`, `sharing_url`, `revoke_resource_links`, `load_target`, `management_target`, `role_choices`, `available_accounts`, `ResourceMemberForm`, `directory_members`, `render_sharing`, `resource_directory`, `resource_candidates`, `add_resource_members`, `update_resource_member`, `create_resource_link`, `revoke_resource_link`, `redeem_link`, `join_resource`
 - [backend/workplaces/team_views.py](../backend/workplaces/team_views.py) — `TeamRoleSelect`, `AccountIdentitiesInput`, `AccountIdentitiesField`, `resolve_accounts`, `search_accounts`, `AddMemberForm`, `member_candidates`, `team`, `team_context`, `member_update`
 - [backend/workplaces/templatetags/__init__.py](../backend/workplaces/templatetags/__init__.py)
@@ -1809,6 +1809,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [frontend/app/src/shared/issue-type-color.ts](../frontend/app/src/shared/issue-type-color.ts)
 - [frontend/app/src/shared/liveSearch.ts](../frontend/app/src/shared/liveSearch.ts)
 - [frontend/app/src/shared/page.ts](../frontend/app/src/shared/page.ts)
+- [frontend/app/src/shared/preload.tsx](../frontend/app/src/shared/preload.tsx)
 - [frontend/app/src/shared/status-color.ts](../frontend/app/src/shared/status-color.ts)
 - [frontend/app/src/shared/table.tsx](../frontend/app/src/shared/table.tsx)
 - [frontend/app/src/shared/useDialogRequest.ts](../frontend/app/src/shared/useDialogRequest.ts)
@@ -1875,6 +1876,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [frontend/app/src/spaces/useItemMotion.ts](../frontend/app/src/spaces/useItemMotion.ts)
 - [frontend/app/src/spaces/useSummaryMotion.ts](../frontend/app/src/spaces/useSummaryMotion.ts)
 - [frontend/app/src/spaces/useWorkflowCamera.ts](../frontend/app/src/spaces/useWorkflowCamera.ts)
+- [frontend/app/src/spaces/views.ts](../frontend/app/src/spaces/views.ts)
 - [frontend/app/src/spaces/workflow-board.ts](../frontend/app/src/spaces/workflow-board.ts)
 - [frontend/app/src/spaces/workflow-minimap.ts](../frontend/app/src/spaces/workflow-minimap.ts)
 - [frontend/app/src/spaces/workflow-viewport.ts](../frontend/app/src/spaces/workflow-viewport.ts)
@@ -1935,6 +1937,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [frontend/app/tests/navigation.test.mjs](../frontend/app/tests/navigation.test.mjs)
 - [frontend/app/tests/notification-state.test.mjs](../frontend/app/tests/notification-state.test.mjs)
 - [frontend/app/tests/office-save.test.mjs](../frontend/app/tests/office-save.test.mjs)
+- [frontend/app/tests/page-loading.test.mjs](../frontend/app/tests/page-loading.test.mjs)
 - [frontend/app/tests/paginated-page.test.mjs](../frontend/app/tests/paginated-page.test.mjs)
 - [frontend/app/tests/pulpit-access-draft.test.mjs](../frontend/app/tests/pulpit-access-draft.test.mjs)
 - [frontend/app/tests/pulpit-grid-editor.test.mjs](../frontend/app/tests/pulpit-grid-editor.test.mjs)
@@ -2093,7 +2096,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/core/test_navigation_frontend.py](../backend/core/test_navigation_frontend.py).
 
-- `ReactNavigationTests`: 29 metod testowych.
+- `ReactNavigationTests`: 30 metod testowych.
 
 ### backend/core/test_production.py
 
@@ -2236,7 +2239,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 - `UserRegistrationFormTests`: 2 metod testowych.
 - `AuthPageViewTests`: 3 metod testowych.
-- `ProfileViewTests`: 13 metod testowych.
+- `ProfileViewTests`: 14 metod testowych.
 - `SingleAccountSessionTests`: 6 metod testowych.
 
 ### backend/workplaces/test_avatars.py

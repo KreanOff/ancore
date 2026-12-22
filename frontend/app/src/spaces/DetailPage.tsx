@@ -19,13 +19,10 @@ import {
   ItemToolbar,
   type FilterUrlChange,
 } from './ItemToolbar';
-import Summary from './Summary';
-import SettingsPage from './SettingsPage';
+import { ReportsView, SettingsPage, Summary, Timeline } from './views';
 import { SpaceHeader } from './SpaceHeader';
 import { dateLabel, type DetailData, type Item, type Sprint, type Status } from './types';
 import { useItemMotion } from './useItemMotion';
-import Timeline from './TimelineView';
-import ReportsView from './ReportsView';
 import { boardMoveError, wipReached } from './kanban';
 
 type ItemQueryOperation = NonNullable<Parameters<FilterUrlChange>[1]>;

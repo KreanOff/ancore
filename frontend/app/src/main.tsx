@@ -1,9 +1,9 @@
 import { t } from './shared/i18n';
-import { Component, type ComponentType, type ReactNode } from 'react';
+import { Component, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
 import type { Page } from './shared/page';
-import type { PageProps } from './shared/page';
+import PageApp, { preloadPage } from './PageApp';
 import type { NavigationEnvelope } from './shell/navigation-types';
 
 // A new hashed entry can arrive through partial navigation after a deployment.
@@ -14,7 +14,6 @@ const roots = new Map<HTMLElement, Root>();
 const pending = new WeakSet<HTMLElement>();
 let panelsRoot: Root | undefined;
 let mountingPanels = false;
-let PageComponent: ComponentType<PageProps>;
 const stylesEnd = document.querySelector('meta[name="ancore-screen-styles"]');
 const styles = new Map(
   Array.from(document.querySelectorAll<HTMLLinkElement>('link[data-screen-stylesheet]'), (link) => [
@@ -69,13 +68,7 @@ function applyScreenStyles(urls: string[]) {
 
 async function preparePage(envelope: NavigationEnvelope) {
   const loads = (envelope.page.styles || []).map((href) => screenStyle(href).ready);
-  loads.push(
-    import('./PageApp').then(async (module) => {
-      PageComponent = module.default;
-      await module.preloadPage(envelope.page.type);
-    }),
-  );
-  await Promise.all(loads);
+  await Promise.all([preloadPage(envelope.page), ...loads]);
 }
 function renderPage(envelope: NavigationEnvelope) {
   unmount();
@@ -101,7 +94,7 @@ function renderPage(envelope: NavigationEnvelope) {
   flushSync(() =>
     root.render(
       <FrontendBoundary>
-        <PageComponent initial={envelope.page} csrfToken={envelope.csrf_token} />
+        <PageApp initial={envelope.page} csrfToken={envelope.csrf_token} />
       </FrontendBoundary>,
     ),
   );
@@ -136,7 +129,7 @@ async function mount() {
     const data = document.getElementById(host.dataset.bootstrapId || '')?.textContent;
     if (!data) throw new Error('Missing frontend data');
     const initial: Page = JSON.parse(data);
-    const PageApp = (await import('./PageApp')).default;
+    await preloadPage(initial);
     if (disposed || !host.isConnected) return;
     document.getElementById('app-page-modals')?.replaceChildren();
     document.querySelector('[data-right-sidebar-fallback]')?.remove();

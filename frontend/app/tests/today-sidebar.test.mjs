@@ -142,12 +142,13 @@ function harness() {
     timers.set(id, callback);
     return id;
   };
-  const document = {
+  const document = Object.assign(new EventTarget(), {
     visibilityState: 'visible',
     querySelector: () => null,
-  };
+  });
   const react = {
     ...require('react'),
+    memo: (component) => component,
     useState(initial) {
       const index = cursor++;
       if (!(index in values)) values[index] = typeof initial === 'function' ? initial() : initial;
@@ -260,10 +261,48 @@ function harness() {
   };
 }
 
+test('a collapsed sidebar defers its calendar and request until opened on the current page', async () => {
+  const app = harness();
+  app.render({ expanded: false });
+  const url = '/workplaces/w_second/calendar/sidebar/';
+  app.render({ url, calendarUrl: '/workplaces/w_second/calendar/' });
+  app.focus();
+  app.changed();
+  app.document.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(app.requests.length, 0);
+  assert.equal(app.timers.size, 0);
+  assert.equal(app.byClass('today-sidebar__day').length, 0);
+  app.render({ expanded: true });
+  assert.equal(app.requests.length, 1);
+  assert.equal(app.requests[0].args[1], url);
+  assert.match(app.allText(), /Wczytywanie planu/);
+  await app.succeed(0);
+  const today = app.byClass('is-today')[0];
+  assert.equal(today.props.href, '/workplaces/w_second/calendar/?date=2026-11-12');
+  assert.equal(today.props['aria-label'], 'czwartek, 12 listopada 2026');
+  app.unmount();
+});
+
+test('an expanded sidebar in a background tab starts once on visibility and cleans up', () => {
+  const app = harness();
+  app.document.visibilityState = 'hidden';
+  app.render();
+  app.tick();
+  app.changed();
+  assert.equal(app.requests.length, 0);
+  app.document.visibilityState = 'visible';
+  app.document.dispatchEvent(new Event('visibilitychange'));
+  app.focus();
+  assert.equal(app.requests.length, 1);
+  app.unmount();
+  app.document.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(app.requests.length, 1);
+});
+
 test('today sidebar shows space groups followed by calendar, with task appearance and day links', async () => {
   const app = harness();
   app.render();
-  assert.equal(app.requests.length, 1, 'mount and expanded refresh share one pending request');
+  assert.equal(app.requests.length, 1);
   assert.match(app.allText(), /Wczytywanie planu/);
   await app.succeed(0);
   const rows = app.byClass('today-sidebar__task');
@@ -355,14 +394,18 @@ test('focus and timed refresh retain the loaded window and pause when hidden or 
   app.tick();
   assert.equal(app.requests.length, 3);
   app.document.visibilityState = 'visible';
+  app.button(/^Następny miesiąc/).props.onClick();
   app.render({ expanded: false });
   app.focus();
+  app.document.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(app.byClass('today-sidebar__task').length, 4);
   assert.equal(app.timers.size, 0);
   assert.equal(app.requests.length, 3);
   app.render({ expanded: true });
   assert.equal(app.requests[3].args[1], moreUrl);
   await app.succeed(3, payload(4));
   assert.equal(app.byClass('today-sidebar__task').length, 4);
+  assert.equal(text(app.byClass('today-sidebar__month')[0]), 'grudzień 2026');
   assert.equal(app.timers.size, 1);
   app.unmount();
 });

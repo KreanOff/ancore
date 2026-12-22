@@ -10,7 +10,7 @@ from core.i18n import t
 from core.list_window import PAGE_SIZE
 from .access import editable_to, tree_ids, visible_to
 from .models import SpaceTask, SpaceTaskActivity
-from workplaces.services import can_manage_team, scoped_workplace_app_path, workplace_settings_url, workspace_owner
+from workplaces.services import can_manage_active_team, scoped_workplace_app_path, workplace_settings_url, workspace_owner
 from .models import Space, Sprint, WorkItem
 
 
@@ -51,13 +51,13 @@ def manageable_spaces(request):
         | Q(memberships__user=request.user, memberships__role='admin')
     )
     public = Q(visibility='public')
-    if not can_manage_team(request.user, request.workplace):
+    if not can_manage_active_team(request):
         public &= Q(responsible_user=request.user)
     return visible_spaces(request).filter(private | public).distinct()
 
 
 def can_manage_spaces(request):
-    return can_manage_team(request.user, request.workplace) or manageable_spaces(request).exists()
+    return can_manage_active_team(request) or manageable_spaces(request).exists()
 
 
 def visible_items(request):
@@ -91,11 +91,11 @@ def manage_space(request, space):
     project = space
     if project.visibility == 'private':
         return project.private_owner_id == request.user.pk or project.memberships.filter(user=request.user, role='admin').exists()
-    return can_manage_team(request.user, request.workplace) or project.responsible_user_id == request.user.pk
+    return can_manage_active_team(request) or project.responsible_user_id == request.user.pk
 
 
 def manage_configuration(request, space):
-    return can_manage_team(request.user, request.workplace) if space.configuration.shared else manage_space(request, space)
+    return can_manage_active_team(request) if space.configuration.shared else manage_space(request, space)
 
 
 def task_url(request, task):

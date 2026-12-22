@@ -1,5 +1,5 @@
 import { t, locale } from '../shared/i18n';
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { addDays, dateKey, monthBounds, periodStep, weekdays } from '../calendar/dates';
 import { Icon } from '../shared/Icon';
 import { Pagination, type PaginationData } from '../shared/Pagination';
@@ -43,7 +43,15 @@ interface TodayData {
   pagination: PaginationData;
 }
 
-export default function TodaySidebar({
+const monthLabel = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' });
+const dayLabel = new Intl.DateTimeFormat(locale, {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
+function TodaySidebar({
   api,
   url,
   calendarUrl,
@@ -97,7 +105,8 @@ export default function TodaySidebar({
     currentTarget.current = url;
     retryTarget.current = url;
     setData(undefined);
-    void load(url);
+    setLoading(true);
+    setError('');
     return () => {
       pending.current?.abort();
       pending.current = undefined;
@@ -114,19 +123,24 @@ export default function TodaySidebar({
       // A request started before a save may still contain the previous event values.
       pending.current?.abort();
       pending.current = undefined;
-      void load();
+      refresh();
     };
     // Refresh today's plan on the currently displayed page.
     refresh();
     const timer = window.setInterval(refresh, 60000);
+    document.addEventListener('visibilitychange', refresh);
     window.addEventListener('focus', refresh);
     window.addEventListener('ancore:calendar-changed', changed);
     return () => {
       clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
       window.removeEventListener('focus', refresh);
       window.removeEventListener('ancore:calendar-changed', changed);
     };
   }, [expanded, api, url, token]);
+
+  // Keep the loaded list mounted when collapsed to preserve scroll and group state.
+  if (!expanded && !data) return null;
 
   const today = data?.today || dateKey(new Date());
   const shownMonth = month || new Date(`${today}T12:00:00`);
@@ -143,7 +157,7 @@ export default function TodaySidebar({
         <section className="today-sidebar__calendar" aria-label={t('Kalendarz')}>
           <div className="today-sidebar__month-nav">
             <span className="today-sidebar__month" aria-live="polite">
-              {shownMonth.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}
+              {monthLabel.format(shownMonth)}
             </span>
             <button
               type="button"
@@ -178,12 +192,7 @@ export default function TodaySidebar({
                   href={dayUrl(key)}
                   className={`today-sidebar__day${date.getMonth() !== shownMonth.getMonth() ? ' is-outside' : ''}${key === today ? ' is-today' : ''}`}
                   aria-current={key === today ? 'date' : undefined}
-                  aria-label={date.toLocaleDateString(locale, {
-                    weekday: 'long',
-                    day: 'numeric',
-                    month: 'long',
-                    year: 'numeric',
-                  })}
+                  aria-label={dayLabel.format(date)}
                 >
                   {date.getDate()}
                 </a>
@@ -290,3 +299,5 @@ export default function TodaySidebar({
     </RightSidebarContent>
   );
 }
+
+export default memo(TodaySidebar);

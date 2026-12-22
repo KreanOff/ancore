@@ -84,8 +84,9 @@ def shell_payload(request, context=None):
     from workplaces.policy import module_enabled, read_only
     links = {key: item for key, item in links.items() if module_enabled(workplace, item.get('app', ''))}
     collections = [item for item in collections if module_enabled(workplace, {'pulpits': 'dashboards'}.get(item['key'], item['key']))]
-    for item in collections:
-        if read_only(request):
+    readonly = read_only(request)
+    if readonly:
+        for item in collections:
             item['create_url'] = ''
             for row in item['starred'] + item['recent']:
                 row['settings_url'] = ''
@@ -104,7 +105,7 @@ def shell_payload(request, context=None):
         today_sidebar_url = sidebar_url(request, mode)
     return {
         'account_id': str(request.user.pk), 'workplace_id': str(workplace.pk) if workplace else '',
-        'read_only': read_only(request), 'disabled_modules': workplace.disabled_modules if workplace else [],
+        'read_only': readonly, 'disabled_modules': workplace.disabled_modules if workplace else [],
         'mode': mode, 'settings_category': settings_category, 'url': request.get_full_path(),
         'sidebar_url': today_sidebar_url,
         'settings_back': {'url': settings_back_url, 'label': t('Wróć')} if settings_back_url else None,
@@ -122,7 +123,7 @@ def shell_payload(request, context=None):
                     'url': reverse('profile'), 'active': resolver.view_name == 'profile'},
         'settings_url': data['settings_center_url'], 'settings_active': mode in {'settings', 'space-settings', 'pulpit-settings', 'workspace-settings', 'filter-settings', 'drive-settings'} or app == 'workplaces' or data.get('pulpits_management_mode', False),
         'workplaces_url': workplaces_url, 'links': links,
-        'favorites': favorite_items(request, workplace) if workplace else [],
+        'favorites': data['sidebar_favorites'],
         'favorite_toggle_url': reverse('workplaces:toggle-sidebar-favorite', args=[workplace.pk]) if workplace else '',
         'favorite_reorder_url': reverse('workplaces:reorder-sidebar-favorites', args=[workplace.pk]) if workplace else '',
         'collections': collections, 'default_pulpit_url': data.get('default_dashboard_url', ''),
