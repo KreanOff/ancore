@@ -232,9 +232,24 @@ body .notification-card__actions [data-notification-action="delete"]:is(:hover, 
     display: flex; align-items: center; justify-content: center; gap: 0.75rem;
     padding: 0.8rem 1.1rem; border-top: 1px solid var(--border-color); font-size: 11px;
 }
-.notifications-new-items {
-    margin: 0.7rem 1.1rem 0; padding: 0.6rem; border: 1px solid var(--border-color); border-radius: var(--radius);
-    background: var(--primary-button-bg); color: var(--text-primary); font: inherit; font-size: 12px; cursor: pointer;
+body .notifications-toolbar.app-toolbar .notifications-new-items:not([hidden]) + [data-notification-refresh],
+body .notifications-toolbar.app-toolbar:has(.notifications-new-items:not([hidden])) .notifications-toolbar__read span {
+    display: none;
+}
+body .notifications-panel .notifications-toolbar:has(.notifications-new-items:not([hidden])) .notifications-toolbar__read {
+    flex: none;
+    width: var(--app-toolbar-control-height);
+    padding: 0;
+}
+body .notifications-panel .notifications-toolbar .app-toolbar__actions .notifications-new-items {
+    flex: 0 1 auto;
+    padding-inline: var(--app-toolbar-gap);
+    font-size: var(--font-size-sm);
+}
+.notifications-panel .notifications-toolbar .app-toolbar__actions .notifications-new-items span {
+    white-space: normal;
+    text-wrap: balance;
+    line-height: 1.15;
 }
 .notifications-error { margin: 0.7rem 1.1rem; padding: 0.7rem; border: 1px solid var(--border-color); border-left: 3px solid var(--error-color); border-radius: var(--radius); font-size: 12px; }
 .notifications-panel__content > .global-search-state,

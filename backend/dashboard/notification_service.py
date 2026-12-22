@@ -4,7 +4,7 @@ from itertools import islice
 
 from django.core import signing
 from django.db import transaction
-from django.db.models import BooleanField, Case, F, OuterRef, Q, Subquery, Value, When
+from django.db.models import BooleanField, Case, Count, F, FilteredRelation, Q, Value, When, Window
 from django.db.models.functions import Coalesce
 from django.http import Http404
 from django.utils import timezone
@@ -99,7 +99,8 @@ def notification_filters(user, params):
     return {'view': view, 'workspace': workspace}
 
 
-def notification_sources(user, workspace='', *, include_deleted=False):
+def notification_sources(user, *, include_deleted=False):
+    """Deliver due reminders once and build the account-wide scope for this request."""
     sources = {
         'space-reminders': space_reminders_for_user(user),
         'spaces': space_visible_to(SpaceTaskActivity.objects.filter(kind='comment'), user),
@@ -107,16 +108,16 @@ def notification_sources(user, workspace='', *, include_deleted=False):
     for source, queryset in sources.items():
         if source == 'spaces':
             queryset = queryset.annotate(inbox_mentioned=Case(When(Q(metadata__mentions__contains=[{'user_id': user.pk}]) & ~Q(actor_id=user.pk), then=Value(True)), default=Value(False), output_field=BooleanField()), inbox_followed=Value(False, output_field=BooleanField()))
-        if workspace:
-            queryset = queryset.filter(task__space__workplace_id=workspace)
-        state = NotificationState.objects.filter(user=user, **{SOURCES[source]: OuterRef('pk')})
         default_read = Value(False) if source == 'space-reminders' else Case(
             When(actor_id=user.pk, then=Value(True)), default=Value(False), output_field=BooleanField(),
         )
-        sources[source] = queryset.annotate(
-            inbox_read=Coalesce(Subquery(state.values('is_read')[:1]), default_read),
-            inbox_archived=Coalesce(Subquery(state.values('is_archived')[:1]), Value(False)),
-            inbox_deleted=Coalesce(Subquery(state.values('is_deleted')[:1]), Value(False)),
+        # A source has at most one state for this user. Keep rows without a receipt.
+        sources[source] = queryset.alias(
+            receipt=FilteredRelation('notificationstate', condition=Q(notificationstate__user=user)),
+        ).annotate(
+            inbox_read=Coalesce('receipt__is_read', default_read),
+            inbox_archived=Coalesce('receipt__is_archived', Value(False)),
+            inbox_deleted=Coalesce('receipt__is_deleted', Value(False)),
         )
         if not include_deleted:
             sources[source] = sources[source].filter(inbox_deleted=False)
@@ -126,8 +127,10 @@ def notification_sources(user, workspace='', *, include_deleted=False):
 def filtered_sources(user, filters, asof=None, sources=None):
     view = filters['view']
     if sources is None:
-        sources = notification_sources(user, filters['workspace'])
+        sources = notification_sources(user)
     for source, queryset in sources.items():
+        if filters['workspace']:
+            queryset = queryset.filter(task__space__workplace_id=filters['workspace'])
         if view in {'mentions', 'following'}:
             if source != 'spaces':
                 continue
@@ -142,11 +145,20 @@ def filtered_sources(user, filters, asof=None, sources=None):
         yield source, queryset
 
 
-def notification_summary(user):
-    sources = notification_sources(user)
-    unread = sum(qs.filter(inbox_read=False, inbox_archived=False).count() for qs in sources.values())
-    # A signature lets the UI announce new items even when the unread count stays equal.
-    latest = [qs.order_by('-created_at', '-pk').values_list('pk', flat=True).first() for qs in sources.values()]
+def notification_summary(user, *, sources=None):
+    if sources is None:
+        sources = notification_sources(user)
+    unread = 0
+    latest = []
+    for queryset in sources.values():
+        # The revision also includes read and archived entries. Count only active
+        # unread entries in the same query before limiting it to the latest row.
+        row = queryset.annotate(
+            active_unread=Window(Count('pk', filter=Q(inbox_read=False, inbox_archived=False))),
+        ).order_by('-created_at', '-pk').values_list('pk', 'active_unread').first()
+        pk, count = row or (None, 0)
+        latest.append(pk)
+        unread += count
     return {'unread_count': unread, 'revision': latest}
 
 
@@ -200,8 +212,9 @@ def _serialize(source, row, today):
     }
 
 
-def notification_page(user, filters, cursor='', *, number=1):
-    sources = notification_sources(user, filters['workspace'])
+def notification_page(user, filters, cursor='', *, number=1, sources=None):
+    if sources is None:
+        sources = notification_sources(user)
     data = {'user': user.pk, 'asof': timezone.now().isoformat(), 'filters': filters}
     anchor = None
     if cursor:
@@ -212,12 +225,13 @@ def notification_page(user, filters, cursor='', *, number=1):
         anchor = decoded.get('anchor')
     asof = datetime.fromisoformat(data['asof'])
     sources_by_name = {}
-    total = unread = deletable = 0
+    total = unread = 0
     for source, queryset in filtered_sources(user, filters, asof, sources=sources):
-        count = queryset.count()
-        total += count
-        deletable += count
-        unread += count if filters['view'] == 'unread' else queryset.filter(inbox_read=False).count()
+        counts = queryset.aggregate(total=Count('pk'), unread=Count('pk', filter=Q(inbox_read=False)))
+        if not counts['total']:
+            continue
+        total += counts['total']
+        unread += counts['unread']
         if anchor:
             rank = 1
             if rank < anchor[0]:
@@ -236,15 +250,20 @@ def notification_page(user, filters, cursor='', *, number=1):
     # Older cursor clients already provide an anchor instead of an offset.
     number = 1 if anchor else page_number(number, max(1, (total + PAGE_SIZE - 1) // PAGE_SIZE))
     offset = (number - 1) * PAGE_SIZE
-    keys = [queryset.order_by().values(_stamp=F('created_at'), _key=F('pk'), _kind=Value(source))
-            for source, queryset in sources_by_name.items()]
-    combined = keys[0].union(*keys[1:], all=True).order_by('-_stamp', '-_key', '_kind')
-    ids = {source: [] for source in sources_by_name}
-    for key in combined[offset:offset + PAGE_SIZE + 1]:
-        ids[key['_kind']].append(key['_key'])
-    candidates = [(source, row) for source, queryset in sources_by_name.items()
-                  for row in queryset.filter(pk__in=ids[source])]
-    candidates.sort(key=lambda pair: _sort_key(*pair))
+    candidates = []
+    if len(sources_by_name) == 1:
+        source, queryset = next(iter(sources_by_name.items()))
+        candidates = [(source, row) for row in queryset.order_by('-created_at', '-pk')[offset:offset + PAGE_SIZE + 1]]
+    elif sources_by_name:
+        keys = [queryset.order_by().values(_stamp=F('created_at'), _key=F('pk'), _kind=Value(source))
+                for source, queryset in sources_by_name.items()]
+        combined = keys[0].union(*keys[1:], all=True).order_by('-_stamp', '-_key', '_kind')
+        ids = {source: [] for source in sources_by_name}
+        for key in combined[offset:offset + PAGE_SIZE + 1]:
+            ids[key['_kind']].append(key['_key'])
+        candidates = [(source, row) for source, queryset in sources_by_name.items()
+                      for row in queryset.filter(pk__in=ids[source])]
+        candidates.sort(key=lambda pair: _sort_key(*pair))
     visible = candidates[:DASHBOARD_NOTIFICATION_LIMIT]
     snapshot = signing.dumps(data, salt=SIGNING_SALT, compress=True)
     next_cursor = ''
@@ -256,7 +275,7 @@ def notification_page(user, filters, cursor='', *, number=1):
     page = {
         'dashboard_notifications': [_serialize(source, row, today) for source, row in visible],
         'dashboard_notification_count': total, 'filtered_unread_count': unread,
-        'deletable_count': deletable, 'notification_filters': filters,
+        'deletable_count': total, 'notification_filters': filters,
         'snapshot': snapshot, 'next_cursor': next_cursor, 'page': number,
     }
     if filters['workspace']:

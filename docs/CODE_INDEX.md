@@ -22,7 +22,7 @@ oraz [Mechanizmy](MECHANISMS.md).
 | [backend/accounts](../backend/accounts) | 34 | 9 | 12 | 132 |
 | [backend/workplaces](../backend/workplaces) | 37 | 8 | 19 | 204 |
 | [backend/tasks](../backend/tasks) | 8 | 2 | 24 | 11 |
-| [backend/dashboard](../backend/dashboard) | 63 | 16 | 48 | 380 |
+| [backend/dashboard](../backend/dashboard) | 63 | 16 | 48 | 383 |
 | [backend/planner](../backend/planner) | 12 | 2 | 1 | 45 |
 | [backend/documents](../backend/documents) | 47 | 8 | 35 | 259 |
 | [backend/resources](../backend/resources) | 3 | 9 | 0 | 0 |
@@ -2414,7 +2414,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/dashboard/test_notifications.py](../backend/dashboard/test_notifications.py).
 
-- `NotificationCenterTests`: 27 metod testowych.
+- `NotificationCenterTests`: 30 metod testowych.
 
 ### backend/dashboard/test_pulpit_banners.py
 

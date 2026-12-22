@@ -27,7 +27,9 @@ from .pulpit_views import default as default_pulpit
 from .for_you import for_you_context
 from .recent import recent_views
 from .notification_service import DASHBOARD_NOTIFICATION_LIMIT, _dashboard_notifications
-from .notification_service import change_notification_state, notification_filters, notification_page, notification_summary
+from .notification_service import (
+    change_notification_state, notification_filters, notification_page, notification_sources, notification_summary,
+)
 
 
 GLOBAL_SEARCH_QUERY_LIMIT = 120
@@ -624,13 +626,17 @@ def notifications(request):
                         and 'text/html' not in request.headers.get('Accept', ''))
     if request.GET.get('summary') != '1' and not is_panel_request:
         return redirect('home')
-    summary = notification_summary(request.user)
+    sources = notification_sources(request.user)
+    summary = notification_summary(request.user, sources=sources)
     if request.GET.get('summary') == '1':
         response = JsonResponse(summary)
         response['Cache-Control'] = 'no-store'
         return response
     try:
-        context = notification_page(request.user, notification_filters(request.user, request.GET), request.GET.get('cursor', ''), number=request.GET.get('page'))
+        context = notification_page(
+            request.user, notification_filters(request.user, request.GET), request.GET.get('cursor', ''),
+            number=request.GET.get('page'), sources=sources,
+        )
     except ValueError as error:
         return JsonResponse({'error': str(error)}, status=400)
     context.update(summary)

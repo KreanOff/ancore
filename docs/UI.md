@@ -419,7 +419,9 @@ uwzględniają `prefers-reduced-motion`.
 
 Dzwonek otwiera wspólny `Modal` ze stałym nagłówkiem i stopką. Nad przewijaną
 listą znajdują się `PageTabs` i `Toolbar` z wyborem Workspace oraz działaniami
-zbiorczymi. Na telefonie zakładki przewijają się poziomo, a przyciski działań
+zbiorczymi. Po wykryciu nowych wpisów przycisk odświeżania na tym samym
+pasku pokazuje „Są nowe powiadomienia — pokaż”.
+Na telefonie zakładki przewijają się poziomo, a przyciski działań
 zachowują ikony i nazwy dostępności.
 
 Wpisy mają wspólny nagłówek dnia. Nieprzeczytane wyróżniają pasek, kropka

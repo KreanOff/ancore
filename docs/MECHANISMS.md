@@ -693,6 +693,11 @@ wpisy konta, a `workspace_unread_count` uwzględnia wybrany Workspace.
 dostępnością zbiorczego odczytu. Filtr `following` pozostaje zgodny ze starymi
 żądaniami i zwraca pustą listę.
 
+Przy otwarciu panelu serwer sprawdza dostawę przypomnień raz dla całego konta.
+Każde źródło zwraca identyfikator ostatniego wpisu oraz liczbę aktywnych
+nieprzeczytanych wpisów jednym zapytaniem. Filtr Workspace dotyczy listy
+i jej liczników. Gdy tylko jedno źródło ma wyniki, serwer pobiera stronę
+bezpośrednio z niego. Dla dwóch źródeł ustala najpierw wspólną kolejność kluczy.
 
 ### Pliki i zdjęcia w komentarzach
 `SpaceTaskFile` przechowuje załączniki zadania i komentarzy. Pliki komentarza

@@ -30,9 +30,9 @@
         <div class="app-toolbar__actions">
         <button type="button" class="tasks-filter-button notifications-toolbar__read" data-notification-read-all{% if not filtered_unread_count %} disabled{% endif %} aria-label="{% t 'Oznacz wszystkie jako przeczytane' %}" title="{% t 'Oznacz wszystkie powiadomienia z wybranego filtra jako przeczytane, również starsze' %}"><i data-icon="check" aria-hidden="true"></i><span>{% t 'Oznacz wszystkie jako przeczytane' %}</span></button>
         <button type="button" class="tasks-icon-button" data-notification-delete-all disabled title="{% t 'Usuń wszystkie powiadomienia z wybranego filtra' %}" aria-label="{% t 'Usuń wszystkie powiadomienia z wybranego filtra' %}"><i data-icon="trash-2" aria-hidden="true"></i></button>
+        <button type="button" class="tasks-filter-button notifications-new-items is-active" data-notification-new-items hidden><i data-icon="refresh-cw" aria-hidden="true"></i><span>{% t 'Są nowe powiadomienia — pokaż' %}</span></button>
         <button type="button" class="tasks-icon-button" data-notification-refresh title="{% t 'Odśwież powiadomienia' %}" aria-label="{% t 'Odśwież powiadomienia' %}"><i data-icon="refresh-cw" aria-hidden="true"></i></button>
         </div>
     </div>
 </div>
-<button type="button" class="notifications-new-items" data-notification-new-items hidden>{% t 'Są nowe powiadomienia — pokaż' %}</button>
 <p class="notifications-error" data-notification-error role="alert" hidden></p>

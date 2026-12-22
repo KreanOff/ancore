@@ -1,4 +1,5 @@
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
@@ -7,7 +8,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from dashboard.models import NotificationState
-from dashboard.notification_service import DASHBOARD_NOTIFICATION_LIMIT, notification_page
+from dashboard.notification_service import DASHBOARD_NOTIFICATION_LIMIT, notification_page, notification_summary
+from dashboard.reminders import space_reminders_for_user
 from spaces.models import SpaceTaskActivity, SpaceTaskReminder
 from spaces.testing import make_task
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
@@ -160,6 +162,45 @@ class NotificationCenterTests(TestCase):
                 self.assertEqual(payload['unread_count'], 3)
                 self.assertEqual(payload['workspace_unread_count'], expected)
                 self.assertEqual(payload['filtered_unread_count'], int(workspace != second.pk))
+
+    def test_panel_delivers_reminders_once_and_only_filters_the_list(self):
+        second = create_workplace_for_user(self.member, 'Osobiste')
+        task = make_task(user=self.member, workplace=second, title='Poza filtrem',
+                         reminder_at=timezone.now() - timedelta(minutes=1))
+        comment = task.activities.create(actor=self.owner, kind='comment')
+        with patch('dashboard.notification_service.space_reminders_for_user', wraps=space_reminders_for_user) as deliver:
+            response = self.feed(workspace=self.workspace.pk)
+        deliver.assert_called_once_with(self.member)
+        reminder = SpaceTaskReminder.objects.get(task=task, recipient=self.member)
+        data = response.json()
+        self.assertEqual(data['revision'], [reminder.pk, comment.pk])
+        self.assertEqual(data['unread_count'], 3)
+        self.assertEqual((data['total'], data['workspace_unread_count'], data['filtered_unread_count']), (1, 1, 1))
+        self.assertNotIn(task.title, data['html'])
+
+    def test_summary_reads_latest_and_active_unread_together_per_source(self):
+        reminder = self.reminder()
+        # Another account's state must not duplicate or mask this user's comment.
+        NotificationState.objects.create(user=self.owner, space_activity=self.activity, is_deleted=True)
+        archived = self.task.activities.create(actor=self.owner, kind='comment')
+        NotificationState.objects.create(user=self.member, space_activity=archived, is_archived=True, is_read=False)
+        older = self.task.activities.create(actor=self.member, kind='comment')
+        SpaceTaskActivity.objects.filter(pk=older.pk).update(created_at=timezone.now() - timedelta(days=1))
+        deleted = self.task.activities.create(actor=self.owner, kind='comment')
+        NotificationState.objects.create(user=self.member, space_activity=deleted, is_deleted=True)
+        # Check due reminders, then fetch one result per source.
+        with self.assertNumQueries(3):
+            summary = notification_summary(self.member)
+        self.assertEqual(summary, {'unread_count': 2, 'revision': [reminder.pk, archived.pk]})
+
+    def test_mixed_list_aggregates_total_and_unread_per_source(self):
+        self.reminder()
+        self.task.activities.create(actor=self.member, kind='comment')
+        # Check delivery, two aggregates, ordered keys, two sets of visible rows.
+        with self.assertNumQueries(6):
+            page = notification_page(self.member, {'view': 'all', 'workspace': ''})
+        self.assertEqual((page['dashboard_notification_count'], page['filtered_unread_count']), (3, 2))
+        self.assertEqual(page['deletable_count'], 3)
 
     def test_panel_html_offers_actions_for_current_item_state(self):
         page = self.client.get(reverse('home'))

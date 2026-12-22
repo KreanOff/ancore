@@ -243,6 +243,7 @@ export default function NotificationPanel({
     payload &&
     JSON.stringify([payload.revision, payload.unread_count]) !==
       JSON.stringify([summary.revision, summary.unread_count]);
+  const refreshLabel = fresh ? t('Są nowe powiadomienia — pokaż') : t('Odśwież powiadomienia');
   const unread = workspace ? payload?.workspace_unread_count : summary.unread_count;
   return (
     <Modal
@@ -321,28 +322,23 @@ export default function NotificationPanel({
                 </button>
                 <button
                   type="button"
-                  className="tasks-icon-button"
+                  className={
+                    fresh
+                      ? 'tasks-filter-button notifications-new-items is-active'
+                      : 'tasks-icon-button'
+                  }
                   disabled={mutating}
-                  title={t('Odśwież powiadomienia')}
-                  aria-label={t('Odśwież powiadomienia')}
+                  title={refreshLabel}
+                  aria-label={refreshLabel}
                   onClick={() => void load()}
                 >
                   <Icon name="refresh-cw" />
+                  {fresh ? <span>{refreshLabel}</span> : null}
                 </button>
               </>
             }
           />
         </div>
-        {fresh ? (
-          <button
-            type="button"
-            className="notifications-new-items"
-            disabled={mutating}
-            onClick={() => void load()}
-          >
-            {t('Są nowe powiadomienia — pokaż')}
-          </button>
-        ) : null}
         {error && !loadFailed ? (
           <p className="notifications-error" role="alert">
             {error}
