@@ -263,7 +263,7 @@ def edit_page(request, space_pk, key):
             if target != item.status and next((status for status in space.statuses if status['key'] == target), {}).get('category') == 'closed':
                 data['in_backlog'] = False
                 planning_backlog = False
-            set_status(request, item, target, in_backlog=planning_backlog)
+            set_status(request, item, target, in_backlog=planning_backlog, direct_status_edit=True)
             task.refresh_from_db()
             for name in ('title', 'description', 'priority', 'assignee', 'due_at', 'task_type', 'task_group', 'reminder_at'):
                 if name in changed_fields:

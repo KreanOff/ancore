@@ -855,7 +855,8 @@ def item_edit(request, pk=None, space_pk=None, key=None):
                     task._initial_in_backlog = data.get('in_backlog', False)
                     task._initial_sprint = data.get('sprint')
                 if item and 'status' in data:
-                    set_status(request, item, data['status'], in_backlog=data.get('in_backlog'))
+                    set_status(request, item, data['status'], in_backlog=data.get('in_backlog'),
+                               direct_status_edit=isinstance(form, SubtaskForm))
                     task.refresh_from_db()
                 classification_before = {'kategoria zadania': task.get_task_type_display(localized=False),
                                          'grupa': task.get_task_group_display(localized=False)}

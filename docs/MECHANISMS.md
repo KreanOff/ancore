@@ -22,8 +22,12 @@ zachowują zakończenie i autora historii.
 Prywatne pliki zadań są usuwane dopiero po ostatnim odwołaniu
 i zatwierdzeniu transakcji. [Modele, adresy, migracja i granice](SPACES.md).
 
-Strona `edit/page/` przyjmuje zapis właściwości i etapu zadania. `TaskEditForm`
-waliduje zmienione pola wskazane w `autosave_fields`, uzupełniając pozostałe
+Pole „Etap zadania” na stronie `edit/page/` i pole „Status” w oknie edycji
+podzadania (`SubtaskForm` pod `edit/`) zawierają wszystkie etapy bieżącej
+Przestrzeni. Oba widoki wywołują `set_status` z `direct_status_edit=True`.
+Przy zapisie `WorkItem` pomija wtedy sprawdzanie połączenia między etapami,
+zachowując kontrolę etapu docelowego, limitu WIP i reguł backlogu.
+`TaskEditForm` waliduje zmienione pola wskazane w `autosave_fields`, uzupełniając pozostałe
 bieżącymi wartościami pod blokadą Workspace, Przestrzeni i zadania. Właściwości,
 etap i historia są zapisywane w jednej transakcji z `request.user` jako autorem.
 Błąd zachowuje szkic formularza, a sukces otwiera szczegóły. Zwykły formularz
@@ -328,7 +332,8 @@ Nie ma dawnych liczników `Task.task_id`, kodów projektów i grup ani mapowań 
 
 Zapis bieżących zadań obsługuje `spaces.task_views`, planowanie i statusy
 `spaces.services` oraz `spaces.backlog`. Statusy pochodzą z konfiguracji
-przestrzeni; przejścia są walidowane. Zapis blokuje Workspace, przestrzeń,
+Przestrzeni. Poza [edycją zadania i podzadania](#wspólne-zadania-przestrzeni)
+zmiana etapu wymaga dozwolonego przejścia. Zapis blokuje Workspace, przestrzeń,
 zadanie i WorkItem. `SpaceTask.save()` ustala `is_completed` i `completion_date`.
 Historia `SpaceTaskActivity` zachowuje rzeczywistego autora operacji.
 Zmiana zbiorcza używa tych samych reguł zakończenia i historii.

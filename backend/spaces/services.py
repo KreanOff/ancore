@@ -165,7 +165,7 @@ def transition_allowed(item, target):
     return bool(current and target in current['transitions'])
 
 
-def set_status(request, item, target, *, in_backlog=None):
+def set_status(request, item, target, *, in_backlog=None, direct_status_edit=False):
     with transaction.atomic():
         from workplaces.models import Workplace
         Workplace.objects.select_for_update().get(pk=request.workplace.pk)
@@ -173,7 +173,7 @@ def set_status(request, item, target, *, in_backlog=None):
         task = editable_to(SpaceTask.objects.all(), request.user).select_for_update().get(pk=item.task_id)
         item = WorkItem.objects.select_for_update(of=('self',)).select_related('space__configuration').get(pk=item.pk)
         statuses = {s['key']: s for s in item.space.statuses}
-        if target not in statuses or not transition_allowed(item, target):
+        if item.status not in statuses or target not in statuses:
             raise ValidationError(t('To przejście statusu nie jest dozwolone w tej przestrzeni.'))
         if item.status == target and (in_backlog is None or in_backlog == item.in_backlog):
             return
@@ -186,7 +186,7 @@ def set_status(request, item, target, *, in_backlog=None):
             item.in_backlog = in_backlog
         if statuses[target]['category'] == 'closed' and previous != target:
             item.in_backlog = False
-        item.save(update_fields=['status', 'in_backlog'])
+        item.save(update_fields=['status', 'in_backlog'], direct_status_edit=direct_status_edit)
         if previous == target:
             record(item, request.user, 'flow_changed', 'zmienił miejsce planowania zadania', {'old_flow': old_flow, 'flow': flow_snapshot(item)})
             return

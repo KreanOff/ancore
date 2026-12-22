@@ -198,7 +198,7 @@ class SubtaskNavigationTests(TestCase):
         self.assertEqual(self.task.title, 'Praca w przestrzeni')
         self.assertFalse(self.task.is_completed)
 
-    def test_subtask_edit_status_validates_transitions_and_keeps_modal_field_ids(self):
+    def test_subtask_edit_accepts_any_configured_stage_and_keeps_modal_field_ids(self):
         target = self.child_url(suffix='edit/')
         endpoint = self.api() + '?' + urlencode({'url': target})
         response = self.client.get(endpoint)
@@ -207,8 +207,6 @@ class SubtaskNavigationTests(TestCase):
         for field in fields.values():
             self.assertTrue(field['id'].startswith(f'subtask-{self.child.work_item.pk}-'), field)
         posted = {'title': 'Zamknięte podzadanie', 'priority': 'medium', 'work_type': 'task', 'status': 'closed'}
-        for target_status in ('in_progress', 'resolved'):
-            self.assertEqual(self.client.post(endpoint, {**posted, 'status': target_status}).status_code, 200)
         response = self.client.post(endpoint, posted)
         self.assertEqual(response.status_code, 200)
         self.child.refresh_from_db()
@@ -219,15 +217,23 @@ class SubtaskNavigationTests(TestCase):
         next(status for status in settings['statuses'] if status['key'] == 'closed')['transitions'] = []
         self.config.settings = settings
         self.config.save()
-        for status in ['unknown', 'in_progress']:
-            response = self.client.post(endpoint, {**posted, 'title': 'Nie zapisuj', 'status': status})
-            self.assertEqual(response.status_code, 400)
-            fields = {field['name']: field for field in response.json()['data']['form']['fields']}
-            self.assertTrue(fields['status']['errors'])
-            self.assertEqual(fields['title']['id'], f'subtask-{self.child.work_item.pk}-title')
-            self.child.refresh_from_db()
-            self.assertEqual(self.child.title, 'Zamknięte podzadanie')
-            self.assertEqual(self.child.status, 'closed')
+        response = self.client.post(endpoint, {**posted, 'title': 'Nie zapisuj', 'status': 'unknown'})
+        self.assertEqual(response.status_code, 400)
+        fields = {field['name']: field for field in response.json()['data']['form']['fields']}
+        self.assertTrue(fields['status']['errors'])
+        self.assertEqual(fields['title']['id'], f'subtask-{self.child.work_item.pk}-title')
+        self.child.refresh_from_db()
+        self.assertEqual(self.child.title, 'Zamknięte podzadanie')
+        self.assertEqual(self.child.status, 'closed')
+        response = self.client.post(target, {**posted, 'status': 'in_progress', 'source_status': 'closed'})
+        self.assertEqual(response.status_code, 302)
+        self.child.refresh_from_db()
+        self.assertEqual(self.child.work_item.status, 'in_progress')
+        self.assertIsNone(self.child.completion_date)
+        self.assertEqual(self.child.activities.filter(action='status_changed').count(), 2)
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.work_item.status, 'new')
+        self.assertFalse(self.task.activities.filter(action='status_changed').exists())
         parent = self.client.get(self.api(), {'url': self.task_url('edit/')}).json()['data']['form']
         self.assertNotIn('status', {field['name'] for field in parent['fields']})
 

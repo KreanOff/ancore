@@ -36,14 +36,14 @@ def assert_snapshot(item, data, *, blocked=False):
         raise ValidationError(t('Blokada zadania zmieniła się. Odśwież widok i spróbuj ponownie.'), code='conflict')
 
 
-def validate_placement(item, previous=None):
-    """Enforce on WorkItem.save, including forms and batch planning."""
+def validate_placement(item, previous=None, *, direct_status_edit=False):
+    """Task and subtask editors can select a stage without a workflow edge."""
     from .models import WorkItem
     definitions = {row['key']: row for row in item.space.statuses}
     target = definitions.get(item.status)
     if target is None:
         raise ValidationError(t('Wybrany status jest już niedostępny. Odśwież formularz.'))
-    if previous and previous['status'] != item.status:
+    if not direct_status_edit and previous and previous['status'] != item.status:
         current = definitions.get(previous['status'])
         if current is None or item.status not in current.get('transitions', []):
             raise ValidationError(t('To przejście statusu nie jest dozwolone w tej przestrzeni.'))

@@ -120,22 +120,30 @@ class TaskEditPageTests(TestCase):
                 self.assertEqual(parse_qs(urlsplit(page['data']['return_url']).query), {name: [value] for name, value in params.items()})
                 fields = {field['name']: field for field in page['data']['form']['fields']}
                 self.assertEqual(fields['title']['value'], self.task.title)
-                self.assertEqual({choice['value'] for choice in fields['status']['choices']}, {'new', 'in_progress'})
+                self.assertEqual([choice['value'] for choice in fields['status']['choices']],
+                                 [stage['key'] for stage in self.space.statuses])
+                self.assertEqual(fields['status']['value'], ['new'])
                 self.assertEqual(fields['sprint']['choices'][0]['label'], 'Brak sprintu')
                 self.assertEqual(fields['epic']['choices'][0]['label'], 'Brak epika')
 
                 html = self.client.get(edit_path, follow=True)
                 self.assertContains(html, f'Edytuj zadanie {self.key}')
                 self.assertContains(html, 'name="title"')
+                self.assertContains(html, 'value="closed"')
                 self.assertContains(html, 'type="submit"')
 
-    def test_scoped_api_save_uses_workflow_and_records_actor(self):
+    def test_scoped_api_save_allows_a_custom_stage_without_a_transition_and_records_actor(self):
+        self.config.settings['statuses'].append({
+            'key': 'review', 'label': 'Weryfikacja', 'category': 'in_progress',
+            'flow_stage': 'active', 'transitions': [],
+        })
+        self.config.save(update_fields=['settings'])
         self.login(self.member)
         edit_target = self.task_url('edit/page/?view=board&tab=history')
         response = self.client.post(self.endpoint(edit_target), {
             'autosave_fields': json.dumps(['title', 'status', 'priority', 'visibility']),
             'title': 'Zaktualizowane zadanie',
-            'status': 'in_progress',
+            'status': 'review',
             'source_status': 'new',
             'source_in_backlog': 'false',
             'priority': 'high',
@@ -147,15 +155,20 @@ class TaskEditPageTests(TestCase):
         self.assertEqual(self.task.title, 'Zaktualizowane zadanie')
         self.assertEqual(self.task.priority, 'high')
         self.assertEqual(self.task.visibility, 'public')
-        self.assertEqual(self.task.work_item.status, 'in_progress')
+        self.assertEqual(self.task.work_item.status, 'review')
+        self.assertEqual(self.task.status, 'in_progress')
+        self.assertIsNotNone(self.task.work_item.flow_started_at)
         for action in ('status_changed', 'updated'):
             self.assertTrue(self.task.activities.filter(action=action, actor=self.member).exists())
+        event = self.task.activities.get(action='status_changed')
+        self.assertEqual((event.metadata['old_status'], event.metadata['new_status']), ('new', 'review'))
+        self.assertEqual(event.metadata['to_label'], 'Weryfikacja')
 
         rejected = self.client.post(self.endpoint(edit_target), {
             'autosave_fields': json.dumps(['title', 'status']),
             'title': 'Odrzucony tytuł',
-            'status': 'closed',
-            'source_status': 'in_progress',
+            'status': 'unknown',
+            'source_status': 'review',
             'source_in_backlog': 'false',
         })
         self.assertEqual(rejected.status_code, 400, rejected.content)
@@ -164,7 +177,8 @@ class TaskEditPageTests(TestCase):
         self.assertTrue(fields['status']['errors'])
         self.task.refresh_from_db()
         self.assertEqual(self.task.title, 'Zaktualizowane zadanie')
-        self.assertEqual(self.task.work_item.status, 'in_progress')
+        self.assertEqual(self.task.work_item.status, 'review')
+        self.assertEqual(self.task.activities.filter(action='status_changed').count(), 1)
 
     @override_settings(TIME_ZONE='Europe/Warsaw')
     def test_native_save_preserves_the_exact_unchanged_dates_in_a_repeated_hour(self):

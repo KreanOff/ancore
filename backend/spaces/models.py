@@ -447,7 +447,7 @@ class WorkItem(models.Model):
     flow_started_at = models.DateTimeField(null=True, blank=True)
     flow_finished_at = models.DateTimeField(null=True, blank=True)
 
-    def save(self, *args, **kwargs):
+    def save(self, *args, direct_status_edit=False, **kwargs):
         from django.core.exceptions import ValidationError
         from .workflow import update_flow_times, validate_placement
         with transaction.atomic():
@@ -472,7 +472,7 @@ class WorkItem(models.Model):
                             setattr(self, name, original[name])
                     for name in ('status_entered_at', 'flow_started_at', 'flow_finished_at'):
                         setattr(self, name, original[name])
-                validate_placement(self, original)
+                validate_placement(self, original, direct_status_edit=direct_status_edit)
                 update_flow_times(self, original)
                 if kwargs.get('update_fields'):
                     kwargs['update_fields'] = set(kwargs['update_fields']) | {'status_entered_at', 'flow_started_at', 'flow_finished_at'}

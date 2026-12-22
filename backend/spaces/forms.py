@@ -24,7 +24,7 @@ from workplaces.services import can_manage_team, workplace_people, workspace_own
 from .defaults import FLOW_STAGES, KINDS, MANAGEMENT, TEMPLATES, ISSUE_TYPE_ICON_CHOICES, STATUS_ICON_CHOICES, classification_key, classification_options, configuration_name_color, issue_type_icon, status_flow_stage, status_icon
 from .avatars import AVATARS, AVATAR_CHOICES, preset_avatar, space_avatar
 from .models import Space, SpaceConfiguration, SpaceKeyAlias, Sprint, WorkItem
-from .services import transition_allowed, visible_items
+from .services import visible_items
 from .schedule import ScheduleDateTimeField, validate_range
 from .widgets import IssueTypeSelect, TaskStatusSelect, TaskVisibilitySelect
 
@@ -182,7 +182,6 @@ class SpaceDeleteForm(StyledForm):
 
 
 class ItemForm(StyledForm):
-    editable_subtask_status = True
     title = forms.CharField(label=lazy_t('Tytuł'), max_length=255)
     description = forms.CharField(label=lazy_t('Opis'), required=False, widget=forms.Textarea(attrs={'rows': 3}))
     work_type = forms.ChoiceField(label=lazy_t('Typ zgłoszenia'), widget=IssueTypeSelect)
@@ -220,19 +219,19 @@ class ItemForm(StyledForm):
                 self.fields[name] = forms.CharField(required=False, widget=forms.HiddenInput)
                 self.initial[name] = value
         if not item and initial_status is not None:
-            choices = [(status['key'], status['label']) for status in space.display_statuses]
-            self.fields['status'] = forms.ChoiceField(label='Status', choices=choices,
-                                                     widget=TaskStatusSelect(statuses=space.statuses, choices=choices))
-            default_status = next((status['key'] for status in space.statuses if status_flow_stage(status) == 'queue'), space.statuses[0]['key'])
-            self.initial['status'] = initial_status if initial_status in dict(choices) else default_status
+            self.fields['status'] = forms.ChoiceField(label='Status')
             self.order_fields(['title', 'description', 'status'])
-        if item and item.task.parent_id and self.editable_subtask_status:
-            self.fields['status'] = forms.ChoiceField(label='Status', required=False, choices=[
-                (status['key'], status['label']) for status in space.display_statuses
-                if transition_allowed(item, status['key'])
-            ])
-            self.initial['status'] = item.status
-            self.order_fields(['title', 'description', 'status'])
+        if 'status' in self.fields:
+            statuses = space.display_statuses
+            field = self.fields['status']
+            field.choices = [(stage['key'], stage['label']) for stage in statuses]
+            field.widget = TaskStatusSelect(statuses=statuses, choices=field.choices)
+            if item:
+                self.initial['status'] = item.status
+                field.widget.attrs['data-ancore-custom-select-plain-status'] = 'true'
+            else:
+                default_status = next((stage['key'] for stage in statuses if status_flow_stage(stage) == 'queue'), statuses[0]['key'])
+                self.initial['status'] = initial_status if initial_status in dict(field.choices) else default_status
         from tasks.tagging import tags_in_scope
         self.fields['tags'].queryset = tags_in_scope(workspace_owner(request), request.workplace, space)
         if item:
@@ -304,8 +303,7 @@ class ItemForm(StyledForm):
 
 
 class TaskEditForm(ItemForm):
-    """Editable properties, allowed stages and unchanged planning values."""
-    editable_subtask_status = False
+    """Full task editor with all stages configured for this space."""
     status = forms.ChoiceField(label=lazy_t('Etap zadania'))
     visibility = forms.ChoiceField(label=lazy_t('Widoczność'), required=False, choices=[('private', lazy_t('Prywatne — wybrane osoby')), ('public', lazy_t('Publiczne — dostęp odziedziczony'))], widget=TaskVisibilitySelect)
 
@@ -323,11 +321,6 @@ class TaskEditForm(ItemForm):
             if changed_fields is not None and name not in changed_fields
             and isinstance(field, forms.ModelChoiceField)
         }
-        statuses = [status for status in self.space.display_statuses if transition_allowed(self.item, status['key'])]
-        choices = [(status['key'], status['label']) for status in statuses]
-        self.fields['status'].choices = choices
-        self.fields['status'].widget = TaskStatusSelect(statuses=statuses, choices=choices)
-        self.initial['status'] = self.item.status
         self.order_fields(['title', 'visibility', 'description', 'status'])
         self.complete_fields = self.fields
         self.style()
@@ -364,9 +357,10 @@ class SubtaskForm(ItemForm):
             self.fields['points'] = deepcopy(ItemForm.base_fields['points'])
         names = (*self.field_order, 'visibility') if item is None else (*self.field_order, 'source_status', 'source_in_backlog')
         self.fields = {name: self.fields[name] for name in names}
-        if item is None:
-            self.fields['status'].choices = [(status['key'], status['label']) for status in space.display_statuses]
-            self.fields['status'].initial = next((status['key'] for status in space.statuses if status_flow_stage(status) == 'queue'), space.statuses[0]['key'])
+        if item is not None:
+            # Older edit clients can omit the status and keep the current stage.
+            self.fields['status'].required = False
+        else:
             self.fields['work_type'].initial = space.configuration.settings['types'][0]['key']
             if self.is_bound:
                 # Older modal callers only sent the original subtask fields.
@@ -375,7 +369,6 @@ class SubtaskForm(ItemForm):
                 self.data = self.data.copy()
                 for name in ('priority', 'work_type'):
                     self.data.setdefault(self.add_prefix(name), self.fields[name].initial)
-        self.fields['status'].widget = TaskStatusSelect(statuses=space.statuses, choices=self.fields['status'].choices)
         self.fields['priority'].widget = VisualSelect(choices=self.fields['priority'].choices, visuals={
             key: {'template': 'core/includes/select_priority.html', 'context': {'priority': key}}
             for key, _ in SpaceTask.PRIORITY_CHOICES

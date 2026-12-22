@@ -89,8 +89,10 @@ z ikoną i nazwą stanu docelowego wyłącznie dla `WorkItem.transitions` (etyki
 dostępności: „Przejdź do: …”). Tła mają kolory docelowych etapów z listy „Stany”
 w ustawieniach przepływu. Brak wyjść pokazuje „Brak dalszych przejść”,
 a obserwator widzi sam etap. Akcje zachowują wspólny zapis, historię,
-zakończenie, WIP i kontrolę nieaktualnego stanu. Walidacja przejść działa
-także w `WorkItem.save()`. Utworzenie nowej karty bezpośrednio w kolumnie
+zakończenie, WIP i kontrolę nieaktualnego stanu. `WorkItem.save()` domyślnie
+sprawdza dozwolone przejścia. Wyjątkiem jest wybór etapu na stronie
+[edycji zadania](#pełne-szczegóły-niezależnego-zadania) i w oknie edycji podzadania.
+Utworzenie nowej karty bezpośrednio w kolumnie
 pozostaje dotychczasową funkcją. Pierwszy render Django zachowuje zakładki,
 listę lub karty konfiguracji z formularzami i przyciski przejść zadania.
 Parametr `workflow_view=states|map` wybiera podzakładkę natywnego widoku
@@ -1003,9 +1005,12 @@ Punkty są opcjonalne (0–10000) i dostępne we wszystkich szablonach przestrze
 Typy i statusy pochodzą z konfiguracji przestrzeni, a wykonawcy z aktywnego
 Workspace. Przypisanie wykonawcy samo nie nadaje dostępu. Nowe podzadanie
 z okna zachowuje domyślną prywatność; widoczność nie jest osobną kontrolką.
-Edycja nie zmienia istniejących tagów, sprintu, epika, backlogu,
-kategorii, przypomnienia, pól dodatkowych ani uprawnień. Zmiana statusu
-zachowuje datę zakończenia i historię. Obserwator ma listę bez linku edycji.
+W oknie edycji pole „Status” pozwala wybrać dowolny etap Przestrzeni, również
+gdy w procesie pracy brakuje bezpośredniego przejścia. Nadal obowiązuje limit WIP.
+Zmiana dotyczy tylko podzadania i trafia do jego historii. Zamknięcie ustawia
+datę zakończenia i usuwa podzadanie z backlogu, a ponowne otwarcie czyści datę.
+Edycja zachowuje tagi, sprint, epik, kategorię, przypomnienie, pola dodatkowe
+i uprawnienia.
 Lista obejmuje wszystkich dostępnych potomków, więc istniejące głębsze
 poziomy pozostają osiągalne.
 Trwałe adresy konkretnych podzadań nadal przechodzą własną kontrolę dostępu;
@@ -1231,10 +1236,11 @@ Przyciski statusu w przeglądzie zapisują przejście według procesu Przestrzen
 Po zapisie szczegóły pokazują bieżący etap, datę zamknięcia oraz wpis historii.
 Osobna strona edycji zbiera tytuł, opis, właściwości, terminy i pola planowania
 w jednym formularzu. Dostęp sprawdza ta sama reguła edycji co w szczegółach.
-Pole widoczności zależy od uprawnień użytkownika. Pole „Etap zadania” pokazuje
-bieżący etap i przejścia dopuszczone przez proces Przestrzeni. „Zapisz” zatwierdza
-zmiany i zapisuje historię. Kliknięcie tytułu na liście podzadań otwiera formularz
-modalny.
+Pole widoczności zależy od uprawnień użytkownika. W polu „Etap zadania” możesz
+wybrać dowolny etap skonfigurowany w tej Przestrzeni, także bez bezpośredniego
+przejścia w procesie pracy. Możesz np. przejść z „W toku” od razu do „Gotowe”
+albo wrócić do „Do zrobienia”. Nadal obowiązują limity pracy w toku (WIP).
+„Zapisz” zatwierdza zmiany i zapisuje historię.
 
 „Kategoria” rozwija dotychczasowe `SpaceTask.task_type`, zachowując istniejące
 klucze i przypisania. „Grupa” jest opcjonalną klasyfikacją `SpaceTask.task_group`;

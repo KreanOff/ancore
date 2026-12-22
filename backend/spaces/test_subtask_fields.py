@@ -95,11 +95,9 @@ class SubtaskFieldsTests(TestCase):
                         self.assertEqual({key: priorities[key] for key in ['none', 'medium', 'high']},
                                          {'none': 'none', 'medium': 'medium', 'high': 'high'})
                         statuses = {choice['value']: choice['status_category'] for choice in fields['status']['choices']}
-                        self.assertEqual(statuses['new'], 'new')
-                        if form_key == 'subtask_form':
-                            self.assertEqual(statuses['closed'], 'closed')
-                        else:
-                            self.assertEqual(statuses, {'new': 'new', 'in_progress': 'in_progress'})
+                        self.assertEqual(statuses, {stage['key']: stage['category'] for stage in space.statuses})
+                        self.assertEqual('data-ancore-custom-select-plain-status' in fields['status']['attrs'],
+                                         form_key == 'form')
                         assignees = {choice['value'] for choice in fields['assignee']['choices']}
                         self.assertIn(str(self.member.pk), assignees)
                         self.assertNotIn(str(self.outsider.pk), assignees)
@@ -240,7 +238,7 @@ class SubtaskFieldsTests(TestCase):
                 self.assertEqual(fields['points']['name'], 'subtask-points')
                 self.assertEqual(self.task.subtasks.count(), initial_count)
 
-    def test_invalid_edit_is_atomic_and_allowed_status_preserves_completion_history(self):
+    def test_invalid_edit_is_atomic_and_direct_status_edit_preserves_completion_history(self):
         target = self.api(self.target(self.child, 'edit/'))
         for name, value in [('assignee', str(self.outsider.pk)), ('points', '-1'),
                             ('work_type', 'not-configured'), ('due_at', '2026-11-01T10:00')]:
@@ -253,18 +251,49 @@ class SubtaskFieldsTests(TestCase):
                 self.assertEqual((self.child.title, self.child.status), ('Podzadanie', 'new'))
                 self.assertFalse(self.child.is_completed)
                 self.assertFalse(self.child.activities.filter(action='status_changed').exists())
-        for target_status in ('in_progress', 'resolved'):
-            self.assertEqual(self.client.post(target, self.values(status=target_status)).status_code, 200)
-        response = self.client.post(target, self.values(status='closed'))
+        item = self.child.work_item
+        item.in_backlog = True
+        item.save(update_fields=['in_backlog'])
+        response = self.client.post(target, self.values(status='closed', source_status='new', source_in_backlog='true'))
         self.assertEqual(response.status_code, 200)
         self.child.refresh_from_db()
         self.assertTrue(self.child.is_completed)
         self.assertIsNotNone(self.child.completion_date)
-        self.assertTrue(self.child.activities.filter(action='status_changed', actor=self.owner).exists())
+        self.assertFalse(self.child.work_item.in_backlog)
+        change = self.child.activities.get(action='status_changed', actor=self.owner)
+        self.assertEqual((change.metadata['old_status'], change.metadata['new_status']), ('new', 'closed'))
         response = self.client.post(target, self.values(status='reopened', assignee='', points='', start_at='', due_at=''))
         self.assertEqual(response.status_code, 200)
         self.assert_saved(self.child, self.values(status='reopened', assignee='', points='', start_at='', due_at=''))
         self.assertIsNone(self.child.completion_date)
+
+    def test_custom_stage_without_transitions_respects_wip_and_stale_edits(self):
+        self.config.settings['statuses'].append({
+            'key': 'review', 'label': 'Weryfikacja', 'category': 'in_progress', 'flow_stage': 'active',
+            'color': '#a844bb', 'wip_limit': 1, 'transitions': [],
+        })
+        self.config.save(update_fields=['settings'])
+        self.login(self.member)
+        target = self.api(self.target(self.child, 'edit/'))
+        values = self.values(status='review', source_status='new', source_in_backlog='false')
+        self.assertEqual(self.client.post(target, values).status_code, 200)
+        self.child.refresh_from_db()
+        self.assertEqual((self.child.work_item.status, self.child.status), ('review', 'in_progress'))
+        self.assertEqual(self.child.activities.get(action='status_changed').actor, self.member)
+        status = next(field for field in self.client.get(target).json()['data']['form']['fields']
+                      if field['name'] == 'status')
+        self.assertEqual(status['value'], ['review'])
+        self.assertEqual(next(row['status_color'] for row in status['choices'] if row['value'] == 'review'), '#a844bb')
+
+        rejected = self.client.post(target, {**values, 'status': 'closed'})
+        self.assertEqual(rejected.status_code, 400)
+        self.assertIn('zmieniło status', ' '.join(rejected.json()['data']['form']['errors']))
+        other = SpaceTask.objects.create(space=self.space, parent=self.task, title='Drugie', created_by=self.owner)
+        full = self.client.post(self.target(other, 'edit/', scoped=False), values)
+        self.assertContains(full, 'limit WIP', status_code=400)
+        other.refresh_from_db()
+        self.assertEqual((other.title, other.work_item.status), ('Drugie', 'new'))
+        self.assertFalse(other.activities.filter(action='status_changed').exists())
 
     def test_create_uses_configured_status_category_and_member_as_author(self):
         settings = self.config.settings

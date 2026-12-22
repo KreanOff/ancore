@@ -107,16 +107,29 @@ class IndependentTaskTests(TestCase):
             self.assertEqual(b''.join(response.streaming_content), b'Opis pracy')
             self.assertTrue(self.task.activities.filter(action='attachments_added', actor=self.owner).exists())
 
-    def test_invalid_transition_does_not_save_other_changes(self):
+    def test_full_edit_can_close_a_task_without_outgoing_transitions_and_return_to_new(self):
         settings = self.config.settings
         settings['statuses'][0]['transitions'] = []
         self.config.settings = settings
         self.config.save()
-        response = self.client.post(self.task_url('edit/page/'), self.data(title='Nie zapisuj', status='closed'))
-        self.assertEqual(response.status_code, 400)
+        edit = self.task_url('edit/page/')
+        response = self.client.post(edit, self.data(title='Zakończone', status='closed', source_status='new'))
+        self.assertEqual(response.status_code, 302)
         self.task.refresh_from_db()
-        self.assertEqual(self.task.title, 'Praca w przestrzeni')
-        self.assertEqual(self.task.status, 'new')
+        self.assertEqual(self.task.title, 'Zakończone')
+        self.assertEqual(self.task.work_item.status, 'closed')
+        self.assertTrue(self.task.is_completed)
+        self.assertIsNotNone(self.task.completion_date)
+        self.assertIsNotNone(self.task.work_item.flow_finished_at)
+
+        response = self.client.post(edit, self.data(status='new', source_status='closed'))
+        self.assertEqual(response.status_code, 302)
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.work_item.status, 'new')
+        self.assertFalse(self.task.is_completed)
+        self.assertIsNone(self.task.completion_date)
+        self.assertIsNone(self.task.work_item.flow_finished_at)
+        self.assertEqual(self.task.activities.filter(action='status_changed').count(), 2)
 
     def test_private_grants_only_match_the_viewer_and_cannot_bypass_an_unshared_parent(self):
         parent = SpaceTask.objects.create(space=self.space, title='Rodzic', visibility='private',

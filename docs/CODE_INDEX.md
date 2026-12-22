@@ -26,7 +26,7 @@ oraz [Mechanizmy](MECHANISMS.md).
 | [backend/planner](../backend/planner) | 12 | 2 | 1 | 45 |
 | [backend/documents](../backend/documents) | 47 | 8 | 35 | 259 |
 | [backend/resources](../backend/resources) | 3 | 9 | 0 | 0 |
-| [backend/spaces](../backend/spaces) | 93 | 16 | 52 | 613 |
+| [backend/spaces](../backend/spaces) | 93 | 16 | 52 | 615 |
 
 ## 2. Modele i relacje
 
@@ -2798,7 +2798,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/spaces/test_kanban_workflow.py](../backend/spaces/test_kanban_workflow.py).
 
-- `KanbanWorkflowTests`: 23 metod testowych.
+- `KanbanWorkflowTests`: 24 metod testowych.
 - `KanbanCapacityRaceTests`: 1 metod testowych.
 
 ### backend/spaces/test_list_window.py
@@ -2905,7 +2905,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/spaces/test_subtask_fields.py](../backend/spaces/test_subtask_fields.py).
 
-- `SubtaskFieldsTests`: 11 metod testowych.
+- `SubtaskFieldsTests`: 12 metod testowych.
 
 ### backend/spaces/test_subtask_key_migration.py
 

@@ -63,7 +63,7 @@ class KanbanWorkflowTests(TestCase):
 
     def test_directional_process_rejects_skips_and_keeps_completion_and_history(self):
         self.assertEqual(self.action('status', status='closed').status_code, 400)
-        self.assertEqual(self.save(['status'], status='resolved').status_code, 400)
+        self.assertEqual(self.action('status', status='resolved', direct_status_edit='true').status_code, 400)
         self.assertEqual(self.item.task.activities.count(), 1)
         for target in ('in_progress', 'resolved', 'closed', 'reopened', 'in_progress'):
             self.assertEqual(self.action('status', status=target).status_code, 200)
@@ -208,6 +208,19 @@ class KanbanWorkflowTests(TestCase):
         self.assertFalse(SpaceTask.objects.filter(title='Niedozwolone').exists())
         self.space.refresh_from_db()
         self.assertEqual(self.space.next_number, number)
+
+    def test_direct_status_edit_rejects_reopening_into_a_full_column_atomically(self):
+        self.create('Zajęte', 'in_progress')
+        self.limit()
+        closed = self.create('Zamknięte', 'closed')
+        response = self.save(['status', 'title'], item=closed, status='in_progress', title='Zmiana')
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('WIP', response.json()['message'])
+        closed.refresh_from_db()
+        self.assertEqual(closed.status, 'closed')
+        self.assertEqual(closed.task.title, 'Zamknięte')
+        self.assertTrue(closed.task.is_completed)
+        self.assertFalse(closed.task.activities.filter(action='status_changed').exists())
 
     def test_wip_rejects_page_and_modal_edits_when_moving_from_backlog(self):
         backlog = self.create('Backlog', 'in_progress', backlog=True)
