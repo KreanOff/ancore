@@ -134,6 +134,7 @@ interface ToolbarSlots {
   singleSelectionOnly?: boolean;
   selectionReadOnly?: boolean;
   filters?: ReactNode;
+  context?: ReactNode;
   actions?: ReactNode;
   selectionTools?: ReactNode;
   selectionActions?: ReactNode;
@@ -206,6 +207,7 @@ function ToolbarContents({
   singleSelectionOnly,
   selectionReadOnly,
   filters,
+  context,
   actions,
   selectionTools,
   selectionActions,
@@ -243,6 +245,11 @@ function ToolbarContents({
             </summary>
             <div className="app-toolbar__search-body">{search}</div>
           </details>
+        </div>
+      ) : null}
+      {context ? (
+        <div className="app-toolbar__context" role="status">
+          {context}
         </div>
       ) : null}
       {actions ? (
@@ -286,6 +293,7 @@ export function Toolbar({
   singleSelectionOnly,
   selectionReadOnly,
   filters,
+  context,
   actions,
   selectionTools,
   selectionActions,
@@ -309,6 +317,7 @@ export function Toolbar({
         singleSelectionOnly={singleSelectionOnly}
         selectionReadOnly={selectionReadOnly}
         filters={filters}
+        context={context}
         actions={actions}
         selectionTools={selectionTools}
         selectionActions={selectionActions}
@@ -331,6 +340,7 @@ export const DirectoryToolbar = forwardRef<
     singleSelectionOnly,
     selectionReadOnly,
     filters,
+    context,
     actions,
     selectionTools,
     selectionActions,
@@ -358,6 +368,7 @@ export const DirectoryToolbar = forwardRef<
         selectionReadOnly={selectionReadOnly}
         switchOnSelection={switchOnSelection}
         filters={filters}
+        context={context}
         actions={actions}
         selectionTools={selectionTools}
         selectionActions={selectionActions}

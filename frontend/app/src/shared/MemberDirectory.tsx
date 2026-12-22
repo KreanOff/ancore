@@ -19,6 +19,7 @@ export function MemberDirectory({
   selected,
   onSelect,
   controls,
+  context,
   actions,
   selectionActions,
   segment = 'space-settings-members',
@@ -27,6 +28,7 @@ export function MemberDirectory({
   children,
 }: {
   controls?: ReactNode;
+  context?: ReactNode;
   actions?: ReactNode;
   selectionActions?: ReactNode;
   segment?: string;
@@ -53,6 +55,7 @@ export function MemberDirectory({
       selected={selected}
       onSelect={onSelect}
       controls={controls}
+      context={context}
       actions={actions}
       selectionActions={selectionActions}
       rows={members.map((member) => ({

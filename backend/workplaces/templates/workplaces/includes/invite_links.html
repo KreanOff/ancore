@@ -10,6 +10,7 @@
                 </div>
             </details>
         </div>
+        {% if sharing_target %}{% include 'workplaces/includes/sharing_notice.html' with target=sharing_target only %}{% endif %}
         {% if can_manage_team %}<div class="app-toolbar__actions" data-toolbar-normal-actions>
             <details class="workplace-invite-links__create"{% if link_form.errors %} open{% endif %}>
                 <summary class="tasks-filter-button app-action-pill app-action-primary"><i data-icon="plus" aria-hidden="true"></i><span>{% t 'Utwórz link do dołączenia' %}</span></summary>

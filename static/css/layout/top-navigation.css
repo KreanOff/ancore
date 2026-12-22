@@ -163,7 +163,7 @@
     }
 }
 
-@media (1199px < width <= 1900px) {
+@media (1199px < width < 1536px) {
     .app-topnav[data-sidebar-mode="space-settings"] .sidebar-primary-link:not([data-settings-back]) .nav-icon {
         display: none;
     }
@@ -173,25 +173,15 @@
     }
 }
 
-@media (1199px < width <= 1599px) {
-    .app-topnav :is(.sidebar-primary-link, .app-topnav__link):not([data-settings-back]) .nav-icon {
-        display: none;
-    }
-}
-
-@media (1199px < width <= 1419px) {
-    .app-topbar .sidebar-workspace-name,
-    .app-topbar .sidebar-workspace-toggle::after {
-        display: none;
-    }
-
+@media (1199px < width < 1420px) {
     .app-topnav :is(.sidebar-primary-link, .app-topnav__link) {
         padding-inline: 7px;
     }
+}
 
-    .app-topbar,
-    .app-topbar .app-topbar__start {
-        gap: 8px;
+@media (1199px < width < 1360px) {
+    .app-topbar .sidebar-workspace-name {
+        display: none;
     }
 }
 

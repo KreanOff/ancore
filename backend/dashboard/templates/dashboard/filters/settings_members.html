@@ -3,9 +3,9 @@
     <div class="workplace-edit-modal__team-toolbar tasks-filterbar tasks-filterbar--directory app-toolbar app-toolbar--embedded">
         {% include 'core/includes/toolbar_list_count.html' with list_type='Osoby'|t list_count=directory.members_pagination.count only %}
         {% include 'core/includes/settings_member_controls.html' %}
+        {% if team.visibility == 'workspace' %}<div class="app-toolbar__context" role="status">{% t 'Dostęp mają aktywni członkowie Workspace. Aby udostępniać wybranym osobom, zapisz widoczność „Prywatny — wybrane osoby” w sekcji „Ustawienia”.' %}</div>{% endif %}
         {% if team.can_manage %}<div class="app-toolbar__actions"><button type="button" class="tasks-filter-button app-action-pill app-action-primary" disabled><i data-icon="plus" aria-hidden="true"></i>{% t 'Udostępnij' %}</button></div>{% endif %}
     </div>
-    {% if team.visibility == 'workspace' %}<p class="workplace-team__hint">{% t 'Dostęp mają aktywni członkowie Workspace. Aby udostępniać wybranym osobom, zapisz widoczność „Prywatny — wybrane osoby” w sekcji „Ustawienia”.' %}</p>{% endif %}
     <div class="tasks-table-wrap tasks-board tasks-directory-board tasks-directory-sheet tasks-project-sheet tasks-project-sheet--selectable workplace-team-sheet workplace-members-sheet workplace-members-sheet--toolbar app-data-table" role="region" aria-label="{% t 'Członkowie — tabela' %}" tabindex="0" data-settings-member-table>
         <section class="tasks-directory-group" role="table" aria-label="{% t 'Członkowie zespołu' %}">
             <div class="tasks-directory-header tasks-directory-sheet__header tasks-project-sheet__header app-table-header" role="row">

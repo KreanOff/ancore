@@ -143,6 +143,11 @@ export default function ConfigurationTable({
         segment={`space-settings-${group.key}`}
         label={group.title}
         listType={group.key === 'statuses' ? t('Stany') : group.title}
+        context={
+          isStatus && actions?.dirty && !actions.saveDisabled
+            ? t('Niezapisane zmiany. Zapisz lub odrzuć je w zakładce „Mapa”.')
+            : null
+        }
         searchLabel={
           group.key === 'types'
             ? t('Szukaj typów zgłoszeń')

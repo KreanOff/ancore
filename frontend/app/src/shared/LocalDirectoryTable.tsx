@@ -47,6 +47,7 @@ export function LocalDirectoryTable<K extends string | number>({
   busy,
   selectable = true,
   controls,
+  context,
   actions,
   selectionActions,
   children,
@@ -64,6 +65,7 @@ export function LocalDirectoryTable<K extends string | number>({
   busy: boolean;
   selectable?: boolean;
   controls?: ReactNode;
+  context?: ReactNode;
   actions?: ReactNode;
   selectionActions?: ReactNode;
   children?: ReactNode;
@@ -132,6 +134,7 @@ export function LocalDirectoryTable<K extends string | number>({
         listType={listType}
         listCount={matches.length}
         selectionCount={selectedCount}
+        context={context}
         actions={actions ?? children}
         selectionActions={selectionActions}
         search={

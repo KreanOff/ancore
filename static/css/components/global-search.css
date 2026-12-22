@@ -442,19 +442,6 @@ body:not(.global-search-open) .app-topbar__search {
     display: flex;
 }
 
-/* Keep the other controls in their columns while search covers the navigation. */
-body.global-search-open .app-topbar__start {
-    grid-area: 1 / 1;
-}
-
-body.global-search-open .app-topnav {
-    grid-area: 1 / 2;
-}
-
-body.global-search-open .app-topbar__actions {
-    grid-area: 1 / 4;
-}
-
 body.global-search-open .app-topbar__search {
     grid-area: 1 / 2 / 2 / 4;
     z-index: 2;

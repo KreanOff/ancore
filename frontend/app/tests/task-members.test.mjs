@@ -296,7 +296,10 @@ test('a public task renders inherited access without sharing or row selection', 
   const props = page('owner');
   props.initial.data.visibility = 'public';
   const html = module.exports.render(props);
-  assert.match(html, /Zadanie publiczne dziedziczy dostęp/);
+  assert.match(
+    html,
+    /class="app-toolbar__context" role="status">Zadanie publiczne dziedziczy dostęp/,
+  );
   assert.doesNotMatch(html, />Udostępnij<\/span>/);
   assert.match(html, /<input[^>]+aria-label="Zaznacz wszystkich członków"[^>]+disabled/);
   assert.match(html, /<input[^>]+aria-label="Zaznacz członka member"[^>]+disabled/);

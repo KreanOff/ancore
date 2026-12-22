@@ -1199,6 +1199,13 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                     aria-label={t('Narzędzia udostępniania zadania')}
                     listType={t('Członkowie')}
                     listCount={data.team.pagination?.count ?? shownMembers.length}
+                    context={
+                      data.visibility === 'public'
+                        ? t(
+                            'Zadanie publiczne dziedziczy dostęp z przestrzeni i zadania nadrzędnego. Aby udostępniać wybranym osobom, ustaw widoczność „Prywatne” w edycji zadania.',
+                          )
+                        : null
+                    }
                     selectionCount={selectedMembers.length}
                     onClearSelection={() => setMemberSelected(new Set())}
                     filters={
@@ -1292,13 +1299,6 @@ export default function TaskPage({ initial, csrfToken }: PageProps) {
                       ) : null
                     }
                   />
-                  {data.visibility === 'public' ? (
-                    <p className="workplace-team__hint">
-                      {t(
-                        'Zadanie publiczne dziedziczy dostęp z przestrzeni i zadania nadrzędnego. Aby udostępniać wybranym osobom, ustaw widoczność „Prywatne” w edycji zadania.',
-                      )}
-                    </p>
-                  ) : null}
                   {shownMembers.length ? (
                     <Members
                       key={data.team.pagination?.page}

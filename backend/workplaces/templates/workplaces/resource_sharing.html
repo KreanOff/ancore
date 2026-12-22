@@ -11,12 +11,6 @@
             <div class="tasks-titlebar-left"><h1 class="tasks-topbar-title">{{ sharing_title }}</h1></div>
         </header>
     </div>
-    {% if sharing_target.notice %}
-        <p class="space-settings-message workplace-team__hint">
-            {{ sharing_target.notice }}
-            {% if sharing_target.notice_url %}<a href="{{ sharing_target.notice_url }}">{{ sharing_target.notice_link_label }}</a>{% endif %}
-        </p>
-    {% endif %}
     {% if sharing_tab == 'links' %}
     <section class="space-settings-panel" aria-label="{% t 'Linki do dołączenia' %}">
         {% include 'workplaces/includes/invite_links.html' %}
@@ -34,6 +28,7 @@
                     </div>
                 </details>
             </div>
+            {% include 'workplaces/includes/sharing_notice.html' with target=sharing_target only %}
             {% if can_manage_team %}
             <div class="app-toolbar__actions" data-toolbar-normal-actions>
                 <details class="workplace-invite-links__create"{% if add_form.errors %} open{% endif %}>

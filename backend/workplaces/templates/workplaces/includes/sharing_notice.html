@@ -1,0 +1,6 @@
+{% if target.notice %}
+<div class="app-toolbar__context" role="status">
+    {{ target.notice }}
+    {% if target.notice_url %}<a href="{{ target.notice_url }}">{{ target.notice_link_label }}</a>{% endif %}
+</div>
+{% endif %}

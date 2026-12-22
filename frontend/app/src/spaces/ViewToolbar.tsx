@@ -9,6 +9,7 @@ export function ViewToolbar({
   onClearSelection,
   singleSelectionOnly,
   selectionReadOnly,
+  context,
   actions,
   selectionTools,
   selectionActions,
@@ -23,6 +24,7 @@ export function ViewToolbar({
   onClearSelection?: () => void;
   singleSelectionOnly?: boolean;
   selectionReadOnly?: boolean;
+  context?: ReactNode;
   actions?: ReactNode;
   selectionTools?: ReactNode;
   selectionActions?: ReactNode;
@@ -40,6 +42,7 @@ export function ViewToolbar({
       singleSelectionOnly={singleSelectionOnly}
       selectionReadOnly={selectionReadOnly}
       filters={children}
+      context={context}
       actions={actions}
       selectionTools={selectionTools}
       selectionActions={selectionActions}

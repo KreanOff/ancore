@@ -23,7 +23,7 @@ body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar)::before {
 .app-topbar {
     --app-topbar-control-height: var(--dropdown-control-height);
     --app-topbar-padding-top: calc(var(--app-topbar-padding-y) + var(--app-shell-gap));
-    --app-topbar-padding-x: 1rem;
+    --app-topbar-padding-x: var(--app-page-padding-x);
     --app-topbar-avatar-size: 33px;
     --app-topbar-icon-size: 20px;
     --app-topbar-workspace-width: 280px;
@@ -33,9 +33,9 @@ body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar)::before {
     height: var(--app-topbar-height);
     z-index: 211;
     display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-columns: auto auto minmax(var(--app-topbar-control-height), 1fr) auto;
     align-items: center;
-    gap: 1rem;
+    gap: 0.5rem;
     padding-block: var(--app-topbar-padding-top) var(--app-topbar-padding-y);
     padding-inline: var(--app-topbar-padding-x);
     background: var(--sidebar-bg);
@@ -44,10 +44,34 @@ body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar)::before {
 .app-topbar__start {
     --sidebar-icon-size: var(--app-topbar-icon-size);
 
+    grid-area: 1 / 1;
     display: flex;
     align-items: center;
     gap: 1rem;
     min-width: 0;
+}
+
+.app-topnav {
+    grid-area: 1 / 2;
+}
+
+@media (width > 767px) {
+    .app-topnav,
+    .app-topbar__profile {
+        margin-inline-start: 1.5rem;
+    }
+
+    .app-topnav::before,
+    .app-topbar__profile::before {
+        content: "";
+        position: absolute;
+        inset-inline-start: -1rem;
+        inset-block: 0;
+        margin-block: auto;
+        height: var(--app-topbar-icon-size);
+        border-inline-start: 1px solid var(--border-color);
+        pointer-events: none;
+    }
 }
 
 .app-topbar__workspace {
@@ -79,6 +103,7 @@ body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar)::before {
 }
 
 .app-topbar .app-topbar__search {
+    grid-area: 1 / 3;
     min-width: 0;
     width: 100%;
     margin: 0;
@@ -106,9 +131,10 @@ body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar)::before {
 }
 
 .app-topbar__actions {
+    grid-area: 1 / 4;
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: inherit;
     justify-self: end;
     min-width: 0;
     max-width: 100%;
@@ -195,12 +221,6 @@ body:has(> .app-topbar, > [data-react-global-panels] > .app-topbar)::before {
     .app-topbar .sidebar-workspace-name,
     .app-topbar .sidebar-brand-name {
         display: none;
-    }
-
-    .app-topbar {
-        --app-topbar-padding-x: 0.65rem;
-
-        gap: 0.5rem;
     }
 
     .app-topbar__actions {

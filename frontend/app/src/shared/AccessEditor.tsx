@@ -285,17 +285,17 @@ export default function AccessEditor<T extends AccessTeam>({
             </button>
           </div>
         ) : null}
-        {settingsDirty && team.can_change_visibility ? (
-          <p className="workplace-team__hint">
-            {t('Zapisz zmiany w „Ustawieniach”, aby zmienić widoczność tutaj.')}
-          </p>
-        ) : null}
         <MemberDirectory
           members={team.members}
           busy={busy}
           selected={selected}
           onSelect={setSelected}
           controls={toolbarControls}
+          context={
+            settingsDirty && team.can_change_visibility
+              ? t('Zapisz zmiany w „Ustawieniach”, aby zmienić widoczność tutaj.')
+              : null
+          }
           segment={directory ? 'space-settings-members' : 'pulpit-settings-members'}
           label={directory ? t('Członkowie przestrzeni') : t('Członkowie pulpitu')}
           actions={shareAction}

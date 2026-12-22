@@ -380,11 +380,11 @@ table.documents-libraries-table :is(th, td)[data-document-column="description"] 
 .tasks-modal.app-modal-panel.documents-modal:has(.documents-file-summary) {
     --app-form-panel-width: 640px;
 }
-.documents-modal:has(.documents-file-summary) .tasks-modal__footer > :first-child {
+.documents-modal:has(.documents-file-summary) .tasks-modal__footer > .btn:first-child {
     margin-inline-end: auto;
 }
 @media (max-width: 480px) {
-    .documents-modal:has(.documents-file-summary) .tasks-modal__footer > :first-child {
+    .documents-modal:has(.documents-file-summary) .tasks-modal__footer > .btn:first-child {
         width: 100%;
     }
 }

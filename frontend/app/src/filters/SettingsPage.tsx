@@ -136,6 +136,13 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
             selected={noSelection}
             onSelect={ignoreSelection}
             busy={pending}
+            context={
+              team.visibility === 'workspace'
+                ? t(
+                    'Dostęp mają aktywni członkowie Workspace. Aby udostępniać wybranym osobom, zapisz widoczność „Prywatny — wybrane osoby” w sekcji „Ustawienia”.',
+                  )
+                : null
+            }
             actions={
               team.can_manage ? (
                 <button
@@ -151,13 +158,6 @@ export default function SettingsPage({ initial, csrfToken }: PageProps) {
               ) : null
             }
           />
-          {team.visibility === 'workspace' ? (
-            <p className="workplace-team__hint">
-              {t(
-                'Dostęp mają aktywni członkowie Workspace. Aby udostępniać wybranym osobom, zapisz widoczność „Prywatny — wybrane osoby” w sekcji „Ustawienia”.',
-              )}
-            </p>
-          ) : null}
         </div>
       </section>
       {sharingTrigger ? (

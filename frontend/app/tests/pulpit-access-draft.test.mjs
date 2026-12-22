@@ -492,11 +492,16 @@ test('read-only visibility during unsaved settings still allows a role change wi
   const updated = { ...initial, name: 'Nowa nazwa', revision: 8 };
   const tree = app.render({ settingsDirty: true, team: updated });
   assert.equal(visibility(tree).props.disabled, true);
+  const hint = (view) =>
+    nodes(view).find((node) => node.type?.name === 'MemberDirectory').props.context;
+  assert.match(hint(tree), /Zapisz zmiany w „Ustawieniach”/);
   const sharing = app.edit(3);
   app.result = { ...updated, revision: 9 };
   await sharing.props.onCommit({ people: sharing.props.people, role: 'observer' });
   assert.equal(app.requests[0].body.get('revision'), '8');
-  assert.equal(visibility(app.render({ settingsDirty: false })).props.disabled, false);
+  const clean = app.render({ settingsDirty: false });
+  assert.equal(visibility(clean).props.disabled, false);
+  assert.equal(hint(clean), null);
 });
 
 test('space visibility uses its own public token and preserves the complete string revision', async () => {

@@ -150,6 +150,21 @@ export default function SummaryDashboard({
         className="work-summary-toolbar app-toolbar--embedded"
         listType={t('Zadania')}
         listCount={taskCount}
+        context={
+          editing ? (
+            <span>
+              <span className="work-summary-edit-hint-desktop">
+                {t(
+                  'Przeciągnij kafelek za uchwyt, a jego rozmiar zmień w prawym dolnym rogu. Możesz też użyć strzałek na uchwytach.',
+                )}
+              </span>
+              <span className="work-summary-edit-hint-mobile">
+                {t('Dodawaj gadżety i zapisuj zmiany układu.')}
+              </span>
+              {dirty ? t(' Niezapisane zmiany.') : null}
+            </span>
+          ) : null
+        }
         actions={
           editing ? (
             <>
@@ -206,19 +221,6 @@ export default function SummaryDashboard({
           filters
         )}
       </ViewToolbar>
-      {editing ? (
-        <p className="work-caption work-summary-edit-hint">
-          <span className="work-summary-edit-hint-desktop">
-            {t(
-              'Przeciągnij kafelek za uchwyt, a jego rozmiar zmień w prawym dolnym rogu. Możesz też użyć strzałek na uchwytach.',
-            )}
-          </span>
-          <span className="work-summary-edit-hint-mobile">
-            {t('Dodawaj gadżety i zapisuj zmiany układu.')}
-          </span>
-          {dirty ? t(' Niezapisane zmiany.') : null}
-        </p>
-      ) : null}
       {error ? (
         <div className="tasks-modal__errors work-summary-error" role="alert">
           <span>{error}</span>

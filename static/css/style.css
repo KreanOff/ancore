@@ -3,7 +3,7 @@
 @import 'base/variables.css?v=20261219-tabs';
 @import 'base/reset.css?v=20261216-marathon-controls';
 @import 'layout/sidebar.css?v=20261216-topnav';
-@import 'layout/main.css?v=20261218-avatars';
+@import 'layout/main.css?v=20261222-left-nav';
 @import 'layout/responsive.css?v=20261216-topnav';
 @import 'components/cards.css?v=20261216-marathon-controls';
 @import 'components/buttons.css?v=20261216-marathon-controls';
@@ -28,16 +28,16 @@
 @import 'components/modal-system.css?v=20261218-banner-crop';
 @import 'components/dropdown-layer.css?v=20261219-language';
 @import 'components/emoji-picker.css?v=20261216-marathon-controls';
-@import 'components/global-search.css?v=20261218-avatar-radius';
+@import 'components/global-search.css?v=20261222-left-nav';
 @import 'components/notifications-panel.css?v=20261221-toolbar';
 @import 'components/page-header.css?v=20261219-tabs';
 @import 'components/data-table.css?v=20261217-list-background';
 @import 'components/load-more.css?v=20261219-board';
-@import 'components/pagination.css?v=20261219-tabs';
-@import 'components/app-toolbar.css?v=20261219-pagination';
+@import 'components/pagination.css?v=20261220-render';
+@import 'components/app-toolbar.css?v=20261221-context';
 @import 'components/settings-form.css?v=20261218-banner-frame';
 @import 'layout/panels.css?v=20261219-panel-toggle';
-@import 'layout/top-navigation.css?v=20261219-logo-full';
+@import 'layout/top-navigation.css?v=20261222-left-nav';
 
 /* Shared ink can be overridden on tinted surfaces via --app-text-color. */
 body :where(

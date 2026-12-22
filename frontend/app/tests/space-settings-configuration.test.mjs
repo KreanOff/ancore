@@ -895,13 +895,17 @@ function travelWorkflow(app, direction = 'undo') {
 
 test('switching between states and map preserves list edits and their shared undo history', async () => {
   const app = harness(fixture(), 'statuses');
+  const toolbarHint = (tree) =>
+    nodes(ConfigurationTable(table(tree).props)).find((node) => node.props?.rows).props.context;
   let tree = app.render();
   const original = [...workflowValues(tree)];
   tree = app.render({ workflowView: 'states' });
   assert.equal(table(tree).props.data, undefined);
+  assert.equal(toolbarHint(tree), null);
   tree = await stageWorkflowEdit(app, 0, 'Zmieniony stan z listy');
   assert.equal(typeField(tree, 0, 'label').value, 'Zmieniony stan z listy');
   assert.equal(table(tree).props.actions.dirty, true);
+  assert.equal(toolbarHint(tree), 'Niezapisane zmiany. Zapisz lub odrzuć je w zakładce „Mapa”.');
 
   tree = app.render({ workflowView: 'map' });
   const edited = [...workflowValues(tree)];
@@ -912,6 +916,7 @@ test('switching between states and map preserves list edits and their shared und
   tree = app.render({ workflowView: 'states' });
   assert.equal(typeField(tree, 0, 'label').value, 'Nazwa new');
   assert.equal(table(tree).props.actions.dirty, false);
+  assert.equal(toolbarHint(tree), null);
 
   app.render({ workflowView: 'map' });
   tree = travelWorkflow(app, 'redo');

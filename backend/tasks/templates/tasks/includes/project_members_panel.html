@@ -36,6 +36,7 @@
         {% include 'core/includes/toolbar_search_toggle.html' %}
         <div class="app-toolbar__search-body"><label class="tasks-search-field"><i data-icon="search" aria-hidden="true"></i><input type="search" data-task-team-search value="{{ members_filters.query }}" aria-label="{% t 'Szukaj członków' %}" placeholder="{% t 'Szukaj członków' %}" autocomplete="off"></label></div>
     </details></div>
+    {% if project.visibility == 'public' %}<div class="app-toolbar__context" role="status">{% t 'Zadanie publiczne dziedziczy dostęp z przestrzeni i zadania nadrzędnego. Aby udostępniać wybranym osobom, ustaw widoczność „Prywatne” w edycji zadania.' %}</div>{% endif %}
     {% if can_manage_team and project.visibility == 'private' %}<div class="app-toolbar__actions" data-toolbar-normal-actions>
         <button type="button" class="tasks-filter-button app-action-pill app-action-primary" data-project-share-open aria-haspopup="dialog" aria-controls="{{ team_kind }}-share-modal"><i data-icon="plus" aria-hidden="true"></i><span>{% t 'Udostępnij' %}</span></button>
     </div><div class="app-toolbar__actions" data-task-team-selection-actions data-toolbar-selection-actions>
@@ -43,7 +44,6 @@
         <button type="button" class="tasks-filter-button" data-task-team-remove-selected aria-haspopup="dialog"><i data-icon="trash-2" aria-hidden="true"></i>{% t 'Usuń' %}</button>
     </div>{% endif %}
 </div>
-{% if project.visibility == 'public' %}<p class="workplace-team__hint">{% t 'Zadanie publiczne dziedziczy dostęp z przestrzeni i zadania nadrzędnego. Aby udostępniać wybranym osobom, ustaw widoczność „Prywatne” w edycji zadania.' %}</p>{% endif %}
 {% include 'workplaces/includes/members_table.html' with project_team=True %}
 {% if members %}<div data-task-team-empty hidden>{% include 'tasks/includes/detail_empty_state.html' with text_only=True title='Brak pasujących członków.'|t description='Zmień lub wyczyść filtry i wyszukiwanie.'|t only %}</div>{% endif %}
 {% include 'core/includes/pagination.html' with pagination=members_pagination label='Członkowie'|t only %}

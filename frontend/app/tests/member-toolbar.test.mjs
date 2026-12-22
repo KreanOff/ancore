@@ -201,6 +201,23 @@ test('member navigation clears selection and changing filters retains the settin
   assert.equal(queries[1], '/workplaces/?workspace=5&page=3&members_q=Osoba&members_role=member');
 });
 
+test('only the active sharing toolbar carries the inherited access notice', () => {
+  const app = harness();
+  const team = { can_manage: false, members: [], member_roles: [] };
+  const notice = 'Dysk dziedziczy dostęp z Workspace.';
+  for (const tab of ['members', 'links']) {
+    const page = app.render('TeamSettings', { tab, team, notice });
+    const memberTable = nodes(page).find((node) => node.type === app.TeamTable);
+    const table = app.render('TeamTable', memberTable.props);
+    const toolbars = nodes([page, table]).filter((node) => node.props?.context === notice);
+    assert.deepEqual(
+      toolbars.map((node) => node.props.listType),
+      [tab === 'members' ? 'Udostępnienia' : 'Linki do dołączenia'],
+    );
+    assert.ok(!text(page).includes(notice));
+  }
+});
+
 test('invite selection keeps copy and revoke available for a single link', () => {
   const app = harness(true);
   const team = {

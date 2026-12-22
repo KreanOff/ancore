@@ -419,11 +419,6 @@ export function ConfigurationForm({
             {t('Wczytaj aktualną konfigurację')}
           </button>
         ) : null}
-        {section === 'statuses' && workflowView === 'states' && dirty && !conflict ? (
-          <p className="workplace-team__hint" role="status">
-            {t('Niezapisane zmiany. Zapisz lub odrzuć je w zakładce „Mapa”.')}
-          </p>
-        ) : null}
         {group ? (
           <section
             className="work-configuration-section"

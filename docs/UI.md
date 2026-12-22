@@ -54,9 +54,12 @@ komponentu. Stosuj te same klasy w pierwszym renderze.
 
 ## Wspólny dolny pasek narzędzi
 
-Pod nagłówkiem używaj `Toolbar` albo `DirectoryToolbar`. Pierwszy renderuje
-`div` i pozwala osadzić osobny formularz. Drugi sam jest formularzem.
-Kolejność w DOM i na ekranie jest wspólna dla Reacta i Django.
+Każdy widok listy lub tablicy ma jeden pasek pod nagłówkiem. Umieść na nim
+także wskazówki i działania zależne od stanu widoku. Dotyczy to również
+list w oknach. Na wąskim ekranie elementy zawijają się wewnątrz tego paska.
+Używaj `Toolbar` albo `DirectoryToolbar`. Pierwszy renderuje `div` i pozwala
+osadzić osobny formularz. Drugi sam jest formularzem. Kolejność w DOM
+i na ekranie jest wspólna dla Reacta i Django.
 
 1. `listType` i `listCount` pokazują rodzaj i liczbę wszystkich dostępnych
    wyników po filtrach, przed podziałem na strony, np. „Zadania (36)”.
@@ -70,12 +73,16 @@ Kolejność w DOM i na ekranie jest wspólna dla Reacta i Django.
    frazy lub od razu po Enter. W formularzu paska użyj
    [liveSearch](../frontend/app/src/shared/liveSearch.ts) i pola `name="q"`.
    Wyszukiwanie lokalne, np. w aktualnym okresie Kalendarza, działa od razu.
-4. W `actions` umieść „Dodaj”, „Utwórz” lub „Nowy…” na prawym końcu tego
+4. `context` zajmuje wolne miejsce między wyszukiwarką i działaniami.
+   Przekaż tu np. informację o dziedziczonym dostępie, wspólnym procesie
+   pracy lub edycji układu. Pozostaje widoczna także po zaznaczeniu wierszy.
+   W Django użyj `<div class="app-toolbar__context" role="status">`.
+5. W `actions` umieść „Dodaj”, „Utwórz” lub „Nowy…” na prawym końcu tego
    samego wiersza co „Filtruj” i „Sortuj”, również przy pustej tabeli.
    Przycisk otwierający okno ma `type="button"`, żeby nie wysyłał formularza
    wyszukiwania. Na wąskim ekranie działania mogą przejść do kolejnego
    wiersza i pozostają wyrównane do prawej.
-5. Po zaznaczeniu wierszy `switchOnSelection` pokazuje „Zaznaczono (n)” po lewej
+6. Po zaznaczeniu wierszy `switchOnSelection` pokazuje „Zaznaczono (n)” po lewej
    oraz „Edytuj” i „Usuń” po prawej, w tym samym wierszu. Użyj
    `ToolbarSelectionActions` w `selectionActions`. Przyciski pozostają widoczne.
    Wyłącz działanie, gdy nie pozwalają na nie liczba zaznaczeń, stan modułu
@@ -85,7 +92,7 @@ Kolejność w DOM i na ekranie jest wspólna dla Reacta i Django.
    Przekaż `onClearSelection` dla „Odznacz wszystko”. Przy działaniach
    dostępnych dla jednej pozycji `singleSelectionOnly` wyjaśnia ograniczenie.
    Przy braku uprawnień przekaż `selectionReadOnly`.
-6. W `selectionTools` umieść dodatkowe kontrolki, np. przenoszenie zadań
+7. W `selectionTools` umieść dodatkowe kontrolki, np. przenoszenie zadań
    w Backlogu, lub informację o ograniczeniach usuwania dysku. Gdy pasek
    ma mniej niż 840 px szerokości, te elementy przechodzą pod licznik i przyciski.
 
@@ -442,9 +449,11 @@ szerokość oraz wysokość okna. Wymiary komponentów w tym dokumencie podano
 przed skalowaniem. [Pełne edytory dokumentów](../static/css/components/office.css)
 zachowują skalę 100%.
 
-Górny pasek łączy logo ANCORE, przełącznik Workspace, główną nawigację,
-wyszukiwarkę, Sticker, powiadomienia, Ustawienia i profil. Logo zawsze
-prowadzi do „Dla ciebie” w aktywnym Workspace. Treść strony zaczyna się przy lewej
+Po lewej stronie górnego paska znajdują się logo ANCORE, przełącznik Workspace
+i menu. Wyszukiwarka, Sticker, powiadomienia, Ustawienia i profil pozostają
+przy prawej krawędzi. Powyżej 767 px krótkie pionowe linie oddzielają menu
+od Workspace i profil od narzędzi. Logo zawsze prowadzi do „Dla ciebie”
+w aktywnym Workspace. Treść strony zaczyna się przy lewej
 krawędzi z odstępem `--app-shell-gap`. Nie ma tam panelu ani uchwytów.
 
 [Logo w pasku i na stronach błędów](../static/img/marathon/ancore-na-ciemnym.svg)
@@ -492,7 +501,9 @@ odpowiadają nazwom ikon w danych powłoki. [Szablon Django](../backend/core/tem
 i `Icon` w React używają tego samego pliku i koloru tekstu (`currentColor`).
 Wycięcia w symbolach pokazują tło, także na limonkowym wyróżnieniu aktywnej pozycji.
 Ikony modułów mają 18 px na szerokim pasku i w rozwiniętym „Menu”.
-Przy szerokości 1200–1599 px pasek pokazuje etykiety i strzałki bez ikon modułów.
+Przy szerokości 1200–1359 px przełącznik Workspace pokazuje awatar i strzałkę
+bez nazwy. W dłuższym menu ustawień konkretnej Przestrzeni przy szerokości
+1200–1535 px ikona pozostaje tylko przy „Wróć”.
 
 Na pasku widać tylko przycisk „Szukaj” z ikoną lupy. Kliknięcie lupy,
 ⌘K, Ctrl+K lub `/` rozwija pole nad nawigacją i ustawia w nim kursor.
@@ -557,6 +568,13 @@ wygrywa.
 [style.css](../static/css/style.css),
 [elestio.css](../static/css/theme/elestio.css),
 [rejestr stylów ekranów](../backend/core/shell.py)
+
+Przy zmianach często odświeżanych list sprawdzaj w profilu przeglądarki
+koszt przeliczania stylów (`Recalculate Style`). Szerokie selektory w rodzaju
+`:has(…) > *` mogą objąć też niezwiązane elementy przy zmianie zaznaczenia.
+W [paginacji](../static/css/components/pagination.css) reguła odpowiadająca
+za rozmiar wierszy wskazuje rodzeństwo paska, a w [pasku narzędzi](../static/css/components/app-toolbar.css)
+odstępy dotyczą kolejnych sekcji za paskiem.
 
 | Obszar | Tokeny i wzorzec |
 | --- | --- |

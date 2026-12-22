@@ -8,11 +8,15 @@
 
 /* Keep short final pages bottom-aligned without squeezing rows on longer pages. */
 :is(.tasks-directory-board, .documents-table-scroll, .documents-grid-scroll,
-    .today-sidebar__list, .notifications-panel__content, .workplace-invite-links__scroll):has(> .app-pagination) {
-    display: flex;
-    flex-direction: column;
-    padding-bottom: 0;
-    & > * { flex-shrink: 0; }
+    .today-sidebar__list, .notifications-panel__content, .workplace-invite-links__scroll) {
+    &:has(> .app-pagination) {
+        display: flex;
+        flex-direction: column;
+        padding-bottom: 0;
+    }
+    /* Target the pager's siblings. A universal child after :has() invalidates entire subtrees. */
+    & > :has(~ .app-pagination),
+    & > .app-pagination ~ * { flex-shrink: 0; }
 }
 
 /* Anchor within the nearest list so independent tables and dialogs keep their own controls. */

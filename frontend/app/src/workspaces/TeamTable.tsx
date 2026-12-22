@@ -29,6 +29,7 @@ export default function TeamTable({
   busy,
   canManage,
   roleChoices = workspaceRoles,
+  notice,
   actions,
   onEdit,
   onRemove,
@@ -40,6 +41,7 @@ export default function TeamTable({
   busy: boolean;
   canManage: boolean;
   roleChoices?: readonly (readonly [string, string])[];
+  notice?: ReactNode;
   actions?: ReactNode;
   onEdit: (person: Person, trigger: HTMLButtonElement) => void;
   onRemove: (person: Person) => void;
@@ -69,6 +71,7 @@ export default function TeamTable({
         listType={t('Udostępnienia')}
         listCount={pagination?.count ?? visible.length}
         selectionCount={count}
+        context={notice}
         actions={actions}
         selectionActions={
           <ToolbarSelectionActions

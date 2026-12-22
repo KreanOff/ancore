@@ -191,7 +191,12 @@ class ResourceSharingTests(TestCase):
         inherited = self.client.get(sharing_url(self.workplace, 'documents', linked_drive.pk))
         self.assertEqual(inherited.context['settings_parent_url'],
                          scoped_workplace_app_path(self.workplace, 'documents') + f'?library={linked_drive.pk}')
-        self.assertEqual(inherited.context['sharing_target'].notice_url, sharing_url(self.workplace, 'spaces', self.space.pk))
+        space_sharing_url = sharing_url(self.workplace, 'spaces', self.space.pk)
+        self.assertEqual(inherited.context['sharing_target'].notice_url, space_sharing_url)
+        self.assertContains(inherited, (
+            '<div class="app-toolbar__context" role="status">Dysk dziedziczy dostęp z Przestrzeni. '
+            f'<a href="{space_sharing_url}">Udostępnienia Przestrzeni</a></div>'
+        ), html=True, count=1)
         self.assertFalse(inherited.context['can_manage_team'])
         self.assertEqual(inherited.context['links_url'], '')
 
@@ -352,12 +357,14 @@ class ResourceSharingTests(TestCase):
     def test_manager_sees_inherited_members_and_link_notice_without_mutations(self):
         self.library.visibility = DocumentLibrary.Visibility.WORKSPACE
         self.library.save(update_fields=['visibility'])
+        notice = '<div class="app-toolbar__context" role="status">Dysk dziedziczy dostęp z Workspace.</div>'
         response = self.client.get(sharing_url(self.workplace, 'documents', self.library.pk))
+        self.assertContains(response, notice, html=True, count=1)
         self.assertContains(response, 'Dostęp z Workspace')
         self.assertNotContains(response, 'Dodaj osoby')
         links_url = sharing_url(self.workplace, 'documents', self.library.pk, 'links')
         response = self.client.get(links_url)
-        self.assertContains(response, 'Dysk dziedziczy dostęp z Workspace')
+        self.assertContains(response, notice, html=True, count=1)
         self.assertContains(response, 'Tworzenie linków jest niedostępne przy dziedziczonym dostępie.')
         self.assertNotContains(response, 'Utwórz link, aby zaprosić inne osoby.')
         self.assertNotContains(response, 'Utwórz link do dołączenia')

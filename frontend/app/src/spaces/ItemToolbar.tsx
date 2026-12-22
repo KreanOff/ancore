@@ -64,6 +64,7 @@ export function ItemToolbar({
   data,
   url,
   children,
+  context,
   actions,
   searchLabel = t('Szukaj zadań'),
   selectionCount,
@@ -79,6 +80,7 @@ export function ItemToolbar({
   url: string;
   onFilterUrlChange: FilterUrlChange;
   children?: ReactNode;
+  context?: ReactNode;
   actions?: ReactNode;
   searchLabel?: string;
   selectionCount?: number;
@@ -98,6 +100,7 @@ export function ItemToolbar({
       onClearSelection={onClearSelection}
       singleSelectionOnly={singleSelectionOnly}
       selectionReadOnly={selectionReadOnly}
+      context={context}
       actions={actions}
       selectionTools={selectionTools}
       selectionActions={selectionActions}

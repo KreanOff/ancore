@@ -74,7 +74,7 @@
     --heading-avatar-size: clamp(32px, 4.2cqi, 52px);
 }
 .work-space-header .work-space-context ~ .space-avatar-trigger,
-.work-space-header:has(.work-space-context) .profile-avatar.space-avatar--heading {
+.work-space-header:has(.work-space-context) .space-avatar--heading.profile-avatar {
     flex-basis: var(--heading-avatar-size);
     width: var(--heading-avatar-size);
     height: var(--heading-avatar-size);

@@ -20,7 +20,7 @@ oraz [Mechanizmy](MECHANISMS.md).
 | [backend/ancore](../backend/ancore) | 6 | 0 | 0 | 0 |
 | [backend/core](../backend/core) | 57 | 0 | 52 | 444 |
 | [backend/accounts](../backend/accounts) | 34 | 9 | 12 | 132 |
-| [backend/workplaces](../backend/workplaces) | 37 | 8 | 19 | 204 |
+| [backend/workplaces](../backend/workplaces) | 37 | 8 | 20 | 204 |
 | [backend/tasks](../backend/tasks) | 8 | 2 | 24 | 11 |
 | [backend/dashboard](../backend/dashboard) | 63 | 16 | 48 | 383 |
 | [backend/planner](../backend/planner) | 12 | 2 | 1 | 45 |
@@ -1215,6 +1215,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/workplaces/templates/workplaces/includes/member_selection_actions.html](../backend/workplaces/templates/workplaces/includes/member_selection_actions.html)
 - [backend/workplaces/templates/workplaces/includes/members_table.html](../backend/workplaces/templates/workplaces/includes/members_table.html)
 - [backend/workplaces/templates/workplaces/includes/settings_page.html](../backend/workplaces/templates/workplaces/includes/settings_page.html)
+- [backend/workplaces/templates/workplaces/includes/sharing_notice.html](../backend/workplaces/templates/workplaces/includes/sharing_notice.html)
 - [backend/workplaces/templates/workplaces/includes/sidebar_favorites.html](../backend/workplaces/templates/workplaces/includes/sidebar_favorites.html)
 - [backend/workplaces/templates/workplaces/includes/team_modals.html](../backend/workplaces/templates/workplaces/includes/team_modals.html)
 - [backend/workplaces/templates/workplaces/includes/team_panel.html](../backend/workplaces/templates/workplaces/includes/team_panel.html)

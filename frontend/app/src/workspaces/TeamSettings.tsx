@@ -172,11 +172,6 @@ export default function TeamSettings({
         aria-busy={pending}
       >
         <PageHeader heading={heading} />
-        {notice ? (
-          <p className="space-settings-message" role="status">
-            {notice}
-          </p>
-        ) : null}
         {(error || navigation?.queryError) && !memberEdit ? (
           <div className="space-settings-message" ref={errorBox} tabIndex={-1}>
             <ErrorList message={error || navigation?.queryError} />
@@ -190,6 +185,7 @@ export default function TeamSettings({
         >
           <TeamTable
             rows={team.members}
+            notice={tab === 'members' ? notice : undefined}
             navigation={navigation}
             query={team.members_query}
             pagination={team.members_pagination}
@@ -227,6 +223,7 @@ export default function TeamSettings({
               <Toolbar
                 listType={t('Linki do dołączenia')}
                 listCount={team.links_pagination?.count ?? matchingLinks.length}
+                context={notice}
                 selectionCount={selectedLinkCount}
                 switchOnSelection
                 filters={

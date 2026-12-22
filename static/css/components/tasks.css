@@ -633,40 +633,6 @@
     flex-wrap: wrap;
 }
 
-.tasks-titlebar-search {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: min(620px, 48vw);
-    justify-content: center;
-    transform: translate(-50%, -50%);
-}
-
-.tasks-titlebar-search .tasks-search-field {
-    flex: 1 1 auto;
-    width: auto;
-}
-
-@media (min-width: 1181px) {
-    .tasks-topbar:has(.tasks-titlebar-search) .tasks-titlebar-left {
-        max-width: calc(50% - min(310px, 24vw) - 1rem);
-        overflow: hidden;
-    }
-
-    .tasks-topbar:has(.tasks-titlebar-search) .tasks-topbar-title,
-    .tasks-topbar:has(.tasks-titlebar-search) .tasks-topbar-title-item {
-        max-width: 100%;
-        overflow: hidden;
-    }
-
-    .tasks-topbar:has(.tasks-titlebar-search) .tasks-topbar-title-item > span:last-child {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-}
-
 .tasks-filterbar-right {
     justify-self: end;
 }
@@ -10429,16 +10395,6 @@ body.is-resizing-directory-columns {
         padding: 0.875rem var(--app-page-padding-x);
     }
 
-    .tasks-titlebar-search {
-        position: static;
-        width: 100%;
-        transform: none;
-    }
-
-    .tasks-titlebar-search .tasks-search-field {
-        flex: 1 1 0;
-    }
-
     .tasks-filterbar-left {
         flex-wrap: wrap;
     }
@@ -10788,15 +10744,6 @@ body.is-resizing-directory-columns {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-    }
-
-    .tasks-titlebar-search {
-        position: static;
-        order: 3;
-        width: min(100%, 540px);
-        flex: 1 1 100%;
-        justify-content: flex-start;
-        transform: none;
     }
 
     .contacts-page .tasks-topbar {

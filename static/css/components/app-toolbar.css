@@ -40,7 +40,9 @@ body .app-toolbar + .calendar-status.u-hidden + .calendar-shell { padding-top: 0
 
 /* Keep spacing between content sections, without adding a second gap below the toolbar. */
 body .work-page :is(.work-content--items, .work-timeline, .work-reports):has(> .app-toolbar) { row-gap: 0; }
-body .work-page :is(.work-content--items, .work-timeline, .work-reports):has(> .app-toolbar) > :not(.app-toolbar, [hidden], .u-sr-only, script) ~ :not(.app-toolbar, .app-pagination, [hidden], .u-sr-only, script) {
+body .work-page :is(.work-content--items, .work-timeline, .work-reports) > .app-toolbar
+    ~ :not(.app-toolbar, [hidden], .u-sr-only, script)
+    ~ :not(.app-toolbar, .app-pagination, [hidden], .u-sr-only, script) {
     margin-top: var(--work-content-gap, var(--app-toolbar-gap));
 }
 
@@ -325,16 +327,22 @@ body .app-toolbar .app-toolbar__query-options {
     body .app-toolbar.tasks-filterbar .tasks-search-field { max-width: none; }
 }
 
-/* Active filters and result context belong to the existing control row. */
-body .app-toolbar .app-toolbar__summary {
-    flex: 0 1 auto;
+/* Let the message use the space between search and actions. */
+body .app-toolbar > .app-toolbar__context {
+    flex: 1 1 26ch;
+    min-width: 0;
+    max-width: 100%;
+    color: var(--text-secondary);
+}
+body .app-toolbar :is(.app-toolbar__context, .app-toolbar__summary) {
     font-size: var(--font-size-sm);
     line-height: 1.45;
     overflow-wrap: anywhere;
 }
+body .app-toolbar .app-toolbar__summary { flex: 0 1 auto; }
 body .app-toolbar .app-toolbar__summary > * { min-width: 0; max-width: 100%; }
 @container app-toolbar (min-width: 768px) {
-    body .app-toolbar:has(.app-toolbar__summary) .app-toolbar__search { flex-basis: 160px; }
+    body .app-toolbar:has(.app-toolbar__summary, > .app-toolbar__context) .app-toolbar__search { flex-basis: 160px; }
 }
 body .app-toolbar.tasks-filterbar .app-toolbar__summary .tasks-filter-button {
     height: auto;
