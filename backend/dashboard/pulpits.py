@@ -3,7 +3,7 @@ from datetime import datetime, time, timedelta
 from urllib.parse import urlencode
 
 from django.db import transaction
-from django.db.models import Count, OuterRef, Q, Subquery
+from django.db.models import Count, Exists, OuterRef, Q, Subquery
 from django.utils import timezone
 
 from core.i18n import t
@@ -29,6 +29,11 @@ def visible_dashboards(request):
         Q(created_by=request.user) | Q(visibility='workspace') | Q(visibility='selected', shared_with=request.user),
     ).annotate(_viewer_role=Subquery(DashboardMembership.objects.filter(
         dashboard_id=OuterRef('pk'), user=request.user).values('role')[:1])).distinct()
+
+
+def dashboards_with_favorites(request):
+    favorites = Dashboard.favorited_by.through.objects.filter(dashboard_id=OuterRef('pk'), user_id=request.user.pk)
+    return visible_dashboards(request).annotate(is_favorite=Exists(favorites))
 
 
 def dashboard_role(request, dashboard):
@@ -122,10 +127,10 @@ def decorate_gadget(request, gadget):
     return gadget
 
 
-def dashboard_data_scope(request, dashboard, tasks, spaces):
+def dashboard_data_scope(request, dashboard, tasks):
     """Resolve defaults against the current viewer; unavailable sources never widen scope."""
     if dashboard.data_scope == Dashboard.DataScope.SPACES:
-        selected = set(dashboard.scope_spaces.values_list('pk', flat=True)) & spaces
+        selected = list(visible_spaces(request).filter(scoped_dashboards=dashboard).order_by().values_list('pk', flat=True))
         return tasks.filter(space_id__in=selected), t('Zadania w wybranych Przestrzeniach pulpitu'), not selected
     if dashboard.data_scope == Dashboard.DataScope.FILTER:
         source = visible_filters(request).filter(pk=dashboard.scope_filter_id).first()
@@ -139,7 +144,7 @@ def dashboard_data_scope(request, dashboard, tasks, spaces):
     return tasks, t('Zadania we wszystkich przestrzeniach Workspace'), False
 
 
-def gadget_data(request, gadget, tasks, spaces, scope=None):
+def gadget_data(request, gadget, tasks, spaces, scope):
     data = {'gadget': gadget, 'unavailable': False}
     if gadget.kind != DashboardGadget.Kind.PROGRESS and not module_enabled(request.workplace, 'spaces'):
         return data | {'unavailable': True}
@@ -151,7 +156,7 @@ def gadget_data(request, gadget, tasks, spaces, scope=None):
         tasks = tasks.filter(work_item__space_id=gadget.space_id)
         caption = t('Zadania w przestrzeni {name}', name=gadget.space.name)
     else:
-        tasks, caption, unavailable = scope or dashboard_data_scope(request, gadget.dashboard, tasks, spaces)
+        tasks, caption, unavailable = scope
         if unavailable:
             data['unavailable'] = True
             return data
@@ -207,20 +212,33 @@ def deadline_items(request, tasks, kind):
     ]
 
 
+def dashboard_gadgets(request, dashboard, gadgets):
+    """Resolve explicit spaces separately from the scope inherited by other gadgets."""
+    if not gadgets:
+        return []
+    tasks = visible_to(SpaceTask.objects.filter(
+        space__user=workspace_owner(request), space__workplace=request.workplace,
+    ), request.user)
+    overrides = {gadget.space_id for gadget in gadgets if gadget.space_id}
+    spaces = set()
+    if overrides:
+        spaces = set(visible_spaces(request).filter(pk__in=overrides).order_by().values_list('pk', flat=True))
+    scope = dashboard_data_scope(request, dashboard, tasks) if any(not gadget.space_id for gadget in gadgets) else None
+    return [gadget_data(request, gadget, tasks, spaces, scope) for gadget in gadgets]
+
+
 def detail_context(request, dashboard):
     decorate_dashboard(request, dashboard)
-    tasks = visible_to(SpaceTask.objects.filter(space__user=workspace_owner(request), space__workplace=request.workplace), request.user)
-    spaces = set(visible_spaces(request).values_list('pk', flat=True))
-    scope = dashboard_data_scope(request, dashboard, tasks, spaces)
     columns = [[] for _ in range(dashboard.column_count)]
     gadgets = list(dashboard.gadgets.select_related('space'))
     dashboard.gadget_count = len(gadgets)
     grid = resolved_widgets(dashboard, gadgets)
     grid_by_id = {widget['id']: widget for widget in grid}
-    for gadget in gadgets:
+    for data in dashboard_gadgets(request, dashboard, gadgets):
+        gadget = data['gadget']
         decorate_gadget(request, gadget)
         gadget.grid = grid_by_id[str(gadget.pk)]
-        columns[min(gadget.column, dashboard.column_count - 1)].append(gadget_data(request, gadget, tasks, spaces, scope))
+        columns[min(gadget.column, dashboard.column_count - 1)].append(data)
     data_by_id = {str(data['gadget'].pk): data for column in columns for data in column}
     return {'dashboard': dashboard, 'columns': columns, 'dashboards_url': app_url(request),
             'grid_gadgets': [data_by_id[widget['id']] for widget in grid],

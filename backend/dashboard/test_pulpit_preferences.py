@@ -1,13 +1,14 @@
 from urllib.parse import urlencode
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import RequestFactory, TestCase
 
 from spaces.models import SpaceTask
 from spaces.testing import make_space
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
 from workplaces.services import scoped_workplace_app_path
 from .models import Dashboard, DashboardGadget, SavedTaskFilter
+from .pulpits import detail_context
 
 
 class DashboardPreferencesTests(TestCase):
@@ -121,6 +122,33 @@ class DashboardPreferencesTests(TestCase):
         self.gadget.save()
         self.assertEqual(self.card()['count'], 1)
         self.assertIn(self.second.name, self.card()['caption'])
+
+    def test_workspace_scope_skips_space_lookup_and_selection_needs_one_query(self):
+        self.dashboard.scope_spaces.add(self.first)
+        for scope, queries, total in (('workspace', 3, 4), ('spaces', 4, 2)):
+            with self.subTest(scope=scope):
+                request = RequestFactory().get(self.path())
+                request.user, request.workplace = self.owner, self.workspace
+                dashboard = Dashboard.objects.get(pk=self.dashboard.pk)
+                dashboard.data_scope = scope
+                # Favorite, gadgets, progress and optionally the visible selection.
+                with self.assertNumQueries(queries):
+                    context = detail_context(request, dashboard)
+                self.assertEqual(context['grid_gadgets'][0]['count'], total)
+
+    def test_space_overrides_and_default_scope_stay_separate_for_each_viewer(self):
+        self.save(data_scope='spaces', scope_spaces=[self.first.pk, self.private.pk])
+        for space in (self.second, self.private, self.foreign):
+            DashboardGadget.objects.create(dashboard=self.dashboard, kind='progress', space=space)
+        for viewer, counts in ((self.owner, [3, 1, 1, None]), (self.viewer, [2, 1, None, None])):
+            with self.subTest(viewer=viewer.pk):
+                self.login(viewer)
+                cards = self.get()['columns'][0]
+                self.assertEqual([card.get('count') for card in cards], counts)
+                self.assertEqual([card['unavailable'] for card in cards], [count is None for count in counts])
+                self.assertNotIn(self.foreign.name, str(cards))
+                if viewer == self.viewer:
+                    self.assertNotIn(self.private.name, str(cards))
 
     def test_saved_filter_uses_existing_query_compiler_and_gadget_assignment(self):
         self.assertEqual(self.save(data_scope='filter', scope_filter=self.source.pk).status_code, 200)

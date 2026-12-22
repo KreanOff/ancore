@@ -18,9 +18,12 @@ def page_number(value, last):
     return max(1, min(int(value), last))
 
 
-def window_page(items, request, *, page_parameter='page', parameters=None, limit_parameter='limit'):
+def window_page(items, request, *, page_parameter='page', parameters=None, limit_parameter='limit', total=None):
     params = request.GET if parameters is None else parameters
     paginator = Paginator(items, PAGE_SIZE)
+    if total is not None:
+        # Seed Django's cached count only for an already counted, identical scope.
+        paginator.count = total
     raw = params.get(page_parameter)
     number = page_number(raw, paginator.num_pages)
     page = paginator.page(number)

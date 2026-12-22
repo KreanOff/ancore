@@ -352,9 +352,28 @@ okien wyników usunięto. Bieżące listy Przestrzeni, Filtry i Dashboard
 korzystają z `SpaceTask`; zakres ACL i Workspace jest nakładany przed
 licznikami, filtrowaniem, sortowaniem i paginacją.
 
+W [kontroli dostępu](../backend/spaces/access.py) zapytania o członkostwa
+wybierają identyfikatory dla bieżącego użytkownika. Rekurencyjne wykluczenie
+obejmuje potomków niewidocznych zadań również wtedy, gdy rodzic nie pasuje
+do filtrów listy.
+
+W otwartej Przestrzeni wiersze zadań korzystają z jednej wczytanej konfiguracji.
+`item_statistics()` grupuje widoczne zadania po etapie i w tym samym zapytaniu
+liczy zadania zamknięte, zaległe i sumę punktów. Lista i Oś czasu przekazują
+łączny wynik do `window_page(total=...)`, gdy zakres paginacji jest identyczny.
+Tablica i Backlog liczą swoje wiersze osobno po uwzględnieniu zasad planowania.
+Podsumowanie oblicza cztery liczniki jednym zapytaniem z tymi samymi warunkami
+co odpowiadające im odnośniki do listy.
+
 Wiersze zadań w „Dla ciebie” pobierają statusy i typy z konfiguracji
 załadowanej przez `work_item__space__configuration`. Dzięki temu „Przypisane
 do mnie” nie odczytuje konfiguracji osobnym zapytaniem dla każdego zadania.
+Bez wyszukiwania i filtra Przestrzeni ta zakładka wykorzystuje liczbę wyników
+z paginacji jako licznik wszystkich otwartych przypisań.
+
+Katalog Pulpitów i menu pobierają stan osobistej gwiazdki razem z pulpitami.
+Gadżety sprawdzają widoczność tylko wskazanych Przestrzeni. Wspólny zakres
+pulpitu jest ustalany raz, jeśli korzysta z niego przynajmniej jeden gadżet.
 
 `tasks.tag_directory.tag_window_for_request()` obsługuje zakładkę tagów
 Przestrzeni: wyszukiwanie etykiet, filtry, sortowanie i paginację serwerową.
@@ -678,6 +697,8 @@ dostępnością zbiorczego odczytu. Filtr `following` pozostaje zgodny ze starym
 ### Pliki i zdjęcia w komentarzach
 `SpaceTaskFile` przechowuje załączniki zadania i komentarzy. Pliki komentarza
 mają dodatkowe powiązanie z aktywnością (`activity`, relacja zwrotna `images`).
+Widok pobiera pliki dla bieżącej strony komentarzy jednym zapytaniem,
+a ich adresy buduje z już wczytanego zadania.
 [Widok zadania](../backend/spaces/task_views.py) waliduje całą partię
 przez `validate_comment_attachments()` w `backend/core/upload_validation.py`
 (wspólna lista `ATTACHMENT_ALLOWED_EXTENSIONS`, łącznie 10 plików).

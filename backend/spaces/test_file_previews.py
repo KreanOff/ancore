@@ -3,12 +3,14 @@ from unittest.mock import patch
 
 from django.core.files.storage import FileSystemStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import Client, TestCase
+from django.test import Client, RequestFactory, TestCase
 
 from workplaces.models import create_workplace_for_user
 from workplaces.services import scoped_workplace_app_path
 from . import test_independent_tasks as fixtures
+from .frontend import activity_payload
 from .models import SpaceTask, SpaceTaskFile, SpaceTaskMembership
+from .task_views import task_lists
 
 
 class TaskFilePreviewTests(TestCase):
@@ -29,6 +31,22 @@ class TaskFilePreviewTests(TestCase):
         return self.task.attachments.create(
             filename=name, file_size=len(data), file=SimpleUploadedFile(name, data), activity=activity,
         )
+
+    def test_comment_links_load_in_two_queries_regardless_of_attachment_count(self):
+        request = RequestFactory().get(self.task_url())
+        request.user, request.workplace = self.observer, self.workspace
+        task = SpaceTask.objects.select_related('space__workplace', 'space__configuration', 'work_item').get(pk=self.task.pk)
+        expected = {}
+        for count in (1, 10):
+            with self.subTest(count=count):
+                for index in range(len(expected), count):
+                    comment = self.task.activities.create(kind='comment', actor=self.owner)
+                    file = self.attachment(f'plik-{index}.txt', b'Tekst', activity=comment)
+                    expected[comment.pk] = self.task_url(f'files/{file.pk}/')
+                comments = task_lists(request, task)['comments']
+                with self.assertNumQueries(2):
+                    rows = [activity_payload(comment) for comment in comments]
+                self.assertEqual({row['id']: row['files'][0]['url'] for row in rows}, expected)
 
     def test_task_and_comment_expose_separate_preview_and_download_links_to_observer(self):
         note = self.attachment('opis.txt', 'Zażółć <b>tekst</b>'.encode())

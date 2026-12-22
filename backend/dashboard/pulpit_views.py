@@ -20,17 +20,14 @@ from workplaces.models import SidebarFavorite
 from workplaces.policy import module_enabled, read_only
 from workplaces.services import scoped_workplace_app_path, workplace_role, workspace_owner
 from workplaces.sharing import encode_sharing_settings_query, revoke_resource_links, sharing_url
-from spaces.services import visible_spaces
-from spaces.access import visible_to
-from spaces.models import SpaceTask
 from .gadget_catalog import GADGET_CATALOG
 from .identifiers import lock_catalog_workspace
 from .models import Dashboard, DashboardGadget, DashboardMembership, DefaultDashboardDismissal
 from .pulpit_forms import DashboardAccessForm, DashboardForm, DashboardSettingsForm, GadgetForm
 from .pulpits import (
     app_url, can_edit_dashboard, can_manage_dashboard, dashboard_directory_filters,
-    dashboard_settings_filters, dashboard_settings_url, dashboard_url, decorate_dashboard, decorate_gadget,
-    default_dashboard, detail_context, gadget_data, visible_dashboards,
+    dashboard_gadgets, dashboard_settings_filters, dashboard_settings_url, dashboard_url, dashboards_with_favorites,
+    decorate_dashboard, decorate_gadget, default_dashboard, detail_context, visible_dashboards,
 )
 from .recent import remember_view
 from .directory_toolbar import DIRECTORY_SORTS, directory_toolbar
@@ -72,7 +69,7 @@ def index_context(request, *, settings_directory=False):
     if sort not in DIRECTORY_SORTS:
         sort = 'name'
     readonly = read_only(request)
-    queryset = visible_dashboards(request).select_related('created_by').annotate(gadget_count=Count('gadgets', distinct=True))
+    queryset = dashboards_with_favorites(request).select_related('created_by').annotate(gadget_count=Count('gadgets', distinct=True))
     if settings_directory:
         queryset = queryset.none() if readonly else queryset.filter(
             Q(created_by=request.user)
@@ -530,8 +527,7 @@ def gadget_quick_add(request, pk, management=False):
     if management:
         gadget.edit_url = management_url(request, f'{dashboard.slug}/gadgets/{gadget.pk}/edit/')
         gadget.delete_url = management_url(request, f'{dashboard.slug}/gadgets/{gadget.pk}/delete/')
-    tasks = visible_to(SpaceTask.objects.filter(space__user=workspace_owner(request), space__workplace=request.workplace), request.user)
-    data = gadget_data(request, gadget, tasks, set(visible_spaces(request).values_list('pk', flat=True)))
+    data = dashboard_gadgets(request, dashboard, [gadget])[0]
     gadget.grid = {'id': str(gadget.pk), **{field: getattr(gadget, field) for field in GRID_FIELDS}}
     if getattr(request, '_react_api', False):
         from .pulpit_frontend import gadget_payload

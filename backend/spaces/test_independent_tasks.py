@@ -11,6 +11,7 @@ from django.utils import timezone
 from tasks.models import TaskTag
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
 from workplaces.services import ACTIVE_WORKPLACE_SESSION_KEY, scoped_workplace_app_path
+from .access import visible_to
 from .defaults import template_definitions
 from .models import Space, SpaceConfiguration, SpaceMembership, SpaceTask, SpaceTaskActivity, SpaceTaskMembership, SpaceTaskFile, WorkItem
 
@@ -116,6 +117,22 @@ class IndependentTaskTests(TestCase):
         self.task.refresh_from_db()
         self.assertEqual(self.task.title, 'Praca w przestrzeni')
         self.assertEqual(self.task.status, 'new')
+
+    def test_private_grants_only_match_the_viewer_and_cannot_bypass_an_unshared_parent(self):
+        parent = SpaceTask.objects.create(space=self.space, title='Rodzic', visibility='private',
+                                          private_owner=self.owner)
+        child = SpaceTask.objects.create(space=self.space, title='Dziecko', parent=parent,
+                                         visibility='private', private_owner=self.member)
+        SpaceTaskMembership.objects.create(task=parent, user=self.observer)
+        SpaceTaskMembership.objects.create(task=child, user=self.observer)
+        children = SpaceTask.objects.filter(pk=child.pk)
+        self.assertFalse(visible_to(children, self.member).exists())
+        self.assertEqual(list(visible_to(children, self.observer)), [child])
+        SpaceTaskMembership.objects.create(task=parent, user=self.member)
+        self.assertEqual(list(visible_to(children, self.member)), [child])
+        Space.objects.filter(pk=self.space.pk).update(private_owner=None)
+        self.assertFalse(visible_to(children, self.member).exists())
+        self.assertFalse(visible_to(Space.objects.all(), self.observer).exists())
 
     def test_space_roles_task_privacy_ancestor_and_revocation(self):
         self.login(self.observer)

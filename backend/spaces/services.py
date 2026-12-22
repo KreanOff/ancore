@@ -60,9 +60,13 @@ def can_manage_spaces(request):
     return can_manage_active_team(request) or manageable_spaces(request).exists()
 
 
-def visible_items(request):
+def visible_items(request, *, space=None):
     tasks = visible_to(SpaceTask.objects.filter(space__user=workspace_owner(request), space__workplace=request.workplace), request.user)
-    return WorkItem.objects.filter(task__in=tasks).select_related('task', 'task__assignee', 'task__blocked_by', 'task__blocked_responsible', 'space', 'space__configuration', 'sprint')
+    # The reverse manager reuses the loaded space and its configuration for every row.
+    items = space.items if space is not None else WorkItem.objects.select_related('space__configuration')
+    return items.filter(task__in=tasks).select_related(
+        'task', 'task__assignee', 'task__blocked_by', 'task__blocked_responsible', 'sprint',
+    )
 
 
 def decorate_directory_spaces(request, spaces):

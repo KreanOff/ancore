@@ -8,11 +8,12 @@ from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
 
 from django.contrib.auth import get_user_model
 from django.db import connection
-from django.test import SimpleTestCase, TestCase
+from django.test import RequestFactory, SimpleTestCase, TestCase
 from django.utils import timezone
 
 from .models import SpaceDashboardLayout, SpaceTask, SpaceTaskActivity, SpaceTaskMembership, Space, SpaceMembership
-from .summary import status_arc_path
+from .services import visible_items
+from .summary import space_summary, status_arc_path
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
 from workplaces.services import scoped_workplace_app_path
 
@@ -440,6 +441,24 @@ class SpaceSummaryTests(TestCase):
             self.assertNotContains(response, 'work-pagination')
         self.client.logout()
         self.assertEqual(self.client.get(self.url()).status_code, 302)
+
+    def test_summary_queries_do_not_grow_with_the_activity_feed(self):
+        request = RequestFactory().get(self.overview_url())
+        request.user, request.workplace = self.member, self.workspace
+        items = visible_items(request).filter(space=self.space)
+        self.task(visibility='private', private_owner=self.owner)
+        expected = {}
+        for count in (1, 8):
+            with self.subTest(count=count):
+                for index in range(len(expected), count):
+                    task = self.task(status='closed' if index else 'new')
+                    key = task.work_item.key
+                    expected[key] = self.overview_url() + f'tasks/{key}/'
+                # Four counters together, four grouped charts and the activity feed.
+                with self.assertNumQueries(6):
+                    summary = space_summary(request, self.space, items, self.now)
+                self.assertEqual((summary['total'], summary['open_total']), (count, 1))
+                self.assertEqual({row['key']: urlsplit(row['url']).path for row in summary['activities']}, expected)
 
     def test_activity_order_limit_system_actor_and_escaping(self):
         task = self.task()

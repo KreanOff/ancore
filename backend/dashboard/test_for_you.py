@@ -88,6 +88,7 @@ class ForYouTests(TestCase):
         for query in (key, legacy):
             filtered = self.page(q=query.lower())
             self.assertEqual(self.objects(filtered), [child])
+            self.assertEqual(filtered.context['for_you_assigned_count'], 2)
             self.assertIn(f'/tasks/{key}/', filtered.context['for_you_rows'][0]['url'])
 
     def test_assigned_task_rows_do_not_fetch_configuration_individually(self):
@@ -101,6 +102,7 @@ class ForYouTests(TestCase):
                     response = self.client.get(api, {'url': self.url + '?tab=assigned'})
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.json()['data']['list_count'], count)
+                self.assertEqual(sum(q['sql'].startswith('SELECT COUNT(*)') for q in queries), 1)
                 separate_reads = [q['sql'] for q in queries if f'FROM {table} ' in q['sql']]
                 self.assertEqual(len(separate_reads), 0)
 

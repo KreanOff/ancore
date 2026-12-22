@@ -7,14 +7,17 @@ from django.db.models.expressions import RawSQL
 from core.i18n import t
 from workplaces.models import WorkplaceMembership
 from workplaces.services import workplaces_for_user
-from .models import Space, SpaceTask
+from .models import Space, SpaceMembership, SpaceTask, SpaceTaskMembership
 
 
 def spaces_for(viewer):
     if not viewer or not viewer.is_authenticated or not viewer.is_active:
         return Space.objects.none()
+    memberships = SpaceMembership.objects.filter(user=viewer).values('space_id')
+    # Keep a distinct set of space IDs before joining large task lists in PostgreSQL.
     return Space.objects.filter(
-        Q(visibility='public') | Q(private_owner=viewer) | Q(visibility='private', private_owner__isnull=False, memberships__user=viewer),
+        Q(visibility='public') | Q(private_owner=viewer)
+        | Q(visibility='private', private_owner__isnull=False, pk__in=memberships),
         user_id=F('workplace__owner_id'), workplace__in=workplaces_for_user(viewer),
     ).distinct()
 
@@ -36,8 +39,11 @@ def visible_to(queryset, viewer):
         return queryset.filter(pk__in=spaces_for(viewer).values('pk'))
     if not viewer or not viewer.is_authenticated or not viewer.is_active:
         return queryset.none()
-    allowed = SpaceTask.objects.filter(Q(visibility='public') | Q(private_owner=viewer) | Q(visibility='private', memberships__user=viewer)).values('pk')
-    hidden = SpaceTask.objects.exclude(pk__in=allowed)
+    # Find hidden roots directly. A parent can be outside the filtered task list.
+    memberships = SpaceTaskMembership.objects.filter(user=viewer).values('task_id')
+    hidden = SpaceTask.objects.exclude(
+        Q(visibility='public') | Q(private_owner=viewer) | Q(visibility='private', pk__in=memberships),
+    )
     tasks = SpaceTask.objects.filter(
         space__in=spaces_for(viewer), work_item__space_id=F('space_id'),
     ).exclude(pk__in=tree_ids(hidden))

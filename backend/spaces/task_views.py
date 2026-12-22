@@ -4,7 +4,7 @@ import json
 from datetime import datetime, timedelta
 from core.i18n import lazy_t, t
 from core.list_window import directory_query_choices, window_page, window_payload
-from django.db.models import F, Q, Sum, Value
+from django.db.models import F, Prefetch, Q, Sum, Value
 from django.db.models.functions import Concat, Lower
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
@@ -309,7 +309,9 @@ def attachment_context(request, task):
 def task_lists(request, task):
     # The surrounding space owns "page". Each panel has an independent parameter.
     activities = visible_to(task.activities.all(), request.user).select_related('actor').order_by('-created_at', '-pk')
-    comments = window_page(activities.filter(kind='comment').prefetch_related('images'), request,
+    # Reuse the current task for every file URL, including its space and work item.
+    images = Prefetch('images', queryset=task.attachments.all())
+    comments = window_page(activities.filter(kind='comment').prefetch_related(images), request,
                            page_parameter='comments_page')
     history = window_page(activities.filter(kind='system'), request, page_parameter='history_page')
     subtasks = visible_items(request).filter(task_id__in=tree_ids(task.subtasks.all()))

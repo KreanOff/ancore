@@ -4,7 +4,7 @@ from datetime import timedelta
 from urllib.parse import parse_qs, urlparse
 
 from django.contrib.auth import get_user_model
-from django.test import Client, TestCase
+from django.test import Client, RequestFactory, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
@@ -13,6 +13,7 @@ from spaces.testing import make_space
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
 from workplaces.services import ACTIVE_WORKPLACE_SESSION_KEY, scoped_workplace_app_path
 from .models import Dashboard, DashboardGadget
+from .pulpit_views import index_context
 
 
 class PulpitTests(TestCase):
@@ -559,6 +560,26 @@ class PulpitTests(TestCase):
         self.assertContains(response, 'Brak pasujących pulpitów')
         self.assertContains(response, 'css/components/spaces.css')
         self.assertContains(response, f'href="{scoped_workplace_app_path(self.workplace, "dashboards")}"')
+
+    def test_catalog_reads_personal_favorites_with_the_page(self):
+        dashboards = Dashboard.objects.bulk_create([
+            Dashboard(owner=self.owner, workplace=self.workplace, created_by=self.owner, visibility='workspace',
+                      name=f'Lista {number:02}', key=f'L{number}', slug=f'lista-{number}')
+            for number in range(51)
+        ])
+        dashboards[0].favorited_by.add(self.owner)
+        dashboards[1].favorited_by.add(self.member)
+        for settings in (False, True):
+            for page, size in ((1, 50), (2, 1)):
+                with self.subTest(settings=settings, page=page):
+                    request = RequestFactory().get('/dashboards/', {'q': 'Lista', 'page': page})
+                    request.user, request.workplace = self.owner, self.workplace
+                    # The count and the page query suffice for either directory.
+                    with self.assertNumQueries(2):
+                        rows = index_context(request, settings_directory=settings)['dashboards']
+                    self.assertEqual(len(rows), size)
+                    self.assertEqual([row.pk for row in rows if row.is_favorite],
+                                     [dashboards[0].pk] if page == 1 else [])
 
     def test_catalog_filters_survive_pagination_and_favorite(self):
         for number in range(51):

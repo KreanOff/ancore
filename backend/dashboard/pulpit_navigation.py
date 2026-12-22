@@ -1,12 +1,12 @@
 """Personal dashboard navigation, rebuilt against current access on every page."""
-from django.db.models import Case, Exists, OuterRef, When
+from django.db.models import Case, When
 
 from core.icon_colors import DEFAULT_ICON_COLOR
 from workplaces.policy import module_enabled
 from workplaces.services import workspace_owner
 
 from .models import Dashboard, DefaultDashboardDismissal
-from .pulpits import app_url, decorate_dashboard, visible_dashboards
+from .pulpits import app_url, dashboards_with_favorites, decorate_dashboard
 from .recent import recent_views
 
 
@@ -15,10 +15,9 @@ def sidebar_dashboards(request, limit=6):
         return {'navigation_starred_dashboards': [], 'navigation_recent_dashboards': [],
                 'default_dashboard_icon': Dashboard.ICON, 'default_dashboard_color': DEFAULT_ICON_COLOR,
                 'default_dashboard_url': '', 'default_dashboard_is_current': False}
-    favorites = Dashboard.favorited_by.through.objects.filter(dashboard_id=OuterRef('pk'), user_id=request.user.pk)
-    dashboards = visible_dashboards(request).exclude(
+    dashboards = dashboards_with_favorites(request).exclude(
         is_default=True, created_by=request.user,
-    ).annotate(is_favorite=Exists(favorites))
+    )
     starred = list(dashboards.filter(is_favorite=True).order_by('name', 'pk')[:limit])
     recent_ids = list(dict.fromkeys(entry['identity'][3] for entry in recent_views(request)
                                   if entry['identity'][2] == 'dashboard.dashboard'))

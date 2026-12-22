@@ -49,22 +49,27 @@ def status_arc_path(start_percent, percent):
     return f'M {start} A 40 40 0 {1 if percent > 50 else 0} 1 {end}'
 
 
-def summary_scope(items, scope, now):
+def _summary_filter(scope, now):
+    """Keep the counters and their task-list links on the same conditions."""
     week_start = now - timedelta(days=7)
     if scope == 'completed':
-        return items.filter(task__status='closed', task__completion_date__gte=week_start, task__completion_date__lte=now)
+        return Q(task__status='closed', task__completion_date__gte=week_start, task__completion_date__lte=now)
     if scope == 'updated':
         changed = SpaceTaskActivity.objects.filter(created_at__gte=week_start, created_at__lte=now).exclude(action='created')
-        return items.filter(task_id__in=changed.values('task_id'))
+        return Q(task_id__in=changed.values('task_id'))
     if scope == 'created':
-        return items.filter(task__created_at__gte=week_start, task__created_at__lte=now)
+        return Q(task__created_at__gte=week_start, task__created_at__lte=now)
     if scope == 'due':
-        return items.exclude(task__status='closed').filter(task__due_at__gte=now, task__due_at__lte=now + timedelta(days=7))
+        return ~Q(task__status='closed') & Q(task__due_at__gte=now, task__due_at__lte=now + timedelta(days=7))
     if scope == 'recent':
-        return items.filter(~Q(task__status='closed') | Q(task__completion_date__gte=now - timedelta(days=14), task__completion_date__lte=now))
+        return ~Q(task__status='closed') | Q(task__completion_date__gte=now - timedelta(days=14), task__completion_date__lte=now)
     if scope == 'open':
-        return items.exclude(task__status='closed')
-    return items
+        return ~Q(task__status='closed')
+    return Q()
+
+
+def summary_scope(items, scope, now):
+    return items.filter(_summary_filter(scope, now)) if scope in SUMMARY_SCOPES else items
 
 
 def materialized_summary_items(items):
@@ -97,14 +102,17 @@ def space_summary(request, space, items, now=None):
     def list_url(**filters):
         return base + '?' + urlencode({**params, 'view': 'list', **filters}, doseq=True)
 
-    metrics = []
-    for key, label, icon in (
+    metric_options = (
         ('completed', t('Zakończone'), 'circle-check'),
         ('updated', t('Zaktualizowane'), 'refresh-cw'),
         ('created', t('Utworzone'), 'plus'),
         ('due', t('Zbliżające się terminy'), 'calendar-days'),
-    ):
-        metrics.append({'key': key, 'label': label, 'icon': icon, 'count': summary_scope(items, key, now).count(), 'url': list_url(summary=key)})
+    )
+    metric_counts = items.aggregate(**{
+        key: Count('pk', filter=_summary_filter(key, now)) for key, _, _ in metric_options
+    })
+    metrics = [{'key': key, 'label': label, 'icon': icon, 'count': metric_counts[key], 'url': list_url(summary=key)}
+               for key, label, icon in metric_options]
 
     current = summary_scope(items, 'recent', now)
     counts = dict(current.order_by().values_list('status').annotate(count=Count('pk')))
@@ -120,8 +128,8 @@ def space_summary(request, space, items, now=None):
         offset += percent
 
     open_items = summary_scope(items, 'open', now)
-    open_total = open_items.count()
     priority_counts = dict(open_items.order_by().values_list('task__priority').annotate(count=Count('pk')))
+    open_total = sum(priority_counts.values())
     maximum = max(priority_counts.values(), default=1) or 1
     magnitude = 10 ** (len(str(maximum)) - 1)
     priority_axis_max = next(step * magnitude for step in (1, 2, 4, 5, 10) if step * magnitude >= maximum)
@@ -130,8 +138,8 @@ def space_summary(request, space, items, now=None):
                    'url': list_url(summary='open', priority=key)}
                   for key, label in reversed(SpaceTask.PRIORITY_CHOICES)]
 
-    total = items.count()
     type_counts = dict(items.order_by().values_list('work_type').annotate(count=Count('pk')))
+    total = sum(type_counts.values())
     types = [{**row, 'icon': issue_type_icon(row['key'], row.get('icon')), 'color': configuration_name_color('types', row), 'count': type_counts.get(row['key'], 0),
               'percent': round(type_counts.get(row['key'], 0) * 100 / total) if total else 0,
               'url': list_url(work_type=row['key'])}
@@ -147,7 +155,9 @@ def space_summary(request, space, items, now=None):
                          'percent': round(row['count'] * 100 / open_total) if open_total else 0,
                          'url': list_url(summary='open', assignee=user.pk if user else 'unassigned')})
 
-    activities = visible_to(SpaceTaskActivity.objects.all(), request.user).filter(task_id__in=items.order_by().values('task_id'), created_at__lte=now).select_related('actor', 'task__work_item').order_by('-created_at', '-pk')[:8]
+    activities = visible_to(SpaceTaskActivity.objects.all(), request.user).filter(
+        task_id__in=items.order_by().values('task_id'), created_at__lte=now,
+    ).select_related('actor', 'task__work_item__space').order_by('-created_at', '-pk')[:8]
     activity_rows = [{'actor': (activity.actor.get_full_name() or activity.actor.email) if activity.actor else 'System',
                       'avatar': account_avatar(activity.actor), 'action': activity.get_action_display(),
                       'created_at': activity.created_at, 'key': activity.task.work_item.key,

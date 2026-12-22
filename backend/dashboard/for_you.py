@@ -180,7 +180,7 @@ def for_you_context(request):
     if not module_enabled(workplace, 'spaces'):
         scopes = {model: query.none() for model, query in scopes.items()}
 
-    assigned_count = scopes[SpaceTask].filter(assignee=viewer).exclude(status='closed').count()
+    all_assigned = scopes[SpaceTask].filter(assignee=viewer).exclude(status='closed')
     projects = _project_shortcuts(scopes, viewer, workplace, now, recent)
     space_choices = [('', t('Wszystkie przestrzenie')), *(
         (str(pk), name) for pk, name in scopes[Space].order_by(Lower('name'), 'pk').values_list('pk', 'name')
@@ -236,6 +236,7 @@ def for_you_context(request):
                     row['recent_at'] = key['_stamp']
                 rows.append(row)
 
+    assigned_count = page.paginator.count if tab == 'assigned' and not (search or space_filter) else all_assigned.count()
     _decorate_task_rows(rows)
     decorate_directory_spaces(request, [row['space'] for row in rows if row['space']])
     for row in rows:

@@ -280,6 +280,23 @@ def planning_totals(items):
     return totals
 
 
+def item_statistics(items, now):
+    """Count the filtered scope once, before board and backlog restrictions."""
+    rows = items.order_by().values('status').annotate(
+        total=Count('pk'),
+        closed=Count('pk', filter=Q(task__status='closed')),
+        overdue=Count('pk', filter=Q(task__due_at__lt=now) & ~Q(task__status='closed')),
+        point_total=Sum('points', default=0),
+    )
+    counts = {row['status']: row['total'] for row in rows}
+    return counts, {
+        'all': sum(counts.values()),
+        'closed': sum(row['closed'] for row in rows),
+        'overdue': sum(row['overdue'] for row in rows),
+        'points': sum(row['point_total'] for row in rows),
+    }
+
+
 def space_header_context(request, space, view):
     base = space_url(request, space)
     space.favorite = space.favorited_by.filter(pk=request.user.pk).exists()
@@ -319,7 +336,7 @@ def detail_context(request, space, view):
     header = space_header_context(request, space, view)
     base = header['space_url']
     query = request.GET.get('q', '').strip()[:120]
-    items = visible_items(request).filter(space=space)
+    items = visible_items(request, space=space)
     # Keep the live ACL scope separate from the outer person lookup, as for
     # summaries: stale PostgreSQL estimates must not multiply permission joins.
     assignee_options = get_user_model().objects.filter(pk__in=materialized_summary_items(items).order_by().values('task__assignee_id')).order_by('first_name', 'last_name', 'pk')
@@ -360,9 +377,11 @@ def detail_context(request, space, view):
     active_sprint = space.sprints.filter(state='active').first()
     all_items = items
     items = items_for_view(space, items, view, active_sprint)
-    items = order_items(request, items, view)
-    counts = dict(all_items.order_by().values_list('status').annotate(n=Count('pk')))
-    column_counts = counts if view == 'list' else dict(items.order_by().values_list('status').annotate(n=Count('pk')))
+    items = order_items(request, items, view).defer('task__description', 'custom_values')
+    counts, stats = item_statistics(all_items, now)
+    column_counts = counts
+    if view in {'board', 'backlog'}:
+        column_counts = dict(items.order_by().values_list('status').annotate(n=Count('pk')))
     page = None
     if view == 'board':
         rows = decorate_items(request, board_window(request, items, column_counts))
@@ -370,7 +389,7 @@ def detail_context(request, space, view):
         pages = backlog_pages(request, items)
         rows = decorate_items(request, backlog_window(request, items, pages))
     else:
-        page = window_page(items, request)
+        page = window_page(items, request, total=stats['all'])
         rows = decorate_items(request, page.object_list)
     timeline = None
     if view == 'timeline':
@@ -404,15 +423,15 @@ def detail_context(request, space, view):
                 column['create_item_url'] = board_url(request, space, 'items/create/') + '&' + urlencode(initial)
             column['loaded_count'] = len(column['items'])
             column['more_url'] = board_more_url(request, space, column['key'], column['loaded_count'], column['count'])
+    sprints = list(space.sprints.exclude(state='closed') if view == 'backlog' else space.sprints.all())
     sprint_totals = {row['sprint_id']: row for row in all_items.order_by().values('sprint_id').annotate(
         total=Count('pk'), point_total=Sum('points', default=0),
         finished=Count('pk', filter=Q(task__status='closed')),
         finished_points=Sum('points', filter=Q(task__status='closed'), default=0),
         unestimated=Count('pk', filter=Q(points__isnull=True) & ~Q(task__status='closed')),
-    )}
+    )} if sprints else {}
     for totals in sprint_totals.values():
         totals['points'] = totals.pop('point_total')
-    sprints = list(space.sprints.exclude(state='closed') if view == 'backlog' else space.sprints.all())
     sprints.sort(key=lambda sprint: (sprint.state != 'active', sprint.start_on, sprint.pk))
     for sprint in sprints:
         sprint.action_url = backlog_url(request, space, f'sprints/{sprint.pk}/action/')
@@ -438,7 +457,6 @@ def detail_context(request, space, view):
                        else list_url(request, space, 'items/create/') if view == 'list'
                        else board_url(request, space, 'items/create/') if view == 'board' and space.template != 'scrum'
                        else base + 'items/create/')
-    stats = {'all': all_items.count(), 'closed': all_items.filter(task__status='closed').count(), 'overdue': all_items.filter(task__due_at__lt=now).exclude(task__status='closed').count(), 'points': all_items.aggregate(n=Sum('points'))['n'] or 0}
     return {**base_context(request), **header, **filter_context, **backlog_context, **toolbar_context,
             'timeline': timeline,
             'page': page, 'items': rows, 'columns': columns, 'stats': stats,

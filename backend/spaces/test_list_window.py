@@ -1,12 +1,14 @@
 """Task view loading through the real HTML and React page endpoints."""
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from html import unescape
 import re
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from django.contrib.auth import get_user_model
+from django.db import connection
 from django.utils import timezone
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 
 from workplaces.models import WorkplaceMembership, create_workplace_for_user
 from workplaces.services import ACTIVE_WORKPLACE_SESSION_KEY, scoped_workplace_app_path
@@ -70,6 +72,7 @@ class ListWindowTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.context['page'].number, 1)
                 self.assertEqual(len(response.context['items']), 50)
+                self.assertTrue(all(item.space is response.context['space'] for item in response.context['items']))
                 self.assertContains(response, 'Zadania (<span data-toolbar-list-count-value>193</span>)')
                 self.assertContains(response, '1–50 z 193')
                 for column in response.context['columns']:
@@ -81,6 +84,27 @@ class ListWindowTests(TestCase):
                 self.assertEqual(len(data['items']), 50)
                 self.assertFalse(self.hidden_ids.intersection(item['task_id'] for item in data['items']))
                 self.assertNotIn(self.foreign.pk, [item['task_id'] for item in data['items']])
+
+    def test_statistics_and_pagination_share_the_filtered_scope_before_board_restrictions(self):
+        past = timezone.now() - timedelta(days=1)
+        for status, points in [('closed', 5), ('new', 3), ('in_progress', None)]:
+            task = SpaceTask.objects.create(space=self.space, created_by=self.owner, status=status,
+                                            title=f'Pomiar {status}', due_at=past)
+            item = task.work_item
+            item.points = points
+            item.save(update_fields=['points'])
+        for view in ('list', 'timeline', 'board', 'backlog'):
+            with self.subTest(view=view):
+                with CaptureQueriesContext(connection) as queries:
+                    data = self.page(view=view, q='Pomiar')
+                self.assertEqual(data['stats'], {'all': 3, 'closed': 1, 'overdue': 2, 'points': 8})
+                if view in ('list', 'timeline'):
+                    self.assertEqual(data['pagination']['count'], 3)
+                    table = connection.ops.quote_name(WorkItem._meta.db_table)
+                    self.assertFalse(any(q['sql'].startswith('SELECT COUNT(*)') and f'FROM {table} ' in q['sql']
+                                         for q in queries))
+                else:
+                    self.assertEqual(data['item_count'], 0 if view == 'board' else 2)
 
     def test_numbered_pages_cover_only_requested_ranges_in_list_and_timeline(self):
         for view in ('list', 'timeline'):

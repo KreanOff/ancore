@@ -22,11 +22,11 @@ oraz [Mechanizmy](MECHANISMS.md).
 | [backend/accounts](../backend/accounts) | 34 | 9 | 12 | 132 |
 | [backend/workplaces](../backend/workplaces) | 37 | 8 | 19 | 204 |
 | [backend/tasks](../backend/tasks) | 8 | 2 | 24 | 11 |
-| [backend/dashboard](../backend/dashboard) | 63 | 16 | 48 | 377 |
+| [backend/dashboard](../backend/dashboard) | 63 | 16 | 48 | 380 |
 | [backend/planner](../backend/planner) | 12 | 2 | 1 | 45 |
 | [backend/documents](../backend/documents) | 47 | 8 | 35 | 259 |
 | [backend/resources](../backend/resources) | 3 | 9 | 0 | 0 |
-| [backend/spaces](../backend/spaces) | 93 | 16 | 52 | 609 |
+| [backend/spaces](../backend/spaces) | 93 | 16 | 52 | 613 |
 
 ## 2. Modele i relacje
 
@@ -1030,7 +1030,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/dashboard/pulpit_sharing.py](../backend/dashboard/pulpit_sharing.py) — `sharing_target`, `ShareForm`, `payload`, `team_url`, `apply_access_draft`, `team`, `candidates`
 - [backend/dashboard/pulpit_urls.py](../backend/dashboard/pulpit_urls.py)
 - [backend/dashboard/pulpit_views.py](../backend/dashboard/pulpit_views.py) — `get_dashboard`, `index_context`, `index`, `search`, `management_url`, `manage`, `detail`, `banner`, `default`, `editor_navigation_context`, `editor_context`, `gadgets`, `form_response`, `saved_response`, `settings_page`, `edit`, `access`, `confirm_delete`, `delete`, `favorite`, `gadget_edit`, `gadget_delete`, `gadget_quick_add`, `arrange`, `arrange_grid`
-- [backend/dashboard/pulpits.py](../backend/dashboard/pulpits.py) — `app_url`, `visible_dashboards`, `dashboard_role`, `can_edit_dashboard`, `can_manage_dashboard`, `default_dashboard`, `dashboard_url`, `dashboard_directory_filters`, `dashboard_settings_filters`, `dashboard_settings_url`, `decorate_dashboard`, `decorate_gadget`, `dashboard_data_scope`, `gadget_data`, `deadline_items`, `detail_context`
+- [backend/dashboard/pulpits.py](../backend/dashboard/pulpits.py) — `app_url`, `visible_dashboards`, `dashboards_with_favorites`, `dashboard_role`, `can_edit_dashboard`, `can_manage_dashboard`, `default_dashboard`, `dashboard_url`, `dashboard_directory_filters`, `dashboard_settings_filters`, `dashboard_settings_url`, `decorate_dashboard`, `decorate_gadget`, `dashboard_data_scope`, `gadget_data`, `deadline_items`, `dashboard_gadgets`, `detail_context`
 - [backend/dashboard/recent.py](../backend/dashboard/recent.py) — `remember_view`, `recent_views`
 - [backend/dashboard/reminders.py](../backend/dashboard/reminders.py) — `space_reminders_for_user`
 - [backend/dashboard/sharing_target.py](../backend/dashboard/sharing_target.py) — `settings_target`
@@ -1128,7 +1128,7 @@ Lista funkcji jest statyczna; obejmuje też historyczne, nieużywane helpery.
 - [backend/spaces/testing.py](../backend/spaces/testing.py) — `analyze_task_fixture`, `make_space`, `make_task`
 - [backend/spaces/timeline.py](../backend/spaces/timeline.py) — `local_end`, `posted_date`, `posted_source`, `serialized_precision`, `posted_datetime`, `datetime_label`, `error_response`, `update_dates`
 - [backend/spaces/urls.py](../backend/spaces/urls.py)
-- [backend/spaces/views.py](../backend/spaces/views.py) — `space_object`, `task_item`, `base_context`, `settings_context`, `decorate_items`, `issue_type_options`, `index_context`, `directory_filters`, `directory_url`, `index`, `manage`, `search`, `filtered_space_items`, `items_for_view`, `backlog_url`, `board_url`, `planning_totals`, `space_header_context`, `detail_context`, `detail`, `settings_page`, `retired_all_items`, `dialog_response`, `edit`, `delete`, `avatar_edit`, `banner`, `avatar_photo`, `favorite`, `item_edit`, `backlog_plan`, `item_action`, `sprint_create`, `sprint_plan`, `sprint_action`, `members`, `remove_member`, `configuration`
+- [backend/spaces/views.py](../backend/spaces/views.py) — `space_object`, `task_item`, `base_context`, `settings_context`, `decorate_items`, `issue_type_options`, `index_context`, `directory_filters`, `directory_url`, `index`, `manage`, `search`, `filtered_space_items`, `items_for_view`, `backlog_url`, `board_url`, `planning_totals`, `item_statistics`, `space_header_context`, `detail_context`, `detail`, `settings_page`, `retired_all_items`, `dialog_response`, `edit`, `delete`, `avatar_edit`, `banner`, `avatar_photo`, `favorite`, `item_edit`, `backlog_plan`, `item_action`, `sprint_create`, `sprint_plan`, `sprint_action`, `members`, `remove_member`, `configuration`
 - [backend/spaces/widgets.py](../backend/spaces/widgets.py) — `IssueTypeSelect`, `TaskStatusSelect`, `TaskVisibilitySelect`, `SpaceSelect`, `SpaceSelectMultiple`
 - [backend/spaces/workflow.py](../backend/spaces/workflow.py) — `initial_status`, `assert_snapshot`, `validate_placement`, `update_flow_times`, `flow_snapshot`, `board_wip`, `block_responsible_people`, `set_block`
 
@@ -2463,7 +2463,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/dashboard/test_pulpit_preferences.py](../backend/dashboard/test_pulpit_preferences.py).
 
-- `DashboardPreferencesTests`: 11 metod testowych.
+- `DashboardPreferencesTests`: 13 metod testowych.
 
 ### backend/dashboard/test_pulpit_role_migration.py
 
@@ -2510,7 +2510,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/dashboard/test_pulpits.py](../backend/dashboard/test_pulpits.py).
 
-- `PulpitTests`: 32 metod testowych.
+- `PulpitTests`: 33 metod testowych.
 
 ### backend/dashboard/test_reminders.py
 
@@ -2760,7 +2760,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/spaces/test_file_previews.py](../backend/spaces/test_file_previews.py).
 
-- `TaskFilePreviewTests`: 6 metod testowych.
+- `TaskFilePreviewTests`: 7 metod testowych.
 
 ### backend/spaces/test_i18n.py
 
@@ -2772,7 +2772,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/spaces/test_independent_tasks.py](../backend/spaces/test_independent_tasks.py).
 
-- `IndependentTaskTests`: 20 metod testowych.
+- `IndependentTaskTests`: 21 metod testowych.
 
 ### backend/spaces/test_issue_types.py
 
@@ -2803,7 +2803,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 
 Źródło: [backend/spaces/test_list_window.py](../backend/spaces/test_list_window.py).
 
-- `ListWindowTests`: 16 metod testowych.
+- `ListWindowTests`: 17 metod testowych.
 
 ### backend/spaces/test_management.py
 
@@ -2922,7 +2922,7 @@ Liczby dotyczą definicji metod, nie uruchomionych przypadków.
 Źródło: [backend/spaces/test_summary.py](../backend/spaces/test_summary.py).
 
 - `StatusArcGeometryTests`: 6 metod testowych.
-- `SpaceSummaryTests`: 17 metod testowych.
+- `SpaceSummaryTests`: 18 metod testowych.
 
 ### backend/spaces/test_tags.py
 
